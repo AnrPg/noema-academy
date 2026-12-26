@@ -44,6 +44,10 @@ export const ORG_TERMS = [
   'clients',
   'lesson',
   'lessons',
+  'programme',
+  'programmes',
+  'course',
+  'courses',
 ] as const;
 export type OrgTerm = (typeof ORG_TERMS)[number];
 

@@ -9,6 +9,7 @@ import { ROLLOUT_MODES } from './descriptor.ts';
 const ADDED = '2026-12-22';
 const P: SettingLevel = 'platform',
   T: SettingLevel = 'tenant',
+  R: SettingLevel = 'programme',
   S: SettingLevel = 'section',
   I: SettingLevel = 'person';
 
@@ -53,6 +54,7 @@ const hours: JsonSchema = {
   required: ['from', 'to'],
   additionalProperties: false,
 };
+const day: JsonSchema = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
 const range01: JsonSchema = { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2 };
 const rollout: JsonSchema = { enum: [...ROLLOUT_MODES] };
 const POWER_ORDER = ['inform', 'suggest', 'nudge', 'block', 'enforce'] as const;
@@ -280,6 +282,27 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   def('portfolio.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['ΣΤ9'] }),
   // LTI 1.3 Advantage (docs/adr/092): launches from learning platforms, deep linking, AGS scores and NRPS rosters
   def('lti.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Λ1'] }),
+  // programmes, ECTS and course registration (docs/adr/093): the switch, the registration window (days in the tenant's
+  // time zone; none set: registration is closed), what a full section does, and how far it may be overbooked
+  def('programmes.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Β7'] }),
+  def('enrolment.window', {
+    schema: {
+      type: ['object', 'null'],
+      properties: { opens: day, closes: day, dropUntil: day },
+      required: ['opens', 'closes'],
+      additionalProperties: false,
+    },
+    default: null,
+    levels: [T, R, S],
+    codes: ['Β7'],
+  }),
+  def('enrolment.capacity_policy', {
+    schema: { enum: ['hard', 'waitlist', 'overbook_percent'] },
+    default: 'waitlist',
+    levels: [T, S],
+    codes: ['Β7'],
+  }),
+  def('enrolment.overbook_percent', { schema: int(0, 100), default: 10, levels: [T, S], range: { min: 0, max: 100 }, codes: ['Β7'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

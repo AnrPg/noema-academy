@@ -11,3 +11,4 @@ inst.enrol.audience.*        # inst.enrol.audience.<audience>: who sees the indi
 inst.enrol.relationship.*    # inst.enrol.relationship.<relationship>: a guardian's relationship (GUARDIAN_RELATIONSHIPS)
 inst.enrol.part.*            # inst.enrol.part.<part>: a part of the student record
 inst.enrol.history.reason.*  # inst.enrol.history.reason.<code>: a reason code in an enrolment's history (src/contracts/enrolment.ts ROSTER_END_REASON)
+inst.enrol.kind.*            # inst.enrol.kind.<kind>: an application's kind (APPLICATION_KINDS: admission, or a place on a section's waitlist)

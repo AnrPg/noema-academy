@@ -50,6 +50,7 @@ import { handleClassroomOperations } from '../features/classroom/application/spa
 import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { handleProgrammeOperations } from '../features/enrolment/application/programmes.ts';
 import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { handleMarkingOperations } from '../features/assessment/application/marking.ts';
 import { handleExamDiagnosisOperations } from '../features/assessment/application/postfinal/diagnosis.ts';
@@ -715,6 +716,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       cipher: recordCipher,
     });
+    // programmes, ECTS and course registration in a window (U1-PROG, docs/adr/093)
+    handleProgrammeOperations(own, { transact: tenancy, now, newId, cipher: recordCipher });
     // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
     handleExamOperations(own, {
       transact: tenancy,

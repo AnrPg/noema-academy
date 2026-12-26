@@ -11,7 +11,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [class](class.md) | 33 |
 | [code](code.md) | 6 |
 | [comm](comm.md) | 27 |
-| [enrol](enrol.md) | 24 |
+| [enrol](enrol.md) | 35 |
 | [grade](grade.md) | 19 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 32 |
@@ -22,7 +22,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 23 |
 | [pedagogy](pedagogy.md) | 14 |
-| [plan](plan.md) | 34 |
+| [plan](plan.md) | 35 |
 | [Platform](platform.md) | 8 |
 | [report](report.md) | 10 |
 | [tdev](tdev.md) | 10 |

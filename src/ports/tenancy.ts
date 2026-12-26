@@ -18,6 +18,8 @@ import type { TutoringStore } from './tutoring.ts';
 import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
 import type { GradesStore } from './grades.ts';
+import type { ProgrammeStore } from './programmes.ts';
+import type { CaseLinkStore } from './case-links.ts';
 import type { PortfolioStore } from './portfolio.ts';
 import type { LtiStore } from './lti.ts';
 import type { PendingWorkStore } from './pending.ts';
@@ -195,6 +197,10 @@ export interface TenancyTx {
   readonly portfolio: PortfolioStore;
   /** LTI 1.3 Advantage: learning platforms, links, launches, line items and the outbox of scores (U1-LTI, docs/adr/092) */
   readonly lti: LtiStore;
+  /** the course catalogue, programmes, sections and course registration (U1-PROG, docs/adr/093) */
+  readonly programmes: ProgrammeStore;
+  /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/094) */
+  readonly caseLinks: CaseLinkStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

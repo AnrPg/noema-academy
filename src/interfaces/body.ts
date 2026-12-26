@@ -53,6 +53,7 @@ export const DEFAULT_BODY_LIMITS: BodyLimits = { anonymous: MiB, small: MiB, per
  * it is a change of this file and of docs/adr/029 (a test holds the registry to it).
  *   pedagogy.import_release  a whole catalogue release (the service only, its own 512 MiB)
  *   plan.import_framework    a framework of up to 2000 learning outcomes, imported whole
+ *   plan.import_case_framework  a CASE 1.1 package of up to 2000 CFItems and 10 000 CFAssociations (docs/adr/094)
  *   assess.add_items         up to 100 items of an exam bank, each with its stem, options and key (S1-ASM)
  *   assess.record_responses  up to 100 answers to an exam, each text up to 8000 characters (S1-MARK; its own 4 MiB)
  *   assign.submit            a learner's hand-in: their text and the results of every item (its own 2 MiB)
@@ -71,6 +72,7 @@ export const BULK_BODY_OPERATIONS: readonly string[] = Object.freeze([
   'integ.sync_oneroster',
   'learn.share_events',
   'pedagogy.import_release',
+  'plan.import_case_framework',
   'plan.import_framework',
 ]);
 

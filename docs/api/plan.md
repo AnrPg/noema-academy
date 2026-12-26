@@ -6983,6 +6983,141 @@ Example (learner): What do we learn when?
 {"tenantId":"tn_abc123","classId":"cl_abc123"}
 ```
 
+## `plan.import_case_framework`
+
+Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. By a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/import-case-framework` |
+| MCP | — |
+| Scopes | `plan:write` |
+| Emits | `FrameworkImported` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "package": {
+      "type": "object",
+      "description": "a CASE 1.1 CFPackage"
+    }
+  },
+  "required": [
+    "tenantId",
+    "package"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "framework": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "outcomes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "importedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "importedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "name",
+        "version",
+        "hash",
+        "outcomes",
+        "importedBy",
+        "importedAt"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "enum": [
+        "created",
+        "unchanged"
+      ]
+    },
+    "outcomes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "associations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mapped": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "framework",
+    "status",
+    "outcomes",
+    "associations"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): A CASE framework with one item
+
+```json
+{"tenantId":"tn_abc123","package":{"CFDocument":{"identifier":"9b2f1c3e-0000-4000-8000-000000000001","uri":"https://case.example.org/uri/9b2f1c3e-0000-4000-8000-000000000001","creator":"Ministry","title":"Mathematics, upper secondary","lastChangeDateTime":"2026-06-01T00:00:00+00:00","version":"2026"},"CFItems":[{"identifier":"9b2f1c3e-0000-4000-8000-000000000002","uri":"https://case.example.org/uri/9b2f1c3e-0000-4000-8000-000000000002","fullStatement":"Solve linear equations in one unknown","humanCodingScheme":"M.1.1","lastChangeDateTime":"2026-06-01T00:00:00+00:00"}],"CFAssociations":[]}}
+```
+
 ## `plan.import_framework`
 
 Import a framework of learning outcomes (a curriculum, a standard) whole: once per name and version; the same framework again changes nothing, other content under a version already kept is refused. By a manager.

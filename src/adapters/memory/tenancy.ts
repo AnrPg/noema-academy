@@ -97,6 +97,7 @@ import {
   type ExamDiagnosisTables,
 } from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
+import { caseLinksFor, copyProgrammeTables, emptyProgrammeTables, eraseProgrammes, exportProgrammes, programmesFor, type ProgrammeTables } from './programmes.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
 import { copyLtiTables, emptyLtiTables, eraseLti, exportLti, ltiFor, type LtiTables } from './lti.ts';
 import type { OfficeReminders } from '../../ports/office.ts';
@@ -175,7 +176,8 @@ interface Tables
     ExamDiagnosisTables,
     OfficeTables,
     GradesTables,
-    LtiTables {
+    LtiTables,
+    ProgrammeTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -390,6 +392,7 @@ const copy = (t: Tables): Tables => ({
   ...copyOfficeTables(t),
   ...copyGradesTables(t),
   ...copyLtiTables(t),
+  ...copyProgrammeTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1960,6 +1963,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const lti = eraseLti(db, t, who, anon);
           Object.assign(erased, lti.erased);
           Object.assign(anonymised, lti.anonymised);
+          // programmes and course registration (057_programmes.sql)
+          const progs = eraseProgrammes(db, t, who, anon);
+          Object.assign(erased, progs.erased);
+          Object.assign(anonymised, progs.anonymised);
         }
         let made = 0;
         let revoked = 0;
@@ -2133,6 +2140,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         office_bookings: rows(t.officeBookings.values(), x => inT(x) && (x.staffId === s || x.attendeeId === s || x.bookedBy === s)),
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
         ...exportExamDiagnoses(t, tenantId, s),
+        ...exportProgrammes(db, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3144,6 +3152,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyOfficeTables(),
     ...emptyGradesTables(),
     ...emptyLtiTables(),
+    ...emptyProgrammeTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3205,6 +3214,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
             lti: ltiFor(db, factsFor(db, person)),
+            programmes: programmesFor(db, factsFor(db, person)),
+            caseLinks: caseLinksFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

@@ -19,6 +19,7 @@
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
  * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091), and
  * LTI 1.3 Advantage — launches from learning platforms, deep linking, grades to them and their rosters (`lti`, docs/adr/092).
+ * programmes, courses with their ECTS credits and course registration (`programmes`, docs/adr/093).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -50,6 +51,7 @@ export const FEATURES = [
   'normalisation',
   'portfolio',
   'lti',
+  'programmes',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -80,6 +82,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'plan.list_outcomes',
     'plan.list_frameworks',
     'plan.get_outcome_coverage',
+    'plan.import_case_framework',
     'plan.create_lesson_plan',
     'plan.update_lesson_plan',
     'plan.get_lesson_plan',
@@ -357,6 +360,21 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
   // off, no platform is registered or changed, no login or launch is taken (the launch page says so), nothing is deep
   // linked, no score is queued or sent and no roster is read; the platforms, links and scores stay (docs/adr/092)
   lti: ['integ.register_lti_platform', 'integ.lti_launch', 'integ.lti_deep_link', 'integ.lti_post_score', 'integ.lti_members'],
+  // programmes, courses with their ECTS, sections and course registration (docs/adr/093); the CASE import of outcome
+  // frameworks is lesson planning's (`plan`)
+  programmes: [
+    'enrol.define_course',
+    'enrol.list_courses',
+    'enrol.define_programme',
+    'enrol.list_programmes',
+    'enrol.admit_to_programme',
+    'enrol.offer_section',
+    'enrol.set_registration_setting',
+    'enrol.check_eligibility',
+    'enrol.enrol_in_section',
+    'enrol.drop_section',
+    'enrol.get_programme_progress',
+  ],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

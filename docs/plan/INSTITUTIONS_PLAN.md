@@ -1613,7 +1613,7 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `enrolment`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `S1-ENR`, `PD2-PLAN`.
-- Contexts: C3, C5. ADR: 021. Μοτίβα: Window, Framework mapping.
+- Contexts: C3, C5. ADR: 021, 093, 094. Μοτίβα: Window, Framework mapping.
 - Αρχεία: `src/features/enrolment`, `src/features/planning/outcomes`.
 - Λειτουργίες (3): `enrol.check_eligibility`, `enrol.drop_section`, `enrol.enrol_in_section`.
 - Γεγονότα (2): `EnrolmentActivated`, `EnrolmentDropped`.

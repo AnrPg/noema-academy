@@ -96,3 +96,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |
 | [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |
 | [092](092-lti-1-3-advantage.md) | LTI 1.3 Advantage: launches, deep linking, grades and rosters from learning platforms | accepted |
+| [093](093-programmes-ects-and-course-registration.md) | Programmes, ECTS and course registration | accepted |
+| [094](094-case-frameworks-into-learning-outcomes.md) | CASE 1.1 frameworks into learning outcomes | accepted |

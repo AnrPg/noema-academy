@@ -174,6 +174,7 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       id,
       tenantId: TN,
       intakeId: 'in_000001',
+      kind: 'admission',
       applicantId: 'p',
       unitId: null,
       classId: 'cl_enro001',
