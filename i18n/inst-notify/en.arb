@@ -571,5 +571,13 @@
   "inst.notify.kind.grades.report.name": "Progress reports",
   "@inst.notify.kind.grades.report.name": {
     "description": "The kind grades.report as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.tdev.observation.title": "An observation was asked of you, or answered",
+  "@inst.notify.kind.tdev.observation.title": {
+    "description": "A notification of kind tdev.observation in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.tdev.observation.name": "Peer observations",
+  "@inst.notify.kind.tdev.observation.name": {
+    "description": "The kind tdev.observation as a row of the settings (a short name of what is told)."
   }
 }

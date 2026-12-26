@@ -1601,7 +1601,8 @@ Output:
               "office.booked",
               "office.cancelled",
               "office.reminder",
-              "grades.report"
+              "grades.report",
+              "tdev.observation"
             ]
           },
           "params": {
@@ -2071,6 +2072,16 @@ Output:
           "maxItems": 2
         },
         "grades.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tdev.observation": {
           "type": "array",
           "items": {
             "enum": [
@@ -4429,6 +4440,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "tdev.observation": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -4628,6 +4649,16 @@ Output:
           "maxItems": 2
         },
         "grades.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tdev.observation": {
           "type": "array",
           "items": {
             "enum": [

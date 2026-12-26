@@ -142,5 +142,7 @@
   "inst.notify.inbox.yesterday": "Gestern",
   "inst.notify.inbox.showAll": "Alle zeigen",
   "inst.notify.kind.grades.report.title": "Dir wurde ein Lernbericht geschickt",
-  "inst.notify.kind.grades.report.name": "Lernberichte"
+  "inst.notify.kind.grades.report.name": "Lernberichte",
+  "inst.notify.kind.tdev.observation.title": "Eine Hospitation wurde bei dir angefragt oder beantwortet",
+  "inst.notify.kind.tdev.observation.name": "Kollegiale Hospitationen"
 }

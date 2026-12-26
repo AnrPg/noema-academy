@@ -127,6 +127,14 @@ import {
   type OutcomeMap,
 } from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
+import {
+  communityFor,
+  copyCommunityTables,
+  emptyCommunityTables,
+  eraseTdevCommunity,
+  exportTdevCommunity,
+  type CommunityTables,
+} from './tdev-community.ts';
 import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
@@ -173,6 +181,7 @@ interface Tables
     MarkingTables,
     ExamDiagnosisTables,
     OfficeTables,
+    CommunityTables,
     GradesTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
@@ -386,6 +395,7 @@ const copy = (t: Tables): Tables => ({
   ...copyMarkingTables(t),
   ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
+  ...copyCommunityTables(t),
   ...copyGradesTables(t),
 });
 
@@ -1382,6 +1392,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // and the predictions': phase-3 review S1-23); a feature switch they set stays, anonymised (as 006)
         [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
         [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
+        // the teacher's progress and community (071_tdev_community.sql, docs/adr/094)
+        {
+          const x = eraseTdevCommunity(db.t, t, who, anon);
+          Object.assign(erased, x.erased);
+          Object.assign(anonymised, x.anonymised);
+        }
         anonymised['feature_switches_set_by'] = 0;
         for (const sw of [...db.t.featureSwitches.values()])
           if (sw.tenantId === t && sw.setBy === who) {
@@ -2087,6 +2103,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
+        ...exportTdevCommunity(t, tenantId, s),
         class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
@@ -3134,6 +3151,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyMarkingTables(),
     ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
+    ...emptyCommunityTables(),
     ...emptyGradesTables(),
   };
   const db = { t: empty };
@@ -3196,6 +3214,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
+            tdevCommunity: communityFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
             predictions: predictionStoreFor(db, factsFor(db, person)),

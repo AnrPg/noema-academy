@@ -38,6 +38,7 @@ import type { CalendarFeedStore } from './calendar.ts';
 import type { WorkloadStore } from './workload.ts';
 import type { OfficeStore } from './office.ts';
 import type { TrainingStore } from './tdev.ts';
+import type { CommunityStore } from './tdev-community.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
 import type { EnrolmentStore } from './enrolment.ts';
@@ -194,6 +195,8 @@ export interface TenancyTx {
   readonly portfolio: PortfolioStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
+  /** the teacher's progress (derived records), badges, peer observations and practice groups (TD1-SIM, docs/adr/094) */
+  readonly tdevCommunity: CommunityStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */
   readonly features: FeatureSwitchStore;
   /** a tenant's pedagogy bindings and policies; a teacher's predictions (LX-PED) */

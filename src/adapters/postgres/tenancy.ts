@@ -34,6 +34,7 @@ import { pgPendingStore } from './pending.ts';
 import { pgInsightStore } from './insight.ts';
 import { pgPlanningStore } from './planning.ts';
 import { pgTrainingStore } from './tdev.ts';
+import { pgCommunityStore } from './tdev-community.ts';
 import { pgFeatureSwitchStore } from './features.ts';
 import { pgItemStatsStore } from './quality.ts';
 import { pgShareStore } from './share.ts';
@@ -311,6 +312,7 @@ export const pgTenancyTx =
         grades: pgGradesStore(tx),
         portfolio: pgPortfolioStore(tx),
         tdev: pgTrainingStore(tx),
+        tdevCommunity: pgCommunityStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),
         predictions: pgPredictionStore(tx),
