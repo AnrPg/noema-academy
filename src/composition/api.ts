@@ -70,6 +70,7 @@ import { combinedResponses, examSheetResponses } from '../features/gradebook/app
 import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
+import { handleProgrammeOperations } from '../features/analytics/application/programme.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
@@ -710,6 +711,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handlePendingOperations(own, { transact: tenancy, now });
     // the class picture and reteaching lessons (docs/adr/047)
     handleInsightOperations(own, { transact: tenancy, now, newId });
+    // the school's learning aggregates the worker works out (docs/adr/093)
+    handleProgrammeOperations(own, { transact: tenancy, now });
     // content quality from mistakes: the statistics the worker keeps (docs/adr/048)
     handleQualityOperations(own, { transact: tenancy, now });
     // the dashboards per role (docs/adr/051)

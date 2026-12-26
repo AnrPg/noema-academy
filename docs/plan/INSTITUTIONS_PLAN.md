@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 440 λειτουργίες API/MCP, 263 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 440 λειτουργίες API/MCP, 264 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -544,7 +544,7 @@ flowchart TB
 | **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/marking_appeals.js | L, H |
 | **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/grades_reports.js | L, M |
 | **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
-| **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
+| **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/school_learning.js | M, M |
 | **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
 | **UI-4** Οθόνες φάσης 4 | S1-REP, S1-LRS, S1-OFF, S1-LIB, S1-SSO, L4-ICS, TH1-COMM, LX-INST, LX-EXAM | Μ4 | Οθόνες σχολείου | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 4 | XL, M |
 
@@ -1560,12 +1560,13 @@ flowchart TB
 
 - Φάση 4, πακέτο LX, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-REP`, `LX-CLASS`.
-- Contexts: C19. ADR: 018, 023. Μοτίβα: Read model, k-anonymity.
-- Αρχεία: `src/features/analytics/programme`.
+- Contexts: C19. ADR: 018, 023, 093. Μοτίβα: Read model, k-anonymity.
+- Αρχεία: `src/features/analytics/application/programme.ts`, `src/features/analytics/domain/programme.ts`, `src/features/analytics/domain/programme.test.ts`.
 - Λειτουργίες (1): `report.get_programme_learning`.
+- Γεγονότα (1): `ProgrammeLearningRefreshed`.
 - Παραδοτέα: Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών.
 - Αποδοχή: Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.
-- Πύλη: tests/programme_learning.js
+- Πύλη: tests/school_learning.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

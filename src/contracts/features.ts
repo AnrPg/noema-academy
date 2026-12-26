@@ -17,7 +17,9 @@
  * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
  * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
- * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091), and
+ * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/093; it needs
+ *   `school` on too).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -48,6 +50,7 @@ export const FEATURES = [
   'progress_reports',
   'normalisation',
   'portfolio',
+  'programme_learning',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -352,6 +355,8 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.comment_portfolio_piece',
     'report.export_portfolio',
   ],
+  // the school's learning aggregates (docs/adr/093); off, nothing is read and the worker works out no run, the last run stays
+  programme_learning: ['report.get_programme_learning'],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

@@ -2265,6 +2265,678 @@ Example (teacher): By goal
 {"tenantId":"tn_abc123","learnerId":"p_learner1","view":"goals"}
 ```
 
+## `report.get_programme_learning`
+
+The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-programme-learning` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "view": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "heatmap",
+        "trend"
+      ]
+    },
+    "frameworkId": {
+      "type": "string",
+      "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+    },
+    "outcomeId": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "view": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "heatmap",
+        "trend"
+      ]
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "school",
+            "section",
+            "department",
+            "other",
+            "class"
+          ]
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weeks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "term": {
+          "type": "boolean"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "computedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "cut": {
+          "type": "boolean"
+        },
+        "refreshAsked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "weeks",
+        "term",
+        "timeZone",
+        "computedAt",
+        "stale",
+        "cut",
+        "refreshAsked"
+      ],
+      "additionalProperties": false
+    },
+    "pending": {
+      "type": "boolean"
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,63}$"
+              },
+              "frameworkId": {
+                "type": "string",
+                "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            },
+            "required": [
+              "id",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "syllabus": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taught": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "examined": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "result": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "counted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mastered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "developing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notYet": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shares": {
+                "type": "object",
+                "properties": {
+                  "mastered": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "developing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "notYet": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "mastered",
+                  "developing",
+                  "notYet"
+                ],
+                "additionalProperties": false
+              },
+              "fromExams": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fromPractice": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hidden": {
+                "type": "string",
+                "enum": [
+                  "few_learners",
+                  "one_teacher",
+                  "differencing"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "not_taught",
+                "not_assessed",
+                "no_evidence",
+                "low_mastery"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outcome",
+          "classes",
+          "syllabus",
+          "planned",
+          "taught",
+          "assigned",
+          "examined",
+          "gaps"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "byClass": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "school",
+                  "section",
+                  "department",
+                  "other",
+                  "class"
+                ]
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "syllabus": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taught": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "examined": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "unit",
+          "classes",
+          "syllabus",
+          "planned",
+          "taught",
+          "assigned",
+          "examined"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "all": {
+      "type": "object",
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mastered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "developing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notYet": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shares": {
+          "type": "object",
+          "properties": {
+            "mastered": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "developing": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "notYet": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "mastered",
+            "developing",
+            "notYet"
+          ],
+          "additionalProperties": false
+        },
+        "fromExams": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromPractice": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hidden": {
+          "type": "string",
+          "enum": [
+            "few_learners",
+            "one_teacher",
+            "differencing"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "school",
+              "section",
+              "department",
+              "other",
+              "class"
+            ]
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,63}$"
+          },
+          "frameworkId": {
+            "type": "string",
+            "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "outcomeId": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taught": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "mastered": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "string",
+            "enum": [
+              "few_learners",
+              "one_teacher",
+              "differencing"
+            ]
+          }
+        },
+        "required": [
+          "unitId",
+          "outcomeId",
+          "classes",
+          "taught"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcomeId": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "counted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "string",
+            "enum": [
+              "few_learners",
+              "one_teacher",
+              "differencing"
+            ]
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "week": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "mastered": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "developing": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notYet": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "none": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "week",
+                "from",
+                "mastered",
+                "developing",
+                "notYet",
+                "none"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "outcomeId",
+          "weeks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "view",
+    "unit",
+    "pending"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The school’s goal coverage table
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+Example (admin): A department’s heat map
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_maths01","view":"heatmap"}
+```
+
+Example (admin): One outcome over the term
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_maths01","view":"trend","outcomeId":"lo_fracs001"}
+```
+
 ## `report.update_portfolio_piece`
 
 Change a piece of your portfolio — its words, link, goals, date, who reads it, the star — or remove it with its comments (remove).

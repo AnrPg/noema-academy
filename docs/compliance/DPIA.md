@@ -562,3 +562,19 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   adjusted marks and the portfolio are part of the export; each part has its tenant's switch.
 - **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
   what each does not know). **Decision:** go.
+
+### LX-INST
+
+- **Processing:** the school's learning aggregates per unit and learning outcome: coverage (how many classes have it in
+  their syllabus, plan, teach, assign and examine it) and results (how many learners mastered, are developing or have not
+  yet reached it, week by week), worked out daily by the worker from the learners' shared answers and person-approved exam
+  diagnoses (ADR 093).
+- **Risks:** re-identifying a learner in a small group or by subtracting overlapping units; judging or ranking a teacher by
+  their learners' results; reading a class's results on their own; an aggregate read beyond the consent a learner gave.
+  **Measures:** only answers a learner shares through their own share contract and only diagnoses a person approved are
+  read; at least five learners in every cell shown, enforced by the database too; a unit of one teacher is held back; a
+  unit that differs from a unit shown by one to four learners is held back (differencing) and the trend keeps one fixed
+  cohort; a class unit has coverage only; no learner's or teacher's id is stored or shown; managers and holders of
+  `learning.overview` read it, within their unit; the worker's functions refuse a person; refusals are audited; a
+  learner's erasure asks for the next run, which drops them; the tenant's switch `programme_learning` hides it all.
+- **Residual:** low. **Decision:** go.

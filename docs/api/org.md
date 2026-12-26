@@ -1576,7 +1576,8 @@ Output:
               "early_warning",
               "progress_reports",
               "normalisation",
-              "portfolio"
+              "portfolio",
+              "programme_learning"
             ]
           },
           "enabled": {
@@ -2410,7 +2411,8 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview"
               ]
             }
           },
@@ -2484,7 +2486,8 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview"
               ]
             }
           },
@@ -3281,7 +3284,8 @@ Input:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "programme_learning"
       ]
     },
     "enabled": {
@@ -3328,7 +3332,8 @@ Output:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "programme_learning"
       ]
     },
     "enabled": {

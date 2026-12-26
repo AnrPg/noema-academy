@@ -71,6 +71,7 @@ tasks here in the same way before it closes.
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
 | S1-GRD | high-risk | yes | high | P32 |
+| LX-INST | no AI system | yes | medium | P34 |
 
 ## Tasks
 
@@ -555,3 +556,25 @@ tasks here in the same way before it closes.
 - **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
   normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
   audit log.
+
+### LX-INST
+
+- **AI Act:** no AI system. The school's learning aggregates (ADR 093): fixed rules count, per unit of the school and
+  learning outcome, how many classes plan, teach, assign and examine it and how many learners reached each state (from a
+  person-approved exam diagnosis, else from their shared practice); nothing is generated, predicted or inferred by a model,
+  nobody is ranked, and nothing reaches anyone as a conclusion. Should a later task let a model read the aggregates or
+  write about them, that task is classed again.
+- **Personal data:** yes, read and never shown. The worker reads learners' shared answers on mapped items and their
+  approved exam diagnoses (P11, P31) and the classes' teachers; what it keeps and shows are counts over at least five
+  learners per unit, outcome and week, with no person's id.
+- **Risk:** medium. A small group re-identified (a cell of a few learners, two overlapping units subtracted), a teacher
+  judged by their classes' results, a class's results read on their own, an old aggregate read as current. Every cell
+  shown counts at least five learners (the database refuses fewer); a unit whose learners all have one teacher is held
+  back; a unit that differs from a unit shown by one to four learners is held back (differencing, iterated, the smaller
+  hidden first); the trend keeps one fixed cohort; a class unit carries coverage only; no view names or orders teachers;
+  each run is dated and stale after three days.
+- **Oversight:** read only by the managers and by whom a role allowing `learning.overview` was given in a unit (there and
+  below); written only by the worker's functions, which refuse a person; every refusal is audited; the tenant's switch
+  `programme_learning` hides it all.
+- **Residual:** low (a determined reader comparing runs across days could still learn of a learner who left or joined: the
+  run is replaced whole and ADR 093 records the residual). **Decision:** go.

@@ -132,6 +132,8 @@ import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
+import { copyProgrammeTables, emptyProgrammeTables, programmeFor, programmeWorkOver, type ProgrammeTables } from './programme.ts';
+import type { ProgrammeWork } from '../../ports/programme.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
 import type { ItemStatsWork } from '../../ports/quality.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
@@ -172,6 +174,7 @@ interface Tables
     ExamTables,
     MarkingTables,
     ExamDiagnosisTables,
+    ProgrammeTables,
     OfficeTables,
     GradesTables {
   tenants: Map<string, Tenant>;
@@ -385,6 +388,7 @@ const copy = (t: Tables): Tables => ({
   ...copyExamTables(t),
   ...copyMarkingTables(t),
   ...copyExamDiagnosisTables(t),
+  ...copyProgrammeTables(t),
   ...copyOfficeTables(t),
   ...copyGradesTables(t),
 });
@@ -1269,6 +1273,15 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         let recounted = 0;
         db.t.itemStatsScopes = db.t.itemStatsScopes.map(x => (x.tenantId === t ? (recounted++, { ...x, through: -1 }) : x));
         anonymised['item_stats_recounted'] = recounted;
+        // the school's learning aggregates (docs/adr/093) hold no learner, only counts: a refresh is asked for, so the next
+        // run (within the hour) leaves the person's evidence out
+        let reruns = 0;
+        const run = db.t.programmeRuns.get(t);
+        if (run) {
+          db.t.programmeRuns.set(t, { ...run, requestedAt: run.requestedAt ?? run.computedAt });
+          reruns++;
+        }
+        anonymised['programme_recounted'] = reruns;
         // notifications: the person's own go (with their deliveries); those they sent stay, anonymised
         [db.t.notifications, erased['notifications']] = count(db.t.notifications, x => x.tenantId === t && x.personId === who);
         db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
@@ -3133,6 +3146,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamTables(),
     ...emptyMarkingTables(),
     ...emptyExamDiagnosisTables(),
+    ...emptyProgrammeTables(),
     ...emptyOfficeTables(),
     ...emptyGradesTables(),
   };
@@ -3192,6 +3206,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             exams: examsFor(db, factsFor(db, person)),
             marking: markingFor(db, factsFor(db, person)),
             examDiagnosis: examDiagnosisFor(db, factsFor(db, person)),
+            programme: programmeFor(db, factsFor(db, person)),
             office: officeFor(db, factsFor(db, person)),
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
@@ -3259,6 +3274,11 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
  *  commit together (in a unit of work run as the worker). */
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
+
+/** The worker's learning aggregates over a memory tenancy, as the functions of 057_programme_learning.sql: a save and
+ *  its event commit together (in a unit of work run as the worker). */
+export const memoryProgrammeWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ProgrammeWork =>
+  programmeWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
 
 /** The worker's reminders of office hours over a memory tenancy (inst.office_remind, docs/adr/088). */
 export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =>

@@ -361,3 +361,13 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   comments on them are deleted, and a person's name as the one who set, reviewed, wrote, approved, sent, applied or
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
+
+### P34 · The school's learning aggregates
+
+- **Tasks:** LX-INST.
+- **Subjects and data:** learners: their shared answers on items mapped to outcomes (P11) and their approved exam
+  diagnoses (P31) are read by the worker and not kept; what is kept is counts per unit, outcome and week over at least
+  five learners, and why a cell is held back, with no person in it; staff: which teacher teaches which class is read to
+  hold back a unit of one teacher, and not kept.
+- **Retention:** with the tenant; replaced whole by each run (daily); on a learner's erasure the next run is asked for at
+  once and drops them; nothing here is part of an export (it holds no person).

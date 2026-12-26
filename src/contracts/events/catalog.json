@@ -688,6 +688,31 @@
       }
     },
     {
+      "name": "ProgrammeLearningRefreshed",
+      "type": "noema.report.ProgrammeLearningRefreshed.v1",
+      "context": "C19",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ29"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": { "type": "string" },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "weeks": { "type": "integer", "minimum": 1 },
+          "units": { "type": "integer", "minimum": 0 },
+          "outcomes": { "type": "integer", "minimum": 0 },
+          "shown": { "type": "integer", "minimum": 0 },
+          "hidden": { "type": "integer", "minimum": 0 },
+          "cut": { "type": "boolean" }
+        },
+        "required": ["tenantId", "from", "to", "weeks", "units", "outcomes", "shown", "hidden", "cut"],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "ResponsesRecorded",
       "type": "noema.assess.ResponsesRecorded.v1",
       "context": "C8",
