@@ -51,6 +51,7 @@ export const INST_AREAS = [
   'course',
   'comm',
   'load',
+  'exam',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 

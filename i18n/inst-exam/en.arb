@@ -503,5 +503,1069 @@
   "inst.exam.marking.released_by_person": "Results reach learners and families only when a person releases them.",
   "@inst.exam.marking.released_by_person": {
     "description": "Note on results: they reach learners and families only when a person releases them"
+  },
+  "inst.exam.ui.nav": "Exams",
+  "@inst.exam.ui.nav": {
+    "description": "Nav entry and sub-tab of the staff’s exams (section Work & exams)."
+  },
+  "inst.exam.ui.navSub": "Exams of the term, marking and appeals",
+  "@inst.exam.ui.navSub": {
+    "description": "One line under the exams’ nav entry."
+  },
+  "inst.exam.ui.views": "Views",
+  "@inst.exam.ui.views": {
+    "description": "Accessible name of the row of links that switch a screen’s view."
+  },
+  "inst.exam.ui.cancel": "Cancel",
+  "@inst.exam.ui.cancel": {
+    "description": "Button: close a form without saving."
+  },
+  "inst.exam.ui.save": "Save",
+  "@inst.exam.ui.save": {
+    "description": "Button: save a form."
+  },
+  "inst.exam.ui.prev": "Previous",
+  "@inst.exam.ui.prev": {
+    "description": "Button: go to the previous one (question, point, criterion)."
+  },
+  "inst.exam.ui.next": "Next",
+  "@inst.exam.ui.next": {
+    "description": "Button: go to the next one (question, point, criterion)."
+  },
+  "inst.exam.ui.more": "More actions",
+  "@inst.exam.ui.more": {
+    "description": "Accessible name of a ⋮ menu."
+  },
+  "inst.exam.ui.yes": "Yes",
+  "@inst.exam.ui.yes": {
+    "description": "Table cell: yes."
+  },
+  "inst.exam.ui.no": "No",
+  "@inst.exam.ui.no": {
+    "description": "Table cell: no."
+  },
+  "inst.exam.ui.of": "{n} of {of}",
+  "@inst.exam.ui.of": {
+    "description": "Points out of a maximum, e.g. “7 of 8”."
+  },
+  "inst.exam.ui.aClass": "A {classWord}",
+  "@inst.exam.ui.aClass": {
+    "description": "Stands for a class whose name is unknown. {classWord}: the institution’s word for a class."
+  },
+  "inst.exam.ui.line.when": "{kind} · {day} · {starts}",
+  "@inst.exam.ui.line.when": {
+    "description": "An exam’s line: its kind, day and start time."
+  },
+  "inst.exam.ui.line.noDay": "{kind} · no day yet",
+  "@inst.exam.ui.line.noDay": {
+    "description": "An exam’s line when it has no day yet."
+  },
+  "inst.exam.ui.view.list.list": "List",
+  "@inst.exam.ui.view.list.list": {
+    "description": "View switch: the exams as a list."
+  },
+  "inst.exam.ui.view.list.days": "Days",
+  "@inst.exam.ui.view.list.days": {
+    "description": "View switch: the exam period day by day."
+  },
+  "inst.exam.ui.view.variants.pair": "Side by side",
+  "@inst.exam.ui.view.variants.pair": {
+    "description": "View switch: two variants side by side."
+  },
+  "inst.exam.ui.view.variants.proof": "Settings and proof",
+  "@inst.exam.ui.view.variants.proof": {
+    "description": "View switch: how variants differ, and the table that proves they match."
+  },
+  "inst.exam.ui.view.variants.preview": "As a learner",
+  "@inst.exam.ui.view.variants.preview": {
+    "description": "View switch: the paper as one learner sees it."
+  },
+  "inst.exam.ui.view.accom.learners": "Learners",
+  "@inst.exam.ui.view.accom.learners": {
+    "description": "View switch: one line per learner with their accommodations."
+  },
+  "inst.exam.ui.view.accom.kinds": "By accommodation",
+  "@inst.exam.ui.view.accom.kinds": {
+    "description": "View switch: grouped by accommodation."
+  },
+  "inst.exam.ui.view.accom.learner": "Learner’s view",
+  "@inst.exam.ui.view.accom.learner": {
+    "description": "View switch: what the learner reads before the exam."
+  },
+  "inst.exam.ui.view.sheet.table": "Rubric table",
+  "@inst.exam.ui.view.sheet.table": {
+    "description": "View switch: the rubric as a table."
+  },
+  "inst.exam.ui.view.sheet.one": "One at a time",
+  "@inst.exam.ui.view.sheet.one": {
+    "description": "View switch: one criterion at a time with a timer."
+  },
+  "inst.exam.ui.view.marking.queue": "By question",
+  "@inst.exam.ui.view.marking.queue": {
+    "description": "View switch: the marking queue, one question across all scripts."
+  },
+  "inst.exam.ui.view.marking.reconcile": "Two markers",
+  "@inst.exam.ui.view.marking.reconcile": {
+    "description": "View switch: where two markers disagree."
+  },
+  "inst.exam.ui.view.marking.lock": "Lock and release",
+  "@inst.exam.ui.view.marking.lock": {
+    "description": "View switch: lock the marks, show the names, release the results."
+  },
+  "inst.exam.ui.view.appeal.decide": "Decide",
+  "@inst.exam.ui.view.appeal.decide": {
+    "description": "View switch: the appeal with its decision."
+  },
+  "inst.exam.ui.view.appeal.history": "History",
+  "@inst.exam.ui.view.appeal.history": {
+    "description": "View switch: the appeal’s steps as a timeline."
+  },
+  "inst.exam.ui.view.analysis.table": "Table",
+  "@inst.exam.ui.view.analysis.table": {
+    "description": "View switch: every question with its figures."
+  },
+  "inst.exam.ui.view.analysis.cards": "To look at",
+  "@inst.exam.ui.view.analysis.cards": {
+    "description": "View switch: only the questions that need something."
+  },
+  "inst.exam.ui.view.analysis.choices": "Choices",
+  "@inst.exam.ui.view.analysis.choices": {
+    "description": "View switch: one question’s options as bars."
+  },
+  "inst.exam.ui.view.diagnosis.report": "Report",
+  "@inst.exam.ui.view.diagnosis.report": {
+    "description": "View switch: the report in two columns."
+  },
+  "inst.exam.ui.view.diagnosis.talk": "Step by step",
+  "@inst.exam.ui.view.diagnosis.talk": {
+    "description": "View switch: one point at a time."
+  },
+  "inst.exam.ui.view.diagnosis.progress": "As in Progress",
+  "@inst.exam.ui.view.diagnosis.progress": {
+    "description": "View switch: one line per outcome, as Progress shows it."
+  },
+  "inst.exam.ui.list.title": "Exams",
+  "@inst.exam.ui.list.title": {
+    "description": "Title of the exams of a term."
+  },
+  "inst.exam.ui.list.new": "New exam",
+  "@inst.exam.ui.list.new": {
+    "description": "Button and form heading: set up a new exam."
+  },
+  "inst.exam.ui.list.name": "Name",
+  "@inst.exam.ui.list.name": {
+    "description": "Field: the exam’s name."
+  },
+  "inst.exam.ui.list.kind": "Kind",
+  "@inst.exam.ui.list.kind": {
+    "description": "Field: written, oral or practical."
+  },
+  "inst.exam.ui.list.class": "Who sits it",
+  "@inst.exam.ui.list.class": {
+    "description": "Field: the class that sits the exam."
+  },
+  "inst.exam.ui.list.minutes": "Minutes",
+  "@inst.exam.ui.list.minutes": {
+    "description": "Field: how long the exam lasts."
+  },
+  "inst.exam.ui.list.create": "Create",
+  "@inst.exam.ui.list.create": {
+    "description": "Button: create the exam."
+  },
+  "inst.exam.ui.list.created": "Exam created",
+  "@inst.exam.ui.list.created": {
+    "description": "Toast after an exam was created."
+  },
+  "inst.exam.ui.list.missing": "Give it a name and a {classWord}.",
+  "@inst.exam.ui.list.missing": {
+    "description": "Error: name or class missing."
+  },
+  "inst.exam.ui.list.term": "Term",
+  "@inst.exam.ui.list.term": {
+    "description": "Field: which term’s exams to show."
+  },
+  "inst.exam.ui.list.filter": "Kind of exam",
+  "@inst.exam.ui.list.filter": {
+    "description": "Accessible name of the filter chips by kind."
+  },
+  "inst.exam.ui.list.all": "All",
+  "@inst.exam.ui.list.all": {
+    "description": "Filter chip: every kind or state."
+  },
+  "inst.exam.ui.list.none": "No exams here yet.",
+  "@inst.exam.ui.list.none": {
+    "description": "Empty list of exams."
+  },
+  "inst.exam.ui.list.period": "{name} · {from} – {to}",
+  "@inst.exam.ui.list.period": {
+    "description": "Heading of the days view: the exam period and its dates."
+  },
+  "inst.exam.ui.list.noPeriod": "No exam period in the calendar",
+  "@inst.exam.ui.list.noPeriod": {
+    "description": "Heading when the calendar has no exam period or term."
+  },
+  "inst.exam.ui.list.nExams": "{n, plural, one {# exam} other {# exams}}",
+  "@inst.exam.ui.list.nExams": {
+    "description": "Pill: the number of exams on a day."
+  },
+  "inst.exam.ui.list.rooms": "{n, plural, one {# room} other {# rooms}}",
+  "@inst.exam.ui.list.rooms": {
+    "description": "How many rooms an exam has."
+  },
+  "inst.exam.ui.list.clash": "{name} has two exams this day",
+  "@inst.exam.ui.list.clash": {
+    "description": "Warning on a day where one class has two exams or more."
+  },
+  "inst.exam.ui.list.noDays": "No exams in this period yet.",
+  "@inst.exam.ui.list.noDays": {
+    "description": "Empty days view."
+  },
+  "inst.exam.ui.exam.title": "Exam",
+  "@inst.exam.ui.exam.title": {
+    "description": "Crumb of one exam’s page."
+  },
+  "inst.exam.ui.exam.minutes": "{n, plural, one {# minute} other {# minutes}}",
+  "@inst.exam.ui.exam.minutes": {
+    "description": "An exam’s length in minutes."
+  },
+  "inst.exam.ui.exam.learners": "{n, plural, one {# learner} other {# learners}}",
+  "@inst.exam.ui.exam.learners": {
+    "description": "How many learners sit the exam."
+  },
+  "inst.exam.ui.exam.day": "Day",
+  "@inst.exam.ui.exam.day": {
+    "description": "Field: the exam’s day."
+  },
+  "inst.exam.ui.exam.starts": "Starts at",
+  "@inst.exam.ui.exam.starts": {
+    "description": "Field: the exam’s start time."
+  },
+  "inst.exam.ui.exam.pickDay": "Pick a day and a start time.",
+  "@inst.exam.ui.exam.pickDay": {
+    "description": "Error: day or time missing."
+  },
+  "inst.exam.ui.exam.scheduled": "Day saved",
+  "@inst.exam.ui.exam.scheduled": {
+    "description": "Toast after the exam’s day was set."
+  },
+  "inst.exam.ui.exam.schedule": "Set the day",
+  "@inst.exam.ui.exam.schedule": {
+    "description": "Button: give the exam a day and time."
+  },
+  "inst.exam.ui.exam.move": "Change the day",
+  "@inst.exam.ui.exam.move": {
+    "description": "Button: move the exam to another day or time."
+  },
+  "inst.exam.ui.exam.blueprintSub": "What the exam covers and the bank’s gaps",
+  "@inst.exam.ui.exam.blueprintSub": {
+    "description": "Line under Blueprint on the exam’s page."
+  },
+  "inst.exam.ui.exam.variantsSub": "A different but equal paper for each learner",
+  "@inst.exam.ui.exam.variantsSub": {
+    "description": "Line under Variants."
+  },
+  "inst.exam.ui.exam.accomSub": "Extra time, larger text and others from the records",
+  "@inst.exam.ui.exam.accomSub": {
+    "description": "Line under Accommodations."
+  },
+  "inst.exam.ui.exam.sheetSub": "Mark the criteria live",
+  "@inst.exam.ui.exam.sheetSub": {
+    "description": "Line under the oral or practical sheet."
+  },
+  "inst.exam.ui.exam.markingSub": "Blind marking, second marks, release",
+  "@inst.exam.ui.exam.markingSub": {
+    "description": "Line under Marking."
+  },
+  "inst.exam.ui.exam.analysisSub": "How each question worked",
+  "@inst.exam.ui.exam.analysisSub": {
+    "description": "Line under Item analysis."
+  },
+  "inst.exam.ui.exam.diagnosisSub": "What went wrong and what to practise, once final",
+  "@inst.exam.ui.exam.diagnosisSub": {
+    "description": "Line under Diagnosis."
+  },
+  "inst.exam.ui.exam.appealsSub": "Requests to look at a question again",
+  "@inst.exam.ui.exam.appealsSub": {
+    "description": "Line under Appeals."
+  },
+  "inst.exam.ui.blueprint.title": "Blueprint",
+  "@inst.exam.ui.blueprint.title": {
+    "description": "Title of the blueprint and item bank."
+  },
+  "inst.exam.ui.blueprint.gaps": "{n, plural, one {# gap} other {# gaps}}",
+  "@inst.exam.ui.blueprint.gaps": {
+    "description": "Pill: cells the bank cannot fill."
+  },
+  "inst.exam.ui.blueprint.full": "No gaps",
+  "@inst.exam.ui.blueprint.full": {
+    "description": "Pill: the bank fills every cell."
+  },
+  "inst.exam.ui.blueprint.outcome": "Outcome",
+  "@inst.exam.ui.blueprint.outcome": {
+    "description": "Column: the learning outcome."
+  },
+  "inst.exam.ui.blueprint.cell": "{need} / {have}",
+  "@inst.exam.ui.blueprint.cell": {
+    "description": "A cell: items needed / items in the bank."
+  },
+  "inst.exam.ui.blueprint.legend": "Needed / in the bank, for {n, plural, one {# variant} other {# variants}}.",
+  "@inst.exam.ui.blueprint.legend": {
+    "description": "Legend under the grid."
+  },
+  "inst.exam.ui.blueprint.about": "A cell is short when the bank has fewer items of different families than the exam needs for its variants.",
+  "@inst.exam.ui.blueprint.about": {
+    "description": "Detail behind ⓘ."
+  },
+  "inst.exam.ui.blueprint.addFor": "Add an item: {outcome} · {level}",
+  "@inst.exam.ui.blueprint.addFor": {
+    "description": "Button: add an item to the bank for a gap."
+  },
+  "inst.exam.ui.blueprint.newItem": "New item for the bank",
+  "@inst.exam.ui.blueprint.newItem": {
+    "description": "Heading of the item form."
+  },
+  "inst.exam.ui.blueprint.stem": "Question",
+  "@inst.exam.ui.blueprint.stem": {
+    "description": "Field: the item’s question."
+  },
+  "inst.exam.ui.blueprint.kind": "Answered as",
+  "@inst.exam.ui.blueprint.kind": {
+    "description": "Field: open or short answer."
+  },
+  "inst.exam.ui.blueprint.key": "Answer or marking guide",
+  "@inst.exam.ui.blueprint.key": {
+    "description": "Field: the key."
+  },
+  "inst.exam.ui.blueprint.points": "Points",
+  "@inst.exam.ui.blueprint.points": {
+    "description": "Field: the item’s points."
+  },
+  "inst.exam.ui.blueprint.difficulty": "Difficulty (1–5)",
+  "@inst.exam.ui.blueprint.difficulty": {
+    "description": "Field: the item’s difficulty."
+  },
+  "inst.exam.ui.blueprint.add": "Add to the bank",
+  "@inst.exam.ui.blueprint.add": {
+    "description": "Button: save the item."
+  },
+  "inst.exam.ui.blueprint.added": "Added to the bank",
+  "@inst.exam.ui.blueprint.added": {
+    "description": "Toast after an item was added."
+  },
+  "inst.exam.ui.blueprint.stemMissing": "Write the question.",
+  "@inst.exam.ui.blueprint.stemMissing": {
+    "description": "Error: the question is empty."
+  },
+  "inst.exam.ui.blueprint.none": "This exam has no blueprint yet.",
+  "@inst.exam.ui.blueprint.none": {
+    "description": "Empty blueprint."
+  },
+  "inst.exam.ui.blueprint.level.remember": "Remember",
+  "@inst.exam.ui.blueprint.level.remember": {
+    "description": "A level of Bloom’s taxonomy."
+  },
+  "inst.exam.ui.blueprint.level.understand": "Understand",
+  "@inst.exam.ui.blueprint.level.understand": {
+    "description": "A level of Bloom’s taxonomy."
+  },
+  "inst.exam.ui.blueprint.level.apply": "Apply",
+  "@inst.exam.ui.blueprint.level.apply": {
+    "description": "A level of Bloom’s taxonomy."
+  },
+  "inst.exam.ui.blueprint.level.analyze": "Analyse",
+  "@inst.exam.ui.blueprint.level.analyze": {
+    "description": "A level of Bloom’s taxonomy."
+  },
+  "inst.exam.ui.blueprint.level.evaluate": "Evaluate",
+  "@inst.exam.ui.blueprint.level.evaluate": {
+    "description": "A level of Bloom’s taxonomy."
+  },
+  "inst.exam.ui.blueprint.level.create": "Create",
+  "@inst.exam.ui.blueprint.level.create": {
+    "description": "A level of Bloom’s taxonomy."
+  },
+  "inst.exam.ui.variants.title": "Variants",
+  "@inst.exam.ui.variants.title": {
+    "description": "Title of the variants page."
+  },
+  "inst.exam.ui.variants.match": "Match the blueprint",
+  "@inst.exam.ui.variants.match": {
+    "description": "Pill: the variants are equivalent."
+  },
+  "inst.exam.ui.variants.noMatch": "Not equivalent yet",
+  "@inst.exam.ui.variants.noMatch": {
+    "description": "Pill: the variants differ too much or miss cells."
+  },
+  "inst.exam.ui.variants.needTwo": "There are fewer than two variants: make them first.",
+  "@inst.exam.ui.variants.needTwo": {
+    "description": "Empty side-by-side view."
+  },
+  "inst.exam.ui.variants.cellOf": "Part {n} of {of} of the blueprint",
+  "@inst.exam.ui.variants.cellOf": {
+    "description": "Which cell of the blueprint is shown."
+  },
+  "inst.exam.ui.variants.variant": "Variant {n}",
+  "@inst.exam.ui.variants.variant": {
+    "description": "A variant’s number."
+  },
+  "inst.exam.ui.variants.why": "Same outcome and level; their difficulties differ by {d} hundredths, within {t}.",
+  "@inst.exam.ui.variants.why": {
+    "description": "Why the two variants are equivalent."
+  },
+  "inst.exam.ui.variants.whyNot": "Their difficulties differ by {d} hundredths, more than {t}.",
+  "@inst.exam.ui.variants.whyNot": {
+    "description": "Why the two variants are not equivalent."
+  },
+  "inst.exam.ui.variants.another": "Another pair",
+  "@inst.exam.ui.variants.another": {
+    "description": "Button: compare another pair of variants."
+  },
+  "inst.exam.ui.variants.parametric": "Change the numbers in each paper",
+  "@inst.exam.ui.variants.parametric": {
+    "description": "Checkbox: parametric variants."
+  },
+  "inst.exam.ui.variants.shuffleItems": "Shuffle the questions",
+  "@inst.exam.ui.variants.shuffleItems": {
+    "description": "Checkbox."
+  },
+  "inst.exam.ui.variants.shuffleOptions": "Shuffle the choices",
+  "@inst.exam.ui.variants.shuffleOptions": {
+    "description": "Checkbox."
+  },
+  "inst.exam.ui.variants.make": "Make variants",
+  "@inst.exam.ui.variants.make": {
+    "description": "Button: save the settings and draw the variants."
+  },
+  "inst.exam.ui.variants.made": "{n, plural, one {# variant} other {# variants}} ready",
+  "@inst.exam.ui.variants.made": {
+    "description": "Toast after variants were drawn."
+  },
+  "inst.exam.ui.variants.none": "No variants yet.",
+  "@inst.exam.ui.variants.none": {
+    "description": "Empty proof table."
+  },
+  "inst.exam.ui.variants.col.variant": "Variant",
+  "@inst.exam.ui.variants.col.variant": {
+    "description": "Column."
+  },
+  "inst.exam.ui.variants.col.items": "Questions",
+  "@inst.exam.ui.variants.col.items": {
+    "description": "Column."
+  },
+  "inst.exam.ui.variants.col.difficulty": "Difficulty",
+  "@inst.exam.ui.variants.col.difficulty": {
+    "description": "Column: mean difficulty."
+  },
+  "inst.exam.ui.variants.col.points": "Points",
+  "@inst.exam.ui.variants.col.points": {
+    "description": "Column."
+  },
+  "inst.exam.ui.variants.col.fills": "Fills the blueprint",
+  "@inst.exam.ui.variants.col.fills": {
+    "description": "Column: every cell filled."
+  },
+  "inst.exam.ui.variants.learner": "Learner",
+  "@inst.exam.ui.variants.learner": {
+    "description": "Field: pick a learner."
+  },
+  "inst.exam.ui.variants.points": "{n, plural, one {# point} other {# points}}",
+  "@inst.exam.ui.variants.points": {
+    "description": "A paper’s points."
+  },
+  "inst.exam.ui.accom.title": "Accommodations",
+  "@inst.exam.ui.accom.title": {
+    "description": "Title of the accommodations at an exam."
+  },
+  "inst.exam.ui.accom.readAgain": "Read the records again",
+  "@inst.exam.ui.accom.readAgain": {
+    "description": "Button: apply what the student records say."
+  },
+  "inst.exam.ui.accom.read": "Read from the records",
+  "@inst.exam.ui.accom.read": {
+    "description": "Toast after the records were read."
+  },
+  "inst.exam.ui.accom.decided": "Decision saved",
+  "@inst.exam.ui.accom.decided": {
+    "description": "Toast after an accommodation was applied or declined."
+  },
+  "inst.exam.ui.accom.apply": "Apply",
+  "@inst.exam.ui.accom.apply": {
+    "description": "Button: apply an accommodation that changes what is measured."
+  },
+  "inst.exam.ui.accom.decline": "Don’t apply",
+  "@inst.exam.ui.accom.decline": {
+    "description": "Button: decline it."
+  },
+  "inst.exam.ui.accom.notComparable": "Not comparable",
+  "@inst.exam.ui.accom.notComparable": {
+    "description": "Pill: the result is not directly comparable."
+  },
+  "inst.exam.ui.accom.none": "No learner has an accommodation at this exam.",
+  "@inst.exam.ui.accom.none": {
+    "description": "Empty list."
+  },
+  "inst.exam.ui.accom.group": "{what} · {n, plural, one {# learner} other {# learners}}",
+  "@inst.exam.ui.accom.group": {
+    "description": "Heading of a group of one accommodation."
+  },
+  "inst.exam.ui.accom.from": "From the student record",
+  "@inst.exam.ui.accom.from": {
+    "description": "Where the accommodations come from."
+  },
+  "inst.exam.ui.accom.private": "Only staff who may read these learners’ accommodations see them. The reason isn’t shown here.",
+  "@inst.exam.ui.accom.private": {
+    "description": "Detail behind ⓘ."
+  },
+  "inst.exam.ui.accom.forYou": "For you in this exam",
+  "@inst.exam.ui.accom.forYou": {
+    "description": "Heading of what applies to the learner."
+  },
+  "inst.exam.ui.accom.minutes": "{n, plural, one {# minute instead of {of}} other {# minutes instead of {of}}}",
+  "@inst.exam.ui.accom.minutes": {
+    "description": "The learner’s minutes with extra time."
+  },
+  "inst.exam.ui.accom.waiting": "One of them waits for your teacher’s decision.",
+  "@inst.exam.ui.accom.waiting": {
+    "description": "A learner’s accommodation not decided yet."
+  },
+  "inst.exam.ui.sheet.title": "Sheet",
+  "@inst.exam.ui.sheet.title": {
+    "description": "Title of the oral or practical sheet."
+  },
+  "inst.exam.ui.sheet.start": "Start",
+  "@inst.exam.ui.sheet.start": {
+    "description": "Button: start this learner’s oral or practical."
+  },
+  "inst.exam.ui.sheet.criterion": "Criterion",
+  "@inst.exam.ui.sheet.criterion": {
+    "description": "Column."
+  },
+  "inst.exam.ui.sheet.level": "Level {n}",
+  "@inst.exam.ui.sheet.level": {
+    "description": "Column: a level of the rubric."
+  },
+  "inst.exam.ui.sheet.give": "{criterion}: {level}",
+  "@inst.exam.ui.sheet.give": {
+    "description": "Accessible name of a rubric cell."
+  },
+  "inst.exam.ui.sheet.total": "Total {n} of {of}",
+  "@inst.exam.ui.sheet.total": {
+    "description": "The learner’s points on the sheet."
+  },
+  "inst.exam.ui.sheet.timer": "Time since the start",
+  "@inst.exam.ui.sheet.timer": {
+    "description": "Accessible name of the timer."
+  },
+  "inst.exam.ui.marking.title": "Marking",
+  "@inst.exam.ui.marking.title": {
+    "description": "Title of blind marking."
+  },
+  "inst.exam.ui.marking.hidden": "Names hidden",
+  "@inst.exam.ui.marking.hidden": {
+    "description": "Pill: blind marking, names not shown."
+  },
+  "inst.exam.ui.marking.progress": "{n} of {of} answers marked",
+  "@inst.exam.ui.marking.progress": {
+    "description": "Marking progress."
+  },
+  "inst.exam.ui.marking.questions": "Questions",
+  "@inst.exam.ui.marking.questions": {
+    "description": "Accessible name of the question chips."
+  },
+  "inst.exam.ui.marking.q": "Q{n}",
+  "@inst.exam.ui.marking.q": {
+    "description": "A question’s number."
+  },
+  "inst.exam.ui.marking.left": "Q{n} · {left} left",
+  "@inst.exam.ui.marking.left": {
+    "description": "Heading: the question and how many answers are left for you."
+  },
+  "inst.exam.ui.marking.done": "Nothing left for you on this question.",
+  "@inst.exam.ui.marking.done": {
+    "description": "Empty queue."
+  },
+  "inst.exam.ui.marking.script": "Script {code}",
+  "@inst.exam.ui.marking.script": {
+    "description": "A script’s anonymous code."
+  },
+  "inst.exam.ui.marking.blank": "Left blank",
+  "@inst.exam.ui.marking.blank": {
+    "description": "An answer left empty."
+  },
+  "inst.exam.ui.marking.key": "Key: {key}",
+  "@inst.exam.ui.marking.key": {
+    "description": "The answer key or marking guide."
+  },
+  "inst.exam.ui.marking.points": "Points",
+  "@inst.exam.ui.marking.points": {
+    "description": "Accessible name of the point buttons."
+  },
+  "inst.exam.ui.marking.marked": "Marked: {code}",
+  "@inst.exam.ui.marking.marked": {
+    "description": "Toast after a mark."
+  },
+  "inst.exam.ui.marking.next": "Next script",
+  "@inst.exam.ui.marking.next": {
+    "description": "Button: skip to the next script."
+  },
+  "inst.exam.ui.marking.revealNow": "Show this name now",
+  "@inst.exam.ui.marking.revealNow": {
+    "description": "Menu entry and button: reveal names early."
+  },
+  "inst.exam.ui.marking.why": "Why now?",
+  "@inst.exam.ui.marking.why": {
+    "description": "Field: reason for an early reveal."
+  },
+  "inst.exam.ui.marking.logged": "Kept in the audit log with who, when and why.",
+  "@inst.exam.ui.marking.logged": {
+    "description": "What happens to an early reveal."
+  },
+  "inst.exam.ui.marking.revealedEarly": "Names shown. Logged.",
+  "@inst.exam.ui.marking.revealedEarly": {
+    "description": "Toast after an early reveal."
+  },
+  "inst.exam.ui.marking.revealed": "Names shown",
+  "@inst.exam.ui.marking.revealed": {
+    "description": "Toast after the names were shown."
+  },
+  "inst.exam.ui.marking.agreeWhy": "Why this mark (kept with it)",
+  "@inst.exam.ui.marking.agreeWhy": {
+    "description": "Field: reason for the agreed mark."
+  },
+  "inst.exam.ui.marking.markerGave": "Marker {n}: {points}",
+  "@inst.exam.ui.marking.markerGave": {
+    "description": "One marker’s points."
+  },
+  "inst.exam.ui.marking.use": "Use {n}",
+  "@inst.exam.ui.marking.use": {
+    "description": "Button: agree on this mark."
+  },
+  "inst.exam.ui.marking.agreed": "Agreed: {n}",
+  "@inst.exam.ui.marking.agreed": {
+    "description": "Toast after an agreed mark."
+  },
+  "inst.exam.ui.marking.noDisputes": "The markers agree everywhere.",
+  "@inst.exam.ui.marking.noDisputes": {
+    "description": "Empty reconcile view."
+  },
+  "inst.exam.ui.marking.lock": "Lock marks",
+  "@inst.exam.ui.marking.lock": {
+    "description": "Button: finalise the marks."
+  },
+  "inst.exam.ui.marking.locked": "Marks locked",
+  "@inst.exam.ui.marking.locked": {
+    "description": "Toast after locking."
+  },
+  "inst.exam.ui.marking.lockStep": "Lock",
+  "@inst.exam.ui.marking.lockStep": {
+    "description": "Step 1."
+  },
+  "inst.exam.ui.marking.revealStep": "Show names",
+  "@inst.exam.ui.marking.revealStep": {
+    "description": "Step 2."
+  },
+  "inst.exam.ui.marking.releaseStep": "Release",
+  "@inst.exam.ui.marking.releaseStep": {
+    "description": "Step 3."
+  },
+  "inst.exam.ui.marking.allMarked": "Every answer is marked",
+  "@inst.exam.ui.marking.allMarked": {
+    "description": "Heading when everything is marked."
+  },
+  "inst.exam.ui.marking.notAll": "{n, plural, one {# answer} other {# answers}} still to mark or agree",
+  "@inst.exam.ui.marking.notAll": {
+    "description": "Heading when some answers are left."
+  },
+  "inst.exam.ui.marking.lockAbout": "Locking stops changes. After it, only an appeal changes a mark.",
+  "@inst.exam.ui.marking.lockAbout": {
+    "description": "What locking means."
+  },
+  "inst.exam.ui.marking.revealTitle": "Show who wrote which script",
+  "@inst.exam.ui.marking.revealTitle": {
+    "description": "Heading of the reveal step."
+  },
+  "inst.exam.ui.marking.reveal": "Show names",
+  "@inst.exam.ui.marking.reveal": {
+    "description": "Button: reveal identities."
+  },
+  "inst.exam.ui.marking.category": "Gradebook category",
+  "@inst.exam.ui.marking.category": {
+    "description": "Field: where the results go in the gradebook."
+  },
+  "inst.exam.ui.marking.release": "Release results",
+  "@inst.exam.ui.marking.release": {
+    "description": "Button: release results to learners and families."
+  },
+  "inst.exam.ui.marking.releasedToast": "Results released",
+  "@inst.exam.ui.marking.releasedToast": {
+    "description": "Toast after release."
+  },
+  "inst.exam.ui.marking.releasedOn": "Released on {when}",
+  "@inst.exam.ui.marking.releasedOn": {
+    "description": "When the results were released."
+  },
+  "inst.exam.ui.marking.early": "Names were shown early",
+  "@inst.exam.ui.marking.early": {
+    "description": "A note that names were revealed before locking."
+  },
+  "inst.exam.ui.marking.col.code": "Code",
+  "@inst.exam.ui.marking.col.code": {
+    "description": "Column."
+  },
+  "inst.exam.ui.marking.col.learner": "Learner",
+  "@inst.exam.ui.marking.col.learner": {
+    "description": "Column."
+  },
+  "inst.exam.ui.marking.col.score": "Score",
+  "@inst.exam.ui.marking.col.score": {
+    "description": "Column."
+  },
+  "inst.exam.ui.appeals.title": "Appeals",
+  "@inst.exam.ui.appeals.title": {
+    "description": "Title of the appeals list."
+  },
+  "inst.exam.ui.appeals.filter": "State",
+  "@inst.exam.ui.appeals.filter": {
+    "description": "Accessible name of the state chips."
+  },
+  "inst.exam.ui.appeals.none": "No appeals.",
+  "@inst.exam.ui.appeals.none": {
+    "description": "Empty list."
+  },
+  "inst.exam.ui.appeals.raised": "{from} → {to}",
+  "@inst.exam.ui.appeals.raised": {
+    "description": "Pill: the mark raised on appeal."
+  },
+  "inst.exam.ui.appeals.window": "Appeals close after the window the school sets",
+  "@inst.exam.ui.appeals.window": {
+    "description": "Note under the list."
+  },
+  "inst.exam.ui.appeals.windowAbout": "Each exam has its window, counted from the day its results were released.",
+  "@inst.exam.ui.appeals.windowAbout": {
+    "description": "Detail behind ⓘ."
+  },
+  "inst.exam.ui.appeal.title": "Appeal",
+  "@inst.exam.ui.appeal.title": {
+    "description": "Crumb of one appeal."
+  },
+  "inst.exam.ui.appeal.head": "Q{q} · {name}",
+  "@inst.exam.ui.appeal.head": {
+    "description": "Heading: the question and the learner."
+  },
+  "inst.exam.ui.appeal.mark": "Mark now: {n}",
+  "@inst.exam.ui.appeal.mark": {
+    "description": "The current mark."
+  },
+  "inst.exam.ui.appeal.sameMarker": "reviewed by someone who marked it: nobody else could",
+  "@inst.exam.ui.appeal.sameMarker": {
+    "description": "Note when the reviewer also marked it."
+  },
+  "inst.exam.ui.appeal.review": "Review it",
+  "@inst.exam.ui.appeal.review": {
+    "description": "Button: take the appeal under review."
+  },
+  "inst.exam.ui.appeal.reviewer": "Reviewer: {name}",
+  "@inst.exam.ui.appeal.reviewer": {
+    "description": "Who reviews it."
+  },
+  "inst.exam.ui.appeal.newMark": "New mark",
+  "@inst.exam.ui.appeal.newMark": {
+    "description": "Field."
+  },
+  "inst.exam.ui.appeal.reason": "Your reason",
+  "@inst.exam.ui.appeal.reason": {
+    "description": "Field: the reason of the decision."
+  },
+  "inst.exam.ui.appeal.raise": "Change the mark",
+  "@inst.exam.ui.appeal.raise": {
+    "description": "Button: uphold."
+  },
+  "inst.exam.ui.appeal.keep": "Keep {n}",
+  "@inst.exam.ui.appeal.keep": {
+    "description": "Button: reject, keeping the mark."
+  },
+  "inst.exam.ui.appeal.upheld": "Mark changed. The learner is told.",
+  "@inst.exam.ui.appeal.upheld": {
+    "description": "Toast."
+  },
+  "inst.exam.ui.appeal.kept": "Mark kept, with your reason",
+  "@inst.exam.ui.appeal.kept": {
+    "description": "Toast."
+  },
+  "inst.exam.ui.appeal.step.filed": "Filed by {name}",
+  "@inst.exam.ui.appeal.step.filed": {
+    "description": "Timeline step."
+  },
+  "inst.exam.ui.appeal.step.mark": "{round}: {n} · {name}",
+  "@inst.exam.ui.appeal.step.mark": {
+    "description": "Timeline step: a mark of the item."
+  },
+  "inst.exam.ui.appeal.step.review": "Under review by {name}",
+  "@inst.exam.ui.appeal.step.review": {
+    "description": "Timeline step."
+  },
+  "inst.exam.ui.appeal.step.upheld": "Decided by {name}: {from} → {to}",
+  "@inst.exam.ui.appeal.step.upheld": {
+    "description": "Timeline step."
+  },
+  "inst.exam.ui.appeal.step.rejected": "Decided by {name}: mark kept",
+  "@inst.exam.ui.appeal.step.rejected": {
+    "description": "Timeline step."
+  },
+  "inst.exam.ui.analysis.title": "Item analysis",
+  "@inst.exam.ui.analysis.title": {
+    "description": "Title."
+  },
+  "inst.exam.ui.analysis.run": "Analyse",
+  "@inst.exam.ui.analysis.run": {
+    "description": "Button: compute the item analysis."
+  },
+  "inst.exam.ui.analysis.again": "Analyse again",
+  "@inst.exam.ui.analysis.again": {
+    "description": "Button."
+  },
+  "inst.exam.ui.analysis.none": "No analysis yet: it runs once the marks are final.",
+  "@inst.exam.ui.analysis.none": {
+    "description": "Empty state."
+  },
+  "inst.exam.ui.analysis.col.q": "Question",
+  "@inst.exam.ui.analysis.col.q": {
+    "description": "Column."
+  },
+  "inst.exam.ui.analysis.col.correct": "Correct",
+  "@inst.exam.ui.analysis.col.correct": {
+    "description": "Column: share who got it right."
+  },
+  "inst.exam.ui.analysis.col.separates": "Separates",
+  "@inst.exam.ui.analysis.col.separates": {
+    "description": "Column: point-biserial."
+  },
+  "inst.exam.ui.analysis.col.flag": "Flag",
+  "@inst.exam.ui.analysis.col.flag": {
+    "description": "Column."
+  },
+  "inst.exam.ui.analysis.hidden": "Hidden, fewer than 5",
+  "@inst.exam.ui.analysis.hidden": {
+    "description": "Pill: too few answers to show figures."
+  },
+  "inst.exam.ui.analysis.scripts": "{n, plural, one {# script} other {# scripts}} · Separates = point-biserial",
+  "@inst.exam.ui.analysis.scripts": {
+    "description": "Legend."
+  },
+  "inst.exam.ui.analysis.about": "Above 0.3 is good. Below 0 means stronger learners got it wrong more often: check the key or the wording.",
+  "@inst.exam.ui.analysis.about": {
+    "description": "Detail behind ⓘ."
+  },
+  "inst.exam.ui.analysis.toLook": "{n, plural, =0 {Nothing to look at} one {# question to look at} other {# questions to look at}}",
+  "@inst.exam.ui.analysis.toLook": {
+    "description": "Heading of the cards view."
+  },
+  "inst.exam.ui.analysis.why.too_easy": "Almost everyone got it right.",
+  "@inst.exam.ui.analysis.why.too_easy": {
+    "description": "Reason of a flag."
+  },
+  "inst.exam.ui.analysis.why.too_hard": "Almost nobody got it right.",
+  "@inst.exam.ui.analysis.why.too_hard": {
+    "description": "Reason of a flag."
+  },
+  "inst.exam.ui.analysis.why.negative_discrimination": "Stronger learners got it wrong more often.",
+  "@inst.exam.ui.analysis.why.negative_discrimination": {
+    "description": "Reason of a flag."
+  },
+  "inst.exam.ui.analysis.why.low_discrimination": "It hardly tells stronger from weaker learners.",
+  "@inst.exam.ui.analysis.why.low_discrimination": {
+    "description": "Reason of a flag."
+  },
+  "inst.exam.ui.analysis.why.distractor_unused": "Nobody chose one of the wrong options.",
+  "@inst.exam.ui.analysis.why.distractor_unused": {
+    "description": "Reason of a flag."
+  },
+  "inst.exam.ui.analysis.accept": "Needs a new version",
+  "@inst.exam.ui.analysis.accept": {
+    "description": "Button: accept the flag."
+  },
+  "inst.exam.ui.analysis.dismiss": "It’s fine",
+  "@inst.exam.ui.analysis.dismiss": {
+    "description": "Button: dismiss the flag."
+  },
+  "inst.exam.ui.analysis.accepted": "Flag accepted: change it in the bank",
+  "@inst.exam.ui.analysis.accepted": {
+    "description": "Toast."
+  },
+  "inst.exam.ui.analysis.dismissed": "Flag dismissed",
+  "@inst.exam.ui.analysis.dismissed": {
+    "description": "Toast."
+  },
+  "inst.exam.ui.analysis.fine": "{n, plural, one {# question looks fine} other {# questions look fine}}",
+  "@inst.exam.ui.analysis.fine": {
+    "description": "Folded list."
+  },
+  "inst.exam.ui.analysis.question": "Question",
+  "@inst.exam.ui.analysis.question": {
+    "description": "Field: pick a question."
+  },
+  "inst.exam.ui.analysis.noChoice": "No multiple-choice question to show.",
+  "@inst.exam.ui.analysis.noChoice": {
+    "description": "Empty choices view."
+  },
+  "inst.exam.ui.analysis.correctOption": "{o} · correct",
+  "@inst.exam.ui.analysis.correctOption": {
+    "description": "An option that is the key."
+  },
+  "inst.exam.ui.analysis.split": "{pct} · stronger {upper} · weaker {lower}",
+  "@inst.exam.ui.analysis.split": {
+    "description": "An option’s share and its counts in the upper and lower groups."
+  },
+  "inst.exam.ui.analysis.unused": "Choice {o} does no work: replace it with a mistake learners really make.",
+  "@inst.exam.ui.analysis.unused": {
+    "description": "Note on unused options."
+  },
+  "inst.exam.ui.diagnosis.title": "Diagnosis",
+  "@inst.exam.ui.diagnosis.title": {
+    "description": "Title."
+  },
+  "inst.exam.ui.diag.col.outcome": "Outcome",
+  "@inst.exam.ui.diag.col.outcome": {
+    "description": "Column."
+  },
+  "inst.exam.ui.diag.alone": "{n} of {of}",
+  "@inst.exam.ui.diag.alone": {
+    "description": "Points on one’s own."
+  },
+  "inst.exam.ui.diag.help": "{n} of {of} with help",
+  "@inst.exam.ui.diag.help": {
+    "description": "Points with support."
+  },
+  "inst.exam.ui.diag.allGood": "Nothing to work on from this exam.",
+  "@inst.exam.ui.diag.allGood": {
+    "description": "No next steps."
+  },
+  "inst.exam.ui.diag.pointOf": "{n} of {of}",
+  "@inst.exam.ui.diag.pointOf": {
+    "description": "Which point of the talk-through."
+  },
+  "inst.exam.ui.diag.talk.mastered": "You did this well on your own.",
+  "@inst.exam.ui.diag.talk.mastered": {
+    "description": "Talk-through: mastered."
+  },
+  "inst.exam.ui.diag.talk.developing": "You’re getting there: some of it went well on your own.",
+  "@inst.exam.ui.diag.talk.developing": {
+    "description": "Talk-through: developing."
+  },
+  "inst.exam.ui.diag.talk.not_yet": "This didn’t work yet on your own.",
+  "@inst.exam.ui.diag.talk.not_yet": {
+    "description": "Talk-through: not yet."
+  },
+  "inst.exam.ui.diag.talk.no_evidence": "The exam didn’t show this on your own yet.",
+  "@inst.exam.ui.diag.talk.no_evidence": {
+    "description": "Talk-through: no evidence."
+  },
+  "inst.exam.ui.diag.misconception": "The same mistake in {n, plural, one {# question} other {# questions}}",
+  "@inst.exam.ui.diag.misconception": {
+    "description": "A misconception’s evidence."
+  },
+  "inst.exam.ui.diag.locked": "Opens when the score is final",
+  "@inst.exam.ui.diag.locked": {
+    "description": "Locked state."
+  },
+  "inst.exam.ui.diag.waiting": "Opens once your teacher has gone through it",
+  "@inst.exam.ui.diag.waiting": {
+    "description": "Learner’s state before approval."
+  },
+  "inst.exam.ui.diag.lockedWhy": "No help during an exam, so everyone is measured the same way.",
+  "@inst.exam.ui.diag.lockedWhy": {
+    "description": "Why it is closed."
+  },
+  "inst.exam.ui.diag.line": "Exam, on your own: {alone} · Practice: {help}",
+  "@inst.exam.ui.diag.line": {
+    "description": "Progress line."
+  },
+  "inst.exam.ui.diag.notRun": "The scores are final. Work out the diagnosis for each learner.",
+  "@inst.exam.ui.diag.notRun": {
+    "description": "Before diagnose."
+  },
+  "inst.exam.ui.diag.run": "Work it out",
+  "@inst.exam.ui.diag.run": {
+    "description": "Button: diagnose."
+  },
+  "inst.exam.ui.diag.again": "Work it out again",
+  "@inst.exam.ui.diag.again": {
+    "description": "Button."
+  },
+  "inst.exam.ui.diag.note": "A note for the learner (optional)",
+  "@inst.exam.ui.diag.note": {
+    "description": "Field."
+  },
+  "inst.exam.ui.diag.approve": "Approve",
+  "@inst.exam.ui.diag.approve": {
+    "description": "Button: approve the diagnosis."
+  },
+  "inst.exam.ui.diag.approved": "Approved: the learner and family see it now",
+  "@inst.exam.ui.diag.approved": {
+    "description": "Toast."
+  },
+  "inst.exam.ui.diag.suggestions": "{n, plural, one {# suggestion} other {# suggestions}} for you",
+  "@inst.exam.ui.diag.suggestions": {
+    "description": "Staff-only suggestions."
+  },
+  "inst.exam.ui.mine.title": "My exams",
+  "@inst.exam.ui.mine.title": {
+    "description": "Title of the learner’s exams."
+  },
+  "inst.exam.ui.mine.nav": "Exams",
+  "@inst.exam.ui.mine.nav": {
+    "description": "Sub-tab of the learner’s exams."
+  },
+  "inst.exam.ui.mine.none": "No exams yet.",
+  "@inst.exam.ui.mine.none": {
+    "description": "Empty state."
+  },
+  "inst.exam.ui.results.title": "Exam results",
+  "@inst.exam.ui.results.title": {
+    "description": "Title of released results."
+  },
+  "inst.exam.ui.results.nav": "Exam results",
+  "@inst.exam.ui.results.nav": {
+    "description": "Sub-tab of released results."
+  },
+  "inst.exam.ui.result.title": "Result",
+  "@inst.exam.ui.result.title": {
+    "description": "Crumb of one result."
+  },
+  "inst.exam.ui.result.appeals": "Ask for a second look",
+  "@inst.exam.ui.result.appeals": {
+    "description": "Heading of appeals on a result."
+  },
+  "inst.exam.ui.result.ask": "Ask for a review",
+  "@inst.exam.ui.result.ask": {
+    "description": "Button: open the appeal form."
+  },
+  "inst.exam.ui.result.question": "Question",
+  "@inst.exam.ui.result.question": {
+    "description": "Field."
+  },
+  "inst.exam.ui.result.why": "Why",
+  "@inst.exam.ui.result.why": {
+    "description": "Field: the reason."
+  },
+  "inst.exam.ui.result.whyMissing": "Say why.",
+  "@inst.exam.ui.result.whyMissing": {
+    "description": "Error: no reason."
+  },
+  "inst.exam.ui.result.send": "Send",
+  "@inst.exam.ui.result.send": {
+    "description": "Button: file the appeal."
+  },
+  "inst.exam.ui.result.sent": "Sent: your teacher will look at it",
+  "@inst.exam.ui.result.sent": {
+    "description": "Toast."
+  },
+  "inst.exam.ui.result.until": "Until {when}",
+  "@inst.exam.ui.result.until": {
+    "description": "The appeal window."
+  },
+  "inst.exam.ui.result.diagnosis": "What went wrong and what to practise",
+  "@inst.exam.ui.result.diagnosis": {
+    "description": "Heading of the diagnosis on a result."
   }
 }

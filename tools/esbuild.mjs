@@ -189,7 +189,7 @@ export const ENTRIES = [
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
-  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training', 'school', 'enrol', 'course', 'comm', 'load'].map(area => ({
+  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training', 'school', 'enrol', 'course', 'comm', 'load', 'exam'].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
     kind: 'lazy',
@@ -214,7 +214,11 @@ export const ENTRIES = [
     // comm, 64: phase 4's announcements, conversations, office hours with their
     // week grid and the public profile (docs/adr/082, 088); load, 64: the homework load's week, meters and heat map and the
     // oral checks with a hand-in's writing history (docs/adr/086), on comm's screen kit; every other area 64
-    budgetKB: area === 'teach' ? 104 : area === 'course' ? 96 : area === 'admin' ? 72 : area === 'school' ? 88 : 64,
+    // exam, 96: phase 4's exams (src/features/assessment/ui, UI-4: the exams of a term
+    // as a list and as days, the blueprint's grid, variants, accommodations, the rubric sheet, blind marking, appeals, item
+    // analysis and the diagnosis after the score is final, with the learner's and family's pages), each screen in two or
+    // three views; every other area 64
+    budgetKB: area === 'teach' ? 104 : area === 'course' ? 96 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'exam' ? 96 : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38

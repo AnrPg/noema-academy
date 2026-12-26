@@ -22,3 +22,4 @@ inst.exam.marking.allocation.*   # inst.exam.marking.allocation.<allocation>: ho
 inst.exam.marking.blind          # the note on the marking queue (the screens of UI-4)
 inst.exam.marking.suppressed     # item analysis under the minimum group (the screens of UI-4)
 inst.exam.marking.released_by_person   # the note with the release of results (the screens of UI-4)
+inst.exam.ui.*   # the screens' words (src/features/assessment/ui): ExamScreen.x(key) builds 'inst.exam.ui.' + key at run time; views, blueprint levels, flags' meanings, the marking's steps and the talk view build the key's end too

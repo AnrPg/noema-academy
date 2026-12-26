@@ -785,7 +785,7 @@ export class NoemaInstArea extends InstScreen {
   }
 
   /**
-   * the nav of a one-tutor practice (kind `tutor`, R2-S3-14): its assignments and grades are shown once it has a class
+   * the nav of a one-tutor practice (kind `tutor`, R2-S3-14): its assignments, exams and grades are shown once it has a class
    * (class.list_spaces answers one), and its classes to a learner or a guardian only then; the tutor always sees Classes,
    * where a group's first class is made. Until the answer is in, those entries wait; a failed read shows them all.
    * Phase 4: the homework load (area "load") is shown with the assignments.
@@ -838,7 +838,14 @@ export class NoemaInstArea extends InstScreen {
     const staff = ctx.can('owner', 'admin', 'teacher');
     // a learner's course screens (their timetable, phase 4) are of classes too
     return entries.filter(
-      e => !(e.area === 'assign' || e.area === 'load' || e.area === 'grades' || ((e.area === 'class' || e.area === 'course') && !staff)),
+      e =>
+        !(
+          e.area === 'assign' ||
+          e.area === 'load' ||
+          e.area === 'exam' ||
+          e.area === 'grades' ||
+          ((e.area === 'class' || e.area === 'course') && !staff)
+        ),
     );
   }
 

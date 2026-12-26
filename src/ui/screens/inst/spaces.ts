@@ -129,7 +129,14 @@ const lessons: SectionDef = {
   label: { term: 'lessons' },
   ids: ['tutor.mine', 'tutor.lessons', 'tutor.lessonReport'],
 };
-const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
+// an exam's released results and the learner's diagnosis are a learner's or a family's grades (phase 4, docs/adr/089, 090)
+const grades: SectionDef = {
+  key: 'grades',
+  icon: 'report',
+  label: { key: 'inst.space.sec.grades' },
+  areas: ['grades'],
+  ids: ['exam.results', 'exam.result'],
+};
 /** phase 4: each person's week of lessons and their calendar feed (docs/adr/080, 085), in its own section of a workspace */
 const timetable: SectionDef = { key: 'timetable', icon: 'clock', label: { key: 'inst.space.sec.timetable' }, ids: ['course.timetable'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
@@ -156,7 +163,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     classes,
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load', 'exam'] },
     grades,
     teaching,
     messages,
@@ -174,7 +181,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     },
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
     classes,
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load', 'exam'] },
     grades,
     teaching,
     messages,
@@ -184,7 +191,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     // a learner's week and calendar feed sit beside their classes (phase 4, docs/adr/080, 085)
     { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign', 'load'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign', 'load'], ids: ['exam.mine'] },
     grades,
     lessons,
     messages,
