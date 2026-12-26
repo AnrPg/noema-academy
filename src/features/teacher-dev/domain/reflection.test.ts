@@ -196,4 +196,23 @@ test('the advisor: one technique, the design doc’s order, the same week the sa
   assert.equal(takenUp(s, [], T0 + DAY), null);
   assert.equal(takenUp(s, [{ at: T0 + 3 * DAY, terms: ['testing-effect-retrieval-practice'] }], T0 + 4 * DAY), 1);
   assert.equal(takenUp(s, [{ at: T0 + 3 * DAY, terms: ['wait-time'] }], T0 + 15 * DAY), 0);
+  // first read on the week's Sunday (review R1-04): the window is still the 14 days from the week's start, the one its
+  // decision declares (outcome.due), so Monday's practice counts and the outcome is due on that day, not six days later
+  const sunday = weeklySuggestion({
+    tenantId: 'tn_x',
+    personId: 't',
+    week,
+    suggestions: rules,
+    lastTerm: null,
+    now: week.start + 6 * DAY,
+    id: 'adv_bbbbbbb',
+  });
+  assert.ok(sunday);
+  const late = sunday.suggestion;
+  const term = late.term;
+  assert.equal(late.decision.outcome.due, new Date(week.start + 14 * DAY).toISOString().slice(0, 10));
+  assert.equal(takenUp(late, [{ at: week.start + 2 * 3_600_000, terms: [term] }], week.start + 6 * DAY), 1, 'Monday counts');
+  assert.equal(takenUp(late, [], week.start + 14 * DAY - 1), null, 'open until its due day');
+  assert.equal(takenUp(late, [], week.start + 14 * DAY), 0, 'measured on its due day');
+  assert.equal(takenUp(late, [{ at: week.start + 15 * DAY, terms: [term] }], week.start + 16 * DAY), 0, 'after the window: not counted');
 });

@@ -209,13 +209,14 @@ export interface TakenUp {
 
 /**
  * The outcome loop's measure `technique_taken_up` (docs/adr/024): once due, 1 when the teacher practised (a completed
- * run of a scenario with the term, a rehearsal with it) or planned or taught with the term (a plan, a reflection) within
- * ADVISOR_OUTCOME_DAYS of the suggestion; 0 otherwise. Null while it is not due. It measures the advisor, never the
+ * run of a scenario with the term, a rehearsal with it) or planned or taught with the term (a plan, a reflection) in the
+ * ADVISOR_OUTCOME_DAYS after the suggestion's week started (the window its decision declares, `outcome.due`, whenever the
+ * suggestion was first read in that week); 0 otherwise. Null while it is not due. It measures the advisor, never the
  * teacher.
  */
 export function takenUp(s: AdvisorSuggestion, did: readonly TakenUp[], now: number): 0 | 1 | null {
-  const until = s.createdAt + ADVISOR_OUTCOME_DAYS * DAY;
-  const hit = did.some(x => x.at >= s.createdAt && x.at < until && x.terms.includes(s.term));
+  const until = s.weekStart + ADVISOR_OUTCOME_DAYS * DAY;
+  const hit = did.some(x => x.at >= s.weekStart && x.at < until && x.terms.includes(s.term));
   if (hit) return 1;
   return now >= until ? 0 : null;
 }
