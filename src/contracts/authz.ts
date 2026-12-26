@@ -2346,7 +2346,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
     insert: { all: [{ self: 'author_id' }, seesLearner] },
   },
-  // LTI 1.3 Advantage (U1-LTI, docs/adr/098): a tenant's managers keep its learning platforms, their deployments and the
+  // LTI 1.3 Advantage (U1-LTI, docs/adr/092): a tenant's managers keep its learning platforms, their deployments and the
   // links (a launch acts for the manager who registered its platform); a person reads their own link and launch (and marks
   // their deep-linking request answered); a class's teachers read its course link and line items, make a line item and
   // queue its scores in their own name; the worker sends the scores (inst.lti_score_claim, inst.lti_score_finish)

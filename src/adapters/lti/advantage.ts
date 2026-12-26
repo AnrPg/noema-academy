@@ -1,5 +1,5 @@
 /**
- * LTI Advantage's services for one platform (plan U1-LTI, docs/adr/098): the Abstract Factory of src/ports/lti.ts over
+ * LTI Advantage's services for one platform (plan U1-LTI, docs/adr/092): the Abstract Factory of src/ports/lti.ts over
  * the server's pinned fetch (public addresses only, https, no redirect) and the tool's keys. Everything a standard says
  * stays here — the anti-corruption layer (docs/adr/021):
  *

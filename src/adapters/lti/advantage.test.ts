@@ -1,4 +1,4 @@
-/* The LTI Advantage services' small wire rules (plan U1-LTI, docs/adr/098): a line item's scores URL (AGS 2.0 §3.4,
+/* The LTI Advantage services' small wire rules (plan U1-LTI, docs/adr/092): a line item's scores URL (AGS 2.0 §3.4,
    its query kept) and the next page of an NRPS membership (RFC 8288 Link, rel="next"). The services themselves run
    against a fake platform in tests/lti_conformance.js. */
 import assert from 'node:assert/strict';

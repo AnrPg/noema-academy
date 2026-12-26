@@ -684,7 +684,7 @@ begin
       execute 'update inst.normalised_marks set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('normalised_marks_applied_by', n);
     end if;
-    -- LTI 1.3 Advantage (059_lti.sql, docs/adr/098): the person's links to learning platforms, their launches and the
+    -- LTI 1.3 Advantage (056_lti.sql, docs/adr/092): the person's links to learning platforms, their launches and the
     -- scores waiting to go out for them go; the platforms they registered and the scores they queued stay, anonymised (a
     -- platform's launches stop until another manager registers it again)
     if to_regclass('inst.lti_users') is not null then

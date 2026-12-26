@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The LtiStore and LtiScoreQueue contracts (plan U1-LTI, docs/adr/098): every adapter passes them, with the same answers
- * as cloud/sql/institutions/059_lti.sql and the generated policies. A tenant's managers keep its platforms (one per
+ * The LtiStore and LtiScoreQueue contracts (plan U1-LTI, docs/adr/092): every adapter passes them, with the same answers
+ * as cloud/sql/institutions/056_lti.sql and the generated policies. A tenant's managers keep its platforms (one per
  * issuer and client id across every tenant), deployments, links and launches; a person reads their own link and launch;
  * a class's teachers read its course link and line items and queue its scores in their own name; nobody yet finds an
  * active platform by issuer and client id while the switch `lti` is on; a launch's nonce is taken once; the worker

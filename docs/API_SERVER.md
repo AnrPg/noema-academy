@@ -48,7 +48,7 @@ curl localhost:8787/healthz
 | `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
 | `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/085); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
 | `NOEMA_CALENDAR_I18N_DIR` | where the reviewed words of the calendar feeds are (default `i18n/inst-calendar` beside `src/`, as in the image) |
-| `NOEMA_LTI_KEYS` | the LTI tool's private keys (a secret, on noema-api and noema-worker): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits, made by `node tools/lti-key.mjs [kid]` (docs/adr/098). The first signs (the login's state, deep-linking responses, client assertions); every one is published at `/lti/v1/jwks`. Rotation: add the new key second, wait a day, move it first, drop the old one later. Unset: a production API takes no LTI launch (`lti_keys_unset`), a development one makes a key for the process (`lti_keys_ephemeral`), the worker sends no score |
+| `NOEMA_LTI_KEYS` | the LTI tool's private keys (a secret, on noema-api and noema-worker): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits, made by `node tools/lti-key.mjs [kid]` (docs/adr/092). The first signs (the login's state, deep-linking responses, client assertions); every one is published at `/lti/v1/jwks`. Rotation: add the new key second, wait a day, move it first, drop the old one later. Unset: a production API takes no LTI launch (`lti_keys_unset`), a development one makes a key for the process (`lti_keys_ephemeral`), the worker sends no score |
 | `NOEMA_SITE_URL` | the app's address on noema-api (default `https://noema-academy.com`): an LTI launch goes on there signed in (`/#/lti?…`) |
 | `NOEMA_LTI_I18N_DIR` | where the reviewed words of the LTI launch pages are (default `i18n/inst-lti` beside `src/`, as in the image) |
 
@@ -279,7 +279,7 @@ learner's diagnosis, a draft for its staff until a person approves it; the featu
 `051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
 `assess.*` operations of the diagnosis are the person's own (an agent's change is refused) and read an exam's final results
 through the narrow port `FinalResultsSource` (S1-MARK's release plugs in there).
-`059_lti.sql` (LTI 1.3 Advantage, docs/adr/098: a tenant's learning platforms and their deployments, the links of the
+`056_lti.sql` (LTI 1.3 Advantage, docs/adr/092: a tenant's learning platforms and their deployments, the links of the
 platforms' users to people and of their courses to classes, line items, the launches waiting to be taken, and the outbox
 of scores; the feature `lti`; `inst.lti_platform_find` for a login, and `inst.lti_score_claim` / `inst.lti_score_finish`
 for the worker alone) runs after `055_grades_reports.sql` and before `090_policies.sql`, with `006_retention.sql` and
@@ -396,7 +396,7 @@ no sign-in: the token is the secret); `integ.get_feed_url` gives the person thei
 
 ### LTI 1.3 (learning platforms)
 
-A learning platform (Moodle, Canvas, Blackboard, Brightspace…) launches Noema Academy as an LTI 1.3 tool (docs/adr/098).
+A learning platform (Moodle, Canvas, Blackboard, Brightspace…) launches Noema Academy as an LTI 1.3 tool (docs/adr/092).
 noema-api serves, beside HTTP and MCP: `<NOEMA_API_PUBLIC_URL>/lti/v1/login` (the OIDC login initiation URL, GET or
 POST), `/lti/v1/launch` (the redirect URI, the target link URI and the deep-linking URL), `/lti/v1/jwks` (the tool's
 public keys) and `/lti/v1/deep-link-return` (the page that posts a teacher's deep-linking response on to the platform).

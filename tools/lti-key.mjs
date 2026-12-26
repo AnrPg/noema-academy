@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* noema-academy — a new key of the LTI tool (docs/adr/098), as NOEMA_LTI_KEYS takes it: `kid:base64` of a PKCS #8 RSA key
+/* noema-academy — a new key of the LTI tool (docs/adr/092), as NOEMA_LTI_KEYS takes it: `kid:base64` of a PKCS #8 RSA key
    of 2048 bits. Usage: node tools/lti-key.mjs [kid] — prints the entry on stdout (put it in the secret, never in the repo).
    Rotation: add the new entry second (it is published at /lti/v1/jwks), wait until the platforms have read the JWKS again
    (they keep it at most a day), then move it first (it signs) and drop the old one later. */

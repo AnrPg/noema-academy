@@ -193,7 +193,7 @@ export interface TenancyTx {
   readonly grades: GradesStore;
   /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
   readonly portfolio: PortfolioStore;
-  /** LTI 1.3 Advantage: learning platforms, links, launches, line items and the outbox of scores (U1-LTI, docs/adr/098) */
+  /** LTI 1.3 Advantage: learning platforms, links, launches, line items and the outbox of scores (U1-LTI, docs/adr/092) */
   readonly lti: LtiStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;

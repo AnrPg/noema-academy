@@ -1,4 +1,4 @@
-# ADR 098 · LTI 1.3 Advantage: launches, deep linking, grades and rosters from learning platforms
+# ADR 092 · LTI 1.3 Advantage: launches, deep linking, grades and rosters from learning platforms
 
 * **Status:** accepted (2026-12-26); plan task U1-LTI of phase 5 (docs/plan/INSTITUTIONS_PLAN.md, code Λ1).
 * **See:** ADR 010 (contexts: C20 integrations), 013 (outbox), 014 (row-level security, migrations), 016 and 039 (the
@@ -19,7 +19,7 @@
 - `integ.register_lti_platform` (a manager; a person, never an agent or a service): the platform's issuer, our client id
   there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint (and the token audience when the platform names
   one), its JWKS, the deployment ids the tenant answers for (`inst.lti_platforms`, `inst.lti_deployments`;
-  059_lti.sql). Every address is https. **One platform per issuer and client id across all tenants**
+  056_lti.sql). Every address is https. **One platform per issuer and client id across all tenants**
   (`issuer_taken`): a launch must find exactly one tenant. The answer carries what the platform's administrator types in:
   the login URL, the launch (= redirect = deep-linking) URL and the tool's JWKS URL, and whether the keys are set.
 - **The registering manager is the one the launches act for.** The tool's work in the tenant — links of platform users to
@@ -123,7 +123,7 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
 
 ### Storage and rules
 
-- 059_lti.sql: the seven tables with row-level security (TABLE_POLICIES): platforms are read by the tenant's staff and
+- 056_lti.sql: the seven tables with row-level security (TABLE_POLICIES): platforms are read by the tenant's staff and
   kept by its managers in their own name; deployments, links, contexts and launches are the managers' (a person reads
   their own link and launch; a class's teachers read its course link and line items and queue its scores); nobody yet
   finds an active platform by issuer and client id only through `inst.lti_platform_find`.

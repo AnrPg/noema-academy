@@ -1,5 +1,5 @@
 /**
- * LtiStore and LtiScoreQueue in memory, as cloud/sql/institutions/059_lti.sql (plan U1-LTI, docs/adr/098): the generated
+ * LtiStore and LtiScoreQueue in memory, as cloud/sql/institutions/056_lti.sql (plan U1-LTI, docs/adr/092): the generated
  * row rules (policyOf), one platform per issuer and client id, one launch per platform's nonce, one line item per class's
  * assignment; inst.lti_platform_find for a caller who is nobody yet, and the worker's inst.lti_score_claim and
  * inst.lti_score_finish. Its tables live in the memory tenancy's, so a unit of work's rollback undoes them.

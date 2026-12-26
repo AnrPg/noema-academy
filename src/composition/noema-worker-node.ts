@@ -215,7 +215,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       : null;
   if (!rosters) tracer.log('warn', 'worker.rosters', { 'error.type': 'roster_settings_incomplete' });
   const rosterDue = pgRosterDue(sql);
-  // U1-LTI: the scores queued for learning platforms go out (AGS 2.0, docs/adr/098), the client assertions signed with the
+  // U1-LTI: the scores queued for learning platforms go out (AGS 2.0, docs/adr/092), the client assertions signed with the
   // tool's keys (NOEMA_LTI_KEYS, the API's ring); without them nothing is sent and the scores wait
   const ltiKeysText = env['NOEMA_LTI_KEYS'] ?? '';
   if (!ltiKeysText) tracer.log('warn', 'worker.lti', { 'error.type': 'lti_keys_unset' });

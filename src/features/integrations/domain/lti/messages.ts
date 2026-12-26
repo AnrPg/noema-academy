@@ -1,5 +1,5 @@
 /**
- * The tool's own LTI messages, in the domain (plan U1-LTI, docs/adr/098): the deep-linking response (Deep Linking 2.0
+ * The tool's own LTI messages, in the domain (plan U1-LTI, docs/adr/092): the deep-linking response (Deep Linking 2.0
  * §4.5: its claims; the tool's key signs them), the AGS score of a grade (AGS 2.0 §3.4), and when a score is tried again.
  * Pure: no clock, no crypto, no network.
  */

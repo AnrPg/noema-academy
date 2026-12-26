@@ -1,5 +1,5 @@
 /**
- * LTI 1.3 Advantage (plan U1-LTI, docs/adr/098), on the server (noema-api), context C20: a tenant's managers register the
+ * LTI 1.3 Advantage (plan U1-LTI, docs/adr/092), on the server (noema-api), context C20: a tenant's managers register the
  * learning platforms that launch Noema Academy as a tool; a launch (OIDC third-party login, then the platform's signed
  * id_token at `/lti/v1/launch`) signs the platform's user in and brings them here, where integ.lti_launch takes it into
  * their class; a teacher answers a deep-linking request with the class or its assignments (a signed response the

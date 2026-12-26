@@ -1,10 +1,10 @@
 /**
- * LTI 1.3 Advantage (plan U1-LTI, docs/adr/098).
+ * LTI 1.3 Advantage (plan U1-LTI, docs/adr/092).
  *
  *  · LtiStore: a tenant's learning platforms and their deployments, the links of the platforms' users to people and of
  *    their courses to classes, the line items, the launches waiting to be taken, and the outbox of scores. It runs inside
  *    a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in
- *    src/contracts/authz.ts, cloud/sql/institutions/059_lti.sql) decides: the tenant's managers keep platforms, links and
+ *    src/contracts/authz.ts, cloud/sql/institutions/056_lti.sql) decides: the tenant's managers keep platforms, links and
  *    launches (a launch acts for the manager who registered its platform); a person reads their own launch and link; a
  *    class's teachers read its course link and line items and queue its scores. One question comes from a caller who is
  *    nobody yet — which platform a login names (`findPlatform`, inst.lti_platform_find, security definer).

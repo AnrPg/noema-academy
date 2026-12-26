@@ -559,7 +559,7 @@ tasks here in the same way before it closes.
 
 ### U1-LTI
 
-- **AI Act:** no AI system. LTI 1.3 Advantage (ADR 098): a school's learning platform launches the app, a teacher places
+- **AI Act:** no AI system. LTI 1.3 Advantage (ADR 092): a school's learning platform launches the app, a teacher places
   classes and assignments in it by deep linking, released grades go to its gradebook when a teacher asks, and its course
   roster is read; by fixed rules, nothing is inferred about anyone, and none of it is offered to agents.
 - **Personal data:** yes. The platform's user id of each person who came from it and the person it is linked to; the

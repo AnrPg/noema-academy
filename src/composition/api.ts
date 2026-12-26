@@ -228,7 +228,7 @@ export interface ApiEnv {
   /** the reviewed words of the calendar feeds (default: i18n/inst-calendar beside src/) */
   readonly NOEMA_CALENDAR_I18N_DIR?: string;
   /**
-   * The LTI tool's private keys (docs/adr/098): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits (tools/lti-key.mjs
+   * The LTI tool's private keys (docs/adr/092): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits (tools/lti-key.mjs
    * makes one); the first signs, every one is published at /lti/v1/jwks (a new key goes second, then first once the
    * platforms read it). Unset: a production server takes no launch (keys_unset); a development one a key of this process.
    */
@@ -647,7 +647,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     };
     handleCalendarOperations(own, calendarDeps);
     calendarFeed = calendarFeedEndpoint(calendarDeps);
-    // LTI 1.3 Advantage (U1-LTI, docs/adr/098): learning platforms launch the app, take deep links, receive scores and
+    // LTI 1.3 Advantage (U1-LTI, docs/adr/092): learning platforms launch the app, take deep links, receive scores and
     // share their members; the tool's keys from NOEMA_LTI_KEYS, the platforms' services over the pinned fetch
     const ltiKeys: LtiToolKeys | null =
       parts.ltiKeys !== undefined
@@ -944,7 +944,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
       // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
       if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
-      // LTI 1.3 (docs/adr/098): the login, the launch, the tool's JWKS and the deep-linking return page
+      // LTI 1.3 (docs/adr/092): the login, the launch, the tool's JWKS and the deep-linking return page
       if (lti && path.startsWith(`${LTI_PREFIX}/`)) return lti(req);
       return http.handle(req);
     },

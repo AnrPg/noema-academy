@@ -568,7 +568,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** LTI 1.3 launches from a school's learning platform (the platform's user id linked to a person, the
   launch's name, address, roles and course kept for 10 minutes, the course linked to a class, enrolment with the mapped
   role); deep-linking responses; the outbox of scores sent to the platform's gradebook; the course roster read on request
-  (ADR 098).
+  (ADR 092).
 - **Risks:** a forged, altered or replayed launch signing someone in; login CSRF; a platform taking over an account by
   naming its address; a role raised to manager; grades sent to the wrong person or course, or without the teacher's say;
   tokens or keys leaking.

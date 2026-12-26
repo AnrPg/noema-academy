@@ -18,7 +18,7 @@
  * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
  * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091), and
- * LTI 1.3 Advantage — launches from learning platforms, deep linking, grades to them and their rosters (`lti`, docs/adr/098).
+ * LTI 1.3 Advantage — launches from learning platforms, deep linking, grades to them and their rosters (`lti`, docs/adr/092).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -355,7 +355,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.export_portfolio',
   ],
   // off, no platform is registered or changed, no login or launch is taken (the launch page says so), nothing is deep
-  // linked, no score is queued or sent and no roster is read; the platforms, links and scores stay (docs/adr/098)
+  // linked, no score is queued or sent and no roster is read; the platforms, links and scores stay (docs/adr/092)
   lti: ['integ.register_lti_platform', 'integ.lti_launch', 'integ.lti_deep_link', 'integ.lti_post_score', 'integ.lti_members'],
 };
 

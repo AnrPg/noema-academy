@@ -1,5 +1,5 @@
 /**
- * LTI 1.3 Advantage (plan U1-LTI, docs/adr/098), context C20: shared by the operations' schemas (catalog/lti.ts), the
+ * LTI 1.3 Advantage (plan U1-LTI, docs/adr/092), context C20: shared by the operations' schemas (catalog/lti.ts), the
  * LtiStore and LtiScoreQueue ports and their adapters, the LTI anti-corruption layer (src/adapters/lti) and the
  * integrations feature (src/features/integrations/{domain,application}/lti).
  *

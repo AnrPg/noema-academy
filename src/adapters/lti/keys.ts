@@ -1,5 +1,5 @@
 /**
- * The tool's own keys for LTI 1.3 (plan U1-LTI, docs/adr/098), with WebCrypto only: RS256 JWTs (RFC 7515, 7519) and the
+ * The tool's own keys for LTI 1.3 (plan U1-LTI, docs/adr/092), with WebCrypto only: RS256 JWTs (RFC 7515, 7519) and the
  * tool's JWKS (RFC 7517). The ring comes from NOEMA_LTI_KEYS, `kid:base64,kid:base64,…`, each an RSA private key of at
  * least 2048 bits in PKCS #8 DER (base64): the first signs; every key is published in the JWKS, so a key is rotated by
  * putting a new one first and keeping the old one published for a day (platforms cache a tool's keys), as the record

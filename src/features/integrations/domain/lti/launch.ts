@@ -1,5 +1,5 @@
 /**
- * The anti-corruption layer of an LTI launch, in the domain (plan U1-LTI, docs/adr/098): the OIDC third-party login's
+ * The anti-corruption layer of an LTI launch, in the domain (plan U1-LTI, docs/adr/092): the OIDC third-party login's
  * parameters and the platform's authorisation request (1EdTech Security Framework 1.0 §5.1.1), and the claims of a
  * verified id_token turned into LaunchFacts (LTI Core 1.3 §5, Deep Linking 2.0 §4.4, AGS 2.0 §3.1, NRPS 2.0 §3.6) — or
  * the rule it breaks, one for each of the 1EdTech certification's known bad payloads. Pure: no clock, no crypto, no

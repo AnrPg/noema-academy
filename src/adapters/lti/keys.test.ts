@@ -1,4 +1,4 @@
-/* The LTI tool's keys (plan U1-LTI, docs/adr/098): NOEMA_LTI_KEYS read into a ring (RSA of 2048 bits at least, each kid
+/* The LTI tool's keys (plan U1-LTI, docs/adr/092): NOEMA_LTI_KEYS read into a ring (RSA of 2048 bits at least, each kid
    once), the first key signs, every key verifies and is published; an altered or foreign JWT is not the tool's. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';

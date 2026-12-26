@@ -1,5 +1,5 @@
 /**
- * The tool's LTI 1.3 endpoints on noema-api (plan U1-LTI, docs/adr/098), outside the operation registry like SCIM and the
+ * The tool's LTI 1.3 endpoints on noema-api (plan U1-LTI, docs/adr/092), outside the operation registry like SCIM and the
  * calendar feeds — a platform and a browser speak them, not the app:
  *
  *  · GET|POST /lti/v1/login — the OIDC third-party initiated login (1EdTech Security Framework 1.0 §5.1.1): the platform

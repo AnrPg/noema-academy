@@ -38,10 +38,10 @@ try:
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
-    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '049_calendar_feeds.sql', '050_workload.sql', '051_exams.sql', '052_office_hours.sql', '053_marking.sql', '054_exam_diagnosis.sql', '055_grades_reports.sql', '059_lti.sql', '090_policies.sql')
+    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '049_calendar_feeds.sql', '050_workload.sql', '051_exams.sql', '052_office_hours.sql', '053_marking.sql', '054_exam_diagnosis.sql', '055_grades_reports.sql', '056_lti.sql', '090_policies.sql')
     for _ in range(2):
         for f in FILES: psql(sql(f))
-    ok(True, '002_tenancy.sql to 059_lti.sql and the generated 090_policies.sql run, and run again (idempotent)')
+    ok(True, '002_tenancy.sql to 056_lti.sql and the generated 090_policies.sql run, and run again (idempotent)')
     # the lists the database checks hold every value the code has, whatever file added it (phase 4's files each add theirs)
     ts = lambda f: open(os.path.join(ROOT, f), encoding='utf-8').read()
     lst = lambda f, name: re.findall(r"'([a-z_.]+)'", re.search(r'export const ' + name + r' = \[(.*?)\]', ts(f), re.S).group(1))
@@ -1028,7 +1028,7 @@ try:
     ok(psql(f"select inst.calendar_feed_use('{H('a')}', 40, 3600000) is null", '') == ['t'], 'a disconnected feed answers nothing')
     psql("delete from inst.calendar_feeds; delete from inst.memberships where person_id = 'fl'")
 
-    # LTI 1.3 (059_lti.sql, docs/adr/098): a tenant's managers keep its platforms, deployments, links and launches, in their
+    # LTI 1.3 (056_lti.sql, docs/adr/092): a tenant's managers keep its platforms, deployments, links and launches, in their
     # own name; its staff read the platforms; a person reads their own launch; nobody yet finds an active platform by its
     # issuer and client id (inst.lti_platform_find) and nothing else
     lp = "insert into inst.lti_platforms (id, tenant_id, issuer, client_id, auth_login_url, auth_token_url, jwks_url, registered_by, status, revision, created_at, updated_at) values ('{id}', '{tn}', 'https://lms.b.test', '{c}', 'https://lms.b.test/auth', 'https://lms.b.test/token', 'https://lms.b.test/jwks', '{who}', 'active', 1, 1, 1)"

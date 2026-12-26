@@ -1,5 +1,5 @@
 /**
- * LtiStore and LtiScoreQueue over cloud/sql/institutions/059_lti.sql (plan U1-LTI, docs/adr/098). The store runs in the
+ * LtiStore and LtiScoreQueue over cloud/sql/institutions/056_lti.sql (plan U1-LTI, docs/adr/092). The store runs in the
  * tenancy transaction, where row-level security names the person; a login's platform comes from inst.lti_platform_find
  * and an issuer's clash from inst.lti_issuer_taken (security definer); a launch's nonce is unique per platform (a replay
  * inserts nothing). The queue is the worker's: inst.lti_score_claim and inst.lti_score_finish. Statements are

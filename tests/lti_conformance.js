@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan U1-LTI (docs/adr/098): LTI 1.3 Advantage — the tool's side of what the 1EdTech certification checks, on
+// Gate of plan U1-LTI (docs/adr/092): LTI 1.3 Advantage — the tool's side of what the 1EdTech certification checks, on
 // the real wire, against a fake learning platform in this test (its own RSA keys, JWKS, OAuth 2.0 token endpoint, AGS
 // line items and scores, NRPS memberships with paging), in memory:
 //  · a tenant's manager registers the platform (issuer, client id, its endpoints, deployments); the tool's addresses and

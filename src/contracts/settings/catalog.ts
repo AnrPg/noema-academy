@@ -278,7 +278,7 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   def('progress_reports.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ6'] }),
   def('normalisation.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ7'] }),
   def('portfolio.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['ΣΤ9'] }),
-  // LTI 1.3 Advantage (docs/adr/098): launches from learning platforms, deep linking, AGS scores and NRPS rosters
+  // LTI 1.3 Advantage (docs/adr/092): launches from learning platforms, deep linking, AGS scores and NRPS rosters
   def('lti.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Λ1'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [

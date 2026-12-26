@@ -1,4 +1,4 @@
-/* The LTI launch's anti-corruption layer (plan U1-LTI, docs/adr/098): the login's parameters and the authorisation
+/* The LTI launch's anti-corruption layer (plan U1-LTI, docs/adr/092): the login's parameters and the authorisation
    request, the id_token's claims as LaunchFacts (or the first rule they break), the role a launch's roles give, the
    login's state; the tool's own messages: the deep-linking response, an AGS score, the retries. */
 import assert from 'node:assert/strict';

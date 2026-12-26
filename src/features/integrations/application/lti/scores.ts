@@ -1,5 +1,5 @@
 /**
- * The worker's sending of queued scores (plan U1-LTI, docs/adr/098; AGS 2.0): each claimed score's line item is found
+ * The worker's sending of queued scores (plan U1-LTI, docs/adr/092; AGS 2.0): each claimed score's line item is found
  * on the platform by its resource id or made there when the platform gave none, then the score is posted. A platform
  * that does not answer, or answers 5xx, 408 or 429, is tried again later (LTI_LIMITS.retryMs, up to maxAttempts); a
  * platform that refuses (any other 4xx) fails the score for good, with the status it answered.

@@ -1599,7 +1599,7 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `integrations`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `P0-API`, `S1-SSO`.
-- Contexts: C20. ADR: 021, 098. Μοτίβα: Adapter, ACL.
+- Contexts: C20. ADR: 021, 092. Μοτίβα: Adapter, ACL.
 - Αρχεία: `src/features/integrations/application/lti`, `src/features/integrations/domain/lti`, `src/adapters/lti`.
 - Λειτουργίες (5): `integ.lti_deep_link`, `integ.lti_launch`, `integ.lti_members`, `integ.lti_post_score`, `integ.register_lti_platform`.
 - Γεγονότα (4): `LtiDeepLinkCreated`, `LtiLaunched`, `LtiPlatformRegistered`, `ScorePosted`.

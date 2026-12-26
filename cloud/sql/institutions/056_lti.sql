@@ -1,4 +1,4 @@
--- noema-api: LTI 1.3 Advantage (plan U1-LTI, docs/adr/098). The learning platforms a tenant registers (LtiPlatform) and
+-- noema-api: LTI 1.3 Advantage (plan U1-LTI, docs/adr/092). The learning platforms a tenant registers (LtiPlatform) and
 -- the deployments it answers for (LtiDeployment); the links of a platform's users to people and of its courses to
 -- classes; the line items tying an assignment to the platform's gradebook column (LineItem); the verified launches that
 -- wait for the app to take them (each launch's nonce once: a second launch with it is a replay); and the outbox of

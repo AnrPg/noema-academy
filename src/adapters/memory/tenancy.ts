@@ -1956,7 +1956,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grades = eraseGrades(db, t, who, anon);
           Object.assign(erased, grades.erased);
           Object.assign(anonymised, grades.anonymised);
-          // LTI 1.3 Advantage (059_lti.sql)
+          // LTI 1.3 Advantage (056_lti.sql)
           const lti = eraseLti(db, t, who, anon);
           Object.assign(erased, lti.erased);
           Object.assign(anonymised, lti.anonymised);

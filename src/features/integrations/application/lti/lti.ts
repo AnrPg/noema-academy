@@ -1,5 +1,5 @@
 /**
- * LTI 1.3 Advantage (plan U1-LTI, docs/adr/098): integ.register_lti_platform, lti_launch, lti_deep_link, lti_post_score
+ * LTI 1.3 Advantage (plan U1-LTI, docs/adr/092): integ.register_lti_platform, lti_launch, lti_deep_link, lti_post_score
  * and lti_members on the operation bus. The wire (the OIDC login, the launch's form post, the tool's JWKS and the deep-link
  * return page) is ./endpoints.ts; the worker's sending of scores is ./scores.ts.
  *
