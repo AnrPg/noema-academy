@@ -530,6 +530,13 @@ and a signed-in learner, and the server opens it only for a task of a published 
   from the probe's `savedAt` of the main target, shaded when the save is older than the last check by a while or the
   file could not be read; when the main target is missing it says "We found no saved <file>. Save it in the program, then
   check again." A check that reads only `files.*` runs no Blender probe and shows no saved line.
+- **The saved line after review 2** (phase 5): the file it names is the learner's work among the probe targets: the first
+  target that is not a starting file (`workspace.blobs` or `workspace.files`, such as a Wireshark export), else the first
+  target, taken from the published task by the server. A save of another day says "as saved on <date> at <time>"; an old
+  save also says so in words ("This save is over 10 minutes old: …") and shows a warning icon, not the shading alone. Each
+  other target that could not be read gets a line of its own: not saved yet, too large, unreadable, or not read in this
+  check (a capture past the probe's time or byte budget: checking again reads it). A probe that ran out of its time says
+  "Reading your saved work took too long"; any other timeout says the server took too long.
 - **The validator** warns of a check that asks for a render over 640 × 360 or over 32 samples: Blender renders on the CPU
   here (llvmpipe, 3 CPUs). It reads render settings from the checks only, never from the .blend.
 - **Starting files reach the learner from the published course only:** publishing copies each blob beside the published pack

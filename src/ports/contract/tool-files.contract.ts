@@ -41,6 +41,18 @@ export function toolFilesContract(name: string, make: (files: Readonly<Record<st
       }
     });
 
+    test('the caller’s time (o.timeoutMs, review P10): with time left the same bytes; with none, the file or a retryable timeout', async () => {
+      const s = make(files);
+      const ref = { publisher: PUBLISHER, subject: 'blender-basics', sha256: sha(scene), bytes: scene.length };
+      const r = await s.get(ref, { timeoutMs: 30_000 });
+      assert.ok(r.ok && sha(r.value) === sha(scene), r.ok ? '' : r.error.message);
+      const late = await make(files).get(ref, { timeoutMs: 0 });
+      assert.ok(
+        late.ok ? sha(late.value) === sha(scene) : late.error.code === 'dependency.timeout' && late.error.retryable,
+        late.ok ? 'other bytes' : late.error.code,
+      );
+    });
+
     test('a bad name never reaches the store', async () => {
       const s = make(files);
       for (const ref of [

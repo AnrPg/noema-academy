@@ -6,6 +6,7 @@ import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
 import {
   TOOL_CATALOG,
+  readSavedFile,
   type Assertion,
   type SavedFile,
   type ToolCheckReport,
@@ -126,14 +127,6 @@ export interface LastCheck extends ToolCheckReport {
   readonly saved?: SavedFile;
 }
 
-/** the saved file of an answer (learn.check_tool_task's `saved`), or undefined when it is not one */
-function savedOfAnswer(v: unknown): SavedFile | undefined {
-  if (!isObj(v) || typeof v.file !== 'string' || !v.file || v.file.length > 256) return undefined;
-  const at = typeof v.at === 'string' && Number.isFinite(Date.parse(v.at)) ? v.at : undefined;
-  const problem = v.problem === 'missing' || v.problem === 'unreadable' || v.problem === 'too-big' ? v.problem : undefined;
-  return { file: v.file, ...(at ? { at } : {}), ...(problem ? { problem } : {}) };
-}
-
 /** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
 export function lastOf(r: ToolCheckReport, now: number): LastCheck {
   const x = r as ToolCheckReport & {
@@ -142,7 +135,7 @@ export function lastOf(r: ToolCheckReport, now: number): LastCheck {
     readonly packDiffers?: unknown;
     readonly saved?: unknown;
   };
-  const saved = savedOfAnswer(x.saved);
+  const saved = readSavedFile(x.saved);
   const partial = Array.isArray(x.partial)
     ? x.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
     : [];

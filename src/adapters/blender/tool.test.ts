@@ -7,8 +7,13 @@ import { toolContract } from '../../ports/contract/tool.contract.ts';
 import { memoryWorkspaceRunner } from '../memory/workspace-runner.ts';
 import { blenderTool } from './tool.ts';
 import { wiresharkTool } from '../wireshark/tool.ts';
+import { savedOf } from '../workspace-probe/tool.ts';
+import { savedTargetOf, type WorkspaceSnapshot } from '../../contracts/workspaces.ts';
+import { readSavedFile } from '../../contracts/tool-task.ts';
 
 const OWNER = 'o'.repeat(32);
+/** a probe's snapshot with only the image's own parts filled */
+const snap = (x: Partial<WorkspaceSnapshot>): WorkspaceSnapshot => ({ files: [], history: [], git: { repos: [] }, ...x });
 
 async function desktop(image: 'blender' | 'wireshark') {
   let saved = false;
@@ -87,4 +92,86 @@ test('the runner gets the session’s (published) targets only; Wireshark’s di
   const none = await wiresharkTool({ runner: w.runner, now: () => 1 }).observe({ environment: 'workspace', scope: w.id, owner: OWNER });
   assert.ok(none.ok);
   assert.equal(w.runner.probes.at(-1), undefined);
+});
+
+test('review 2 Q2: 16 checked files and a target more are cut to what the runner takes, never refused', async () => {
+  const w = await desktop('wireshark');
+  const hashFirst = Array.from({ length: 16 }, (_, i) => `f${String(i).padStart(2, '0')}.bin`);
+  const r = await wiresharkTool({ runner: w.runner, now: () => 1 }).observe({
+    environment: 'workspace',
+    scope: w.id,
+    owner: OWNER,
+    probe: { targets: ['captures/login.pcapng'] },
+    hashFirst,
+  });
+  assert.ok(r.ok, r.ok ? '' : r.error.message);
+  // the checked files first: the target is past the cap
+  assert.deepEqual(w.runner.probeOptions.at(-1)?.hashFirst, hashFirst);
+});
+
+test('review 2 Q1: the saved line names the learner’s work (the export), not the starting capture', () => {
+  const targets = { targets: ['captures/login.pcapng', 'exports/logins.pcapng'] };
+  const start = { path: 'captures/login.pcapng', ok: true, frames: 34, savedAt: 1_766_750_000 };
+  // savedTargetOf of the shipped example's task: its starting capture is a blob, the export is not
+  const main = savedTargetOf({ blobs: { 'captures/login.pcapng': { sha256: 'a'.repeat(64), bytes: 10 } }, probe: targets });
+  assert.equal(main, 'exports/logins.pcapng');
+  assert.equal(savedTargetOf({ blobs: { 'starter-mug.blend': {} }, probe: { targets: ['starter-mug.blend'] } }), 'starter-mug.blend');
+  assert.equal(savedTargetOf({}), undefined);
+  // before the export: missing, so "We found no saved exports/logins.pcapng"
+  const before = savedOf(snap({ captures: [start, { path: 'exports/logins.pcapng', ok: false, error: 'missing' }] }), targets, main);
+  assert.deepEqual(before, { file: 'exports/logins.pcapng', problem: 'missing' });
+  // after it: its own time, not the starting capture's
+  const after = savedOf(
+    snap({ captures: [start, { path: 'exports/logins.pcapng', ok: true, frames: 3, savedAt: 1_766_750_600 }] }),
+    targets,
+    main,
+  );
+  assert.deepEqual(after, { file: 'exports/logins.pcapng', at: new Date(1_766_750_600_000).toISOString() });
+  // no saved target from the server: the first target, as before
+  assert.equal(savedOf(snap({ captures: [start] }), targets)?.file, 'captures/login.pcapng');
+  // a saved target that is not one of the targets is not trusted
+  assert.equal(savedOf(snap({ captures: [start] }), targets, 'elsewhere.pcapng')?.file, 'captures/login.pcapng');
+});
+
+test('review 2 P13: the other targets that could not be read are listed; a capture past the budget is not-read', () => {
+  const targets = { targets: ['captures/login.pcapng', 'exports/logins.pcapng', 'exports/b.pcapng', 'exports/c.pcapng'] };
+  const s = savedOf(
+    snap({
+      captures: [
+        { path: 'captures/login.pcapng', ok: false, error: 'unreadable' },
+        { path: 'exports/logins.pcapng', ok: false, error: 'noTime', savedAt: 1_766_750_600 },
+        { path: 'exports/b.pcapng', ok: false, error: 'noBudget' },
+        { path: 'exports/c.pcapng', ok: true, frames: 1 },
+      ],
+    }),
+    targets,
+    'exports/logins.pcapng',
+  );
+  assert.deepEqual(s, {
+    file: 'exports/logins.pcapng',
+    at: new Date(1_766_750_600_000).toISOString(),
+    problem: 'not-read',
+    others: [
+      { file: 'captures/login.pcapng', problem: 'unreadable' },
+      { file: 'exports/b.pcapng', problem: 'not-read' },
+    ],
+  });
+  // Blender: a file the probe's Blender could not open alone (review 2 Q4) is too-big, the main one is read
+  const b = savedOf(
+    snap({
+      blender: {
+        main: 'mug.blend',
+        files: [
+          { path: 'mug.blend', ok: true, savedAt: '2026-12-26T10:00:00Z' },
+          { path: 'expands.blend', ok: false, error: 'too-big' },
+        ],
+      },
+    }),
+    { targets: ['mug.blend', 'expands.blend'] },
+  );
+  assert.deepEqual(b, { file: 'mug.blend', at: '2026-12-26T10:00:00Z', others: [{ file: 'expands.blend', problem: 'too-big' }] });
+  // what an answer carries is read back the same, unknown problems and long lists dropped
+  assert.deepEqual(readSavedFile(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(readSavedFile({ file: 'a', problem: 'odd', others: [{ file: 'b', problem: 'odd' }] }), { file: 'a' });
+  assert.equal(readSavedFile({ file: '' }), undefined);
 });

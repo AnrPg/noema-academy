@@ -1,11 +1,14 @@
 #!/usr/bin/python3 -IS
-"""noema-expose <class> [seconds] (cloud/runner/images/blender, review W8 of phase 5): Blender's first paint could stay
+"""noema-expose <class> [seconds] [pid] (cloud/runner/images/blender, review W8 of phase 5): Blender's first paint could stay
 black on the desktop until an Expose or a resize. Started by noema-blender beside Blender, this waits (at most [seconds],
 default 300) for Blender's top-level window (WM_CLASS <class>) on $DISPLAY; a window still unmapped 3 s after it appeared
 (its map request went to a window manager that was not up yet) is mapped; once it is viewable, the X server is asked a few
 times over its first seconds to send it and its children Expose events (XClearArea with exposures), so Blender paints
-again. Plain libX11 through ctypes (xrefresh is not in the image); it changes nothing but what is drawn, and exits."""
-import ctypes, sys, time
+again. Plain libX11 through ctypes (xrefresh is not in the image); it changes nothing but what is drawn, and exits.
+It exits as soon as its parent, the program it was started beside ([pid], default its parent at start; noema-blender
+passes its own pid, which Blender takes over by exec), is no longer its parent, so a Blender that dies before its window maps
+leaves no helper behind (review 2 Q3: one helper per restart, each waiting its 300 s, filled a crash-looping desktop)."""
+import ctypes, os, sys, time
 
 class XWindowAttributes(ctypes.Structure):
     _fields_ = [('x', ctypes.c_int), ('y', ctypes.c_int), ('width', ctypes.c_int), ('height', ctypes.c_int),
@@ -76,9 +79,15 @@ def of_class(d, w, cls):
 def main(argv):
     cls = (argv[1] if len(argv) > 1 else 'blender').lower()
     limit = float(argv[2]) if len(argv) > 2 else 300
+    parent = int(argv[3]) if len(argv) > 3 and argv[3].isdigit() else os.getppid()
+
+    def orphaned():
+        # the program this helper was started beside has exited (this process was handed to another parent)
+        return parent <= 1 or os.getppid() != parent
+
     d = None
     t0 = time.monotonic()
-    while d is None and time.monotonic() - t0 < limit:
+    while d is None and time.monotonic() - t0 < limit and not orphaned():
         d = X.XOpenDisplay(None)
         if not d:
             d = None
@@ -87,7 +96,7 @@ def main(argv):
         return 1
     root = X.XDefaultRootWindow(d)
     found, seen = None, None
-    while time.monotonic() - t0 < limit:
+    while time.monotonic() - t0 < limit and not orphaned():
         mine = [w for w in children(d, root) if of_class(d, w, cls)]
         # a managed window is a child of the window manager's frame: look one level down too
         for f in children(d, root):
@@ -109,6 +118,8 @@ def main(argv):
     # times: a paint lost before the window was shown (Blender's first, under Xkasmvnc) is made again
     for wait in (0.5, 1.0, 2.0, 4.0):
         time.sleep(wait)
+        if orphaned():
+            return 0
         for w in tree(d, found):
             X.XClearArea(d, w, 0, 0, 0, 0, 1)
         X.XSync(d, 0)

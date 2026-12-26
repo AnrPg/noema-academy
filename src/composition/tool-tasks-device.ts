@@ -17,7 +17,7 @@
  */
 import { NoemaError } from '../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../kernel/result.ts';
-import { TOOL_CATALOG, encodeToolCredential, type ToolCheckReport, type ToolCredential } from '../contracts/tool-task.ts';
+import { TOOL_CATALOG, encodeToolCredential, readSavedFile, type ToolCheckReport, type ToolCredential } from '../contracts/tool-task.ts';
 import type { DeviceSecrets } from '../ports/device-secrets.ts';
 import type { ToolPlaces } from '../ports/tool-places.ts';
 import type { Tool, ToolCheckRequest, ToolGateway, ToolRegistry } from '../ports/tool.ts';
@@ -88,17 +88,7 @@ export function reportOf(v: unknown): ToolCheckReport | null {
     // a published grade whose pack is not the device's copy (review 2 U6): the course has a newer version
     ...(isObj(v.pack) && v.pack.differs === true ? { packDiffers: true } : {}),
     // a program's task (blender@1, wireshark@1): the saved file the check read and when it was saved (Q2 A of phase 5)
-    ...(isObj(v.saved) && typeof v.saved.file === 'string' && v.saved.file && v.saved.file.length <= 256
-      ? {
-          saved: {
-            file: v.saved.file,
-            ...(typeof v.saved.at === 'string' ? { at: v.saved.at } : {}),
-            ...(v.saved.problem === 'missing' || v.saved.problem === 'unreadable' || v.saved.problem === 'too-big'
-              ? { problem: v.saved.problem }
-              : {}),
-          },
-        }
-      : {}),
+    ...(readSavedFile(v.saved) ? { saved: readSavedFile(v.saved) } : {}),
   };
 }
 

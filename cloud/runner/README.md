@@ -315,3 +315,21 @@ docs/adr/074 records the decisions; here is what they ask of whoever builds and 
   the nodes are smaller (each Blender desktop: 3 CPUs, 4 Gi, 4 Gi of ephemeral storage).
 - **Starting files in storage**: publishing puts each at `noema-public/<owner>/<subject>/tool-files/<sha256>`; the API reads
   them from `NOEMA_PACKS_URL` and keeps an LRU of 512 MB in memory.
+- **Deploy order for the upload signature** (review 2 of phase 5, Q5; added 2026-12-26): the API now signs an upload over
+  its method and path with an empty body, and the runner verifies that before it reads the bytes (review P6). A runner of
+  the release before verifies an upload over its bytes. For one release the API answers both: when the runner refuses the
+  empty-body signature (`runner.signature`, why `bad signature`), the API sends the upload once more, signed over its bytes,
+  within the same time. So **deploy the API first, then the runner**: an old runner with a new API works (one extra send per
+  file), a new runner with a new API works at once. The other order (a new runner with an old API) refuses every upload
+  until the API is updated; a learner's open then fails and closes its desktop. The fallback goes in the release after,
+  once every runner verifies before reading.
+- **The Blender probe beside a live Blender** (review 2 of phase 5, Q4): the probe's Blender has 2 GB of address space
+  (it needs about 1.2 GB for itself, measured under gVisor; files over 128 MB on disk are not opened). A small compressed
+  .blend can still expand past it: the probe then opens each file alone and once more without the ones that stopped
+  Blender, which become entries with `too-big` (out of memory) or `unreadable`; the other files are still read, and the
+  learner's own Blender is never touched.
+- **Lesson traffic's total** (review 2 of phase 5, P14): one capture of `noema-replay` stops after 100,000 packets or 64 MB
+  of packets (beside its 2,000 packets a second and its pause between loops), so a loop left running cannot fill the
+  desktop's 2 GB; the learner starts the capture again.
+- **`noema-expose`** (review 2 of phase 5, Q3) is given its Blender's pid and exits when that Blender does, also before
+  any window; a Blender that crashes at start no longer leaves helpers behind.

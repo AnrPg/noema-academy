@@ -9,7 +9,8 @@ On the host it runs this same file inside the image (no network, read-only root,
 
 which writes starter-mug.blend (a plain cylinder "Mug" in the factory scene, render 640x360) and done-mug.blend (the
 mug with a Solidify and a Subdivision Surface of level 2, the red material "Glaze", a "Handle" parented to it, Cycles at
-16 samples and a PNG output to //renders/mug.png) and, with --render, renders/mug.png from done-mug.blend. Then it runs
+16 samples and a PNG output to //renders/mug.png), expands.blend (an empty scene whose one mesh "Z" has 150 million
+vertices: about 190 KB compressed, 1.8 GB open, past the probe's address space; review 2 Q4) and, with --render, renders/mug.png from done-mug.blend. Then it runs
 the image's probe (/opt/noema/probe/blender) on each in a home of its own, mounted read-only (the probe writes nothing
 there), and records the JSON of its line: tests/fixtures/blender/probe-starter.json and probe-done.json (the done home
 holds renders/mug.png too, which is not kept as a fixture). The nonce of the recordings is NONCE below.
@@ -19,6 +20,7 @@ import os
 import sys
 
 NONCE = "fixture-nonce-0001"
+EXPANDS_VERTICES = 150_000_000
 
 
 # ---- inside Blender -------------------------------------------------------------------------------------------------
@@ -90,6 +92,15 @@ def make(out, render):
         sc.render.filepath = os.path.join(out, "renders", "mug.png")
         bpy.ops.render.render(write_still=True)
 
+    # review 2 Q4: a small compressed file (about 190 KB) whose one mesh holds 150 million vertices (1.8 GB): opening it
+    # passes the probe's 2 GB of address space, so the probe's Blender stops, and the probe reads the other files alone
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    me = bpy.data.meshes.new("Z")
+    me.vertices.add(EXPANDS_VERTICES)
+    zero = bpy.data.objects.new("Zero", me)
+    bpy.context.scene.collection.objects.link(zero)
+    save("expands.blend")
+
 
 # ---- on the host ----------------------------------------------------------------------------------------------------
 def host(argv):
@@ -122,7 +133,7 @@ def host(argv):
                         "--python", "/src/make_blender_fixtures.py", "--", "/out", "--render"],
                        check=True, stdout=subprocess.DEVNULL)
         print("made the fixtures and the render in %.1f s" % (time.time() - t0))
-        for f in ("starter-mug.blend", "done-mug.blend"):
+        for f in ("starter-mug.blend", "done-mug.blend", "expands.blend"):
             shutil.copyfile(os.path.join(out, f), os.path.join(dest, f))
             print("  tests/fixtures/blender/%s  %d bytes" % (f, os.path.getsize(os.path.join(dest, f))))
         for kind, files in (("starter", ["starter-mug.blend"]), ("done", ["done-mug.blend", "renders/mug.png"])):

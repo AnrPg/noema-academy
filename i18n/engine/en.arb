@@ -15079,15 +15079,11 @@
   },
   "engine.act.tool.desk.probeSlow": "Reading your saved work took too long. Check again in a moment.",
   "@engine.act.tool.desk.probeSlow": {
-    "description": "Error of Check my work in a streamed-program task: the server's reading of the learner's saved files (Blender's or Wireshark's probe) did not finish in time (dependency.timeout)."
-  },
-  "engine.act.tool.desk.fileBroken": "Noema could not read your saved file. Save it again in the program, then check again.",
-  "@engine.act.tool.desk.fileBroken": {
-    "description": "Error of Check my work in a Blender or Wireshark task: the program's reading of the saved file gave nothing that can be graded (workspace.probe: its output cut or unreadable). 'the program' is the streamed program (Blender, Wireshark)."
+    "description": "Error of Check my work in a streamed-program task: the server's reading of the learner's saved files (Blender's or Wireshark's probe) did not finish in time inside the learner's sandbox (dependency.timeout, reason probe)."
   },
   "engine.act.tool.desk.savedAt": "Checked {file} as saved at {time}.",
   "@engine.act.tool.desk.savedAt": {
-    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task (phase 5, Q2 A): which saved file the check read ({file}: its path under the learner's home, e.g. mug.blend, never translated) and when it was saved ({time}: a short local time, or a date and time on another day). Shaded when that save is more than 10 minutes older than the check."
+    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task (phase 5, Q2 A): which saved file the check read ({file}: its path under the learner's home, e.g. mug.blend, never translated) and when it was saved today ({time}: a short local time such as 14:02; a save on another day uses …savedAtOn). Shaded when that save is more than 10 minutes older than the check."
   },
   "engine.act.tool.desk.savedTip": "Checks read the file on disk, not the program window. Changes you have not saved are not seen: save in the program, then check again.",
   "@engine.act.tool.desk.savedTip": {
@@ -15104,6 +15100,30 @@
   "engine.act.tool.desk.probeFailed": "Your saved work could not be checked on our server. Check again in a moment; if it keeps happening, tell the course’s author.",
   "@engine.act.tool.desk.probeFailed": {
     "description": "Error of Check my work in a Blender or Wireshark task: the server's reading of the saved files failed in a way saving again does not mend (workspace.probe: no reading, or one that cannot be read)."
+  },
+  "engine.act.tool.desk.savedAtOn": "Checked {file} as saved on {date} at {time}.",
+  "@engine.act.tool.desk.savedAtOn": {
+    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task when the file was saved on another day than today (review 2 Q8): which saved file the check read ({file}: its path under the learner's home, never translated), the day it was saved ({date}: a medium local date such as 26 Dec 2026) and the time ({time}: a short local time such as 14:02). Shaded when that save is more than 10 minutes older than the check."
+  },
+  "engine.act.tool.desk.savedOld": "This save is over 10 minutes old: if you changed the file since, save it, then check again.",
+  "@engine.act.tool.desk.savedOld": {
+    "description": "Added after 'Checked … as saved at …' when that save is more than 10 minutes older than the check (review 2 Q7: the line's shading is not the only cue). 'the file' is the saved file the line names."
+  },
+  "engine.act.tool.desk.fileTooBig": "{file} is too large to check here. Remove what the task does not need, save, then check again.",
+  "@engine.act.tool.desk.fileTooBig": {
+    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task: one of the task's saved files ({file}: its path under the learner's home, never translated) is over the size the check reads. 'the task' is the exercise."
+  },
+  "engine.act.tool.desk.fileUnreadable": "Noema could not read {file}. Save it again in the program, then check again.",
+  "@engine.act.tool.desk.fileUnreadable": {
+    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task: one of the task's saved files ({file}: its path under the learner's home, never translated) is not a file the program reads, or it stopped the program that reads it. 'the program' is the streamed program (Blender, Wireshark)."
+  },
+  "engine.act.tool.desk.notRead": "There was no time to read {file} in this check. Check again: the files already read are quicker the second time.",
+  "@engine.act.tool.desk.notRead": {
+    "description": "Line at the top of the result of Check my work in a Wireshark task: the check ran out of its time or size budget before it read this capture ({file}: its path under the learner's home, never translated); checking again reads it, since the captures already read are kept."
+  },
+  "engine.act.tool.desk.serverSlow": "Our server took too long to answer this check. Check again in a moment.",
+  "@engine.act.tool.desk.serverSlow": {
+    "description": "Error of Check my work in a streamed-program task: the server did not answer in time, for a reason other than reading the learner's saved files (dependency.timeout without reason probe)."
   },
   "engine.act.tool.desk.phoneBanner": "View only on a phone. Open the task on a larger screen to work in it.",
   "@engine.act.tool.desk.phoneBanner": {

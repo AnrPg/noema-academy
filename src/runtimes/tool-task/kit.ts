@@ -213,6 +213,28 @@ export function field(
   };
 }
 
+/** a time as its date and its time of day apart, and whether it is today (review 2 Q8: a sentence that says "at {time}" on
+    another day says "on {date} at {time}" instead) */
+export function dayAndTime(
+  ms: number,
+  now: number,
+  lang?: string,
+): { readonly today: boolean; readonly date: string; readonly time: string } {
+  const d = new Date(ms);
+  const today = new Date(now).toDateString() === d.toDateString();
+  const loc = lang || (typeof document !== 'undefined' ? document.documentElement.lang : '') || undefined;
+  try {
+    return {
+      today,
+      date: new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(d),
+      time: new Intl.DateTimeFormat(loc, { timeStyle: 'short' }).format(d),
+    };
+  } catch {
+    const iso = d.toISOString();
+    return { today, date: iso.slice(0, 10), time: iso.slice(11, 16) };
+  }
+}
+
 /** a time in the learner's interface language (the page's lang), with the day when it is not today (review T17) */
 export function timeText(ms: number, now: number, lang?: string): string {
   const d = new Date(ms);

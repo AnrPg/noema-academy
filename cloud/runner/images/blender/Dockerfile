@@ -32,7 +32,14 @@ RUN --mount=type=secret,id=build-ca,required=false \
       echo "Acquire::https::CAInfo \"/tmp/build-ca.crt\";" >/etc/apt/apt.conf.d/99build-ca; fi; \
     apt-get update; apt-get install -y --no-install-recommends ca-certificates curl xz-utils; \
     if [ -s /tmp/build-ca.crt ]; then export CURL_CA_BUNDLE=/tmp/build-ca.crt; fi; \
-    curl -fsSL "$BLENDER_URL" -o /tmp/blender.tar.xz; echo "$BLENDER_SHA256  /tmp/blender.tar.xz" | sha256sum -c -; \
+    # download.blender.org can refuse CI runners (HTTP 403 within seconds), so the official mirrors are tried next; the
+    # sha256 below decides, whichever host served the file
+    f="${BLENDER_URL#https://download.blender.org/}"; ok=; \
+    for u in "$BLENDER_URL" "https://mirrors.ocf.berkeley.edu/blender/$f" "https://ftp.nluug.nl/pub/graphics/blender/$f" \
+      "https://mirror.clarkson.edu/blender/$f"; do \
+      if curl -fsSL --retry 3 --retry-delay 5 -A "noema-image-build" "$u" -o /tmp/blender.tar.xz; then ok=1; break; fi; \
+      echo "download failed: $u"; done; \
+    test -n "$ok"; echo "$BLENDER_SHA256  /tmp/blender.tar.xz" | sha256sum -c -; \
     mkdir -p /opt/blender; tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 --no-same-owner; \
     cd /opt/blender; \
     # Cycles' GPU kernels and the GPU devices of Open Image Denoise (dlopened plugins; CPU only here)

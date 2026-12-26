@@ -7,20 +7,65 @@
 # printed (a file that can't be read is an entry with ok false, not a failure), 2 bad arguments, 3 the probe failed
 # (Blender's last lines on stderr). With no file at all it still lists the renders (review P3: a task without targets).
 # Bounds (review P5): the probe's Blender runs beside the learner's own in the same 4 GB, so it gets at most 2 GB of address
-# space (ulimit -v; the small fixture needs about 1.5) and a lower priority (nice 10), and files over 128 MB are not opened
-# (too-big): the learner's live Blender, and its unsaved work, are what the memory limit must never take.
+# space (ulimit -v; the small fixture needs about 1.2 GB, so about 0.8 GB is left for scene data) and a lower priority
+# (nice 10), and files over 128 MB are not opened (too-big): the learner's live Blender, and its unsaved work, are what the
+# memory limit must never take.
+# A file that stops Blender (review 2 Q4: a small compressed .blend that expands past the 2 GB, or one that crashes it) does
+# not lose the others: when Blender fails with files named, each file is opened alone (within FALLBACK_S of the start),
+# and Blender runs once more with the ones that failed alone left out (NOEMA_PROBE_SKIP), each of them an entry with its
+# error: too-big when Blender ran out of memory, unreadable otherwise, noTime when there was no time left to try it.
 set -u
 [ $# -ge 1 ] || { echo "usage: blender <nonce> [<file.blend>...]" >&2; exit 2; }
 [[ $1 =~ ^[A-Za-z0-9_-]{8,128}$ ]] || { echo "bad nonce" >&2; exit 2; }
+nonce=$1
+shift
+FALLBACK_S=${NOEMA_PROBE_FALLBACK_S:-20}
 cd "${HOME:-/home/learner}" || exit 2
 log=$(mktemp /tmp/noema-probe-blender.XXXXXX) || exit 3
+out=$(mktemp /tmp/noema-probe-line.XXXXXX) || exit 3
 # a home of its own for Blender's config and caches: the probe leaves the learner's home as it was
 ph=$(mktemp -d /tmp/noema-probe-home.XXXXXX) || exit 3
+trap 'rm -rf "$log" "$out" "$ph"' EXIT
 ulimit -v 2097152 2>/dev/null
-HOME=$ph XDG_CONFIG_HOME=$ph/.config XDG_CACHE_HOME=$ph/.cache NOEMA_PROBE_HOME=$PWD \
-  nice -n 10 /opt/blender/blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 \
-  --python /opt/noema/probe/blender_probe.py -- "$@" 3>&1 >/dev/null 2>"$log" </dev/null
+skip=
+# one run of the probe's Blender on the files given; its line goes to $out
+probe() {
+  HOME=$ph XDG_CONFIG_HOME=$ph/.config XDG_CACHE_HOME=$ph/.cache NOEMA_PROBE_HOME=$PWD NOEMA_PROBE_SKIP=$skip \
+    nice -n 10 /opt/blender/blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 \
+    --python /opt/noema/probe/blender_probe.py -- "$nonce" "$@" 3>"$out" >/dev/null 2>"$log" </dev/null
+}
+probe "$@"
 rc=$?
-[ $rc = 0 ] || { tail -c 2000 "$log" >&2; [ $rc = 2 ] || rc=3; }
-rm -rf "$log" "$ph"
+if [ $rc != 0 ] && [ $rc != 2 ] && [ $# -gt 0 ]; then
+  tail -c 2000 "$log" >&2
+  i=0
+  for f in "$@"; do
+    if [ $# = 1 ]; then
+      r=$rc # the only file is the one that stopped Blender
+    elif [ "$SECONDS" -ge "$FALLBACK_S" ]; then
+      skip="$skip$i=noTime,"
+      i=$((i + 1))
+      continue
+    else
+      probe "$f"
+      r=$?
+    fi
+    if [ "$r" != 0 ]; then
+      if grep -qiE 'malloc returns null|MemoryError|out of memory|bad_alloc|cannot allocate' "$log"; then
+        skip="$skip$i=too-big,"
+      else
+        skip="$skip$i=unreadable,"
+      fi
+    fi
+    i=$((i + 1))
+  done
+  probe "$@"
+  rc=$?
+fi
+if [ $rc = 0 ]; then
+  cat "$out"
+else
+  tail -c 2000 "$log" >&2
+  [ $rc = 2 ] || rc=3
+fi
 exit $rc
