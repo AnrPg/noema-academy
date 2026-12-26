@@ -460,10 +460,6 @@
   "@lang.home.open": {
     "description": "Button: open a lesson’s page."
   },
-  "lang.home.learn": "Learn",
-  "@lang.home.learn": {
-    "description": "Button (after ▶): start learning a lesson."
-  },
   "lang.home.map": "The map",
   "@lang.home.map": {
     "description": "Section title (after 🗺️): the map of the course’s steps."
@@ -609,16 +605,6 @@
       "n": {
         "type": "int",
         "example": "3"
-      }
-    }
-  },
-  "lang.field.inAll": "{n, number} in all",
-  "@lang.field.inAll": {
-    "description": "After a field’s title on the field map (after “ · ”): how many ideas the field has.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "200"
       }
     }
   },
@@ -1118,16 +1104,6 @@
   "@lang.lanes.alsoIn": {
     "description": "In the card of a step: label before buttons of the other languages that have it."
   },
-  "lang.lanes.onlyIn": "Only in {lang}.",
-  "@lang.lanes.onlyIn": {
-    "description": "In the card of a step: no other course language has it.",
-    "placeholders": {
-      "lang": {
-        "type": "String",
-        "example": "Greek"
-      }
-    }
-  },
   "lang.ex.whatMeans": "What does it mean?",
   "@lang.ex.whatMeans": {
     "description": "Exercise question: the meaning of the word shown."
@@ -1481,26 +1457,6 @@
       "lang": {
         "type": "String",
         "example": "Greek"
-      }
-    }
-  },
-  "lang.lesson.practiseFlags": "Practise — {flags}",
-  "@lang.lesson.practiseFlags": {
-    "description": "Main button of a lesson (after ▶) when every word is introduced: practise it in these languages ({flags} = flag emojis).",
-    "placeholders": {
-      "flags": {
-        "type": "String",
-        "example": "🇩🇪 🇨🇳"
-      }
-    }
-  },
-  "lang.lesson.learnFlags": "Learn — {flags}",
-  "@lang.lesson.learnFlags": {
-    "description": "Main button of a lesson (after ▶): learn it in these languages ({flags} = flag emojis).",
-    "placeholders": {
-      "flags": {
-        "type": "String",
-        "example": "🇩🇪 🇨🇳"
       }
     }
   },
@@ -2289,16 +2245,6 @@
   "@lang.poly.sameMeaning": {
     "description": "Section of the compare lane (after 🧩): parallel sentences."
   },
-  "lang.poly.frames": "{n, number} frames",
-  "@lang.poly.frames": {
-    "description": "Count after “The same meaning in every language”: sentence frames.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "12"
-      }
-    }
-  },
   "lang.poly.sentences": "{n, number} sentences",
   "@lang.poly.sentences": {
     "description": "Count on a frame row in the compare lane.",
@@ -2734,10 +2680,6 @@
         "example": "6"
       }
     }
-  },
-  "lang.read.texts": "Texts",
-  "@lang.read.texts": {
-    "description": "Back button (after ←) to the list of texts."
   },
   "lang.read.newInText": "New words in this text",
   "@lang.read.newInText": {
@@ -3495,24 +3437,6 @@
       }
     }
   },
-  "lang.script.groupKnown": "{known, number}/{n, number} known",
-  "@lang.script.groupKnown": {
-    "description": "After a group of letters: how many are known.",
-    "placeholders": {
-      "known": {
-        "type": "int",
-        "example": "3"
-      },
-      "n": {
-        "type": "int",
-        "example": "6"
-      }
-    }
-  },
-  "lang.script.later": "later",
-  "@lang.script.later": {
-    "description": "After a locked group of letters (after 🔒)."
-  },
   "lang.script.nothingLetters": "Nothing to drill here yet in {lang}: learn some letters first.",
   "@lang.script.nothingLetters": {
     "description": "A script drill with nothing to ask yet (Arabic, Hebrew).",
@@ -3835,10 +3759,6 @@
   "@lang.claude.cancel": {
     "description": "Button of the new-course dialog."
   },
-  "lang.claude.theCourse": "The course",
-  "@lang.claude.theCourse": {
-    "description": "Back button (after ←) to the course home."
-  },
   "lang.claude.subAccount": "Your own course: Claude writes it task by task, every answer is checked before it joins the course.",
   "@lang.claude.subAccount": {
     "description": "Under the title of the Through Claude page (account course)."
@@ -4022,16 +3942,6 @@
   "lang.claude.checkAdd": "Check and add",
   "@lang.claude.checkAdd": {
     "description": "Button (after ✓) of the paste box."
-  },
-  "lang.claude.homeWaiting": "Through Claude — {n, number} task(s) waiting",
-  "@lang.claude.homeWaiting": {
-    "description": "Button on the course home (after ✨) when tasks wait.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "2"
-      }
-    }
   },
   "lang.claude.acrossLangs": "{title} across the languages",
   "@lang.claude.acrossLangs": {
@@ -4585,16 +4495,6 @@
   "@lang.frame.addedClaude": {
     "description": "Subtitle of a language that a Claude package added to the course."
   },
-  "lang.frame.wordsKnown": "{n, number} words known",
-  "@lang.frame.wordsKnown": {
-    "description": "Subtitle of a language row on the course home: words known.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "42"
-      }
-    }
-  },
   "lang.frame.removeLangSub": "It leaves this course on every device; your progress is kept",
   "@lang.frame.removeLangSub": {
     "description": "Subtitle of “Remove this language”."
@@ -4834,10 +4734,6 @@
   "lang.study.menu": "Languages to study",
   "@lang.study.menu": {
     "description": "D21: the course's ⋮ item and the title of the sheet / dialog that asks which languages to study."
-  },
-  "lang.study.close": "Close",
-  "@lang.study.close": {
-    "description": "D21: accessible name of the ✕ button of the language chooser dialog."
   },
   "lang.study.note": "Untick a language to stop studying it: what you learned in it is kept and comes back when you tick it again.",
   "@lang.study.note": {

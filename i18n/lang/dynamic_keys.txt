@@ -29,3 +29,7 @@ lang.expl.status.*
 lang.expl.domain.*
 lang.step.*
 lang.aspect.*
+lang.write.*
+lang.listen.*
+lang.set.depth*
+lang.claude.depth*
