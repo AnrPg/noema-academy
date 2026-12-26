@@ -23,6 +23,7 @@ const programme = (id: string, code: string): Programme => ({
   ects: 180,
   maxTermEcts: 30,
   courses: [],
+  groups: [],
   status: 'active',
   updatedBy: 's',
   updatedAt: T0,
