@@ -15,6 +15,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import { adoptInstCss, errorText, InstCommand, InstLoad, instLoading, InstScreen, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
+import type { I18n } from '../../../ports/i18n.ts';
 import type { TdevLocale } from '../../../contracts/tdev.ts';
 import type { TdevGetSimulationViewOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { TRAINING_CSS } from './inst-css.ts';
@@ -47,6 +48,17 @@ export const muted = (text: string | TemplateResult): TemplateResult => html`<p 
  * the route of a run by its engine; a dialogue that is a difficult conversation (its scenario card's `partner`) opens as
  * a conversation (docs/adr/098)
  */
+/**
+ * The words of a training error: a refused input's rule in training's own words (inst.tdev.problem.<rule>: the
+ * observation, group, progress and reflection rules), else errorText's (the app's words for its code).
+ */
+export function trainingErrorText(i18n: I18n, e: unknown): string {
+  const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: unknown }) : {};
+  const params = typeof o.params === 'object' && o.params !== null ? (o.params as Record<string, string | number>) : {};
+  const key = o.code === 'input.constraint' && typeof params['rule'] === 'string' ? 'inst.tdev.problem.' + params['rule'] : '';
+  return key && i18n.has(key) ? i18n.t(key, params) : errorText(i18n, e);
+}
+
 export const runScreen = (engine: string, partner?: string | null): string =>
   engine === 'diagnosis@1'
     ? 'training.diagnose'
@@ -126,7 +138,7 @@ export class TrainScreen extends InstScreen {
   protected errorState(e: unknown, retry: () => void): TemplateResult {
     return html`<div class="ia-state ia-error" role="alert">
       <span class="ia-ico" aria-hidden="true">${icon('alert')}</span>
-      <p>${isGone(e) ? this.goneText : errorText(this.i18n, e)}</p>
+      <p>${isGone(e) ? this.goneText : trainingErrorText(this.i18n, e)}</p>
       <button type="button" class="ia-btn" @click=${retry}>${icon('regenerate')}<span>${this.t('inst.state.retry')}</span></button>
     </div>`;
   }
@@ -147,7 +159,7 @@ export class TrainScreen extends InstScreen {
    */
   protected async run<T>(what: string, input: unknown, fn: (idempotencyKey: string) => Promise<T>, again?: () => void): Promise<T | null> {
     if (again) this.#again.set(what, again);
-    const r = await this.#cmd.run(what, input, fn);
+    const r = await this.#cmd.run(what, input, fn, e => trainingErrorText(this.i18n, e));
     if (r === null && isSwitchedOff(this.#cmd.failed?.error)) {
       this.#off = true;
       this.requestUpdate();

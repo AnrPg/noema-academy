@@ -67,6 +67,9 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   the attendance sheet's id (`lessonId`, docs/adr/081) the first version took: a sheet exists only once attendance is
   opened, so a lesson still to come could not be named. The class's and the plan's titles are copied into the request
   (`classTitle`, `planTitle`), as the lesson's start is, because the observer may read neither the class nor the plan.
+  A plan named is one the person made or a plan of a class they teach (rule `not_your_plan`), never a discarded one
+  (rule `discarded`), and a plan of the lesson's class when a lesson is named too (rule `plan_class`), as for a
+  reflection (docs/adr/099).
 - `tdev.submit_observation`, by the observer only (rule `not_observer`), once (rule `answered`), with the revision read:
   per criterion of the focus a level 1…4 and what was seen, and a free comment (event `ObservationSubmitted`); or a
   decline (event `ObservationDeclined`, a new event: a decline is a different fact from an answer). No overall score.

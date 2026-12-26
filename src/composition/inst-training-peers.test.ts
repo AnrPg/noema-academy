@@ -10,6 +10,7 @@ import { afterEach, before, describe, test } from 'node:test';
 import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
 import { answerOf, notesEvidence, readDraft, keepDraft, forgetDraft, EMPTY_DRAFT } from '../features/teacher-dev/ui/inst-peers-kit.ts';
 import { notificationLink } from '../features/communication/domain/links.ts';
+import { trainingErrorText } from '../features/teacher-dev/ui/inst-base.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instCatalogs, instServices, mountInstScreen, until, INST_LOCALES } from './inst-test-kit.ts';
 
@@ -215,5 +216,52 @@ describe('progress records (docs/adr/100)', () => {
     // a review is new data: one more record, the earlier one kept as history
     await ops.tdevRecordStudy({ tenantId, unit: 'wait-time', kind: 'reviewed' });
     assert.equal(((await ops.tdevGetProgress({ tenantId, unit: 'wait-time' })).history ?? []).length, 2);
+  });
+});
+
+describe('asking for an observation with a lesson plan (docs/adr/100)', () => {
+  const refusedFor = (rule: string) => (e: unknown) => (e as { params?: { rule?: string } }).params?.rule === rule;
+  test('one’s own plan or one of a class one teaches, never a discarded one, of the lesson’s class', async () => {
+    const tenantId = demo.school.id;
+    const t = fake.client(DEMO.teacher);
+    const ask = { tenantId, observerId: DEMO.owner, kind: 'peer' as const };
+    // a manager reads every plan of the tenant, but is observed only with their own or one of a class they teach
+    const theirs = await t.planCreateLessonPlan({ tenantId, title: 'The teacher’s plan', minutes: 30 });
+    await assert.rejects(
+      fake.client(DEMO.owner).tdevRequestObservation({ ...ask, observerId: DEMO.teacher, planId: theirs.id }),
+      refusedFor('not_your_plan'),
+    );
+    const discarded = await t.planCreateLessonPlan({ tenantId, title: 'Discarded', minutes: 30 });
+    await t.planDiscardDraft({ tenantId, planId: discarded.id, revision: discarded.revision });
+    await assert.rejects(t.tdevRequestObservation({ ...ask, planId: discarded.id }), refusedFor('discarded'));
+    const other = await t.classCreateSpace({ tenantId, title: 'Physics C' });
+    const elsewhere = await t.planCreateLessonPlan({ tenantId, classId: other.id, title: 'Other class', minutes: 30 });
+    const lessonAt = new Date(Date.UTC(2027, 0, 11, 9)).toISOString();
+    await assert.rejects(
+      t.tdevRequestObservation({ ...ask, classId: demo.classId, lessonAt, planId: elsewhere.id }),
+      refusedFor('plan_class'),
+    );
+    const mine = await t.planCreateLessonPlan({ tenantId, classId: demo.classId, title: 'Mine', minutes: 30 });
+    const o = await t.tdevRequestObservation({ ...ask, classId: demo.classId, lessonAt, planId: mine.id });
+    assert.equal(o.planTitle, 'Mine');
+  });
+});
+
+describe('the words of a refused request (review R1-03)', () => {
+  test('a rule of training in training’s words, in five languages; any other error in the app’s', async () => {
+    const refusal = { code: 'input.constraint', params: { rule: 'rubric_changed' } };
+    for (const l of INST_LOCALES) {
+      const i18n = instServices(l).i18n;
+      assert.equal(trainingErrorText(i18n, refusal), i18n.t('inst.tdev.problem.rubric_changed'), l);
+      assert.notEqual(trainingErrorText(i18n, refusal), i18n.t('inst.err.input.constraint'), l);
+    }
+    const en = instServices('en').i18n;
+    assert.match(trainingErrorText(en, { code: 'input.constraint', params: { rule: 'plan_class' } }), /another class/);
+    assert.equal(trainingErrorText(en, { code: 'input.constraint', params: { rule: 'nope' } }), en.t('inst.err.input.constraint'));
+    // the refusal as the server sends it, through the screen
+    const tenantId = demo.school.id;
+    const t = fake.client(DEMO.teacher);
+    const err = await t.tdevRequestObservation({ tenantId, observerId: DEMO.teacher, kind: 'peer' }).catch((e: unknown) => e);
+    assert.equal(trainingErrorText(en, err), en.t('inst.tdev.problem.self'));
   });
 });
