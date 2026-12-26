@@ -1,5 +1,5 @@
 /**
- * Roster connectors over the network (plan S1-SSO, docs/adr/084, ADR 021: an anti-corruption layer each), through the
+ * Roster connectors over the network (plan S1-SSO, docs/adr/079, ADR 021: an anti-corruption layer each), through the
  * server's pinned fetch (https to public addresses only):
  *
  *  · OneRoster 1.2 REST (1EdTech): OAuth 2 client credentials at the source's token URL (client id and the sealed secret),
@@ -16,9 +16,8 @@
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
 import { fromBase64, toBase64, utf8Bytes } from '../../kernel/bytes.ts';
-import type { Roster, RosterClass, RosterEnrolment, RosterGuardian, RosterPerson, RosterProblem, SourceSettings } from '../../contracts/roster.ts';
+import { roleOf, type Roster, type RosterClass, type RosterEnrolment, type RosterGuardian, type RosterPerson, type RosterProblem, type SourceSettings } from '../../contracts/roster.ts';
 import type { ToolFetch } from '../tool-http/rest.ts';
-import { roleOf } from './csv.ts';
 
 const PAGE = 100;
 /** the most pages one list reads (a runaway server stops here) */

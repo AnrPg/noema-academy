@@ -1,5 +1,5 @@
 -- noema-api: single sign-on for a school's accounts, children's sign-in without a password, and roster import with
--- sources that keep in sync (plan S1-SSO, docs/adr/084). SSO connections (Google, Microsoft, SAML 2.0, OIDC) and the
+-- sources that keep in sync (plan S1-SSO, docs/adr/079). SSO connections (Google, Microsoft, SAML 2.0, OIDC) and the
 -- e-mail domains a tenant proved it owns, SCIM tokens (kept as their SHA-256), classes' sign-in pages and children's cards
 -- (a picture code and a QR secret, rotated by a reset, locked after wrong tries), roster sources with their runs
 -- (preview → apply) and planned changes, the ExternalIdMap, and enrolments a roster makes (no invitation). The API's role
@@ -17,7 +17,7 @@ create table if not exists inst.sso_connections (
   status       text not null check (status in ('active', 'disabled')),
   -- [{domain, token, verifiedAt}]
   domains      jsonb not null default '[]'::jsonb check (jsonb_typeof(domains) = 'array' and jsonb_array_length(domains) <= 20),
-  -- the provider's settings (kind-specific; an OIDC client secret only sealed: docs/adr/084)
+  -- the provider's settings (kind-specific; an OIDC client secret only sealed: docs/adr/079)
   settings     jsonb not null check (settings ->> 'kind' = kind),
   default_role text not null check (default_role in ('learner', 'teacher', 'staff')),
   last_test    jsonb,
@@ -179,10 +179,29 @@ begin
   end loop;
 end $$;
 
--- the tenant's feature switch for all of this (docs/adr/016): feature 'sso'
-alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
-alter table inst.feature_switches add constraint feature_switches_feature_check
-  check (feature in ('tdev', 'plan', 'pedagogy', 'school', 'sso'));
+-- the tenant's feature switch for all of this (docs/adr/016): feature 'sso', added to what the switches accept now, so
+-- that another migration adding its own feature keeps it
+do $$
+declare
+  v text;
+  vals text[];
+begin
+  select pg_get_constraintdef(c.oid) into v from pg_constraint c
+   where c.conrelid = 'inst.feature_switches'::regclass and c.conname = 'feature_switches_feature_check';
+  vals := array(select distinct m[1] from regexp_matches(coalesce(v, ''), '''([a-z_]+)''', 'g') as m);
+  if not 'sso' = any (vals) then vals := vals || 'sso'::text; end if;
+  execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
+  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature in (%s))',
+                 (select string_agg(quote_literal(x), ', ' order by x) from unnest(vals) as x));
+end $$;
+
+-- whether the switch `sso` is on for a tenant: the platform's level not off, the tenant's not off (src/contracts/features.ts
+-- featureEnabled; the registry's default is on). The questions below answer nothing while it is off.
+create or replace function inst.sso_on(p_tenant text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select coalesce((select value <> 'false'::jsonb from inst.platform_settings where key = 'sso.enabled'), true)
+     and coalesce((select enabled from inst.feature_switches where tenant_id = p_tenant and feature = 'sso'), true)
+$$;
 
 -- ── the questions of callers who are nobody yet ─────────────────────────────────────────────────────────────────────
 -- which active connection a verified domain routes to (no tenant's name: its id, the kind and GoTrue's provider)
@@ -191,7 +210,14 @@ create or replace function inst.sso_route(p_domain text) returns jsonb
   select jsonb_build_object('tenantId', c.tenant_id, 'connectionId', c.id, 'kind', c.kind,
                             'providerId', c.settings ->> 'providerId')
     from inst.sso_domains d join inst.sso_connections c on c.id = d.connection_id
-   where d.domain = lower(p_domain) and c.status = 'active'
+   where d.domain = lower(p_domain) and c.status = 'active' and inst.sso_on(c.tenant_id)
+$$;
+
+-- the first of these domains another connection (of any tenant) holds, or null: a manager cannot see another tenant's rows
+create or replace function inst.sso_domain_taken(p_domains text[], p_connection text) returns text
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select d.domain from inst.sso_domains d where d.domain = any (p_domains) and d.connection_id <> p_connection
+   order by d.domain limit 1
 $$;
 
 -- a SCIM bearer: the live token of an active connection with this hash, marked used now
@@ -202,7 +228,7 @@ declare
 begin
   update inst.scim_tokens s set last_used_at = p_at
     from inst.sso_connections c
-   where s.hash = p_hash and s.revoked_at is null and c.id = s.connection_id and c.status = 'active'
+   where s.hash = p_hash and s.revoked_at is null and c.id = s.connection_id and c.status = 'active' and inst.sso_on(c.tenant_id)
   returning s.* into t;
   if not found then return null; end if;
   return to_jsonb(t);
@@ -228,7 +254,7 @@ create or replace function inst.child_sign_in_page(p_code text, p_now bigint) re
                                 join inst.memberships m on m.tenant_id = x.tenant_id and m.person_id = x.person_id and m.status = 'active'
                                where x.tenant_id = p.tenant_id and x.class_id = p.class_id and x.status = 'active'), '[]'::jsonb))
     from inst.class_sign_ins p join inst.class_spaces c on c.tenant_id = p.tenant_id and c.id = p.class_id
-   where p.code = p_code
+   where p.code = p_code and inst.sso_on(p.tenant_id)
 $$;
 
 -- a child signs in: with a card reference and a picture code, or with a QR secret. The check, the card's lock (5 wrong
@@ -245,7 +271,7 @@ declare
   v_lock bigint;
 begin
   select * into p from inst.class_sign_ins where code = p_code for update;
-  if not found then return jsonb_build_object('status', 'not_found'); end if;
+  if not found or not inst.sso_on(p.tenant_id) then return jsonb_build_object('status', 'not_found'); end if;
   if p.paused_until > p_now then return jsonb_build_object('status', 'paused', 'pausedUntil', p.paused_until); end if;
   select c.* into x from inst.child_credentials c
     join inst.memberships m on m.tenant_id = c.tenant_id and m.person_id = c.person_id and m.status = 'active'
@@ -293,7 +319,7 @@ begin
      limit greatest(1, least(p_limit, 100));
 end $$;
 
-revoke all on function inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
+revoke all on function inst.sso_on(text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
   inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint),
   inst.roster_due(bigint, integer) from public;
 
@@ -314,7 +340,7 @@ do $$ begin
     execute 'grant select, insert on inst.class_sign_ins to noema_app';
     execute 'grant insert, update on inst.enrolments to noema_app';
     execute 'revoke delete, truncate on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.class_sign_ins, inst.roster_sources, inst.roster_runs, inst.external_ids from noema_app';
-    execute 'grant execute on function inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint) to noema_app';
+    execute 'grant execute on function inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint) to noema_app';
   end if;
 end $$;
 

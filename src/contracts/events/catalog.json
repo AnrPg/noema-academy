@@ -372,7 +372,25 @@
       "codes": ["Β4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": ["tenantId", "classId", "personId", "what", "version"]
       }
     },
     {
@@ -384,7 +402,49 @@
       "codes": ["Β4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "personIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "classId", "personIds"]
+      }
+    },
+    {
+      "name": "ChildSignedIn",
+      "type": "noema.iam.ChildSignedIn.v1",
+      "context": "C1",
+      "from": ["iam.child_sign_in"],
+      "process": false,
+      "codes": ["Β4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "how": {
+            "enum": ["picture", "qr"]
+          }
+        },
+        "required": ["tenantId", "classId", "personId", "how"]
       }
     },
     {
@@ -471,14 +531,30 @@
         "type": "object",
         "required": ["language", "phase", "exitCode", "timedOut", "oom", "wallMs", "bytes"],
         "properties": {
-          "language": { "type": "string" },
-          "activityId": { "type": "string" },
-          "phase": { "enum": ["compile", "run"] },
-          "exitCode": { "type": ["integer", "null"] },
-          "timedOut": { "type": "boolean" },
-          "oom": { "type": "boolean" },
-          "wallMs": { "type": "integer" },
-          "bytes": { "type": "integer" }
+          "language": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": ["compile", "run"]
+          },
+          "exitCode": {
+            "type": ["integer", "null"]
+          },
+          "timedOut": {
+            "type": "boolean"
+          },
+          "oom": {
+            "type": "boolean"
+          },
+          "wallMs": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          }
         },
         "additionalProperties": false
       }
@@ -495,10 +571,18 @@
         "type": "object",
         "required": ["workspaceId", "activityId", "image", "reused"],
         "properties": {
-          "workspaceId": { "type": "string" },
-          "activityId": { "type": "string" },
-          "image": { "type": "string" },
-          "reused": { "type": "boolean" }
+          "workspaceId": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "reused": {
+            "type": "boolean"
+          }
         },
         "additionalProperties": false
       }
@@ -515,8 +599,13 @@
         "type": "object",
         "required": ["workspaceId", "purpose"],
         "properties": {
-          "workspaceId": { "type": "string" },
-          "purpose": { "type": "string", "enum": ["selkies", "kasmvnc"] }
+          "workspaceId": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["selkies", "kasmvnc"]
+          }
         },
         "additionalProperties": false
       }
@@ -533,7 +622,9 @@
         "type": "object",
         "required": ["expiresAt"],
         "properties": {
-          "expiresAt": { "type": "integer" }
+          "expiresAt": {
+            "type": "integer"
+          }
         },
         "additionalProperties": false
       }
@@ -550,7 +641,9 @@
         "type": "object",
         "required": ["workspaceId"],
         "properties": {
-          "workspaceId": { "type": "string" }
+          "workspaceId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -771,9 +864,15 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "scenarioId"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "scenarioId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -1966,7 +2065,25 @@
       "codes": ["Β2"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
       }
     },
     {
@@ -2006,9 +2123,19 @@
         "type": "object",
         "required": ["tenantId", "revision", "changed"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "revision": { "type": "integer", "minimum": 1 },
-          "changed": { "type": "array", "items": { "type": "string" } }
+          "tenantId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "additionalProperties": false
       }
@@ -2507,8 +2634,12 @@
         "type": "object",
         "required": ["tenantId", "rehearsalId"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "rehearsalId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "rehearsalId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -2525,10 +2656,21 @@
         "type": "object",
         "required": ["tenantId", "rehearsalId", "scenarios"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "rehearsalId": { "type": "string" },
-          "planId": { "type": "string" },
-          "scenarios": { "type": "array", "items": { "type": "string" } }
+          "tenantId": {
+            "type": "string"
+          },
+          "rehearsalId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "additionalProperties": false
       }
@@ -2711,7 +2853,82 @@
       "codes": ["Β2", "Λ2"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+      }
+    },
+    {
+      "name": "RosterPreviewed",
+      "type": "noema.integ.RosterPreviewed.v1",
+      "context": "C20",
+      "from": ["integ.preview_roster_import"],
+      "process": false,
+      "codes": ["Β2", "Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+      }
+    },
+    {
+      "name": "RosterSourceConnected",
+      "type": "noema.integ.RosterSourceConnected.v1",
+      "context": "C20",
+      "from": ["integ.connect_roster_source"],
+      "process": false,
+      "codes": ["Β2", "Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": ["tenantId", "sourceId", "kind", "revision"]
       }
     },
     {
@@ -2719,11 +2936,32 @@
       "type": "noema.integ.RosterSynced.v1",
       "context": "C20",
       "from": ["integ.sync_roster"],
-      "process": false,
+      "process": true,
       "codes": ["Λ2"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
       }
     },
     {
@@ -2882,9 +3120,16 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "step"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "step": { "type": "integer", "minimum": 1 }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
         "additionalProperties": false
       }
@@ -2901,9 +3146,15 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "scenarioId"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "scenarioId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -2920,9 +3171,15 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "same"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "same": { "type": "boolean" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "same": {
+            "type": "boolean"
+          }
         },
         "additionalProperties": false
       }
@@ -2939,11 +3196,21 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "scenarioId", "scenarioVersion"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "scenarioId": { "type": "string" },
-          "scenarioVersion": { "type": "string" },
-          "rehearsalId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          },
+          "scenarioVersion": {
+            "type": "string"
+          },
+          "rehearsalId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -2981,7 +3248,28 @@
       "codes": ["Β3"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "connectionId", "kind", "revision"]
       }
     },
     {
@@ -2993,7 +3281,25 @@
       "codes": ["Β3"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "connectionId", "ok"]
       }
     },
     {
@@ -3201,14 +3507,30 @@
         "type": "object",
         "required": ["activityId", "tool", "environment", "passed", "score", "held", "total"],
         "properties": {
-          "activityId": { "type": "string" },
-          "tool": { "type": "string" },
-          "environment": { "enum": ["real", "free-account"] },
-          "passed": { "type": "boolean" },
-          "score": { "type": "number" },
-          "held": { "type": "integer" },
-          "total": { "type": "integer" },
-          "assertionsFrom": { "enum": ["published", "device"] }
+          "activityId": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "environment": {
+            "enum": ["real", "free-account"]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          },
+          "held": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "assertionsFrom": {
+            "enum": ["published", "device"]
+          }
         },
         "additionalProperties": false
       }

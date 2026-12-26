@@ -1,11 +1,11 @@
 /**
- * Single sign-on for a school's accounts and children's sign-in without a password (plan S1-SSO, docs/adr/084), shared
+ * Single sign-on for a school's accounts and children's sign-in without a password (plan S1-SSO, docs/adr/079), shared
  * by the operations' schemas (catalog/sso.ts), the SsoStore port and its adapters, and the identity feature.
  *
  *  · An SSO connection of a tenant: Google, Microsoft (Entra ID), SAML 2.0 or OpenID Connect. Supabase Auth (GoTrue)
  *    signs the person in; the app keeps which e-mail domains go to which connection, checks the provider's metadata
  *    (iam.test_sso), registers a SAML provider with GoTrue's admin API, and provisions people through SCIM 2.0 or a
- *    roster source. A domain routes sign-ins only once the tenant proved it owns it (a DNS TXT record, as ADR 081's own
+ *    roster source. A domain routes sign-ins only once the tenant proved it owns it (a DNS TXT record, as ADR 076's own
  *    domain), and never a public mail domain.
  *  · A SCIM token of a connection: shown once, kept as its SHA-256; a SCIM call acts as the manager who made it.
  *  · Children's sign-in: per class a sign-in code (the class's page, a poster on the wall), per child a picture code (a
@@ -89,7 +89,7 @@ export type SsoSettings =
 
 export interface SsoDomain {
   readonly domain: string;
-  /** the TXT record's token (ADR 081's own domain works the same way) */
+  /** the TXT record's token (ADR 076's own domain works the same way) */
   readonly token: string;
   readonly verifiedAt: number | null;
 }
@@ -246,6 +246,7 @@ export function afterClassFailure(c: Pick<ClassSignIn, 'failures' | 'windowStart
 /** The refusals by a rule of SSO or children's sign-in (error params.rule; words: i18n/inst-sso, inst.sso.problem.<rule>). */
 export const SSO_RULES = [
   'domain_public',
+  'domain_invalid',
   'domain_taken',
   'domain_unverified',
   'too_many_connections',
@@ -254,6 +255,7 @@ export const SSO_RULES = [
   'metadata_missing',
   'secret_unsealable',
   'scim_needs_active',
+  'scim_tokens_full',
   'not_learner',
   'not_in_class',
   'no_account',

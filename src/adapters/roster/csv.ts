@@ -1,5 +1,5 @@
 /**
- * Roster connectors for CSV (plan S1-SSO, docs/adr/084, ADR 021: an anti-corruption layer each): a school's own CSV and
+ * Roster connectors for CSV (plan S1-SSO, docs/adr/079, ADR 021: an anti-corruption layer each): a school's own CSV and
  * OneRoster 1.2 CSV files, read into the canonical Roster of src/contracts/roster.ts. Nothing of either format leaves
  * this file.
  *
@@ -14,7 +14,7 @@
  * userSourcedId, role). Records with status tobedeleted are left out (the plan removes them).
  */
 import type { Roster, RosterClass, RosterEnrolment, RosterGuardian, RosterPerson, RosterProblem, RosterRole } from '../../contracts/roster.ts';
-import { EXTERNAL_ID_PATTERN } from '../../contracts/roster.ts';
+import { EXTERNAL_ID_PATTERN, roleOf } from '../../contracts/roster.ts';
 
 const ID = new RegExp(EXTERNAL_ID_PATTERN);
 
@@ -67,16 +67,6 @@ export function csvRecords(text: string): { readonly line: number; readonly get:
       return '';
     },
   }));
-}
-
-/** A role as OneRoster or a school names it (null: none we keep). */
-export function roleOf(raw: string): RosterRole | null {
-  const r = raw.trim().toLowerCase();
-  if (['learner', 'student', 'pupil'].includes(r)) return 'learner';
-  if (['teacher', 'aide', 'proctor', 'teachingassistant'].includes(r)) return 'teacher';
-  if (['staff', 'administrator', 'sitesadministrator', 'systemadministrator'].includes(r)) return 'staff';
-  if (['guardian', 'parent', 'relative'].includes(r)) return 'guardian';
-  return null;
 }
 
 const list = (s: string): string[] =>

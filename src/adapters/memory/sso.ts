@@ -19,6 +19,7 @@ import {
 } from '../../contracts/sso.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import type { SsoStore } from '../../ports/sso.ts';
+import { featureKey, type FeatureTables } from './features.ts';
 
 export interface SsoTables {
   ssoConnections: Map<string, SsoConnection>;
@@ -50,7 +51,7 @@ const k2 = (a: string, b: string): string => `${a}\u0000${b}`;
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
 export function ssoFor(
-  db: { t: SsoTables & { spaces: Map<string, ClassSpace>; members: Map<string, Membership> } },
+  db: { t: SsoTables & FeatureTables & { spaces: Map<string, ClassSpace>; members: Map<string, Membership> } },
   f: RowFacts,
 ): SsoStore {
   const P = {
@@ -65,6 +66,9 @@ export function ssoFor(
   const credRow = (c: ChildCredential) => ({ tenant_id: c.tenantId, class_id: c.classId, issued_by: c.issuedBy });
   const active = (tenantId: string, personId: string): boolean =>
     db.t.members.get(`${tenantId}|${personId}`)?.status === 'active';
+  // the questions of callers who are nobody yet answer nothing while the tenant's switch `sso` is off (inst.sso_on)
+  const on = (tenantId: string): boolean =>
+    db.t.platformSettings.get('sso.enabled') !== false && db.t.featureSwitches.get(featureKey(tenantId, 'sso'))?.enabled !== false;
   const classFailure = (c: ClassSignIn, now: number): void => {
     const next = afterClassFailure(c, now);
     db.t.classSignIns.set(k2(c.tenantId, c.classId), { ...c, ...next });
@@ -105,7 +109,7 @@ export function ssoFor(
     routeDomain(domain) {
       const h = db.t.ssoDomains.get(domain);
       const c = h ? db.t.ssoConnections.get(h.connectionId) : undefined;
-      if (!h || !c || c.status !== 'active') return Promise.resolve(null);
+      if (!h || !c || c.status !== 'active' || !on(c.tenantId)) return Promise.resolve(null);
       return Promise.resolve({
         tenantId: c.tenantId,
         connectionId: c.id,
@@ -138,7 +142,7 @@ export function ssoFor(
     scimToken(hash, at) {
       const t = db.t.scimTokens.find(x => x.hash === hash && x.revokedAt === null);
       const c = t ? db.t.ssoConnections.get(t.connectionId) : undefined;
-      if (!t || c?.status !== 'active') return Promise.resolve(null);
+      if (!t || c?.status !== 'active' || !on(c.tenantId)) return Promise.resolve(null);
       const used = { ...t, lastUsedAt: at };
       db.t.scimTokens = db.t.scimTokens.map(x => (x.id === t.id ? used : x));
       return Promise.resolve(used);
@@ -176,7 +180,7 @@ export function ssoFor(
     signInPage(code, now) {
       const c = [...db.t.classSignIns.values()].find(x => x.code === code);
       const space = c ? db.t.spaces.get(c.classId) : undefined;
-      if (!c || !space) return Promise.resolve(null);
+      if (!c || !space || !on(c.tenantId)) return Promise.resolve(null);
       return Promise.resolve({
         tenantId: c.tenantId,
         classId: c.classId,
@@ -190,7 +194,7 @@ export function ssoFor(
     },
     childSignIn(a, now) {
       const page = [...db.t.classSignIns.values()].find(x => x.code === a.code);
-      if (!page) return Promise.resolve({ status: 'not_found' as const });
+      if (!page || !on(page.tenantId)) return Promise.resolve({ status: 'not_found' as const });
       if (page.pausedUntil !== null && page.pausedUntil > now) return Promise.resolve({ status: 'paused' as const, pausedUntil: page.pausedUntil });
       const cards = db.t.childCredentials.filter(
         x => x.tenantId === page.tenantId && x.classId === page.classId && x.status === 'active' && active(x.tenantId, x.personId),

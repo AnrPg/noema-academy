@@ -60,6 +60,9 @@ export const DEFAULT_BODY_LIMITS: BodyLimits = { anonymous: MiB, small: MiB, per
  */
 export const BULK_BODY_OPERATIONS: readonly string[] = Object.freeze([
   'assign.submit',
+  // a school's roster: a CSV or OneRoster's CSV files (S1-SSO, docs/adr/079)
+  'integ.preview_roster_import',
+  'integ.sync_oneroster',
   'learn.share_events',
   'pedagogy.import_release',
   'plan.import_framework',

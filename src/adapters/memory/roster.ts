@@ -6,6 +6,7 @@
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Enrolment } from '../../contracts/enrolment.ts';
+import type { Membership } from '../../contracts/tenancy.ts';
 import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
 import type { RosterDue, RosterStore } from '../../ports/roster.ts';
 
@@ -35,13 +36,14 @@ const mapKey = (e: Pick<ExternalIdEntry, 'tenantId' | 'sourceId' | 'kind' | 'ext
   [e.tenantId, e.sourceId, e.kind, e.externalId].join('\u0000');
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
-export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[] } }, f: RowFacts): RosterStore {
+export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; members: Map<string, Membership> } }, f: RowFacts): RosterStore {
   const P = {
     src: policyOf('roster_sources'),
     run: policyOf('roster_runs'),
     chg: policyOf('roster_changes'),
     map: policyOf('external_ids'),
     enr: policyOf('enrolments'),
+    mem: policyOf('memberships'),
   };
   const t = (tenantId: string) => ({ tenant_id: tenantId });
   const may = (rule: Parameters<typeof rowAllowed>[0], tenantId: string): boolean => rowAllowed(rule, t(tenantId), f);
@@ -119,6 +121,13 @@ export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[] } },
       const e = db.t.enrolments[i];
       if (!e || !rowAllowed(P.enr.update!, { tenant_id: e.tenantId, invitation_id: e.invitationId }, f)) return Promise.resolve(false);
       db.t.enrolments[i] = { ...e, until: at };
+      return Promise.resolve(true);
+    },
+    activateMembership(tenantId, personId, roles, now) {
+      const k = `${tenantId}|${personId}`;
+      const m = db.t.members.get(k);
+      if (!m || m.status !== 'ended' || !rowAllowed(P.mem.update!, { tenant_id: tenantId, person_id: personId }, f)) return Promise.resolve(false);
+      db.t.members.set(k, { ...m, roles: [...roles], status: 'active', updatedAt: now });
       return Promise.resolve(true);
     },
   };

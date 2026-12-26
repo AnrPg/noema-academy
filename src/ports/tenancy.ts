@@ -152,9 +152,9 @@ export interface TenancyTx {
   readonly org: OrgStore;
   /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
   readonly school: SchoolStore;
-  /** SSO connections, SCIM tokens, children's sign-in cards and classes' sign-in pages (S1-SSO, docs/adr/084) */
+  /** SSO connections, SCIM tokens, children's sign-in cards and classes' sign-in pages (S1-SSO, docs/adr/079) */
   readonly sso: SsoStore;
-  /** roster sources, runs and the ExternalIdMap (S1-SSO, docs/adr/084) */
+  /** roster sources, runs and the ExternalIdMap (S1-SSO, docs/adr/079) */
   readonly roster: RosterStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;

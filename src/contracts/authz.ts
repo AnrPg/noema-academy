@@ -404,7 +404,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
       ],
     },
-    // and by a roster source (S1-SSO, docs/adr/084): a manager enrols with no invitation, and ends such an enrolment
+    // and by a roster source (S1-SSO, docs/adr/079): a manager enrols with no invitation, and ends such an enrolment
     insert: { all: [manager('tenant_id'), { isNull: 'invitation_id' }] },
     update: { all: [manager('tenant_id'), { isNull: 'invitation_id' }] },
   },
@@ -1156,7 +1156,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
-  // single sign-on and children's sign-in (S1-SSO, docs/adr/084): a tenant's managers keep its connections, their
+  // single sign-on and children's sign-in (S1-SSO, docs/adr/079): a tenant's managers keep its connections, their
   // verified domains and SCIM tokens; a class's teachers and the managers keep its sign-in page and its children's cards
   // (a sign-in itself runs in inst.child_sign_in, security definer)
   {

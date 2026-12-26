@@ -1,5 +1,5 @@
 /**
- * What iam.test_sso checks (plan S1-SSO, docs/adr/084), pure: a SAML provider's metadata (its entity id, an https
+ * What iam.test_sso checks (plan S1-SSO, docs/adr/079), pure: a SAML provider's metadata (its entity id, an https
  * sign-in address, a signing certificate and when it ends), an OpenID provider's discovery document (the issuer it
  * names, https endpoints, its keys), and each e-mail domain's ownership record. The application fetches; this file only
  * reads what came back.

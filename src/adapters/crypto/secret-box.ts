@@ -1,5 +1,5 @@
 /**
- * SecretBox with AES-256-GCM (WebCrypto; plan S1-SSO, docs/adr/084): a secret a tenant gives (an OIDC client secret, a
+ * SecretBox with AES-256-GCM (WebCrypto; plan S1-SSO, docs/adr/079): a secret a tenant gives (an OIDC client secret, a
  * roster source's key) is sealed with the server's key (NOEMA_SECRETS_KEY: 32 bytes, base64) before it reaches the
  * database: "v1." + base64(iv) + "." + base64(ciphertext with its tag). A sealed value opens only with the same key.
  */

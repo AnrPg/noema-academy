@@ -1,5 +1,5 @@
 /**
- * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/084), shared by the operations' schemas
+ * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/079), shared by the operations' schemas
  * (catalog/roster.ts), the RosterStore port and its adapters, the roster connectors (src/adapters/roster: the
  * anti-corruption layer of each standard, ADR 021) and the integrations feature.
  *
@@ -22,11 +22,22 @@ export const REMOTE_ROSTER_KINDS: readonly RosterKind[] = ['oneroster_rest', 'go
 
 export const ROSTER_SOURCE_ID_PATTERN = '^rsrc_[A-Za-z0-9_-]{6,64}$';
 export const ROSTER_RUN_ID_PATTERN = '^rrun_[A-Za-z0-9_-]{6,64}$';
-/** a source's own id of a record (OneRoster sourcedId, a Google or Microsoft id, a CSV column) */
-export const EXTERNAL_ID_PATTERN = '^[^\\s\\u0000-\\u001f]{1,200}$';
+/** a source's own id of a record (OneRoster sourcedId, a Google or Microsoft id, a CSV column); never "|", which joins
+ *  two ids into an enrolment's or a guardian link's */
+export const EXTERNAL_ID_PATTERN = '^[^\\s\\u0000-\\u001f|]{1,200}$';
 
 export const ROSTER_ROLES = ['learner', 'teacher', 'staff', 'guardian'] as const;
 export type RosterRole = (typeof ROSTER_ROLES)[number];
+
+/** A role as OneRoster, Microsoft, Google, SCIM or a school names it (null: none we keep). */
+export function roleOf(raw: string): RosterRole | null {
+  const r = raw.trim().toLowerCase().replace(/[\s_-]/g, '');
+  if (['learner', 'student', 'pupil'].includes(r)) return 'learner';
+  if (['teacher', 'aide', 'proctor', 'teachingassistant', 'faculty'].includes(r)) return 'teacher';
+  if (['staff', 'administrator', 'sitesadministrator', 'systemadministrator', 'districtadministrator'].includes(r)) return 'staff';
+  if (['guardian', 'parent', 'relative'].includes(r)) return 'guardian';
+  return null;
+}
 
 export const ROSTER_LIMITS = Object.freeze({
   maxPeople: 20_000,
@@ -44,6 +55,9 @@ export const ROSTER_LIMITS = Object.freeze({
   minEveryHours: 1,
   maxEveryHours: 168,
 });
+
+/** The domain of the address a person without one gets (a young child): `.invalid` never receives mail (RFC 2606). */
+export const NO_MAIL_DOMAIN = 'no-mail.noema.invalid';
 
 /** A sync applies by itself only while it removes at most this share of what the source brought (and at most `max`). */
 export const SYNC_HOLD = Object.freeze({ share: 0.1, max: 50 });

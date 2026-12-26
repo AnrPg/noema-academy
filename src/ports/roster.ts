@@ -1,5 +1,5 @@
 /**
- * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/084).
+ * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/079).
  *
  *  · RosterStore: a tenant's roster sources, their runs (a preview and its apply) with the planned changes, the
  *    ExternalIdMap, and the enrolments a source makes (inst.enrolments rows with no invitation). It runs inside a tenancy
@@ -13,6 +13,7 @@
  *    (source_refused).
  */
 import type { Enrolment } from '../contracts/enrolment.ts';
+import type { Role } from '../contracts/tenancy.ts';
 import type { ExternalIdEntry, PlannedChange, Roster, RosterRun, RosterSource } from '../contracts/roster.ts';
 import type { AsyncResult } from '../kernel/result.ts';
 
@@ -41,6 +42,11 @@ export interface RosterStore {
   enrol(e: Enrolment): Promise<void>;
   /** End an enrolment a source made, at `at`; false: none in force. */
   endEnrolment(tenantId: string, id: string, at: number): Promise<boolean>;
+  /**
+   * Bring back an ended membership with these roles (a source brings back a person it removed); a manager of the tenant.
+   * false: no ended membership of the person.
+   */
+  activateMembership(tenantId: string, personId: string, roles: readonly Role[], now: number): Promise<boolean>;
 }
 
 export interface DueSource {

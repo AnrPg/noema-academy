@@ -1,5 +1,5 @@
 /**
- * AuthAdmin over Supabase Auth's (GoTrue's) admin API (plan S1-SSO, docs/adr/084; ADR 006: the anti-corruption layer of
+ * AuthAdmin over Supabase Auth's (GoTrue's) admin API (plan S1-SSO, docs/adr/079; ADR 006: the anti-corruption layer of
  * Supabase). noema-api alone holds the service key (NOEMA_AUTH_SERVICE_KEY) and the address (NOEMA_AUTH_URL, e.g.
  * http://supabase-auth:9999 in the cluster, or https://auth.noema-academy.com/auth/v1).
  *

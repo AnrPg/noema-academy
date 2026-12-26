@@ -356,6 +356,7 @@ Input:
           "ChargeRecorded",
           "ChildCredentialReset",
           "ChildCredentialsIssued",
+          "ChildSignedIn",
           "ClassPostCreated",
           "ClassRoadmapAttached",
           "ClassSpaceCreated",
@@ -493,6 +494,8 @@ Input:
           "RoleRevoked",
           "RolloutModeSet",
           "RosterImported",
+          "RosterPreviewed",
+          "RosterSourceConnected",
           "RosterSynced",
           "RubricSet",
           "RuleVersionPublished",
@@ -533,7 +536,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 204
+      "maxItems": 207
     },
     "description": {
       "type": "string",

@@ -1,5 +1,5 @@
 /**
- * AuthAdmin in memory (plan S1-SSO, docs/adr/084): accounts by e-mail address, sessions as opaque tokens, the providers
+ * AuthAdmin in memory (plan S1-SSO, docs/adr/079): accounts by e-mail address, sessions as opaque tokens, the providers
  * a test switches on, SAML providers by id. Tests and a server without Supabase Auth's admin key use it; the latter
  * keeps nothing across restarts, so noema-api uses it only when NOEMA_AUTH_URL is unset (a development server).
  */

@@ -1,5 +1,5 @@
 /**
- * RosterStore over cloud/sql/institutions/045_sso_roster.sql (plan S1-SSO, docs/adr/084), in the tenancy transaction
+ * RosterStore over cloud/sql/institutions/045_sso_roster.sql (plan S1-SSO, docs/adr/079), in the tenancy transaction
  * (row-level security: a tenant's managers), and RosterDue over inst.roster_due (the worker's, outside any person's unit
  * of work). The ExternalIdMap is upserted by its key; a run's changes are replaced as a whole, in plan order.
  */
@@ -319,6 +319,14 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
       const rows = await tx.query<{ id: string }>(
         'update inst.enrolments set until_ms = $3 where tenant_id = $1 and id = $2 and until_ms is null and invitation_id is null returning id',
         [tenantId, id, at],
+      );
+      return rows.length === 1;
+    },
+    async activateMembership(tenantId, personId, roles, now) {
+      const rows = await tx.query<{ person_id: string }>(
+        `update inst.memberships set status = 'active', roles = $3, updated_at = to_timestamp($4::double precision / 1000)
+          where tenant_id = $1 and person_id = $2 and status = 'ended' returning person_id`,
+        [tenantId, personId, [...roles], now],
       );
       return rows.length === 1;
     },

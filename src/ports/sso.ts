@@ -1,5 +1,5 @@
 /**
- * Single sign-on and children's sign-in (plan S1-SSO, docs/adr/084).
+ * Single sign-on and children's sign-in (plan S1-SSO, docs/adr/079).
  *
  *  · SsoStore: a tenant's SSO connections and their e-mail domains, the SCIM tokens of a connection, the children's
  *    sign-in cards and the classes' sign-in pages. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the

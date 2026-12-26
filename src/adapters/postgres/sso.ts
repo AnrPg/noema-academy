@@ -1,7 +1,7 @@
 /**
- * SsoStore over cloud/sql/institutions/045_sso_roster.sql (plan S1-SSO, docs/adr/084), in the tenancy transaction:
+ * SsoStore over cloud/sql/institutions/045_sso_roster.sql (plan S1-SSO, docs/adr/079), in the tenancy transaction:
  * row-level security names the person; a connection's verified domains are rows of inst.sso_domains (unique across
- * tenants: a clash is domain_taken); the questions of callers who are nobody yet go to the security-definer functions
+ * tenants: one another connection holds is domain_taken, asked of inst.sso_domain_taken first); the questions of callers who are nobody yet go to the security-definer functions
  * inst.sso_route, inst.scim_token_use, inst.child_sign_in_page and inst.child_sign_in. Statements are parameterised.
  */
 import { NoemaError } from '../../kernel/errors.ts';
@@ -138,7 +138,6 @@ const credOf = (r: CredRow): ChildCredential =>
     lastSignInAt: num(r.last_sign_in_at),
   });
 
-const isUnique = (e: unknown): boolean => (e as { code?: unknown }).code === '23505';
 
 export function pgSsoStore(tx: SqlClient): SsoStore {
   return {
@@ -166,6 +165,13 @@ export function pgSsoStore(tx: SqlClient): SsoStore {
         c.updatedAt,
         c.revision,
       ];
+      // a verified domain another connection holds (any tenant's: asked of inst.sso_domain_taken) is refused first; a race
+      // past this check ends in the unique key, and the unit of work fails as a whole
+      const verified = c.status === 'active' ? c.domains.filter(d => d.verifiedAt !== null).map(d => d.domain) : [];
+      if (verified.length) {
+        const taken = await tx.query<{ d: string | null }>('select inst.sso_domain_taken($1::text[], $2) as d', [verified, c.id]);
+        if (taken[0]?.d) throw new NoemaError('input.constraint', 'the domain is taken', { params: { rule: 'domain_taken', domain: taken[0].d } });
+      }
       const rows =
         expected === 0
           ? await tx.query<{ id: string }>(
@@ -181,22 +187,12 @@ export function pgSsoStore(tx: SqlClient): SsoStore {
             );
       if (!rows.length) return false;
       await tx.query('delete from inst.sso_domains where tenant_id = $1 and connection_id = $2', [c.tenantId, c.id]);
-      const verified = c.status === 'active' ? c.domains.filter(d => d.verifiedAt !== null).map(d => d.domain) : [];
-      if (verified.length) {
-        // a savepoint: a clash is answered as domain_taken, and the unit of work goes on to refuse cleanly
-        await tx.query('savepoint sso_domains');
-        try {
-          await tx.query(
-            `insert into inst.sso_domains (domain, tenant_id, connection_id) select d, $2, $3 from unnest($1::text[]) as d`,
-            [verified, c.tenantId, c.id],
-          );
-          await tx.query('release savepoint sso_domains');
-        } catch (e) {
-          await tx.query('rollback to savepoint sso_domains');
-          if (isUnique(e)) throw new NoemaError('input.constraint', 'the domain is taken', { params: { rule: 'domain_taken' } });
-          throw e;
-        }
-      }
+      if (verified.length)
+        await tx.query(`insert into inst.sso_domains (domain, tenant_id, connection_id) select d, $2, $3 from unnest($1::text[]) as d`, [
+          verified,
+          c.tenantId,
+          c.id,
+        ]);
       return true;
     },
     async routeDomain(domain) {

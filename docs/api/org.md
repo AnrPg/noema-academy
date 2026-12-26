@@ -1560,7 +1560,8 @@ Output:
               "tdev",
               "plan",
               "pedagogy",
-              "school"
+              "school",
+              "sso"
             ]
           },
           "enabled": {
@@ -3241,7 +3242,8 @@ Input:
         "tdev",
         "plan",
         "pedagogy",
-        "school"
+        "school",
+        "sso"
       ]
     },
     "enabled": {
@@ -3272,7 +3274,8 @@ Output:
         "tdev",
         "plan",
         "pedagogy",
-        "school"
+        "school",
+        "sso"
       ]
     },
     "enabled": {

@@ -1,5 +1,5 @@
 /**
- * Single sign-on and children's sign-in without a password (plan S1-SSO, docs/adr/084), on the server (noema-api),
+ * Single sign-on and children's sign-in without a password (plan S1-SSO, docs/adr/079), on the server (noema-api),
  * context C1: a tenant's SSO connections (Google, Microsoft, SAML 2.0, OpenID Connect) with the e-mail domains it proved
  * it owns and their SCIM tokens (iam.configure_sso, get_sso_status, test_sso), which connection an address signs in with
  * (iam.find_sso, before anyone is signed in), and the children's cards of a class — a picture code and a QR card each,
@@ -183,6 +183,7 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   query({
     name: 'iam.find_sso',
+    anonymous: true,
     context: 'C1',
     summary:
       'Which sign-in an e-mail address uses, before anyone is signed in: the provider of the school that verified its domain (google, azure, a SAML provider’s id, oidc), or none (a password or Google as before). It names no school.',
@@ -263,6 +264,7 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   query({
     name: 'iam.child_sign_in_page',
+    anonymous: true,
     context: 'C1',
     summary:
       'A class’s sign-in page by its code, before anyone is signed in: the class’s name, the children’s cards (a reference and the name on the card, and whether it is locked now), the pictures to choose from, and whether the page is paused after many wrong tries.',
@@ -285,6 +287,7 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   command({
     name: 'iam.child_sign_in',
+    anonymous: true,
     context: 'C1',
     summary:
       'A child signs in without a password: on the class’s page with their card and picture code, or by showing their QR card. Five wrong codes in a row lock the card (15 minutes, doubling); thirty wrong tries in ten minutes pause the class’s page. The answer is a Supabase Auth session for the child.',

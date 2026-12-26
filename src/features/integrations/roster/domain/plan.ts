@@ -1,5 +1,5 @@
 /**
- * The plan of a roster import (plan S1-SSO, docs/adr/084): the difference between what a source says now (a canonical
+ * The plan of a roster import (plan S1-SSO, docs/adr/079): the difference between what a source says now (a canonical
  * Roster) and what the ExternalIdMap says was applied from it. Pure: the same roster against the same map gives the
  * same plan and the same digest, so applying a plan, then planning the same roster again, plans nothing.
  *
@@ -11,6 +11,7 @@
  */
 import { sha256Hex } from '../../../../kernel/bytes.ts';
 import {
+  EXTERNAL_ID_PATTERN,
   ROSTER_LIMITS,
   SYNC_HOLD,
   type ExternalIdEntry,
@@ -23,6 +24,7 @@ import {
   type RosterPlan,
 } from '../../../../contracts/roster.ts';
 
+const ID = new RegExp(EXTERNAL_ID_PATTERN);
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,63}$/;
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, ROSTER_LIMITS.maxName);
 
@@ -31,6 +33,10 @@ export function clean(r: Roster): Roster {
   const problems: RosterProblem[] = [...r.problems];
   const people = new Map<string, RosterPerson>();
   for (const p of r.people) {
+    if (!ID.test(p.externalId)) {
+      problems.push({ at: p.externalId.slice(0, 40) || '?', code: 'bad_id' });
+      continue;
+    }
     if (people.has(p.externalId)) {
       problems.push({ at: p.externalId, code: 'duplicate_id' });
       continue;
@@ -54,7 +60,8 @@ export function clean(r: Roster): Roster {
   }
   const classes = new Map<string, Roster['classes'][number]>();
   for (const c of r.classes) {
-    if (classes.has(c.externalId)) problems.push({ at: c.externalId, code: 'duplicate_id' });
+    if (!ID.test(c.externalId)) problems.push({ at: c.externalId.slice(0, 40) || '?', code: 'bad_id' });
+    else if (classes.has(c.externalId)) problems.push({ at: c.externalId, code: 'duplicate_id' });
     else if (!tidy(c.title)) problems.push({ at: c.externalId, code: 'missing_field', field: 'title' });
     else classes.set(c.externalId, { ...c, title: tidy(c.title) });
   }
@@ -195,4 +202,44 @@ export function holdReason(p: RosterPlan, map: readonly ExternalIdEntry[]): stri
   if (removed === 0) return null;
   if (removed > SYNC_HOLD.max || removed > Math.ceil(active * SYNC_HOLD.share)) return 'removes_too_much';
   return null;
+}
+
+/**
+ * The roster a source's map says is in force (its active entries): what a SCIM client pushed so far, so that one SCIM
+ * request changes it and plans like any import. Records come back with the fields last applied.
+ */
+export function rosterOfMap(map: readonly ExternalIdEntry[]): Roster {
+  const live = map.filter(e => e.state === 'active');
+  const v = (e: ExternalIdEntry, k: string): string => e.values[k] ?? '';
+  const people: RosterPerson[] = live
+    .filter(e => e.kind === 'person')
+    .map(e => ({
+      externalId: e.externalId,
+      role: (v(e, 'role') || 'learner') as RosterPerson['role'],
+      givenName: v(e, 'givenName'),
+      familyName: v(e, 'familyName'),
+      email: e.values['email'] ?? null,
+      grade: e.values['grade'] ?? null,
+    }));
+  const split = (id: string): [string, string] => {
+    const i = id.indexOf('|');
+    return [id.slice(0, i), id.slice(i + 1)];
+  };
+  return {
+    people,
+    classes: live.filter(e => e.kind === 'class').map(e => ({ externalId: e.externalId, title: v(e, 'title') })),
+    enrolments: live
+      .filter(e => e.kind === 'enrolment')
+      .map(e => {
+        const [c, p] = split(e.externalId);
+        return { classExternalId: c, personExternalId: p, role: v(e, 'role') === 'teacher' ? ('teacher' as const) : ('learner' as const) };
+      }),
+    guardians: live
+      .filter(e => e.kind === 'guardian')
+      .map(e => {
+        const [g, l] = split(e.externalId);
+        return { guardianExternalId: g, learnerExternalId: l };
+      }),
+    problems: [],
+  };
 }

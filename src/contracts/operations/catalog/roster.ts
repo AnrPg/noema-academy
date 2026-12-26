@@ -1,5 +1,5 @@
 /**
- * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/084), on the server (noema-api), context C20: a
+ * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/079), on the server (noema-api), context C20: a
  * school connects its sources (a CSV of its own, OneRoster 1.2 as CSV files or over REST, Google Classroom, Microsoft
  * School Data Sync), sees what an import would change before it does (preview → apply, idempotent through the
  * ExternalIdMap: a second import of the same data changes nothing), reads the report, and lets remote sources keep in
@@ -9,7 +9,6 @@ import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { CHANGE_ACTIONS, MAP_KINDS, ROSTER_KINDS, ROSTER_LIMITS as L, ROSTER_RUN_ID_PATTERN, ROSTER_SOURCE_ID_PATTERN, RUN_STATUSES } from '../../roster.ts';
-import { SSO_CONNECTION_ID_PATTERN } from '../../sso.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const SOURCE_ID = str({ pattern: ROSTER_SOURCE_ID_PATTERN });
@@ -20,7 +19,7 @@ const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)
 const HTTPS = str({ maxLength: 2000, pattern: '^https://\\S+$' });
 const text = (max: number): ReturnType<typeof str> => str({ minLength: 1, maxLength: max, pattern: '\\S' });
 const CSV = str({ maxLength: L.maxCsvBytes });
-const FILES = obj({}, [], { additionalProperties: CSV, maxProperties: 12 });
+const FILES = obj({}, [], { additionalProperties: CSV });
 
 const counts = obj(
   {
@@ -259,6 +258,3 @@ export const ROSTER_OPERATIONS: readonly OperationDescriptor[] = [
     mcp: true,
   }),
 ];
-
-/** a SCIM connection (connectionId of a source of kind scim) */
-export const SCIM_CONNECTION = str({ pattern: SSO_CONNECTION_ID_PATTERN });

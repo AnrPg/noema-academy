@@ -1,5 +1,5 @@
 /**
- * The RosterConnector of noema-api (plan S1-SSO, docs/adr/084): each kind of source to its anti-corruption layer
+ * The RosterConnector of noema-api (plan S1-SSO, docs/adr/079): each kind of source to its anti-corruption layer
  * (csv.ts, remote.ts). A CSV comes with the call; a remote source is read with its opened secret through the pinned fetch.
  */
 import { NoemaError } from '../../kernel/errors.ts';

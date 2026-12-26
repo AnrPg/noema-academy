@@ -16,6 +16,15 @@ import { handleAccessOperations } from '../features/identity/application/access.
 import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
 import { handleSchoolOperations } from '../features/org/application/school.ts';
 import { nodeDns } from '../adapters/dns/node-dns.ts';
+import { handleSsoOperations } from '../features/identity/sso/application/sso.ts';
+import { handleRosterOperations } from '../features/integrations/roster/application/roster.ts';
+import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/roster/application/scim.ts';
+import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
+import { memoryAuthAdmin } from '../adapters/memory/auth-admin.ts';
+import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
+import { rosterConnector } from '../adapters/roster/index.ts';
+import type { AuthAdmin, SecretBox } from '../ports/sso.ts';
+import type { RosterConnector } from '../ports/roster.ts';
 import type { DnsTxt } from '../ports/dns.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
@@ -161,6 +170,15 @@ export interface ApiEnv {
   /** which desktops code.open_workspace opens (review R7): published (default: a published pack's task only), all (a local
       pack's too), off (none, Test my connection included) */
   readonly NOEMA_RUNNER_DESKTOPS?: string;
+  /** Supabase Auth's address as noema-api reaches it (http://supabase-auth:9999 or https://<project>/auth/v1): accounts for
+   *  a roster, children's sessions, SAML providers (docs/adr/079); unset: accounts live in memory (development only) */
+  readonly NOEMA_AUTH_URL?: string;
+  /** Supabase Auth's service key (the service_role JWT or an sb_secret_… key); noema-api alone holds it */
+  readonly NOEMA_AUTH_SERVICE_KEY?: string;
+  /** 32 bytes, base64: seals the secrets tenants give (an OIDC client secret, a roster source's key); unset: none is kept */
+  readonly NOEMA_SECRETS_KEY?: string;
+  /** the address identity providers and devices reach noema-api at (the SCIM endpoint's address) */
+  readonly NOEMA_API_PUBLIC_URL?: string;
 }
 
 /** the published packs' tool tasks from their public bucket: streamed with a byte cap and cached a few minutes by
@@ -262,6 +280,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'tdev:write',
   // the server runner: a person's own programs in the languages the browser cannot run (docs/adr/072)
   'code:write',
+  // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
+  'integ:read',
+  'integ:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -320,6 +341,19 @@ export interface ApiParts {
   readonly turn?: TurnCredentials | null;
   /** the DNS a tenant's own domain is verified in (default: the system's resolver) */
   readonly dns?: DnsTxt;
+  /** Supabase Auth's admin API (default: from NOEMA_AUTH_URL and NOEMA_AUTH_SERVICE_KEY, else in memory) */
+  readonly authAdmin?: AuthAdmin;
+  /** the sealing of tenants' secrets (default: from NOEMA_SECRETS_KEY, or none) */
+  readonly secrets?: SecretBox | null;
+  /** the roster sources' connectors (default: the standards' anti-corruption layers over the pinned fetch) */
+  readonly rosterConnector?: RosterConnector;
+}
+
+/** Supabase Auth's admin API from the environment; in memory without NOEMA_AUTH_URL (a development server keeps nothing). */
+export function authAdminFrom(env: Pick<ApiEnv, 'NOEMA_AUTH_URL' | 'NOEMA_AUTH_SERVICE_KEY'>, now: () => number): AuthAdmin {
+  if (env.NOEMA_AUTH_URL && env.NOEMA_AUTH_SERVICE_KEY)
+    return gotrueAdmin({ url: env.NOEMA_AUTH_URL, serviceKey: env.NOEMA_AUTH_SERVICE_KEY, fetch: (u, i) => fetch(u, i), now });
+  return memoryAuthAdmin({ now });
 }
 
 export interface Api {
@@ -386,6 +420,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     return kind === 'agent' || kind === 'service' ? kind : 'person';
   };
   let bus = parts.bus;
+  /** the SCIM endpoint (S1-SSO): null when the caller wired its own bus */
+  let scim: ((req: Request) => Promise<Response>) | null = null;
   /** the server checks tool tasks but cannot read published packs: every check of a course from Explore is refused (U5) */
   let packsUnread = false;
   /** no server runner configured: code.run_server answers runner.unavailable */
@@ -436,6 +472,30 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
     });
+    // a school's sign-in and roster (S1-SSO, docs/adr/079): SSO connections, SCIM, children's cards, roster import and sync
+    const authAdmin = parts.authAdmin ?? authAdminFrom(env, now);
+    const secrets = parts.secrets !== undefined ? parts.secrets : secretBoxFrom(env.NOEMA_SECRETS_KEY);
+    const ssoFetch = parts.toolFetch ?? pinnedFetch();
+    handleSsoOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      dns: parts.dns ?? nodeDns(),
+      auth: authAdmin,
+      secrets,
+      fetch: ssoFetch,
+      scimUrl: `${(env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com').replace(/\/+$/, '')}${SCIM_PREFIX}`,
+    });
+    const rosters = handleRosterOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      connector: parts.rosterConnector ?? rosterConnector({ fetch: ssoFetch, now }),
+      auth: authAdmin,
+      secrets,
+    });
+    scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {
@@ -632,6 +692,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     drain: () => {
       draining.on = true;
     },
-    fetch: req => (new URL(req.url).pathname.replace(/\/+$/, '') === '/mcp' ? mcp.handle(req) : http.handle(req)),
+    fetch: req => {
+      const path = new URL(req.url).pathname.replace(/\/+$/, '');
+      if (path === '/mcp') return mcp.handle(req);
+      // SCIM 2.0 for identity providers (docs/adr/079): its own protocol, its own bearer (a SCIM token)
+      if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
+      return http.handle(req);
+    },
   };
 }

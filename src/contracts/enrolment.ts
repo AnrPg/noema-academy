@@ -51,7 +51,7 @@ export interface Enrolment {
   readonly id: string;
   readonly tenantId: string;
   readonly personId: string;
-  /** null: made by a roster source (S1-SSO, docs/adr/084), not by an invitation */
+  /** null: made by a roster source (S1-SSO, docs/adr/079), not by an invitation */
   readonly invitationId: string | null;
   readonly role: InvitableRole;
   readonly classId: string | null;
