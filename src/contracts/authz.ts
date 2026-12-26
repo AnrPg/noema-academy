@@ -2346,6 +2346,56 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
     insert: { all: [{ self: 'author_id' }, seesLearner] },
   },
+  // LTI 1.3 Advantage (U1-LTI, docs/adr/098): a tenant's managers keep its learning platforms, their deployments and the
+  // links (a launch acts for the manager who registered its platform); a person reads their own link and launch (and marks
+  // their deep-linking request answered); a class's teachers read its course link and line items, make a line item and
+  // queue its scores in their own name; the worker sends the scores (inst.lti_score_claim, inst.lti_score_finish)
+  {
+    table: 'lti_platforms',
+    // the staff read a platform (its addresses, never a secret): a class's teachers read its course's roster through it
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+  },
+  { table: 'lti_deployments', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'lti_users',
+    // a person their own; a teacher of a class the learner is in now (their grades go to the platform under it)
+    select: {
+      any: [
+        manager('tenant_id'),
+        { self: 'person_id' },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    insert: manager('tenant_id'),
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'lti_contexts',
+    select: { any: [manager('tenant_id'), classTeacher] },
+    insert: manager('tenant_id'),
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'lti_line_items',
+    select: { any: [manager('tenant_id'), classTeacher] },
+    insert: { any: [manager('tenant_id'), classTeacher] },
+    update: { any: [manager('tenant_id'), classTeacher] },
+  },
+  {
+    table: 'lti_launches',
+    select: { any: [manager('tenant_id'), { self: 'person_id' }] },
+    insert: manager('tenant_id'),
+    update: { any: [manager('tenant_id'), { self: 'person_id' }] },
+    delete: manager('tenant_id'),
+  },
+  {
+    table: 'lti_scores',
+    select: { any: [manager('tenant_id'), classTeacher] },
+    insert: { all: [{ any: [manager('tenant_id'), classTeacher] }, { self: 'requested_by' }] },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -2421,6 +2471,8 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'comm_announcement_failed',
   // reminders of office hours (docs/adr/088)
   'office_remind',
+  'lti_score_claim',
+  'lti_score_finish',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */

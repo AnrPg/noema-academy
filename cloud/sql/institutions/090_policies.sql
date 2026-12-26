@@ -1559,6 +1559,83 @@ drop policy if exists portfolio_comments_own on inst.portfolio_comments;
 create policy portfolio_comments_read on inst.portfolio_comments for select using (learner_id = inst.current_person() or author_id = inst.current_person() or inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
 create policy portfolio_comments_create on inst.portfolio_comments for insert with check (author_id = inst.current_person() and inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
 
+-- lti_platforms
+alter table inst.lti_platforms enable row level security;
+drop policy if exists lti_platforms_read on inst.lti_platforms;
+drop policy if exists lti_platforms_create on inst.lti_platforms;
+drop policy if exists lti_platforms_change on inst.lti_platforms;
+drop policy if exists lti_platforms_remove on inst.lti_platforms;
+drop policy if exists lti_platforms_own on inst.lti_platforms;
+create policy lti_platforms_read on inst.lti_platforms for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy lti_platforms_create on inst.lti_platforms for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and registered_by = inst.current_person());
+create policy lti_platforms_change on inst.lti_platforms for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and registered_by = inst.current_person());
+
+-- lti_deployments
+alter table inst.lti_deployments enable row level security;
+drop policy if exists lti_deployments_read on inst.lti_deployments;
+drop policy if exists lti_deployments_create on inst.lti_deployments;
+drop policy if exists lti_deployments_change on inst.lti_deployments;
+drop policy if exists lti_deployments_remove on inst.lti_deployments;
+drop policy if exists lti_deployments_own on inst.lti_deployments;
+create policy lti_deployments_read on inst.lti_deployments for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_deployments_create on inst.lti_deployments for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_deployments_remove on inst.lti_deployments for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- lti_users
+alter table inst.lti_users enable row level security;
+drop policy if exists lti_users_read on inst.lti_users;
+drop policy if exists lti_users_create on inst.lti_users;
+drop policy if exists lti_users_change on inst.lti_users;
+drop policy if exists lti_users_remove on inst.lti_users;
+drop policy if exists lti_users_own on inst.lti_users;
+create policy lti_users_read on inst.lti_users for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or person_id = inst.current_person() or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true));
+create policy lti_users_create on inst.lti_users for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_users_change on inst.lti_users for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- lti_contexts
+alter table inst.lti_contexts enable row level security;
+drop policy if exists lti_contexts_read on inst.lti_contexts;
+drop policy if exists lti_contexts_create on inst.lti_contexts;
+drop policy if exists lti_contexts_change on inst.lti_contexts;
+drop policy if exists lti_contexts_remove on inst.lti_contexts;
+drop policy if exists lti_contexts_own on inst.lti_contexts;
+create policy lti_contexts_read on inst.lti_contexts for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+create policy lti_contexts_create on inst.lti_contexts for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_contexts_change on inst.lti_contexts for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- lti_line_items
+alter table inst.lti_line_items enable row level security;
+drop policy if exists lti_line_items_read on inst.lti_line_items;
+drop policy if exists lti_line_items_create on inst.lti_line_items;
+drop policy if exists lti_line_items_change on inst.lti_line_items;
+drop policy if exists lti_line_items_remove on inst.lti_line_items;
+drop policy if exists lti_line_items_own on inst.lti_line_items;
+create policy lti_line_items_read on inst.lti_line_items for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+create policy lti_line_items_create on inst.lti_line_items for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+create policy lti_line_items_change on inst.lti_line_items for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true)) with check (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+
+-- lti_launches
+alter table inst.lti_launches enable row level security;
+drop policy if exists lti_launches_read on inst.lti_launches;
+drop policy if exists lti_launches_create on inst.lti_launches;
+drop policy if exists lti_launches_change on inst.lti_launches;
+drop policy if exists lti_launches_remove on inst.lti_launches;
+drop policy if exists lti_launches_own on inst.lti_launches;
+create policy lti_launches_read on inst.lti_launches for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or person_id = inst.current_person());
+create policy lti_launches_create on inst.lti_launches for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_launches_change on inst.lti_launches for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or person_id = inst.current_person()) with check (inst.person_holds(tenant_id, array['owner', 'admin']) or person_id = inst.current_person());
+create policy lti_launches_remove on inst.lti_launches for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- lti_scores
+alter table inst.lti_scores enable row level security;
+drop policy if exists lti_scores_read on inst.lti_scores;
+drop policy if exists lti_scores_create on inst.lti_scores;
+drop policy if exists lti_scores_change on inst.lti_scores;
+drop policy if exists lti_scores_remove on inst.lti_scores;
+drop policy if exists lti_scores_own on inst.lti_scores;
+create policy lti_scores_read on inst.lti_scores for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+create policy lti_scores_create on inst.lti_scores for insert with check ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true)) and requested_by = inst.current_person());
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$
@@ -1573,7 +1650,7 @@ begin
     execute 'grant noema_app to noema_worker';
     for f in
       select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind'])
+       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lti_score_claim', 'lti_score_finish'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);

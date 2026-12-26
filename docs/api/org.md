@@ -1576,7 +1576,8 @@ Output:
               "early_warning",
               "progress_reports",
               "normalisation",
-              "portfolio"
+              "portfolio",
+              "lti"
             ]
           },
           "enabled": {
@@ -3281,7 +3282,8 @@ Input:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "lti"
       ]
     },
     "enabled": {
@@ -3328,7 +3330,8 @@ Output:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "lti"
       ]
     },
     "enabled": {

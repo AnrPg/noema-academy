@@ -684,6 +684,21 @@ begin
       execute 'update inst.normalised_marks set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('normalised_marks_applied_by', n);
     end if;
+    -- LTI 1.3 Advantage (059_lti.sql, docs/adr/098): the person's links to learning platforms, their launches and the
+    -- scores waiting to go out for them go; the platforms they registered and the scores they queued stay, anonymised (a
+    -- platform's launches stop until another manager registers it again)
+    if to_regclass('inst.lti_users') is not null then
+      execute 'delete from inst.lti_users where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lti_users', n);
+      execute 'delete from inst.lti_launches where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lti_launches', n);
+      execute 'delete from inst.lti_scores where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lti_scores', n);
+      execute 'update inst.lti_platforms set registered_by = $3 where tenant_id = $1 and registered_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lti_platforms_registered_by', n);
+      execute 'update inst.lti_scores set requested_by = $3 where tenant_id = $1 and requested_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lti_scores_requested_by', n);
+    end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
     -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention

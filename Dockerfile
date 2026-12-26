@@ -16,6 +16,7 @@ COPY src ./src
 # the reviewed e-mail texts of the worker's notifications (TH1-NOT)
 COPY i18n/email ./i18n/email
 COPY i18n/inst-calendar ./i18n/inst-calendar
+COPY i18n/inst-lti ./i18n/inst-lti
 COPY docker/entrypoint.sh /usr/local/bin/noema
 RUN find src -name '*.test.ts' -delete && chmod 0755 /usr/local/bin/noema
 USER 1000:1000
