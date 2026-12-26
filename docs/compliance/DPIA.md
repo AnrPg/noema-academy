@@ -441,6 +441,21 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   the tenant's switch `comm` hides it all.
 - **Residual:** low. **Decision:** go.
 
+### L4-ICS
+
+- **Processing:** a person's calendar feed: its version, the kinds it holds and when a calendar app last fetched it; on
+  each fetch, what the person may read of their (and a guardian's, their ward's) lessons, syllabus days, openings, due
+  times, exams, office-hour bookings and school calendar, written as iCalendar and kept nowhere (ADR 083).
+- **Risks:** an address passed on or leaked lets someone follow a person's (or a child's) school day; a feed showing more
+  than its person may read; the address leaking through logs, events or referrers.
+  **Measures:** the token is an HMAC the server derives and never stores (the database keeps its SHA-256), 256 bits,
+  compared in constant time; a reset or a disconnect stops it at once, and so does the person leaving the school or the
+  switch `calendar`; the contents are worked out as the person under row-level security on every fetch; no classmate,
+  grade or work is in it, a ward's events carry a hashed UID; the address is never in an event, the audit log or over MCP,
+  and the answer is sent with no-referrer, noindex and private caching; fetches are rate-limited; erasure removes the
+  feeds.
+- **Residual:** low. **Decision:** go.
+
 ### S1-ASG
 
 - **Processing:** the homework load of each learner across their classes against limits per unit; a short oral check of a

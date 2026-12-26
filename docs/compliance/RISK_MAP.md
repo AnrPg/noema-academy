@@ -64,6 +64,7 @@ tasks here in the same way before it closes.
 | D1-SYL | no AI system | yes | low | P23 |
 | S1-CLS | no AI system | yes | medium | P24 |
 | TH1-COMM | no AI system | yes | low | P25 |
+| L4-ICS | no AI system | yes | low | P29 |
 | S1-ASG | no AI system | yes | medium | P26 |
 | S1-ASM | no AI system | yes | high | P27 |
 | S1-OFF | no AI system | yes | low | P28 |
@@ -434,6 +435,20 @@ tasks here in the same way before it closes.
   guardians).
 - **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
   log.
+
+### L4-ICS
+
+- **AI Act:** no AI system. A person's calendar feed (ADR 083): a secret address a calendar app fetches, with what the
+  person may read of their lessons, syllabus days, openings, due times, exams, office-hour bookings and school calendar,
+  by fixed rules; nothing is inferred about anyone, and none of it is offered to agents.
+- **Personal data:** yes. That a person keeps a feed, what it holds, when a calendar app last fetched it; the feed itself
+  carries the person's own timetable and, for a guardian, their ward's (with the ward's name).
+- **Risk:** low. Whoever holds the address reads that person's calendar: the address is a 256-bit secret derived by the
+  server and never stored (only its hash), shown only to its person and never over MCP, answers 404 the same way for every
+  failure, is reset or disconnected by its person and stops when they leave or the switch is off; a feed holds nothing
+  of a classmate or another learner, no grade and no work.
+- **Oversight:** each person connects, resets and disconnects their own feed; every change and every refusal is in the
+  audit log.
 
 ### S1-ASG
 

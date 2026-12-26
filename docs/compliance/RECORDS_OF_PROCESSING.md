@@ -313,3 +313,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their office hours, the bookings they are in as staff member or
   attendee and their profile are deleted, and their name as the one who booked or cancelled others' bookings is
   anonymised; their office hours, bookings and profile settings are part of their export.
+
+### P29 · Calendar feeds
+
+- **Tasks:** L4-ICS.
+- **Subjects and data:** members of a school who connect a feed: its version, the hash of its secret address, the kinds it
+  holds, when it was made, changed, last fetched and disconnected. What a feed shows (their own and, for a guardian, their
+  ward's lessons, syllabus days, openings, due times, exams, office-hour bookings and school calendar, with the ward's
+  name) is read from P8 (due times), P9 (a ward's pending work), P19 (the school's calendar), P23 (the timetable,
+  syllabus and releases), P27 (exams) and P28 (office hours) on each fetch and not kept.
+- **Retention:** with the tenant while the person is a member; on a person's erasure their feeds are deleted; a feed is
+  not part of the export (it holds nothing about the person but a hash, a version and the kinds).
