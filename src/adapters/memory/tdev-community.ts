@@ -340,7 +340,13 @@ export function exportTdevCommunity(
   tenant: string,
   s: string,
 ): Record<
-  'tdev_studies' | 'tdev_progress' | 'tdev_progress_heads' | 'tdev_badges' | 'tdev_observations' | 'tdev_group_members',
+  | 'tdev_studies'
+  | 'tdev_progress'
+  | 'tdev_progress_heads'
+  | 'tdev_badges'
+  | 'tdev_observations'
+  | 'tdev_practice_groups'
+  | 'tdev_group_members',
   Record<string, unknown>[]
 > {
   const inT = (x: { tenantId: string }) => x.tenantId === tenant;
@@ -352,6 +358,7 @@ export function exportTdevCommunity(
     tdev_progress_heads: copy(t.tdevHeads.values(), x => inT(x) && x.personId === s),
     tdev_badges: copy(t.tdevBadges, x => inT(x) && x.personId === s),
     tdev_observations: copy(t.tdevObservations.values(), x => inT(x) && (x.personId === s || x.observerId === s)),
+    tdev_practice_groups: copy(t.tdevGroups, x => inT(x) && x.createdBy === s),
     tdev_group_members: copy(t.tdevGroupMembers, x => inT(x) && x.personId === s),
   };
 }

@@ -285,6 +285,7 @@ begin
     ('tdev_progress_heads',   'select to_jsonb(t) from inst.tdev_progress_heads t where t.tenant_id = $1 and t.person_id = $2'),
     ('tdev_badges',           'select to_jsonb(t) from inst.tdev_badges t where t.tenant_id = $1 and t.person_id = $2'),
     ('tdev_observations',     'select to_jsonb(t) from inst.tdev_observations t where t.tenant_id = $1 and (t.person_id = $2 or t.observer_id = $2)'),
+    ('tdev_practice_groups',  'select to_jsonb(t) from inst.tdev_practice_groups t where t.tenant_id = $1 and t.created_by = $2'),
     ('tdev_group_members',    'select to_jsonb(t) from inst.tdev_group_members t where t.tenant_id = $1 and t.person_id = $2'),
     ('class_predictions',     'select to_jsonb(t) from inst.class_predictions t where t.tenant_id = $1 and t.made_by = $2'),
     ('unit_roles',            'select to_jsonb(t) from inst.unit_roles t where t.tenant_id = $1 and t.person_id = $2'),

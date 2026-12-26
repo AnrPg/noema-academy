@@ -106,7 +106,8 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   they answered stays for the teacher observed (it is that teacher's record of their lesson), with the observer
   anonymised (`observer_id` → `erased:<request>`); a group they created stays, its `created_by` anonymised.
 - Export (`EXPORT_PARTS`, `028_iam.sql`): `tdev_studies`, `tdev_progress`, `tdev_progress_heads`, `tdev_badges`,
-  `tdev_observations` (both sides) and `tdev_group_members`.
+  `tdev_observations` (both sides), `tdev_practice_groups` (the groups the person started: who started a group, its
+  subject and when are theirs, as erasure anonymising `created_by` says) and `tdev_group_members`.
 - Every write checks the erasure lock (trigger `inst.tdev_community_write_allowed`). Everything is behind the switch `tdev`.
 
 ### The screens of observation and practice groups (UI-6, the owner's phase 6 choices, 2026-12-26)

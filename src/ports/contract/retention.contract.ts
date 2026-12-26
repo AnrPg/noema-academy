@@ -230,7 +230,7 @@ export function retentionContract(name: string, make: TenancyFactory): void {
       );
       const mine = await run('l', tx => tx.retention.exportParts(TN, 'l'));
       assert.ok(mine);
-      assert.deepEqual(Object.keys(mine).sort(), [...EXPORT_PARTS].sort());
+      assert.deepEqual(Object.keys(mine), [...EXPORT_PARTS], 'every part, in the order of EXPORT_PARTS (028_iam.sql exports them in it)');
       assert.deepEqual(mine.push_devices, [{ createdAt: T0 }], 'no endpoint, no keys');
       assert.deepEqual(mine.notifications, []);
       assert.equal(await run('t', tx => tx.retention.exportParts(TN, 'l')), null, 'a teacher may not');

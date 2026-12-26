@@ -268,6 +268,22 @@ export function communityContract(name: string, make: TenancyFactory): void {
         (await run('o', tx => tx.tdevCommunity.groups(TN))).map(x => x.subject),
         ['Physics'],
       );
+      // the person's export holds the groups they started (erasure anonymises their creator) and their memberships
+      const mine = await run('t', tx => tx.retention.exportParts(TN, 't'));
+      assert.ok(mine);
+      assert.deepEqual(
+        mine.tdev_practice_groups.map(x => [x['id'], x['subject'], x['createdBy']]),
+        [['tpg_group01', 'Physics', 't']],
+      );
+      assert.deepEqual(
+        mine.tdev_group_members.map(x => x['groupId']),
+        ['tpg_group01'],
+      );
+      assert.deepEqual(
+        (await run('u', tx => tx.retention.exportParts(TN, 'u')))?.tdev_practice_groups,
+        [],
+        'not a group one did not start',
+      );
     });
   });
 }
