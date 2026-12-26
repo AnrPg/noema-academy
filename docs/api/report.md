@@ -100,7 +100,7 @@ Output:
 ```json
 {
   "type": "object",
-  "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]."
+  "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]. An exam piece carries result {total, max} once the exam’s result is released, where you may read it."
 }
 ```
 
@@ -262,7 +262,7 @@ Output:
       "type": "array",
       "items": {
         "type": "object",
-        "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]."
+        "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]. An exam piece carries result {total, max} once the exam’s result is released, where you may read it."
       }
     }
   },
@@ -2183,7 +2183,7 @@ Output:
       "type": "array",
       "items": {
         "type": "object",
-        "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]."
+        "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]. An exam piece carries result {total, max} once the exam’s result is released, where you may read it."
       }
     },
     "kinds": {
@@ -2233,7 +2233,7 @@ Output:
             "type": "array",
             "items": {
               "type": "object",
-              "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]."
+              "description": "A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]. An exam piece carries result {total, max} once the exam’s result is released, where you may read it."
             }
           }
         },

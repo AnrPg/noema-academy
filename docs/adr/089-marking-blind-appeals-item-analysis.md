@@ -150,4 +150,11 @@ final, released only by a person, open to appeal, and the items that misbehave m
 - The code lives in `src/features/assessment` (application/marking.ts, domain/marks.ts, domain/analysis.ts): the lint's
   boundaries allow no deeper feature folder.
 - Compliance: RISK_MAP (no AI system, risk high, Annex III point 3 context), DPIA, record P30.
+- Wired to the features that read released results (src/adapters/exam-results/marking.ts, read only, as the caller):
+  LX-EXAM's MarkingExtension (docs/adr/090) — final once a person released the results, the round growing by one with
+  each upheld appeal, the released scripts' item points with the option chosen in the version's own order — and S1-GRD's
+  ItemResponseSource for IRT (docs/adr/091) — the released scripts' item scores, right-or-wrong items as 0/1, other items
+  in whole or half points. Marking records no help given while answering, so no written response is marked as supported;
+  an accommodation that changes what is measured shows through the sitting's comparability. An exam piece of a learner's
+  portfolio shows the released result (total and max) where the reader may read the script.
 - Screens come with UI-4.

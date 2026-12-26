@@ -141,5 +141,10 @@
   table of raw and adjusted grades with the runs' history, and the portfolio's timeline and goals.
 - S1-MARK's integrator wires its item responses into IRT (above) and may then show exam pieces' marks in the portfolio
   after release.
+- Wired in the integration of phase 4: src/composition/api.ts gives `handleGradesOperations` the item responses
+  `combinedResponses(examSheetResponses, markedResponses)` (S1-MARK's released item scores, src/adapters/exam-results/
+  marking.ts), and the gate `tests/grades_reports.js` runs IRT on them; an exam piece of the portfolio shows the
+  released result (total and max) read through S1-MARK's script, so row-level security decides who sees it and no mark is
+  copied into the portfolio.
 - A school that wants fewer suggestions raises its thresholds or switches signals off; one that wants none switches
   `early_warning` off.

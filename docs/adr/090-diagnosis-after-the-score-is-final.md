@@ -105,5 +105,9 @@ a child must not reach the child or the family before a person has read it.
 - **What the integrator of S1-MARK wires:** a `MarkingExtension` (its release as `finalisation`, with the round growing at
   each re-finalisation, and its final marked written responses with the option chosen in the version's own order and a
   `supported` flag) passed to `examFinalResults` in src/composition/api.ts, and a test of the gate run against it.
+- Wired in the integration of phase 4: src/composition/api.ts passes `markingExtension` (src/adapters/exam-results/
+  marking.ts) to `examFinalResults`, and the gate `tests/exam_diagnosis.js` runs S1-MARK's own operations (responses
+  recorded, marked by the key and a person, finalised, released, an appeal upheld) instead of a stub; finalised but not
+  released is still not final, and the upheld appeal starts round 2.
 - Compliance: RISK_MAP (no AI system, risk high, Annex III point 3 context), DPIA §6, record P31.
 - Screens come with UI-4.

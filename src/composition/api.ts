@@ -48,6 +48,7 @@ import { handleExamOperations } from '../features/assessment/application/exams.t
 import { handleMarkingOperations } from '../features/assessment/application/marking.ts';
 import { handleExamDiagnosisOperations } from '../features/assessment/application/postfinal/diagnosis.ts';
 import { examFinalResults } from '../adapters/exam-results/final-results.ts';
+import { markedResponses, markingExtension } from '../adapters/exam-results/marking.ts';
 import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
@@ -65,6 +66,7 @@ import { handlePaymentOperations } from '../features/tutoring/application/paymen
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
 import { handleGradesOperations } from '../features/gradebook/application/grades.ts';
+import { combinedResponses, examSheetResponses } from '../features/gradebook/application/item-responses.ts';
 import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
@@ -671,8 +673,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // marking a school's exams: blind marking, moderation, release, appeals, item analysis (S1-MARK, docs/adr/089)
     handleMarkingOperations(own, { transact: tenancy, now, newId, random: n => crypto.getRandomValues(new Uint8Array(n)) });
     // the diagnosis after an exam's score is final (LX-EXAM, docs/adr/090): S1-ASM's sittings and sheets; S1-MARK's release
-    // and written responses plug in as the MarkingExtension (until then no exam is final, so nothing is diagnosed)
-    handleExamDiagnosisOperations(own, { transact: tenancy, now, newId, results: examFinalResults(null) });
+    // and written responses plug in as the MarkingExtension (docs/adr/089)
+    handleExamDiagnosisOperations(own, { transact: tenancy, now, newId, results: examFinalResults(markingExtension) });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });
     // the share contract per enrolment (E1-SHARE)
@@ -699,9 +701,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleReportOperations(own, { transact: tenancy, now, newId });
     // the gradebook (docs/adr/045)
     handleGradebookOperations(own, { transact: tenancy, now, newId });
-    // early warnings, progress reports, normalisation (docs/adr/091); IRT reads the exams' marks sheets (S1-MARK's
-    // integrator passes itemResponses: combinedResponses(examSheetResponses, <S1-MARK's source>))
-    handleGradesOperations(own, { transact: tenancy, now, newId });
+    // early warnings, progress reports, normalisation (docs/adr/091); IRT reads the exams' oral and practical sheets and
+    // S1-MARK's released item scores (docs/adr/089)
+    handleGradesOperations(own, { transact: tenancy, now, newId, itemResponses: combinedResponses(examSheetResponses, markedResponses) });
     // each learner's portfolio (docs/adr/091)
     handlePortfolioOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)

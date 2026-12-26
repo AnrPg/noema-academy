@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Gate of plan LX-EXAM (docs/adr/090): the diagnosis after an exam's score is final, over the operation bus, in memory.
 // Nothing runs before the scores are final (no diagnosis, no probe, no help: rule not_final) and nothing changes a mark;
-// once a person released the results (S1-MARK's ScoreFinalised, simulated here through the MarkingExtension of the narrow
-// port), each learner's final responses give a diagnosis per learning outcome: the independent and the supported
+// once a person released the results (S1-MARK's marking, run here for real: responses recorded, marked by the key and by
+// a person, finalised, released into the gradebook; read through the MarkingExtension of the narrow port), each learner's final responses give a diagnosis per learning outcome: the independent and the supported
 // performance apart (only independent evidence decides the state), misconceptions from the distractors chosen (tagged in
 // the exam's diagnosis map; one isomorph family is weak, two moderate), rubric criteria linked to outcomes; the report in
 // two columns (A), the class (B) and one outcome (C), with suggestions of next work for the teacher only. The learner and
@@ -38,7 +38,10 @@ const ok = (cond, what) => {
   const { handleClassroomOperations } = await src('features/classroom/application/spaces.ts');
   const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { handleExamDiagnosisOperations } = await src('features/assessment/application/postfinal/diagnosis.ts');
+  const { handleGradebookOperations } = await src('features/gradebook/application/gradebook.ts');
+  const { handleMarkingOperations } = await src('features/assessment/application/marking.ts');
   const { examFinalResults } = await src('adapters/exam-results/final-results.ts');
+  const { markingExtension } = await src('adapters/exam-results/marking.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { PERSON_SCOPES } = await src('composition/api.ts');
@@ -53,13 +56,6 @@ const ok = (cond, what) => {
   const store = memoryTenancy(outbox);
   const deps = { transact: store.transact, now: clock, newId };
 
-  // S1-MARK, simulated: its release (finalisation) and the final marked responses of written items
-  let finalisation = null;
-  let written = [];
-  const marking = {
-    finalisation: () => Promise.resolve(finalisation),
-    written: () => Promise.resolve(written),
-  };
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleDpaOperations(bus, deps);
@@ -68,7 +64,10 @@ const ok = (cond, what) => {
   handleShareOperations(bus, deps);
   handleClassroomOperations(bus, deps);
   handleFeatureSwitchOperations(bus, deps);
-  handleExamDiagnosisOperations(bus, { ...deps, results: examFinalResults(marking) });
+  handleGradebookOperations(bus, deps);
+  handleMarkingOperations(bus, { ...deps, random: k => require('crypto').randomBytes(k) });
+  // S1-MARK's release and final responses, as the composition root wires them (src/composition/api.ts)
+  handleExamDiagnosisOperations(bus, { ...deps, results: examFinalResults(markingExtension) });
 
   const who = id => ({
     principal: { id, kind: id === 'agent1' ? 'agent' : 'person', scopes: PERSON_SCOPES },
@@ -318,25 +317,32 @@ const ok = (cond, what) => {
   const marksBefore = JSON.stringify(
     await store.transact('t', async tx => [await tx.exams.sittings(tenantId, EX), await tx.exams.marks(tenantId, EX)]),
   );
-  // S1-MARK's responses (the release comes later)
-  const r = (learnerId, itemId, points, choice = null, supported = false) => ({ learnerId, itemId, version: 1, points, choice, supported });
-  written = [
+  // S1-MARK's marking: the answers recorded, the choices marked by the key, the short answers by the teacher (the release
+  // comes later). Positions follow ITEMS; a choice is a position in the variant's order (here the original order).
+  const want = {
     // l adds the denominators twice (two families), gets the short one and the ratio right
-    r('l', 'xi_frac0001', 0, 1),
-    r('l', 'xi_frac0002', 0, 0),
-    r('l', 'xi_frac0003', 2),
-    r('l', 'xi_ratio001', 2),
-    // a: fractions right, the ratio wrong on their own, then right with a prompt that is not counted
-    r('a', 'xi_frac0001', 2, 0),
-    r('a', 'xi_frac0002', 2, 1),
-    r('a', 'xi_frac0003', 2),
-    r('a', 'xi_ratio001', 0),
-    // b sat with a reader in a test of reading: every response is supported
-    r('b', 'xi_frac0001', 2, 0),
-    r('b', 'xi_frac0002', 2, 1),
-    r('b', 'xi_frac0003', 0),
-    r('b', 'xi_ratio001', 2),
-  ];
+    l: [{ choices: [1] }, { choices: [0] }, 2, 2],
+    // a: fractions right, the ratio wrong
+    a: [{ choices: [0] }, { choices: [1] }, 2, 0],
+    // b sat with a reader in a test of reading (an accommodation that changes what is measured: every response is supported)
+    b: [{ choices: [0] }, { choices: [1] }, 0, 2],
+  };
+  const setupM = await run('assess.assign_markers', { tenantId, examId: EX, blind: false, markers: ['t'] }, 't');
+  ok(code(setupM) === 'ok' && data(setupM).scripts === 3, 'S1-MARK: the marking is set up, three scripts');
+  const answers = Object.entries(want).flatMap(([learnerId, xs]) =>
+    xs.map((x, i) => ({ learnerId, position: i + 1, answer: typeof x === 'number' ? { text: `my answer ${learnerId}${i}` } : x })),
+  );
+  ok(code(await run('assess.record_responses', { tenantId, examId: EX, responses: answers }, 't')) === 'ok', 'S1-MARK: the answers recorded');
+  ok(code(await run('assess.auto_grade', { tenantId, examId: EX }, 't')) === 'ok', 'S1-MARK: the choices marked by the key');
+  const queue = [];
+  for (const [itemId] of ITEMS.slice(2))
+    queue.push(...(data(await run('assess.get_marking_queue', { tenantId, examId: EX, view: 'question', itemId }, 't')).responses ?? []));
+  const given = queue.map(x => ({ code: x.code, position: x.position, points: want[x.learnerId][x.position - 1] }));
+  ok(
+    given.length === 6 && code(await run('assess.mark', { tenantId, examId: EX, marks: given }, 't')) === 'ok',
+    'S1-MARK: the teacher marks the six short answers',
+  );
+  const marking = () => store.transact('t', tx => tx.marking.setup(tenantId, EX));
 
   /* 1 · the diagnosis map (any time) */
   const map = (over, asker = 't') => run('assess.set_diagnosis_map', { tenantId, examId: EX, ...over }, asker);
@@ -392,9 +398,21 @@ const ok = (cond, what) => {
     'a learner finds nothing: no probe, no help, no hint of it',
   );
   ok((await types()).length === typesBefore, 'and no event left');
+  const fin = await run('assess.finalise_marks', { tenantId, examId: EX, revision: (await marking()).revision }, 't');
+  ok(code(fin) === 'ok', 'S1-MARK: the marks are finalised (locked)');
+  ok(
+    why(await run('assess.diagnose', { tenantId, examId: EX }, 't')) === 'not_final',
+    'finalised is not yet final for the diagnosis: a person releases the results first',
+  );
 
   /* 3 · released by a person: the diagnosis, which never changes a mark */
-  finalisation = { finalisedAt: now, finalisedBy: 't', round: 1 };
+  await run(
+    'grade.define_categories',
+    { tenantId, classId: c7a, categories: [{ key: 'tests', name: 'Tests', weight: 100 }], scale: 'gr20' },
+    't',
+  );
+  const rel = await run('assess.release_results', { tenantId, examId: EX, revision: (await marking()).revision, category: 'tests' }, 't');
+  ok(code(rel) === 'ok' && data(rel).released === 3, 'S1-MARK: the teacher releases the results (ResultsReleased)');
   now += 60_000;
   // the oral part of the written exam: a criterion level for l (sheet exam: S1-ASM's marks)
   await store.transact('t', tx =>
@@ -549,9 +567,17 @@ const ok = (cond, what) => {
     'a learner reads no class view',
   );
 
-  /* 6 · a regrade finalises again */
-  finalisation = { finalisedAt: now, finalisedBy: 't', round: 2 };
-  written = written.map(x => (x.learnerId === 'l' && x.itemId === 'xi_frac0001' ? { ...x, points: 2, choice: 0 } : x));
+  /* 6 · a regrade finalises again: l appeals the first item, the teacher upholds it (S1-MARK) */
+  now += 60_000;
+  const fa = await run('assess.file_appeal', { tenantId, examId: EX, position: 1, reason: 'Both readings of the question work' }, 'l');
+  ok(code(fa) === 'ok', 'l appeals the first item (AppealFiled)');
+  const rv = await run('assess.review_appeal', { tenantId, appealId: data(fa).appeal.id, revision: data(fa).appeal.revision }, 't');
+  const up = await run(
+    'assess.decide_appeal',
+    { tenantId, appealId: data(fa).appeal.id, revision: data(rv).appeal?.revision, decision: 'uphold', points: 2, reason: 'Fair point' },
+    't',
+  );
+  ok(code(up) === 'ok' && data(up).appeal.status === 'upheld', 'the teacher upholds it: a regrade (AppealResolved)');
   const st = data(await run('assess.get_diagnosis', { tenantId, examId: EX, view: 'learner', learnerId: 'l' }, 't'));
   ok(st.report?.stale === true, 'the teacher sees the diagnosis is stale');
   ok(
@@ -571,8 +597,8 @@ const ok = (cond, what) => {
   );
   const l2 = data(await run('assess.get_diagnosis', { tenantId, examId: EX }, 'l'));
   ok(
-    l2.report?.round === 2 && l2.report.outcomes.find(o => o.outcomeId === LO1)?.misconceptions[0]?.support === 'weak',
-    'l reads round 2: one family left, weak',
+    l2.report?.round === 2 && l2.report.outcomes.find(o => o.outcomeId === LO1)?.independent?.points === 4,
+    'l reads round 2: the regraded item counts (4 of 6 on adding fractions)',
   );
 
   /* 7 · the switch */

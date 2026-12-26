@@ -134,7 +134,7 @@ const run = open(
   'A normalisation run: id, scope, method, params, summary, status (active, reverted), who applied it and when, who reverted it, when and why.',
 );
 const piece = open(
-  'A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}].',
+  'A portfolio piece: id, learnerId, kind, classId, refId (the assignment or exam), title, note, url, outcomes, takenAt, visibility, starred, revision, comments [{id, authorId, body, createdAt}]. An exam piece carries result {total, max} once the exam’s result is released, where you may read it.',
 );
 const pieceFields = {
   title: str({ minLength: 1, maxLength: GL.maxTitle, pattern: '\\S' }),

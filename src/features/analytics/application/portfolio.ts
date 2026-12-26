@@ -13,6 +13,8 @@
  *    gradebook's progress on each goal where the reader may read it (src/features/analytics/domain/portfolio.ts).
  *  · Export: the learner (or a guardian, of what the family sees) takes the portfolio as data.
  * Marks are not copied into the portfolio: a piece points at its work or exam, whose own rules say who reads the mark.
+ * An exam piece shows its result (total and max) read through S1-MARK's released script, where the reader may read it
+ * (row-level security: the learner, their guardians and the exam's staff; docs/adr/089).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
@@ -32,12 +34,28 @@ import { outcomeProgress } from '../../gradebook/domain/book.ts';
 import { guardianOf, iso, kit, notFound, safeId, seesLearner, stale, type GradesDeps } from '../../gradebook/application/access.ts';
 import { byGoal, safeUrl, timeline, type PieceFilter } from '../domain/portfolio.ts';
 
-export const pieceView = (p: PortfolioPiece, comments: readonly PortfolioComment[]): Record<string, unknown> => ({
+/** The released exam results of a learner the reader may read (S1-MARK's scripts), by exam: the piece's evidence. */
+export type ExamResults = ReadonlyMap<string, { readonly total: number; readonly max: number }>;
+const NO_RESULTS: ExamResults = new Map();
+
+async function examResultsOf(tx: TenancyTx, tenantId: string, learnerId: string): Promise<ExamResults> {
+  const out = new Map<string, { total: number; max: number }>();
+  for (const s of await tx.marking.scriptsOf(tenantId, learnerId))
+    if (s.status === 'released' && s.total !== null && s.max !== null) out.set(s.examId, { total: s.total, max: s.max });
+  return out;
+}
+
+export const pieceView = (
+  p: PortfolioPiece,
+  comments: readonly PortfolioComment[],
+  results: ExamResults = NO_RESULTS,
+): Record<string, unknown> => ({
   id: p.id,
   learnerId: p.learnerId,
   kind: p.kind,
   ...(p.classId !== null ? { classId: p.classId } : {}),
   ...(p.refId !== null ? { refId: p.refId } : {}),
+  ...(p.kind === 'exam' && p.refId !== null && results.has(p.refId) ? { result: results.get(p.refId) } : {}),
   title: p.title,
   note: p.note,
   ...(p.url !== null ? { url: p.url } : {}),
@@ -156,7 +174,8 @@ export function handlePortfolioOperations(bus: OperationBus, d: GradesDeps): voi
         );
         const pieces = timeline(all, f);
         const comments = await tx.portfolio.comments(input.tenantId, learnerId);
-        const view = (p: PortfolioPiece) => pieceView(p, comments);
+        const results = pieces.some(p => p.kind === 'exam') ? await examResultsOf(tx, input.tenantId, learnerId) : NO_RESULTS;
+        const view = (p: PortfolioPiece) => pieceView(p, comments, results);
         if (input.view !== 'goals') return ok({ data: { learnerId, view: 'timeline', pieces: pieces.map(view), kinds: PIECE_KINDS } });
         // the gradebook's progress on each goal, from the classes of the pieces the reader may read the gradebook of
         const classIds = [...new Set(pieces.map(p => p.classId).filter((c): c is string => c !== null))].sort();
@@ -352,12 +371,13 @@ export function handlePortfolioOperations(bus: OperationBus, d: GradesDeps): voi
         (await tx.portfolio.pieces(input.tenantId, learnerId)).filter(p => as === 'self' || p.visibility === 'family'),
       );
       const comments = await tx.portfolio.comments(input.tenantId, learnerId);
+      const results = pieces.some(p => p.kind === 'exam') ? await examResultsOf(tx, input.tenantId, learnerId) : NO_RESULTS;
       await audited(tx, ctx, now, input.tenantId, op, learnerId, [as, String(pieces.length)]);
       const ids = await k.emit(tx, [
         k.event(ctx, 'noema.report.PortfolioExportRequested.v1', learnerId, input.tenantId, { tenantId: input.tenantId, learnerId }),
       ]);
       return ok({
-        data: { learnerId, exportedAt: iso(now), format: 'noema.portfolio.v1', pieces: pieces.map(p => pieceView(p, comments)) },
+        data: { learnerId, exportedAt: iso(now), format: 'noema.portfolio.v1', pieces: pieces.map(p => pieceView(p, comments, results)) },
         events: ids,
       });
     });

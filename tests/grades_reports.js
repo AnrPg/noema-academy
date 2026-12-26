@@ -6,7 +6,8 @@
 // and decides. Progress reports go draft → in review → approved → sent; an AI drafts a comment only as a draft a person
 // approves; a person sends it to the learner and the guardians who receive reports, who read it once sent and never see
 // who drafted it. Normalisation is previewed, applied by whom the rules allow, recorded and undone; the raw grades never
-// change (the acceptance of the plan), groups under five are never compared, teachers are never ranked. The learner
+// change (the acceptance of the plan), groups under five are never compared, teachers are never ranked; IRT reads the
+// item scores of an exam's released results (S1-MARK) as the composition root wires them. The learner
 // curates their portfolio and chooses who reads each piece; the staff comment. Each part behind its tenant's switch;
 // every command emits its event and is audited; every refusal has its words in five languages.
 'use strict';
@@ -42,6 +43,9 @@ const ok = (cond, what) => {
   const { handleGradebookOperations } = await src('features/gradebook/application/gradebook.ts');
   const { handleGradesOperations } = await src('features/gradebook/application/grades.ts');
   const { handlePortfolioOperations } = await src('features/analytics/application/portfolio.ts');
+  const { combinedResponses, examSheetResponses } = await src('features/gradebook/application/item-responses.ts');
+  const { markedResponses } = await src('adapters/exam-results/marking.ts');
+  const { DEFAULT_DELIVERY } = await src('contracts/exams.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
@@ -74,7 +78,8 @@ const ok = (cond, what) => {
   handleSchoolOperations(bus, { ...deps, random, dns: fixedDns() });
   handleNotifyOperations(bus, { ...deps, vapidPublicKey: null });
   handleGradebookOperations(bus, deps);
-  handleGradesOperations(bus, deps);
+  // as src/composition/api.ts wires it: IRT reads the exams' sheets and S1-MARK's released item scores
+  handleGradesOperations(bus, { ...deps, itemResponses: combinedResponses(examSheetResponses, markedResponses) });
   handlePortfolioOperations(bus, deps);
 
   const who = (id, kind = 'person') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
@@ -405,6 +410,166 @@ const ok = (cond, what) => {
     ) === 'state.not_found',
     'IRT reads an exam’s item responses: no such exam',
   );
+  // S1-MARK's released results of 3B's term exam: six right-or-wrong items and one open item marked in half points
+  const EXM = 'ex_term3b001';
+  const ITEMS = ['xi_term0001', 'xi_term0002', 'xi_term0003', 'xi_term0004', 'xi_term0005', 'xi_term0006'];
+  const right = {
+    l1: [1, 0, 0, 0, 0, 0],
+    l2: [1, 1, 0, 0, 0, 0],
+    l3: [1, 0, 1, 1, 0, 0],
+    l4: [1, 1, 1, 0, 0, 0],
+    l5: [1, 1, 0, 1, 1, 0],
+    l6: [1, 1, 1, 1, 0, 1],
+  };
+  const open = { l1: 0.5, l2: 1, l3: 1.5, l4: 2, l5: 2.5, l6: 3 };
+  await store.transact('t', async tx => {
+    const at = now - 10 * DAY;
+    const tag = { tenantId, examId: EXM, classId: c3b, unitId: null };
+    await tx.exams.createExam(
+      {
+        id: EXM,
+        ...tag,
+        termId: 'cp_term3b001',
+        title: 'Term exam',
+        kind: 'written',
+        measures: ['calculation'],
+        minutes: 45,
+        day: null,
+        starts: null,
+        startsAt: null,
+        timeZone: null,
+        rooms: [],
+        reservations: [],
+        status: 'scheduled',
+        createdBy: 't',
+        createdAt: at,
+        updatedBy: 't',
+        updatedAt: at,
+        revision: 1,
+      },
+      {
+        ...tag,
+        blueprint: null,
+        delivery: DEFAULT_DELIVERY,
+        rubric: [],
+        seed: 'seed-term-0001',
+        generation: 1,
+        updatedBy: 't',
+        updatedAt: at,
+        revision: 1,
+      },
+    );
+    await tx.marking.saveSetup(
+      {
+        ...tag,
+        blind: false,
+        allocation: 'question',
+        markers: ['t'],
+        rules: [],
+        rubrics: [],
+        second: null,
+        appealDays: 10,
+        status: 'released',
+        revealedAt: at,
+        revealedBy: 't',
+        revealedEarly: false,
+        revealedReason: '',
+        finalisedAt: at,
+        finalisedBy: 't',
+        releasedAt: at,
+        releasedBy: 't',
+        category: 'exam',
+        updatedBy: 't',
+        updatedAt: at,
+        revision: 1,
+      },
+      0,
+    );
+    for (const [k, p] of L.entries()) {
+      await tx.exams.saveSitting(
+        {
+          ...tag,
+          learnerId: p,
+          variantId: null,
+          minutes: 45,
+          roomId: null,
+          accommodationsSealed: null,
+          accommodated: false,
+          comparable: true,
+          pending: false,
+          oralCheck: false,
+          status: 'done',
+          oralStartedAt: null,
+          updatedBy: 't',
+          updatedAt: at,
+          revision: 1,
+        },
+        0,
+      );
+      const code = `TERM-AB${String(k + 2)}A`;
+      const items = [
+        ...ITEMS.map((itemId, i) => ({ position: i + 1, itemId, version: 1, points: right[p][i] ? 2 : 0, max: 2 })),
+        { position: 7, itemId: 'xi_term0007', version: 1, points: open[p], max: 4 },
+      ];
+      const total = items.reduce((a, x) => a + x.points, 0);
+      await tx.marking.saveScript(
+        {
+          ...tag,
+          learnerId: p,
+          code,
+          variantId: null,
+          status: 'released',
+          items,
+          total,
+          max: 16,
+          comparable: true,
+          entries: [],
+          releasedAt: at,
+          appealUntil: at + 10 * DAY,
+          updatedBy: 't',
+          updatedAt: at,
+          revision: 1,
+        },
+        0,
+      );
+      for (const it of items)
+        await tx.marking.saveResponse(
+          {
+            ...tag,
+            code,
+            position: it.position,
+            itemId: it.itemId,
+            version: 1,
+            kind: it.position === 7 ? 'open' : 'choice',
+            outcomeId: 'lo_term0001',
+            level: 'apply',
+            max: it.max,
+            values: {},
+            order: [0, 1, 2],
+            answer: null,
+            markers: ['t'],
+            second: false,
+            recordedBy: 't',
+            recordedAt: at,
+            revision: 1,
+          },
+          0,
+        );
+    }
+  });
+  const irtRun = await call(
+    'grade.preview_normalisation',
+    { tenantId, scope, method: 'irt', params: { model: 'rasch', examId: EXM } },
+    't',
+  );
+  const irtItems = data(irtRun)?.summary?.irt?.items ?? [];
+  ok(
+    code(irtRun) === 'ok' &&
+      data(irtRun).marks.length === 6 &&
+      irtItems.length + (data(irtRun).summary.irt.excludedItems?.length ?? 0) === 7 &&
+      data(irtRun).summary.irt.converged === true,
+    'IRT runs on S1-MARK’s released item scores: six right-or-wrong items and an open one in half points, six learners',
+  );
   const prev = data(await call('grade.preview_normalisation', { tenantId, scope, method: 't' }, 't'));
   ok(
     prev?.marks.length === 6 &&
@@ -562,6 +727,15 @@ const ok = (cond, what) => {
   ok(
     data(removed)?.removed === true && data(await call('report.get_portfolio', { tenantId }, 'l1'))?.pieces.length === 1,
     'the learner removes a piece, with its comments',
+  );
+
+  // a released exam result as evidence: l2's piece points at the term exam; its result is read through S1-MARK's script
+  const p2 = data(await run('report.add_portfolio_piece', { tenantId, kind: 'exam', refId: EXM, title: 'Term exam' }, 'l2'));
+  ok(
+    p2?.classId === c3b &&
+      data(await call('report.get_portfolio', { tenantId }, 'l2'))?.pieces.find(p => p.id === p2.id)?.result?.total === 5 &&
+      data(await call('report.get_portfolio', { tenantId }, 'l2')).pieces.find(p => p.id === p2.id).result.max === 16,
+    'an exam piece shows the released result (S1-MARK) to whoever may read it',
   );
 
   /* 6 · the tenant's switches */
