@@ -165,5 +165,7 @@
   "inst.space.group.label": "Ομάδα",
   "inst.space.group.setup": "Ρύθμιση",
   "inst.space.group.people": "Άνθρωποι",
-  "inst.space.group.academic": "Ακαδημαϊκά"
+  "inst.space.group.academic": "Ακαδημαϊκά",
+  "inst.area.prog": "Προγράμματα και εγγραφές",
+  "inst.area.lms": "Πλατφόρμες μάθησης"
 }

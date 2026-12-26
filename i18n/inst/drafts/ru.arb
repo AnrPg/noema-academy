@@ -165,5 +165,7 @@
   "inst.space.group.label": "Группа",
   "inst.space.group.setup": "Настройка",
   "inst.space.group.people": "Люди",
-  "inst.space.group.academic": "Учёба"
+  "inst.space.group.academic": "Учёба",
+  "inst.area.prog": "Программы и запись на курсы",
+  "inst.area.lms": "Платформы обучения"
 }

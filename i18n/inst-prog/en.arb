@@ -748,7 +748,7 @@
   "@inst.prog.regs.taken": {
     "description": "A section’s fill"
   },
-  "inst.prog.regs.waiting": "{n} waiting",
+  "inst.prog.regs.waiting": "{n, plural, one {# waiting} other {# waiting}}",
   "@inst.prog.regs.waiting": {
     "description": "Pill: people on a section’s waitlist"
   },
@@ -860,19 +860,19 @@
   "@inst.prog.case.outcome.version_taken": {
     "description": "Preview: version clash"
   },
-  "inst.prog.case.new": "{n} new",
+  "inst.prog.case.new": "{n, plural, one {# new} other {# new}}",
   "@inst.prog.case.new": {
     "description": "Preview count"
   },
-  "inst.prog.case.changed": "{n} changed",
+  "inst.prog.case.changed": "{n, plural, one {# changed} other {# changed}}",
   "@inst.prog.case.changed": {
     "description": "Preview count"
   },
-  "inst.prog.case.gone": "{n} gone",
+  "inst.prog.case.gone": "{n, plural, one {# gone} other {# gone}}",
   "@inst.prog.case.gone": {
     "description": "Preview count"
   },
-  "inst.prog.case.same": "{n} the same",
+  "inst.prog.case.same": "{n, plural, one {# the same} other {# the same}}",
   "@inst.prog.case.same": {
     "description": "Preview count"
   },

@@ -165,5 +165,7 @@
   "inst.space.group.label": "Gruppe",
   "inst.space.group.setup": "Einrichtung",
   "inst.space.group.people": "Personen",
-  "inst.space.group.academic": "Studium"
+  "inst.space.group.academic": "Studium",
+  "inst.area.prog": "Studiengänge und Anmeldung",
+  "inst.area.lms": "Lernplattformen"
 }

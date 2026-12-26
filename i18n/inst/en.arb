@@ -663,5 +663,13 @@
   "inst.space.group.academic": "Academic",
   "@inst.space.group.academic": {
     "description": "A group of Organisation's pages: programmes, the course catalogue, registration and learning outcomes."
+  },
+  "inst.area.prog": "Programmes and registration",
+  "@inst.area.prog": {
+    "description": "Name of the area of degree programmes, the course catalogue and course registration (a university)."
+  },
+  "inst.area.lms": "Learning platforms",
+  "@inst.area.lms": {
+    "description": "Name of the area of the learning platforms (LMS) connected by LTI."
   }
 }
