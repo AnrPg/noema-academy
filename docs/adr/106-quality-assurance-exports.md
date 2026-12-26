@@ -67,6 +67,9 @@
   in the template's order, with their source and whether the standard requires them.
 - Each field is a number about the whole programme, not a row of a tree, so S1-REP's complementary suppression has no
   siblings to apply to; a distribution's small bins are merged as S1-REP merges them.
+- A field's `value` is a number (a flag is 1 or 0, so every value has one JSON type); a distribution's bins are in
+  `bins` instead, and `value` is null there. In `fields.csv` the one `value` column writes the bins as
+  `from-to:count;…`.
 - No person is named in a pack: not a learner, not a teacher. The staff are a count; nothing is per teacher, so nothing
   can rank them.
 - The files (src/features/analytics/domain/qa/pack.ts): `manifest.json`, `data.json` (the sections with their fields),

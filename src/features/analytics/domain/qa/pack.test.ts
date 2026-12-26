@@ -57,12 +57,13 @@ test('fields: a value, suppressed below five learners, or a gap with its reason;
       ['a.active', 'ok', null, 6],
       ['a.admitted', 'suppressed', 'min_group', null],
       ['a.graduates', 'gap', 'switched_off', null],
-      ['a.grades', 'ok', null, fields[3]?.value],
+      ['a.grades', 'ok', null, null],
       ['b.policy', 'gap', 'manual', null],
     ],
   );
   // small bins are merged with their neighbours: no bin holds 1 to 4 grades
-  for (const b of fields[3]?.value as readonly { count: number }[]) assert.ok(b.count === 0 || b.count >= 5, JSON.stringify(fields[3]?.value));
+  for (const b of fields[3]?.bins ?? []) assert.ok(b.count === 0 || b.count >= 5, JSON.stringify(fields[3]?.bins));
+  assert.ok((fields[3]?.bins?.length ?? 0) > 0);
   const without = packFields(T, {}, new Set());
   assert.deepEqual(
     without.map(f => f.reason),

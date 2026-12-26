@@ -455,6 +455,10 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
       'noema_platform_get_branding',
       'noema_platform_set_branding',
       'noema_platform_verify_domain',
+      'noema_report_export_qa_pack',
+      'noema_report_list_qa_exports',
+      'noema_report_list_qa_templates',
+      'noema_report_preview_qa_pack',
     ],
   );
 

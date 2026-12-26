@@ -5701,7 +5701,12 @@ Output:
           "value": {
             "type": [
               "number",
-              "boolean",
+              "null"
+            ],
+            "description": "null unless status ok; a flag is 1 or 0; null for a distribution (see bins)"
+          },
+          "bins": {
+            "type": [
               "array",
               "null"
             ],
@@ -5728,7 +5733,7 @@ Output:
               ],
               "additionalProperties": false
             },
-            "description": "null unless status ok; bins for a distribution"
+            "description": "a distribution’s bins, small ones merged: null unless status ok and unit bins"
           }
         },
         "required": [
@@ -5741,7 +5746,8 @@ Output:
           "required",
           "status",
           "reason",
-          "value"
+          "value",
+          "bins"
         ],
         "additionalProperties": false
       }

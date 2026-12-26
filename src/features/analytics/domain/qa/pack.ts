@@ -57,7 +57,6 @@ const csv = (rows: readonly (readonly (string | number | boolean | null)[])[]): 
 
 /** a distribution in one CSV cell: "from-to:count" per bin, separated by ";" */
 const binsText = (bins: readonly QaBin[]): string => bins.map(b => `${String(b.from)}-${String(b.to)}:${String(b.count)}`).join(';');
-const valueText = (v: QaValue): string | number | boolean | null => (Array.isArray(v) ? binsText(v as readonly QaBin[]) : (v as number | boolean | null));
 
 const bytesOf = (text: string): number => utf8Length(text);
 
@@ -66,12 +65,15 @@ export function packFields(t: QaTemplate, measures: Measures, off: ReadonlySet<Q
   return t.fields.map(f => {
     const spec = QA_MEASURES[f.measure];
     const base = { key: f.key, section: f.section, measure: f.measure, source: spec.source, unit: spec.unit, learners: spec.learners, required: f.required };
-    if (spec.source === 'manual') return { ...base, status: 'gap', reason: 'manual', value: null };
-    if (off.has(spec.source)) return { ...base, status: 'gap', reason: 'switched_off', value: null };
+    if (spec.source === 'manual') return { ...base, status: 'gap', reason: 'manual', value: null, bins: null };
+    if (off.has(spec.source)) return { ...base, status: 'gap', reason: 'switched_off', value: null, bins: null };
     const m = measures[f.measure];
-    if (!m || m.value === null) return { ...base, status: 'gap', reason: 'no_data', value: null };
-    if (spec.learners && smallCell(m.learners, min)) return { ...base, status: 'suppressed', reason: 'min_group', value: null };
-    return { ...base, status: 'ok', reason: null, value: m.value };
+    if (!m || m.value === null) return { ...base, status: 'gap', reason: 'no_data', value: null, bins: null };
+    if (spec.learners && smallCell(m.learners, min)) return { ...base, status: 'suppressed', reason: 'min_group', value: null, bins: null };
+    const v: QaValue = m.value;
+    return Array.isArray(v)
+      ? { ...base, status: 'ok', reason: null, value: null, bins: v }
+      : { ...base, status: 'ok', reason: null, value: v as number, bins: null };
   });
 }
 
@@ -94,7 +96,7 @@ export function buildPack(t: QaTemplate, scope: QaScope, fields: readonly QaPack
   });
   const fieldsCsv = csv([
     ['section', 'key', 'measure', 'source', 'unit', 'learners', 'required', 'status', 'reason', 'value'],
-    ...fields.map(f => [f.section, f.key, f.measure, f.source, f.unit, f.learners, f.required, f.status, f.reason, valueText(f.value)]),
+    ...fields.map(f => [f.section, f.key, f.measure, f.source, f.unit, f.learners, f.required, f.status, f.reason, f.bins ? binsText(f.bins) : f.value]),
   ]);
   const gapsCsv = csv([['section', 'key', 'source', 'required', 'reason'], ...gaps.map(g => [g.section, g.key, g.source, g.required, g.reason])]);
   const others: QaPackFile[] = [

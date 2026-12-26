@@ -6,7 +6,7 @@
  * never ranked; the same request on the same data gives the same bytes.
  */
 import { job, query } from '../define.ts';
-import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
+import { arr, bool, int, num, obj, oneOf, str } from '../schemas.ts';
 import type { JsonSchema, OperationDescriptor } from '../descriptor.ts';
 import { PROGRAMME_CODE_PATTERN, PROGRAMME_ID } from '../../programmes.ts';
 import { PERIOD_ID_PATTERN, UNIT_ID_PATTERN } from '../../school.ts';
@@ -78,9 +78,10 @@ const field = obj(
     required: bool(),
     status: oneOf(QA_FIELD_STATUSES),
     reason: { enum: [...QA_REASONS, null] },
-    value: { type: ['number', 'boolean', 'array', 'null'], items: bin, description: 'null unless status ok; bins for a distribution' },
+    value: nullable(num({ description: 'null unless status ok; a flag is 1 or 0; null for a distribution (see bins)' })),
+    bins: nullable(arr(bin, { description: 'a distribution’s bins, small ones merged: null unless status ok and unit bins' })),
   },
-  ['key', 'section', 'measure', 'source', 'unit', 'learners', 'required', 'status', 'reason', 'value'],
+  ['key', 'section', 'measure', 'source', 'unit', 'learners', 'required', 'status', 'reason', 'value', 'bins'],
 );
 const scope = obj(
   {

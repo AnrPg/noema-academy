@@ -209,7 +209,7 @@ export function graduateMeasures(transcripts: readonly GraduateFacts[], members:
 /** U1-GRAD's rule of the programme: whether a version was published by then, and how many. */
 export function ruleMeasures(hasRule: boolean, versionsPublished: number): Measures {
   return {
-    graduation_rule_published: plain(hasRule ? versionsPublished > 0 : false),
+    graduation_rule_published: plain(hasRule && versionsPublished > 0 ? 1 : 0),
     graduation_rule_versions: plain(versionsPublished),
   };
 }

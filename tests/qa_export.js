@@ -294,7 +294,7 @@ const ok = (cond, what) => {
   ok(v('s1_4.course_completion_rate')?.value === 10_000, 'the registrations ended by then were all completed');
   ok(v('s1_4.ects_earned_per_learner')?.value === 5.1, 'ECTS earned per learner registered (36 / 7)');
   ok(v('s1_3.final_grades')?.value === 7 && v('s1_3.pass_rate')?.value === 8571, 'seven final grades, six of seven pass (gr10)');
-  const bins = v('s1_3.grade_distribution')?.value ?? [];
+  const bins = v('s1_3.grade_distribution')?.bins ?? [];
   ok(bins.length > 0 && bins.every(b => b.count === 0 || b.count >= 5), 'the distribution’s small bins are merged');
   ok(v('s1_3.attendance_rate')?.value === 8571 && v('s1_7.lessons_held')?.value === 3, 'attendance: 6 of 7 at three lessons');
   ok(v('s1_3.evaluation_answers')?.value === 6 && v('s1_3.evaluation_likert_mean')?.value === 417, 'the evaluation: six answers, mean 4.17');
@@ -303,7 +303,7 @@ const ok = (cond, what) => {
   const grads = v('s1_4.graduates');
   ok(grads?.status === 'suppressed' && grads.reason === 'min_group' && grads.value === null, 'three graduates: suppressed and marked');
   ok(v('s1_4.time_to_degree_months')?.status === 'suppressed', 'their time to degree too');
-  ok(v('s1_2.graduation_rule_published')?.value === true && v('s1_9.graduation_rule_versions')?.value === 1, 'the rule is published');
+  ok(v('s1_2.graduation_rule_published')?.value === 1 && v('s1_9.graduation_rule_versions')?.value === 1, 'the rule is published');
   ok(v('s1_2.ects_required')?.value === 240 && v('s1_2.ects_compulsory')?.value === 12 && v('s1_2.ects_elective')?.value === 5, 'the structure');
   const gapKeys = P?.manifest.gaps.map(g => `${g.key}:${g.reason}`);
   ok(

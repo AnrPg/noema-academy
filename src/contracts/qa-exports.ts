@@ -220,7 +220,8 @@ export interface QaBin {
   readonly to: number;
   readonly count: number;
 }
-export type QaValue = number | boolean | readonly QaBin[] | null;
+/** A measure's value: a number (a flag is 1 or 0), a distribution's bins, or null when there is nothing. */
+export type QaValue = number | readonly QaBin[] | null;
 
 export interface QaPackField {
   readonly key: string;
@@ -233,8 +234,10 @@ export interface QaPackField {
   readonly status: QaFieldStatus;
   /** null with status ok */
   readonly reason: QaReason | null;
-  /** null unless status ok */
-  readonly value: QaValue;
+  /** null unless status ok, and null for a distribution (unit bins) */
+  readonly value: number | null;
+  /** a distribution's bins: null unless status ok and unit bins */
+  readonly bins: readonly QaBin[] | null;
 }
 
 export interface QaScope {

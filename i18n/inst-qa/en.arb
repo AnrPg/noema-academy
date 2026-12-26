@@ -24,7 +24,7 @@
   "@inst.qa.problem.as_of_before": {
     "description": "Refusal: the as-of day is before the first term starts ({from}: that day)."
   },
-  "inst.qa.problem.cohort_too_large": "This {programmeWord} is too large for one pack (at most {max} admitted).",
+  "inst.qa.problem.cohort_too_large": "This {programmeWord} has more admitted people than one pack can hold (the limit is {max}).",
   "@inst.qa.problem.cohort_too_large": {
     "description": "Refusal: the programme has too many admitted people for one pack ({max}: the most)."
   },
