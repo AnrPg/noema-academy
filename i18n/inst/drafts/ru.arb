@@ -107,6 +107,7 @@
   "inst.space.sec.teaching": "Преподавание",
   "inst.space.tab.plans": "Планы",
   "inst.space.tab.catalog": "Каталог",
+  "inst.space.tab.training": "Практика",
   "inst.space.sec.work": "Задания",
   "inst.term.class": "Класс",
   "inst.term.class.tutor": "Группа",
@@ -150,6 +151,7 @@
   "inst.term.lesson.university": "Лекция",
   "inst.term.lessons": "Уроки",
   "inst.term.lessons.university": "Лекции",
-  "inst.err.input.constraint.ai_draft_unpublished": "Сначала опубликуй или отклони черновик Claude: пока он ждёт проверки, его нельзя дублировать или архивировать.",
+  "inst.err.input.constraint.ai_draft_unpublished": "Черновик Claude ждёт проверки: его можно дублировать только после публикации, а архивировать — только когда ты решишь, что с ним делать.",
+  "inst.err.input.constraint.ai_draft_discarded": "Отклонённый черновик Claude не дублируется: он так и не был опубликован.",
   "inst.err.auth.forbidden.ai_draft_author": "Опубликовать этот черновик может только тот, кто попросил его у Claude, или преподаватель его класса."
 }

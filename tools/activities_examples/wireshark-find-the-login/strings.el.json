@@ -1,0 +1,20 @@
+{
+ "t.title": "Βρες τη σύνδεση",
+ "t.goal": "Κάποιος συνδέθηκε σε ηλεκτρονικό κατάστημα μέσω απλού HTTP. Βρες την αποστολή της φόρμας στο captures/login.pcapng, κράτησέ την σε δική της καταγραφή και αποθήκευσε μια εικόνα που φόρτωσε η σελίδα.",
+ "s.column": "Πρόσθεσε μια στήλη που δείχνει τον host κάθε αιτήματος HTTP (το πεδίο http.host).",
+ "h.column1": "Άνοιξε ένα πακέτο με αίτημα HTTP, ξεδίπλωσε το Hypertext Transfer Protocol και βρες τη γραμμή Host.",
+ "h.column2": "Δεξί κλικ στη γραμμή Host › Apply as Column. Το Wireshark αποθηκεύει τη στήλη στο προφίλ σου.",
+ "s.button": "Φτιάξε ένα κουμπί φίλτρου που δείχνει μόνο τις αποστολές φορμών: http.request.method == \"POST\".",
+ "h.button1": "Το + στη δεξιά άκρη της γραμμής φίλτρου εμφάνισης προσθέτει κουμπί.",
+ "h.button2": "Ετικέτα Logins, φίλτρο http.request.method == \"POST\", OK. Πάτησέ το για να το δοκιμάσεις.",
+ "s.export": "Με μόνο τις αποστολές στην οθόνη, αποθήκευσέ τες ως exports/logins.pcapng.",
+ "h.export1": "Το File › Export Specified Packets κρατά τα πακέτα που δείχνει το φίλτρο.",
+ "h.export2": "Διάλεξε All packets › Displayed, τον φάκελο exports (φτιάξ' τον αν χρειάζεται), όνομα logins.pcapng, μορφή pcapng.",
+ "s.object": "Αποθήκευσε την εικόνα logo.png που φόρτωσε η σελίδα ως exports/logo.png.",
+ "h.object1": "Το File › Export Objects › HTTP δείχνει κάθε αρχείο που μετέφερε η καταγραφή μέσω HTTP.",
+ "h.object2": "Επίλεξε το logo.png, Save, και βάλ' το στον φάκελο exports με το ίδιο όνομα.",
+ "c.column": "το προφίλ σου δείχνει τη στήλη http.host",
+ "c.button": "ένα κουμπί φίλτρου δείχνει τα αιτήματα POST",
+ "c.logins": "το exports/logins.pcapng έχει ακριβώς την αποστολή της φόρμας",
+ "c.logo": "το exports/logo.png είναι η εικόνα της καταγραφής"
+}

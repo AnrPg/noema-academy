@@ -3,11 +3,13 @@
  * prompt after Enter, `exit` ends it), and `exec` answers what `run(argv, workspace)` says (default: exit 0, nothing
  * printed); a tunnel echoes what it gets, or answers what `tunnel(port, bytes)` says. It keeps the port's rules: create needs a fresh id, attach and exec on a removed workspace answer
  * workspace.closed, remove is idempotent, list shows what is left; a paused terminal or tunnel keeps what it would print until
- * it is resumed (write always takes the bytes: its buffer never fills).
+ * it is resumed (write always takes the bytes: its buffer never fills). An upload is kept in `uploaded` as noema-put would
+ * write it: a wrong sha256 is input.invalid and leaves nothing, an existing file is refused unless replace.
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, OK_VOID } from '../../kernel/result.ts';
-import { WORKSPACE_ID_RE } from '../../contracts/workspaces.ts';
+import { sha256Hex } from '../../kernel/bytes.ts';
+import { WORKSPACE_ID_RE, WORKSPACE_PATH_RE } from '../../contracts/workspaces.ts';
 import type { ByteStream, ExecResult, TerminalStream, Workspaces, WorkspaceSpec } from '../../ports/workspaces.ts';
 
 export interface MemoryWorkspace {
@@ -20,6 +22,10 @@ export interface MemoryWorkspace {
   open: number;
   /** the ports of the tunnels opened, in order */
   readonly tunnels: number[];
+  /** the files uploaded (Workspaces.upload), by path */
+  readonly uploaded: Map<string, Uint8Array>;
+  /** the commands exec ran, in order */
+  readonly ran: (readonly string[])[];
 }
 
 export interface MemoryWorkspaces extends Workspaces {
@@ -59,7 +65,7 @@ export function memoryWorkspaces(
       if (all.has(spec.id))
         return Promise.resolve(err(new NoemaError('sandbox.failed', `memory: ${spec.id} exists`, { params: { step: 'create' } })));
       made.push(spec);
-      all.set(spec.id, { spec, typed: '', sizes: [], open: 0, tunnels: [] });
+      all.set(spec.id, { spec, typed: '', sizes: [], open: 0, tunnels: [], uploaded: new Map(), ran: [] });
       return Promise.resolve(ok({ id: spec.id, startedAt: now() }));
     },
     attach(id, a) {
@@ -125,6 +131,7 @@ export function memoryWorkspaces(
     exec(id, argv, x) {
       const ws = all.get(id);
       if (!ws) return Promise.resolve(err(closed(id)));
+      ws.ran.push([...argv]);
       const r = o.run?.(argv, ws) ?? {};
       const stdout = r.stdout ?? '';
       return Promise.resolve(
@@ -132,7 +139,7 @@ export function memoryWorkspaces(
           exitCode: r.exitCode === undefined ? 0 : r.exitCode,
           stdout: stdout.slice(0, x.maxBytes),
           stderr: (r.stderr ?? '').slice(0, x.maxBytes),
-          truncated: stdout.length > x.maxBytes,
+          truncated: r.truncated ?? stdout.length > x.maxBytes,
           timedOut: r.timedOut ?? false,
         }),
       );
@@ -183,6 +190,22 @@ export function memoryWorkspaces(
         close: end,
       };
       return Promise.resolve(ok(t));
+    },
+    upload(id, path, bytes, u) {
+      const ws = all.get(id);
+      if (!ws) return Promise.resolve(err(closed(id)));
+      if (!WORKSPACE_PATH_RE.test(path) || path.startsWith('-'))
+        return Promise.resolve(err(new NoemaError('input.invalid', `not a path under the home: ${path}`, { params: { path: '/path' } })));
+      if (sha256Hex(bytes) !== u.sha256)
+        return Promise.resolve(
+          err(new NoemaError('input.invalid', `the bytes of ${path} are not of that sha256`, { params: { path: '/sha256' } })),
+        );
+      if (ws.uploaded.has(path) && !u.replace)
+        return Promise.resolve(
+          err(new NoemaError('input.constraint', `${path} is there already`, { params: { rule: 'workspace.exists', path } })),
+        );
+      ws.uploaded.set(path, bytes.slice());
+      return Promise.resolve(OK_VOID);
     },
     remove(id) {
       all.delete(id);

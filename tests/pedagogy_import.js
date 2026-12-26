@@ -67,7 +67,7 @@ function snapshot() {
   const dir = path.join(ROOT, 'library/pedagogy');
   const files = fs.readdirSync(dir).filter(f => /^\d+\.\d+\.\d+\.json$/.test(f));
   ok(files.length >= 1, 'library/pedagogy has at least one release');
-  const latestFile = files.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop();
+  const latestFile = [...files].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop(); // a copy: files keeps the newest, so every release below is checked
   const text = fs.readFileSync(path.join(dir, latestFile), 'utf8');
   const release = JSON.parse(text);
   ok(release.version + '.json' === latestFile, 'the file is named by its version');
@@ -189,6 +189,86 @@ function snapshot() {
     const all = [{ target: 'term', id: 'a', field: 'evidence', value: 'strong' }, { target: 'term', id: 'b', field: 'evidence', value: 'weak', from: '1.2.0' }];
     ok(correctionsFor('1.1.0', all).length === 1 && correctionsFor('1.2.0', all).length === 2 && correctionsFor('1.10.0', all).length === 2, 'a correction belongs to its release on (by number, not text)');
   }
+  // release 1.3.0 (phase-3 review S2-3-06, -07, -13; the owner, 2026-12-24: "Rewrite them, el and en only"): made from the
+  // snapshot like the others, its en and el summaries speak to any teacher of any subject, not to a Greek tutor of Russian
+  // speakers, in the informal register; ru, de and fr keep 1.2.0's drafts (docs/TECH_DEBT.md TD-16)
+  ok(fromSnapshot.includes('1.3.0'), 'release 1.3.0 is made from the committed snapshot and checked byte for byte');
+  if (files.includes('1.3.0.json')) {
+    const r12 = JSON.parse(fs.readFileSync(path.join(dir, '1.2.0.json'), 'utf8'));
+    const r13 = JSON.parse(fs.readFileSync(path.join(dir, '1.3.0.json'), 'utf8'));
+    /** the setting's words: the languages, the countries, their scripts, the pair written RU / EL, the app */
+    const SETTING = {
+      en: /\b(?:Russian|Russia|Greek|Greece|Cyrillic|Kenling|RU|EL)\b|[\u0400-\u04FF]|[\u0370-\u03FF\u1F00-\u1FFF]/u,
+      el: /(?<!\p{L})(?:ρωσ|ελληνικ|ελλάδ|Kenling)|[\u0400-\u04FF]|\b(?:RU|EL)\b/iu,
+    };
+    /** terms about the Greek certificate itself, and the field that holds them, may name Greek; none names Russian */
+    const ABOUT_GREEK = new Set(['term certificate-of-attainment-in-greek', 'term mock-greek-certificate-exam', 'field languages/greek']);
+    const RUSSIAN = { en: /\bRussia|[\u0400-\u04FF]|\bRU\b/u, el: /(?<!\p{L})ρωσ|[\u0400-\u04FF]|\bRU\b/iu };
+    // every en and el text of the release (review round 4, R4-03): names, questions and summaries of fields, axes and their
+    // sub-axes, dimensions and their values, templates and terms
+    /** @type {[string, string, object | undefined][]} what, which text, its languages */
+    const texts = [
+      ...r13.fields.map(f => [`field ${f.id}`, 'name', f.name]),
+      ...r13.axes.flatMap(a => [
+        [`axis ${a.id}`, 'name', a.name],
+        [`axis ${a.id}`, 'question', a.question],
+        [`axis ${a.id}`, 'summary', a.summary],
+        ...(a.subAxes ?? []).flatMap(s => [[`sub-axis ${s.id}`, 'name', s.name], [`sub-axis ${s.id}`, 'summary', s.summary]]),
+      ]),
+      ...r13.dimensions.flatMap(d => [[`dimension ${d.id}`, 'name', d.name], ...d.values.map(v => [`value ${d.id}.${v.id}`, 'name', v.name])]),
+      ...r13.templates.flatMap(x => [[`template ${x.id}`, 'name', x.name], [`template ${x.id}`, 'summary', x.summary]]),
+      ...r13.terms.flatMap(x => [[`term ${x.id}`, 'name', x.name], [`term ${x.id}`, 'summary', x.summary]]),
+    ];
+    const setting = [];
+    for (const [what, field, text] of texts)
+      for (const lang of ['en', 'el']) {
+        const m = (text?.[lang] ?? '').match((ABOUT_GREEK.has(what) ? RUSSIAN : SETTING)[lang]);
+        if (m) setting.push(`${what} ${field} (${lang}): ${m[0]}`);
+      }
+    ok(texts.length > 1400 && setting.length === 0, `no en or el text of 1.3.0 is written for a Greek tutor of Russian speakers (${texts.length} texts): ` + setting.slice(0, 5).join('; '));
+    ok(!r13.fields.some(f => f.id === 'languages/greek/ru-speakers') && r12.fields.some(f => f.id === 'languages/greek/ru-speakers'), 'the field “Greek for Russian speakers” is gone from 1.3.0 (its terms are general language teaching), 1.2.0 keeps it');
+    const was = new Map(r12.terms.map(t => [t.id, t]));
+    const rewritten = r13.terms.filter(t => JSON.stringify(t.summary) !== JSON.stringify(was.get(t.id)?.summary));
+    ok(rewritten.length >= 250, `1.3.0 rewrites the summaries of the setting's terms (${rewritten.length})`);
+    ok(rewritten.every(t => ['ru', 'de', 'fr'].every(l => t.summary[l] === was.get(t.id).summary[l])), 'ru, de and fr keep 1.2.0’s texts (TD-16)');
+    // advice that was right for one language pair only (R4-04): reduced or "clear" vowels, Greek accents and the aorist as
+    // universal examples, "its traps" without a referent
+    const PAIR_ADVICE = { en: /unstressed vowels|clear vowels|\baorist\b|capitals without accents|its traps/iu, el: /καθαρά (?:άτονα )?φωνήεντα|αόριστ|κεφαλαία χωρίς τόνους|στις παγίδες τους/iu };
+    const pairAdvice = texts.flatMap(([what, field, text]) => ['en', 'el'].filter(l => PAIR_ADVICE[l].test(text?.[l] ?? '')).map(l => `${what} ${field} (${l})`));
+    ok(pairAdvice.length === 0, 'no advice for one language pair passes for general advice (R4-04): ' + pairAdvice.slice(0, 5).join('; '));
+    // the source's lesson format (R4-06): a summary does not start its advice with "In 1:1 lessons", "For adults" or speak
+    // of a tutor, unless age is the point (the critical period)
+    const FORMAT = {
+      en: /(?:^|[.;:] )(?:In (?:a )?1:1|For adults\b|With adults\b|For adult learners\b)|1:1 (?:online )?lessons? with (?:an )?adults?|\btutors?\b/u,
+      el: /(?:^|[.·;:] )(?:Σε ατομικά (?:διαδικτυακά )?μαθήματα|Στα ατομικά (?:διαδικτυακά )?μαθήματα|Για ενήλικες(?! μαθητές, οι στόχοι)|Με ενήλικες)/u,
+    };
+    const AGE_IS_THE_POINT = new Set(['term critical-period-hypothesis']);
+    const format = texts.flatMap(([what, field, text]) =>
+      field !== 'summary' || AGE_IS_THE_POINT.has(what) || what.startsWith('axis teacher-role') ? [] : ['en', 'el'].filter(l => FORMAT[l].test(text?.[l] ?? '')).map(l => `${what} (${l})`),
+    );
+    ok(format.length === 0, 'no summary is written for one-to-one online lessons with adults where that is not the point (R4-06): ' + format.slice(0, 5).join('; '));
+    // the informal register (S2-3-07, R4-05), in every el summary of 1.3.0: no reader addressed as σας / εσείς / εσάς or
+    // with a verb in the 2nd person plural (found by its ending); a quotation («…») is someone's speech, and a plural that
+    // means "you and the learners together" is fine where it is listed
+    const PLURAL = /(?:ετε|έτε|άτε|είτε|ατε|άστε|ήστε|ίστε|ύστε|έστε|ξτε|ψτε|ντε|στε)$/u;
+    const NOT_A_VERB = new Set(['ώστε', 'ούτε', 'ποτέ', 'όποτε', 'τότε', 'πότε', 'κάποτε', 'μήτε', 'είτε', 'άντε', 'πέντε', 'δεκαπέντε']);
+    const TOGETHER = { chants: ['απαγγέλλετε'], 'co-construction': ['χτίζετε'], 'semantic-mapping': ['συζητάτε'], 'tongue-twisters': ['γελάτε'], 'ai-role-play': ['βλέπετε'], 'collaborative-writing': ['γράφετε'], 'consensus-task': ['συμφωνήσετε'] };
+    const formal = [];
+    for (const [what, field, text] of texts) {
+      if (field !== 'summary') continue;
+      const id = what.replace(/^\S+ /, '');
+      const words = (text?.el ?? '').replace(/«[^»]*»/gu, ' ').match(/\p{L}+/gu) ?? [];
+      const hits = words
+        .map(w => w.toLowerCase())
+        .filter(w => ['σας', 'εσείς', 'εσάς'].includes(w) || (PLURAL.test(w) && !w.endsWith('μαστε') && !NOT_A_VERB.has(w)))
+        .filter(w => !(what.startsWith('term ') && (TOGETHER[id] ?? []).includes(w)));
+      if (hits.length) formal.push(`${what}: ${hits.slice(0, 3).join(', ')}`);
+    }
+    ok(formal.length === 0, 'every el summary of 1.3.0 addresses the reader informally (εσύ): ' + formal.slice(0, 5).join('; '));
+    const hum = r13.fields.find(f => f.id === 'humanities');
+    ok(hum.name.en === 'Humanities' && hum.name.el === 'Ανθρωπιστικές επιστήμες' && hum.name.ru === 'Гуманитарные науки', 'the field humanities is named for what it holds (S2-3-13)');
+    ok(r12.fields.find(f => f.id === 'humanities').name.en === 'Philology', '1.2.0 keeps its own name for it');
+  }
   const source = process.env.PEDAGOGY_SOURCE || path.join(ROOT, '..', 'lil_greekling');
   if (fs.existsSync(path.join(source, 'src/domain/ontology/catalog.ts'))) {
     for (const version of files.map(f => f.replace(/\.json$/, ''))) {
@@ -284,6 +364,25 @@ function snapshot() {
   const { applyCorrection } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
   const approved = { target: 'term', id: 'cognitive-conflict', field: 'name', lang: 'en', value: 'Cognitive conflict (conceptual change)', proposal: prop.value.data.id };
   const next = { ...applyCorrection(release, approved), version: '99.0.0' };
+  const renamed = applyCorrection(release, { target: 'field', id: 'humanities', field: 'name', lang: 'fr', value: 'Sciences humaines' });
+  ok(renamed.fields.find(f => f.id === 'humanities').name.fr === 'Sciences humaines' && renamed.fields.find(f => f.id === 'humanities').name.en === release.fields.find(f => f.id === 'humanities').name.en, 'a correction renames a field in one language (S2-3-13)');
+  // R4-03: a term or a template moves to another field, and a field nothing uses any more leaves the tree
+  const throws = f => {
+    try {
+      f();
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  const tpl = release.templates[0];
+  const moved = applyCorrection(release, { target: 'template', id: tpl.id, field: 'field', value: 'mathematics' });
+  ok(moved.templates.find(x => x.id === tpl.id).field === 'mathematics' && releaseProblems(moved).length === 0, 'a correction moves a template to another field');
+  ok(throws(() => applyCorrection(release, { target: 'field', id: 'languages/greek', field: 'remove', value: '' })) && throws(() => applyCorrection(release, { target: 'field', id: 'sciences', field: 'remove', value: '' })), 'a field still used by a term or a field is not removed');
+  const greekTerms = release.terms.filter(x => x.field === 'languages/greek');
+  const emptied = greekTerms.reduce((r, x) => applyCorrection(r, { target: 'term', id: x.id, field: 'field', value: 'languages' }), release);
+  const removed = applyCorrection(emptied, { target: 'field', id: 'languages/greek', field: 'remove', value: '' });
+  ok(greekTerms.length > 0 && !removed.fields.some(f => f.id === 'languages/greek') && releaseProblems(removed).length === 0, 'a field nothing uses is removed');
   ok(releaseProblems(next).length === 0 && releaseHash(next) !== releaseHash(release), 'the approved correction makes a new release');
   // the author reads their proposals back; nobody else's (S2-26)
   const mineBefore = await bus.call('pedagogy.list_my_corrections', {}, person('t'));

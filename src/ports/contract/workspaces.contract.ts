@@ -7,6 +7,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { WORKSPACE_BASHRC, parseProbe, probeCommand } from '../../contracts/workspaces.ts';
 import type { Workspaces, WorkspaceSpec } from '../workspaces.ts';
 
@@ -20,7 +21,29 @@ export interface WorkspaceHarness {
   readonly tunnel?: { readonly port: number; readonly send: string; readonly want: string } | null;
   /** more of the spec (a desktop image: its main process and ready file) */
   readonly spec?: Partial<Pick<WorkspaceSpec, 'command' | 'readyPath' | 'network' | 'shmMb' | 'limits'>>;
+  /** the files under the workspace's home now (path → sha256 in hex, without the runner's .noema): what upload wrote, and
+      that a refused upload left nothing behind */
+  readonly files: (id: string) => Promise<Readonly<Record<string, string>>>;
+  /** the largest upload tested (default 32 MB, WORKSPACE_LIM.blobBytes) */
+  readonly uploadBytes?: number;
 }
+
+/** the files of a real workspace's home: path → sha256 (an exec of find and sha256sum) */
+export async function homeFiles(w: Workspaces, id: string): Promise<Readonly<Record<string, string>>> {
+  const r = await w.exec(id, ['/bin/sh', '-c', 'cd "$HOME" && find . -path ./.noema -prune -o -type f -print0 | xargs -0 -r sha256sum'], {
+    timeoutMs: 20_000,
+    maxBytes: 256 * 1024,
+  });
+  if (!r.ok) throw new Error(r.error.message);
+  const out: Record<string, string> = {};
+  for (const line of r.value.stdout.split('\n')) {
+    const m = /^([0-9a-f]{64})  \.\/(.+)$/.exec(line);
+    if (m?.[1] && m[2]) out[m[2]] = m[1];
+  }
+  return out;
+}
+
+const sha = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
 
 let n = 0;
 export const newWorkspaceId = (): string => {
@@ -142,6 +165,69 @@ export function workspacesContract(name: string, make: () => WorkspaceHarness, o
         assert.ok(!late.ok && late.error.code === 'workspace.closed', 'a removed workspace answers workspace.closed');
       },
     );
+
+    test('upload: the bytes arrive intact; an existing file is refused unless replaced (phase 5)', { timeout }, async () => {
+      const h = make();
+      const s = spec(h);
+      assert.ok((await h.workspaces.create(s)).ok);
+      try {
+        const bytes = new Uint8Array(200_003);
+        for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 31 + 7) & 0xff;
+        const sha256 = sha(bytes);
+        const up = await h.workspaces.upload(s.id, 'scenes/mug.blend', bytes, { sha256 });
+        assert.ok(up.ok, up.ok ? '' : `${up.error.code}: ${up.error.message}`);
+        assert.equal((await h.files(s.id))['scenes/mug.blend'], sha256, 'the same bytes');
+        const again = await h.workspaces.upload(s.id, 'scenes/mug.blend', bytes, { sha256 });
+        assert.ok(!again.ok && again.error.code === 'input.constraint', 'an existing file is refused');
+        const other = new Uint8Array([1, 2, 3]);
+        const re = await h.workspaces.upload(s.id, 'scenes/mug.blend', other, { sha256: sha(other), replace: true });
+        assert.ok(re.ok, re.ok ? '' : re.error.message);
+        assert.equal((await h.files(s.id))['scenes/mug.blend'], sha(other), 'replaced');
+        const empty = await h.workspaces.upload(s.id, 'empty.txt', new Uint8Array(0), { sha256: sha(new Uint8Array(0)) });
+        assert.ok(empty.ok, empty.ok ? '' : empty.error.message);
+      } finally {
+        await h.workspaces.remove(s.id);
+      }
+    });
+
+    test(
+      'upload: a wrong sha256 is input.invalid and leaves nothing behind; a removed workspace is workspace.closed',
+      { timeout },
+      async () => {
+        const h = make();
+        const s = spec(h);
+        assert.ok((await h.workspaces.create(s)).ok);
+        try {
+          const before = await h.files(s.id);
+          const bytes = new Uint8Array(70_000).fill(9);
+          const bad = await h.workspaces.upload(s.id, 'captures/x.pcapng', bytes, { sha256: 'f'.repeat(64) });
+          assert.ok(!bad.ok && bad.error.code === 'input.invalid', bad.ok ? 'accepted' : bad.error.code);
+          assert.deepEqual(await h.files(s.id), before, 'nothing left behind');
+          const path = await h.workspaces.upload(s.id, '../x', bytes, { sha256: sha(bytes) });
+          assert.ok(!path.ok && path.error.code === 'input.invalid', 'a path outside the home is refused');
+        } finally {
+          await h.workspaces.remove(s.id);
+        }
+        const late = await h.workspaces.upload(s.id, 'a.txt', new Uint8Array([1]), { sha256: sha(new Uint8Array([1])) });
+        assert.ok(!late.ok && late.error.code === 'workspace.closed', late.ok ? 'accepted' : late.error.code);
+      },
+    );
+
+    test('upload: a large file goes through with flow control', { timeout: Math.max(timeout, 120_000) }, async () => {
+      const h = make();
+      const s = spec(h, {});
+      assert.ok((await h.workspaces.create({ ...s, limits: { ...s.limits, homeMb: 128 } })).ok);
+      try {
+        const bytes = new Uint8Array(h.uploadBytes ?? 32 * 1024 * 1024);
+        for (let i = 0; i < bytes.length; i += 4096) bytes[i] = (i >> 12) & 0xff;
+        const sha256 = sha(bytes);
+        const up = await h.workspaces.upload(s.id, 'big/model.blend', bytes, { sha256, timeoutMs: 110_000 });
+        assert.ok(up.ok, up.ok ? '' : `${up.error.code}: ${up.error.message}`);
+        assert.equal((await h.files(s.id))['big/model.blend'], sha256);
+      } finally {
+        await h.workspaces.remove(s.id);
+      }
+    });
 
     test('exec: the exit code and the output (the probe on a real shell)', { timeout }, async () => {
       const h = make();

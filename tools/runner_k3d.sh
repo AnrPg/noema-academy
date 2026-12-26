@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The runner's Kubernetes side on a throw-away k3d cluster (cloud/runner/README.md "Tests"):
 #   1. a k3d cluster (k3s in Docker; k3d from PATH, /tmp/k3d, or downloaded: v5.8.3)
-#   2. the images imported into it: noema-run-go, noema-run-c-cpp, noema-run-workspace and noema-run-desktop (built and
-#      tested by tools/runner_images_test.sh when missing) as ghcr.io/anrpg/noema-run-<x>:<VERSION>, coturn, and the
+#   2. the images imported into it: noema-run-go, noema-run-c-cpp, noema-run-workspace, noema-run-desktop and phase 5's
+#      noema-run-blender and noema-run-wireshark (built and tested by tools/runner_images_test.sh when missing) as
+#      ghcr.io/anrpg/noema-run-<x>:<VERSION>, coturn, and the
 #      noema-api image built from this tree as ghcr.io/anrpg/noema-api:k3d (NOEMA_K3D_API_IMAGE names a local image)
 #   3. kubectl apply -k cloud/runner/k8s/overlays/k3d (with the TURN component) in namespace noema-runner-test, labelled
 #      with Pod Security "restricted" as components/own-namespace labels the runner's own namespace (every pod below must
@@ -16,7 +17,11 @@
 #      POST /v1/run signed (go and c: output, stdin, args, compile error, exit code, timeout, oom, the network closed), a
 #      terminal workspace (POST /v1/workspaces, its terminal over pods/exec v5.channel.k8s.io, `echo hi`, the probe,
 #      DELETE), a desktop (labelled for the stream network, KasmVNC's RFB greeting through the runner's stream route;
-#      review R3), nothing of the runner's label left afterwards
+#      review R3), nothing of the runner's label left afterwards; then a Blender desktop (phase 5) through the same
+#      runner: POST /v1/workspaces with the image blender, its file and one upload announced, the starter .blend
+#      (tests/fixtures/blender/starter-mug.blend) uploaded by PUT /v1/workspaces/<id>/files (pods/exec, the bytes on its
+#      stdin), a wrong sha256 refused, a 30 MB file, the probes (the file's sha256, Blender's probe of it), the pod's
+#      limits (3 CPUs, 4 Gi), DELETE; with timings
 #   6. NOEMA_K3D_GVISOR=1: gVisor in the node's containerd (runsc and containerd-shim-runsc-v1 of the dated release
 #      GVISOR_RELEASE, sha512-checked; a runtime "runsc" in config.toml.tmpl; RuntimeClass gvisor), then step 5 again
 #      with NOEMA_RUNNER_RUNTIME_CLASS=gvisor
@@ -31,8 +36,9 @@ NS=noema-runner-test
 TURN_NS=noema-turn-test
 VERSION=$(tr -d ' \n' <"$ROOT/cloud/runner/images/VERSION")
 RUN_IMAGE=ghcr.io/anrpg/noema-run-go:$VERSION
-# the images the end-to-end test runs: go, c (c-cpp) and the terminal workspace
-RUN_IMAGES="go c-cpp workspace desktop"
+# the images the end-to-end test runs: go, c (c-cpp), the terminal workspace, the desktop, and phase 5's Blender (a desktop
+# with an upload, below) and Wireshark (imported: the cluster can open it)
+RUN_IMAGES="go c-cpp workspace desktop blender wireshark"
 # the TURN component's coturn (imported by its tag; the component pins it by digest, the k3d overlay by tag)
 COTURN=coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
 API_IMAGE=${NOEMA_K3D_API_IMAGE:-ghcr.io/anrpg/noema-api:k3d}
@@ -429,6 +435,73 @@ e2e() {
   "$KUBECTL" -n "$NS" logs deployment/noema-runner --tail=12 2>/dev/null | sed 's/^/  | /' || true
 }
 e2e ""
+
+# ---- phase 5: a Blender desktop with its starting file -------------------------------------------------------------
+# blender_desktop: through a port-forward, signed as the API signs (the runner's HTTP adapter of this tree): open a
+# Blender desktop that announces one upload, upload the starter .blend (pods/exec, its bytes on stdin), probe it, close
+blender_desktop() {
+  say "a Blender desktop: open, upload over pods/exec stdin, probe, close"
+  cat >"$WORK/blender.mjs" <<'NODE'
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const ROOT = process.env.NOEMA_ROOT, kubectl = process.env.KUBECTL, ns = process.env.NOEMA_K3D_NS;
+const { workspacesHttp } = await import(`${ROOT}/src/adapters/runner-http/workspaces-http.ts`);
+const { ownerKey } = await import(`${ROOT}/src/contracts/workspaces.ts`);
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
+const pf = spawn(kubectl, ['-n', ns, 'port-forward', 'svc/noema-runner', ':8080'], { stdio: ['ignore', 'pipe', 'pipe'] });
+let out = '';
+pf.stdout.on('data', b => { out += b; });
+pf.stderr.on('data', b => { out += b; });
+let port = 0;
+for (let i = 0; i < 200 && !port; i++) {
+  await new Promise(r => setTimeout(r, 100));
+  port = Number(/Forwarding from 127\.0\.0\.1:(\d+)/.exec(out)?.[1] || 0);
+}
+try {
+  if (!port) throw new Error('kubectl port-forward did not start: ' + out);
+  const ws = workspacesHttp({ url: `http://127.0.0.1:${port}`, secret: process.env.NOEMA_RUNNER_SECRET, now: Date.now });
+  const owner = ownerKey('k3d-learner');
+  const bytes = readFileSync(`${ROOT}/tests/fixtures/blender/starter-mug.blend`);
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  let t0 = Date.now();
+  const o = await ws.open({ owner, activity: 'blender-first-mug', image: 'blender', open: 'mug.blend', uploads: 1, streams: ['kasmvnc'] });
+  ok(o.ok, 'open a Blender desktop: ' + (o.ok ? `${Date.now() - t0} ms (the image imported, nothing pulled)` : `${o.error.code} ${o.error.message}`));
+  if (!o.ok) throw new Error('no desktop');
+  const id = o.value.id;
+  const pods = JSON.parse(spawnSync(kubectl, ['-n', ns, 'get', 'pods', '-o', 'json'], { encoding: 'utf8' }).stdout || '{"items":[]}').items;
+  const pod = pods.find(p => JSON.stringify(p.metadata.labels || {}).includes(id) || p.metadata.name.includes(id));
+  const lim = pod?.spec?.containers?.[0]?.resources?.limits || {};
+  ok(['3', '3000m'].includes(lim.cpu) && ['4Gi', '4096Mi'].includes(lim.memory), `the pod ${pod?.metadata?.name}: limits ${JSON.stringify(lim)}`);
+  t0 = Date.now();
+  const up = await ws.upload(id, owner, { path: 'mug.blend', sha256, bytes });
+  ok(up.ok, `PUT the starter (${bytes.length} bytes) over pods/exec stdin: ` + (up.ok ? `${Date.now() - t0} ms` : `${up.error.code} ${up.error.message}`));
+  const bad = await ws.upload(id, owner, { path: 'other.blend', sha256: 'c'.repeat(64), bytes });
+  ok(!bad.ok && bad.error.code === 'input.invalid', 'a wrong sha256 is refused: ' + (bad.ok ? 'accepted' : bad.error.code));
+  t0 = Date.now();
+  const p = await ws.probe(id, owner, { targets: { targets: ['mug.blend'] } });
+  const f = p.ok ? p.value.files.find(x => x.path === 'mug.blend') : null;
+  ok(!!f && f.sha256 === sha256 && p.value.blender?.main === 'mug.blend' && p.value.blender.files?.[0]?.ok === true,
+    'the probes: mug.blend arrived whole and Blender reads it: ' + (p.ok ? `${Date.now() - t0} ms` : `${p.error.code} ${p.error.message}`));
+  ok(p.ok && !p.value.files.some(x => x.path === 'other.blend'), 'nothing is left of the refused upload');
+  // a large file (30 MB, under the 32 MB cap) through pods/exec's flow control
+  const big = (await import('node:crypto')).randomBytes(30 * 1024 * 1024);
+  t0 = Date.now();
+  const upBig = await ws.upload(id, owner, { path: 'textures/big.png', sha256: createHash('sha256').update(big).digest('hex'), bytes: big });
+  ok(upBig.ok, 'PUT a 30 MB file: ' + (upBig.ok ? `${Date.now() - t0} ms` : `${upBig.error.code} ${upBig.error.message}`));
+  await ws.close(id, owner);
+} catch (e) {
+  ok(false, String((e && e.stack) || e));
+} finally {
+  pf.kill();
+}
+process.exit(fails ? 1 : 0);
+NODE
+  NOEMA_ROOT=$ROOT KUBECONFIG=$KUBECONFIG KUBECTL=$KUBECTL NOEMA_K3D_NS=$NS NOEMA_RUNNER_SECRET=$SECRET \
+    node --experimental-strip-types --no-warnings "$WORK/blender.mjs" || fail "the Blender desktop on k3d"
+}
+blender_desktop
 
 if [ -n "${NOEMA_K3D_GVISOR:-}" ] && [ -z "$SYS_RESOURCE" ] && [ -z "${NOEMA_K3D_GVISOR_SHIM:-}" ]; then
   # pkg/shim/v1/manager.go of gVisor: sys.SetOOMScore(shim, -999) unconditionally, and containerd's SetOOMScore forgives

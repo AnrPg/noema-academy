@@ -459,3 +459,69 @@ test('U18: a credential with every field at its largest passes the API server’
   assert.equal(await send(MAX_HEADER_BYTES), 200);
   assert.equal(await send(), 431, 'Node’s default (16 KB) is too small for it');
 });
+
+test('phase 5: a published Blender task is observed with ITS probe targets, never the device’s, within the probes’ own time', async () => {
+  const { memoryWorkspaceRunner } = await import('../adapters/memory/workspace-runner.ts');
+  const { blenderTool } = await import('../adapters/blender/tool.ts');
+  const { ownerKey } = await import('../contracts/workspaces.ts');
+  const runner = memoryWorkspaceRunner({
+    now: () => T0,
+    imageProbe: (_i, t) => ({ blender: { main: t?.targets[0] ?? null, files: [] } }),
+  });
+  const opened = await runner.open({ owner: ownerKey('maria'), activity: 'mug', image: 'blender' });
+  assert.ok(opened.ok);
+  const packs = {
+    [`${PUBLISHER}/three-d`]: {
+      id: 'three-d',
+      activities: {
+        format: 'noema.activities/v1',
+        items: [
+          {
+            id: 'mug',
+            runtime: 'tool-task@1',
+            tool: 'blender@1',
+            environments: ['workspace'],
+            steps: [{ id: 's', text: 't', hints: [], checks: ['main'] }],
+            checks: [{ id: 'main', path: 'blender.main', op: 'equals', value: 'mug.blend' }],
+            workspace: { image: 'blender', probe: { targets: ['mug.blend'] } },
+          },
+        ],
+      },
+    },
+  };
+  let n = 0;
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
+  const store = memoryTenancy(memoryOutbox(() => T0));
+  const asked: number[] = [];
+  handleToolTaskOperations(bus, {
+    transact: store.transact,
+    now: () => T0,
+    newId: () => `id${String(++n).padStart(6, '0')}`,
+    tools: createToolRegistry({ fetch: () => Promise.reject(new Error('none')), now: () => T0 }, [blenderTool({ runner, now: () => T0 })]),
+    published: memoryToolTasks(packs),
+    deadlineMs: 20_000,
+    workspaceDeadline: ms => {
+      asked.push(ms);
+      return new AbortController().signal;
+    },
+  });
+  const r = await bus.call<{ passed: boolean }>(
+    'learn.check_tool_task',
+    {
+      activityId: 'mug',
+      tool: 'blender@1',
+      environment: 'workspace',
+      scope: opened.value.id,
+      publisher: PUBLISHER,
+      subject: 'three-d',
+      // the device claims an easier check: the pack's is graded
+      assertions: [{ id: 'main', path: 'blender.main', op: 'exists' }],
+      hintsUsed: 0,
+    },
+    me(),
+  );
+  assert.ok(r.ok, r.ok ? '' : r.error.message);
+  assert.equal(r.value.data.passed, true);
+  assert.deepEqual(runner.probes, [{ targets: ['mug.blend'] }], 'the published targets only');
+  assert.deepEqual(asked, [40_000], 'Blender’s probe 30 s + 10 s');
+});

@@ -1,5 +1,5 @@
 /**
- * Roles per unit of a school on the operation bus (plan S1-HIER, docs/adr/080): iam.define_role (a role of the tenant: a
+ * Roles per unit of a school on the operation bus (plan S1-HIER, docs/adr/075): iam.define_role (a role of the tenant: a
  * name and the unit actions it allows), iam.assign_role (give a member a role in a unit: it holds there and below, never
  * above or beside) and iam.revoke_role. They extend the tenant's authorisation (docs/adr/015) — authorize() reads the
  * roles given in a unit and above it — and are no second system.

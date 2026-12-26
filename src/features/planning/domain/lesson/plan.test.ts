@@ -401,7 +401,7 @@ test('Claude’s draft is copied and archived only once a person published it (r
     ...over,
   });
   assert.equal(copyRefusal(p({})), 'ai_draft_unpublished', 'pending review: not copied, whoever asks');
-  assert.equal(copyRefusal(p({ status: 'discarded' })), 'ai_draft_unpublished', 'discarded: its texts never go into a plain plan');
+  assert.equal(copyRefusal(p({ status: 'discarded' })), 'ai_draft_discarded', 'discarded: its texts never go into a plain plan (R4-07)');
   assert.equal(copyRefusal(p({ aiRejected: true })), 'ai_draft_rejected', 'rejected by a manager');
   assert.equal(copyRefusal(p({ status: 'published' })), null, 'published: approved, copied as a plain plan');
   assert.equal(copyRefusal(p({ aiRef: null })), null, 'a person’s own draft');

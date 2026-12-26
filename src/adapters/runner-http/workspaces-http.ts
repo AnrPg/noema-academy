@@ -15,7 +15,7 @@ import type { Duplex } from 'node:stream';
 import { NoemaError } from '../../kernel/errors.ts';
 import { fromProblem } from '../../kernel/failure.ts';
 import { err, ok, OK_VOID, type AsyncResult } from '../../kernel/result.ts';
-import type { WorkspaceSnapshot, WorkspaceState } from '../../contracts/workspaces.ts';
+import { WORKSPACE_IMAGES, WORKSPACE_LIM, probeMsOf, type WorkspaceSnapshot, type WorkspaceState } from '../../contracts/workspaces.ts';
 import type { WorkspaceRunner } from '../../ports/workspaces.ts';
 import { clientHandshake, upgradeVia } from '../websocket/websocket.ts';
 import { SIGNATURE_HEADER, signRequest } from './signature.ts';
@@ -25,6 +25,10 @@ import { runnerOrigin } from './runner-http.ts';
 export const OPEN_TIMEOUT_MS = 150_000;
 /** state, close, the probe (its exec is bounded by WORKSPACE_LIM.probeMs on the runner) */
 export const CALL_TIMEOUT_MS = 30_000;
+/** a probe: the longest image probe (Blender's 30 s, probeMsOf) and a margin for the runner's side */
+export const PROBE_TIMEOUT_MS = Math.max(...Object.values(WORKSPACE_IMAGES).map(probeMsOf)) + 5_000;
+/** one file into a workspace (≤ 32 MB inside the cluster, then noema-put: WORKSPACE_LIM.uploadMs on the runner) and a margin */
+export const UPLOAD_TIMEOUT_MS = WORKSPACE_LIM.uploadMs + 10_000;
 /** the runner's answer to a terminal's upgrade (it answers at once: the shell comes after the 101) */
 export const TERMINAL_UPGRADE_MS = 15_000;
 /** the runner's answer to a stream's upgrade: its tunnel into the sandbox (15 s) and the handshake there (15 s) first */
@@ -54,16 +58,18 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
   async function call(method: string, path0: string, body?: unknown, timeout = callTimeout): AsyncResult<unknown> {
     // n: a fresh value in every signed address, so the same call twice in one second is not taken for a replay
     const path = `${path0}${path0.includes('?') ? '&' : '?'}n=${randomBytes(12).toString('hex')}`;
-    const text = body === undefined ? '' : JSON.stringify(body);
+    // raw bytes (an upload) go as they are; anything else as JSON
+    const raw = body instanceof Uint8Array ? body : null;
+    const text = raw ?? (body === undefined ? '' : JSON.stringify(body));
     let res: Response;
     try {
       res = await f(base + path, {
         method,
         headers: {
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(body === undefined ? {} : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }),
           [SIGNATURE_HEADER]: signRequest(o.secret, method, path, text, o.now()),
         },
-        ...(body === undefined ? {} : { body: text }),
+        ...(body === undefined ? {} : { body: raw ? (raw as Uint8Array<ArrayBuffer>) : (text as string) }),
         signal: AbortSignal.timeout(timeout),
       });
     } catch (e) {
@@ -96,9 +102,19 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
       const r = await call('DELETE', `/v1/workspaces/${encodeURIComponent(id)}${q(owner)}`);
       return r.ok ? OK_VOID : r;
     },
-    async probe(id, owner) {
-      const r = await call('POST', `/v1/workspaces/${encodeURIComponent(id)}/probe${q(owner)}`);
+    async probe(id, owner, opts = {}) {
+      const r = await call(
+        'POST',
+        `/v1/workspaces/${encodeURIComponent(id)}/probe${q(owner)}`,
+        opts.targets ? { targets: opts.targets } : undefined,
+        Math.min(openTimeout, PROBE_TIMEOUT_MS),
+      );
       return r.ok ? ok((r.value as { snapshot: WorkspaceSnapshot }).snapshot) : r;
+    },
+    async upload(id, owner, file) {
+      const path = `/v1/workspaces/${encodeURIComponent(id)}/files${q(owner)}&path=${encodeURIComponent(file.path)}&sha256=${encodeURIComponent(file.sha256)}`;
+      const r = await call('PUT', path, file.bytes, Math.min(openTimeout, UPLOAD_TIMEOUT_MS));
+      return r.ok ? OK_VOID : r;
     },
   };
 }

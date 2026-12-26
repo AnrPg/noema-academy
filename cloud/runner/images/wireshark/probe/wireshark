@@ -1,0 +1,5 @@
+#!/bin/sh
+# The probe of a wireshark@1 workspace (PROBE.md): the runner runs it as the learner with a fresh nonce,
+#   /opt/noema/probe/wireshark <nonce|-> [<target>…] [--queries <json>]
+# Python isolated (-I: no PYTHON* variables, no user site, not the cwd) and without site (-S).
+exec /usr/bin/python3 -I -S /opt/noema/probe/wireshark_probe.py "$@"

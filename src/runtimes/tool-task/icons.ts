@@ -62,4 +62,6 @@ export const TOOL_ICON: Readonly<Record<string, string>> = {
   'foundry@1': 'hex',
   'terminal@1': 'term',
   'desktop@1': 'monitor',
+  'blender@1': 'monitor',
+  'wireshark@1': 'monitor',
 };

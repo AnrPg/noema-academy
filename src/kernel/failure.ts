@@ -83,6 +83,8 @@ const RULES: readonly Rule[] = [
   // terminal workspaces (docs/adr/072 "Phase 4b")
   ['workspace.closed', f('state.not_found', 'permanent', 410, 'stop')],
   ['workspace.ticket', f('auth.invalid_token', 'permanent', 401, 'reread')],
+  // an image's probe that gave no reading (phase 5): the file may be broken or too large; another check may read it
+  ['workspace.probe', f('dependency.unavailable', 'unknown', 502, 'retry_same_key')],
   // the app's own codes
   ['invariant.failed', f('internal.invariant_violation', 'unknown', 500, 'report')],
   ['internal.unexpected', f('internal.unexpected', 'unknown', 500, 'report')],

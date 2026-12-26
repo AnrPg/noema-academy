@@ -205,7 +205,7 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   // the pedagogy policy at run time (docs/adr/064): bindings, policies, previews, explanations and teacher predictions
   def('pedagogy.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ21', 'Ξ24'] }),
-  // a school's structure (docs/adr/080, 081): units, roles per unit, the calendar, branding, rooms and class staff
+  // a school's structure (docs/adr/075, 076): units, roles per unit, the calendar, branding, rooms and class staff
   def('school.enabled', {
     schema: bool,
     default: true,
