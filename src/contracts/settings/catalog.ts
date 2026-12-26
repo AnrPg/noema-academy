@@ -236,6 +236,15 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   // a class's schedule (docs/adr/080): the dated syllabus, the publication schedule, the timetable and its meetings
   def('schedule.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Δ1', 'Δ6', 'Γ4'] }),
+  // a class at work (docs/adr/081): its groups, video links, live lessons and attendance
+  def('lessons.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Γ2', 'Γ5', 'Γ6', 'Γ7'],
+  }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

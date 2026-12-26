@@ -71,6 +71,7 @@ import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts'
 import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
+import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -245,6 +246,16 @@ interface Tables extends SsoTables, RosterTables {
   releases: ContentRelease[];
   timetables: Map<string, Timetable>;
   meetings: Map<string, Meeting>;
+  /** a class at work (047_lessons.sql) */
+  classGroups: LessonTables['classGroups'];
+  videoLinks: LessonTables['videoLinks'];
+  liveSessions: LessonTables['liveSessions'];
+  liveQuestions: LessonTables['liveQuestions'];
+  liveParticipants: LessonTables['liveParticipants'];
+  liveAnswers: LessonTables['liveAnswers'];
+  attendanceLessons: LessonTables['attendanceLessons'];
+  attendanceRecords: LessonTables['attendanceRecords'];
+  absenceExcuses: LessonTables['absenceExcuses'];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -326,6 +337,7 @@ const copy = (t: Tables): Tables => ({
   ...copySsoTables(t),
   ...copyRosterTables(t),
   ...copyScheduleTables(t),
+  ...copyLessonTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -370,6 +382,18 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     inClass,
     mayInUnit: mayInUnitFor(db, person),
     mayForLearner: mayForLearnerFor(db, person, inClass),
+    // inst.person_oversees_class (047_lessons.sql): a manager, or a role in the class's unit or above that allows
+    // learner.view while the switch `school` is on
+    oversees: (tenant: string, classId: string) => {
+      const m = active(tenant);
+      if (!m) return false;
+      const u = [...db.t.orgUnits.values()].find(x => x.tenantId === tenant && x.classId === classId);
+      if (!u) return false;
+      if (m.roles.includes('owner') || m.roles.includes('admin')) return true;
+      const on =
+        db.t.platformSettings.get('school.enabled') !== false && db.t.featureSwitches.get(featureKey(tenant, 'school'))?.enabled !== false;
+      return on && mayInUnitFor(db, person)(tenant, u.id, 'learner.view');
+    },
   };
 }
 
@@ -1353,6 +1377,47 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             cancelledBy: r.cancelledBy === who ? anon : r.cancelledBy,
           });
         }
+        // a class at work (047_lessons.sql): the learner's live answers, devices, marks and excuses go, they leave the
+        // class's groups (a group of them alone goes); what the person made stays, anonymised (as 006)
+        [db.t.liveAnswers, erased['live_answers']] = count(db.t.liveAnswers, x => x.tenantId === t && x.learnerId === who);
+        [db.t.liveParticipants, erased['live_participants']] = count(db.t.liveParticipants, x => x.tenantId === t && x.learnerId === who);
+        [db.t.attendanceRecords, erased['attendance_records']] = count(
+          db.t.attendanceRecords,
+          x => x.tenantId === t && x.learnerId === who,
+        );
+        [db.t.absenceExcuses, erased['absence_excuses']] = count(db.t.absenceExcuses, x => x.tenantId === t && x.learnerId === who);
+        erased['class_groups'] = 0;
+        erased['class_groups_members'] = 0;
+        for (const [k, g] of [...db.t.classGroups])
+          if (g.tenantId === t && g.members.includes(who)) {
+            if (g.members.length === 1) {
+              db.t.classGroups.delete(k);
+              erased['class_groups'] += 1;
+            } else {
+              db.t.classGroups.set(k, { ...g, members: g.members.filter(m => m !== who) });
+              erased['class_groups_members'] += 1;
+            }
+          }
+        for (const [k, g] of db.t.classGroups)
+          if (g.tenantId === t && (g.formedBy === who || g.updatedBy === who)) {
+            if (g.formedBy === who) tick('class_groups_formed_by');
+            if (g.updatedBy === who) tick('class_groups_updated_by');
+            db.t.classGroups.set(k, {
+              ...g,
+              formedBy: g.formedBy === who ? anon : g.formedBy,
+              updatedBy: g.updatedBy === who ? anon : g.updatedBy,
+            });
+          }
+        anonymise(db.t.videoLinks, 'addedBy', 'class_video_links_added_by');
+        anonymise(db.t.liveSessions, 'startedBy', 'live_sessions_started_by');
+        anonymise(db.t.liveQuestions, 'askedBy', 'live_questions_asked_by');
+        anonymise(db.t.attendanceLessons, 'openedBy', 'attendance_lessons_opened_by');
+        db.t.attendanceRecords = db.t.attendanceRecords.map(x =>
+          x.tenantId === t && x.markedBy === who ? (tick('attendance_records_marked_by'), { ...x, markedBy: anon }) : x,
+        );
+        db.t.absenceExcuses = db.t.absenceExcuses.map(x =>
+          x.tenantId === t && x.givenBy === who ? (tick('absence_excuses_given_by'), { ...x, givenBy: anon }) : x,
+        );
         for (const k of [
           'unit_roles_granted_by',
           'unit_roles_revoked_by',
@@ -1364,6 +1429,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           'resources_created_by',
           'reservations_reserved_by',
           'reservations_cancelled_by',
+          'class_groups_formed_by',
+          'class_groups_updated_by',
+          'class_video_links_added_by',
+          'live_sessions_started_by',
+          'live_questions_asked_by',
+          'attendance_lessons_opened_by',
+          'attendance_records_marked_by',
+          'absence_excuses_given_by',
         ])
           anonymised[k] = tallies[k] ?? 0;
         // the institution's library (044_school_library.sql): the items, versions and course copies a person made, sent,
@@ -1872,6 +1945,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             lastSignInAt: x.lastSignInAt,
           })),
         external_ids: rows(t.externalIds.values(), x => inT(x) && x.personId === s),
+        class_groups: rows(t.classGroups.values(), x => inT(x) && x.members.includes(s)),
+        live_answers: rows(t.liveAnswers, x => inT(x) && x.learnerId === s),
+        attendance_records: rows(t.attendanceRecords, x => inT(x) && x.learnerId === s),
+        absence_excuses: rows(t.absenceExcuses, x => inT(x) && (x.learnerId === s || x.givenBy === s)),
       };
       return Promise.resolve(out);
     },
@@ -2147,8 +2224,14 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     return !!c && rowAllowed(ps.select, spaceRow(c), f);
   };
   const newestFirst = (a: ClassPost, b: ClassPost) => b.seq - a.seq;
+  // the class's unit is the tree's (042_school.sql: the unit of kind class that names it), never the class's own column
+  const placed = (c: ClassSpace): ClassSpace => ({
+    ...c,
+    unitId: [...db.t.orgUnits.values()].find(u => u.tenantId === c.tenantId && u.classId === c.id)?.id ?? null,
+  });
   return {
     createSpace(s) {
+      if (s.unitId !== null) return Promise.reject(new Error('a class is placed in the tree with SchoolStore.createUnit'));
       if (!rowAllowed(ps.insert, spaceRow(s), f)) return refused('this class');
       if (db.t.spaces.has(s.id)) return Promise.reject(new Error(`class ${s.id} exists`));
       db.t.spaces.set(s.id, s);
@@ -2156,13 +2239,14 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     },
     space(id) {
       const c = db.t.spaces.get(id);
-      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? c : null);
+      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? placed(c) : null);
     },
     spaces(tenantId) {
       return Promise.resolve(
         [...db.t.spaces.values()]
           .filter(c => c.tenantId === tenantId && rowAllowed(ps.select, spaceRow(c), f))
-          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1)),
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1))
+          .map(placed),
       );
     },
     standing(tenantId, classId) {
@@ -2861,6 +2945,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptySsoTables(),
     ...emptyRosterTables(),
     ...emptyScheduleTables(),
+    ...emptyLessonTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2911,6 +2996,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             sso: ssoFor(db, factsFor(db, person)),
             roster: rosterFor(db, factsFor(db, person)),
             schedule: scheduleFor(db, factsFor(db, person)),
+            lessons: lessonsFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

@@ -1564,7 +1564,8 @@ Output:
               "enrolment",
               "library",
               "sso",
-              "schedule"
+              "schedule",
+              "lessons"
             ]
           },
           "enabled": {
@@ -3255,7 +3256,8 @@ Input:
         "enrolment",
         "library",
         "sso",
-        "schedule"
+        "schedule",
+        "lessons"
       ]
     },
     "enabled": {
@@ -3290,7 +3292,8 @@ Output:
         "enrolment",
         "library",
         "sso",
-        "schedule"
+        "schedule",
+        "lessons"
       ]
     },
     "enabled": {

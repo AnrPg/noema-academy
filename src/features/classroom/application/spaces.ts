@@ -22,7 +22,11 @@ import {
 } from '../../../contracts/classroom.ts';
 import type { ClassStanding } from '../../../ports/classroom.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { audited } from '../../identity/application/access.ts';
+import { audited, check } from '../../identity/application/access.ts';
+import { featureOn, switchedOff } from '../../org/application/features.ts';
+import { schoolRule } from '../../org/application/school.ts';
+import { cleanName, placementProblem } from '../../org/domain/tree.ts';
+import { SCHOOL_LIMITS, type OrgUnit } from '../../../contracts/school.ts';
 import { tell } from '../../communication/application/notify.ts';
 import { heldBackRoadmaps } from '../../planning/application/schedule.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -145,19 +149,86 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
         return err(
           new NoemaError('input.constraint', 'this tenant has one level: a class names no unit', { params: { rule: 'no_units' } }),
         );
+      // a class's place in the school is the tree's (docs/adr/081): with a unit, the class's own unit of kind class goes
+      // under it in the same unit of work, checked as org.create_unit checks a new unit (the school's switch, unit.manage
+      // there or above, where a unit may sit)
+      let parent: OrgUnit | null = null;
+      if (input.unitId !== undefined) {
+        const op = 'class.create_space';
+        if (!(await featureOn(tx, input.tenantId, 'school'))) {
+          await denied(tx, ctx, now, input.tenantId, op, input.unitId, 'switched_off');
+          return err(switchedOff(op));
+        }
+        const may = await check(
+          tx,
+          person,
+          'unit.manage',
+          { tenantId: input.tenantId, unitId: input.unitId },
+          { now },
+          'unit',
+          ctx.correlationId,
+        );
+        if (!may.ok) return may;
+        parent = await tx.school.unit(input.tenantId, input.unitId);
+        if (!parent)
+          return err(new NoemaError('state.not_found', `no unit ${input.unitId}`, { params: { entity: 'unit', id: input.unitId } }));
+        const no = placementProblem({
+          kind: 'class',
+          parent,
+          hasRoot: true,
+          parentDepth: (await tx.school.ancestors(input.tenantId, parent.id)).length - 1,
+          classId: 'new',
+          units: (await tx.school.units(input.tenantId, { archived: true })).length,
+        });
+        if (no) {
+          await denied(tx, ctx, now, input.tenantId, op, input.unitId, no);
+          return err(schoolRule(no));
+        }
+      }
       const s: ClassSpace = {
         id: safeId('cl_', d.newId()),
         tenantId: input.tenantId,
         title: input.title.trim(),
-        unitId: input.unitId ?? null,
+        unitId: null,
         createdBy: person,
         createdAt: now,
       };
       await tx.classroom.createSpace(s);
       await audited(tx, ctx, now, s.tenantId, 'class.create_space', s.id);
       const e = event(ctx, 'noema.class.ClassSpaceCreated.v1', s.id, s.tenantId, { classId: s.id, tenantId: s.tenantId });
-      await tx.outbox.append([e]);
-      return ok({ data: spaceView(s, { teacher: true, member: true }), events: [e.id] });
+      const events = [e];
+      let placed = s;
+      if (parent) {
+        const u: OrgUnit = {
+          id: safeId('ou_', d.newId()),
+          tenantId: s.tenantId,
+          parentId: parent.id,
+          kind: 'class',
+          name: cleanName(s.title).slice(0, SCHOOL_LIMITS.maxName),
+          code: null,
+          classId: s.id,
+          status: 'active',
+          createdBy: person,
+          createdAt: now,
+          archivedAt: null,
+          updatedAt: now,
+          revision: 1,
+        };
+        await tx.school.createUnit(u);
+        await audited(tx, ctx, now, s.tenantId, 'org.create_unit', u.id, [u.kind]);
+        events.push(
+          event(ctx, 'noema.org.OrgUnitCreated.v1', u.id, s.tenantId, {
+            tenantId: s.tenantId,
+            unitId: u.id,
+            parentId: u.parentId,
+            kind: u.kind,
+            classId: s.id,
+          }),
+        );
+        placed = { ...s, unitId: u.id };
+      }
+      await tx.outbox.append(events);
+      return ok({ data: spaceView(placed, { teacher: true, member: true }), events: events.map(x => x.id) });
     });
   });
 

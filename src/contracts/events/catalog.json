@@ -364,6 +364,18 @@
       }
     },
     {
+      "name": "CheckInOpened",
+      "type": "noema.class.CheckInOpened.v1",
+      "context": "C4",
+      "from": ["class.open_check_in"],
+      "process": false,
+      "codes": ["Γ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ChildCredentialReset",
       "type": "noema.iam.ChildCredentialReset.v1",
       "context": "C1",
@@ -557,6 +569,66 @@
           }
         },
         "additionalProperties": false
+      }
+    },
+    {
+      "name": "GroupChanged",
+      "type": "noema.class.GroupChanged.v1",
+      "context": "C4",
+      "from": ["class.update_group"],
+      "process": false,
+      "codes": ["Γ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GroupDissolved",
+      "type": "noema.class.GroupDissolved.v1",
+      "context": "C4",
+      "from": ["class.update_group", "class.auto_group"],
+      "process": false,
+      "codes": ["Γ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveDeviceJoined",
+      "type": "noema.class.LiveDeviceJoined.v1",
+      "context": "C4",
+      "from": ["class.join_live"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveQuestionClosed",
+      "type": "noema.class.LiveQuestionClosed.v1",
+      "context": "C4",
+      "from": ["class.close_question", "class.push_question"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "VideoLinkRemoved",
+      "type": "noema.class.VideoLinkRemoved.v1",
+      "context": "C4",
+      "from": ["class.remove_video_link"],
+      "process": false,
+      "codes": ["Γ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
       }
     },
     {
@@ -2216,7 +2288,7 @@
       "name": "OrgUnitCreated",
       "type": "noema.org.OrgUnitCreated.v1",
       "context": "C2",
-      "from": ["org.create_unit"],
+      "from": ["org.create_unit", "class.create_space"],
       "process": false,
       "codes": ["Α2"],
       "privacy": "ids_only",

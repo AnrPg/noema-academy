@@ -7,7 +7,6 @@ create table if not exists inst.class_spaces (
   id         text primary key check (id ~ '^cl_[A-Za-z0-9_-]{6,64}$'),
   tenant_id  text not null references inst.tenants (id) on delete cascade,
   title      text not null check (char_length(title) between 1 and 200),
-  unit_id    text,
   created_by text not null,
   created_at bigint not null,
   -- the key a post and an attachment name their class by: the class and its tenant always go together

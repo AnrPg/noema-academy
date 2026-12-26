@@ -115,6 +115,12 @@ export type RowRule =
   | {
       readonly learnerMay: { readonly tenant: string; readonly person: string; readonly action: UnitAction; readonly teachers?: boolean };
     }
+  /**
+   * the person oversees the class in column `class` of that tenant: they may `learner.view` in its unit (the tree's unit of
+   * kind class) or a unit above it, while the switch `school` is on, or they manage the tenant (inst.person_oversees_class,
+   * docs/adr/081). It lets them read, never teach.
+   */
+  | { readonly oversees: { readonly tenant: string; readonly class: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -455,6 +461,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         // the office, and whoever may manage enrolments in the unit it counts in (S1-ENR)
         registrar('tenant_id'),
         { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+        // whoever oversees the class (a role in its unit or above that allows learner.view: docs/adr/081)
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
       ],
     },
     // accepting an invitation writes through inst.accept_invitation; the lifecycle (S1-ENR) starts a learner's enrolment
@@ -477,13 +485,21 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     // class spaces (C4-SPACE): a manager or a teacher of the tenant makes one, as its first teacher; its members and the
     // tenant's managers see it
     table: 'class_spaces',
-    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'id' } }, manager('tenant_id')] },
+    select: {
+      any: [{ inClass: { tenant: 'tenant_id', class: 'id' } }, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'id' } }],
+    },
     insert: { all: [{ self: 'created_by' }, { any: [manager('tenant_id'), { member: { tenant: 'tenant_id', roles: ['teacher'] } }] }] },
   },
   {
     // a class's stream: its teachers and the tenant's managers post, its members read
     table: 'class_posts',
-    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
     insert: {
       all: [{ self: 'author_id' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
@@ -491,7 +507,13 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     // the Roadmaps attached to a class: as its stream
     table: 'class_roadmaps',
-    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
     insert: {
       all: [
         { self: 'attached_by' },
@@ -1266,6 +1288,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
         { inClass: { tenant: 'tenant_id', class: 'class_id' } },
         manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
       ],
     },
     insert: {
@@ -1276,6 +1299,220 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
             manager('tenant_id'),
             { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'class.staff' } },
+          ],
+        },
+      ],
+    },
+  }, // a class at work (S1-CLS, docs/adr/081): its teachers and the tenant's managers run its groups, links, live lessons and
+  // attendance; its members read what is theirs; whoever oversees the class (unit roles that allow learner.view) reads
+  {
+    // a learner reads the group they are in; the class's teachers form, change and dissolve its groups
+    table: 'class_groups',
+    select: {
+      any: [
+        { all: [{ listsSelf: 'members' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'formed_by' },
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
+  {
+    // a class's video links: its members see them; its teachers add and remove them
+    table: 'class_video_links',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'added_by' },
+        { is: { column: 'status', value: 'active' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { is: { column: 'status', value: 'removed' } },
+        { self: 'removed_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
+  {
+    // a live session, its questions: its class's members see them; its teachers start, ask and end
+    table: 'live_sessions',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'started_by' },
+        { is: { column: 'status', value: 'open' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'ended_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'live_questions',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [{ self: 'asked_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  {
+    // a device that joined: the learner joins themselves; the class's members see who is in the room (every device shows
+    // how many joined: one shared state), the API shows a learner only the count
+    table: 'live_participants',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  {
+    // an answer: the learner's own (changed while the question is open); the teachers read them all
+    table: 'live_answers',
+    select: {
+      any: [
+        { self: 'learner_id' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    update: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  {
+    // a lesson's attendance sheet: the class's members see the lessons; its teachers open them and their check-in
+    table: 'attendance_lessons',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [{ self: 'opened_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  {
+    // a mark: the learner and their guardian read it; the teachers mark; a learner's own QR check-in marks them
+    table: 'attendance_records',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      any: [
+        {
+          all: [
+            { self: 'marked_by' },
+            { is: { column: 'source', value: 'teacher' } },
+            { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+          ],
+        },
+        {
+          all: [
+            { self: 'marked_by' },
+            { self: 'learner_id' },
+            { is: { column: 'source', value: 'qr' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+        { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+      ],
+    },
+    updateCheck: {
+      any: [
+        {
+          all: [
+            { self: 'marked_by' },
+            { is: { column: 'source', value: 'teacher' } },
+            { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+          ],
+        },
+        {
+          all: [
+            { self: 'marked_by' },
+            { self: 'learner_id' },
+            { is: { column: 'source', value: 'qr' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // an excuse: the learner, their guardian and the class's teachers read it; a guardian gives it, or the school for them
+    table: 'absence_excuses',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { all: [{ self: 'given_by' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'given_by' },
+        {
+          any: [
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+            manager('tenant_id'),
           ],
         },
       ],
@@ -1554,6 +1791,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('marked' in r) return `inst.person_marked(${ident(r.marked.tenant)}, ${ident(r.marked.person)})`;
   if ('inClass' in r)
     return `inst.person_in_class(${ident(r.inClass.tenant)}, ${ident(r.inClass.class)}, ${r.inClass.teacher ? 'true' : 'false'})`;
+  if ('oversees' in r) return `inst.person_oversees_class(${ident(r.oversees.tenant)}, ${ident(r.oversees.class)})`;
   if ('unitMay' in r) return `inst.person_may_in_unit(${ident(r.unitMay.tenant)}, ${ident(r.unitMay.unit)}, ${literal(r.unitMay.action)})`;
   if ('learnerMay' in r)
     return `inst.person_may_for_learner(${ident(r.learnerMay.tenant)}, ${ident(r.learnerMay.person)}, ${literal(r.learnerMay.action)}, ${r.learnerMay.teachers ? 'true' : 'false'})`;
@@ -1685,6 +1923,8 @@ export interface RowFacts {
   mayInUnit(tenant: string, unit: string, action: UnitAction): boolean;
   /** the person may do `action` towards a learner (`teachers`: or teaches them now; inst.person_may_for_learner) */
   mayForLearner(tenant: string, learner: string, action: UnitAction, teachers: boolean): boolean;
+  /** the person oversees the class in the tenant (inst.person_oversees_class) */
+  oversees(tenant: string, classId: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -1716,6 +1956,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.inClass.tenant);
     const c = text(r.inClass.class);
     return t !== null && c !== null && f.inClass(t, c, r.inClass.teacher ?? false);
+  }
+  if ('oversees' in r) {
+    const t = text(r.oversees.tenant);
+    const c = text(r.oversees.class);
+    return t !== null && c !== null && f.oversees(t, c);
   }
   if ('unitMay' in r) {
     const t = text(r.unitMay.tenant);

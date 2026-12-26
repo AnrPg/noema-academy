@@ -30,6 +30,7 @@ import { SCHOOL_LIBRARY_OPERATIONS } from './school-library.ts';
 import { SSO_OPERATIONS } from './sso.ts';
 import { ROSTER_OPERATIONS } from './roster.ts';
 import { SCHEDULE_OPERATIONS } from './schedule.ts';
+import { LESSON_OPERATIONS } from './lessons.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -65,4 +66,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...SSO_OPERATIONS,
   ...ROSTER_OPERATIONS,
   ...SCHEDULE_OPERATIONS,
+  ...LESSON_OPERATIONS,
 ];

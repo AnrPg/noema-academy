@@ -7,7 +7,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Agents](agents.md) | 13 |
 | [assign](assign.md) | 26 |
 | [audit](audit.md) | 12 |
-| [class](class.md) | 12 |
+| [class](class.md) | 33 |
 | [code](code.md) | 6 |
 | [comm](comm.md) | 8 |
 | [enrol](enrol.md) | 23 |

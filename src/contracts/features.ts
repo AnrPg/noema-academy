@@ -7,7 +7,8 @@
  * and applications, the enrolment lifecycle and the student record (`enrolment`, docs/adr/077), and the
  * institution's library with its course templates and course copies (`library`, docs/adr/078), and a
  * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
- * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080).
+ * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
+ * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -17,7 +18,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -172,6 +173,30 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.set_timetable',
     'class.get_timetable',
     'class.export_ics',
+  ],
+  // a class at work (docs/adr/081): off, its groups, links, live lessons and attendance stay for when it is on again
+  lessons: [
+    'class.list_groups',
+    'class.auto_group',
+    'class.create_group',
+    'class.update_group',
+    'class.attach_video_link',
+    'class.list_video_links',
+    'class.remove_video_link',
+    'class.start_live',
+    'class.get_join_info',
+    'class.join_live',
+    'class.push_question',
+    'class.close_question',
+    'class.submit_live_answer',
+    'class.get_live_board',
+    'class.end_live',
+    'class.record_attendance',
+    'class.open_check_in',
+    'class.get_check_in_code',
+    'class.check_in_qr',
+    'class.excuse_absence',
+    'class.get_attendance',
   ],
 };
 

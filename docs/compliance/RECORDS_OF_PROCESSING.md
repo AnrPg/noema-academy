@@ -246,3 +246,15 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   person's erasure their cards, map entries and the planned changes about them are deleted, open previews are discarded
   and their name on the rest is anonymised; their cards (without the code or the secret) and map entries are part of
   their export.
+
+### P23 · A class at work: groups, video links, live lessons, attendance
+
+- **Tasks:** S1-CLS.
+- **Subjects and data:** class members: the standing groups they are in and why the app proposed them (a reason code,
+  never a score shown to a learner); a live lesson's devices joined and the answers given to each question; attendance
+  per lesson (present, late or absent, minutes late, a note, how it was marked: by hand or by a QR check-in), excuses a
+  guardian gave (the span, a kind and an optional note), which turn an absence into an excused one. Video links hold only an outside address; no
+  camera, voice or recording is processed.
+- **Retention:** with the class; on a learner's erasure their answers, devices, attendance and excuses are deleted, they
+  leave every group (a group of only them goes), and the names of staff on the rest are anonymised; their groups,
+  answers, attendance and excuses are part of their export.

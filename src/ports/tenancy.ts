@@ -27,6 +27,7 @@ import type { SchoolLibraryStore } from './school-library.ts';
 import type { SsoStore } from './sso.ts';
 import type { RosterStore } from './roster.ts';
 import type { ScheduleStore } from './schedule.ts';
+import type { LessonStore } from './lessons.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -162,6 +163,8 @@ export interface TenancyTx {
   readonly roster: RosterStore;
   /** a class's dated syllabus, publication schedule, timetable and meetings (D1-SYL, docs/adr/080) */
   readonly schedule: ScheduleStore;
+  /** a class's groups, video links, live lessons and attendance (S1-CLS, docs/adr/081) */
+  readonly lessons: LessonStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */
