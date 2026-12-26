@@ -611,6 +611,19 @@ body.ns-on .srcdeck {
   body:has(noema-inst-area) .ns-fab.full .nm {
     display: none;
   }
+  /* … and while its place would sit over a control of the page, it tucks to the screen's edge: a 20-px strip of its face
+     over the page's margin, still a button (frame.ts #tuck), whole again when it has the focus (S3R3-15) */
+  .ns-fab.ns-tuck {
+    transform: translateX(calc(100% + 8px - 20px));
+    opacity: 0.85;
+  }
+  .ns-fab.ns-tuck:dir(rtl) {
+    transform: translateX(calc(-100% - 8px + 20px));
+  }
+  .ns-fab.ns-tuck:focus-visible {
+    transform: none;
+    opacity: 1;
+  }
 }
 
 /* ---------- wide screens: the rail ---------- */

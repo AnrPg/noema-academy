@@ -268,3 +268,44 @@ of whoever deploys.
   `tests/runner_docker.js`, `tests/runner_workspace.js` and `tests/runner_desktop.js`, each on its own GitHub runner with
   Docker and the pinned gVisor, on changes to the runner's code, images and manifests, the API's terminal and stream
   proxies and these tests, and on a manual run. A test that says "skipped" or did not run under runsc fails the job.
+
+## Blender and Wireshark (phase 5, added 2026-12-25)
+
+docs/adr/074 records the decisions; here is what they ask of whoever builds and deploys.
+
+| image | built `FROM` | program | probe | limits (`WORKSPACE_IMAGES`) |
+|---|---|---|---|---|
+| `noema-run-blender` (`images/blender/`) | the desktop image (`BASE`) | Blender 5.2 LTS, the official tarball pinned by sha256, software OpenGL (llvmpipe), `--gpu-backend opengl --offline-mode` | `/opt/noema/probe/blender` (`images/blender/PROBE.md`): 30 s, 1 MB | 3 CPUs, 4096 MB, 512 processes, home 2048 MB, /dev/shm 512 MB |
+| `noema-run-wireshark` (`images/wireshark/`) | the desktop image (`BASE`) | Debian trixie's Wireshark 4.4 (Qt 6) and tshark, no live capture | `/opt/noema/probe/wireshark` (`images/wireshark/PROBE.md`): 20 s, 512 KB | 2 CPUs, 2048 MB, 256 processes, home 512 MB, /dev/shm 256 MB |
+
+- **Building them**: build the desktop image first, then `docker build --build-arg BASE=noema-run-desktop:dev -t
+  noema-run-blender:dev cloud/runner/images/blender` (and the same for `wireshark`); behind a TLS-inspecting proxy add
+  `--secret id=build-ca,src=<bundle> --network host`. `image.yml` builds the desktop and then both in one job, and tests them
+  with `tools/runner_images_test.sh blender` and `wireshark`. Point the runner at local builds with
+  `NOEMA_RUNNER_IMAGES=ws-blender=noema-run-blender:dev,ws-wireshark=noema-run-wireshark:dev`.
+- **Sizes** (measured): Blender 5.2.6's image is 2.44 GB on disk and 650 MB compressed, Wireshark 4.4.19's 1.27 GB. A node
+  that has not pulled them yet takes longer to open the first desktop; pre-pull them where the cold start matters.
+- **`noema-put`** (`images/desktop/noema-put`, in the desktop image and so in both, and in the terminal workspace's):
+  `noema-put [--replace] <path> <sha256> <bytes>` with the file on stdin writes one starting file into the home: a temp
+  file beside the target, its size and sha256 checked, then moved into place; an existing file is refused without
+  `--replace`. Exit 0 written, 2 usage, 3 there already, 4 another size, 5 another sha256, 6 cannot write. The runner execs it
+  for each `PUT /v1/workspaces/<id>/files?owner=…&path=…&sha256=…` (signed, the raw bytes, at most 32 MB), then writes
+  `~/.noema/uploaded`, after which the desktop starts its program with the task's file (`NOEMA_DESKTOP_OPEN`).
+- **The extcap "Lesson traffic"** (`/usr/lib/x86_64-linux-gnu/wireshark/extcap/noema-replay`, root's, 0755, the only extcap
+  of the image): one capture interface per file of `~/captures/live/`, replayed with its original gaps; capture filters are
+  refused. `dumpcap` has no setuid and no file capability, and the sandbox drops every capability: capturing on `lo`,
+  `eth0` or `any` fails, as it should. Nothing of the sandbox is loosened for Wireshark.
+- **The probe contract** (both images): `/opt/noema/probe/<kind> <nonce> [<target>…]` (Wireshark also `--queries <json>`),
+  run by exec as uid 65532 in the learner's home, prints exactly one line `NOEMA-PROBE <nonce> <json>` and exits 0; it
+  reads and never writes in the home. The runner passes only the published task's targets (`POST
+  /v1/workspaces/<id>/probe`, body `{targets}` of at most 4 KB, checked again by `probeTargetsProblem`), caps the output
+  and refuses it cut or without its line (`workspace.probe`). Measured under gVisor: Blender's probe 1.6–3.2 s (Blender
+  starts in 2–4 s, and holds 1.6 GB idle), Wireshark's 0.25 s without dissections and up to 1.2 s with two.
+- **Time on the way to the API** (beside review 2 S8 above): `code.open_workspace` now publishes 250 s (the open, then the
+  uploads of a desktop's starting files, 90 s at most) and `learn.check_tool_task` 45 s (Blender's probes, 40 s in all). An
+  ingress, a load balancer or a proxy in front of the API must give `/v1/ops` (and the MCP endpoint) at least 250 s for the
+  open and 45 s for the check; the 160 s above are no longer enough.
+- **The quota**: `components/quota` counts desktops of 3 CPUs and 4 GB; lower `NOEMA_RUNNER_MAX_WORKSPACES` where the nodes
+  cannot hold that many Blender desktops at once.
+- **Starting files in storage**: publishing puts each at `noema-public/<owner>/<subject>/tool-files/<sha256>`; the API reads
+  them from `NOEMA_PACKS_URL` and keeps an LRU of 512 MB in memory.

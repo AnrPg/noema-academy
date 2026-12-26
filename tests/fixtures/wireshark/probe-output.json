@@ -1,0 +1,182 @@
+{
+  "captures": [
+    {
+      "commentFrames": [
+        0,
+        18
+      ],
+      "comments": [
+        "noema lesson fixture: crafted traffic (tools/make_wireshark_fixtures.py)",
+        "the login form, sent in clear text"
+      ],
+      "digest": "9635482d44a3be7e39d2227340f07605c83c029fe49fb443150fe35f893444bd",
+      "firstTime": 1768469400.0,
+      "format": "pcapng",
+      "frames": 34,
+      "gzip": false,
+      "lastTime": 1768469402.3777,
+      "linkType": "ETHERNET",
+      "linkTypeNumber": 1,
+      "ok": true,
+      "path": "captures/login.pcapng",
+      "size": 4572
+    },
+    {
+      "error": "missing",
+      "ok": false,
+      "path": "captures/none.pcap"
+    }
+  ],
+  "problems": [
+    {
+      "error": "badPath",
+      "target": "../x"
+    }
+  ],
+  "wireshark": {
+    "lastProfile": "Lesson",
+    "profiles": [
+      {
+        "colorRules": [
+          {
+            "background": "#ffcc00",
+            "disabled": false,
+            "filter": "http.request.method == \"POST\"",
+            "foreground": "#000000",
+            "name": "Login posts"
+          },
+          {
+            "background": "#12272e",
+            "disabled": true,
+            "filter": "tcp.analysis.flags && !tcp.analysis.window_update",
+            "foreground": "#f78787",
+            "name": "Bad TCP"
+          }
+        ],
+        "colorRulesSource": "profile",
+        "columns": [
+          {
+            "format": "%m",
+            "hidden": false,
+            "title": "No."
+          },
+          {
+            "format": "%t",
+            "hidden": false,
+            "title": "Time"
+          },
+          {
+            "format": "%s",
+            "hidden": false,
+            "title": "Source"
+          },
+          {
+            "format": "%d",
+            "hidden": false,
+            "title": "Destination"
+          },
+          {
+            "format": "%p",
+            "hidden": false,
+            "title": "Protocol"
+          },
+          {
+            "format": "%L",
+            "hidden": true,
+            "title": "Length"
+          },
+          {
+            "field": "http.host",
+            "format": "%Cus",
+            "hidden": false,
+            "occurrence": 0,
+            "resolved": true,
+            "title": "Host"
+          },
+          {
+            "format": "%i",
+            "hidden": false,
+            "title": "Info"
+          }
+        ],
+        "columnsSource": "profile",
+        "decodeAs": [
+          {
+            "protocol": "HTTP",
+            "table": "tcp.port",
+            "value": "8080"
+          }
+        ],
+        "displayFilters": [
+          {
+            "filter": "http.request.method == \"POST\"",
+            "name": "Logins"
+          },
+          {
+            "filter": "ip.addr == 198.51.100.20",
+            "name": "Shop"
+          }
+        ],
+        "filterButtons": [
+          {
+            "comment": "HTTP form posts",
+            "enabled": true,
+            "filter": "http.request.method == \"POST\"",
+            "label": "Logins"
+          },
+          {
+            "comment": "",
+            "enabled": false,
+            "filter": "dns",
+            "label": "DNS"
+          }
+        ],
+        "name": "Default",
+        "prefs": [
+          {
+            "name": "nameres.mac_name",
+            "value": "FALSE"
+          },
+          {
+            "name": "recent.gui.time_format",
+            "value": "UTC"
+          },
+          {
+            "name": "recent.gui.time_precision",
+            "value": "AUTO"
+          },
+          {
+            "name": "tcp.relative_sequence_numbers",
+            "value": "FALSE"
+          }
+        ]
+      },
+      {
+        "colorRules": [],
+        "colorRulesSource": "default",
+        "columns": [
+          {
+            "format": "%m",
+            "hidden": false,
+            "title": "No."
+          },
+          {
+            "format": "%i",
+            "hidden": false,
+            "title": "Info"
+          }
+        ],
+        "columnsSource": "profile",
+        "decodeAs": [],
+        "displayFilters": [],
+        "filterButtons": [],
+        "name": "Lesson",
+        "prefs": []
+      }
+    ],
+    "recentFilters": [
+      "http.request.method == \"POST\"",
+      "dns"
+    ]
+  }
+}

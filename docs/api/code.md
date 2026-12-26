@@ -72,7 +72,7 @@ Open the learner’s terminal workspace for a tool task (or get the open one bac
 | MCP | — |
 | Scopes | `code:write` |
 | Emits | `WorkspaceOpened` |
-| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed`, `workspace.closed` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed`, `workspace.closed` |
 | Runs | server |
 
 Input:
@@ -111,7 +111,9 @@ Input:
       "enum": [
         "workspace",
         "bash",
-        "desktop"
+        "desktop",
+        "blender",
+        "wireshark"
       ],
       "description": "the workspace image the task names (default workspace; a desktop task: desktop)"
     },
@@ -179,7 +181,9 @@ Output:
           "enum": [
             "workspace",
             "bash",
-            "desktop"
+            "desktop",
+            "blender",
+            "wireshark"
           ]
         },
         "activity": {

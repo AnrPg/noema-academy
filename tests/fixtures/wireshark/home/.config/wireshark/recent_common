@@ -1,0 +1,6 @@
+# Recent settings file for Wireshark 4.4.19.
+gui.last_used_profile: Lesson
+recent.display_filter: http.request.method == "POST"
+recent.display_filter: dns
+recent.display_filter: http.request.method == "POST"
+privs.warn_if_elevated: FALSE

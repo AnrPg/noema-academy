@@ -1,0 +1,96 @@
+{
+ "tool": "wireshark@1",
+ "environments": [
+  "workspace"
+ ],
+ "title": "t.title",
+ "goal": "t.goal",
+ "workspace": {
+  "image": "wireshark",
+  "open": "captures/login.pcapng",
+  "probe": {
+   "targets": [
+    "captures/login.pcapng",
+    "exports/logins.pcapng"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "id": "column",
+   "text": "s.column",
+   "hints": [
+    "h.column1",
+    "h.column2"
+   ],
+   "checks": [
+    "host-column"
+   ]
+  },
+  {
+   "id": "button",
+   "text": "s.button",
+   "hints": [
+    "h.button1",
+    "h.button2"
+   ],
+   "checks": [
+    "post-button"
+   ]
+  },
+  {
+   "id": "export",
+   "text": "s.export",
+   "hints": [
+    "h.export1",
+    "h.export2"
+   ],
+   "checks": [
+    "logins"
+   ]
+  },
+  {
+   "id": "object",
+   "text": "s.object",
+   "hints": [
+    "h.object1",
+    "h.object2"
+   ],
+   "checks": [
+    "logo"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "host-column",
+   "label": "c.column",
+   "path": "wireshark.profiles[name=Default].columns[field=http.host].hidden",
+   "op": "equals",
+   "value": false
+  },
+  {
+   "id": "post-button",
+   "label": "c.button",
+   "path": "wireshark.profiles[name=Default].filterButtons[*].filter",
+   "op": "matches",
+   "pattern": "request\\.method *== *\"?POST",
+   "quantifier": "any"
+  },
+  {
+   "id": "logins",
+   "label": "c.logins",
+   "path": "captures[path=exports/logins.pcapng].digest",
+   "op": "equals",
+   "value": "f1291b4025f4572570892b6f4f91d05ff2abd23a931bb30c2dc8165cc12eb246",
+   "weight": 2
+  },
+  {
+   "id": "logo",
+   "label": "c.logo",
+   "path": "files[path=exports/logo.png].sha256",
+   "op": "equals",
+   "value": "d412bf928c227db72d0cf34f4d7dc6185856960ade43c00602981524e1bc393d"
+  }
+ ]
+}

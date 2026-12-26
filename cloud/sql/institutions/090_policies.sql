@@ -2,7 +2,7 @@
 -- The row-level security of every institutions table (docs/adr/014, 015). Run after the files that create the tables;
 -- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.
 
--- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/080): inst.person_may_in_unit asks it
+-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/075): inst.person_may_in_unit asks it
 create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean
   language sql immutable set search_path = inst, pg_temp as $$
   select case p_role
@@ -309,7 +309,7 @@ drop policy if exists lesson_plans_own on inst.lesson_plans;
 create policy lesson_plans_read on inst.lesson_plans for select using (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_in_class(tenant_id, class_id, false) and status = 'published'));
 create policy lesson_plans_create on inst.lesson_plans for insert with check (made_by = inst.current_person() and status = 'draft' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (class_id is null or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 create policy lesson_plans_change on inst.lesson_plans for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and ((made_by = inst.current_person() and class_id is null) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and ((made_by = inst.current_person() and class_id is null) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
-create policy lesson_plans_remove on inst.lesson_plans for delete using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and status = 'draft' and ((made_by = inst.current_person() and class_id is null) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy lesson_plans_remove on inst.lesson_plans for delete using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and status = 'draft' and (inst.person_holds(tenant_id, array['owner', 'admin']) or (made_by = inst.current_person() and (class_id is null or inst.person_in_class(tenant_id, class_id, true)))));
 
 -- pedagogy_bindings
 alter table inst.pedagogy_bindings enable row level security;

@@ -2,7 +2,7 @@
  * The policy decision point (plan I1-AUTHZ, docs/adr/015, decision Α3): ONE function decides every action on an
  * institution's data, from three kinds of rule —
  *   · RBAC: the built-in roles and the permissions each holds (BUILTIN_ROLES), tenant-wide; and roles given in a unit of a
- *     school (S1-HIER, docs/adr/080): a built-in unit role or one the tenant defines, holding in that unit and every unit
+ *     school (S1-HIER, docs/adr/075): a built-in unit role or one the tenant defines, holding in that unit and every unit
  *     below it, never above or beside it (facts.unit: the roles given in the resource's unit and the units above it);
  *   · ReBAC: relations between people (teacher_of, guardian_of, co_teacher) for actions on a person;
  *   · ABAC: the tenant's state (suspended: read only; switched off: managers only), the purpose of a look at a learner,
@@ -228,7 +228,7 @@ export function authorize(asker: Asker, action: Action, resource: Resource, fact
       missing.push({ code: 'no_relation', role });
     }
   }
-  // roles given in a unit: in the resource's unit or above it, never below or beside (S1-HIER, docs/adr/080)
+  // roles given in a unit: in the resource's unit or above it, never below or beside (S1-HIER, docs/adr/075)
   const u = facts.unit;
   if (u && resource.unitId === u.unitId) {
     for (const g of [...u.grants].sort((a, b) => a.depth - b.depth)) {
@@ -298,7 +298,7 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   // retention periods: any member reads them, a manager sets them (M2-RET)
   'audit.get_retention': 'tenant.read',
   'audit.set_retention': 'retention.manage',
-  // a school's structure (S1-HIER, docs/adr/080, 081): any member reads the tree, a unit, its calendar and the rooms; a
+  // a school's structure (S1-HIER, docs/adr/075, 076): any member reads the tree, a unit, its calendar and the rooms; a
   // change is checked in the unit it is about (the parent for a new unit, the unit itself, the room's unit), so a role
   // given there or above allows it; defining a role is a manager's
   'org.get_tree': 'tenant.read',

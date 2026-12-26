@@ -10,6 +10,7 @@
 import type { AsyncResult, Result } from '../kernel/result.ts';
 import type { Assertion, ToolCheckReport, ToolCredential, ToolDescriptor, ToolEnvironment, ToolSnapshot } from '../contracts/tool-task.ts';
 import type { ToolQuery } from '../contracts/tool-sql.ts';
+import type { ProbeTargets, WorkspaceBlob } from '../contracts/workspaces.ts';
 
 export type { ToolCredential } from '../contracts/tool-task.ts';
 
@@ -31,6 +32,9 @@ export interface ToolSession {
   readonly owner?: string;
   /** the task's fixed read-only queries (describe().queries: Databricks SQL), checked by queryProblems before they come here */
   readonly queries?: readonly ToolQuery[];
+  /** what a workspace image's own probe reads (blender@1, wireshark@1: workspace.probe of the PUBLISHED task, set by the
+      server; never the device's) */
+  readonly probe?: ProbeTargets;
   /** a call that takes longer is stopped */
   readonly signal?: AbortSignal;
   /** the top-level keys of describe().observes to read (review T7: only what the task's assertions name); none: all of them */
@@ -124,6 +128,12 @@ export interface PublishedToolTask {
     readonly image: string;
     readonly files?: Readonly<Record<string, string>>;
     readonly cwd?: string;
+    /** phase 5: the binary starting files (published at <publisher>/<subject>/tool-files/<sha256>, uploaded after the open) */
+    readonly blobs?: Readonly<Record<string, WorkspaceBlob>>;
+    /** phase 5: the file the desktop's program opens at start */
+    readonly open?: string;
+    /** phase 5: what the image's probe reads (learn.check_tool_task passes these, never the device's) */
+    readonly probe?: ProbeTargets;
   };
 }
 

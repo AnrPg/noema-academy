@@ -15069,6 +15069,22 @@
   "@engine.act.tool.desk.publishedOnly": {
     "description": "Error of a streamed-program task opened from a course that is not published: the server opens desktops only for published courses (NOEMA_RUNNER_DESKTOPS published)."
   },
+  "engine.act.tool.desk.openingProgram": "Opening {program} on our server…",
+  "@engine.act.tool.desk.openingProgram": {
+    "description": "Overlay of a streamed-program task whose program has a name (blender@1: Blender, wireshark@1: Wireshark) while its workspace and stream start; {program} is the program's name, never translated. desktop@1 keeps engine.act.tool.desk.opening."
+  },
+  "engine.act.tool.desk.filesMissing": "This task’s starting files could not be read on our server. Try again later; if it keeps happening, tell the course’s author.",
+  "@engine.act.tool.desk.filesMissing": {
+    "description": "Error of a streamed-program task of a published course whose starting files (a Blender scene, a capture) the server could not read beside the published course (input.constraint, rule workspace.published, reason unreadable)."
+  },
+  "engine.act.tool.desk.probeSlow": "Reading your saved work took too long. Check again in a moment.",
+  "@engine.act.tool.desk.probeSlow": {
+    "description": "Error of Check my work in a streamed-program task: the server's reading of the learner's saved files (Blender's or Wireshark's probe) did not finish in time (dependency.timeout)."
+  },
+  "engine.act.tool.desk.fileBroken": "Noema could not read your saved file. Save it again in the program, then check again.",
+  "@engine.act.tool.desk.fileBroken": {
+    "description": "Error of Check my work in a Blender or Wireshark task: the program's reading of the saved file gave nothing that can be graded (workspace.probe: its output cut or unreadable). 'the program' is the streamed program (Blender, Wireshark)."
+  },
   "engine.act.tool.desk.phoneBanner": "View only on a phone. Open the task on a larger screen to work in it.",
   "@engine.act.tool.desk.phoneBanner": {
     "description": "Banner above the picture on a phone (narrow screen): no input reaches the program."

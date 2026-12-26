@@ -340,7 +340,7 @@ tasks here in the same way before it closes.
 ### S1-HIER
 
 - **AI Act:** no AI system. A school's unit tree, the roles given in its units, its academic calendar, its branding and
-  own domain, its rooms and reservations, a class's co-teachers and assistants (ADR 080, 081): fixed rules; nothing is
+  own domain, its rooms and reservations, a class's co-teachers and assistants (ADR 075, 076): fixed rules; nothing is
   inferred about anyone.
 - **Personal data:** yes, minimal. Who holds a role in which unit and who gave or ended it; who booked a room and when;
   who helps in a class; who made or changed a unit, a calendar, the branding or a room. No learner is named in any of it.

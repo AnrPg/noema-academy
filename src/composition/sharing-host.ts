@@ -23,12 +23,14 @@ export function oldAppShare(win: Window): ShareHost {
   /** the shares sent (their files, for withdrawing one) */
   const sentRows = new Map<string, Any>();
   /** the files that go with it: its sources (unless unticked) and its activities' own files (an .h5p is the activity) */
-  const files = async (p: Prep, sources: boolean, progress: ShareProgress): Promise<unknown[]> => {
+  const files = async (p: Prep, sources: boolean, progress: ShareProgress, tools = false): Promise<unknown[]> => {
     const withSources = sources && p.files.n > 0;
     const acts = (call<unknown[]>(F(), 'h5pItems', p.pack) ?? []).length > 0;
-    if (!withSources && !acts) return [];
+    // phase 5: a tool task's starting files (workspace.blobs) travel only when publishing
+    const withTools = tools && (call<unknown[]>(F(), 'toolBlobs', p.pack) ?? []).length > 0;
+    if (!withSources && !acts && !withTools) return [];
     progress(0, 0, '');
-    return need<Promise<unknown[]>>(F(), 'forSharing', acc(), p.subject.id, { pack: p.pack, sources: withSources });
+    return need<Promise<unknown[]>>(F(), 'forSharing', acc(), p.subject.id, { pack: p.pack, sources: withSources, tools: withTools });
   };
   const up =
     (progress: ShareProgress) =>
@@ -65,7 +67,7 @@ export function oldAppShare(win: Window): ShareHost {
     },
     publish: async (p0, o) => {
       const p = prepOf(p0);
-      const fl = await files(p, o.files, o.onProgress);
+      const fl = await files(p, o.files, o.onProgress, true);
       await need<Promise<unknown>>(C(), 'publish', p.pack, p.meta, { files: fl, onProgress: up(o.onProgress) });
     },
     unpublish: async id => {
