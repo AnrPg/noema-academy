@@ -100,7 +100,9 @@ export class TrainingHome extends Train6Screen {
     }
     const u = t.unfinished[0];
     if (!u) return nothing;
-    return html`<a class="ia-item it-cont" href=${c.href(runScreen(u.engine), { simulationId: u.simulationId })}>
+    return html`<a class="ia-item it-cont" href=${c.href(runScreen(u.engine, t.scenarios.find(s => s.id === u.scenarioId)?.partner), {
+      simulationId: u.simulationId,
+    })}>
       <span class="ia-muted">${this.t('inst.tdev.home.continue')}</span>
       <b>${u.title}</b>
       <span class="ia-muted">${this.t('inst.tdev.engine.' + u.engine)} · ${this.t('inst.tdev.home.steps', { n: u.step })}</span>
