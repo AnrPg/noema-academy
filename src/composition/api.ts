@@ -23,6 +23,7 @@ import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
+import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
@@ -281,6 +282,14 @@ export function otlpHeaders(setting: string | undefined): Record<string, string>
   return out;
 }
 
+/** HMAC-SHA-256 of a message under a hex key, as hex (a lesson's QR check-in codes, S1-CLS) */
+const hmacHex = async (keyHex: string, message: string): Promise<string> => {
+  const key = await crypto.subtle.importKey('raw', Uint8Array.from(keyHex.match(/../g) ?? [], h => parseInt(h, 16)), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ]);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)));
+  return [...mac].map(b => b.toString(16).padStart(2, '0')).join('');
+};
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
   return buf;
@@ -435,6 +444,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
+    });
+    // a class at work: groups, video links, live lessons, attendance (S1-CLS)
+    handleLessonOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      hmac: hmacHex,
     });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;

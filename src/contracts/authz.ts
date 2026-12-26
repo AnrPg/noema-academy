@@ -1195,9 +1195,10 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
   },
   {
-    // a device that joined: the learner joins themselves; the teachers see who joined
+    // a device that joined: the learner joins themselves; the class's members see who is in the room (every device shows
+    // how many joined: one shared state), the API shows a learner only the count
     table: 'live_participants',
-    select: { any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] },
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] },
     insert: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
   },
   {

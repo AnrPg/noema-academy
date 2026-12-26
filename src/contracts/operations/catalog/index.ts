@@ -26,6 +26,7 @@ import { TOOL_OPERATIONS } from './tools.ts';
 import { TDEV_OPERATIONS } from './tdev.ts';
 import { CODE_OPERATIONS } from './code.ts';
 import { SCHOOL_OPERATIONS } from './school.ts';
+import { LESSON_OPERATIONS } from './lessons.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -57,4 +58,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...CODE_OPERATIONS,
   ...WORKSPACE_OPERATIONS,
   ...SCHOOL_OPERATIONS,
+  ...LESSON_OPERATIONS,
 ];

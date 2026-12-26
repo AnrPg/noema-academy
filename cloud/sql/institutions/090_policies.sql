@@ -849,7 +849,7 @@ drop policy if exists live_participants_create on inst.live_participants;
 drop policy if exists live_participants_change on inst.live_participants;
 drop policy if exists live_participants_remove on inst.live_participants;
 drop policy if exists live_participants_own on inst.live_participants;
-create policy live_participants_read on inst.live_participants for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id));
+create policy live_participants_read on inst.live_participants for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id));
 create policy live_participants_create on inst.live_participants for insert with check (learner_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false));
 
 -- live_answers

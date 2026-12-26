@@ -271,6 +271,7 @@ export const LESSON_RULES = [
   'group_reason',
   'video_url',
   'video_span',
+  'video_standing',
   'live_running',
   'live_ended',
   'live_full',

@@ -1332,6 +1332,40 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             cancelledBy: r.cancelledBy === who ? anon : r.cancelledBy,
           });
         }
+        // a class at work (047_lessons.sql): the learner's live answers, devices, marks and excuses go, they leave the
+        // class's groups (a group of them alone goes); what the person made stays, anonymised (as 006)
+        [db.t.liveAnswers, erased['live_answers']] = count(db.t.liveAnswers, x => x.tenantId === t && x.learnerId === who);
+        [db.t.liveParticipants, erased['live_participants']] = count(db.t.liveParticipants, x => x.tenantId === t && x.learnerId === who);
+        [db.t.attendanceRecords, erased['attendance_records']] = count(db.t.attendanceRecords, x => x.tenantId === t && x.learnerId === who);
+        [db.t.absenceExcuses, erased['absence_excuses']] = count(db.t.absenceExcuses, x => x.tenantId === t && x.learnerId === who);
+        erased['class_groups'] = 0;
+        erased['class_groups_members'] = 0;
+        for (const [k, g] of [...db.t.classGroups])
+          if (g.tenantId === t && g.members.includes(who)) {
+            if (g.members.length === 1) {
+              db.t.classGroups.delete(k);
+              erased['class_groups'] += 1;
+            } else {
+              db.t.classGroups.set(k, { ...g, members: g.members.filter(m => m !== who) });
+              erased['class_groups_members'] += 1;
+            }
+          }
+        for (const [k, g] of db.t.classGroups)
+          if (g.tenantId === t && (g.formedBy === who || g.updatedBy === who)) {
+            if (g.formedBy === who) tick('class_groups_formed_by');
+            if (g.updatedBy === who) tick('class_groups_updated_by');
+            db.t.classGroups.set(k, { ...g, formedBy: g.formedBy === who ? anon : g.formedBy, updatedBy: g.updatedBy === who ? anon : g.updatedBy });
+          }
+        anonymise(db.t.videoLinks, 'addedBy', 'class_video_links_added_by');
+        anonymise(db.t.liveSessions, 'startedBy', 'live_sessions_started_by');
+        anonymise(db.t.liveQuestions, 'askedBy', 'live_questions_asked_by');
+        anonymise(db.t.attendanceLessons, 'openedBy', 'attendance_lessons_opened_by');
+        db.t.attendanceRecords = db.t.attendanceRecords.map(x =>
+          x.tenantId === t && x.markedBy === who ? (tick('attendance_records_marked_by'), { ...x, markedBy: anon }) : x,
+        );
+        db.t.absenceExcuses = db.t.absenceExcuses.map(x =>
+          x.tenantId === t && x.givenBy === who ? (tick('absence_excuses_given_by'), { ...x, givenBy: anon }) : x,
+        );
         for (const k of [
           'unit_roles_granted_by',
           'unit_roles_revoked_by',
@@ -1343,6 +1377,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           'resources_created_by',
           'reservations_reserved_by',
           'reservations_cancelled_by',
+          'class_groups_formed_by',
+          'class_groups_updated_by',
+          'class_video_links_added_by',
+          'live_sessions_started_by',
+          'live_questions_asked_by',
+          'attendance_lessons_opened_by',
+          'attendance_records_marked_by',
+          'absence_excuses_given_by',
         ])
           anonymised[k] = tallies[k] ?? 0;
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
@@ -1666,6 +1708,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
+        class_groups: rows(t.classGroups.values(), x => inT(x) && x.members.includes(s)),
+        live_answers: rows(t.liveAnswers, x => inT(x) && x.learnerId === s),
+        attendance_records: rows(t.attendanceRecords, x => inT(x) && x.learnerId === s),
+        absence_excuses: rows(t.absenceExcuses, x => inT(x) && (x.learnerId === s || x.givenBy === s)),
       };
       return Promise.resolve(out);
     },

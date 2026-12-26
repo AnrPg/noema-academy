@@ -354,6 +354,7 @@ Input:
           "CalendarConnected",
           "CalendarDefined",
           "ChargeRecorded",
+          "CheckInOpened",
           "ChildCredentialReset",
           "ChildCredentialsIssued",
           "ClassPostCreated",
@@ -399,6 +400,8 @@ Input:
           "GradesLocked",
           "GrantIssued",
           "GrantRevoked",
+          "GroupChanged",
+          "GroupDissolved",
           "GroupFormed",
           "GroupsFormed",
           "GuardianConsentRequested",
@@ -430,6 +433,8 @@ Input:
           "LibraryItemRejected",
           "LibraryItemSubmitted",
           "LiveAnswerSubmitted",
+          "LiveDeviceJoined",
+          "LiveQuestionClosed",
           "LiveQuestionPushed",
           "LiveSessionEnded",
           "LiveSessionStarted",
@@ -522,6 +527,7 @@ Input:
           "TutorAvailabilitySet",
           "VariantsGenerated",
           "VideoLinkAttached",
+          "VideoLinkRemoved",
           "WaitlistPromoted",
           "WebhookReplayed",
           "WebhookSubscribed",
@@ -533,7 +539,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 204
+      "maxItems": 210
     },
     "description": {
       "type": "string",
