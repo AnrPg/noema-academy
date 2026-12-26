@@ -1,8 +1,4 @@
 /* P7 — production and reading (docs/LANGUAGES.md §6.5, §8 Tutor): the writing and reading lanes, their widgets, the tutor drawer */
-.lx-lanes {
-  display: grid;
-  gap: 8px;
-}
 .lx-lanerow {
   display: flex;
   gap: 8px;

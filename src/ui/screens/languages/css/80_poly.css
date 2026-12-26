@@ -401,9 +401,6 @@ ruby.lx-ru {
   min-width: 110px;
   text-align: left;
 }
-.lx-lhmore {
-  margin-top: 14px;
-}
 .lx-others {
   margin: 14px 0;
   border: 1px solid var(--line, #0002);

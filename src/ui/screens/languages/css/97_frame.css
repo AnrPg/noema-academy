@@ -325,9 +325,6 @@ body.ns-on .lx-host .lx-fgo.lx-fdone h2 {
 body.ns-on .lx-host .lx-fhome .lx-mapmore {
   align-self: flex-start;
 }
-body.ns-on .lx-host .lx-moved {
-  display: none;
-}
 body.ns-on .lx-host .lx-node .lx-nodetitle b {
   font-family: var(--font);
   font-size: 1rem;

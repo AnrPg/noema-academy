@@ -258,10 +258,6 @@ body.lx main.lx-main {
 .lx-extext {
   font-size: 19px;
 }
-.lx-plain {
-  color: var(--ink3);
-  font-size: 15px;
-}
 .lx-tr {
   color: var(--ink2);
 }
@@ -692,9 +688,6 @@ body.lx main.lx-main {
   cursor: pointer;
   font-size: 14px;
   margin: 6px 0;
-}
-.lx-notes li {
-  margin: 3px 0;
 }
 .lx-familiarline {
   margin: 4px 0;

@@ -201,7 +201,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   });
   await sec('H. main’s calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, the character’s look', async () => {
   const prim = () => page.$$eval('.lx-host .btn.primary', l => l.filter(b => b.offsetParent).length);
-  const pictos = () => page.$$eval('.lx-host :is(h1,h2,h3,summary,button.btn)', l => l.filter(x => x.offsetParent && !x.closest('.lx-moved, .lx-stage, [lang]:not([lang|="en"])')).map(x => x.textContent.trim()).filter(t => /\p{Extended_Pictographic}/u.test(t.replace(/[←-⇿■-◿✓✕]/g, ''))));
+  const pictos = () => page.$$eval('.lx-host :is(h1,h2,h3,summary,button.btn)', l => l.filter(x => x.offsetParent && !x.closest('.lx-stage, [lang]:not([lang|="en"])')).map(x => x.textContent.trim()).filter(t => /\p{Extended_Pictographic}/u.test(t.replace(/[←-⇿■-◿✓✕]/g, ''))));
   await page.goto(url + BASE); await inCourse(page); await wait(300);
   ok(await prim() === 0 && await page.locator('.lx-fhome .ns-go').count() === 1, 'the home: the big card is its one primary action');
   ok(await page.locator('.lx-subbar').count() === 1 && !(await page.$('.lx-rail')) && !(await page.$('.lx-fhome > .lx-prodlanes, .lx-fhome > .lx-glane')), 'the home: no rows of lane buttons, no grammar-lane block, the strip is the one languages switch');
