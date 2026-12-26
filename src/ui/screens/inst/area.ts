@@ -835,7 +835,8 @@ export class NoemaInstArea extends InstScreen {
     }
     if (has === true) return entries;
     const staff = ctx.can('owner', 'admin', 'teacher');
-    return entries.filter(e => !(e.area === 'assign' || e.area === 'grades' || (e.area === 'class' && !staff)));
+    // a learner's course screens (their timetable, phase 4) are of classes too
+    return entries.filter(e => !(e.area === 'assign' || e.area === 'grades' || ((e.area === 'class' || e.area === 'course') && !staff)));
   }
 
   /** no membership yet: the invitation's code field (the way in) */

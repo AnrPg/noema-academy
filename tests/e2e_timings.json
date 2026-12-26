@@ -71,6 +71,7 @@
 "inst_assign": 150,
 "inst_catalog": 120,
 "inst_class": 120,
+"inst_course": 300,
 "inst_grades": 120,
 "inst_notify": 90,
 "inst_phase3_plan": 180,

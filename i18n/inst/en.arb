@@ -667,5 +667,13 @@
   "inst.space.group.pick": "Group of pages",
   "@inst.space.group.pick": {
     "description": "Hidden label of the picker of a section’s group of sub-tabs (Setup or People)."
+  },
+  "inst.area.course": "Courses",
+  "@inst.area.course": {
+    "description": "Nav entry of the courses and timetable area (library, syllabus, timetable, live lesson, attendance)."
+  },
+  "inst.space.sec.timetable": "Timetable",
+  "@inst.space.sec.timetable": {
+    "description": "Section (tab) of the workspace: the timetable of every class and the calendar link."
   }
 }

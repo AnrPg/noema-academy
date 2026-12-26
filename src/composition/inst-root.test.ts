@@ -178,7 +178,15 @@ describe('the frame (phase-2 review S3)', () => {
     await until(() => told.length);
     const keys = (): string[] => (told.at(-1)?.tabs ?? []).map(t => t.key);
     // Teaching is a main section of the workspace (docs/adr/073)
-    assert.deepEqual(keys(), ['inst:today', 'inst:classes', 'inst:work', 'inst:grades', 'inst:teaching', 'inst:messages']);
+    assert.deepEqual(keys(), [
+      'inst:today',
+      'inst:classes',
+      'inst:work',
+      'inst:grades',
+      'inst:teaching',
+      'inst:messages',
+      'inst:timetable',
+    ]);
     p.mount(`#/inst/assign/c/${demo.classId}/${demo.assignmentId}/work`);
     await until(() => told.at(-1)?.tab === 'inst:work');
     p.mount(`#/inst/grades/class/${demo.classId}/record`);
@@ -253,8 +261,8 @@ describe('the registry', () => {
     assert.throws(() => instRegistry([[{ ...def, id: 'class.x' }]]), /must start with its area/);
     assert.throws(() => instRegistry([[{ ...def, tag: 'x-y' }]]), /noema-inst-/);
   });
-  test('the home and the eleven areas are listed, and their screens are valid together', () => {
-    assert.equal(INST_MODULES.length, 12);
+  test('the home and the twelve areas are listed, and their screens are valid together', () => {
+    assert.equal(INST_MODULES.length, 13);
     assert.doesNotThrow(() => instRegistry(INST_MODULES));
   });
 });

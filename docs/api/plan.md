@@ -1882,6 +1882,18 @@ Input:
     "toTermId": {
       "type": "string",
       "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plans",
+          "roadmaps",
+          "assignments"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
     }
   },
   "required": [
@@ -1890,7 +1902,7 @@ Input:
     "toTermId"
   ],
   "additionalProperties": false,
-  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one). parts: only these parts of the course (its plans, its Roadmaps, its assignments with their rubrics); all of them when absent."
 }
 ```
 
@@ -8726,6 +8738,18 @@ Input:
     "toTermId": {
       "type": "string",
       "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plans",
+          "roadmaps",
+          "assignments"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
     }
   },
   "required": [
@@ -8734,7 +8758,7 @@ Input:
     "toTermId"
   ],
   "additionalProperties": false,
-  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one). parts: only these parts of the course (its plans, its Roadmaps, its assignments with their rubrics); all of them when absent."
 }
 ```
 

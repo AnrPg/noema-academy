@@ -166,5 +166,7 @@
   "inst.area.enrol": "Aufnahme und Akten",
   "inst.space.group.setup": "Einrichtung",
   "inst.space.group.people": "Personen",
-  "inst.space.group.pick": "Seitengruppe"
+  "inst.space.group.pick": "Seitengruppe",
+  "inst.area.course": "Kurse",
+  "inst.space.sec.timetable": "Stundenplan"
 }

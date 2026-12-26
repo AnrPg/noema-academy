@@ -166,5 +166,7 @@
   "inst.area.enrol": "Εγγραφές και φάκελοι",
   "inst.space.group.setup": "Ρύθμιση",
   "inst.space.group.people": "Άνθρωποι",
-  "inst.space.group.pick": "Ομάδα σελίδων"
+  "inst.space.group.pick": "Ομάδα σελίδων",
+  "inst.area.course": "Μαθήματα",
+  "inst.space.sec.timetable": "Πρόγραμμα"
 }

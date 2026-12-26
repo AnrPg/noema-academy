@@ -182,7 +182,7 @@ export const ENTRIES = [
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
-  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training', 'school', 'enrol'].map(area => ({
+  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training', 'school', 'enrol', 'course'].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
     kind: 'lazy',
@@ -200,7 +200,11 @@ export const ENTRIES = [
     // roles, the calendar's table and month/week preview, branding's three steps, rooms with the week, the free-room search
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; every
     // other area 64
-    budgetKB: area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : 64,
+    // course, 96: phase 4's courses and timetable (UI-4, docs/adr/078, 080, 081, 085) — the library with its approvals,
+    // copying a course with its checklist, the dated syllabus and its edit overlay, the timetable's three views and the
+    // calendar feed, groups with their overlay, the live lesson's control, learner and projector views, attendance with its
+    // check-in QR (a QR encoder of its own) and its summary; 83.8 KB built;
+    budgetKB: area === 'teach' ? 104 : area === 'course' ? 96 : area === 'admin' ? 72 : area === 'school' ? 88 : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38

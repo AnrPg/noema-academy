@@ -166,5 +166,7 @@
   "inst.area.enrol": "Зачисление и личные дела",
   "inst.space.group.setup": "Настройка",
   "inst.space.group.people": "Люди",
-  "inst.space.group.pick": "Группа страниц"
+  "inst.space.group.pick": "Группа страниц",
+  "inst.area.course": "Курсы",
+  "inst.space.sec.timetable": "Расписание"
 }

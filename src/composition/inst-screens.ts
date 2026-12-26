@@ -14,6 +14,7 @@ import { CATALOG_SCREENS } from '../features/pedagogy/ui/inst.ts';
 import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
 import { SCHOOL_SCREENS } from '../features/org/ui/school-inst.ts';
 import { ENROL_SCREENS } from '../features/enrolment/ui/inst.ts';
+import { COURSE_SCREENS } from '../features/classroom/ui/course/inst.ts';
 
 export const INST_MODULES = [
   HOME_SCREENS,
@@ -28,6 +29,7 @@ export const INST_MODULES = [
   TRAINING_SCREENS,
   SCHOOL_SCREENS,
   ENROL_SCREENS,
+  COURSE_SCREENS,
 ] as const;
 
 export const instScreens = (): InstRegistry => instRegistry(INST_MODULES);

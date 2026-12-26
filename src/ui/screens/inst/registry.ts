@@ -28,6 +28,9 @@ import type { IconName } from '../../kit/icons.ts';
  * Phase 4 (UI-4): "school" (a school's setup: structure and roles, calendar, branding, rooms, sign-in, import; i18n
  * inst-school and inst-sso) and "enrol" (applications, the student record, changing an enrolment; i18n inst-enrol) sit in
  * the staff workspace's Organisation section (spaces.ts).
+ * Phase 4's "course" (courses and timetable:
+ * the school library, a course copied to a new term, a class's syllabus, groups, live lessons and attendance, the timetable
+ * and the calendar feed; docs/adr/078, 080, 081, 085; i18n/inst-course) has its screens in the sections of the spaces.
  */
 export const INST_AREAS = [
   'home',
@@ -42,6 +45,7 @@ export const INST_AREAS = [
   'training',
   'school',
   'enrol',
+  'course',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 

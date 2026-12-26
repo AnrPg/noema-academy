@@ -166,5 +166,7 @@
   "inst.area.enrol": "Inscriptions et dossiers",
   "inst.space.group.setup": "Configuration",
   "inst.space.group.people": "Personnes",
-  "inst.space.group.pick": "Groupe de pages"
+  "inst.space.group.pick": "Groupe de pages",
+  "inst.area.course": "Cours",
+  "inst.space.sec.timetable": "Emploi du temps"
 }
