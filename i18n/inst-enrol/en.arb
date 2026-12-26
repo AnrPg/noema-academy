@@ -443,5 +443,445 @@
   "inst.enrol.kind.registration": "Course registration",
   "@inst.enrol.kind.registration": {
     "description": "An application's kind: a place on a section's waitlist (APPLICATION_KINDS)"
+  },
+  "inst.enrol.ui.nav.apps": "Applications",
+  "@inst.enrol.ui.nav.apps": {
+    "description": "Sub-tab of Organisation (People)."
+  },
+  "inst.enrol.ui.nav.learners": "Learners",
+  "@inst.enrol.ui.nav.learners": {
+    "description": "Sub-tab of Organisation (People): learners and their records."
+  },
+  "inst.enrol.ui.back": "Back",
+  "@inst.enrol.ui.back": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.next": "Next",
+  "@inst.enrol.ui.next": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.close": "Close",
+  "@inst.enrol.ui.close": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.reason": "Reason",
+  "@inst.enrol.ui.reason": {
+    "description": "Field: why (every decision and change needs one)."
+  },
+  "inst.enrol.ui.reasonTip": "Kept in the history with your name.",
+  "@inst.enrol.ui.reasonTip": {
+    "description": "ⓘ of the reason."
+  },
+  "inst.enrol.ui.apps.title": "Applications and waitlist",
+  "@inst.enrol.ui.apps.title": {
+    "description": "Title."
+  },
+  "inst.enrol.ui.apps.tip": "Families apply online; you offer a place, put them on the waitlist or decline. A place that frees up goes to the first on the waitlist, who has a few days to say yes.",
+  "@inst.enrol.ui.apps.tip": {
+    "description": "ⓘ."
+  },
+  "inst.enrol.ui.apps.openCount": "{n, plural, one {# to decide} other {# to decide}}",
+  "@inst.enrol.ui.apps.openCount": {
+    "description": "Pill: applications that wait for a decision."
+  },
+  "inst.enrol.ui.apps.filter": "Show",
+  "@inst.enrol.ui.apps.filter": {
+    "description": "Group label of the status filter."
+  },
+  "inst.enrol.ui.apps.all": "All · {n}",
+  "@inst.enrol.ui.apps.all": {
+    "description": "Filter: every application."
+  },
+  "inst.enrol.ui.apps.allIntakes": "Every intake",
+  "@inst.enrol.ui.apps.allIntakes": {
+    "description": "Option of the intake filter."
+  },
+  "inst.enrol.ui.apps.col.learner": "Learner",
+  "@inst.enrol.ui.apps.col.learner": {
+    "description": "Column."
+  },
+  "inst.enrol.ui.apps.col.intake": "Intake",
+  "@inst.enrol.ui.apps.col.intake": {
+    "description": "Column: the intake applied to."
+  },
+  "inst.enrol.ui.apps.col.status": "Status",
+  "@inst.enrol.ui.apps.col.status": {
+    "description": "Column."
+  },
+  "inst.enrol.ui.apps.col.applied": "Applied",
+  "@inst.enrol.ui.apps.col.applied": {
+    "description": "Column: when."
+  },
+  "inst.enrol.ui.apps.position": "Place in line: {n}",
+  "@inst.enrol.ui.apps.position": {
+    "description": "A waitlisted application’s place."
+  },
+  "inst.enrol.ui.apps.none": "No applications here.",
+  "@inst.enrol.ui.apps.none": {
+    "description": "Empty filter."
+  },
+  "inst.enrol.ui.apps.born": "Born",
+  "@inst.enrol.ui.apps.born": {
+    "description": "Fact."
+  },
+  "inst.enrol.ui.apps.guardian": "Guardian",
+  "@inst.enrol.ui.apps.guardian": {
+    "description": "Fact."
+  },
+  "inst.enrol.ui.apps.contact": "Contact",
+  "@inst.enrol.ui.apps.contact": {
+    "description": "Fact."
+  },
+  "inst.enrol.ui.apps.school": "School now",
+  "@inst.enrol.ui.apps.school": {
+    "description": "Fact: current school."
+  },
+  "inst.enrol.ui.apps.lastReason": "Last decision: {reason}",
+  "@inst.enrol.ui.apps.lastReason": {
+    "description": "The reason of the last decision."
+  },
+  "inst.enrol.ui.apps.decide": "Your decision",
+  "@inst.enrol.ui.apps.decide": {
+    "description": "Legend of the decision."
+  },
+  "inst.enrol.ui.apps.into": "Into ({classWord})",
+  "@inst.enrol.ui.apps.into": {
+    "description": "Field: offer into which class."
+  },
+  "inst.enrol.ui.apps.anyClass": "Decide later",
+  "@inst.enrol.ui.apps.anyClass": {
+    "description": "Option: no class chosen yet."
+  },
+  "inst.enrol.ui.apps.decideGo": "Decide",
+  "@inst.enrol.ui.apps.decideGo": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.apps.decided.offer": "Place offered to {name}. The family is told.",
+  "@inst.enrol.ui.apps.decided.offer": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.apps.decided.waitlist": "{name} is on the waitlist.",
+  "@inst.enrol.ui.apps.decided.waitlist": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.apps.decided.decline": "Application of {name} declined.",
+  "@inst.enrol.ui.apps.decided.decline": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.apps.intakes": "{n, plural, =0 {Intakes} one {Intakes · #} other {Intakes · #}}",
+  "@inst.enrol.ui.apps.intakes": {
+    "description": "Fold of the intakes."
+  },
+  "inst.enrol.ui.apps.open": "Open",
+  "@inst.enrol.ui.apps.open": {
+    "description": "Pill: families may apply."
+  },
+  "inst.enrol.ui.apps.closed": "Closed",
+  "@inst.enrol.ui.apps.closed": {
+    "description": "Pill."
+  },
+  "inst.enrol.ui.apps.places": "{places} places · {free} free · {waiting} waiting",
+  "@inst.enrol.ui.apps.places": {
+    "description": "An intake’s numbers."
+  },
+  "inst.enrol.ui.apps.promote": "Offer the free places now",
+  "@inst.enrol.ui.apps.promote": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.apps.promoted": "{n, plural, one {# place offered.} other {# places offered.}}",
+  "@inst.enrol.ui.apps.promoted": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.apps.newIntake": "New intake",
+  "@inst.enrol.ui.apps.newIntake": {
+    "description": "Heading of the form."
+  },
+  "inst.enrol.ui.apps.intakeName": "Name",
+  "@inst.enrol.ui.apps.intakeName": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.apps.placesLabel": "Places",
+  "@inst.enrol.ui.apps.placesLabel": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.apps.offerDays": "Days to accept an offer",
+  "@inst.enrol.ui.apps.offerDays": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.apps.openNow": "Families may apply now",
+  "@inst.enrol.ui.apps.openNow": {
+    "description": "Checkbox."
+  },
+  "inst.enrol.ui.apps.saveIntake": "Add intake",
+  "@inst.enrol.ui.apps.saveIntake": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.apps.intakeSaved": "{name} saved.",
+  "@inst.enrol.ui.apps.intakeSaved": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.learners.title": "Learners",
+  "@inst.enrol.ui.learners.title": {
+    "description": "Title (the screen shows the institution’s word)."
+  },
+  "inst.enrol.ui.learners.search": "Find by name",
+  "@inst.enrol.ui.learners.search": {
+    "description": "Search field."
+  },
+  "inst.enrol.ui.learners.none": "No one by that name.",
+  "@inst.enrol.ui.learners.none": {
+    "description": "Empty search."
+  },
+  "inst.enrol.ui.learners.empty": "No learners yet: they join with an invitation, an accepted application or an import.",
+  "@inst.enrol.ui.learners.empty": {
+    "description": "Empty."
+  },
+  "inst.enrol.ui.record.title": "Student record",
+  "@inst.enrol.ui.record.title": {
+    "description": "Title (crumb)."
+  },
+  "inst.enrol.ui.record.tip": "Each part is shown only to the people it is for. Support is sealed: the learner’s teachers and the support staff see it.",
+  "@inst.enrol.ui.record.tip": {
+    "description": "ⓘ."
+  },
+  "inst.enrol.ui.record.support": "Support",
+  "@inst.enrol.ui.record.support": {
+    "description": "Tab: accommodations and individual plan."
+  },
+  "inst.enrol.ui.record.history": "History",
+  "@inst.enrol.ui.record.history": {
+    "description": "Tab."
+  },
+  "inst.enrol.ui.record.notForYou": "This part isn’t shown to you.",
+  "@inst.enrol.ui.record.notForYou": {
+    "description": "A part the person may not read."
+  },
+  "inst.enrol.ui.record.f.legalName": "Legal name",
+  "@inst.enrol.ui.record.f.legalName": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.f.preferredName": "Goes by",
+  "@inst.enrol.ui.record.f.preferredName": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.f.dateOfBirth": "Born",
+  "@inst.enrol.ui.record.f.dateOfBirth": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.f.studentNumber": "School id",
+  "@inst.enrol.ui.record.f.studentNumber": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.f.email": "E-mail",
+  "@inst.enrol.ui.record.f.email": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.f.phone": "Phone",
+  "@inst.enrol.ui.record.f.phone": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.f.address": "Address",
+  "@inst.enrol.ui.record.f.address": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.edit": "Edit details",
+  "@inst.enrol.ui.record.edit": {
+    "description": "Fold."
+  },
+  "inst.enrol.ui.record.save": "Save",
+  "@inst.enrol.ui.record.save": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.record.saved": "Record saved.",
+  "@inst.enrol.ui.record.saved": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.record.noGuardians": "No guardian linked yet.",
+  "@inst.enrol.ui.record.noGuardians": {
+    "description": "Empty."
+  },
+  "inst.enrol.ui.record.reports": "Receives reports",
+  "@inst.enrol.ui.record.reports": {
+    "description": "A guardian receives reports."
+  },
+  "inst.enrol.ui.record.emergency": "Emergency contact",
+  "@inst.enrol.ui.record.emergency": {
+    "description": "A guardian is an emergency contact."
+  },
+  "inst.enrol.ui.record.link": "Link a guardian",
+  "@inst.enrol.ui.record.link": {
+    "description": "Fold."
+  },
+  "inst.enrol.ui.record.gName": "Name",
+  "@inst.enrol.ui.record.gName": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.gRel": "Relationship",
+  "@inst.enrol.ui.record.gRel": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.linkGo": "Link",
+  "@inst.enrol.ui.record.linkGo": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.record.linked": "Guardian linked.",
+  "@inst.enrol.ui.record.linked": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.record.sealed": "Sealed. Seen by the learner’s teachers and the support staff only.",
+  "@inst.enrol.ui.record.sealed": {
+    "description": "Note on the Support tab."
+  },
+  "inst.enrol.ui.record.noAcc": "No accommodations.",
+  "@inst.enrol.ui.record.noAcc": {
+    "description": "Empty."
+  },
+  "inst.enrol.ui.record.noPlan": "No individual plan.",
+  "@inst.enrol.ui.record.noPlan": {
+    "description": "Empty."
+  },
+  "inst.enrol.ui.record.review": "review {day}",
+  "@inst.enrol.ui.record.review": {
+    "description": "When the plan is reviewed."
+  },
+  "inst.enrol.ui.record.addAcc": "Add an accommodation",
+  "@inst.enrol.ui.record.addAcc": {
+    "description": "Fold."
+  },
+  "inst.enrol.ui.record.accKind": "Kind",
+  "@inst.enrol.ui.record.accKind": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.amount": "Amount",
+  "@inst.enrol.ui.record.amount": {
+    "description": "Field: percent or minutes."
+  },
+  "inst.enrol.ui.record.amountTip": "Extra time and text size in percent, rest breaks in minutes an hour.",
+  "@inst.enrol.ui.record.amountTip": {
+    "description": "ⓘ."
+  },
+  "inst.enrol.ui.record.note": "Note",
+  "@inst.enrol.ui.record.note": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.record.addAccGo": "Add",
+  "@inst.enrol.ui.record.addAccGo": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.record.accommodated": "Accommodation saved.",
+  "@inst.enrol.ui.record.accommodated": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.record.by": "by {name}",
+  "@inst.enrol.ui.record.by": {
+    "description": "Who made a change."
+  },
+  "inst.enrol.ui.change.title": "Change enrolment",
+  "@inst.enrol.ui.change.title": {
+    "description": "Title and button."
+  },
+  "inst.enrol.ui.change.steps": "Steps",
+  "@inst.enrol.ui.change.steps": {
+    "description": "Accessible name."
+  },
+  "inst.enrol.ui.change.stepWhat": "Change",
+  "@inst.enrol.ui.change.stepWhat": {
+    "description": "Step 1."
+  },
+  "inst.enrol.ui.change.stepDetails": "Details",
+  "@inst.enrol.ui.change.stepDetails": {
+    "description": "Step 2."
+  },
+  "inst.enrol.ui.change.stepCheck": "Check",
+  "@inst.enrol.ui.change.stepCheck": {
+    "description": "Step 3."
+  },
+  "inst.enrol.ui.change.now": "Now: {state}",
+  "@inst.enrol.ui.change.now": {
+    "description": "Legend: the enrolment’s state and class."
+  },
+  "inst.enrol.ui.change.notNow": "not possible while {state}",
+  "@inst.enrol.ui.change.notNow": {
+    "description": "Why an action is greyed."
+  },
+  "inst.enrol.ui.change.pickOne": "Pick what changes.",
+  "@inst.enrol.ui.change.pickOne": {
+    "description": "Local refusal."
+  },
+  "inst.enrol.ui.change.until": "Until (optional)",
+  "@inst.enrol.ui.change.until": {
+    "description": "Field of a suspension."
+  },
+  "inst.enrol.ui.change.toClass": "Moves to ({classWord})",
+  "@inst.enrol.ui.change.toClass": {
+    "description": "Field."
+  },
+  "inst.enrol.ui.change.toClassHere": "To ({classWord}) here",
+  "@inst.enrol.ui.change.toClassHere": {
+    "description": "Field of a transfer inside the school."
+  },
+  "inst.enrol.ui.change.pickClassOption": "Choose",
+  "@inst.enrol.ui.change.pickClassOption": {
+    "description": "Empty option."
+  },
+  "inst.enrol.ui.change.pickClass": "Choose where the learner moves ({classWord}).",
+  "@inst.enrol.ui.change.pickClass": {
+    "description": "Local refusal."
+  },
+  "inst.enrol.ui.change.destination": "Or another school",
+  "@inst.enrol.ui.change.destination": {
+    "description": "Field of a transfer out."
+  },
+  "inst.enrol.ui.change.destinationTip": "Leave the {classWord} empty for a transfer out of this school.",
+  "@inst.enrol.ui.change.destinationTip": {
+    "description": "ⓘ."
+  },
+  "inst.enrol.ui.change.because": "Reason: {reason}",
+  "@inst.enrol.ui.change.because": {
+    "description": "Check step."
+  },
+  "inst.enrol.ui.change.follow.staysOnRoster": "The learner stays on the roster, without new work.",
+  "@inst.enrol.ui.change.follow.staysOnRoster": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.backActive": "The enrolment is active again.",
+  "@inst.enrol.ui.change.follow.backActive": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.newClass": "Leaves {cls} and continues in {to}.",
+  "@inst.enrol.ui.change.follow.newClass": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.transfer": "Leaves {cls} for {to}.",
+  "@inst.enrol.ui.change.follow.transfer": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.ends": "The enrolment ends today.",
+  "@inst.enrol.ui.change.follow.ends": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.archived": "The enrolment is kept for the record and changes no more.",
+  "@inst.enrol.ui.change.follow.archived": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.keptInRecord": "Grades and work stay in the record.",
+  "@inst.enrol.ui.change.follow.keptInRecord": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.follow.placeFreed": "A place freed goes to the first on the waitlist.",
+  "@inst.enrol.ui.change.follow.placeFreed": {
+    "description": "What follows."
+  },
+  "inst.enrol.ui.change.confirm": "Confirm",
+  "@inst.enrol.ui.change.confirm": {
+    "description": "Button."
+  },
+  "inst.enrol.ui.change.done": "Done: {change}.",
+  "@inst.enrol.ui.change.done": {
+    "description": "Toast."
+  },
+  "inst.enrol.ui.change.noEnrolment": "This learner has no enrolment to change.",
+  "@inst.enrol.ui.change.noEnrolment": {
+    "description": "Empty."
   }
 }
