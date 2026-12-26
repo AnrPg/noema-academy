@@ -18,6 +18,7 @@ import { pgSchoolLibraryStore } from './school-library.ts';
 import { pgSsoStore } from './sso.ts';
 import { pgRosterStore } from './roster.ts';
 import { pgScheduleStore } from './schedule.ts';
+import { pgExamStore } from './exams.ts';
 import { pgLessonStore } from './lessons.ts';
 import { pgMessagingStore } from './messaging.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
@@ -293,6 +294,7 @@ export const pgTenancyTx =
         sso: pgSsoStore(tx),
         roster: pgRosterStore(tx),
         schedule: pgScheduleStore(tx),
+        exams: pgExamStore(tx),
         lessons: pgLessonStore(tx),
         messaging: pgMessagingStore(tx),
         tdev: pgTrainingStore(tx),

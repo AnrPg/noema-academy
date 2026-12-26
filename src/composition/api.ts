@@ -38,6 +38,7 @@ import { handleClassroomOperations } from '../features/classroom/application/spa
 import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
@@ -296,6 +297,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
   'integ:read',
   'integ:write',
+  // a school's exams (docs/adr/085): the operations let only an exam's staff change them, and people only
+  'assess:read',
+  'assess:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -559,19 +563,29 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       attempts: memoryRateLimiter({ name: 'invite_codes', limit: 10, windowSec: 900 }, now),
     });
     // applications and the waitlist, the enrolment lifecycle, the student record (S1-ENR)
+    // the student record's cipher: S1-ENR seals the record with it, S1-ASM opens accommodations and seals what an exam applies
+    const recordCipher: FieldCipher | null =
+      parts.cipher !== undefined
+        ? parts.cipher
+        : env.NOEMA_RECORD_KEYS
+          ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
+          : db
+            ? null
+            : ephemeralCipher();
     handleEnrolmentLifeOperations(own, {
       transact: tenancy,
       now,
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
-      cipher:
-        parts.cipher !== undefined
-          ? parts.cipher
-          : env.NOEMA_RECORD_KEYS
-            ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
-            : db
-              ? null
-              : ephemeralCipher(),
+      cipher: recordCipher,
+    });
+    // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/085)
+    handleExamOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      cipher: recordCipher,
     });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });

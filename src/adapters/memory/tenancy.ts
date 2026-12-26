@@ -83,6 +83,7 @@ import {
   type MessagingTables,
 } from './messaging.ts';
 import type { DueAnnouncements } from '../../ports/messaging.ts';
+import { copyExamTables, emptyExamTables, eraseExams, examsFor, exportExams, type ExamTables } from './exams.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -147,7 +148,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables extends SsoTables, RosterTables, MessagingTables {
+interface Tables extends SsoTables, RosterTables, MessagingTables, ExamTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -350,6 +351,7 @@ const copy = (t: Tables): Tables => ({
   ...copyScheduleTables(t),
   ...copyLessonTables(t),
   ...copyMessagingTables(t),
+  ...copyExamTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1671,6 +1673,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           announcement_recipients_published_by: comm.published,
           messaging_rules_updated_by: comm.rules,
         });
+        // a school's exams (051_exams.sql): the learner's sittings and marks go; what the person made stays, anonymised
+        {
+          const x = eraseExams(db.t, t, who, anon);
+          Object.assign(erased, x.erased);
+          Object.assign(anonymised, x.anonymised);
+        }
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2024,6 +2032,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         conversation_messages: rows(t.conversationMessages, x => inT(x) && x.authorId === s),
         announcement_recipients: rows(t.announcementRecipients, x => inT(x) && x.personId === s),
         guardian_messaging_rules: rows(t.guardianRules.values(), x => inT(x) && (x.guardianId === s || x.wardId === s)),
+        ...exportExams(t, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3025,6 +3034,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyScheduleTables(),
     ...emptyLessonTables(),
     ...emptyMessagingTables(),
+    ...emptyExamTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3077,6 +3087,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             schedule: scheduleFor(db, factsFor(db, person)),
             lessons: lessonsFor(db, factsFor(db, person)),
             messaging: messagingFor(db, factsFor(db, person)),
+            exams: examsFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

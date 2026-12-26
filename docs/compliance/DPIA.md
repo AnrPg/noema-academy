@@ -440,3 +440,22 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   send it; nothing that was written goes into an event, a notification or an e-mail; refusals are audited with their rule;
   the tenant's switch `comm` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-ASM
+
+- **Processing:** exams of a term and who sits them; the item bank; each learner's variant, minutes, room and the
+  accommodations applied from their student record, with whether their result is comparable; the levels and notes of oral
+  and practical sheets (ADR 085).
+- **Risks:** an unfair exam (one learner's paper harder than another's); accommodations, which often rest on health, read by
+  staff who do not need them or applied wrongly; a learner labelled by an accommodation; marks lost, changed, or shown
+  before a person released them; surveillance passed off as exam integrity.
+  **Measures:** every variant fills the same blueprint and the draw keeps their difficulties within a tolerance (refused
+  otherwise, with a report a person reads); the applied accommodations are sealed with AES-256-GCM under the record's key
+  ring and opened only for a teacher of the learner's class, support staff, a manager, the learner and their guardians; one
+  that changes what is measured is applied only by a person's decision, and the result is then flagged not comparable,
+  never hidden; the learner's sheet shows no marks until a person releases the results; marks keep the time they were
+  given (offline marks reconcile, the latest wins); no proctoring, no camera, voice or emotion inference; agents may read
+  the bank and the reports but change nothing; events carry ids only; erasure deletes the person's sittings and marks and
+  anonymises their name on the rest; their sittings and marks are part of their export; the tenant's switch `exams` hides
+  it all.
+- **Residual:** low. **Decision:** go.

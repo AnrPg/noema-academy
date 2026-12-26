@@ -170,6 +170,15 @@ const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE 
 /** the office: the managers and staff, who keep enrolments, applications and the record's details (S1-ENR) */
 const registrar = (tenant: string): RowRule => ({ member: { tenant, roles: ['owner', 'admin', 'staff'] } });
 
+/** an exam's staff (S1-ASM): a teacher of its class, a role allowing learner.assess in its unit or above, the managers */
+const examStaff = (): RowRule => ({
+  any: [
+    manager('tenant_id'),
+    { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+    { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.assess' } },
+  ],
+});
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
@@ -1920,6 +1929,78 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
     update: { self: 'guardian_id' },
     updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+  }, // a school's exams (S1-ASM, docs/adr/085). The item bank is the staff's: learners never read an item; a member of staff
+  // adds items and versions in their own name, and changes an item they made (a manager, or a role allowing learner.assess
+  // in its unit, any of the unit's). A version is never changed.
+  {
+    table: 'exam_items',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: {
+      any: [
+        { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.assess' } },
+      ],
+    },
+    updateCheck: { all: [{ self: 'updated_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  {
+    table: 'exam_item_versions',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // an exam's header (its title, kind, day, rooms) is read by the tenant's members, like a room's bookings; its staff — a
+  // teacher of its class, a role allowing learner.assess in its unit or above, the managers — make and change it in
+  // their own name
+  {
+    table: 'exams',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // what makes it (blueprint, delivery, rubric, seed) and its variants: its staff alone
+  {
+    table: 'exam_plans',
+    select: examStaff(),
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_variants',
+    select: examStaff(),
+    insert: { all: [{ self: 'generated_by' }, examStaff()] },
+    delete: examStaff(),
+  },
+  // a sitting and the marks of a sheet: the learner, their guardians and the exam's staff (a sitting of a unit's exam
+  // names the learner's class, so its teachers see their learners)
+  {
+    table: 'exam_sittings',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_marks',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'marked_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'marked_by' }, examStaff()] },
   },
 ];
 

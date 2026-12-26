@@ -126,6 +126,11 @@ NOT_EXPORTED = {
     'announcements': "made as staff (a school's announcements, docs/adr/082); the ones that reached the person are the announcement_recipients part",
     'conversation_reads': "when the person last read a conversation, a mark the screen needs, not data about them; erased with them",
     'messaging_rules': "a manager's setting (the school's rules for conversations)",
+    'exam_items': "written as staff (the item bank, docs/adr/085)",
+    'exam_item_versions': "written as staff (the item bank, docs/adr/085)",
+    'exams': "made as staff; the learner's own part is the exam_sittings part",
+    'exam_plans': "made as staff (blueprint, delivery, rubric)",
+    'exam_variants': "drawn as staff; a variant names no learner (the learner's sitting names its variant)",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

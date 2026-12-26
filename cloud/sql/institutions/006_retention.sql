@@ -497,6 +497,32 @@ begin
       execute 'update inst.messaging_rules set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('messaging_rules_updated_by', n);
     end if;
+    -- a school's exams (051_exams.sql): the learner's sittings and the marks of their sheets go; the items, versions, exams,
+    -- plans and variants the person made, and the sittings and marks they recorded for others, stay, anonymised
+    if to_regclass('inst.exam_sittings') is not null then
+      execute 'delete from inst.exam_marks where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_marks', n);
+      execute 'delete from inst.exam_sittings where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_sittings', n);
+      execute 'update inst.exam_items set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_items_created_by', n);
+      execute 'update inst.exam_items set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_items_updated_by', n);
+      execute 'update inst.exam_item_versions set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_item_versions_made_by', n);
+      execute 'update inst.exams set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exams_created_by', n);
+      execute 'update inst.exams set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exams_updated_by', n);
+      execute 'update inst.exam_plans set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_plans_updated_by', n);
+      execute 'update inst.exam_variants set generated_by = $3 where tenant_id = $1 and generated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_variants_generated_by', n);
+      execute 'update inst.exam_sittings set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_sittings_updated_by', n);
+      execute 'update inst.exam_marks set marked_by = $3 where tenant_id = $1 and marked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marks_marked_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

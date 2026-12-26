@@ -4040,6 +4040,686 @@ Example (teacher): Close the link
 {"tenantId":"tn_abc123","invitationId":"iv_abc123"}
 ```
 
+## `enrol.set_accommodation`
+
+Add, change or remove one accommodation of a learner’s record at the revision of its accommodations (0 for the first): without an id a new one; with the id of one kept, its new form; remove: the id to take away. Structured as an exam applies it (S1-ASM): extra time in percent, text size, rest breaks, a reader, a scribe, a separate room… with where it applies and what of the measured skill it may change. Support staff (record.support) or a manager. Sealed like the rest of the record.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/set-accommodation` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `AccommodationChanged` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "accommodation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "extra_time",
+            "larger_text",
+            "reader",
+            "scribe",
+            "separate_room",
+            "rest_breaks",
+            "assistive_technology",
+            "alternative_format",
+            "other"
+          ]
+        },
+        "extraTimePercent": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 200
+        },
+        "textScalePercent": {
+          "type": "integer",
+          "minimum": 110,
+          "maximum": 400
+        },
+        "breakMinutesPerHour": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "tool": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "appliesTo": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "exams",
+              "classwork"
+            ]
+          },
+          "maxItems": 2
+        },
+        "alters": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "reading",
+              "writing",
+              "spelling",
+              "calculation",
+              "speaking",
+              "listening",
+              "speed"
+            ]
+          },
+          "maxItems": 7
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "basis": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "remove": {
+      "type": "string",
+      "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "record": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "details": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "object",
+              "properties": {
+                "legalName": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "preferredName": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "dateOfBirth": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "studentNumber": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "address": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "phone": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                "homeLanguages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "maxItems": 20
+                },
+                "emergencyContacts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "phone": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "relationship": {
+                        "type": "string",
+                        "maxLength": 60
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "phone"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 20
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 4000
+                }
+              },
+              "additionalProperties": false
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updatedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "value",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "accommodations": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "extra_time",
+                      "larger_text",
+                      "reader",
+                      "scribe",
+                      "separate_room",
+                      "rest_breaks",
+                      "assistive_technology",
+                      "alternative_format",
+                      "other"
+                    ]
+                  },
+                  "extraTimePercent": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 200
+                  },
+                  "textScalePercent": {
+                    "type": "integer",
+                    "minimum": 110,
+                    "maximum": 400
+                  },
+                  "breakMinutesPerHour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "tool": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "appliesTo": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "exams",
+                        "classwork"
+                      ]
+                    },
+                    "maxItems": 2
+                  },
+                  "alters": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "reading",
+                        "writing",
+                        "spelling",
+                        "calculation",
+                        "speaking",
+                        "listening",
+                        "speed"
+                      ]
+                    },
+                    "maxItems": 7
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "until": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updatedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "value",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "plan": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "learning_support",
+                    "iep",
+                    "behaviour",
+                    "health",
+                    "language",
+                    "other"
+                  ]
+                },
+                "needs": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "goals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "by": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 20
+                },
+                "strategies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "maxItems": 20
+                },
+                "reviewOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "contact": {
+                  "type": "string",
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "kind",
+                "needs"
+              ],
+              "additionalProperties": false
+            },
+            "audience": {
+              "enum": [
+                "support",
+                "teachers"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updatedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "value",
+            "audience",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "guardians": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gl_[A-Za-z0-9_-]{6,64}$"
+              },
+              "learnerId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "guardianId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "relationship": {
+                "enum": [
+                  "parent",
+                  "legal_guardian",
+                  "carer",
+                  "grandparent",
+                  "sibling",
+                  "other"
+                ]
+              },
+              "responsibility": {
+                "type": "boolean"
+              },
+              "receivesReports": {
+                "type": "boolean"
+              },
+              "emergency": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "\\S"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "learnerId",
+              "relationship",
+              "responsibility",
+              "receivesReports",
+              "emergency",
+              "priority",
+              "contact",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "enrolments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+              },
+              "tenantId": {
+                "type": "string",
+                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+              },
+              "personId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "role": {
+                "enum": [
+                  "teacher",
+                  "staff",
+                  "learner",
+                  "guardian"
+                ]
+              },
+              "classId": {
+                "type": "string",
+                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+              },
+              "unitId": {
+                "type": "string",
+                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "suspended",
+                  "withdrawn",
+                  "graduated",
+                  "transferred",
+                  "moved",
+                  "archived"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "suspendedUntil": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "applicationId": {
+                "type": "string",
+                "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+              },
+              "previousId": {
+                "type": "string",
+                "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+              },
+              "allowed": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "suspend",
+                    "resume",
+                    "withdraw",
+                    "graduate",
+                    "transfer",
+                    "change_section",
+                    "archive"
+                  ]
+                }
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "tenantId",
+              "personId",
+              "role",
+              "state",
+              "from",
+              "allowed",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "readable": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "details",
+              "accommodations",
+              "plan",
+              "guardians"
+            ]
+          }
+        },
+        "writable": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "details",
+              "accommodations",
+              "plan",
+              "guardians"
+            ]
+          }
+        }
+      },
+      "required": [
+        "tenantId",
+        "personId",
+        "readable",
+        "writable"
+      ],
+      "additionalProperties": false
+    },
+    "accommodationId": {
+      "type": "string",
+      "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+    },
+    "change": {
+      "enum": [
+        "added",
+        "changed",
+        "removed"
+      ]
+    }
+  },
+  "required": [
+    "record",
+    "accommodationId",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): A quarter more time in exams
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria","accommodation":{"kind":"extra_time","extraTimePercent":25,"appliesTo":["exams"],"basis":"Report of 2026-11-02"},"revision":0}
+```
+
 ## `enrol.set_intake`
 
 Open, change or close an intake: the places a class or a unit (a year group, a section) offers, whether families may apply to it, and how many days an offered place waits. The office, or a role in the unit that allows managing enrolments. Without intakeId a new one; with it, the change at its revision. More places offer them to the waitlist at once.

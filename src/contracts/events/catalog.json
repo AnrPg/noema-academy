@@ -16,11 +16,10 @@
     },
     {
       "name": "AccommodationApplied",
-      "type": "noema.enrol.AccommodationApplied.v1",
-      "context": "C3",
-      "consumers": ["C8"],
-      "from": [],
-      "process": true,
+      "type": "noema.assess.AccommodationApplied.v1",
+      "context": "C8",
+      "from": ["assess.apply_accommodations"],
+      "process": false,
       "codes": ["ΣΤ4"],
       "privacy": "ids_only",
       "schema": {
@@ -1569,6 +1568,18 @@
       "from": [],
       "process": true,
       "codes": ["ΣΤ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ItemsShared",
+      "type": "noema.assess.ItemsShared.v1",
+      "context": "C8",
+      "from": ["assess.share_items"],
+      "process": false,
+      "codes": ["ΣΤ2"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"

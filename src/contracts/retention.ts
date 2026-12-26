@@ -247,5 +247,9 @@ export const EXPORT_PARTS = [
   'conversation_messages',
   'announcement_recipients',
   'guardian_messaging_rules',
+  // C8 a school's exams (S1-ASM): the learner's sittings (without the sealed accommodations: the record's part holds them)
+  // and the marks of their oral and practical sheets
+  'exam_sittings',
+  'exam_marks',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

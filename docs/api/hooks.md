@@ -419,6 +419,7 @@ Input:
           "ItemAnalysisComputed",
           "ItemFlagged",
           "ItemsAdded",
+          "ItemsShared",
           "JobCancelled",
           "JobCheckpointed",
           "JobFinished",
@@ -550,7 +551,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 221
+      "maxItems": 222
     },
     "description": {
       "type": "string",

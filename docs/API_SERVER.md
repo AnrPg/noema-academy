@@ -234,6 +234,11 @@ one conversation per pair and its messages, the school's rules for conversations
 `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the `comm.*` operations of
 announcements and conversations are the person's own, and the worker sends the scheduled announcements that are due every
 minute, each as its author (`noema.worker.announcements`).
+`051_exams.sql` (a school's exams, docs/adr/085: the item bank and its versions, exams of a term with their plan,
+variants, each learner's sitting with the accommodations applied sealed, the marks of oral and practical sheets; the feature
+`exams`) runs after `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again
+(erasure and export); the `assess.*` operations are the person's own (an agent's change is refused), and the
+accommodations an exam applies are sealed with the same key ring as the student record (`NOEMA_RECORD_KEYS`).
 
 ### Applying migrations (staging and production)
 
