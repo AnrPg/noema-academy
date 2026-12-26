@@ -42,6 +42,7 @@
 "enginelib": 1,
 "enginereq": 19,
 "enrol_window": 2,
+"graduation_rules": 2,
 "erasure_columns": 1,
 "erasure_saga": 2,
 "exam_blueprint": 2,

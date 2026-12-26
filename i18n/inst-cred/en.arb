@@ -1,0 +1,135 @@
+{
+  "@@locale": "en",
+  "inst.cred.problem.erasing": "Your data here is being erased: nothing is written in your name now.",
+  "@inst.cred.problem.erasing": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.tree_invalid": "This rule isn’t complete: check the highlighted part.",
+  "@inst.cred.problem.tree_invalid": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.node_unknown_course": "The rule names a course that isn’t in the catalogue.",
+  "@inst.cred.problem.node_unknown_course": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.node_unknown_programme": "The rule names a programme that doesn’t exist.",
+  "@inst.cred.problem.node_unknown_programme": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.node_unknown_scale": "The rule uses a grading scale that doesn’t exist.",
+  "@inst.cred.problem.node_unknown_scale": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.grade_not_in_scale": "That grade isn’t on the chosen scale.",
+  "@inst.cred.problem.grade_not_in_scale": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.programme_has_rule": "This programme already has a rule: change that one.",
+  "@inst.cred.problem.programme_has_rule": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.intake_year_bound": "Students of that intake year already follow a version. Publish for a later year.",
+  "@inst.cred.problem.intake_year_bound": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.version_unknown": "This rule has no such version.",
+  "@inst.cred.problem.version_unknown": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.no_rule": "This programme has no graduation rule yet.",
+  "@inst.cred.problem.no_rule": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.no_version": "No version of the rule is published for this intake year yet.",
+  "@inst.cred.problem.no_version": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.not_admitted": "This student isn’t admitted to that programme.",
+  "@inst.cred.problem.not_admitted": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.evaluator_unknown": "This version needs a newer app to be checked.",
+  "@inst.cred.problem.evaluator_unknown": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.too_many_scenarios": "You can keep up to 20 scenarios. Delete one first.",
+  "@inst.cred.problem.too_many_scenarios": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.problem.no_signing_key": "Transcripts can’t be signed on this server yet: ask whoever runs it to add a signing key.",
+  "@inst.cred.problem.no_signing_key": {
+    "description": "A refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)."
+  },
+  "inst.cred.transcript.title": "Transcript of records",
+  "@inst.cred.transcript.title": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.learner": "Student",
+  "@inst.cred.transcript.learner": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.programme": "Programme",
+  "@inst.cred.transcript.programme": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.intake": "Intake year",
+  "@inst.cred.transcript.intake": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.course": "Course",
+  "@inst.cred.transcript.course": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.code": "Code",
+  "@inst.cred.transcript.code": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.term": "Term",
+  "@inst.cred.transcript.term": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.ects": "ECTS",
+  "@inst.cred.transcript.ects": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.grade": "Grade",
+  "@inst.cred.transcript.grade": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.completed": "Completed",
+  "@inst.cred.transcript.completed": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.total_ects": "Total ECTS",
+  "@inst.cred.transcript.total_ects": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.average": "Weighted average",
+  "@inst.cred.transcript.average": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.requirements_met": "All graduation requirements are met.",
+  "@inst.cred.transcript.requirements_met": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.requirements_open": "Some graduation requirements are still open.",
+  "@inst.cred.transcript.requirements_open": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.issued": "Issued on",
+  "@inst.cred.transcript.issued": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.signed": "Digitally signed",
+  "@inst.cred.transcript.signed": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.check": "Check this document at",
+  "@inst.cred.transcript.check": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.transcript.page": "Page",
+  "@inst.cred.transcript.page": {
+    "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  }
+}

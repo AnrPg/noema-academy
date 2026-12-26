@@ -2602,6 +2602,82 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: registrar('tenant_id'),
     updateCheck: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
   },
+  // ── graduation rules, what-if and transcripts (U1-GRAD, docs/adr/101, 102) ──────────────────────────────────────────
+  // a programme's rule and its draft: every member reads them (they are the programme's regulations); the office, or
+  // whoever may manage enrolments in the programme's unit, writes them
+  {
+    table: 'grad_rules',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  // a published version: read by every member, published by the same people, never changed or deleted
+  {
+    table: 'grad_rule_versions',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'published_by' }, registrarOrUnit] },
+  },
+  // a learner's what-if scenarios: the learner, whoever may see them (an adviser, a teacher of theirs now, a unit role),
+  // the office; their guardians read them
+  {
+    table: 'what_if_scenarios',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        {
+          any: [
+            { self: 'person_id' },
+            registrar('tenant_id'),
+            { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { self: 'person_id' },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        {
+          any: [
+            { self: 'person_id' },
+            registrar('tenant_id'),
+            { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+          ],
+        },
+      ],
+    },
+    delete: {
+      any: [
+        { self: 'person_id' },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+  },
+  // an issued transcript: the learner, their guardians, the office or whoever may manage enrolments in the programme's
+  // unit read it; the same staff issue it; never changed or deleted
+  {
+    table: 'transcripts',
+    select: {
+      any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
+    },
+    insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+  },
   // the CASE identifiers of an imported outcome framework (docs/adr/094): read by every member, written by a manager
   // with the framework's import
   {
