@@ -15,7 +15,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { NoemaScreen } from '../screen.ts';
-import { rail } from './lang-drills.ts';
 import type { ExDone } from './lang-script-ex.ts';
 import type { GlyphCard, MarkLevelsPort, ScriptLane, ScriptPort, ScriptStep } from '../../../ports/lang-screens/script.ts';
 
@@ -173,10 +172,7 @@ export class NoemaLangScript extends NoemaScreen {
     const P = this.port,
       m = this.#m;
     if (!P || !m) return html``;
-    const head = html`<h1>${this.#title(m)} — ${m.lang.flag} ${m.lang.label}</h1>
-      ${rail(m.rail, x => {
-        P.go('#/script/' + x);
-      })}`;
+    const head = html`<h1>${this.#title(m)} — ${m.lang.flag} ${m.lang.label}</h1>`;
     const st = m.stage;
     if (!st)
       return html`${head}

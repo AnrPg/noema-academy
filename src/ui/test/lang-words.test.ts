@@ -48,7 +48,6 @@ function ports(words: Partial<WordsPort>): { W: WordsPort; P: CoursePort; log: s
       log.push('menu ' + acts.map(a => a.label).join(','));
     },
     hint: (t: string) => document.createTextNode(t),
-    inFrame: () => true,
   });
   return { W: fakeOf<WordsPort>(words), P, log };
 }
@@ -66,7 +65,6 @@ const nodePage = (o: Partial<NodePage> = {}): NodePage => ({
   id: 'n.food',
   title: 'Food',
   lang: { code: 'de', name: 'German' },
-  rail: null,
   learn: true,
   fieldMap: '#/field/food/1',
   recall: '#/recall/food',
@@ -151,7 +149,6 @@ describe("a word's card", () => {
 
 const pec = (filter: PeculiarPage['filter']): PeculiarPage => ({
   lang: { code: 'de', flag: 'DE', label: 'German', name: 'German' },
-  rail: null,
   catalogue: true,
   nNew: 1,
   nFam: 1,

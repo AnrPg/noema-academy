@@ -1,10 +1,15 @@
-/* A lesson's page over a small fake of the older course runtime: its head (states, the ladder, Deepen, Aa·), the theory
+/* A lesson's page over a small fake of the older course runtime: its head (its step, title and ladder), the theory
    once its words are done, the other languages' own points, its words, and the frame's ⋮ actions. */
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
+import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { RunsPort } from '../../ports/lang-screens/runs.ts';
+import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
 import { legacyLessons } from './lessons.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
+
+if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register({ url: 'http://localhost/' });
 
 function fake(done: readonly boolean[], lang = 'he') {
   const went: string[] = [],
@@ -19,7 +24,6 @@ function fake(done: readonly boolean[], lang = 'he') {
   const UI = { C, L: { settings: {}, langs: { de: { checks: { n1: { best: 0.9 } } } } }, lang, prefs: {} };
   const rt = {
     UI,
-    FR: { on: true },
     N: {
       LESSON_STEPS: ['wl', 'wp', 'tr', 'tp'],
       known: () => ({ state: {} }),
@@ -31,22 +35,20 @@ function fake(done: readonly boolean[], lang = 'he') {
     LT: (k: string, p?: object) => k + (p ? JSON.stringify(p) : ''),
     LNUM: (n: number) => String(n),
     info: (c: string) => ({ flag: c === 'de' ? '🇩🇪' : '🇮🇱', label: c, name: c }),
+    parts: () =>
+      new Proxy({} as CourseParts, {
+        get:
+          (_, k) =>
+          (...args: unknown[]) =>
+            Object.assign(document.createElement('x-part'), { part: String(k), args }), // the screens' parts, recorded
+      }),
     scopeLangs: () => ['de', 'he'],
     STATE_LABEL: { passed: '✔ passed' },
-    deepenCount: () => 2,
     hasTranslit: () => true,
     setTranslit: () => undefined,
-    aspectRank: (f: string) => (f === 'fn.case' ? 0 : 1),
-    conceptTile: (_c: string, o: object) => o,
+    aspectOf: (f: string) => (f === 'fn.case' ? 'sounds' : 'grammar'),
     courseLang: (c: string) => ({ code: c }),
-    railModel: () => null,
-    // the tutor's row: its buttons become items of the frame's ⋮ (tutorActs)
-    tutorRow: () => ({
-      querySelectorAll: () => [
-        { textContent: '🎓 Quiz this node', title: '', click: () => went.push('quiz') },
-        { textContent: '💬 A conversation at my level', title: '', click: () => went.push('chat') },
-      ],
-    }),
+    stripPick: () => undefined,
     save: () => undefined,
     render: () => undefined,
     go: (h: string) => went.push(h),
@@ -56,25 +58,23 @@ function fake(done: readonly boolean[], lang = 'he') {
     lesson: (nid: string, langs: string[]) => ran.push(`lesson ${nid} ${langs.join()}`),
     session: (plan: object) => ran.push('session ' + JSON.stringify(plan)),
   } as unknown as RunsPort;
-  return { lessons: legacyLessons(rt, runs), went, ran };
+  const ports = {
+    words: { deepenCount: () => 2 },
+    course: {},
+    polyprod: { openTutor: (ctx: { intent?: string }) => went.push(ctx.intent ?? '') },
+  } as unknown as LangScreenPorts;
+  return { lessons: legacyLessons(rt, runs, () => ports), went, ran };
 }
 
 describe('legacy adapter · lessons', () => {
-  test('the head: the lesson in every language, the ladder of the ones that can learn it, Deepen and Aa·', () => {
+  test('the head: its step and title, the ladder of the languages that can learn it now', () => {
     const { lessons } = fake([true, false, false, false]);
     const h = lessons.lessonHead('n1');
     assert.ok(h);
     assert.equal(h.step, 'S03');
     assert.deepEqual(h.can, ['de']);
-    assert.deepEqual(
-      h.langs.map(l => [l.code, l.stateLabel, l.pct]),
-      [
-        ['de', '✔ passed', 90],
-        ['he', 'locked', null],
-      ],
-    );
+    assert.equal(h.title, 'Animals');
     assert.equal(h.ladder?.next, 'wp');
-    assert.deepEqual(h.deepen, { n: 2, href: '#/deepen/n1/he' });
     assert.equal(lessons.lessonHead('f1'), null, 'a field is not a lesson');
   });
 
@@ -86,13 +86,13 @@ describe('legacy adapter · lessons', () => {
     assert.deepEqual(p.extra, [{ code: 'de', flag: '🇩🇪', fns: [{ id: 'fn.case', title: 'Cases' }] }]);
     assert.deepEqual(
       p.acts.map(a => a.label),
-      ['Quiz this node', 'A conversation at my level', 'lang.deep.deepenN{"n":2}', 'lang.translit.hide'],
+      ['lang.tutor.intent.quiz', 'lang.tutor.intent.chat', 'lang.deep.deepenN{"n":2}', 'lang.translit.hide'],
     );
-    assert.equal(p.tutor, null, 'in the frame the tutor’s questions are items of its ⋮, not a row on the page');
     p.acts[0]?.run();
     p.acts[2]?.run();
     assert.deepEqual(went, ['quiz', '#/deepen/n1/he']);
     assert.equal(p.words?.tiles.length, 1, 'the concept (the word with a sense is not listed again)');
+    assert.equal((p.words.tiles[0] as HTMLElement & { part: string }).part, 'tile');
   });
 
   test('the theory in the language shown once its words are done, ordered by aspect; Continue and the session go to the runs', () => {

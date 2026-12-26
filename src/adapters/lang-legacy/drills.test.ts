@@ -1,5 +1,5 @@
 /* The drills' models over a small fake of the older course runtime: the words met only, the least sure first, the
-   records as recognition reviews, the rail and the language switch. */
+   records as recognition reviews, the strip's pick and the language switch. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { legacyDrills } from './drills.ts';
@@ -41,7 +41,7 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
   let saves = 0;
   const rt = {
     UI,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     N: {
       known: () => ({ state: { w1: 'mastered', w2: 'seen' } }), // w3 not met
       review: (_C: LegacyCourse, _L: LegacyLearner, c: string, lexId: string, mode: string, grade: string) => {
@@ -50,14 +50,12 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
       principalParts: (_C: LegacyCourse, _c: string, x: { lemma: string }) =>
         x.lemma === 'Apfel' ? [['plural', 'die Äpfel', 'plural'] as [string, string, string]] : [],
     },
-    COURSE_PORT: {},
     SUB_EMOJI: { veg: '🥕' },
     LX: (c: string) => C.lang[c as 'de'],
     info: () => ({ flag: '🇩🇪', label: 'German', name: 'German' }),
     courseLang: (c: string) => ({ code: c, flag: '🇩🇪', label: 'German', name: 'German', known: 1, total: 3 }),
-    railModel: (_cid: string | null, current: string, onPick: (c: string) => void) => {
+    stripPick: (_current: string, onPick: (c: string) => void) => {
       onPick('he');
-      return { label: 'Languages', langs: [{ code: current, flag: '', title: '', on: true, state: null }] };
     },
     today: () => 100,
     save: () => {
@@ -96,7 +94,7 @@ describe('legacy adapter · drills', () => {
         ['fruit', ''],
       ],
     );
-    assert.equal(rt.UI.prefs['lang'], 'he', 'the rail picks another language and keeps it');
+    assert.equal(rt.UI.prefs['lang'], 'he', 'the strip picks another language and keeps it');
     assert.equal(legacyDrills(rt).sortDrill('nope'), null);
   });
   test('the records are recognition reviews of the day, then saved', () => {
@@ -129,6 +127,6 @@ describe('legacy adapter · drills', () => {
       ],
       'German plurals made from the same word (parts-distractors.ts), never another word’s form',
     );
-    assert.deepEqual(went, ['#/parts/he'], 'the rail opens the drill of the language picked');
+    assert.deepEqual(went, ['#/parts/he'], 'the strip opens the drill of the language picked');
   });
 });

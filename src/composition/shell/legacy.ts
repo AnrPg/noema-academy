@@ -119,10 +119,8 @@ export interface AreaBoot {
   connectClaude?(id: string): Promise<unknown>;
   /** the subject (or language course) a link or the last session wants */
   wanted?(acc: Account, subs: readonly SubjectMeta[], wanted: string | null): SubjectMeta | null;
-  /** a language course in the frame */
+  /** a language course (always inside the frame) */
   langBoot?(acc: Account, course: SubjectMeta, fromLink: boolean): void;
-  /** a language course with the classic page (shell: false) */
-  startLanguage?(acc: Account, meta: SubjectMeta): unknown;
   /** opens the engine on a subject */
   openEngine?(acc: Account, subs: readonly SubjectMeta[], meta: SubjectMeta, o?: { background?: boolean }): Promise<void>;
   /** the start of a session: shares, the curriculum generator, Claude app jobs */

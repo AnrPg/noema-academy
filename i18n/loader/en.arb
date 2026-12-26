@@ -118,6 +118,10 @@
       }
     }
   },
+  "loader.err.langScreens": "The language course could not be opened. Check your connection and reload the app.",
+  "@loader.err.langScreens": {
+    "description": "Shown in place of a language course when the course's screens (a file of the app) could not be loaded."
+  },
   "loader.pack.gettingNew": "Getting the new version of “{title}”…",
   "@loader.pack.gettingNew": {
     "description": "Toast while a newer version of a subject is downloaded from the cloud.",

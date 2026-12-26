@@ -9,7 +9,8 @@
      H. main's calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, folds (.lx-ffold, .lx-fsec), settings panels, More, 390 px, four characters' looks
      J. right to left (Arabic, Hebrew: lang and dir on every foreign span, the frame stays left to right), Escape closes ⋮, sheets, the tutor and the dialog, 320 px
      G. desktop 1280 px: the rail, room for the course; a learner of knowledge only gets the course from a link
-     I. shell: false keeps the full-page course
+     I. shell: false: a course opens in the frame all the same, an address of the older whole page too (with ?subject or the
+        remembered course), back / forward after the redirect, a page of the frame keeps its address
    A section that throws counts as one failure and the next section goes on (each starts from an address of its own).
    Usage: node tests/lang_frame.js <prepared-repo-dir>   (built with tools/build.py; tests/run_e2e.sh prepares it) */
 const { chromium } = require(process.env.PW || 'playwright');
@@ -81,7 +82,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
 
   });
   await sec('C. the course’s addresses under #/lang/<course>/…', async () => {
-  lesson = await page.$eval('.lx-host .lx-moved .lx-lessonbtn', b => b.dataset.node);
+  lesson = await page.$eval('.lx-host .lx-fgo[data-node]', b => b.dataset.node);   // the big card: the next lesson (a new learner)
   await page.click('.lx-host .lx-node:not([hidden]) >> nth=0'); await wait(600);
   ok(await hash(page) === `${BASE}/lesson/${lesson}`, 'a lesson page: ' + await hash(page));
   const crL = await crumbs(page);
@@ -200,7 +201,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   });
   await sec('H. main’s calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, the character’s look', async () => {
   const prim = () => page.$$eval('.lx-host .btn.primary', l => l.filter(b => b.offsetParent).length);
-  const pictos = () => page.$$eval('.lx-host :is(h1,h2,h3,summary,button.btn)', l => l.filter(x => x.offsetParent && !x.closest('.lx-moved, .lx-stage, [lang]:not([lang|="en"])')).map(x => x.textContent.trim()).filter(t => /\p{Extended_Pictographic}/u.test(t.replace(/[←-⇿■-◿✓✕]/g, ''))));
+  const pictos = () => page.$$eval('.lx-host :is(h1,h2,h3,summary,button.btn)', l => l.filter(x => x.offsetParent && !x.closest('.lx-stage, [lang]:not([lang|="en"])')).map(x => x.textContent.trim()).filter(t => /\p{Extended_Pictographic}/u.test(t.replace(/[←-⇿■-◿✓✕]/g, ''))));
   await page.goto(url + BASE); await inCourse(page); await wait(300);
   ok(await prim() === 0 && await page.locator('.lx-fhome .ns-go').count() === 1, 'the home: the big card is its one primary action');
   ok(await page.locator('.lx-subbar').count() === 1 && !(await page.$('.lx-rail')) && !(await page.$('.lx-fhome > .lx-prodlanes, .lx-fhome > .lx-glane')), 'the home: no rows of lane buttons, no grammar-lane block, the strip is the one languages switch');
@@ -338,15 +339,31 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(!E.length, 'no page errors' + (E.length ? ': ' + E.slice(0, 5).join(' | ') : ''));
 
   });
-  await sec('I. shell: false', async () => {
+  await sec('I. shell: false: a course opens in the frame all the same', async () => {
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx2.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const p2 = await ctx2.newPage(); const E2 = []; errs(p2, E2);
   await p2.goto(url); await p2.evaluate(() => localStorage.clear());
-  await p2.goto(url + '?account=anr&subject=lang:' + COURSE); await p2.waitForSelector('main.lx-main .lx-view', { timeout: 30000 }).catch(() => { });
-  ok(await p2.$('body > header.topbar.lx-top') && !(await p2.$('.ns-tabs')) && await p2.evaluate(() => location.hash) === '', 'shell: false — the course takes the page as before (its own top bar, no frame, its own addresses)');
-  await p2.click('.lx-node >> nth=0'); await wait(500);
-  ok(/^#\/(lesson|node)\//.test(await p2.evaluate(() => location.hash)), 'shell: false — the addresses stay #/lesson/…');
+  await p2.goto(url + '?account=anr&subject=lang:' + COURSE);
+  ok(await inCourse(p2) && await p2.$('#ns-top') && !(await p2.$('body > header.topbar.lx-top')) && await hash(p2) === BASE, 'shell: false — the course opens inside the frame at #/lang/<course> (the whole page is gone)');
+  await p2.click('.lx-host .lx-node >> nth=0'); await wait(500);
+  ok(new RegExp('^' + BASE + '/(lesson|node)/').test(await hash(p2)), 'shell: false — its addresses are the frame’s: ' + await hash(p2));
+  await p2.goto(url + '?account=anr&subject=lang:' + COURSE + '#/grammar/de'); await inCourse(p2); await wait(500);
+  ok(await hash(p2) === BASE + '/grammar/de' && await p2.locator('.lx-host .lx-view noema-lang-grammar, .lx-host .lx-view .lx-mixed, .lx-host .lx-view h1').count() >= 1, 'a link of the older whole page (?subject=lang:<id>#/grammar/de) opens the same page in the frame: ' + await hash(p2));
+  // the learner of the older whole page had no ?subject in the address: the course they were in (noema1:current) and a
+  // bookmark of its own (#/grammar/de) open the same page in the frame (src/composition/shell/course-redirect.ts)
+  await p2.evaluate(c => localStorage.setItem('noema1:current', JSON.stringify({ acc: 'anr', subj: 'lang:' + c, skipPicker: true })), COURSE);
+  await p2.goto(url + '?account=anr#/grammar/de'); await inCourse(p2); await wait(500);
+  ok(await hash(p2) === BASE + '/grammar/de', 'the course remembered, no ?subject: a bookmark of the older whole page (#/grammar/de) opens in the frame: ' + await hash(p2));
+  // an address of the course's own followed later opens in the frame too; back goes to the course address before it
+  await p2.evaluate(l => { location.hash = '#/lesson/' + l; }, lesson); await wait(800);
+  ok(await hash(p2) === BASE + '/lesson/' + lesson, 'a bare course address followed later (#/lesson/…) opens in the frame: ' + await hash(p2));
+  await p2.goBack(); await wait(800);
+  ok(await hash(p2) === BASE + '/grammar/de' && await inCourse(p2), 'back after the redirect: the previous course address (no loop): ' + await hash(p2));
+  await p2.goForward(); await wait(800);
+  ok(await hash(p2) === BASE + '/lesson/' + lesson, 'forward: the redirected lesson again: ' + await hash(p2));
+  await p2.evaluate(() => { location.hash = '#/me'; }); await wait(800);
+  ok(await hash(p2) === '#/me', 'a page of the frame (#/me) keeps its address: ' + await hash(p2));
   ok(!E2.length, 'shell: false — no page errors' + (E2.length ? ': ' + E2.slice(0, 5).join(' | ') : ''));
 
   });

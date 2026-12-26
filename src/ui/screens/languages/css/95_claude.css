@@ -147,10 +147,6 @@
 .lj-errs li {
   overflow-wrap: anywhere;
 }
-.lj-homebar {
-  justify-content: flex-end;
-  margin: 0 0 4px;
-}
 .lj-refill .row {
   margin-top: 8px;
 }

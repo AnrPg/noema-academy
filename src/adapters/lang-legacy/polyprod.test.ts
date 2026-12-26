@@ -156,7 +156,7 @@ function fake(o: { ai?: FakeAi } = {}) {
     met: string[] = [];
   const rt = {
     UI,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     N,
     COURSE_PORT: {},
     LX: (c: string) => (c === 'de' ? de : he),
@@ -178,6 +178,10 @@ function fake(o: { ai?: FakeAi } = {}) {
     },
     toHash: (h: string) => h,
     activeLangs: () => ['de', 'he'],
+    todayLangs: () => {
+      const t = UI.prefs['today'] as { day: number; langs: string[] } | undefined;
+      return t?.day === 100 ? t.langs : ['de', 'he'];
+    },
     gloss: (_c: string, id: string) => (id === 'de:Kaffee' ? 'coffee' : 'house'),
     shuffle: <T>(a: readonly T[]) => [...a],
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
@@ -202,9 +206,8 @@ function fake(o: { ai?: FakeAi } = {}) {
     wantRoman: () => false,
     romanTok: () => null,
     shownMarks: (_c: string, t: string) => t,
-    STATUS_LABEL: { periphrastic: '≈ periphrastic', absent: '— absent' },
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 1, total: 2 }),
-    railModel: () => null,
+    stripPick: () => undefined,
   };
   const ai = o.ai;
   const check = (text: string) => rt.N.checkText(null, 'de', text);
@@ -250,7 +253,9 @@ function fake(o: { ai?: FakeAi } = {}) {
     return m as PolyExModel;
   };
   return {
-    P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort),
+    P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort, {
+      tutorDrawer: () => void log.push('drawer'),
+    }),
     ex,
     exOf,
     built,
@@ -305,7 +310,7 @@ describe('legacy adapter · polyglot and production', () => {
       m.rows.map(r => [r.code, r.status]),
       [
         ['de', null],
-        ['he', '≈ periphrastic'],
+        ['he', '≈ lang.gram.periphrastic'],
       ],
     );
     assert.deepEqual(m.rows[1]?.first, ['Add ', { code: 'he', text: 'ים', course: true }, '.']);
@@ -404,6 +409,7 @@ describe('legacy adapter · polyglot and production', () => {
   test('the tutor: no key — nothing is sent; with one — the conversation goes on with its history', async () => {
     const none = fake();
     none.P.openTutor({ lang: 'de', fn: 'fn.plural', intent: 'explain' });
+    assert.ok(none.log.includes('drawer'), 'the screens open the tutor’s drawer (the adapter never makes it)');
     assert.deepEqual(none.P.tutor()?.msgs, []);
     assert.deepEqual(none.P.tutor()?.intents, ['explain', 'compare', 'quiz', 'chat']);
     const histories: string[] = [];
@@ -462,7 +468,7 @@ describe('legacy adapter · polyglot and production', () => {
     const st = P.fnStrip('fn.plural');
     assert.ok(st?.strip);
     assert.equal(st.n, 1);
-    assert.deepEqual(st.strip.status, ['✓ lang.poly.ownForm', '≈ periphrastic']);
+    assert.deepEqual(st.strip.status, ['✓ lang.poly.ownForm', '≈ lang.gram.periphrastic']);
     assert.deepEqual(P.comparedLangs(), ['de', 'he']);
   });
   test('exercises: only the items of this group; 🔤 which language hides the colours until the answer', () => {

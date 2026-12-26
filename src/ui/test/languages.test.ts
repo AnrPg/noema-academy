@@ -210,7 +210,6 @@ describe('⫴ parallel lanes', () => {
       translit = true;
     const P = {
       log,
-      frame: false,
       home: () => {
         throw new Error('no home here');
       },
@@ -247,10 +246,6 @@ describe('⫴ parallel lanes', () => {
           ? {
               step: 'S01',
               title: 'Hello',
-              langs: [
-                { code: 'de', flag: 'DE', state: 'learning', stateLabel: '◑ learning', pct: 80 },
-                { code: 'he', flag: 'HE', state: 'locked', stateLabel: '🔒 locked', pct: null },
-              ],
               ladder: {
                 steps: [
                   { id: 'wl', done: true, open: true },
@@ -261,9 +256,6 @@ describe('⫴ parallel lanes', () => {
                 next: 'wp',
               },
               can: ['de'],
-              deepen: { n: 4, href: '#/deepen/fd.01/de' },
-              translit: { on: translit },
-              frame: P.frame,
             }
           : null,
       setTranslit: (on: boolean) => {
@@ -298,7 +290,6 @@ describe('⫴ parallel lanes', () => {
           ? {
               field: { id: 'veg', title: 'Vegetables' },
               lang: lang('de'),
-              rail: null,
               groups: [
                 { id: 'root', title: 'Roots', emoji: '🥕' },
                 { id: 'leafy', title: 'Leaves', emoji: '🥬' },
@@ -317,12 +308,10 @@ describe('⫴ parallel lanes', () => {
       },
       partsDrill: () => null,
       partsRecord: () => undefined,
-      setLang: () => undefined,
       back: () => undefined,
-      inFrame: () => false,
       hint: (t: string) => document.createTextNode(t),
       lessonPage: () => null,
-      others: () => ({ open: false, bridges: null, fullHref: '#/cmp/c/x' }),
+      others: () => ({ open: false, fullHref: '#/cmp/c/x' }),
       setOthersOpen: (open: boolean) => {
         log.push('others ' + String(open));
       },
@@ -528,7 +517,7 @@ describe('⫴ parallel lanes', () => {
     again.querySelector<HTMLElement>('.btn.primary')?.click();
     assert.equal(C.log.at(-1), 'open he S01');
   });
-  test('a lesson: the four-step ladder (done, now, later), Continue for the languages that can, Deepen, Aa·', async () => {
+  test('a lesson: the four-step ladder (done, now, later) and Continue for the languages that can; the rest waits in the frame’s ⋮', async () => {
     const C = coursePort(),
       host = mount();
     mountArea5Part('lang-lesson', host, { ...ports(fakePort([])), course: () => C }, { node: 'fd.01' });
@@ -537,24 +526,14 @@ describe('⫴ parallel lanes', () => {
       [...host.querySelectorAll<HTMLElement>('.lx-ladder li')].map(li => `${li.dataset['step'] ?? ''}:${li.className}`),
       ['wl:done', 'wp:now', 'tr:later', 'tp:later'],
     );
-    assert.equal(host.querySelectorAll('.lx-ns').length, 2);
     assert.equal(host.querySelector<HTMLElement>('.lx-continue')?.dataset['step'], 'wp');
+    assert.ok(!host.querySelector('.lx-continue')?.textContent.includes('▶'), 'no pictographs in the frame');
+    assert.equal(host.querySelectorAll('.lx-ns, .lx-deepenbtn, .lx-translit').length, 0, 'Deepen and Aa· wait in the frame’s ⋮');
     await click(host, '.lx-continue');
-    await click(host, '.lx-deepenbtn');
-    assert.equal(host.querySelector('.lx-translit')?.getAttribute('aria-pressed'), 'true');
-    await click(host, '.lx-translit');
-    assert.equal(host.querySelector('.lx-translit')?.getAttribute('aria-pressed'), 'false');
-    assert.deepEqual(C.log, ['continue fd.01 de', 'go #/deepen/fd.01/de', 'translit false']);
+    assert.deepEqual(C.log, ['continue fd.01 de']);
     const none = mount();
     mountArea5Part('lang-lesson', none, { ...ports(fakePort([])), course: () => C }, { node: 'nope' });
     await settle(none);
     assert.equal(none.querySelector('h1'), null, 'not a lesson: nothing');
-    C.frame = true;
-    const fr = mount();
-    mountArea5Part('lang-lesson', fr, { ...ports(fakePort([])), course: () => C }, { node: 'fd.01' });
-    await settle(fr);
-    assert.ok(fr.querySelector('.lx-continue') && fr.querySelector('.lx-ladder'), 'in the frame: the ladder and Continue');
-    assert.equal(fr.querySelectorAll('.lx-ns, .lx-deepenbtn, .lx-translit').length, 0, 'the rest waits in the frame’s ⋮');
-    assert.ok(!fr.querySelector('.lx-continue')?.textContent.includes('▶'), 'no pictographs in the frame');
   });
 });

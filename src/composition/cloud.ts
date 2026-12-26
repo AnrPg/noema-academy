@@ -9,7 +9,7 @@
  * Every method that fails rejects with a NoemaError (code, params, the English catalog text as message; .network on a
  * network failure), as the old code threw.
  *
- * Page events it sends, as before (listeners: engine/engine.js, engine/app/study.js, engine/langui.js, engine/lang/*,
+ * Page events it sends, as before (listeners: engine/engine.js, engine/app/study.js, the language courses (build/lang-activities.js),
  * src/features/subject (the results inbox), src/features/bookmarks/ui, src/composition/{ui-root,lesson-updates-door,shell/learning}.ts):
  *   'noema:remote' { acc, keys }            device keys another device changed (a pull, a combined copy of a push)
  *   'noema:pulled' { acc, changed, keys }   a pull of the key/value channel ended

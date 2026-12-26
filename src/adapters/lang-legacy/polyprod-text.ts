@@ -4,6 +4,7 @@
  * text checked against the form index, the words of an AI text, runs of a course script in a text, and the in-lesson
  * Claude (NoemaCore.languages.claude, lesson-ai.ts). Moved here from engine/lang/80_poly.js and 85_prod.js as they were.
  */
+import { scriptRuns } from './script-runs.ts';
 import type { Mixed, PolyItem, Sentence, SentTok, WordsNote } from '../../ports/lang-screens/polyprod.ts';
 import { pageLessonAi, type LessonAi } from './lesson-ai.ts';
 import type { LangCore, LegacyCourse, LegacyLangData, LegacyLangRuntime, LegacyLearner, LegacySentence } from './runtime.ts';
@@ -108,10 +109,8 @@ export interface PolyRuntime extends LegacyLangRuntime {
   readonly N: PolyCore;
   wantRoman(code: string): boolean;
   romanTok(code: string, text: string, lex: string | null): string | null;
-  /** (90_script.js, until its port) */
+  /** a word's text with its vowel marks as far as the learner reads them (base.ts) */
   shownMarks(code: string, text: string, lex: unknown, force?: string | null): string;
-  /** (45_grammar.js, until its port) */
-  readonly STATUS_LABEL: Readonly<Record<string, string | undefined>>;
 }
 
 export interface WinAi {
@@ -130,13 +129,6 @@ export type LangData = LegacyLangData & { readonly sentenceById: Readonly<Record
 
 const RTL = /^(ar|he|fa|ur|yi|ps|sd|ug|dv)$/;
 export const NO_SPACE = /^[.,!?;:،؟。，！？、)」]/;
-/* runs of Hebrew, Arabic or Chinese script inside a text of the explanation language (engine/lang/45_grammar.js wordsIn) */
-const HE = '\u0590-\u05FF\uFB1D-\uFB4F',
-  AR = '\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF',
-  ZH = '\u3400-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF';
-const RUNS = new RegExp(`([${HE}]+(?:[\\s${HE}]*[${HE}])?|[${AR}]+(?:[\\s${AR}]*[${AR}])?|[${ZH}]+)`, 'g');
-const IS_HE = new RegExp(`[${HE}]`),
-  IS_AR = new RegExp(`[${AR}]`);
 
 export type PolyText = ReturnType<typeof polyText>;
 
@@ -175,7 +167,7 @@ export function polyText(base: LegacyLangRuntime, win: Window) {
     else W.NoemaCore?.storage.kv.set('noema-device:geminiKey:' + (rt.UI.acc ?? ''), v);
   };
 
-  /** A bank sentence, word by word (engine/lang/00_base.js sentenceView). */
+  /** A bank sentence, word by word (base.ts sentenceView). */
   const sentence = (c: string, s: LegacySentence | undefined, unknown: readonly string[] = []): Sentence => {
     const XL = X(c),
       un = new Set(unknown),
@@ -247,22 +239,9 @@ export function polyText(base: LegacyLangRuntime, win: Window) {
       unknown: rt.uniq(r.unknown),
     };
   };
-  /** A text of the explanation language with its runs of a course script (45_grammar.js wordsIn). */
-  const mixed = (_c: string, text: unknown): Mixed => {
-    const s = typeof text === 'string' ? text : typeof text === 'number' ? String(text) : '',
-      out: (string | { code: string; text: string; course: boolean })[] = [];
-    let last = 0;
-    for (const m of s.matchAll(RUNS)) {
-      const run = m[0],
-        at = m.index;
-      if (at > last) out.push(s.slice(last, at));
-      const code = IS_HE.test(run) ? 'he' : IS_AR.test(run) ? 'ar' : 'zh';
-      out.push({ code, text: run, course: !!course().lang[code] });
-      last = at + run.length;
-    }
-    if (last < s.length) out.push(s.slice(last));
-    return out;
-  };
+  /** A text of the explanation language with its runs of a course script (formerly 45_grammar.js wordsIn). */
+  const mixed = (_c: string, text: unknown): Mixed =>
+    scriptRuns(text).map(p => (typeof p === 'string' ? p : { code: p.lang, text: p.run, course: !!course().lang[p.lang] }));
   /** “A and B” (English as the course always wrote it: “A and B and C”), a conjunction list in the UI locale otherwise. */
   const land = (items: readonly string[]): string =>
     W.NoemaI18n?.fmt && W.NoemaI18n.locale !== 'en' ? W.NoemaI18n.fmt.list(items) : items.join(' and '); // i18n-ignore (English as before)

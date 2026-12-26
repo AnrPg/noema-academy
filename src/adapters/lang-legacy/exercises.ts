@@ -2,8 +2,9 @@
  * The exercises of the course (src/ports/lang-screens/exercises.ts) over the older course runtime: the models of the four
  * exercises of a word (intro, recognise, the picture, produce — formerly engine/lang/40_ex.js) and of the items langcore
  * makes (choose, build — formerly 45_grammar.js — and the grammar widgets slots, table, proofread, contrast, morph, combine
- * — formerly 70_grammar2.js), their checks, and the widgets other groups' files still draw (ExLegacy, through rt.exItem).
+ * — formerly 70_grammar2.js), their checks, and the widgets of the item types other groups draw (ExLegacy, ExerciseParts.widgets).
  */
+import { scriptRuns } from './script-runs.ts';
 import type {
   ExAnswer,
   ExChoice,
@@ -26,6 +27,7 @@ import type {
   ExWord,
 } from '../../ports/lang-screens/exercises.ts';
 import type { WordPort } from '../../ports/lang-screens/course.ts';
+import type { ItemWidgets } from './parts.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLexeme } from './runtime.ts';
 
 /** An item langcore made (langcore.exercises): the members the widgets read. */
@@ -91,14 +93,6 @@ interface LegacySentence {
 }
 
 declare module './runtime.ts' {
-  interface LegacyLangRuntime {
-    /** a word's parameters as its card shows them (20_cards.js, until its port) */
-    paramsBlock(code: string, params: readonly unknown[], o: { compact: boolean; max: number }): Node | null;
-    /** typing instead of tiles in the production exercise (90_script.js, until its port) */
-    produceTyping(code: string, lex: string, onAnswer: (ok: boolean, typed: string) => void): Node | null;
-    /** the widgets other files register for their item types (45_grammar.js: WIDGETS; until their ports) */
-    readonly WIDGETS: Readonly<Record<string, unknown>>;
-  }
   interface LangCore {
     joinTokens(tokens: readonly { readonly t: string }[], how: unknown): string;
     checkBuilt(C: LegacyCourse, code: string, it: object, built: readonly string[]): boolean;
@@ -109,12 +103,26 @@ declare module './runtime.ts' {
   }
 }
 
+/** What typing in the production exercise asks of langcore (script.ts ScriptCore declares the same, more fully). */
+interface TypingCore {
+  scriptModule(C: LegacyCourse, code: string): { readonly kind?: string } | null;
+  checkTyped(C: LegacyCourse, code: string, lex: string, typed: string): { readonly ok: boolean };
+}
+
+/** The pieces of the page the exercises put in their models (made by parts.ts with the ports of the open course). */
+export interface ExerciseParts {
+  /** a word's parameters as its card shows them (noema-lang-params) */
+  params(code: string, params: readonly unknown[], o: { compact: boolean; max: number }): Node;
+  /** an answer field in the script of a language, with its keyboard (noema-lang-typein) */
+  typeIn(code: string, o: { placeholder: string; cls: string; onEnter: (v: string) => void }): Node;
+  /** the widgets of the item types other groups draw (the script and speech exercises, the depth items) */
+  readonly widgets: Readonly<ItemWidgets>;
+  /** the page the course is drawn on */
+  readonly doc: Document;
+}
+
 /** The item types drawn here (the rest: their own widget, or choose). */
 const OWN = new Set(['choose', 'build', 'slots', 'table', 'proofread', 'contrast', 'morph', 'combine']);
-const HEBR = /[\u0590-\u05ff\ufb1d-\ufb4f]/,
-  ARAB = /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/;
-const RUNS =
-  /([\u0590-\u05ff\ufb1d-\ufb4f]+(?:[\s\u0590-\u05ff\ufb1d-\ufb4f]*[\u0590-\u05ff\ufb1d-\ufb4f])?|[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]+(?:[\s\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]*[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff])?|[\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]+)/g;
 
 /** Grapheme clusters (a letter with its marks is one tile). */
 export const clusters = (s: string): string[] => {
@@ -123,19 +131,13 @@ export const clusters = (s: string): string[] => {
 
 /** Mixed text: the runs of Arabic, Hebrew or Chinese script as words of their language, the rest as it is (wordsIn). */
 export function richIn(has: (code: string) => boolean, s: unknown): ExPiece[] {
-  const text = typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '';
-  const out: ExPiece[] = [];
-  let last = 0;
-  for (const m of text.matchAll(RUNS)) {
-    const run = m[0],
-      at = m.index;
-    if (at > last) out.push(text.slice(last, at));
-    const code = HEBR.test(run) ? 'he' : ARAB.test(run) ? 'ar' : 'zh';
-    out.push(has(code) ? { w: run, lang: code } : { span: run, lang: code, dir: code === 'zh' ? 'ltr' : 'rtl' });
-    last = at + run.length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
+  return scriptRuns(s).map(p =>
+    typeof p === 'string'
+      ? p
+      : has(p.lang)
+        ? { w: p.run, lang: p.lang }
+        : { span: p.run, lang: p.lang, dir: p.lang === 'zh' ? 'ltr' : 'rtl' },
+  );
 }
 
 export interface ExercisesOf {
@@ -147,7 +149,8 @@ export interface ExercisesOf {
 /** A new word was introduced on screen (`box`): the speech port says it when the learner asked for it (⚙️ auto-play). */
 export type Introduced = (code: string, lex: string, box: HTMLElement) => void;
 
-export function legacyExercises(rt: LegacyLangRuntime, introduced: Introduced = () => undefined): ExercisesOf {
+export function legacyExercises(rt: LegacyLangRuntime, parts: ExerciseParts, introduced: Introduced = () => undefined): ExercisesOf {
+  const doc = parts.doc;
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -273,6 +276,26 @@ export function legacyExercises(rt: LegacyLangRuntime, introduced: Introduced = 
       follow: null,
     };
   };
+  /** Typing in the production exercise: offered once the letter stage is complete (ar, he: tiles until then, §5.5), always
+   *  for Chinese (pinyin → characters) and the Latin script. */
+  const produceTyping = (c: string, lid: string, onAnswer: (ok: boolean, typed: string) => void): Node | null => {
+    const X = rt.LX(c),
+      me = lexOf(c, lid),
+      N = rt.N as LegacyLangRuntime['N'] & TypingCore;
+    if (N.scriptModule(C(), c)?.kind === 'letters' && rt.needTranslit(c)) return null;
+    return parts.typeIn(c, {
+      placeholder: rt.LT('lang.script.orType'),
+      cls: 'lx-typein',
+      onEnter: v => {
+        const t = rt.N.nfc(v.trim());
+        if (!t) return;
+        const ok =
+          N.checkTyped(C(), c, lid, t).ok ||
+          (!!X.language['capitalizeFirst'] && t.toLowerCase() === rt.N.nfc(me.lemma).toLowerCase() && me.pos !== 'NOUN');
+        onAnswer(ok, t);
+      },
+    });
+  };
   const produce = (c: string, lid: string): ExChoice | ExTiles => {
     const me = lexOf(c, lid),
       cid = me.senses?.[0];
@@ -295,8 +318,8 @@ export function legacyExercises(rt: LegacyLangRuntime, introduced: Introduced = 
       .flatMap(x => clusters(x.lemma))
       .filter(x => x.trim() && !parts.includes(x));
     const tiles = rt.shuffle([...parts, ...rt.shuffle(rt.uniq(others)).slice(0, Math.min(4, Math.max(2, parts.length >> 1)))]);
-    // typing is allowed too, in every script (keyboards, pinyin, umlauts: 90_script.js); ar / he once the letters are known
-    const typing = (report: (ok: boolean, typed: string) => void): Node => rt.produceTyping(c, lid, report) ?? document.createTextNode('');
+    // typing is allowed too, in every script (keyboards, pinyin, umlauts); ar / he once the letters are known (§5.5)
+    const typing = (report: (ok: boolean, typed: string) => void): Node => produceTyping(c, lid, report) ?? doc.createTextNode('');
     return {
       ...base,
       task: 'tiles',
@@ -317,7 +340,7 @@ export function legacyExercises(rt: LegacyLangRuntime, introduced: Introduced = 
       inf = rt.info(c);
     const pits = card.sections.find(s => s.key === 'pitfalls')?.items,
       pit = Array.isArray(pits) && typeof pits[0] === 'string' ? pits[0] : null;
-    const params = card.params.length ? rt.paramsBlock(c, card.params, { compact: true, max: 5 }) : null; // R3: the word's main parameters
+    const params = card.params.length ? parts.params(c, card.params, { compact: true, max: 5 }) : null; // R3: the word's main parameters
     const body: ExIntro['body'] = [
       { cls: 'lx-meaning', text: [me.senses?.[0] ? rt.conceptPic(me.senses[0], 'lx-exemoji') : '', ' ', card.gloss] },
       ...(params
@@ -554,8 +577,8 @@ export function legacyExercises(rt: LegacyLangRuntime, introduced: Introduced = 
   };
   const itemModel = (it: LegacyItem): ExModel => {
     const type = it.type ?? '';
-    if (!OWN.has(type) && rt.WIDGETS[type])
-      return { task: 'legacy', kind: it.kind, lang: it.lang, cls: '', lines: [], make: done => rt.exItem(it, done) };
+    const widget = OWN.has(type) ? undefined : parts.widgets[type];
+    if (widget) return { task: 'legacy', kind: it.kind, lang: it.lang, cls: '', lines: [], make: done => widget(it, done) };
     if (type === 'build') return buildOf(it);
     if (type === 'morph') return buildOf(it, 'morph');
     if (type === 'combine') return buildOf(it, 'combine');

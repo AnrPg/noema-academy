@@ -142,7 +142,7 @@ if (fs.existsSync(path.join(PILOT, 'course.json'))) {
 // ---------------- the UI in a browser ----------------
 (async () => {
   let chromium; try { ({ chromium } = require(process.env.PW || 'playwright')); } catch (e) { console.log('  (playwright not installed — the browser part is skipped)'); return done(); }
-  if (!fs.existsSync(path.join(PILOT, 'course.pack.js')) || !fs.existsSync(path.join(ROOT, 'engine', 'langui.js'))) { console.log('  (not built — run python3 tools/build.py; the browser part is skipped)'); return done(); }
+  if (!fs.existsSync(path.join(PILOT, 'course.pack.js')) || !fs.existsSync(path.join(ROOT, 'build', 'lang-activities.js'))) { console.log('  (not built — run python3 tools/build.py; the browser part is skipped)'); return done(); }
   console.log('— the UI');
   const SUBJ = 'lang:polyglot-semitic-zh-de', url = await appUrl(ROOT);
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -191,9 +191,9 @@ if (fs.existsSync(path.join(PILOT, 'course.json'))) {
   }
 
   // ---------- the daily session: reviews, then 1–3 deepening items ----------
-  await open('#/');
-  const goTxt = await page.locator('.lx-go').innerText();
-  await page.click('.lx-go'); await wait(300);
+  await open('#/home');   // the course's own home address: the frame's course home
+  const goTxt = await page.locator('.lx-fgo').innerText();
+  await page.click('.lx-fgo'); await wait(300);
   let deepN = 0, steps = 0;
   for (; steps < 200; steps++) {
     await wait(30);
@@ -221,7 +221,7 @@ if (fs.existsSync(path.join(PILOT, 'course.json'))) {
   await page.waitForFunction(() => (NoemaLangUI.FR.viewActs || []).some(a => /Practise this word/.test(a.label)), null, { timeout: 30000 }).catch(() => { });
   ok(await page.evaluate(() => (NoemaLangUI.FR.viewActs || []).filter(a => /Practise this word/.test(a.label)).length) === 1 && await page.locator('.lx-card .lx-deepbtn').count() === 0, 'the word’s page offers “🏋️ Practise this word” in the ⋮');
   await page.evaluate(() => NoemaLangUI.FR.viewActs.find(a => /Practise this word/.test(a.label)).run()); await page.waitForSelector('.lx-stage .lx-deep', { timeout: 30000 });
-  ok(/#\/deep\/de\//.test(await page.evaluate(() => location.hash)), 'it opens #/deep/de/<word>');
+  ok(/^#\/lang\/polyglot-semitic-zh-de\/deep\/de\//.test(await page.evaluate(() => location.hash)), 'it opens #/deep/de/<word> (inside the frame: #/lang/<course>/deep/de/<word>)');
   const types = await page.$$eval('.lx-deeptypes [data-type]', b => b.map(x => x.dataset.type));
   ok(types.length >= 4, 'the types its data allows: ' + types.join(', '));
   const before = await page.evaluate(w => JSON.stringify(NoemaLangUI.UI.L.langs.de.items[w]), wid);
@@ -236,8 +236,10 @@ if (fs.existsSync(path.join(PILOT, 'course.json'))) {
   await open('#/lesson/fd.06');
   await page.click('.lx-flagchip:has-text("DE")').catch(() => { }); await wait(300);
   await open('#/lesson/fd.06');
-  ok(await page.locator('.lx-deepenbtn').count() === 1 && /Deepen \(\d+ words\)/.test(await page.locator('.lx-deepenbtn').innerText()), 'the lesson page has “🏋️ Deepen (n words)”');
-  await page.click('.lx-deepenbtn'); await page.waitForSelector('.lx-stage .lx-deep', { timeout: 30000 });
+  // the frame's calm style: “Deepen (n words)” is an action of the frame's ⋮ (FR.viewActs), not a button on the page
+  await page.waitForFunction(() => (NoemaLangUI.FR.viewActs || []).some(a => /Deepen \(\d+ words\)/.test(a.label)), null, { timeout: 30000 }).catch(() => { });
+  ok(await page.evaluate(() => (NoemaLangUI.FR.viewActs || []).filter(a => /Deepen \(\d+ words\)/.test(a.label)).length) === 1, 'the lesson page offers “🏋️ Deepen (n words)” in the ⋮');
+  await page.evaluate(() => NoemaLangUI.FR.viewActs.find(a => /Deepen \(\d+ words\)/.test(a.label)).run()); await page.waitForSelector('.lx-stage .lx-deep', { timeout: 30000 });
   const lapsesBefore = await page.evaluate(ids => ids.reduce((a, id) => a + (NoemaLangUI.UI.L.langs.de.items[id]?.r?.lapses || 0) + (NoemaLangUI.UI.L.langs.de.items[id]?.p?.lapses || 0), 0), ids);
   const done2 = await runAll(false);
   const kinds2 = [...new Set(done2.map(i => i.kind))];

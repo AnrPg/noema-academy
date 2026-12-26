@@ -14,6 +14,7 @@ import type { SpeechPort } from './speech.ts';
 import type { WordsPort } from './words.ts';
 import type { ExercisePort } from './exercises.ts';
 import type { GrammarPort } from './grammar.ts';
+import type { HomePort } from './home.ts';
 import type { RunsPort } from './runs.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
@@ -22,6 +23,36 @@ export interface CourseRoute {
   readonly arg: string | null;
   readonly arg2: string | null;
 }
+
+/** The course's own views (#/<name>/…; src/ui/screens/languages/course-views.ts draws a screen for each), so that a course
+    address given at the start (?subject=lang:<id>#/grammar/de) opens inside the frame (#/lang/<id>/grammar/de). */
+export const COURSE_VIEW_NAMES = [
+  'aspects',
+  'c',
+  'claude',
+  'cmp',
+  'deep',
+  'deepen',
+  'field',
+  'fn',
+  'grammar',
+  'home',
+  'lanes',
+  'lesson',
+  'listen',
+  'node',
+  'parts',
+  'peculiar',
+  'poly',
+  'read',
+  'recall',
+  'run',
+  'script',
+  'settings',
+  'sort',
+  'w',
+  'write',
+] as const;
 
 /** One action a view hands the frame's ⋮ menu (main's calm style: one primary action on the page, the rest in ⋮). */
 export interface ViewAct {
@@ -39,6 +70,8 @@ export interface ViewAct {
 export interface LangScreenPorts {
   /** the open course: its languages, its home, lessons, aspects, drills, words (course.ts) */
   readonly course: CoursePort;
+  /** the home of a combined course: one big card, the next lessons, the map; the rest in the frame's ⋮ (home.ts) */
+  readonly home: HomePort;
   /** ✨ the course's Claude work: the task queue, refills, the languages a package added (claude.ts) */
   readonly claude: ClaudePort;
   /** ⇄ the compare lane, the polyglot drills, ✍️ writing, 📖 reading, 🎓 the language tutor (polyprod.ts) */

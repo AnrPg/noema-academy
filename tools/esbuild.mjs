@@ -151,7 +151,7 @@ export const ENTRIES = [
     kind: 'lazy',
     shared: 'ui',
     out: 'lang-activities.js',
-    budgetKB: 384, // 256 → 384 KB: P2 moved the course's old views into this piece (engine/lang/*.js 433 → 208 KB, engine/langui.js shrinks as much)
+    budgetKB: 512, // 544 → 512 KB, review 1 of the P2 base (P2-R1-01, -08): the course's whole page goes and its sheets are minified as text (tools/esbuild.mjs textEol), 489.5 KB built after review 2 (the screens make the adapter's parts); 256 → 384 KB: P2 moved the course's old views into this piece (engine/lang/*.js 433 → 208 KB, engine/langui.js shrinks as much); 384 → 448 KB: the lead step moves the course's shell, router, home, lanes, aspects and frame here (engine/lang 1,539 → 555 lines); 448 → 544 KB: the last step moves the course runtime (engine/lang/00_base.js → src/adapters/lang-legacy/base*.ts) and the language courses' sheet (engine/langui.css, 85 KB as text: src/composition/lang-css.ts) here, engine/langui.js and .css are no longer built (541.4 KB built)
   }, // the screens of languages and activities on build/ui.js's Lit and kit; loaded on the first language page
   { name: 'authoring', in: 'src/composition/authoring-piece.ts', kind: 'lazy', shared: 'app', out: 'authoring.js', budgetKB: 128 }, // the content contract for packs generated in the browser (tools/CONTENT_SPEC.md + docs/VISUAL.md as text, ~105 KB): NoemaCore.authoring.spec(), loaded the first time a pack is generated
   { name: 'art', in: 'src/composition/art.ts', kind: 'lazy', shared: 'app', out: 'art.js', budgetKB: 192 }, // the characters' pictures (src/ui/art: mascots, landscapes, glyphs, collections, line icons), from the deleted engine/art.js (198 KB): build/ui.js starts it while the page loads (src/composition/art-door.ts)
@@ -360,16 +360,20 @@ export function noemaWorkers() {
     build/tools.js, and the `.md` files): their line ends become \n. A Windows checkout has \r\n (git's core.autocrlf), and
     the text loader keeps every byte, so each line cost 2 more bytes in the bundle ("\r" in a string): build/tools.js was
     3.5 KB larger on Windows than on Linux (227.7 against 224.2 KB, 1796 lines of CSS), build/authoring.js 1.9 KB. With
-    this plugin every system builds the same bytes. */
+    this plugin every system builds the same bytes. A stylesheet imported as text is minified too (review P2-R1-08: the
+    language courses' 15 sheets in build/lang-activities.js were 89 KB with their comments and indentation). */
 export function textEol() {
   return {
     name: 'noema-text-eol',
     setup(b) {
-      b.onLoad({ filter: /\.(css|md)$/, namespace: 'file' }, a =>
-        a.with?.type === 'text' || a.path.endsWith('.md')
-          ? { contents: readFileSync(a.path, 'utf8').replace(/\r\n/g, '\n'), loader: 'text', watchFiles: [a.path] }
-          : undefined,
-      );
+      b.onLoad({ filter: /\.(css|md)$/, namespace: 'file' }, async a => {
+        if (a.with?.type !== 'text' && !a.path.endsWith('.md')) return undefined;
+        const text = readFileSync(a.path, 'utf8').replace(/\r\n/g, '\n');
+        // a sheet imported as text goes into the page as it is: minified alone (no target, so nothing is lowered; each
+        // sheet keeps its own cascade), without its comments and indentation
+        const contents = a.path.endsWith('.css') ? (await esbuild.transform(text, { loader: 'css', minify: true })).code : text;
+        return { contents, loader: 'text', watchFiles: [a.path] };
+      });
     },
   };
 }

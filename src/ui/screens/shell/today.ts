@@ -79,7 +79,7 @@ export class NoemaToday extends ShellElement {
     const m = this.m,
       d = this.data;
     if (!m || !d) return;
-    // the language courses draw their own part (engine/langui.js: the languages branch registers its world)
+    // the language courses draw their own part (build/lang-activities.js: the languages branch registers its world)
     const lead = this.querySelector<HTMLElement>('.ns-langlead'),
       after = this.querySelector<HTMLElement>('.ns-langafter');
     if (lead && after && d.lang) {

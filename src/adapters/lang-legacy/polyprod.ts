@@ -42,6 +42,14 @@ const POLY_SIGN: Readonly<Record<string, string>> = {
   parallel_align: '🧷',
   compare_rule: '⚖️',
 };
+/** The polyglot drills (§9) by their type (#/poly/<type>), in their order. */
+export const POLY_DRILLS: readonly string[] = Object.keys(POLY_SIGN);
+/** The frame's line icon of a polyglot drill. */
+export const polyDrillIcon = (type: string): string => (type === 'parallel_translate' ? 'edit' : 'globe');
+/** How a language has a grammar point, when not with a form of its own: ≈ periphrastic, — absent (formerly 45_grammar.js
+    STATUS_LABEL). */
+const statusLabel = (rt: Pick<LegacyLangRuntime, 'LT'>, s: string): string =>
+  s === 'periphrastic' ? '≈ ' + rt.LT('lang.gram.periphrastic') : s === 'absent' ? '— ' + rt.LT('lang.gram.absent') : s;
 const STATUS_MARK: Readonly<Record<string, string>> = { realized: '✓', periphrastic: '≈', absent: '—' };
 const TUTOR_INTENTS = ['explain', 'compare', 'quiz', 'chat'];
 const INTENT_SIGN: Readonly<Record<string, string>> = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
@@ -63,7 +71,12 @@ interface TutorState {
   busy: boolean;
 }
 
-export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: ExercisePort): PolyProdPort {
+/** What the page's screens do for the port: put the tutor's drawer on the page (src/ui/screens/languages/lang-prod.ts tutorDrawer). */
+export interface PolyProdScreens {
+  tutorDrawer(): void;
+}
+
+export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: ExercisePort, screens: PolyProdScreens): PolyProdPort {
   const T = polyText(base, win),
     { rt, W, course, learner, known, X, flag, lemma, err, report, chatLang, aiReady, ai, sentence, checked, note, mixed } = T;
   const word = (c: string, lex: string): BridgeWord => ({ code: c, flag: flag(c), lex, lemma: lemma(c, lex), gloss: rt.gloss(c, lex) });
@@ -78,10 +91,10 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
     return p.length >= 2 ? p : [...act];
   };
   const drills = () =>
-    Object.keys(POLY_SIGN).map(t => ({
+    POLY_DRILLS.map(t => ({
       type: t,
       label: rt.LT('lang.poly.drill.' + t),
-      icon: t === 'parallel_translate' ? 'edit' : 'globe',
+      icon: polyDrillIcon(t),
     }));
   const fnOrder = (): string[] => {
     const C = course(),
@@ -97,7 +110,7 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
   };
   const strip = (cf: CompareFn): CmpStrip => ({
     langs: cf.langs.map(c => ({ code: c, flag: flag(c), label: rt.info(c).label })),
-    status: cf.rows.map(r => (r.status === 'realized' ? '✓ ' + rt.LT('lang.poly.ownForm') : (rt.STATUS_LABEL[r.status] ?? r.status))),
+    status: cf.rows.map(r => (r.status === 'realized' ? '✓ ' + rt.LT('lang.poly.ownForm') : statusLabel(rt, r.status))),
     features: cf.features.map(f => {
       const vals = cf.langs.map(c => f.values[c]?.value ?? null);
       return {
@@ -336,7 +349,7 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
           code: r.lang,
           flag: flag(r.lang),
           label: rt.info(r.lang).label,
-          status: r.status !== 'realized' ? (rt.STATUS_LABEL[r.status] ?? r.status) : null,
+          status: r.status !== 'realized' ? statusLabel(rt, r.status) : null,
           first: mixed(r.lang, r.first),
           example: example(r.lang),
         })),
@@ -580,11 +593,11 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
         })),
       } satisfies ProdRunModel;
     },
-    pickLang,
-    laneRail: (code, then) =>
-      rt.railModel(null, code, x => {
+    laneStrip: (code, then) => {
+      rt.stripPick(code, x => {
         pickLang(x, then);
-      }),
+      });
+    },
     laneLang,
     dropdown(items, label) {
       const S = (win as Window & { NoemaShell?: Shell }).NoemaShell;
@@ -607,6 +620,7 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
       const lang = x.lang || rt.UI.lang || rt.activeLangs()[0] || '';
       TT.ctx = { lang, fn: x.fn ?? null, node: x.node ?? null, intent: x.intent ?? 'chat' };
       TT.open = true;
+      screens.tutorDrawer(); // the drawer on the page (one), drawn by the UI
       tell();
       if (x.auto !== false && !(TT.hist[tutorKey(TT.ctx)] ?? []).length && aiReady()) void sendTutor(intentMsg(TT.ctx.intent));
     },

@@ -3,6 +3,7 @@
  * blocks with its foreign runs found (langcore noteMarkdown), the comparison notes of a place as the three sections
  * (langcore contrastFor for the learner on screen), and the runs of Arabic, Hebrew and Chinese script in a mixed text.
  */
+import { scriptRuns } from './script-runs.ts';
 import type { Md, MdBlock, MdInline, NoteGroup, NotesModel, Rich, RichPart } from '../../ports/lang-screens/words.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
@@ -68,9 +69,6 @@ const EXPL_SCRIPT: Readonly<Record<string, string>> = {
   bg: 'cyr',
   hi: 'deva',
 };
-/** wordsIn: the runs of Arabic, Hebrew or Chinese script in a text of the course. */
-const WORDS_IN =
-  /([\u0590-\u05ff\ufb1d-\ufb4f]+(?:[\s\u0590-\u05ff\ufb1d-\ufb4f]*[\u0590-\u05ff\ufb1d-\ufb4f])?|[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]+(?:[\s\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]*[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff])?|[\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]+)/g;
 
 export interface NotesTools {
   /** a mixed text: every run of another script in its language (forLang: the language the text speaks about) */
@@ -105,24 +103,10 @@ export function notesTools(rt: LegacyLangRuntime): NotesTools {
     if (last < s.length) out.push(s.slice(last));
     return out;
   };
-  const rich = (text: string): Rich => {
-    const s = text,
-      out: RichPart[] = [];
-    let last = 0;
-    for (const m of s.matchAll(WORDS_IN)) {
-      if (m.index > last) out.push(s.slice(last, m.index));
-      const run = m[0],
-        code = /[\u0590-\u05ff\ufb1d-\ufb4f]/.test(run)
-          ? 'he'
-          : /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/.test(run)
-            ? 'ar'
-            : 'zh';
-      out.push({ run, lang: code, course: inCourse(code), dir: code === 'zh' ? 'ltr' : 'rtl' });
-      last = m.index + run.length;
-    }
-    if (last < s.length) out.push(s.slice(last));
-    return out;
-  };
+  const rich = (text: string): Rich =>
+    scriptRuns(text).map(p =>
+      typeof p === 'string' ? p : { run: p.run, lang: p.lang, course: inCourse(p.lang), dir: p.lang === 'zh' ? 'ltr' : 'rtl' },
+    );
   const md = (text: string, forLang: string | null = null): Md => {
     const inl = (list: readonly RawInl[]): MdInline[] =>
       list.map(x => (x.t === 'text' ? { t: 'text', runs: runs(x.s, forLang) } : { t: x.t, c: inl(x.c) }));

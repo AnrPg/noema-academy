@@ -19,6 +19,7 @@
  * Elements the course's views make themselves (document.createElement, .port = the course):
  *   noema-lang-word      a foreign word or run: its reading, its words opening their cards (languages/lang-word.ts)
  *   noema-lang-translit  the Aa· switch of a running lesson (languages/lang-word.ts)
+ *   noema-lang-frame-home  the home of a combined course: one big card, the next lessons, the map (languages/lang-frame-home.ts)
  *   noema-lang-aspect    the page of one study area of a language, #/aspects/<code>/<aspect> (languages/lang-aspect.ts)
  *   noema-lang-sort      🧩 sorting a field's words into its groups, #/sort/<field> (languages/lang-drills.ts)
  *   noema-lang-parts     🔁 the principal parts of the words met, #/parts/<code> (languages/lang-drills.ts)
@@ -35,7 +36,8 @@
  *   noema-lang-cmp       ⇄ the compare lane, #/cmp[/fn|frame|c/<id>]; noema-lang-polystrip a concept's bridges; noema-lang-polyrun
  *                        the polyglot drills, #/poly/<type> (languages/lang-poly.ts)
  *   noema-lang-write     ✍️ #/write/<code>[/<set>]; noema-lang-read 📖 #/read/<code>[/<text>]; noema-lang-prodrun a run of their
- *                        items; noema-lang-tutor 🎓 the language tutor's drawer (languages/lang-prod.ts)
+ *                        items; noema-lang-tutor 🎓 the language tutor's drawer
+ *                        (languages/lang-prod.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
  *   noema-lang-claude    ✨ the course's Claude task queue, #/claude (languages/lang-claude.ts; .port = the Claude port)
  *   noema-lang-refill    ⇄ Claude's comparison and ✨ the refill card under a grammar page (languages/lang-claude.ts)
@@ -50,8 +52,7 @@
  *   noema-lang-ex        an exercise of the course: its model, the answer reported (languages/lang-ex.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-result the end of its run (languages/lang-lesson.ts)
  *   noema-lang-session   a run: today's session, a lesson's step, grammar practice (languages/lang-run.ts)
- *   noema-lang-gram, -typology, -fn, -grammar, -glane   a grammar card, the four types, #/fn, #/grammar, the home's
- *                        📐 lane (languages/lang-gram.ts)
+ *   noema-lang-gram, -typology, -fn, -grammar   a grammar card, the four types, #/fn, #/grammar (languages/lang-gram.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
 import type { CoursePort } from './languages/course-port.ts';
@@ -92,7 +93,8 @@ import { NoemaLangDeep, NoemaLangDeepItem } from './languages/lang-deep.ts';
 import { NoemaLangNative, NoemaLangNativeAsk, NoemaLangRecall, NoemaLangSettings } from './languages/lang-vocab.ts';
 import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './languages/lang-words.ts';
 import { NoemaLangEx } from './languages/lang-ex.ts';
-import { NoemaLangFn, NoemaLangGlane, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
+import { NoemaLangFn, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
+import { NoemaLangFrameHome } from './languages/lang-frame-home.ts';
 import { NoemaLangSession } from './languages/lang-run.ts';
 
 export const AREA5_ROUTES = defineRoutes({
@@ -156,6 +158,7 @@ export const AREA5_ELEMENTS = {
   'noema-study-chooser': NoemaStudyChooser,
   'noema-lang-today': NoemaLangToday,
   'noema-lang-home': NoemaLangHome,
+  'noema-lang-frame-home': NoemaLangFrameHome,
   'noema-lang-strip': NoemaLangStrip,
   'noema-lang-lanes': NoemaLangLanes,
   'noema-lang-lesson-head': NoemaLangLessonHead,
@@ -216,7 +219,6 @@ export const AREA5_ELEMENTS = {
   'noema-lang-typology': NoemaLangTypology,
   'noema-lang-fn': NoemaLangFn,
   'noema-lang-grammar': NoemaLangGrammar,
-  'noema-lang-glane': NoemaLangGlane,
   'noema-lang-session': NoemaLangSession,
 } as const;
 
@@ -227,6 +229,7 @@ declare global {
     'noema-study-chooser': NoemaStudyChooser;
     'noema-lang-today': NoemaLangToday;
     'noema-lang-home': NoemaLangHome;
+    'noema-lang-frame-home': NoemaLangFrameHome;
     'noema-lang-strip': NoemaLangStrip;
     'noema-lang-lanes': NoemaLangLanes;
     'noema-lang-lesson-head': NoemaLangLessonHead;
@@ -287,7 +290,6 @@ declare global {
     'noema-lang-typology': NoemaLangTypology;
     'noema-lang-fn': NoemaLangFn;
     'noema-lang-grammar': NoemaLangGrammar;
-    'noema-lang-glane': NoemaLangGlane;
     'noema-lang-session': NoemaLangSession;
   }
 }

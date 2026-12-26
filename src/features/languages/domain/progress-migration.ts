@@ -1,6 +1,6 @@
 /**
  * The one-time migration of a language course's progress from its KV records (noema1:<account>:s:lang:<course>:<record>,
- * written by engine/lang/00_base.js save() through langcore toKV) into the learning log. Pure: the application reads the
+ * written by the course runtime's save() (formerly engine/lang/00_base.js, now src/adapters/lang-legacy/base-learner.ts) through langcore toKV) into the learning log. Pure: the application reads the
  * records and records what this returns.
  *
  * Every record becomes one event that carries it as it was (lang.imported; settings and prefs a setting.changed of the

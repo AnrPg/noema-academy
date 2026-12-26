@@ -174,7 +174,7 @@ export class WordsElement extends NoemaScreen {
   }
 }
 
-/** A tile made by the course's older views (engine/lang/55_lesson.js, until its port). */
+/** A tile made by the course's older views (formerly engine/lang/55_lesson.js). */
 export class NoemaLangTile extends WordsElement {
   static override properties = { ...WordsElement.properties, cid: { type: String }, lex: { type: String } };
   declare cid: string;
@@ -255,8 +255,8 @@ export class NoemaLangParamLine extends WordsElement {
 }
 
 /**
- * The comparison notes of a place (R1) for the course's older views and the grammar's adapter, until their ports
- * (engine/lang/20_cards.js notesSections, contrastView): the sections, no box of its own — the host is marked
+ * The comparison notes of a place (R1) for the course's older views and the grammar's adapter (src/adapters/lang-legacy/
+ * parts.ts notesSections, contrastView; formerly engine/lang/20_cards.js): the sections, no box of its own — the host is marked
  * `lx-notesbox`, as the sections are, for the screens that sort a page's parts by it (lang-gram.ts).
  */
 export class NoemaLangNotes extends WordsElement {
@@ -294,7 +294,7 @@ export class NoemaLangNotes extends WordsElement {
   }
 }
 
-/** A text in the Markdown subset (R2) for the course's older views and the grammar's adapter (20_cards.js mdView). */
+/** A text in the Markdown subset (R2) for the course's older views and the grammar's adapter (parts.ts mdView). */
 export class NoemaLangMd extends WordsElement {
   static override properties = {
     ...WordsElement.properties,
@@ -327,7 +327,7 @@ export class NoemaLangMd extends WordsElement {
   }
 }
 
-/** A mixed text, every run of another script in its language, for the grammar's adapter (20_cards.js scriptRuns). */
+/** A mixed text, every run of another script in its language, for the grammar's adapter (parts.ts scriptRuns). */
 export class NoemaLangRuns extends WordsElement {
   static override properties = { ...WordsElement.properties, text: { type: String }, forLang: { type: String } };
   declare text: string;

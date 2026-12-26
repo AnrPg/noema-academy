@@ -11,8 +11,8 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { ViewAct } from '../../../ports/lang-screens/views.ts';
 import type { CoursePort } from '../../../ports/lang-screens/course.ts';
 import type { ConceptPage, FieldPage, NodePage, TileModel, WordCardModel } from '../../../ports/lang-screens/words.ts';
+import type { PolyProdPort } from '../../../ports/lang-screens/polyprod.ts';
 import { WordsElement, tile } from './lang-card.ts';
-import { rail } from './lang-drills.ts';
 import { MoreList, plain } from './lang-notes.ts';
 
 /** A screen of the words with tiles: which ones the learner has revealed, the More of its grids. */
@@ -91,9 +91,6 @@ export class NoemaLangNode extends TilesScreen {
     const keep = m.learn ? null : (acts.shift() ?? null);
     this.menu([...m.tutor, ...acts]);
     return html`<h1>${m.title}</h1>
-      ${rail(m.rail, x => {
-        P.setLang(x);
-      })}
       <div class="row lx-actions">
         ${
           m.learn
@@ -128,11 +125,14 @@ export class NoemaLangNode extends TilesScreen {
 
 /** #/c/<id>: the flag card of a meaning, one language at a time; its words, then the same meaning in the other languages. */
 export class NoemaLangConcept extends TilesScreen {
-  static override properties = { ...WordsElement.properties, concept: { type: String } };
+  static override properties = { ...WordsElement.properties, poly: { attribute: false }, concept: { type: String } };
   declare concept: string;
+  /** the polyglot port (the bridges under "In other languages") */
+  declare poly: PolyProdPort | null;
   constructor() {
     super();
     this.concept = '';
+    this.poly = null;
   }
 
   override render(): TemplateResult {
@@ -170,9 +170,6 @@ export class NoemaLangConcept extends TilesScreen {
           <div class="tiny">${sub}</div>
         </div>
       </div>
-      ${rail(m.rail, x => {
-        P.setLang(x);
-      })}
       ${
         m.absent
           ? html`<div class="lx-absent">
@@ -185,7 +182,7 @@ export class NoemaLangConcept extends TilesScreen {
             : nothing
       }
       ${cards.map(c => html`<noema-lang-wordcard .words=${W} .port=${P} .model=${c} page></noema-lang-wordcard>`)}
-      ${m.others ? html`<noema-lang-others .port=${P} .words=${W} concept=${m.concept}></noema-lang-others>` : nothing}
+      ${m.others ? html`<noema-lang-others .port=${P} .words=${W} .poly=${this.poly} concept=${m.concept}></noema-lang-others>` : nothing}
       ${
         next
           ? html`<div class="lx-nextword">
@@ -264,9 +261,6 @@ export class NoemaLangField extends TilesScreen {
     const id = encodeURIComponent(m.id);
     return html`<h1>${m.title}</h1>
       <div class="row">
-        ${rail(m.rail, x => {
-          P.setLang(x);
-        })}
         <div class="lx-seg">
           ${[0, 1, 2, 3].map(
             t =>

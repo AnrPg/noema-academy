@@ -7,51 +7,11 @@
  *   🔁 <noema-lang-parts .port=${coursePort} code="de"></noema-lang-parts>
  *      what is memorized with a word (plural, article, gender, root, measure word …), one part at a time
  *
- * And the picker of a page's language outside the frame (inside it the strip of languages is the only picker, D29).
+ * The language of the page is picked on the frame's strip of languages, the only picker (D29).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
-import type { CoursePort, PartsDrill, PartsItem, RailModel, SortDrill, SortWord } from './course-port.ts';
-
-/** The rail of the page's languages (null: one language, or the frame's strip picks). */
-export function rail(r: RailModel | null, pick: (code: string) => void): TemplateResult | typeof nothing {
-  if (!r) return nothing;
-  return html`<div class="row">
-    <div class="lx-rail" role="tablist" aria-label=${r.label}>
-      ${r.langs.map(
-        l =>
-          html`<button
-            class=${'lx-railbtn' + (l.on ? ' on' : '')}
-            type="button"
-            data-lang=${l.code}
-            role="tab"
-            aria-selected=${l.on ? 'true' : 'false'}
-            title=${l.title}
-            @click=${() => {
-              pick(l.code);
-            }}
-          >
-            <span class="lx-flag">${l.flag}</span><span class=${'lx-dot s-' + (l.state || 'none')}></span>
-          </button>`,
-      )}
-    </div>
-  </div>`;
-}
-
-const back = (s: NoemaScreen & { port: CoursePort | null }, label: string, to: string): TemplateResult | typeof nothing =>
-  s.port?.inFrame()
-    ? nothing
-    : html`<div class="lx-back">
-        <button
-          class="btn ghost small"
-          type="button"
-          @click=${() => {
-            s.port?.go(to);
-          }}
-        >
-          ${document.dir === 'rtl' ? '→' : '←'} ${label}
-        </button>
-      </div>`;
+import type { CoursePort, PartsDrill, PartsItem, SortDrill, SortWord } from './course-port.ts';
 
 /** 🧩 sort the words of a field into its groups. */
 export class NoemaLangSort extends NoemaScreen {
@@ -120,11 +80,9 @@ export class NoemaLangSort extends NoemaScreen {
     if (!P || !m) return html``;
     const c = m.lang.code,
       fieldMap = '#/field/' + encodeURIComponent(m.field.id) + '/0';
-    const head = html`${back(this, this.t('lang.card.fieldMap'), fieldMap)}
-      <h1>🧩 ${this.t('lang.field.sortGroups')}<span class="tiny"> · ${m.field.title} · ${m.lang.flag} ${m.lang.label}</span></h1>
-      ${rail(m.rail, x => {
-        P.setLang(x);
-      })}`;
+    const head = html`<h1>
+      🧩 ${this.t('lang.field.sortGroups')}<span class="tiny"> · ${m.field.title} · ${m.lang.flag} ${m.lang.label}</span>
+    </h1>`;
     if (m.pool.length < 4)
       return html`${head}
         <p class="lx-note">${this.t('lang.sort.tooFew', { lang: m.lang.name, n: m.pool.length })}</p>`;
@@ -301,11 +259,7 @@ export class NoemaLangParts extends NoemaScreen {
       m = this.#m;
     if (!P || !m) return html``;
     const c = m.lang.code;
-    const head = html`${back(this, this.t('lang.card.map'), '#/')}
-      <h1>🔁 ${this.t('lang.view.parts')}<span class="tiny"> · ${m.lang.flag} ${m.lang.label}</span></h1>
-      ${rail(m.rail, x => {
-        P.go('#/parts/' + x);
-      })}`;
+    const head = html`<h1>🔁 ${this.t('lang.view.parts')}<span class="tiny"> · ${m.lang.flag} ${m.lang.label}</span></h1>`;
     if (!m.items.length)
       return html`${head}
         <p class="lx-note">${this.t('lang.parts.nothing', { lang: m.lang.name })}</p>`;

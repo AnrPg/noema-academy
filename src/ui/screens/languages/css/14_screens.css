@@ -1,0 +1,14 @@
+/* ---------- the hosts of the new screens (src/adapters/lang-legacy/shell.ts, src/ui/screens/languages): neither the host nor the screen adds a box,
+   so the page keeps its layout (the strip a row of chips, the home the column of the view) ---------- */
+.lx-screen,
+.lx-strip,
+.lx-studypart,
+noema-lang-word,
+noema-lang-translit,
+noema-lang-home,
+noema-lang-strip,
+noema-lang-lanes,
+noema-lang-lesson-head,
+noema-study-chooser {
+  display: contents;
+}

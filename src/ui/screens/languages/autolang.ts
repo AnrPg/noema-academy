@@ -2,7 +2,7 @@
  * Foreign script marked in every view of a language course (docs/LANGUAGES.md §13 QA; LANGUAGE_RULES: every foreign span
  * gets lang + dir): each run of Hebrew, Arabic or Chinese script in a text the app writes (explanations, notes, glosses,
  * buttons) gets its own span with lang + dir wherever the view forgot it — one observer of the page for every view, old and
- * Lit. Formerly engine/lang/99_qa.js; it goes when every view writes its lang + dir itself.
+ * Lit. Formerly engine/lang/99_qa.js (deleted); it stays until every view writes its lang + dir itself.
  *
  *   watchScripts(document, course)   course() → the open course's languages (has(code)), or null when none is open
  */

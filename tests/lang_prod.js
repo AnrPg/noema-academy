@@ -171,7 +171,7 @@ console.log('— the AI: prompts, checks of its text, the tutor context');
 let BROWSER = null;   // closed in the end whatever happened (a failed step must not leave it open: node would never exit)
 (async () => {
   let chromium; try { ({ chromium } = require(process.env.PW || 'playwright')); } catch (e) { console.log('  (playwright not installed: the browser part is skipped)'); return finish(); }
-  if (!fs.existsSync(path.join(ROOT, 'engine', 'langui.js'))) { console.log('  (not built: run tools/build.py)'); fails++; return finish(); }
+  if (!fs.existsSync(path.join(ROOT, 'build', 'lang-activities.js'))) { console.log('  (not built: run tools/build.py)'); fails++; return finish(); }
   console.log('— the browser (Gemini mocked)');
   const browser = BROWSER = await chromium.launch();
   const AI = { calls: [] };
@@ -342,7 +342,8 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
   ok(convos.length === 1 && convos[0][0] === 'lang-explain' && convos[0][1] === 4, 'the tutor conversation is kept with the others (NoemaConvos)');
   await page.click('.lx-tutor button[aria-label="Close the tutor"]');
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/lesson/fd.05'); await wait(700);
-  await page.click('.lx-tutorrow [data-intent=quiz]'); await wait(800);
+  await page.waitForFunction(() => (NoemaLangUI.FR.viewActs || []).some(a => /Quiz this node/.test(a.label)), null, { timeout: 10000 }).catch(() => { });   // the tutor's questions wait in the frame's ⋮
+  await page.evaluate(() => NoemaLangUI.FR.viewActs.find(a => /Quiz this node/.test(a.label)).run()); await wait(800);
   const tq = AI.calls[AI.calls.length - 1];
   ok(tq.sys.includes('Quiz this node') && tq.sys.includes('Numbers and the plural'), 'a lesson: “quiz this node” sends the node and its words');
   await page.focus('.lx-tutor .lx-tin'); await page.keyboard.press('Escape'); await wait(100);
@@ -353,7 +354,7 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
   const pp = await phone.newPage(); pp.on('pageerror', e => E.push(e.message));
   await pp.goto(url); await pp.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries([...NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]), ...Object.entries(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).map(([k, v]) => ['noema1:anr:s:lang:polyglot-semitic-zh-de:' + k, JSON.stringify(v)])])));
   const wide = async () => pp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  for (const hsh of ['#/', '#/write/ar', '#/read/he', '#/write/de/translate', '#/write/zh/clock']) {
+  for (const hsh of ['#/home', '#/write/ar', '#/read/he', '#/write/de/translate', '#/write/zh/clock']) {
     await pp.goto(url + '?account=anr&subject=' + SUBJ + hsh); await wait(900);
     ok(await wide() <= 0, `390 px: ${hsh} has no sideways scrolling`);
   }

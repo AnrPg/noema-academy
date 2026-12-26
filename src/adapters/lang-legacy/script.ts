@@ -4,7 +4,7 @@
  * vowel-mark levels (ScriptPort, src/ports/lang-screens/script.ts). The models are what engine/lang/90_script.js built; the
  * rules stay in langcore (scriptModule, scriptState, scriptItems, checkTyped, strokeMatch, pinyinCandidates …).
  */
-import type { CourseLang, RailModel, WordPort } from '../../ports/lang-screens/course.ts';
+import type { CourseLang, WordPort } from '../../ports/lang-screens/course.ts';
 import type {
   GlyphCard,
   GlyphIntro,
@@ -18,7 +18,9 @@ import type {
   TypedCheck,
   TypingPort,
 } from '../../ports/lang-screens/script.ts';
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme } from './runtime.ts';
+import { wordsIn, type ItemWidgets } from './parts.ts';
 
 /** A letter, mark or character of a script module (langcore scriptModule). */
 export interface LegacyGlyph {
@@ -77,10 +79,6 @@ export interface LegacyScriptState {
 export interface ScriptRuntime extends LegacyLangRuntime {
   readonly N: LangCore & ScriptCore;
   explName(code: string): string;
-  /** a short notice (70_grammar2.js, until its port) */
-  toast(text: string): void;
-  /** the widgets of the older runtime's item types (45_grammar.js, until its port): the script and speech exercises join them */
-  readonly WIDGETS: Record<string, unknown>;
 }
 /** What the group uses of engine/langcore.js besides the shared names. */
 export interface ScriptCore {
@@ -213,7 +211,7 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
         rt.UI.prefs['lang'] = c;
         rt.save();
       }
-      const rail: RailModel | null = rt.railModel(null, c, x => {
+      rt.stripPick(c, x => {
         rt.go('#/script/' + x);
       });
       const types = rt.N.scriptTypes(C(), c);
@@ -225,7 +223,6 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
         return {
           lang: lang(c),
           dir: dirOf(c),
-          rail,
           about,
           drills,
           explanation: rt.LE(key, { lang: rt.explName(c), script }),
@@ -270,7 +267,6 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
       return {
         lang: lang(c),
         dir: dirOf(c),
-        rail,
         about,
         drills,
         explanation: null,
@@ -448,7 +444,7 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
     },
     inline(code, text) {
       const f = win.document.createDocumentFragment();
-      f.append(...rt.wordsIn(code, text));
+      f.append(...wordsIn(rt, win.document, text));
       return f;
     },
     picture: (concept, cls) => rt.conceptPic(concept, cls),
@@ -484,51 +480,33 @@ export function legacyMarkLevels(rt: LegacyLangRuntime): MarkLevelsPort {
   };
 }
 
-/** ⚙️ the vowel marks per language (noema-lang-mark-levels), or null when no language of the course has them (the
+/** ⚙️ the vowel marks per language (the screens' mark levels part), or null when no language of the course has them (the
     settings page of the words group: words-vocab.ts). Formerly engine/lang/90_script.js marksSettings. */
-export function markLevelsEl(rt: LegacyLangRuntime, doc: Document): HTMLElement | null {
+export function markLevelsEl(rt: LegacyLangRuntime): HTMLElement | null {
   const port = legacyMarkLevels(rt);
-  return port.markLevels().length ? courseEl(doc, 'noema-lang-mark-levels', { port }) : null;
+  return port.markLevels().length ? rt.parts().markLevels(port) : null;
 }
 
-/** The item types of the script exercises (§6.1): noema-lang-script-ex draws and records them. */
+/** The item types of the script exercises (§6.1): the screens' script exercise draws and records them. */
 export const SCRIPT_TYPES = ['glyph_form', 'transliterate', 'char_compose', 'vowelize', 'tone_mark', 'spell', 'trace'] as const;
-
-/** An element of the course made at once, its properties set; `done` (when given) hears its lang-ex-done {ok} before the
-    event bubbles on to the run. */
-export function courseEl(doc: Document, tag: string, props: Readonly<Record<string, unknown>>, done?: (ok: boolean) => void): HTMLElement {
-  const el = doc.createElement(tag);
-  Object.assign(el, props);
-  if (done)
-    el.addEventListener(
-      'lang-ex-done',
-      e => {
-        done(!!(e as CustomEvent<{ ok?: boolean } | null>).detail?.ok);
-      },
-      { once: true },
-    );
-  return el;
-}
 
 /** A step of the session's letters (§5.5): a new letter's introduction (“Got it” meets it), or a script exercise.
     Formerly engine/lang/90_script.js scriptStep. */
 export function scriptStepEl(
-  doc: Document,
-  port: ScriptPort,
+  mk: CourseParts,
   a: { readonly lang?: string | undefined; readonly intro?: unknown; readonly it?: unknown },
   done: (ok: boolean) => void,
 ): HTMLElement {
   return typeof a.intro === 'string' && a.intro
-    ? courseEl(doc, 'noema-lang-glyph-intro', { port, code: a.lang ?? '', glyph: a.intro }, done)
-    : courseEl(doc, 'noema-lang-script-ex', { port, item: a.it ?? null }, done);
+    ? mk.glyphIntro(a.lang ?? '', a.intro, done)
+    : mk.scriptEx((a.it ?? null) as ScriptItem | null, done);
 }
 
-/** The script exercises as widgets of the older runtime (45_grammar.js exItem → WIDGETS[type]: the older files' runs and
-    the exercises' legacy task draw them, until those have their ports). Formerly registered by engine/lang/90_script.js. */
-export function registerScriptWidgets(widgets: Record<string, unknown>, doc: Document, port: ScriptPort): void {
+/** The script exercises as widgets of their item types (the exercises' legacy task and the runs draw them). Formerly
+    registered by engine/lang/90_script.js. */
+export function registerScriptWidgets(widgets: ItemWidgets, mk: CourseParts): void {
   for (const type of SCRIPT_TYPES)
-    widgets[type] = (it: unknown, done: (ok: boolean) => void): HTMLElement =>
-      courseEl(doc, 'noema-lang-script-ex', { port, item: it }, done);
+    widgets[type] = (it: object, done: (ok: boolean) => void): HTMLElement => mk.scriptEx(it as ScriptItem, done);
 }
 
 /** Reports an error the learner need not see (NoemaCore.errors, else the console). */

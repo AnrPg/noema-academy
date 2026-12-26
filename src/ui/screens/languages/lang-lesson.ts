@@ -12,7 +12,6 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
-import { rail } from './lang-drills.ts';
 import type { CoursePort, LessonPage, RunResult } from './course-port.ts';
 import type { GrammarPort } from '../../../ports/lang-screens/grammar.ts';
 
@@ -37,11 +36,7 @@ export class NoemaLangLesson extends NoemaScreen {
     P.menu(m.acts);
     const cards = m.theory?.cards ?? [];
     const card = (id: string): TemplateResult => html`<noema-lang-gram .port=${G} code=${m.lang.code} fn=${id} compact></noema-lang-gram>`;
-    return html`${rail(m.rail, x => {
-        P.setLang(x);
-      })}
-      <div class="lx-screen lx-lessonhead"><noema-lang-lesson-head .port=${P} node=${this.node}></noema-lang-lesson-head></div>
-      ${m.tutor ?? nothing}
+    return html`<div class="lx-screen lx-lessonhead"><noema-lang-lesson-head .port=${P} node=${this.node}></noema-lang-lesson-head></div>
       ${
         m.theory
           ? html`${m.theory.overview ? html`<noema-lang-typology .port=${G}></noema-lang-typology>` : nothing}

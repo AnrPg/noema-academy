@@ -3,20 +3,20 @@
  * courses there are (NoemaCore.languages, src/features/languages/application/courses.ts), loading a course's data (the
  * account course from the device / the cloud, a library course with the learner's packages and private refills:
  * NoemaCore.languages.courseJobs, course-jobs.ts) and its word profiles, opening a course inside the frame (#/lang/<course or
- * code>/…: the course runtime engine/lang draws it under the frame's top bar), Today's card, the ⋮ of the tab and of a
+ * code>/…: the course runtime (src/adapters/lang-legacy) draws it under the frame's top bar), Today's card, the ⋮ of the tab and of a
  * course, the ✨ new language course dialog (a Lit part of area 5: languages/lang-claude.ts) and the 🌍 overlay of the
  * subject picker.
  *
  * What other areas use of it: Noema.app.langAccount · pickLanguage · langCtx (engine/app/library.js),
- * Noema.langCourses() · langData(meta) (the search, src/composition/community-host.ts), Noema.boot.wanted · langBoot ·
- * startLanguage (the start, ui-root.ts), NoemaShell.WORLDS.lang (Today, Me › Me), and window.NoemaLangUI.claude /
- * newCourse once the course runtime is loaded (engine/lang/10_shell.js activateAdded, 99z_frame.js removeAdded, the
- * browser suites).
+ * Noema.langCourses() · langData(meta) (the search, src/composition/community-host.ts), Noema.boot.wanted · langBoot (the
+ * start, ui-root.ts: a course always opens inside the frame), NoemaShell.WORLDS.lang (Today, Me › Me), and
+ * window.NoemaLangUI.claude / newCourse once the course runtime is loaded (the browser suites).
  */
 import type { CourseJobs } from '../../features/languages/application/course-jobs.ts';
 import type { CoursesService } from '../../features/languages/application/courses.ts';
 import type { CourseInfo } from '../../features/languages/domain/courses.ts';
 import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
+import { courseRedirect } from './course-redirect.ts';
 import type { Area5Door } from '../area5.ts';
 import type { ScreenContext, ScreensApi } from '../lang-activities-root.ts';
 import type { Chrome, Host, World } from './host.ts';
@@ -73,7 +73,6 @@ interface LangUiGlobal {
   newCourse?: unknown;
 }
 interface PageGlobals {
-  NOEMA_ENGINE_BASE?: string;
   NOEMA_LANGPACKS?: Record<string, unknown>;
   NOEMA_LANGPROFILES?: Record<string, unknown>;
   NoemaLang?: unknown;
@@ -120,29 +119,12 @@ function loadScript(src: string, tr: LangNoema['tr']): Promise<void> {
     document.head.append(s);
   });
 }
-/** A style sheet (a missing one leaves the page as it is). */
-function loadCSS(href: string): Promise<void> {
-  return new Promise(res => {
-    const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = href;
-    l.onload = () => {
-      res();
-    };
-    l.onerror = () => {
-      res(); // the course draws without its sheet rather than not at all
-    };
-    document.head.append(l);
-  });
-}
-
 /** Registers the Languages tab, a course in the frame, Today's card and the course parts of the start. */
 export function registerLanguages(shell: Host, N0: unknown): void {
   const N = N0 as LangNoema;
   const CFG = N.config,
     h = shell.h,
     L = shell.L;
-  const SHELL = (): boolean => CFG['shell'] !== false;
   const LS = (): CoursesService => W().NoemaCore.languages;
   const jobs = (): CourseJobs => W().NoemaCore.languages.courseJobs;
   const area5 = (): Area5Door => {
@@ -188,8 +170,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     if (st && codes.some(c => !st.includes(c))) LS().setStudy(acc, [...st, ...codes]);
   };
 
-  /* ---------------- the course runtime (engine/langui.js) and a course's data ---------------- */
-  let langCSS: Promise<void> | null = null;
+  /* ---------------- the course runtime (build/lang-activities.js: src/adapters/lang-legacy/base.ts) and a course's data ---------------- */
   const ports = (): LangScreenPorts | null => {
     const api: ScreensApi | null = W().NoemaShell?.area5?.now() ?? null;
     return api ? api.langPorts() : null;
@@ -211,11 +192,11 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     };
   }
   async function loadLangUI(): Promise<void> {
-    const base = W().NOEMA_ENGINE_BASE ?? 'engine/';
-    await (langCSS ??= loadCSS(base + 'langui.css'));
     if (!W().NoemaLang) await W().NoemaCore.languages.runtime(); // the runtime: build/langcore.js (NoemaCore.languages.runtime)
-    if (!W().NoemaLangUI) await loadScript(base + 'langui.js', N.tr);
-    await area5().load().catch(N.caught('loader.screens')); // the course's new screens (build/lang-activities.js)
+    await area5().load().catch(N.caught('loader.screens')); // the course's screens and its runtime (build/lang-activities.js)
+    area5().now()?.langUI(); // the course's sheet and window.NoemaLangUI, once
+    // the screens could not be loaded (the failure is reported above): the course's page says so, not an empty page
+    if (!W().NoemaLangUI) throw new Error(N.tr('loader.err.langScreens'));
     exposeLegacy();
   }
   /** A course's content: an account course from the device / the cloud; a library course with the learner's packages and refills. */
@@ -352,40 +333,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     );
   }
 
-  /* ---------------- a course: the whole page (shell: false) or inside the frame ---------------- */
-  async function startLanguage(acc: Account, meta: LangMeta): Promise<void> {
-    N.kv.subj = meta.id;
-    N.setCurrent(acc.id, meta.id);
-    N.subject = { id: meta.id, title: meta.title, kind: 'language', tutor: {}, hero: {}, features: {} };
-    const data = await langData(acc.id, meta).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
-    document.body.classList.remove('noema-booting');
-    document.getElementById('noema-splash')?.remove();
-    if (data instanceof Error) {
-      document.body.append(
-        h(
-          'div',
-          { class: 'empty' },
-          h('div', { class: 'e' }, '⚠️'),
-          h('p', {}, N.errMsg(data)),
-          h(
-            'button',
-            {
-              class: 'btn',
-              onclick: () => {
-                N.switchTo(acc.id, null);
-              },
-            },
-            N.tr('loader.chooseAnother'),
-          ),
-        ),
-      );
-      return;
-    }
-    W().NoemaLangUI?.start({ acc: acc.id, id: meta.courseId, data });
-    jobs().startPolling(acc.id);
-    langProfiles(meta);
-    N.autoBackup.start(acc.id).catch(N.caught('loader.autobackup'));
-  }
+  /* ---------------- a course inside the frame ---------------- */
   const langHash = (id: string): string => '#/lang/' + encodeURIComponent(id);
   /** What the Languages screens get from the page: the profile, the frame's navigation, a new course. */
   const langCtx = (): ScreenContext => ({
@@ -560,12 +508,14 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     box.append(langPart('lang-today', { course: m.courseId }));
     return true;
   }
-  /** Boot in the frame with a course (?subject=lang:<id>, or the course the learner was in): open it at #/lang/<id>. */
+  /** a page of the frame itself (#/me, #/learn …), never a page of the open subject: it keeps its address */
+  const framePage = (k: string): boolean => k in shell.PAGES && !shell.isSubjectPage(k);
+  /** Boot in the frame with a course (?subject=lang:<id>, or the course the learner was in): open it at #/lang/<id>. A course
+      always opens in the frame: an address of the course's own (?subject=lang:<id>#/grammar/de, or #/grammar/de alone with
+      the remembered course: a link of the older whole page) opens there too (#/lang/<id>/grammar/de): courseRedirect. */
   function langBoot(acc: Account, meta: SubjectMeta, asked: boolean): void {
-    const h0 = location.hash,
-      want = langHash(meta.courseId ?? meta.id.replace(/^lang:/, ''));
-    if (h0.startsWith(want + '/') || h0 === want) return;
-    if (!h0 || h0 === '#' || (asked && h0 === '#/')) history.replaceState(null, '', location.pathname + location.search + want);
+    const to = courseRedirect(location.hash, meta.courseId ?? meta.id.replace(/^lang:/, ''), framePage, asked ? 'root' : 'bare');
+    if (to !== null) history.replaceState(history.state, '', location.pathname + location.search + to);
     const T = W().NoemaThemes;
     if (T?.world(acc.id) === 'know' && location.hash.startsWith('#/lang/')) T.putSettings({ world: 'both' }, acc.id); // a course is open: the Languages tab shows
   }
@@ -577,9 +527,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     wanted: (acc: Account, subs: readonly SubjectMeta[], w: string | null): SubjectMeta | null =>
       subs.find(s => s.id === w) ?? (w?.startsWith('lang:') ? langMeta(w, acc.id) : null),
     langBoot,
-    startLanguage: (acc: Account, meta: SubjectMeta) => startLanguage(acc, meta as LangMeta),
   } satisfies Partial<AreaBoot>);
-  if (!SHELL()) return;
 
   const world: World & Record<string, unknown> = {
     route: (args: readonly string[]) => langRoute(args),
@@ -595,6 +543,27 @@ export function registerLanguages(shell: Host, N0: unknown): void {
         .map(({ m, p }) => ({ id: m.courseId, title: m.title, languages: p.langs, words: p.words })),
   };
   shell.registerWorld('lang', world);
+  /** The course an address followed later opens in: the one the page was opened for (?subject=lang:<id>; a switch to another
+      subject drops it), else the course the learner was in when no subject's engine is open (a reload reopens it). */
+  function courseOfPage(): string | null {
+    const subj = new URLSearchParams(location.search).get('subject');
+    if (subj) return subj.startsWith('lang:') ? subj.slice(5) : null;
+    if (shell.engine) return null;
+    const cur = N.jget<{ acc?: string; subj?: string }>(P + 'current', {});
+    return cur.acc === acc0() && cur.subj?.startsWith('lang:') ? cur.subj.slice(5) : null;
+  }
+  /** An address of the course's own followed later (#/lesson/s01, #/grammar/de, a link of the older whole page, back or
+      forward to it) opens inside the frame (#/lang/<id>/…): courseRedirect, the rule langBoot uses. The capture phase runs
+      before the frame routes the address; replaceState fires no second hashchange and keeps the entry's state. */
+  addEventListener(
+    'hashchange',
+    () => {
+      const id = courseOfPage(),
+        to = id === null ? null : courseRedirect(location.hash, id, framePage);
+      if (to !== null) history.replaceState(history.state, '', location.pathname + location.search + to);
+    },
+    true,
+  );
   addEventListener('hashchange', () => {
     // leaving a course: the frame's own pages again; a subject's page: that subject is the one a reload reopens
     const hs = location.hash || '#/',
@@ -604,7 +573,8 @@ export function registerLanguages(shell: Host, N0: unknown): void {
       document.body.classList.remove('lx-frame');
       UIg?.prod?.closeLangTutor?.();
       document.querySelector('.lx-pop')?.remove();
-      if ((UIg?.FR as { on?: boolean } | undefined)?.on)
+      if ((UIg?.FR as { host?: unknown } | undefined)?.host)
+        // a course was opened in this page: its title goes
         document.title = typeof CFG['appName'] === 'string' ? CFG['appName'] : 'noema-academy';
     }
     const k = hs.replace(/^#\/?/, '').split('/')[0] ?? '',

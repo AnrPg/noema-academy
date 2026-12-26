@@ -14,7 +14,7 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'noema-lessons-'));
 fs.cpSync(SRC, ROOT, { recursive: true, filter: p => !/[\\/](\.git|dist|data)([\\/]|$)/.test(path.relative(SRC, p) ? '/' + path.relative(SRC, p) : '') && !/[\\/]library[\\/](subjects[\\/]|languages[\\/](?!_phenomena|_typology))/.test(p) });
 fs.cpSync(path.join(SRC, 'tests', 'fixtures', 'lang-mini'), path.join(ROOT, 'library', 'languages', 'lang-mini'), { recursive: true });
 execSync('python3 tools/build.py', { cwd: ROOT, stdio: 'pipe' });
-const SUBJ = 'lang:lang-mini';
+const SUBJ = 'lang:lang-mini', BASE = '#/lang/lang-mini';
 
 /** Answer what is on screen, rightly or wrongly. */
 async function answer(page, right = true) {
@@ -60,21 +60,22 @@ async function runThrough(page, wrongIn = []) {
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both' })); });   // the frame's first-run questions answered   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await wait(1200);
-  const card = page.locator('.lx-lessonbtn');
-  ok(await card.count() === 1 && /S00/.test(await card.innerText()) && /Arabic · 🇮🇱 Hebrew · 🇨🇳 Chinese · 🇩🇪 German/.test(await card.innerText()), 'home: the next lesson is S00, for all four languages together');
+  ok(await page.evaluate(() => location.hash) === BASE, 'a course opens inside the frame, at its own address (' + BASE + ')');
+  const card = page.locator('.lx-fgo[data-node]');
+  ok(await card.count() === 1 && /S00/.test(await card.innerText()) && (await card.locator('.ns-pill').innerText()).split(' ').length === 4, 'home: the next lesson is S00, for all four languages together');
   ok(await page.locator('.lx-lessonnode').count() === 3 && /S01/.test(await page.locator('.lx-lessonnode >> nth=1').innerText()), 'the map lists the lessons with their step');
 
   // ---------- S00: the types of languages, the overview, the quiz ----------
   ok(await page.locator('.lx-native-ask').count() === 1, 'D19: a course asks once for the native language while it is not known');
   await page.evaluate(() => { const k = 'noema1:anr:a:settings'; NoemaCore.storage.kv.set(k, JSON.stringify({ ...JSON.parse(NoemaCore.storage.kv.get(k) || '{}'), native: { code: 'tr' } })); });   // D19: a Turkish native speaker
-  await page.click('.lx-lessonbtn .lx-continue'); await wait(300);
+  await page.click('.lx-fgo[data-node="fd.00"]'); await wait(300);
   ok(await page.locator('.lx-typology [data-type]').count() === 4 && /Isolating[\s\S]*🇨🇳/.test(await page.locator('.lx-typology').innerText()), 'S00 begins with the four types; each course language under its type');
   await page.click('.lx-stage .lx-next'); await wait(200);
   ok(await page.locator('.lx-overview').count() === 1 && /special from the very beginning/.test(await page.locator('.lx-overview').innerText()), 'then the overview of the language with its peculiarities');
-  await page.click('.lx-stage .lx-railbtn >> nth=2'); await wait(100);
-  ok(/Tones/.test(await page.locator('.lx-overview').innerText()), 'the flags switch the overview to another language (Chinese: tones)');
+  await page.click('.lx-overview button:has-text("Chinese")'); await wait(100);   // in a lesson the overview names the same overview in the other languages (the frame's strip is folded away)
+  ok(/Tones/.test(await page.locator('.lx-overview').innerText()), 'the other languages switch the overview to another language (Chinese: tones)');
   { const t = await page.locator('.lx-forlearner').innerText().catch(() => '');
     ok(/New for you/.test(t) && /Turkish/.test(t) && /familiar/i.test(t), 'D16: what is new and what is familiar is computed from the learner\'s languages (' + (t.match(/\d+ new · \d+ familiar/) || ['?'])[0] + ')'); }
   ok(await runThrough(page, ['he']), 'S00 runs to the end');
@@ -85,10 +86,13 @@ async function runThrough(page, wrongIn = []) {
   ok(st.ar['fd.01'] === 'open' && st.he['fd.01'] === 'locked' && st.zh['fd.01'] === 'open', 'S01 opens only where S00 was passed');
 
   // ---------- S01 in three languages; an extra lesson for German ----------
-  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await wait(900);
-  const cards = await page.locator('.lx-lessonbtn').allInnerTexts();
-  ok(cards.length === 2 && /S00[\s\S]*Hebrew/.test(cards[0]) && /S01[\s\S]*Arabic · 🇨🇳 Chinese · 🇩🇪 German/.test(cards[1]), 'home: Hebrew repeats S00, the others go on to S01 together');
-  await page.click('.lx-lessonbtn[data-node="fd.01"] .lx-continue'); await wait(300);
+  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/home'); await wait(900);   // the course's own home address of the older whole page: the frame's course home
+  ok(await page.evaluate(() => location.hash) === BASE, 'an address of the course\'s own (#/home) opens inside the frame');
+  const rows = await page.locator('.lx-flist .ns-item[data-node]').evaluateAll(bs => bs.map(b => b.dataset.node + ' ' + b.textContent));
+    ok(rows.length === 1 && /^fd\.01 [\s\S]*S01[\s\S]*Arabic · 🇨🇳 Chinese · 🇩🇪 German/.test(rows[0]) && await page.locator('.lx-fgo[data-node="fd.00"] .ns-pill').innerText() === '🇮🇱', 'home: Hebrew repeats S00 (the big card), the others go on to S01 together (' + rows.join(' | ') + ')');
+  await page.click('.lx-flist .ns-item[data-node="fd.01"]'); await wait(500);
+  ok(await page.evaluate(() => location.hash) === BASE + '/lesson/fd.01', 'the row opens the lesson page');
+  await page.click('.lx-continue'); await wait(300);
   ok(await page.evaluate(() => NoemaLangUI.UI.current?.kind === 'intro') && await page.locator('.lx-gram').count() === 0, 'D22: S01 starts with its words (theory comes after the words)');
   ok(await runThrough(page), 'S01 runs to the end: grammar, the word in three languages, drills, the check');
   const st2 = await page.evaluate(() => { const { C, L } = NoemaLangUI.UI; return Object.fromEntries(C.languages.map(c => [c, NoemaLang.nodeStates(C, L, c)])); });
@@ -99,13 +103,13 @@ async function runThrough(page, wrongIn = []) {
   // ---------- the lesson page and the grammar page ----------
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/lesson/fd.01'); await wait(800);
   await page.evaluate(() => { NoemaLangUI.UI.lang = 'zh'; }); await page.goto(url + '?account=anr&subject=' + SUBJ + '#/lesson/fd.01'); await wait(800);
-  await page.click('.lx-rail .lx-railbtn >> nth=2'); await wait(300);
+  await page.click('.lx-subbar .lx-flagchip[data-lang=zh]'); await wait(300);
   ok(/other languages also learn[\s\S]*Roots and patterns/.test(await page.locator('.view').innerText()), 'the Chinese lesson page points to what Arabic and Hebrew also learn at this step');
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.root.pattern/ar'); await wait(800);
   await page.click('details.lx-fsec:has(.lx-across) > summary'); await wait(100);   // the frame's look: the other languages in a fold (lang-gram.ts)
   ok(await page.locator('.lx-across tr').count() === 4 && /not written yet/.test(await page.locator('.lx-across').innerText()), 'the grammar page shows the same point in all four languages (German, Chinese: not written)');
   await page.click('.lx-across button:has-text("Hebrew")'); await wait(400);
-  ok(await page.evaluate(() => location.hash) === '#/fn/fn.root.pattern/he' && /כ-ת-ב/.test(await page.locator('.lx-gram').textContent()), 'a link opens the same point in Hebrew');   // (its parts folded in the frame's look)
+  ok(await page.evaluate(() => location.hash) === BASE + '/fn/fn.root.pattern/he' && /כ-ת-ב/.test(await page.locator('.lx-gram').textContent()), 'a link opens the same point in Hebrew');   // (its parts folded in the frame's look)
   await page.setViewportSize({ width: 380, height: 800 }); await page.goto(url + '?account=anr&subject=' + SUBJ + '#/lesson/fd.00'); await wait(800);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'phone width: the lesson page does not scroll sideways');
   // ---------- D18: notes from the learner's languages, the library of peculiarities, the languages in ⚙️ Settings ----------

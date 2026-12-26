@@ -5,7 +5,7 @@
  * runs of a script (Mixed) the screens draw with noema-lang-word. A port returns a Node only for a part another group still
  * draws (the words met before they were taught, a concept's picture: each says so).
  */
-import type { CourseLang, RailModel } from './course.ts';
+import type { CourseLang } from './course.ts';
 import type { ExercisePort, ExModel, ExOwn } from './exercises.ts';
 import type { ViewAct } from './views.ts';
 
@@ -539,7 +539,7 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   current(it: PolyItem | null, wrap: boolean): void;
   /** the words met before they were taught are listed from here on */
   clearNew(): void;
-  /** those words, as the course lists them (engine/lang/00_base.js newWordsList; null: none) */
+  /** those words, as the course lists them (the course runtime's newWordsList, src/adapters/lang-legacy/base-words.ts; null: none) */
   newWords(title?: string): Node | null;
   save(now?: boolean): void;
   writeLane(code: string): WriteLane;
@@ -552,10 +552,8 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   readText(code: string, id: string): ReadText | null;
   /** ❓ the questions on a text */
   readQuestions(code: string, id: string): ProdRunModel | null;
-  /** the language a lane shows (the strip picks it in the frame) */
-  pickLang(code: string, then: string): void;
-  /** the rail of a lane's language (null: the frame's strip picks, or one language) */
-  laneRail(code: string, then: string): RailModel | null;
+  /** the frame's strip follows a lane's language; a pick there shows the lane in another (then: the lane's address) */
+  laneStrip(code: string, then: string): void;
   /** a button of the frame with ▾ that opens these actions (the frame's menu button, a Node of the frame's own toolkit) */
   dropdown(items: readonly ViewAct[], label: string): Node;
   /** the language of an address that may name none */

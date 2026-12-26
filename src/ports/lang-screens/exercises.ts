@@ -134,7 +134,7 @@ export interface ExTiles extends ExBase {
   readonly fbNote: string | null;
   readonly fbShown: ExText | null;
   readonly follow: ExFollow | null;
-  /** typing instead of tiles (the course's keyboard, engine/lang/90_script.js), or null */
+  /** typing instead of tiles (the answer field with the course's keyboard), or null */
   readonly typing: ((report: (ok: boolean, typed: string) => void) => Node) | null;
 }
 
@@ -191,7 +191,7 @@ export interface ExProofread extends ExBase {
   readonly fb: ExText;
 }
 
-/** A widget another group's older code still draws (WIDGETS[type], engine/lang/*.js): its box, until it is ported. */
+/** An item another group draws with the widget of its type (the script and speech exercises, the depth items): its box. */
 export interface ExLegacy extends ExBase {
   readonly task: 'legacy';
   make(done: (ok: boolean) => void): Node;

@@ -232,9 +232,11 @@ console.log('— 3 · the app');
     else { await page.click('.lx-scriptdrills .ns-dropbtn'); await page.click(`.ns-pop .lx-drill-${type}`); }
     await wait(250);
   };
-  await open('#/'); await page.waitForSelector('.lx-scriptbtn', { timeout: 8000 }).catch(() => { });
-  const nsb = await page.locator('.lx-scriptbtn').count();
-  ok(nsb === 4, `home: a 🔤 button per language (${nsb})`);
+  // each language's ✍️ writing area (#/aspects/<code>/writing): 🔤 its script where it is not the Latin one, ✍️ writing everywhere
+  await open('#/home');
+  const views = {};
+  for (const c of ['ar', 'he', 'zh', 'de']) { await hashTo('#/aspects/' + c + '/writing'); await page.waitForSelector('.lx-lhlib [data-view]', { timeout: 8000 }).catch(() => { }); views[c] = await page.$$eval('.lx-lhlib [data-view]', bs => bs.map(b => b.dataset.view).join('+')); }
+  ok(['ar', 'he', 'zh'].every(c => views[c] === 'script+write') && views.de === 'write', `the writing area of each language: 🔤 the script (ar, he, zh) and ✍️ writing (${JSON.stringify(views)})`);
 
   // the lane, every language, at phone width
   for (const [c, groups, total] of [['ar', 8, 47], ['he', 7, 44]]) {
@@ -379,7 +381,7 @@ console.log('— 3 · the app');
   for (const ch of it.answer) { if ('äöüßÄÖÜ'.includes(ch)) await page.click(`.lx-stage .lx-kbd-de .lx-key[data-key="${ch}"]`); else await page.keyboard.type(ch); }
   await page.keyboard.press('Enter'); await wait(80);
   ok(await page.locator('.lx-fb.ok').count() === 1, `spell (de): ${it.answer} typed${/[äöüß]/i.test(it.answer) ? ' with the umlaut buttons' : ''}`);
-  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.rt.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
+  const umlaut = await page.evaluate(async () => { const el = Object.assign(document.createElement('noema-lang-typein'), { port: NoemaShell.area5.now().langPorts().script, code: 'de' }); document.body.append(el); await el.updateComplete; el.input.focus(); el.querySelector('[data-key="ö"]').click(); const v = el.input.value; el.remove(); return v; });
   ok(umlaut === 'ö', 'the ö button types ö at the caret');
   for (const c of ['ar', 'he', 'zh', 'de']) { await drill(c, 'spell'); if (await over() > 1) { ok(false, `spell ${c} fits the phone`); } }
   ok(true, 'spelling fits the phone in all four languages');
@@ -396,28 +398,28 @@ console.log('— 3 · the app');
 
   // transliteration while the letters are learned; vowel-mark fading
   await page.evaluate(() => { NoemaLangUI.UI.prefs.translit = false; NoemaLangUI.save(true); });
-  await open('#/c/person.teacher'); await page.click('.lx-railbtn >> nth=1'); await wait(150);
+  await open('#/c/person.teacher'); await page.click('.lx-subbar .lx-flagchip[data-lang=he]'); await wait(150);
   ok(await page.locator('.lx-card .lx-lemma .lx-help').count() >= 1, 'Hebrew (letters not all known): the transliteration stays under the word although it is switched off');
-  await page.click('.lx-railbtn >> nth=0'); await wait(150);
+  await page.click('.lx-subbar .lx-flagchip[data-lang=ar]'); await wait(150);
   ok(await page.locator('.lx-card .lx-lemma .lx-help').count() === 0, 'Arabic (every letter known): the transliteration follows the setting');
   await hashTo('#/settings');
   ok(await page.locator('.lx-marklevels select').count() === 2 && await over() <= 1, 'settings: a vowel-mark level for Arabic and Hebrew');
   await page.selectOption('.lx-marklevels select[data-lang="ar"]', 'fading'); await wait(100);
   const fade = await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, id = C.lang.ar.byConcept['person.teacher'][0]; for (const d of [1, 2]) NoemaLang.review(C, L, 'ar', id, 'r', 'good', d); NoemaLangUI.save(true); return C.lang.ar.lex[id].lemma; });
-  await open('#/c/person.teacher'); await page.click('.lx-railbtn >> nth=0'); await wait(150);
+  await open('#/c/person.teacher'); await page.click('.lx-subbar .lx-flagchip[data-lang=ar]'); await wait(150);
   const shownLemma = (await page.locator('.lx-card .lx-lemma .lx-w').first().innerText()).normalize('NFC');
   ok(shownLemma === N.fadeMarks('ar', fade, 'light') && shownLemma !== fade, `fading: a word known for reading shows only its šadda (${shownLemma})`);
-  await open('#/c/person.student'); await page.click('.lx-railbtn >> nth=0'); await wait(150);
+  await open('#/c/person.student'); await page.click('.lx-subbar .lx-flagchip[data-lang=ar]'); await wait(150);
   ok(/[ًٌٍَُِّْ]/.test(await page.locator('.lx-card .lx-lemma .lx-w').first().innerText()), 'fading: a new word keeps every mark');
   await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")'); await page.waitForSelector('.lx-stage .lx-fb .lx-extext', { timeout: 3000 }).catch(() => { });
   ok((await page.locator('.lx-stage .lx-fb .lx-extext').innerText()).normalize('NFC') === it.text.normalize('NFC'), 'drills about the marks keep them whatever the fading says');   // the answer is drawn after the click (60 ms was too short on CI)
 
   // the daily session: a few script items from the second day on
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 1; for (const c of ['he', 'zh']) for (const id of C.lang[c].byNode['fd.01'].slice(0, 4)) NoemaLang.introduce(C, L, c, id, d); NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
-  await open('#/');
-  const steps = await page.evaluate(() => NoemaLangUI.rt.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
+  await open('#/home');
+  const steps = await page.evaluate(() => NoemaLangUI.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
   ok(steps.some(s => s.startsWith('he:')) && steps.some(s => s.startsWith('zh:')) && !steps.some(s => s.startsWith('ar:')), 'session: script items for Hebrew and Chinese (met yesterday), none for Arabic (complete): ' + steps.join(' '));
-  await page.click('.lx-go'); await wait(200);
+  await page.click('.lx-fhome .lx-fgo'); await wait(200);
   let sawScript = 0;
   for (let i = 0; i < 200; i++) {
     const ex = await page.$('.lx-stage .lx-ex'); if (!ex) break;
@@ -431,7 +433,7 @@ console.log('— 3 · the app');
   ok(sawScript >= 2 && await page.locator('.lx-result').count() === 1, `the session ran its script steps (${sawScript}) and ended`);
 
   // name them all with the keyboard
-  await open('#/recall/food.vegetables'); await page.click('.lx-flagchip:has-text("HE")'); await wait(150); await open('#/recall/food.vegetables');
+  await open('#/recall/food.vegetables'); await page.click('.lx-subbar .lx-flagchip:has-text("HE")'); await wait(300);   // the frame's strip picks the language of the page
   ok(await page.locator('.lx-recallin').count() === 1 && await page.locator('.lx-kbd[lang=he]').count() === 1 && await over() <= 1, '⏱️ name them all: the Hebrew keyboard under the field, fits the phone');
 
   // two devices: the script stage is combined like words
@@ -442,9 +444,9 @@ console.log('— 3 · the app');
 
   // every view at 390 px with Arabic and Hebrew (RTL)
   for (const c of ['ar', 'he']) {
-    await open('#/'); await page.click(`.lx-flagchip:has-text("${c.toUpperCase()}")`); await wait(150);
+    await open('#/home'); await page.click(`.lx-subbar .lx-flagchip:has-text("${c.toUpperCase()}")`); await wait(150);
     const bad = [];
-    for (const hsh of ['#/', '#/script/' + c, '#/c/veg.carrot', '#/node/veg.1', '#/lesson/fd.01', '#/lesson/fd.07', '#/fn/fn.overview/' + c, '#/field/food.vegetables/1', '#/sort/food.vegetables', '#/parts/' + c, '#/peculiar/' + c, '#/settings', '#/recall/food.vegetables']) {
+    for (const hsh of ['#/home', '#/script/' + c, '#/c/veg.carrot', '#/node/veg.1', '#/lesson/fd.01', '#/lesson/fd.07', '#/fn/fn.overview/' + c, '#/field/food.vegetables/1', '#/sort/food.vegetables', '#/parts/' + c, '#/peculiar/' + c, '#/settings', '#/recall/food.vegetables']) {
       await hashTo(hsh); await wait(150); const o = await over(); if (o > 1) bad.push(`${hsh} ${o}px`);
       const noDir = await page.evaluate(code => [...document.querySelectorAll(`.lx-main [lang="${code}"]`)].filter(e => !e.closest('[dir]')).length, c);
       if (noDir) bad.push(`${hsh}: ${noDir} ${c} spans without a direction`);

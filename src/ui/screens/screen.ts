@@ -1,7 +1,7 @@
 /**
  * The base of the screens of area 5 (languages and activities): a NoemaElement drawn into the light DOM. A screen is a
  * whole page (the frame's <main> holds it), styled by the page's own sheets on the design tokens (engine/tokens.css, the
- * course sheet engine/langui.css generated from engine/lang/*.css, engine/engine.css): its markup keeps the class names
+ * courses' sheet of src/ui/screens/languages/css, put into the page by build/lang-activities.js, engine/engine.css): its markup keeps the class names
  * those sheets and the browser suites name. The kit's components inside it keep their own shadow roots.
  *
  * Each screen reads its data through one port of its own (a small interface beside it), handed to it as `port`, so the

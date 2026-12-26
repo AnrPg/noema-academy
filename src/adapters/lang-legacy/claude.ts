@@ -18,6 +18,7 @@ import type {
 } from '../../ports/lang-screens/claude.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyUiState } from './runtime.ts';
+import { wordsIn } from './parts.ts';
 
 /** The course data the old runtime holds (UI.C.data) as far as these views read it. */
 interface ClaudeCourseData {
@@ -34,7 +35,7 @@ interface ClaudeCourseData {
 /*
  * What this module uses of the runtime besides runtime.ts's names. Typed as interfaces of their own (not by augmenting
  * LegacyLangRuntime / LangCore, which would make every other group's fake runtime in its tests miss them); the runtime
- * object (engine/lang/99zz_rt.js) has them.
+ * object (base.ts) has them.
  */
 export interface ClaudeUiState extends LegacyUiState {
   /** the course's content as it was opened (packages and refills laid over it) */
@@ -44,7 +45,7 @@ export interface ClaudeUiState extends LegacyUiState {
 }
 export interface ClaudeCore extends LangCore {
   addProfiles(C: LegacyCourse, prof: unknown): void;
-  toKV(C: LegacyCourse, L: LegacyLearner): unknown;
+  toKV(C: LegacyCourse, L: LegacyLearner): Record<string, unknown>;
   fromKV(C: LegacyCourse, kv: unknown): LegacyLearner;
   langNeeds(
     rec: LangRecord,
@@ -90,6 +91,10 @@ export interface ClaudePage {
   onRemote(f: (detail: { readonly acc?: string; readonly keys?: readonly string[] }) => void): void;
   /** a session is under way (a merge does not draw the page over it) */
   inSession(): boolean;
+  /** the page the course is drawn on */
+  readonly doc: Document;
+  /** the word profiles the page loaded for a course (NOEMA_LANGPROFILES[course]) */
+  profiles(course: string): unknown;
 }
 
 interface PageGlobals {
@@ -102,6 +107,8 @@ interface PageGlobals {
 export function claudePageOf(win: Window): ClaudePage {
   const g = win as Window & PageGlobals;
   return {
+    doc: win.document,
+    profiles: c => (win as Window & { NOEMA_LANGPROFILES?: Record<string, unknown> }).NOEMA_LANGPROFILES?.[c],
     jobs: () => {
       const j = g.NoemaCore?.languages?.courseJobs;
       if (!j) throw new Error('this build has no NoemaCore.languages.courseJobs');
@@ -231,7 +238,7 @@ export function legacyClaude(rt0: LegacyLangRuntime, page: ClaudePage): ClaudePo
     if (UI.acc !== a || UI.id !== cid || !UI.C || !UI.L) return;
     UI.data = J().withLoadedPackages(a, cid, d);
     UI.C = rt.buildCourse(UI.data);
-    const prof = (globalThis as { NOEMA_LANGPROFILES?: Record<string, unknown> }).NOEMA_LANGPROFILES?.[cid];
+    const prof = page.profiles(cid);
     if (prof) {
       UI.profMap = prof;
       N.addProfiles(UI.C, rt.facadeProfMap(prof)); // D19: through the facade of the explanation locale
@@ -329,7 +336,7 @@ export function legacyClaude(rt0: LegacyLangRuntime, page: ClaudePage): ClaudePo
         },
       };
     },
-    cellWords: (code, text) => rt.wordsIn(code, text),
+    cellWords: (_code, text) => wordsIn(rt, page.doc, text),
     askMore(fn, code) {
       const t = J().queueRefill(acc(), C() as unknown as { id: string }, L(), refillCode(fn, code), fn);
       return t.id;

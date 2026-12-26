@@ -2,7 +2,7 @@
 
    1. python3 tools/build.py --no-validate: the generated files the page loads (engine.css, the UI catalogs, the packs, the registry …);
    2. the TypeScript bundles (tools/esbuild.mjs) in watch mode;
-   3. a change in a folder of engine.css's sheets (tools/build.py ENGINE_CSS, the runtimes' sheets), engine/lang or i18n rebuilds
+   3. a change in a folder of engine.css's sheets (tools/build.py ENGINE_CSS, the runtimes' sheets) or i18n rebuilds
       the engine (build.py engine; the folders: build.py --engine-css-dirs), a change in library/ or accounts/ the packs
       (build.py --no-validate); every rebuild reloads the open page;
    4. serves the repo the way the website is served (tools/serve.mjs).

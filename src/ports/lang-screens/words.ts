@@ -176,7 +176,7 @@ export interface WordCardModel {
   readonly feeling: Md | null;
   readonly sections: readonly CardSection[];
   readonly notes: NotesModel;
-  /** P6: bridges and false friends across the learner's languages — drawn by engine/lang/80_poly.js until its port */
+  /** P6: bridges and false friends across the learner's languages (noema-lang-polywords) */
   readonly extras: Node | null;
   readonly synonymsNone: string;
   /** a word without a profile: its meaning */
@@ -211,7 +211,6 @@ export interface NodePage {
   readonly title: string;
   readonly lang: { readonly code: string; readonly name: string };
   /** D21: the languages to pick from (null: the strip of the frame picks, or one language) */
-  readonly rail: RailLangs | null;
   /** ▶ learn / review this node (null: locked here) */
   readonly learn: boolean;
   /** 🧺 the field map, ⏱️ name them all (field nodes), 🏋️ deepen */
@@ -224,18 +223,6 @@ export interface NodePage {
   readonly tutor: readonly ViewAct[];
 }
 
-/** The rail of a page's languages (outside the frame: the frame's strip picks there). */
-export interface RailLangs {
-  readonly label: string;
-  readonly langs: readonly {
-    readonly code: string;
-    readonly flag: string;
-    readonly title: string;
-    readonly on: boolean;
-    readonly state: string | null;
-  }[];
-}
-
 /** A concept's flag card (one language at a time). */
 export interface ConceptPage {
   readonly concept: string;
@@ -245,7 +232,6 @@ export interface ConceptPage {
   readonly node: { readonly id: string; readonly title: string } | null;
   readonly wikidata: string | null;
   readonly code: string;
-  readonly rail: RailLangs | null;
   /** the language has no word for it: why, and what it uses instead */
   readonly absent: { readonly flag: string; readonly lang: string; readonly reason: string; readonly use: string | null } | null;
   /** the words of the node are not written yet in this language */
@@ -278,7 +264,6 @@ export interface FieldPage {
   readonly id: string;
   readonly title: string;
   readonly code: string;
-  readonly rail: RailLangs | null;
   readonly tier: number;
   readonly total: number;
   readonly peek: boolean;
@@ -291,7 +276,7 @@ export interface RecallModel {
   readonly code: string;
   readonly lang: { readonly flag: string; readonly label: string; readonly name: string };
   readonly total: number;
-  /** the answer field with its keyboards (engine/lang/90_script.js scriptInput until its port) */
+  /** the answer field with its keyboards (noema-lang-typein) */
   input(): { readonly el: Node; readonly input: HTMLInputElement };
   /** the word the learner typed, if it is one of the field's not named yet */
   find(
@@ -328,7 +313,7 @@ export interface SettingsModel {
   readonly batch: number;
   readonly minutes: { readonly value: number; readonly def: number };
   readonly toggles: { readonly marks: boolean; readonly translit: boolean; readonly pinyin: boolean };
-  /** the vowel marks per language (noema-lang-mark-levels: src/adapters/lang-legacy/script.ts markLevelsEl) */
+  /** the vowel marks per language (the screens' mark levels part, CourseParts.markLevels: src/adapters/lang-legacy/script.ts markLevelsEl) */
   readonly marks: Node | null;
   readonly explainName: string;
 }
@@ -360,7 +345,6 @@ export interface KnowsModel {
 /** The peculiarities of a language (D18): a free library. */
 export interface PeculiarPage {
   readonly lang: { readonly code: string; readonly flag: string; readonly label: string; readonly name: string };
-  readonly rail: RailLangs | null;
   /** the course has a catalogue of phenomena */
   readonly catalogue: boolean;
   readonly nNew: number;
@@ -483,7 +467,6 @@ export interface DeepPage {
   readonly lang: { readonly flag: string; readonly label: string; readonly name: string };
   readonly title:
     { readonly word: string; readonly lex: string; readonly gloss: string } | { readonly node: string; readonly href: string };
-  readonly rail: RailLangs | null;
   /** the word profiles are still loading */
   readonly loading: boolean;
   /** the types its data allows (a word) */
@@ -565,7 +548,7 @@ export interface WordsPort {
   deepCurrent(item: DeepItem | null): void;
   /** a set starts: the 🆕 words met are counted again */
   deepStart(): void;
-  /** the end of a set: the words met before they were learned (engine/lang/00_base.js newWordsList until its port) */
+  /** the end of a set: the words met before they were learned (the course runtime's newWordsList, src/adapters/lang-legacy/base-words.ts) */
   deepEnd(): Node | null;
   /** the 🆕 words of an item are counted for the end of the set */
   noteNew(code: string, lex: readonly string[]): void;

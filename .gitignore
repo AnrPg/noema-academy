@@ -8,8 +8,6 @@ config.local.js
 /engine/engine.js
 /engine/engine.css
 /engine/tokens.css
-/engine/langui.js
-/engine/langui.css
 /engine/activity_author_schemas.js
 /engine/i18n/
 /library/registry.js
@@ -34,7 +32,7 @@ data/refcache/
 *.tmp
 __pycache__/
 .DS_Store
-node_modules/
+node_modules
 _to_delete/
 # Finder / iCloud duplicates ("file 2.ext")
 * 2.*

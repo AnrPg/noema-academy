@@ -2,7 +2,7 @@
  * A meaning in the other languages (D29): under a word's card, folded — *In other languages*, the same meaning in every
  * language studied side by side, the bridges among its words and a link to the full table (no Compare toggle).
  *
- *   <noema-lang-others .port=${coursePort} .words=${wordsPort} concept="person.teacher"></noema-lang-others>   the fold under the word
+ *   <noema-lang-others .port=${coursePort} .words=${wordsPort} .poly=${polyProd} concept="person.teacher"></noema-lang-others>   the fold under the word
  *   <noema-lang-compare .port=${coursePort} .words=${wordsPort} concept="person.teacher"></noema-lang-compare> the table itself (#/cmp/c/<id> too)
  *
  * On a narrow screen the table reads as a card per language (the course sheet, 80_poly.css).
@@ -11,6 +11,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
 import type { CoursePort } from './course-port.ts';
 import type { WordsPort } from '../../../ports/lang-screens/words.ts';
+import type { PolyProdPort } from '../../../ports/lang-screens/polyprod.ts';
 import { paramLine } from './lang-card.ts';
 
 export class NoemaLangCompare extends NoemaScreen {
@@ -72,15 +73,23 @@ export class NoemaLangCompare extends NoemaScreen {
 }
 
 export class NoemaLangOthers extends NoemaScreen {
-  static override properties = { port: { attribute: false }, words: { attribute: false }, concept: { type: String } };
+  static override properties = {
+    port: { attribute: false },
+    words: { attribute: false },
+    poly: { attribute: false },
+    concept: { type: String },
+  };
   declare port: CoursePort | null;
   declare words: WordsPort | null;
+  /** the polyglot port: the bridges among the meaning's words (noema-lang-polystrip) */
+  declare poly: PolyProdPort | null;
   declare concept: string;
 
   constructor() {
     super();
     this.port = null;
     this.words = null;
+    this.poly = null;
     this.concept = '';
   }
 
@@ -97,7 +106,7 @@ export class NoemaLangOthers extends NoemaScreen {
     >
       <summary>${this.t('lang.hub.otherLangs')}</summary>
       <noema-lang-compare .port=${P} .words=${this.words} concept=${this.concept}></noema-lang-compare>
-      ${m.bridges ?? nothing}
+      ${this.poly ? html`<noema-lang-polystrip .port=${this.poly} .course=${P} concept=${this.concept}></noema-lang-polystrip>` : nothing}
       <a class="lx-fulltable" href=${m.fullHref}>${this.t('lang.hub.fullTable')} →</a>
     </details>`;
   }

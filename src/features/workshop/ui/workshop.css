@@ -526,7 +526,7 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) {
   }
 }
 /* the tutor's character on this page: its small face only, without its name or its greeting, so it covers neither the examples
-   nor the editor nor Run (review W19; the reading pages of the language frame do the same, engine/langui.css) */
+   nor the editor nor Run (review W19; the reading pages of the language frame do the same, src/ui/screens/languages/css) */
 body.ns-on:has(#ns-main > .ns-view.ns-workshop) .ns-fab.full .nm,
 body.ns-on:has(#ns-main > .ns-view.ns-workshop) .ns-say {
   display: none;

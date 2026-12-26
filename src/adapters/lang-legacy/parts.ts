@@ -1,0 +1,153 @@
+/**
+ * The small pieces the adapter's models hand the screens, which the older files of engine/lang made by name until their
+ * ports (formerly engine/lang/20_cards.js wordsEl, conceptTile, paramsBlock, mdView, scriptRuns, contrastView, contrastL,
+ * notesSections; 45_grammar.js wordsIn, WIDGETS, exItem; 70_grammar2.js toast; 80_poly.js polyEl, polyWordExtras,
+ * polyFnStrip; 85_prod.js INTENT_LABEL; 90_script.js scriptInput; 98_speech.js the data-inline of wordsIn).
+ *
+ * The screens make their elements (CourseParts, src/ports/lang-screens/parts.ts: src/ui/screens/languages/lang-parts.ts, handed
+ * over by the composition root and reached as rt.parts()); these pieces hand them the data, or make a plain node of the page.
+ */
+import type { ViewAct } from '../../ports/lang-screens/views.ts';
+import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
+import type { DeepItem } from '../../ports/lang-screens/words.ts';
+import { richIn } from './exercises.ts';
+import type { LegacyLangRuntime, LegacyUiState } from './runtime.ts';
+
+/** The ports of the open course, asked for when a piece is made (index.ts makes them after the modules that use them). */
+export type PortsNow = () => LangScreenPorts;
+
+/** A widget of an item type another group draws (the speech and script exercises, the depth items): its box. */
+export type ItemWidget = (it: object, done: (ok: boolean) => void) => HTMLElement;
+/** The widgets by item type (formerly 45_grammar.js WIDGETS, which other files filled in). */
+export type ItemWidgets = Record<string, ItemWidget>;
+
+/** A course text as a string (a number written in a block too; nothing else is a text). */
+const textOf = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+
+/** A text in the Markdown subset (R2). inline: one plain paragraph comes back as a span. */
+export const mdView = (mk: CourseParts, text: unknown, o: { forLang?: string | null; inline?: boolean; cls?: string } = {}): HTMLElement =>
+  mk.md(textOf(text), { forLang: o.forLang ?? '', inline: !!o.inline, cls: o.cls ?? '' });
+
+/** A mixed text: every run of another script in its language. */
+export const scriptRuns = (mk: CourseParts, s: unknown, forLang: string | null = null): HTMLElement[] => [
+  mk.runs(textOf(s), forLang ?? ''),
+];
+
+/** The notes of a place for the learner on screen (page: the language shown, null for a shared page such as the typology card). */
+export interface NotesPlace {
+  readonly place: { readonly notes: readonly unknown[]; readonly page: string | null; readonly seeAlso: readonly unknown[] };
+}
+export const contrastL = (
+  notes: readonly unknown[] | undefined,
+  page: string | null = null,
+  seeAlso: readonly unknown[] = [],
+): NotesPlace => ({
+  place: { notes: notes ?? [], page, seeAlso },
+});
+
+/** The sections of a place's notes (contrastL), or of notes langcore's contrastFor already sorted → [element] (none when
+ *  empty). o: fid (seeAlso links), compact (inside a block, a phenomenon), cls (an extra class), tail (an element at the end
+ *  of “yours”: the ✨ button). Until the native language is known no comparison at all (§2.2). */
+export function contrastView(
+  mk: CourseParts,
+  P: LangScreenPorts,
+  r: unknown,
+  o: { fid?: string | null; compact?: boolean; cls?: string; tail?: Node | null } = {},
+): HTMLElement[] {
+  const W = P.words,
+    fid = o.fid ?? null,
+    place = (r as Partial<NotesPlace> | null)?.place;
+  const m = place ? W.notes(place.notes, place.page, place.seeAlso, fid) : W.contrast(r ?? {}, fid);
+  return m.yours.length || m.learning.length || m.others.length || o.tail
+    ? [mk.notes(m, { compact: !!o.compact, cls: o.cls ?? '', tail: o.tail ?? null })]
+    : [];
+}
+/** The notes of one place (a block, a phenomenon; c: the language on screen) as the sections. */
+export const notesSections = (
+  mk: CourseParts,
+  P: LangScreenPorts,
+  notes: readonly unknown[] | undefined,
+  c: string,
+  o: { compact?: boolean; seeAlso?: readonly unknown[] } = {},
+): HTMLElement[] => contrastView(mk, P, contrastL(notes, c, o.seeAlso ?? []), o);
+
+/** The word card's 🌐 across your languages, null when the word has no bridge. */
+export const polyWordExtras = (mk: CourseParts, P: LangScreenPorts, code: string, lex: string): HTMLElement | null =>
+  P.polyprod.wordBridges(code, lex) ? mk.polyWords(code, lex) : null;
+/** Under a function page: its comparison strip, folded; null when fewer than two languages have it. */
+export const polyFnStrip = (mk: CourseParts, P: LangScreenPorts, fid: string): HTMLElement | null =>
+  P.polyprod.fnStrip(fid) ? mk.fnStrip(fid) : null;
+
+/** The tutor's page: the language, and the grammar point or lesson the learner is on. */
+export interface TutorPlace {
+  readonly lang: string;
+  readonly fn?: string;
+  readonly node?: string;
+}
+const INTENT_SIGN: Readonly<Record<string, string>> = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
+/** The language tutor's intents for a page as the frame's ⋮ actions: each opens the tutor's drawer with its intent. */
+export const tutorActs = (rt: Pick<LegacyLangRuntime, 'LT'>, P: PortsNow, ctx: TutorPlace, intents: readonly string[]): ViewAct[] =>
+  intents.map(x => ({
+    label: ((INTENT_SIGN[x] ?? '') + ' ' + rt.LT('lang.tutor.intent.' + x))
+      .replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '')
+      .replace(/^\s*[\u2190-\u21FF]\s*/, '') // ⇄ compare: the frame's words without the arrow (src/ui/screens/languages/frame-plain.ts)
+      .trim(),
+    icon: 'chat',
+    sub: rt.LT('lang.frame.tutor'),
+    run: () => {
+      P().polyprod.openTutor({ ...ctx, intent: x });
+    },
+  }));
+
+/** What wordsIn needs of the runtime: the open course and its words as the course draws them. */
+export interface WordsInRuntime {
+  readonly UI: Pick<LegacyUiState, 'C'>;
+  word(code: string, text: string, o?: { sub?: boolean }): Node;
+}
+/** Prose with its runs of Arabic, Hebrew or Chinese script: a word of the course (its 🔊 and card), or a span with the
+ *  run's font and direction. Each run is inline: the speakers add no button to it (noema-lang-speakers). */
+export function wordsIn(rt: WordsInRuntime, doc: Document, text: unknown): (string | Node)[] {
+  return richIn(code => !!rt.UI.C?.lang[code], text).map(p => {
+    if (typeof p === 'string' || p instanceof Node) return p;
+    let e: Node | null = null;
+    if ('w' in p) e = rt.word(p.lang, p.w, { sub: false });
+    else if ('span' in p) {
+      const s = doc.createElement('span');
+      s.lang = p.lang;
+      s.dir = p.dir;
+      s.textContent = p.span;
+      e = s;
+    }
+    if (!e) return '';
+    if (e instanceof HTMLElement) e.dataset['inline'] = '1';
+    return e;
+  });
+}
+
+/** A short notice at the foot of the page (one at a time, 3.5 s). */
+export function toast(doc: Document, msg: string): void {
+  doc.querySelector('.lx-toast')?.remove();
+  const t = doc.createElement('div');
+  t.className = 'lx-toast';
+  t.setAttribute('role', 'status');
+  t.textContent = msg;
+  doc.body.append(t);
+  setTimeout(() => {
+    t.remove();
+  }, 3500);
+}
+
+/** The depth items of the daily session (vpick, vsort, vorder, vsteps): the screens' depth item answers through the
+ *  runner's done (a sorting item: each word's own result, kept on the item for langcore deepRecord). Formerly
+ *  engine/lang/75_vocab2.js. */
+export function registerDeepWidgets(widgets: ItemWidgets, mk: CourseParts): void {
+  for (const type of ['vpick', 'vsort', 'vorder', 'vsteps'])
+    widgets[type] = (it: object, done: (ok: boolean) => void): HTMLElement => {
+      const item = it as DeepItem & { perLex?: Readonly<Record<string, boolean>> };
+      return mk.deepItem(item, (ok, perLex) => {
+        if (perLex) item.perLex = perLex;
+        done(ok);
+      });
+    };
+}

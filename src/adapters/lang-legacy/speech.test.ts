@@ -32,12 +32,15 @@ interface Fake {
   caps: (SpeechCaps | null)[];
   saves: () => number;
   ran: string[];
+  /** the pick the frame's strip was given by the last lane drawn */
+  pick: { fn: ((code: string) => void) | null };
 }
 
 function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
   const C = { languages: ['de', 'he'], lang: { de: { lex: {}, language: {} }, he: { lex: {}, language: {} } } } as unknown as LegacyCourse;
   const L = { settings: {} } as unknown as LegacyLearner;
   const UI = { acc: 'a', id: 'poly', C, L, lang: 'de', scope: null, view: 'listen', prefs: {} } as unknown as LegacyUiState;
+  const pick: Fake['pick'] = { fn: null };
   const toasts: string[] = [],
     went: string[] = [],
     caps: (SpeechCaps | null)[] = [],
@@ -68,19 +71,15 @@ function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
   const rt = {
     UI,
     N,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     LX: (c: string) => (C.lang as Record<string, unknown>)[c],
     info: (c: string) => ({ flag: '', label: c.toUpperCase(), name: c === 'he' ? 'Hebrew' : 'German' }),
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 0, total: 0 }),
-    railModel: (_cid: string | null, current: string) => ({
-      label: 'Languages',
-      langs: [{ code: current, flag: '', title: '', on: true, state: null }],
-    }),
+    stripPick: (_c: string, onPick: (code: string) => void) => {
+      pick.fn = onPick;
+    },
     langName: (c: string) => c,
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
-    toast: (t: string) => {
-      toasts.push(t);
-    },
     today: () => 100,
     todayLangs: () => ['de'],
     runProd: (items: readonly unknown[], o: { title: string; back: string }) => {
@@ -125,10 +124,20 @@ function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
       device.cancel();
     },
   };
-  return { rt, device, speech, said, outcomes, toasts, went, caps, saves: () => saves, ran };
+  return { rt, device, speech, said, outcomes, toasts, went, caps, saves: () => saves, ran, pick };
 }
 
-const port = (f: Fake) => legacySpeech(f.rt, {} as WordPort, {} as TypingPort, f.speech, {} as Window);
+/** A page that keeps the text of each notice (the toast at the foot of the page). */
+const pageOf = (f: Fake): Window => {
+  const el = { textContent: '', setAttribute: () => undefined, remove: () => undefined, className: '' };
+  const document = {
+    querySelector: () => null,
+    createElement: () => ({ ...el }),
+    body: { append: (t: { textContent: string }) => f.toasts.push(t.textContent) },
+  };
+  return { document } as unknown as Window;
+};
+const port = (f: Fake) => legacySpeech(f.rt, {} as WordPort, {} as TypingPort, f.speech, pageOf(f));
 
 describe('legacySpeech', () => {
   test('a text goes to the speech service with the learner’s settings; said: nothing to tell', async () => {
@@ -212,7 +221,7 @@ describe('legacySpeech', () => {
     );
     P.runSet('de', 'hear');
     assert.deepEqual(f.ran, ['1 #/listen/de']);
-    P.setLang('he');
+    f.pick.fn?.('he'); // a pick of the frame's strip
     assert.deepEqual(f.went, ['#/listen/he']);
     assert.equal(f.rt.UI.lang, 'he');
   });

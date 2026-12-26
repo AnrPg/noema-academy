@@ -9,6 +9,7 @@ import type { RunResult } from '../../ports/lang-screens/course.ts';
 import type { ExModel, ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type { LangRun, RunAction, RunStep, RunSummary, RunsPort } from '../../ports/lang-screens/runs.ts';
 import type { LegacyItem } from './exercises.ts';
+import { toast } from './parts.ts';
 import type { LegacyCourse, LegacyFeasibility, LegacyLangRuntime, LegacyLearner, LegacyNode } from './runtime.ts';
 
 /** A step of a plan (langcore planSession). */
@@ -41,14 +42,19 @@ type Known = { readonly state: Readonly<Record<string, string>>; readonly R?: un
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    innerHash(): string;
+    innerHash(): string | null;
     /** the languages a page shows (14_screens.js) */
     scopeLangs(): readonly string[];
-    /** the day's extras of other files (until their ports): letters (90_script.js, kept for 10_shell.js), deepening (75_vocab2.js) */
+    /** the session's letters and characters in the first weeks (base.ts: the home counts them too) */
     scriptSessionSteps(): RunItem[];
-    sessionDeep(plan: Plan, only: string | null): RunItem[];
   }
   interface LangCore {
+    /** the session's deepening items (§7.5): words already known, one item each */
+    deepenPlan(
+      C: LegacyCourse,
+      L: LegacyLearner,
+      o: { day: number; languages: readonly string[]; n: number },
+    ): readonly { readonly lang: string; readonly lex: string; readonly item: LegacyItem }[];
     introduce(C: LegacyCourse, L: LegacyLearner, code: string, lex: string, day: number): void;
     nodeStates(C: LegacyCourse, L: LegacyLearner, code: string): Readonly<Record<string, string>>;
     lessonSteps(C: LegacyCourse, L: LegacyLearner, code: string, nid: string): { readonly steps: readonly { readonly done: boolean }[] };
@@ -137,20 +143,18 @@ export interface RunsOf {
   nextLesson(nid: string | null, ran: readonly string[]): RunAction | null;
 }
 
-/** The page's view "run" (NoemaShell.area5, src/composition/area5.ts): the run drawn as a course view into a host. */
-interface RunPage {
-  readonly NoemaShell?: {
-    readonly area5?: { now(): { view(r: { name: string; arg: null; arg2: null }, host: HTMLElement): boolean } | null };
-  };
-}
-/** The run on screen (formerly 50_session.js showRun): the course's main area shows the view "run" (lang-run.ts); without
-    a run to show, the course's home. */
-export function showRunOn(win: Window, rt: Pick<LegacyLangRuntime, 'go'>): void {
+/** The run on screen (formerly 50_session.js showRun): the course's main area shows the view "run" (lang-run.ts, drawn by
+    `view`: the page's screens); without a run to show, the course's home. */
+export function showRunOn(
+  win: Pick<Window, 'document' | 'scrollTo'>,
+  rt: Pick<LegacyLangRuntime, 'go'>,
+  view: (r: { name: string; arg: null; arg2: null }, host: HTMLElement) => boolean,
+): void {
   const m = win.document.querySelector<HTMLElement>('.lx-main');
   if (!m) throw new Error('the course page has no main area (.lx-main)');
   m.replaceChildren();
   win.scrollTo(0, 0);
-  if (!(win as Window & RunPage).NoemaShell?.area5?.now()?.view({ name: 'run', arg: null, arg2: null }, m)) rt.go('#/');
+  if (!view({ name: 'run', arg: null, arg2: null }, m)) rt.go('#/');
 }
 
 /** What the session takes of the page and of the script and speech groups (script.ts, speech.ts; their ports are made
@@ -162,12 +166,16 @@ export interface RunsExtras {
   speechSteps(day: number): readonly RunItem[];
   /** a step of the session's letters: a new letter's introduction or a script exercise (§5.5) */
   scriptStep(a: RunItem, done: (ok: boolean) => void): Node;
+  /** a depth kind with its sign and name (null: not a depth kind) */
+  deepLabel(kind: string): string | null;
+  /** the page the course is drawn on */
+  readonly doc: Document;
 }
 
 export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: RunsExtras): RunsOf {
   const B = lessonBasics(rt),
     { C, L } = B;
-  const arrow = (): string => (document.dir === 'rtl' ? '←' : '→');
+  const arrow = (): string => (extras.doc.dir === 'rtl' ? '←' : '→');
   let current: LangRun | null = null;
   const start = (run: LangRun): void => {
     rt.metNew.clear(); // the 🆕 words of this run, listed at the end (D20)
@@ -177,16 +185,16 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
   const fnTitle = (fid: string | undefined): string => (fid ? (C().functions[fid]?.title ?? fid) : '');
   const fnState = (s: string): string => (FN_SIGN[s] ? FN_SIGN[s] + ' ' + rt.LT('lang.fn.' + s) : s);
   const itemModel = (it: LegacyItem): ExModel => ex.exercise({ kind: 'item', it });
-  const toast = (msg: string): void => {
-    document.querySelector('.lx-toast')?.remove();
-    const t = document.createElement('div');
-    t.className = 'lx-toast';
-    t.setAttribute('role', 'status');
-    t.textContent = msg;
-    document.body.append(t);
-    setTimeout(() => {
-      t.remove();
-    }, 3500);
+  /** The daily session (§7.5): 1–3 deepening items for words already known, at the end (not in “learn / review this node”). */
+  const sessionDeep = (): RunItem[] => {
+    const minutes = (L().settings['minutes'] as number | undefined) || 20,
+      n = minutes >= 20 ? 3 : minutes >= 10 ? 2 : 1;
+    return rt.N.deepenPlan(C(), L(), { day: rt.today(), languages: rt.activeLangs(), n }).map(d => ({
+      kind: 'deep',
+      lang: d.lang,
+      lex: d.lex,
+      it: d.item,
+    }));
   };
 
   const nextLesson = (nid: string | null, ran: readonly string[]): RunAction | null => {
@@ -291,7 +299,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
       // the daily plan (planSession) — not a node's batch or a plan made for one drill
       queue.push(...extras.speechSteps(plan.day)); // P9: listening and speaking (§7.5 step 6)
       queue.push(...rt.scriptSessionSteps()); // a few letters / characters in the first weeks (P4, §5.5)
-      queue.push(...rt.sessionDeep(plan, only)); // P5v: 1–3 deepening items for words already known (§7.5)
+      queue.push(...sessionDeep()); // P5v: 1–3 deepening items for words already known (§7.5)
       queue.push(...grammarItems(plan)); // §7.5 step 3 (P5): one function with the words just learned
     }
     if (!queue.length) {
@@ -320,7 +328,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
           (a.kind === 'poly' ? '🌐 ' + rt.LT('lang.sess.across') : `${inf.flag} ${inf.label}`) +
           (a.review ? ' · ' + rt.LT('lang.sess.review') : '') +
           (a.pair ? ' · ⇄ ' + rt.LT('lang.sess.relative') : '') +
-          (a.kind === 'deep' ? ' · ' + (rt.DEEP_LABEL[it?.kind ?? ''] ?? '🏋️') : '') +
+          (a.kind === 'deep' ? ' · ' + (extras.deepLabel(it?.kind ?? '') ?? '🏋️') : '') +
           (a.retry ? ' · ' + rt.LT('lang.sess.onceMore') : '');
         const cur = a;
         const model: ExModel =
@@ -733,7 +741,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
   const practiseFn = (c: string, fid: string): void => {
     const items = rt.N.exercises(C(), L(), c, fid, { auto: true, max: 10 });
     if (!items.length) {
-      toast(rt.LT('lang.glane.nothing'));
+      toast(extras.doc, rt.LT('lang.glane.nothing'));
       return;
     }
     practice(items, {
@@ -750,7 +758,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
       .map(x => x.fn);
     const items = rt.N.practiceBlock(C(), L(), c, rt.shuffle(fids).slice(0, 6), { max: 12 });
     if (!items.length) {
-      toast(rt.LT('lang.glane.nothing'));
+      toast(extras.doc, rt.LT('lang.glane.nothing'));
       return;
     }
     practice(items, {

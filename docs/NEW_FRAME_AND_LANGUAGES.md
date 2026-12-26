@@ -15,8 +15,9 @@ working as they are. The new frame only gives them a place to appear.
   the account settings (`a:settings`), read with `NoemaThemes.world()`.
 * The shell owns the address. Its own pages are `#/`, `#/learn`, `#/shelf`, `#/map/<id>`, `#/lang`, `#/discover`,
   `#/progress`, `#/me…` and `#/character`. A subject's pages (`#/subject`, `#/ch/…`, `#/s/…`, …) are drawn by the engine.
-* With `shell: false` in `config.js`, the older screens run exactly as before (the subject picker, the classic top bar).
-  The older test suites run in that mode; `tests/shell.js` tests the new frame.
+* With `shell: false` in `config.js`, the older screens run as before (the subject picker, the classic top bar) until a subject
+  or a language course opens: both always open in the frame (a course since 2026-12-26). The older test suites run in that
+  mode; `tests/shell.js` tests the new frame.
 
 ## How the language courses plug in
 The languages branch registers its world once `NoemaShell` exists (it is loaded before `src/composition/shell/languages.ts`):
@@ -48,8 +49,8 @@ today) and says there are no languages yet. Menus and ⋮ items take `{ label, s
    learner asked for it in Me › Profile); it mounts the frame and opens Today. The languages branch's line
    `if (meta.kind === 'language') return startLanguage(acc, meta);` must come **after** the frame is mounted, and the
    frame should then be mounted with `NoemaShell.mount({ engine: meta.kind !== 'language' })` (otherwise it waits for a
-   subject engine that never comes). Better still, in the frame open a course at `#/lang/<course>` through `route()` above,
-   and keep `startLanguage` for `shell: false`.
+   subject engine that never comes). Better still, in the frame open a course at `#/lang/<course>` through `route()` above.
+   (Done: a course always opens there, also with `shell: false`; `startLanguage` is gone, 2026-12-26.)
 2. **`src/composition/library-area.ts`, `pickSubject`.** Unchanged by the frame (it is still opened from ⋮ › "Choose a subject"); keep
    the 🌍 Languages button the languages branch adds (merge note in docs/SHELF_AND_LANGUAGES.md).
 3. **`index.html`.** The frame adds `engine/i18n_shell.js`, `src/composition/shell/themes.ts`, `engine/art.js` after `i18n.js`, and
