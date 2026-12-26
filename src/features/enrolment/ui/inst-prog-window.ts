@@ -1,5 +1,5 @@
 /**
- * #/inst/prog/window — the registration window and what a full section does (docs/adr/094, 100). The owner chose One form
+ * #/inst/prog/window — the registration window and what a full section does (docs/adr/094, 103). The owner chose One form
  * (A) and asked for the Rules as sentences (C) as another view: the same rules read as sentences, their fields inside
  * them, and the exceptions a programme or a section has. Both save through enrol.set_registration_setting.
  */

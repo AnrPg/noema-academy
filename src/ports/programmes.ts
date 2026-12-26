@@ -67,7 +67,7 @@ export interface ProgrammeStore {
   /** Drop a section: the enrolment ends `dropped` at revision `expected`, with its line of history (false: stale, or not allowed). */
   dropSection(e: Enrolment, expected: number, change: EnrolmentChange): Promise<boolean>;
   /**
-   * What any active member of the tenant reads of these sections to choose one (docs/adr/100): the class's title, its
+   * What any active member of the tenant reads of these sections to choose one (docs/adr/103): the class's title, its
    * weekly slots and who teaches it (inst.section_offerings, security definer: a learner not in the class yet reads only
    * this). A class that is no section is left out; a caller who is no active member reads nothing.
    */

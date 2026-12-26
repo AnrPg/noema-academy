@@ -1,5 +1,5 @@
 /**
- * #/inst/lms/launch?launch= — where a launch from a learning platform lands (docs/adr/100), after #/lti adopted its
+ * #/inst/lms/launch?launch= — where a launch from a learning platform lands (docs/adr/103), after #/lti adopted its
  * session: integ.lti_launch answers once (its answer is kept for this tab, so a reload shows the same page).
  *
  *   a launch of a link    the first time in this class, a welcome (the owner's choice B) with Start; later, straight on.

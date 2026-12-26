@@ -1,5 +1,5 @@
 /**
- * A learning platform for the institutions area without a server (docs/adr/100): the fake's noema-api reaches it through
+ * A learning platform for the institutions area without a server (docs/adr/103): the fake's noema-api reaches it through
  * its tool fetch (OAuth 2.0 tokens and the course's members, NRPS), and seedDemoLms links the demo school's class to one
  * of its courses — the platform registered by the owner, the course linked to the class, the people who launched, the
  * class's line item with grades sent, waiting and refused, a log of the class list, and two launches waiting to be taken

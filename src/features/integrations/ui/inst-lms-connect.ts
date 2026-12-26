@@ -1,5 +1,5 @@
 /**
- * #/inst/lms/connect[?platform=] — register a learning platform, or change one (docs/adr/100, the owner's choice B · Steps
+ * #/inst/lms/connect[?platform=] — register a learning platform, or change one (docs/adr/103, the owner's choice B · Steps
  * in the LMS's own words, "can move and jump to any step any time"): which LMS; what to copy into it (the tool's addresses,
  * and where to click in that LMS); what to paste back, each field named as that LMS names it (ⓘ says what it is); then
  * save (integ.register_lti_platform). The first launch from the LMS tests sign-in, grades and class lists.

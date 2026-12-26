@@ -1,5 +1,5 @@
 /**
- * The elements of the institutions area's screens of "prog" (docs/adr/100): the lazy piece build/inst-prog.js
+ * The elements of the institutions area's screens of "prog" (docs/adr/103): the lazy piece build/inst-prog.js
  * (src/composition/inst-prog-piece.ts) hands them to the area's frame, which defines them the first time a screen of
  * "prog" opens. The screens' entries (path, roles, nav) are in ./inst.ts, which build/inst.js carries.
  */

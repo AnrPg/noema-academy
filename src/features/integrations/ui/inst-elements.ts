@@ -1,5 +1,5 @@
 /**
- * The elements of the institutions area's screens of "lms" (docs/adr/100): the lazy piece build/inst-lms.js
+ * The elements of the institutions area's screens of "lms" (docs/adr/103): the lazy piece build/inst-lms.js
  * (src/composition/inst-lms-piece.ts) hands them to the area's frame, which defines them the first time a screen of "lms"
  * opens. The screens' entries (path, roles, nav) are in ./inst.ts, which build/inst.js carries.
  */

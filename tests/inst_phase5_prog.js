@@ -1,4 +1,4 @@
-/* Gate of the programmes and registration screens of UI-5 (docs/adr/100, docs/adr/093, 094): a university's degree in a real
+/* Gate of the programmes and registration screens of UI-5 (docs/adr/103, docs/adr/093, 094): a university's degree in a real
    browser over noema-api in memory (tests/inst_harness.js; src/composition/inst-fake-university.ts: the BSc in Physics,
    eleven courses with their prerequisites and parts, the term's sections with timetables and seats, the window open,
    four learners — one with courses passed, one waiting for a full section).

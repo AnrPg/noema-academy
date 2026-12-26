@@ -268,7 +268,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
         };
       })()
     : null;
-  // the linked courses whose class list follows the platform (docs/adr/100): synced once a day, as the platform's manager
+  // the linked courses whose class list follows the platform (docs/adr/103): synced once a day, as the platform's manager
   const ltiRosters: RosterSyncDeps | null = ltiScores
     ? { transact: tenancy, now: Date.now, newId, advantage: ltiScores.advantage, cipher: rosterCipher }
     : null;

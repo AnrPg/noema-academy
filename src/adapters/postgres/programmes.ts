@@ -1,5 +1,5 @@
 /**
- * ProgrammeStore and CaseLinkStore over cloud/sql/institutions/057_programmes.sql (plan U1-PROG, docs/adr/093, 100). It
+ * ProgrammeStore and CaseLinkStore over cloud/sql/institutions/057_programmes.sql (plan U1-PROG, docs/adr/093, 094). It
  * runs in the tenancy transaction, which names the person; row-level security decides what that person reads and
  * writes. Registering, waiting for a seat and dropping go through the file's security-definer functions, which lock the
  * section's row and count its seats under the lock. Statements are parameterised.

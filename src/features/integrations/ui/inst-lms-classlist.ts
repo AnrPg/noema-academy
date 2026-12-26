@@ -1,5 +1,5 @@
 /**
- * #/inst/lms/class/:classId — a class's list from its course on the learning platform (docs/adr/100). The owner asked
+ * #/inst/lms/class/:classId — a class's list from its course on the learning platform (docs/adr/103). The owner asked
  * for all three of the mockups' ways, as views of one page:
  *
  *   compare    what would change, then Apply (A): integ.lti_apply_members with dryRun, then without

@@ -37,7 +37,7 @@ export const INST_AREAS = [
   'teach',
   'catalog',
   'training',
-  // phase 5 (docs/adr/100): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
+  // phase 5 (docs/adr/103): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
   'prog',
   'lms',
 ] as const;

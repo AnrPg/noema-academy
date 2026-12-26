@@ -175,7 +175,7 @@ test('a delete when the page is going away is sent with keepalive, as a put is',
   );
 });
 
-test('adoptSession: a session noema-api hands over at an LTI launch becomes this device’s; its token is used once (docs/adr/100)', async () => {
+test('adoptSession: a session noema-api hands over at an LTI launch becomes this device’s; its token is used once (docs/adr/103)', async () => {
   const sb = fakeSupabase(BASE);
   sb.addUser('ada@example.org', 'pw-123456');
   sb.addUser('bob@example.org', 'pw-654321');

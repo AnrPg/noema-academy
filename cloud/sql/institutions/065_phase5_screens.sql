@@ -1,5 +1,4 @@
--- noema-api: what the phase-5 screens (UI-5, docs/adr/100) need of programmes and LTI that 056 and 057 did not keep.
--- PROVISIONAL NUMBER (089): renumbered at merge to the next free number before 090_policies.sql.
+-- noema-api: what the phase-5 screens (UI-5, docs/adr/103) need of programmes and LTI that 056 and 057 did not keep.
 --   · a course's kinds of work (lecture, lab, project, exam …), which the catalogue filters by;
 --   · a programme's elective groups (key, name, the credits asked); a programme's courses already carry a semester and a
 --     group in their jsonb (the API checks them);

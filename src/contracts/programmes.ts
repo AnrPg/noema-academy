@@ -52,7 +52,7 @@ export const COURSE_STATUSES = ['active', 'retired'] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
 
 /**
- * The kinds of work a course has (its teaching and assessment components, docs/adr/100): what a catalogue can be filtered
+ * The kinds of work a course has (its teaching and assessment components, docs/adr/103): what a catalogue can be filtered
  * by ("has a lab", "no final exam") and what a student sees before registering.
  */
 export const COURSE_COMPONENTS = ['lecture', 'tutorial', 'lab', 'seminar', 'project', 'fieldwork', 'coursework', 'exam', 'thesis'] as const;
@@ -143,7 +143,7 @@ export interface CourseSection {
 }
 
 /**
- * What a member of the tenant reads of a section to choose it (docs/adr/100): the class's title, its weekly slots and the
+ * What a member of the tenant reads of a section to choose it (docs/adr/103): the class's title, its weekly slots and the
  * people who teach it. Read through a security-definer function (inst.section_offerings): a learner who is not in the
  * class yet reads only this of it.
  */

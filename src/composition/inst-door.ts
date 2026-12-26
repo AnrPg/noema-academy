@@ -303,7 +303,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     );
   });
   // #/lti?tenant&launch&access_token&refresh_token… — noema-api's answer to a launch from a learning platform
-  // (src/features/integrations/application/lti/endpoints.ts, docs/adr/100): the tokens leave the address at once (the
+  // (src/features/integrations/application/lti/endpoints.ts, docs/adr/103): the tokens leave the address at once (the
   // history keeps only tenant and launch), the session becomes this device's, then the launch's page opens
   shell.registerPage('lti', () => {
     const q = new URLSearchParams(location.hash.replace(/^#\/lti\/?\??/, ''));

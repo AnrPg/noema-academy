@@ -197,7 +197,7 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('s', tx => tx.programmes.saveProgramme(programme({ id: 'pg_000002' }), 0)), 'code_taken');
     });
 
-    test('a course keeps its kinds of work and a programme its elective groups, semesters and groups (docs/adr/100)', async () => {
+    test('a course keeps its kinds of work and a programme its elective groups, semesters and groups (docs/adr/103)', async () => {
       const run = await school();
       await run('s', tx => tx.programmes.saveCourse(course('co_000001', 'PHY101', { components: ['lecture', 'lab', 'exam'] }), 0));
       await run('s', tx => tx.programmes.saveCourse(course('co_000002', 'PHY201'), 0));

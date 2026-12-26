@@ -65704,7 +65704,7 @@
     "/v1/enrol/list-sections": {
       "get": {
         "operationId": "enrol.list_sections",
-        "summary": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/100). Any member.",
+        "summary": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.",
         "tags": [
           "enrol"
         ],
@@ -130088,7 +130088,7 @@
     "/v1/plan/import-case-framework": {
       "post": {
         "operationId": "plan.import_case_framework",
-        "summary": "Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. dryRun: nothing is written; the answer says, item by item, what is new, changed or the same against the newest framework the same CASE document became, and what is gone (the screens’ preview, docs/adr/100). By a manager.",
+        "summary": "Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. dryRun: nothing is written; the answer says, item by item, what is new, changed or the same against the newest framework the same CASE document became, and what is gone (the screens’ preview, docs/adr/103). By a manager.",
         "tags": [
           "plan"
         ],

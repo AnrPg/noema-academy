@@ -206,7 +206,7 @@ const ok = (cond, what) => {
   ok(code(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'y' }, 's')) === 'ok', 'overbooking by 100 %: the office registers y into a second seat');
   ok(why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'auth.forbidden' || why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'not_allowed', 'a learner registers no one else');
 
-  /* 7b · what the screens read (docs/adr/100): sections with seats, the settings kept, who registered and who waits */
+  /* 7b · what the screens read (docs/adr/103): sections with seats, the settings kept, who registered and who waits */
   const secs = data(await run('enrol.list_sections', { tenantId }, 'l'));
   const s101 = secs?.sections?.find(x => x.classId === cls.phy101a);
   ok(s101 && s101.courseId === phy101.id && s101.taken >= 2 && s101.policy === 'overbook_percent' && s101.waiting === undefined, 'a learner reads the sections, their seats and policy (not who waits)');
@@ -271,7 +271,7 @@ const ok = (cond, what) => {
   ok(why(await run('plan.import_case_framework', { tenantId, package: { CFDocument: {} } }, 'o')) === 'case_invalid', 'a package that is not CASE says where');
   const dry0r = await run('plan.import_case_framework', { tenantId, package: pkg('2025'), dryRun: true }, 'o');
   const dry0 = data(dry0r);
-  ok(dry0?.status === 'preview' && dry0.preview.outcome === 'new' && dry0.preview.items.every(i => i.change === 'new') && !(await run('plan.list_frameworks', { tenantId }, 'o')).value?.frameworks?.length, 'a dry run previews a new framework and writes nothing (docs/adr/100)');
+  ok(dry0?.status === 'preview' && dry0.preview.outcome === 'new' && dry0.preview.items.every(i => i.change === 'new') && !(await run('plan.list_frameworks', { tenantId }, 'o')).value?.frameworks?.length, 'a dry run previews a new framework and writes nothing (docs/adr/103)');
   const imp = data(await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 'o'));
   ok(imp?.status === 'created' && imp.outcomes === 2 && imp.mapped === 1, 'a CFPackage becomes a framework of 2 outcomes, its exactMatchOf an outcome map (FrameworkImported)');
   const same = await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 'o');

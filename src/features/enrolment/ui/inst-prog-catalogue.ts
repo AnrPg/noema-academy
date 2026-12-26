@@ -1,5 +1,5 @@
 /**
- * #/inst/prog/catalogue — the catalogue of courses and the term's sections (docs/adr/100). The owner chose the Searchable
+ * #/inst/prog/catalogue — the catalogue of courses and the term's sections (docs/adr/103). The owner chose the Searchable
  * list (A) and asked for the Week of sections (B) and By year and kind (C) as other views, all with filters, grouping and
  * sorting: what a person may ask of a catalogue — passed, in progress, not passed, waiting, not taken yet (a learner);
  * compulsory, elective, outside the programme; offered this term, with free seats, prerequisites met; retired; from

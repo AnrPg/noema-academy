@@ -375,7 +375,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       return value(call(path, o));
     },
     uid,
-    /** A session noema-api handed over at a launch from a learning platform (#/lti, docs/adr/100) becomes this device's. */
+    /** A session noema-api handed over at a launch from a learning platform (#/lti, docs/adr/103) becomes this device's. */
     async adoptSession(refreshToken: string): Promise<void> {
       await value(server().adoptSession(refreshToken));
     },

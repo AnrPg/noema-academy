@@ -2,7 +2,7 @@
  * #/inst/grades/class/:classId — a class's gradebook for its teachers and the managers (docs/adr/045): grade.get_gradebook
  * as a table (per-learner cards on a narrow screen), each category's mean and the final grade in the class's scale as the
  * server works them out; the way to record a grade, set up categories and the scale, lock a period, see outcomes. A class
- * linked to a learning platform shows the marks of the grades sent back to it (docs/adr/100, LtiMarks).
+ * linked to a learning platform shows the marks of the grades sent back to it (docs/adr/103, LtiMarks).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';

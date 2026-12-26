@@ -51,7 +51,7 @@ export interface CloudServer {
   /** A new token now (whatever the old one's time). */
   refreshNow(): AsyncResult<CloudUser>;
   /**
-   * A session handed over by noema-api (a launch from a learning platform, docs/adr/100): its refresh token is traded for
+   * A session handed over by noema-api (a launch from a learning platform, docs/adr/103): its refresh token is traded for
    * a fresh session, which becomes this device's signed-in one (whoever was signed in before).
    */
   adoptSession(refreshToken: string): AsyncResult<CloudUser>;

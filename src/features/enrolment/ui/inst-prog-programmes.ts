@@ -1,6 +1,6 @@
 /**
  * #/inst/prog — the programmes; #/inst/prog/programme/:programmeId — one programme; #/inst/prog/mine — the learner's own
- * (docs/adr/100). The owner chose the Outline (A) and asked for the Semester board (B) and the Table (C) as other views of
+ * (docs/adr/103). The owner chose the Outline (A) and asked for the Semester board (B) and the Table (C) as other views of
  * it; a course opens over the page with its details and its prerequisites upstream and downstream. A learner sees their
  * standing on each course and the ECTS they earned.
  */

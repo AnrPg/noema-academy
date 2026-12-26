@@ -17,7 +17,7 @@
  *                         .ia-muted, .ia-state, .ia-actions, .ia-btn (pale, tokens only, wrapping, nothing wider than 320 px)
  *   instTip(t, text)      an ⓘ button that shows a detail below it (aria-expanded), for the details of a succinct line
  *   instMenu(label, items)   a ⋮ button with a short menu of actions or links (Escape and leaving it close it)
- *   instViews(label, views, now, pick)   the views of one page as a row of toggles (docs/adr/100: the owner's chosen
+ *   instViews(label, views, now, pick)   the views of one page as a row of toggles (docs/adr/103: the owner's chosen
  *                         letter is the default view, the others one press away); keptView / keepView remember the choice
  */
 import { css, html, nothing, type CSSResult, type ReactiveController, type TemplateResult } from 'lit';
@@ -704,7 +704,7 @@ export interface InstView {
 }
 
 /**
- * The views of one page as a row of toggle buttons (aria-pressed), each a line icon and its words (docs/adr/100): the
+ * The views of one page as a row of toggle buttons (aria-pressed), each a line icon and its words (docs/adr/103): the
  * same data shown another way; `pick` gets the key pressed.
  */
 export const instViews = (label: string, views: readonly InstView[], now: string, pick: (key: string) => void): TemplateResult =>

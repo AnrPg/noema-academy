@@ -1,5 +1,5 @@
 /**
- * A university for the institutions area without a server (docs/adr/100, the screens of "prog"): its faculty and two
+ * A university for the institutions area without a server (docs/adr/103, the screens of "prog"): its faculty and two
  * departments, a catalogue of courses (ECTS, prerequisites, components; one retired), the BSc in Physics by semester with
  * a group of options, the term's sections with their timetables and seats, the registration window open, and learners at
  * different points — one who passed two courses, did not finish a third and registers now, two in a section that is full,

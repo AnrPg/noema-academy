@@ -130,7 +130,7 @@ const AREA_CSS = css`
       opacity: 0;
     }
   }
-  /* a section with groups (docs/adr/100): the group's <select> before its sub-tabs, on one line while they fit */
+  /* a section with groups (docs/adr/103): the group's <select> before its sub-tabs, on one line while they fit */
   .ia-area nav.ia-grouped {
     display: flex;
     flex-wrap: wrap;
@@ -954,7 +954,7 @@ export class NoemaInstArea extends InstScreen {
     const cur = sections.find(x => x.def === at);
     this.#report(ctx, L.tenants, sections, cur, count);
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
-    // a section with groups (docs/adr/100): the groups that hold a sub-tab, the open one's sub-tabs only
+    // a section with groups (docs/adr/103): the groups that hold a sub-tab, the open one's sub-tabs only
     const groups = cur?.def.groups?.filter(g => cur.subs.some(e => groupOf(cur.def, e) === g)) ?? [];
     const groupNow = cur && groups.length > 1 ? groupOf(cur.def, subAt ?? open ?? cur.first) : null;
     const shown = cur ? (groupNow ? cur.subs.filter(e => groupOf(cur.def, e) === groupNow) : cur.subs) : [];

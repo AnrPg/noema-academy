@@ -1,4 +1,4 @@
-/* Gate of the LMS screens of UI-5 (docs/adr/100, docs/adr/092): the learning platforms in a real browser over noema-api in
+/* Gate of the LMS screens of UI-5 (docs/adr/103, docs/adr/092): the learning platforms in a real browser over noema-api in
    memory (tests/inst_harness.js) with a fake platform behind it (src/composition/inst-fake-lms.ts: Moodle linked to the
    demo school's class, its course's members, a line item with grades sent, waiting and refused, two launches waiting).
      1 · at 320 and at 1280 px: the platforms (a card each, its four services, amber or red where something needs a look);

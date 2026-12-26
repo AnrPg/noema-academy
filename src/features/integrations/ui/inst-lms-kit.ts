@@ -1,5 +1,5 @@
 /**
- * What the screens of "lms" share (docs/adr/092, docs/adr/100): their base (words under inst.lms.*, the area's sheet, an
+ * What the screens of "lms" share (docs/adr/092, docs/adr/103): their base (words under inst.lms.*, the area's sheet, an
  * LTI refusal in the words of i18n/inst-lti), the kinds of learning platform and their own words for each field, a
  * platform's name from its issuer, and a field to copy.
  */

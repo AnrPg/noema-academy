@@ -1,5 +1,5 @@
 /**
- * #/inst/prog/outcomes — importing a framework of learning outcomes from a CASE 1.1 package (docs/adr/094, 100). The owner
+ * #/inst/prog/outcomes — importing a framework of learning outcomes from a CASE 1.1 package (docs/adr/094, 103). The owner
  * chose Side by side (B) and asked for the Three-step preview (A) as well: the package (a file or pasted JSON) is read by
  * the server without keeping anything (plan.import_case_framework with dryRun), what changes is shown — now and after,
  * each outcome new, changed or the same, those gone — and Import keeps it.

@@ -5376,7 +5376,7 @@ Example (admin): Registrations this term
 
 ## `enrol.list_sections`
 
-The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/100). Any member.
+The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.
 
 | | |
 |---|---|

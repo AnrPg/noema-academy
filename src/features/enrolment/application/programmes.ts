@@ -992,7 +992,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     }),
   );
 
-  // ── what the screens read (docs/adr/100) ─────────────────────────────────────────────────────────────────────────
+  // ── what the screens read (docs/adr/103) ─────────────────────────────────────────────────────────────────────────
   /** the capacity policy and overbooking a section has (the registry's resolver) */
   const policyOf = (rows: readonly RegistrationSetting[], tenantId: string, classId?: string): { policy: CapacityPolicy; pct: number } => {
     const scope: SettingScope = { tenant: tenantId, ...(classId ? { section: classId } : {}) };

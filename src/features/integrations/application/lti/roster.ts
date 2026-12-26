@@ -1,5 +1,5 @@
 /**
- * A linked course's class list from its learning platform (LTI NRPS 2.0; docs/adr/092, the phase-5 screens docs/adr/100):
+ * A linked course's class list from its learning platform (LTI NRPS 2.0; docs/adr/092, the phase-5 screens docs/adr/103):
  * the platform's members are compared with the class's enrolments and the differences applied, as the manager the
  * platform's launches act for (the links, classes and enrolments of LTI are made in their name, docs/adr/079):
  *

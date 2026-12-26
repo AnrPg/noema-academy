@@ -1,5 +1,5 @@
 /**
- * The institutions area's screens of "lms" (docs/adr/092, docs/adr/100): the learning platforms (LTI 1.3) a school or a
+ * The institutions area's screens of "lms" (docs/adr/092, docs/adr/103): the learning platforms (LTI 1.3) a school or a
  * university connects, as the owner chose in the phase-5 mockups (/mnt/project-files/mockups/phase5/CHOICES.md):
  *
  *   lms.home       the platforms, a card each with its four services (A · A card per LMS) — Organisation › Setup

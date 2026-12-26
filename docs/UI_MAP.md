@@ -433,7 +433,7 @@ sub-tab Pedagogy catalogue (docs/adr/073); "under More" holds only on a phone wh
 
 `tests/inst_catalog.js` is this area's gate (320 and 1280 px, axe, the main actions, five languages).
 
-### Learning platforms (`#/inst/lms…`, owner and admin; docs/adr/092, 100)
+### Learning platforms (`#/inst/lms…`, owner and admin; docs/adr/092, 103)
 Organisation › Setup › LMS.
 | Screen | What it does |
 |---|---|
@@ -445,7 +445,7 @@ Organisation › Setup › LMS.
 
 `tests/inst_phase5_lms.js` is this area's gate (320 and 1280 px, axe, five languages).
 
-### Programmes and registration (`#/inst/prog…`, a university; docs/adr/093, 094, 100)
+### Programmes and registration (`#/inst/prog…`, a university; docs/adr/093, 094, 103)
 Organisation › Academic for the office; a learner's pages are under Grades.
 | Screen | What it does |
 |---|---|

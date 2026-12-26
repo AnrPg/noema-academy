@@ -1,5 +1,5 @@
 /**
- * #/inst/prog/registrations — the office's view of the term's registrations (docs/adr/094, 100). The owner chose Fill per
+ * #/inst/prog/registrations — the office's view of the term's registrations (docs/adr/094, 103). The owner chose Fill per
  * section (A) and asked for Students with problems (B) and the Requests queue (C) as well: each section's seats and its
  * waiting list; the learners whose term needs a look (over their ECTS, waiting, nothing yet, two sections at once); the
  * waiting requests oldest first, with Offer the free places (enrol.promote_from_waitlist) and Offer or Decline one

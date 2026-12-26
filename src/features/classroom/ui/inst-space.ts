@@ -41,7 +41,7 @@ export class ClassSpace extends ClassScreen {
     this.#next = stream.next ?? null;
     return { space, stream };
   });
-  /** linked to a course on a learning platform (docs/adr/100): its menu leads to the class list from there */
+  /** linked to a course on a learning platform (docs/adr/103): its menu leads to the class list from there */
   #linked = new InstLoad(this, ctx =>
     ctx.can('owner', 'admin', 'teacher')
       ? ctx.ops.integLtiClassStatus({ tenantId: ctx.tenant.id, classId: ctx.params['classId'] ?? '' }).then(

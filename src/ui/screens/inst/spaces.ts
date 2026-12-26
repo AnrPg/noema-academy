@@ -74,7 +74,7 @@ export interface SectionDef {
    */
   readonly tabs?: Readonly<Record<string, { readonly icon: IconName; readonly short?: string }>>;
   /**
-   * its sub-tabs in groups (docs/adr/100, the owner's choice "Inside Organisation"): a <select> of the groups, then the
+   * its sub-tabs in groups (docs/adr/103, the owner's choice "Inside Organisation"): a <select> of the groups, then the
    * sub-tabs of the group now open. A sub-tab joins the first group naming its id or area, else the first group.
    */
   readonly groups?: readonly SectionGroup[];
@@ -101,7 +101,7 @@ const today = (label = 'inst.space.sec.today'): SectionDef => ({
   icon: 'sun',
   label: { key: label },
   areas: ['home'],
-  // a launch from a learning platform opens here, whoever the person is (docs/adr/100)
+  // a launch from a learning platform opens here, whoever the person is (docs/adr/103)
   ids: ['admin.me', 'lms.launch'],
   subs: ['home.overview', 'admin.me'],
 });
@@ -129,7 +129,7 @@ const classes: SectionDef = {
   icon: 'school',
   label: { term: 'classes' },
   areas: ['class'],
-  // a class's list from its learning platform (docs/adr/100)
+  // a class's list from its learning platform (docs/adr/103)
   ids: ['lms.classlist'],
 };
 const lessons: SectionDef = {
@@ -140,13 +140,13 @@ const lessons: SectionDef = {
 };
 const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
-/** Organisation's groups (docs/adr/100): its setup (with the learning platforms), its people, its academic pages */
+/** Organisation's groups (docs/adr/103): its setup (with the learning platforms), its people, its academic pages */
 const ORG_GROUPS: readonly SectionGroup[] = [
   { key: 'setup', label: 'inst.space.group.setup', areas: ['lms'] },
   { key: 'people', label: 'inst.space.group.people', ids: ['admin.members'] },
   { key: 'academic', label: 'inst.space.group.academic', areas: ['prog'] },
 ];
-/** a learner's registration and catalogue sit under Grades (docs/adr/100, the owner's choice "All under Grades") */
+/** a learner's registration and catalogue sit under Grades (docs/adr/103, the owner's choice "All under Grades") */
 const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.mine', 'prog.programme'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 

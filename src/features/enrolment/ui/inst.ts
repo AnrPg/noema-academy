@@ -1,5 +1,5 @@
 /**
- * The institutions area's screens of "prog" (docs/adr/093, 094, 100): a university's programmes, its catalogue of courses
+ * The institutions area's screens of "prog" (docs/adr/093, 094, 103): a university's programmes, its catalogue of courses
  * and the term's sections, the registration window, the learners' registrations and the import of learning outcomes
  * (CASE 1.1), as the owner chose in the phase-5 mockups (/mnt/project-files/mockups/phase5/CHOICES.md):
  *

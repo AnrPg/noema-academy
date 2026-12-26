@@ -1,5 +1,5 @@
 /**
- * The marks of grades sent back to a learning platform, in the gradebook (docs/adr/100, the owner's choice C · Marks in
+ * The marks of grades sent back to a learning platform, in the gradebook (docs/adr/103, the owner's choice C · Marks in
  * the gradebook): beside each learner, how their grades went (sent, waiting, refused); under the table, each column the
  * platform keeps with its counts and Send again for the refused ones (integ.lti_post_score). From integ.lti_class_status.
  */

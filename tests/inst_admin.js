@@ -178,7 +178,7 @@ const SCREENS = [
       await page.waitForSelector('noema-inst-area nav.ia-sub a', { timeout: 20000 }).catch(() => null);
       return page.$$eval('noema-inst-area nav.ia-sub a', as => as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()));
     };
-    // Organisation's sub-tabs come in groups (docs/adr/100): Setup's at #/inst/admin, People's at #/inst/admin/members
+    // Organisation's sub-tabs come in groups (docs/adr/103): Setup's at #/inst/admin, People's at #/inst/admin/members
     const nav = [
       ...(await subs('#/inst/admin')),
       ...(await subs('#/inst/admin/members')),

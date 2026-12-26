@@ -1,7 +1,7 @@
-# ADR 100 · The phase-5 screens: the LMS (LTI) and programmes & registration
+# ADR 103 · The phase-5 screens: the LMS (LTI) and programmes & registration
 
 * **Status:** accepted (2026-12-26); UI-5 of phase 5 (docs/plan/INSTITUTIONS_PLAN.md), first part: the placement, the LMS
-  (LTI) area and the programmes & registration area. **Provisional number** (100): renumbered at merge.
+  (LTI) area and the programmes & registration area.
 * **The owner's choices:** /mnt/project-files/mockups/phase5/CHOICES.md (2026-12-26 15:24 UTC), sections "Where it sits",
   "LMS (LTI)", "Programmes & registration", with every note. "Views" are toggles on one page; the chosen letter is the
   default view.
@@ -56,7 +56,7 @@
   - **A launch says** `firstTime` (the person's first time in the course's class: the welcome) and `presentation`
     (window or iframe). A deep-linked item may ask to open in a new tab (`newTab`): the content item carries the Deep
     Linking `window` property and `custom.noema_open=window`; otherwise the platform's `document_target` decides.
-- Migration `089_phase5_screens.sql` (provisional number, before 090): `inst.courses.components`,
+- Migration `065_phase5_screens.sql` (provisional number, before 090): `inst.courses.components`,
   `inst.programmes.groups`, `inst.section_offerings`, `inst.lti_contexts.roster_sync` and `roster_log`,
   `inst.lti_roster_due` (a worker function, WORKER_FUNCTIONS).
 

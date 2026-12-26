@@ -1,5 +1,5 @@
 /**
- * #/inst/lms — the learning platforms, a card each (docs/adr/100, the owner's choice A · A card per LMS): its four
+ * #/inst/lms — the learning platforms, a card each (docs/adr/103, the owner's choice A · A card per LMS): its four
  * services as lines — launches, content picking, grades back, class lists — each with how it is doing from what Noema
  * keeps (integ.list_lti_platforms), amber when something needs a look; Connect, and Edit on each card.
  */

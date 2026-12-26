@@ -1035,7 +1035,7 @@ const ok = (cond, what) => {
     'each member: linked and enrolled or not, the role mapped, the status',
   );
 
-  /* 7b · the class list applied, its log, its sync by itself; the class's and the platform's status (docs/adr/100) ─── */
+  /* 7b · the class list applied, its log, its sync by itself; the class's and the platform's status (docs/adr/103) ─── */
   {
     ok(
       code(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, lenaId)) === 'auth.forbidden',

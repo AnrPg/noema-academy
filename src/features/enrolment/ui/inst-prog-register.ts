@@ -1,5 +1,5 @@
 /**
- * #/inst/prog/register — a learner registers for the term's courses (docs/adr/094, 100), under Grades. The owner chose the
+ * #/inst/prog/register — a learner registers for the term's courses (docs/adr/094, 103), under Grades. The owner chose the
  * Basket with checks (A) and asked for Build your week (B) and Guided steps (C) as other views of the same basket: each
  * section put in it is checked by the server (enrol.check_eligibility: the window, prerequisites, ECTS of the term, seats),
  * Register sends them (enrol.enrol_in_section: a full section puts the learner on its waiting list), and the courses of

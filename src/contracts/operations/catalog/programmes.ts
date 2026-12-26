@@ -442,7 +442,7 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'enrol.list_sections',
     context: 'C3',
     summary:
-      'The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/100). Any member.',
+      'The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.',
     audiences: ['admin', 'teacher', 'learner', 'guardian', 'agent'],
     input: obj({ tenantId: TENANT_ID, termId: TERM_ID, courseId: COURSE_ID }, ['tenantId']),
     output: obj(

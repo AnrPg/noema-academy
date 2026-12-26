@@ -1,5 +1,5 @@
 /**
- * What the screens of "prog" share (docs/adr/093, 094, 100): their base (words under inst.prog.*, the area's sheet, the
+ * What the screens of "prog" share (docs/adr/093, 094, 103): their base (words under inst.prog.*, the area's sheet, the
  * view switch kept per page), the catalogue read once per screen (courses, programmes, the term's sections, the
  * departments, a learner's progress), a learner's standing in a course, the prerequisites upstream and downstream of a
  * course, a week of sections, and the course's details over the page (a native dialog).
