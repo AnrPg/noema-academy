@@ -9,7 +9,8 @@
  * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
  * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
  * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
- * a school's announcements and conversations (`comm`, docs/adr/082).
+ * a school's announcements and conversations (`comm`, docs/adr/082), and
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/086).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -19,7 +20,19 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm'] as const;
+export const FEATURES = [
+  'tdev',
+  'plan',
+  'pedagogy',
+  'school',
+  'enrolment',
+  'library',
+  'sso',
+  'schedule',
+  'lessons',
+  'comm',
+  'office',
+] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -214,6 +227,19 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'comm.get_messaging_rules',
     'comm.set_messaging_rules',
     'comm.set_guardian_rules',
+  ],
+  // office hours, their bookings and the staff's public profiles (docs/adr/086); off, a profile's link shows nothing and
+  // no reminder goes, the bookings stay
+  office: [
+    'comm.publish_office_hours',
+    'comm.get_office_hours',
+    'comm.find_slots',
+    'comm.book_slot',
+    'comm.cancel_slot',
+    'comm.reschedule_slot',
+    'comm.list_bookings',
+    'tutor.publish_profile',
+    'tutor.get_public_profile',
   ],
 };
 

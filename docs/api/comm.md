@@ -195,6 +195,200 @@ Example (admin): The school closes early on Friday
 {"tenantId":"tn_abc123","scope":"school","audience":["staff","learners","guardians"],"title":"Early closing on Friday","body":"Lessons end at 12:00 on Friday 5 March."}
 ```
 
+## `comm.book_slot`
+
+Book a slot of a member of the staff’s office hours: for yourself, or as a guardian for a ward of yours (forId). Who may book whom follows the school’s rules for conversations (for a learner under 18, also their guardians’); a learner’s guardians see the booking unless they opted out. One place in a slot; never two bookings of yours at once.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/book-slot` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `SlotBooked` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "startsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "endsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "forId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "staffId",
+    "startsAt",
+    "endsAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "attendeeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "bookedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "watching": {
+      "type": "boolean"
+    },
+    "startsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "endsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "place": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "room",
+            "video"
+          ]
+        },
+        "resourceId": {
+          "type": "string",
+          "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+        },
+        "roomName": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "note": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "confirmed",
+        "cancelled"
+      ]
+    },
+    "bookedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cause": {
+      "enum": [
+        "cancelled",
+        "rescheduled",
+        "withdrawn"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "rescheduledFrom": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    },
+    "rescheduledTo": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "staffId",
+    "attendeeId",
+    "bookedBy",
+    "watching",
+    "startsAt",
+    "endsAt",
+    "capacity",
+    "place",
+    "status",
+    "bookedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): A parent books the maths teacher for their child
+
+```json
+{"tenantId":"tn_abc123","staffId":"p_teacher1","startsAt":"2027-01-12T14:00:00+02:00","endsAt":"2027-01-12T14:15:00+02:00","forId":"p_child1","note":"The test on fractions"}
+```
+
 ## `comm.cancel_announcement`
 
 Cancel a scheduled announcement before it goes. Cancelling twice changes nothing.
@@ -348,6 +542,374 @@ Example (teacher): Not needed after all
 
 ```json
 {"tenantId":"tn_abc123","announcementId":"an_abc12345"}
+```
+
+## `comm.cancel_slot`
+
+Cancel a booking before it starts: its member of the staff (any time), the person it is for, whoever booked it, or a guardian of theirs. The other side is told. A booking already cancelled is refused (not_confirmed).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/cancel-slot` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `SlotCancelled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "bookingId": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "bookingId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "attendeeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "bookedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "watching": {
+      "type": "boolean"
+    },
+    "startsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "endsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "place": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "room",
+            "video"
+          ]
+        },
+        "resourceId": {
+          "type": "string",
+          "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+        },
+        "roomName": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "note": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "confirmed",
+        "cancelled"
+      ]
+    },
+    "bookedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cause": {
+      "enum": [
+        "cancelled",
+        "rescheduled",
+        "withdrawn"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "rescheduledFrom": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    },
+    "rescheduledTo": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "staffId",
+    "attendeeId",
+    "bookedBy",
+    "watching",
+    "startsAt",
+    "endsAt",
+    "capacity",
+    "place",
+    "status",
+    "bookedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): We cannot come
+
+```json
+{"tenantId":"tn_abc123","bookingId":"ob_abc12345"}
+```
+
+## `comm.find_slots`
+
+The week grid of a member of the staff’s office hours: each day of the week that holds `date` (the school’s week), with why it is closed (holiday, not a school day, outside the term, a day off) or its slots — how many places each has left and whether you may book it (open, full, past, within the notice, beyond the horizon, or yours already).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/find-slots` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "staffId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "weekStart": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "closed": {
+            "enum": [
+              "holiday",
+              "not_school_day",
+              "outside_term",
+              "exception"
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startsAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "capacity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "taken": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "left": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "state": {
+                  "enum": [
+                    "open",
+                    "full",
+                    "past",
+                    "notice",
+                    "horizon",
+                    "mine"
+                  ]
+                },
+                "place": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "room",
+                        "video"
+                      ]
+                    },
+                    "resourceId": {
+                      "type": "string",
+                      "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "roomName": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "bookingId": {
+                  "type": "string",
+                  "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+                }
+              },
+              "required": [
+                "startsAt",
+                "endsAt",
+                "capacity",
+                "taken",
+                "left",
+                "state",
+                "place"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "date",
+          "weekday",
+          "slots"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 7,
+      "maxItems": 7
+    }
+  },
+  "required": [
+    "staffId",
+    "timeZone",
+    "weekStart",
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): This week
+
+```json
+{"tenantId":"tn_abc123","staffId":"p_teacher1","date":"2027-01-12"}
 ```
 
 ## `comm.get_announcement`
@@ -1035,7 +1597,10 @@ Output:
               "tutor.report",
               "tutor.reminder",
               "comm.announcement",
-              "comm.message"
+              "comm.message",
+              "office.booked",
+              "office.cancelled",
+              "office.reminder"
             ]
           },
           "params": {
@@ -1128,6 +1693,195 @@ Example (learner): What is new
 
 ```json
 {"unreadOnly":true}
+```
+
+## `comm.get_office_hours`
+
+A member of the staff’s office hours (yours without staffId): their windows, days off, notice and horizon. Links to video calls are shown only to the person; others see them on their bookings.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/get-office-hours` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 240
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "room",
+                  "video"
+                ]
+              },
+              "resourceId": {
+                "type": "string",
+                "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+              },
+              "roomName": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "day",
+          "start",
+          "end",
+          "slotMinutes",
+          "capacity",
+          "place"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "noticeHours": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "horizonDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "staffId",
+    "timeZone",
+    "windows",
+    "exceptions",
+    "noticeHours",
+    "horizonDays",
+    "publishedAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): When does the maths teacher see families?
+
+```json
+{"tenantId":"tn_abc123","staffId":"p_teacher1"}
 ```
 
 ## `comm.get_preferences`
@@ -1276,6 +2030,36 @@ Output:
           "maxItems": 2
         },
         "comm.message": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.booked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.cancelled": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.reminder": {
           "type": "array",
           "items": {
             "enum": [
@@ -1631,6 +2415,205 @@ Example (guardian): What the school said
 {"tenantId":"tn_abc123","received":true}
 ```
 
+## `comm.list_bookings`
+
+Bookings of office hours you may read that overlap a span (at most 92 days): yours as the member of the staff, the person it is for or the one who booked, and — as a guardian — your ward’s, unless you opted out of reading their conversations. A manager reads a staff member’s (staffId).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/list-bookings` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "staffId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "cancelled": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "bookings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "staffId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "attendeeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bookedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "watching": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "endsAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "room",
+                  "video"
+                ]
+              },
+              "resourceId": {
+                "type": "string",
+                "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+              },
+              "roomName": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "bookedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "cancelledBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cancelledAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "cause": {
+            "enum": [
+              "cancelled",
+              "rescheduled",
+              "withdrawn"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rescheduledFrom": {
+            "type": "string",
+            "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+          },
+          "rescheduledTo": {
+            "type": "string",
+            "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "staffId",
+          "attendeeId",
+          "bookedBy",
+          "watching",
+          "startsAt",
+          "endsAt",
+          "capacity",
+          "place",
+          "status",
+          "bookedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "bookings"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My week
+
+```json
+{"tenantId":"tn_abc123","from":"2027-01-11T00:00:00Z","to":"2027-01-18T00:00:00Z"}
+```
+
 ## `comm.list_conversations`
 
 Your conversations in the school, newest message first, in pages: each with the other person, how many messages you have not read and the rule in force (shown on top of it). A guardian also sees their ward’s conversations with staff (watching), unless they opted out.
@@ -1970,6 +2953,638 @@ Example (learner): All read
 
 ```json
 {"all":true}
+```
+
+## `comm.publish_office_hours`
+
+Publish your office hours (a member of the staff): weekly windows on your clock, each cut into slots of a length for a number of people, in a room of the school or behind a link to a video call in an outside app; days off; the notice you want and how far ahead people may book. The school’s calendar holds (no slot on holidays, on days that are not school days, or outside its terms). A booking whose slot is gone is cancelled and its people told. Replaces what you published (give the revision you read).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/publish-office-hours` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `OfficeHoursPublished`, `SlotCancelled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 240
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "room",
+                  "video"
+                ]
+              },
+              "resourceId": {
+                "type": "string",
+                "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+              },
+              "url": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "day",
+          "start",
+          "end",
+          "slotMinutes",
+          "place"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 40
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "noticeHours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 336
+    },
+    "horizonDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 180
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "windows"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "officeHours": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+              },
+              "slotMinutes": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 240
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              },
+              "place": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "room",
+                      "video"
+                    ]
+                  },
+                  "resourceId": {
+                    "type": "string",
+                    "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "roomName": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "day",
+              "start",
+              "end",
+              "slotMinutes",
+              "capacity",
+              "place"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+              }
+            },
+            "required": [
+              "on"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "noticeHours": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "horizonDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "publishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "tenantId",
+        "staffId",
+        "timeZone",
+        "windows",
+        "exceptions",
+        "noticeHours",
+        "horizonDays",
+        "publishedAt",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "withdrawn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "officeHours",
+    "withdrawn"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Tuesday afternoons in room 12, 15 minutes each
+
+```json
+{"tenantId":"tn_abc123","timeZone":"Europe/Athens","windows":[{"day":2,"start":"14:00","end":"16:00","slotMinutes":15,"capacity":1,"place":{"kind":"room","resourceId":"rs_room012"}}],"noticeHours":12}
+```
+
+## `comm.reschedule_slot`
+
+Move a booking to another slot of the same office hours, in one step: the new slot is booked and the old one given back, or nothing changes.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/reschedule-slot` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `SlotRescheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "bookingId": {
+      "type": "string",
+      "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+    },
+    "startsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "endsAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "bookingId",
+    "startsAt",
+    "endsAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "booking": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attendeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "bookedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "watching": {
+          "type": "boolean"
+        },
+        "startsAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "endsAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "place": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "room",
+                "video"
+              ]
+            },
+            "resourceId": {
+              "type": "string",
+              "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+            },
+            "roomName": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "note": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "cancelled"
+          ]
+        },
+        "bookedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "cancelledBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cancelledAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "cause": {
+          "enum": [
+            "cancelled",
+            "rescheduled",
+            "withdrawn"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rescheduledFrom": {
+          "type": "string",
+          "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+        },
+        "rescheduledTo": {
+          "type": "string",
+          "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "staffId",
+        "attendeeId",
+        "bookedBy",
+        "watching",
+        "startsAt",
+        "endsAt",
+        "capacity",
+        "place",
+        "status",
+        "bookedAt"
+      ],
+      "additionalProperties": false
+    },
+    "replaced": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attendeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "bookedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "watching": {
+          "type": "boolean"
+        },
+        "startsAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "endsAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "place": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "room",
+                "video"
+              ]
+            },
+            "resourceId": {
+              "type": "string",
+              "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+            },
+            "roomName": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "note": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "cancelled"
+          ]
+        },
+        "bookedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "cancelledBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cancelledAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "cause": {
+          "enum": [
+            "cancelled",
+            "rescheduled",
+            "withdrawn"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rescheduledFrom": {
+          "type": "string",
+          "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+        },
+        "rescheduledTo": {
+          "type": "string",
+          "pattern": "^ob_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "staffId",
+        "attendeeId",
+        "bookedBy",
+        "watching",
+        "startsAt",
+        "endsAt",
+        "capacity",
+        "place",
+        "status",
+        "bookedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "booking",
+    "replaced"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Half an hour later
+
+```json
+{"tenantId":"tn_abc123","bookingId":"ob_abc12345","startsAt":"2027-01-12T14:30:00+02:00","endsAt":"2027-01-12T14:45:00+02:00"}
 ```
 
 ## `comm.schedule_announcement`
@@ -2763,6 +4378,36 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "office.booked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.cancelled": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.reminder": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -2922,6 +4567,36 @@ Output:
           "maxItems": 2
         },
         "comm.message": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.booked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.cancelled": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "office.reminder": {
           "type": "array",
           "items": {
             "enum": [

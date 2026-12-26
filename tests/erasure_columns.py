@@ -118,6 +118,7 @@ NOT_EXPORTED = {
     'content_releases': "scheduled as staff",
     'timetables': "set as staff",
     'meetings': "a class's lessons, set as staff; a person reads their own with class.get_timetable",
+    'staff_profile_parts': "what others read of a profile: the staff_profiles part holds every value and level",
     'class_video_links': "added as staff (a class's meeting links, docs/adr/081)",
     'live_sessions': "started as staff",
     'live_questions': "asked as staff",

@@ -9,6 +9,7 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import { filesFrom, otlpHeaders } from './api.ts';
 import { pgFileGarbage } from '../adapters/postgres/submissions.ts';
 import { pgLessonReminders } from '../adapters/postgres/tutoring.ts';
+import { pgOfficeReminders } from '../adapters/postgres/office.ts';
 import { pgItemStatsWork } from '../adapters/postgres/quality.ts';
 import { collectFiles } from '../features/assignments/application/file-garbage.ts';
 import { refreshItemStats } from '../features/content/application/quality.ts';
@@ -178,6 +179,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   });
   const garbage = pgFileGarbage(sql);
   const reminders = pgLessonReminders(sql);
+  const officeReminders = pgOfficeReminders(sql);
   const stats = { work: pgItemStatsWork(sql), now: Date.now, newId };
   // The periodic tasks (S1-19): each runs at start and then once per period across all replicas (a lease in the
   // database decides which replica, and a rollout does not postpone it); a run never overlaps the one before.
@@ -211,6 +213,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
     { id: 'noema.worker.reminders', every: 300_000, run: () => reminders.remind(Date.now(), 86_400_000, 200) },
+    // S1-OFF: a day before a booked office-hours slot, its attendee, the guardian who booked it and the staff member (docs/adr/086)
+    { id: 'noema.worker.office_reminders', every: 300_000, run: () => officeReminders.remind(Date.now(), 86_400_000, 200) },
     // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
     // TH1-COMM: the scheduled announcements whose time has come go, each as its author (docs/adr/082)
     {

@@ -234,6 +234,12 @@ one conversation per pair and its messages, the school's rules for conversations
 `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the `comm.*` operations of
 announcements and conversations are the person's own, and the worker sends the scheduled announcements that are due every
 minute, each as its author (`noema.worker.announcements`).
+`052_office_hours.sql` (office hours, their bookings and the staff's public profiles, docs/adr/086: each staff member's
+weekly windows and days off, the bookings of their slots, each profile's settings and the parts others may read, the
+feature `office`, the notification kinds `office.booked`, `office.cancelled` and `office.reminder`) runs after
+`048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export);
+`tutor.get_public_profile` with a profile's link is anonymous, and the worker reminds a day before each booked slot every
+five minutes (`noema.worker.office_reminders`).
 
 ### Applying migrations (staging and production)
 

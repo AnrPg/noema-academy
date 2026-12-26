@@ -1566,7 +1566,8 @@ Output:
               "sso",
               "schedule",
               "lessons",
-              "comm"
+              "comm",
+              "office"
             ]
           },
           "enabled": {
@@ -3261,7 +3262,8 @@ Input:
         "sso",
         "schedule",
         "lessons",
-        "comm"
+        "comm",
+        "office"
       ]
     },
     "enabled": {
@@ -3298,7 +3300,8 @@ Output:
         "sso",
         "schedule",
         "lessons",
-        "comm"
+        "comm",
+        "office"
       ]
     },
     "enabled": {

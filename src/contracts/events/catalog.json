@@ -3363,7 +3363,19 @@
       "name": "SlotCancelled",
       "type": "noema.comm.SlotCancelled.v1",
       "context": "C11",
-      "from": ["comm.cancel_slot"],
+      "from": ["comm.cancel_slot", "comm.publish_office_hours"],
+      "process": false,
+      "codes": ["Θ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SlotRescheduled",
+      "type": "noema.comm.SlotRescheduled.v1",
+      "context": "C11",
+      "from": ["comm.reschedule_slot"],
       "process": false,
       "codes": ["Θ4"],
       "privacy": "ids_only",

@@ -86,3 +86,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [080](080-class-schedule.md) | A class's schedule: a dated syllabus, a publication schedule in the tenant's time, a timetable with meetings | accepted |
 | [081](081-class-groups-live-attendance.md) | A class at work: standing groups, video links, live lessons with one shared state, attendance | accepted |
 | [082](082-school-announcements-and-conversations.md) | A school's announcements and conversations, under the school's and the guardians' rules | accepted |
+| [086](086-office-hours-bookings-and-staff-profiles.md) | Office hours, their bookings and the staff's public profiles | accepted |

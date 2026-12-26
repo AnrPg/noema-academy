@@ -247,5 +247,10 @@ export const EXPORT_PARTS = [
   'conversation_messages',
   'announcement_recipients',
   'guardian_messaging_rules',
+  // C11/C12 office hours and the public profile (S1-OFF): the person's office hours, the bookings they hold, come to or
+  // made, and their profile's settings (its parts as others read them are in it)
+  'office_hours',
+  'office_bookings',
+  'staff_profiles',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

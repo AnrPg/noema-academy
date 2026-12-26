@@ -152,6 +152,30 @@
   "@inst.notify.kind.comm.message.name": {
     "description": "The kind comm.message as a row of the settings (a short name of what is told)."
   },
+  "inst.notify.kind.office.booked.title": "A booking of office hours",
+  "@inst.notify.kind.office.booked.title": {
+    "description": "A notification of kind office.booked in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.office.booked.name": "Office hours: bookings",
+  "@inst.notify.kind.office.booked.name": {
+    "description": "The kind office.booked as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.office.cancelled.title": "A booking of office hours was cancelled",
+  "@inst.notify.kind.office.cancelled.title": {
+    "description": "A notification of kind office.cancelled in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.office.cancelled.name": "Office hours: cancellings",
+  "@inst.notify.kind.office.cancelled.name": {
+    "description": "The kind office.cancelled as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.office.reminder.title": "Office hours soon",
+  "@inst.notify.kind.office.reminder.title": {
+    "description": "A notification of kind office.reminder in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.office.reminder.name": "Office hours: reminders",
+  "@inst.notify.kind.office.reminder.name": {
+    "description": "The kind office.reminder as a row of the settings (a short name of what is told)."
+  },
   "inst.notify.delivery.email.pending": "E-mail: on its way",
   "@inst.notify.delivery.email.pending": {
     "description": "Short line on a notification: what became of its email (pending)."

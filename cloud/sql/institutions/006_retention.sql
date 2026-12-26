@@ -497,6 +497,22 @@ begin
       execute 'update inst.messaging_rules set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('messaging_rules_updated_by', n);
     end if;
+    -- office hours and the public profile (052_office_hours.sql): the person's office hours, the bookings they come to or
+    -- hold as staff, and their profile go; their name on the bookings they made or cancelled for others stays, anonymised
+    if to_regclass('inst.office_bookings') is not null then
+      execute 'delete from inst.office_bookings where tenant_id = $1 and (attendee_id = $2 or staff_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('office_bookings', n);
+      execute 'delete from inst.office_hours where tenant_id = $1 and staff_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('office_hours', n);
+      execute 'delete from inst.staff_profile_parts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('staff_profile_parts', n);
+      execute 'delete from inst.staff_profiles where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('staff_profiles', n);
+      execute 'update inst.office_bookings set booked_by = $3 where tenant_id = $1 and booked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('office_bookings_booked_by', n);
+      execute 'update inst.office_bookings set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('office_bookings_cancelled_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

@@ -42,11 +42,13 @@ import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleMessagingOperations } from '../features/communication/application/messaging.ts';
+import { handleOfficeOperations } from '../features/communication/application/office.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
 import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
 import { handleGroupOperations } from '../features/assignments/application/groups.ts';
 import { handleTutoringOperations } from '../features/tutoring/application/tutoring.ts';
+import { handleProfileOperations } from '../features/tutoring/application/profile.ts';
 import { handlePaymentOperations } from '../features/tutoring/application/payments.ts';
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
@@ -581,6 +583,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleNotifyOperations(own, { transact: tenancy, now, newId, vapidPublicKey: env.NOEMA_VAPID_PUBLIC_KEY ?? null });
     // a school's announcements and conversations (TH1-COMM, docs/adr/082)
     handleMessagingOperations(own, { transact: tenancy, now, newId });
+    handleOfficeOperations(own, { transact: tenancy, now, newId });
+    handleProfileOperations(own, { transact: tenancy, now, newId });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });

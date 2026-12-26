@@ -64,6 +64,7 @@ tasks here in the same way before it closes.
 | D1-SYL | no AI system | yes | low | P23 |
 | S1-CLS | no AI system | yes | medium | P24 |
 | TH1-COMM | no AI system | yes | low | P25 |
+| S1-OFF | no AI system | yes | low | P28 |
 
 ## Tasks
 
@@ -430,4 +431,18 @@ tasks here in the same way before it closes.
   force is shown with the conversation, and row-level security keeps every conversation to its two people (and those
   guardians).
 - **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
+  log.
+
+### S1-OFF
+
+- **AI Act:** no AI system. Office hours, booking a slot and the staff's public profiles (ADR 086): fixed rules decide
+  which slots are offered and who may book them; nothing is drafted, ranked or inferred about anyone, and none of it is
+  offered to agents.
+- **Personal data:** yes. Who meets whom and when, including learners under 18 and the guardians who book for them; what
+  a member of the staff chooses to show about themselves.
+- **Risk:** low. A child meeting an adult the family or the school did not want, or a profile showing more than its person
+  chose: a booking passes the rules of the school's conversations and the ward's guardians read it unless they opted out;
+  every part of a profile is off until its person switches it on (but the name and the role, which only the school sees),
+  an e-mail address or phone number is never shown unless switched on, and the public link never shows the call's link.
+- **Oversight:** people publish, book, cancel and choose every part; every change and every refused booking is in the audit
   log.

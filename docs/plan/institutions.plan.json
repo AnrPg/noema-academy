@@ -4018,7 +4018,8 @@
     "C12"
    ],
    "adrs": [
-    "010"
+    "010",
+    "086"
    ],
    "patterns": [
     "Booking"
@@ -4037,7 +4038,10 @@
     "comm.book_slot",
     "comm.cancel_slot",
     "comm.find_slots",
+    "comm.get_office_hours",
+    "comm.list_bookings",
     "comm.publish_office_hours",
+    "comm.reschedule_slot",
     "tutor.get_public_profile",
     "tutor.publish_profile"
    ],
@@ -4045,13 +4049,14 @@
     "OfficeHoursPublished",
     "ProfilePublished",
     "SlotBooked",
-    "SlotCancelled"
+    "SlotCancelled",
+    "SlotRescheduled"
    ],
    "acceptance": "Κράτηση ώρας γραφείου σέβεται το ημερολόγιο.",
    "gate_fixture": "tests/office_hours.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-EXAM",

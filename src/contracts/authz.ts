@@ -137,6 +137,12 @@ export type RowRule =
    * they made it, manage the tenant, may announce in its unit or teach its class (inst.person_sends_announcement, docs/adr/082)
    */
   | { readonly sendsAnnouncement: { readonly tenant: string; readonly announcement: string } }
+  /**
+   * the person is a guardian of the learner in column `ward` of that tenant and did not opt out of reading the learner's
+   * conversations with staff (inst.person_guardian_sees, docs/adr/086: a minor's office-hours bookings are read as their
+   * conversations are); a null column: never
+   */
+  | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -712,6 +718,12 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // is told by staff, the only ones who may make one (a unit role given to a staff member)
             { is: { column: 'kind', value: 'comm.message' } },
             { all: [{ is: { column: 'kind', value: 'comm.announcement' } }, { member: { tenant: 'tenant_id', roles: ['staff'] } }] },
+            // office hours (docs/adr/086): whoever books or cancels tells the other side (it names only the booking,
+            // which the recipient reads only if it is theirs)
+            { is: { column: 'kind', value: 'office.booked' } },
+            { is: { column: 'kind', value: 'office.cancelled' } },
+            // … and the worker reminds in the staff member's name (inst.office_remind; in memory, as that person)
+            { all: [{ is: { column: 'kind', value: 'office.reminder' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],
@@ -1921,6 +1933,77 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: { self: 'guardian_id' },
     updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
   },
+  // office hours (S1-OFF, docs/adr/086): every member reads a person's (to book); a member of the staff keeps their own
+  {
+    table: 'office_hours',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'staff_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ self: 'staff_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // their bookings: read by the staff member, the attendee, whoever booked, the managers and, for a learner under 18, the
+  // guardians who did not opt out of reading the ward's conversations; made in one's own name for oneself or a ward;
+  // cancelled (never otherwise changed) by the staff member, the attendee, whoever booked or a guardian of the attendee
+  {
+    table: 'office_bookings',
+    select: {
+      any: [
+        { self: 'staff_id' },
+        { self: 'attendee_id' },
+        { self: 'booked_by' },
+        manager('tenant_id'),
+        { guardianSees: { tenant: 'tenant_id', ward: 'minor_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'booked_by' },
+        { is: { column: 'status', value: 'confirmed' } },
+        { member: { tenant: 'tenant_id' } },
+        { any: [{ self: 'attendee_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'attendee_id' } }] },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'confirmed' } },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            { self: 'staff_id' },
+            { self: 'attendee_id' },
+            { self: 'booked_by' },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'attendee_id' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  // a profile's settings: the person's alone (a member of the staff)
+  {
+    table: 'staff_profiles',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // its published parts: the school (staff and learners) reads every one; the families (guardians) those for families
+  // or public; anyone with the link the public ones (inst.office_public_profile); replaced whole by the person
+  {
+    table: 'staff_profile_parts',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'staff', 'teacher', 'learner'] } },
+        {
+          all: [
+            { member: { tenant: 'tenant_id' } },
+            { any: [{ is: { column: 'level', value: 'families' } }, { is: { column: 'level', value: 'public' } }] },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    delete: { self: 'person_id' },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -1952,6 +2035,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('announcedTo' in r) return `inst.person_announced_to(${ident(r.announcedTo.tenant)}, ${ident(r.announcedTo.announcement)})`;
   if ('sendsAnnouncement' in r)
     return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
+  if ('guardianSees' in r) return `inst.person_guardian_sees(${ident(r.guardianSees.tenant)}, ${ident(r.guardianSees.ward)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1993,6 +2077,8 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   // a school's scheduled announcements (docs/adr/082)
   'comm_due_announcements',
   'comm_announcement_failed',
+  // reminders of office hours (docs/adr/086)
+  'office_remind',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
@@ -2091,6 +2177,8 @@ export interface RowFacts {
   announcedTo?(tenant: string, announcement: string): boolean;
   /** the person may send the announcement (inst.person_sends_announcement); absent: never */
   sendsAnnouncement?(tenant: string, announcement: string): boolean;
+  /** the person is a guardian of the learner who reads their conversations (inst.person_guardian_sees); absent: never */
+  guardianSees?(tenant: string, ward: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -2152,6 +2240,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.sendsAnnouncement.tenant);
     const a = text(r.sendsAnnouncement.announcement);
     return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
+  }
+  if ('guardianSees' in r) {
+    const t = text(r.guardianSees.tenant);
+    const w = text(r.guardianSees.ward);
+    return t !== null && w !== null && (f.guardianSees?.(t, w) ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];
