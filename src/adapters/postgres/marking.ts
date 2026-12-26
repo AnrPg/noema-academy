@@ -557,10 +557,10 @@ export function pgMarkingStore(tx: SqlClient): MarkingStore {
               values,
             )
           : await tx.query<{ id: string }>(
-              `update inst.exam_appeals set status = $11, reviewer_id = $12, same_marker = $13, before = $14, after = $15, score_id = $16,
-                      decision = $17, decided_by = $18, decided_at = $19, updated_by = $20, updated_at = $21, revision = $22 + 1
-                where tenant_id = $2 and id = $1 and revision = $22 returning id`,
-              [...values, expected],
+              `update inst.exam_appeals set status = $3, reviewer_id = $4, same_marker = $5, before = $6, after = $7, score_id = $8,
+                      decision = $9, decided_by = $10, decided_at = $11, updated_by = $12, updated_at = $13, revision = $14 + 1
+                where tenant_id = $2 and id = $1 and revision = $14 returning id`,
+              [a.id, a.tenantId, ...values.slice(10), expected],
             );
       return rows.length === 1;
     },
