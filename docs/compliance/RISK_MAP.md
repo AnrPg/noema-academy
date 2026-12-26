@@ -70,6 +70,7 @@ tasks here in the same way before it closes.
 | S1-MARK | no AI system | yes | high | P30 |
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
+| S1-GRD | high-risk | yes | high | P32 |
 
 ## Tasks
 
@@ -538,3 +539,19 @@ tasks here in the same way before it closes.
   approval; the learner model takes only independent evidence, through the learner's own share contract.
 - **Oversight:** a person sets the map, runs the diagnosis and approves each learner's report before the learner or a
   guardian sees it; the suggestions of next work stay the teacher's; every change and every refusal is in the audit log.
+
+### S1-GRD
+
+- **AI Act:** high-risk (Annex III point 3(b); codes Ζ5, Ζ6, Ζ7). Early warnings evaluate a learner's attendance, work and
+  grades against thresholds; an AI may draft a progress report's comment; normalisation (IRT above all) changes the grade a
+  result is read at (ADR 091). The portfolio (ΣΤ9) uses no AI.
+- **Personal data:** yes. Attendance, work and grades read for warnings, the staff's reviews and notes; progress reports
+  and who they went to; adjusted grades; a learner's portfolio pieces, their notes and links, and the staff's comments.
+- **Risk:** high. A learner labelled by a warning or a report, a family reading what the staff did not approve, a grade
+  changed unfairly or opaquely by a model, teachers compared by their learners' results. Warnings are suggestions to the
+  class's staff only, with their reasons, reviewed by a person; reports reach the family only when a person sends them, an
+  AI's draft marked so; normalisation keeps every raw grade, is previewed, recorded and undoable, never compares groups
+  under 5 and never ranks a teacher.
+- **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
+  normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
+  audit log.

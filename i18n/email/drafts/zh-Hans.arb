@@ -55,6 +55,8 @@
   "email.notify.office.cancelled.body": "一次办公时间会面已取消。打开应用查看是哪一次，并预约其他时间。",
   "email.notify.office.reminder.subject": "办公时间即将开始",
   "email.notify.office.reminder.body": "你在一天之内有一次办公时间会面。打开应用查看时间和地点。",
+  "email.notify.grades.report.subject": "学习进展报告",
+  "email.notify.grades.report.body": "学校给你发送了一份学习进展报告。打开应用阅读。",
   "email.notify.common.open": "打开 Noema Academy",
   "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
 }

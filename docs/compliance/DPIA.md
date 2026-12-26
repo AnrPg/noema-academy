@@ -543,3 +543,22 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   through the learner's own share contract; events carry ids only; erasure deletes the learner's diagnoses and anonymises
   the staff's names; their diagnoses are part of their export; the tenant's switch `exam_diagnosis` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-GRD
+
+- **Processing:** early warnings worked out from a learner's attendance, work and grades, and the staff's reviews of them;
+  progress reports for families; normalisation runs and adjusted grades; each learner's portfolio and the staff's comments
+  (ADR 091).
+- **Risks:** profiling a learner as "at risk" in front of them, their family or other staff; a report or an AI's wording
+  reaching a family unchecked; a grade changed by an opaque model or lost; teachers judged by their learners' results;
+  portfolio pieces shown to more people than the learner chose.
+  **Measures:** warnings are worked out on request, never stored, read only by the class's staff and never by the learner,
+  the family or an agent, each with its reasons and the school's thresholds, and a person decides; no emotion inference,
+  no camera or voice; an AI's draft of a report is marked, and only a person approves and sends it to the learner and the
+  guardians who receive reports; a sent report never changes; normalisation keeps raw grades apart and unchanged, needs
+  groups of at least 5, is previewed, recorded and undoable and run only by whom the school's rules allow; no view ranks
+  teachers; each portfolio piece is read only by whom its learner chose; events carry ids only and the audit codes only;
+  erasure deletes the learner's reviews, reports, adjusted marks and portfolio and anonymises names elsewhere; reports,
+  adjusted marks and the portfolio are part of the export; each part has its tenant's switch.
+- **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
+  what each does not know). **Decision:** go.

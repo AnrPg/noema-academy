@@ -34,6 +34,9 @@ The provider of Noema Academy (the owner of noema-academy); particulars and cont
 | Ξ22 | The class picture: what the class masters, its misconceptions, groups, a feedback lesson | Only learners who share; a cell under 5 learners is held back, each share shows its 95 % interval |
 | Ξ23 | A teacher's observation, counter-evidence, a re-estimate, a learner's disagreement | Feeds the same evaluation; corrects, never punishes |
 | Ξ28 | Measures each intervention's outcome before an agent's policy is promoted | No experiments between policies in an institution without approval |
+| Ζ5 | Early warnings to the staff: attendance, missing or late work, a drop of the grades against the school's thresholds | A suggestion, never shown to the learner or the family; a person reviews it and decides; no emotion inference |
+| Ζ6 | An AI drafts the comment of a progress report | Only a draft, marked as AI's; a person edits, approves and sends it |
+| Ζ7 | Normalisation of an assessment's grades: z, T, percentile, curve, IRT (Rasch, 2PL) | Raw grades never change; previewed, recorded, undoable; groups of at least 5; IRT needs enough responses and may not converge |
 
 - **Accuracy and robustness:** decisions are deterministic engines: the same events and the same policy version give
   the same decision, and every decision has a record that replays it (technical file §4, §6). The engines are tested

@@ -94,3 +94,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [088](088-office-hours-bookings-and-staff-profiles.md) | Office hours, their bookings and the staff's public profiles | accepted |
 | [089](089-marking-blind-appeals-item-analysis.md) | Marking a school's exams: blind marking, moderation, release, appeals and item analysis | accepted |
 | [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |
+| [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |

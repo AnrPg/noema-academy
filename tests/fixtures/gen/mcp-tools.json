@@ -9927,6 +9927,121 @@
     }
   },
   {
+    "name": "noema_grade_draft_report_text",
+    "title": "grade.draft_report_text",
+    "description": "Draft a report’s comment from its facts (Claude, for a teacher of the class or a manager): the report stays a draft, marked as drafted by AI, until a person edits and approves it; an agent never approves or sends a report. Write from the report’s facts only, in the school’s language, about learning (no diagnosis, no guess at feelings or character).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "reportId": {
+          "type": "string",
+          "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "refresh": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tenantId",
+        "reportId",
+        "revision",
+        "comment"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "description": "A progress report: id, classId, learnerId, period {label, from, to}, facts (the gradebook, attendance and work of the period), comment, and for the staff aiDrafted, status, recipients, who made, approved and sent it, revision."
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_iam_add_relation",
     "title": "iam.add_relation",
     "description": "Link two members of a tenant: a guardian to their learner (guardian_of), a teacher to a learner they teach (teacher_of) or a teacher to a colleague they co-teach with (co_teacher). An owner or admin; both must be active members with the fitting roles.",
@@ -21709,7 +21824,11 @@
                       "oral_checks",
                       "exams",
                       "office",
-                      "exam_diagnosis"
+                      "exam_diagnosis",
+                      "early_warning",
+                      "progress_reports",
+                      "normalisation",
+                      "portfolio"
                     ]
                   },
                   "enabled": {

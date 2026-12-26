@@ -15,7 +15,9 @@
  * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087),
  *   with their marking, blind marking, appeals and item analysis (docs/adr/089), and
  * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
- * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too).
+ * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
+ * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -42,6 +44,10 @@ export const FEATURES = [
   'exams',
   'office',
   'exam_diagnosis',
+  'early_warning',
+  'progress_reports',
+  'normalisation',
+  'portfolio',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -324,6 +330,28 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
   // the diagnosis after an exam's score is final (docs/adr/090): off, no map is set, nothing is diagnosed, approved or
   // read; the maps and diagnoses stay for when it is on again (the exams' own switch governs the exams)
   exam_diagnosis: ['assess.set_diagnosis_map', 'assess.diagnose', 'assess.approve_diagnosis', 'assess.get_diagnosis'],
+  // early warnings as suggestions to the staff (docs/adr/091); off, the reviews stay
+  early_warning: ['agents.list_warnings', 'agents.acknowledge_warning'],
+  // progress reports for families (docs/adr/091); off, sent reports stay where they went, unread here
+  progress_reports: [
+    'grade.create_progress_report',
+    'grade.list_reports',
+    'grade.get_report',
+    'grade.update_report',
+    'grade.draft_report_text',
+    'grade.review_report',
+    'grade.publish_report',
+  ],
+  // normalisation of grades (docs/adr/091); off, the gradebook shows raw grades only, the runs stay
+  normalisation: ['grade.preview_normalisation', 'grade.apply_normalisation', 'grade.get_normalisation', 'grade.revert_normalisation'],
+  // each learner's portfolio (docs/adr/091)
+  portfolio: [
+    'report.get_portfolio',
+    'report.add_portfolio_piece',
+    'report.update_portfolio_piece',
+    'report.comment_portfolio_piece',
+    'report.export_portfolio',
+  ],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

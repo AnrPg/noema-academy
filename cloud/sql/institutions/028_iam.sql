@@ -310,7 +310,11 @@ begin
     ('office_hours',          'select to_jsonb(t) from inst.office_hours t where t.tenant_id = $1 and t.staff_id = $2'),
     ('office_bookings',       'select to_jsonb(t) from inst.office_bookings t where t.tenant_id = $1 and (t.staff_id = $2 or t.attendee_id = $2 or t.booked_by = $2)'),
     ('staff_profiles',        'select to_jsonb(t) from inst.staff_profiles t where t.tenant_id = $1 and t.person_id = $2'),
-    ('exam_diagnoses',        'select to_jsonb(t) from inst.exam_diagnoses t where t.tenant_id = $1 and t.learner_id = $2')
+    ('exam_diagnoses',        'select to_jsonb(t) from inst.exam_diagnoses t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('progress_reports',      'select to_jsonb(t) from inst.progress_reports t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('normalised_marks',      'select to_jsonb(t) from inst.normalised_marks t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('portfolio_pieces',      'select to_jsonb(t) from inst.portfolio_pieces t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('portfolio_comments',    'select to_jsonb(t) from inst.portfolio_comments t where t.tenant_id = $1 and (t.learner_id = $2 or t.author_id = $2)')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

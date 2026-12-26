@@ -140,5 +140,7 @@
   "inst.notify.inbox.actions": "Действия с уведомлениями",
   "inst.notify.inbox.today": "Сегодня",
   "inst.notify.inbox.yesterday": "Вчера",
-  "inst.notify.inbox.showAll": "Показать все"
+  "inst.notify.inbox.showAll": "Показать все",
+  "inst.notify.kind.grades.report.title": "Тебе отправлен отчёт об успеваемости",
+  "inst.notify.kind.grades.report.name": "Отчёты об успеваемости"
 }

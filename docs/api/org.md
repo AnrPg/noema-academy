@@ -1572,7 +1572,11 @@ Output:
               "oral_checks",
               "exams",
               "office",
-              "exam_diagnosis"
+              "exam_diagnosis",
+              "early_warning",
+              "progress_reports",
+              "normalisation",
+              "portfolio"
             ]
           },
           "enabled": {
@@ -3273,7 +3277,11 @@ Input:
         "oral_checks",
         "exams",
         "office",
-        "exam_diagnosis"
+        "exam_diagnosis",
+        "early_warning",
+        "progress_reports",
+        "normalisation",
+        "portfolio"
       ]
     },
     "enabled": {
@@ -3316,7 +3324,11 @@ Output:
         "oral_checks",
         "exams",
         "office",
-        "exam_diagnosis"
+        "exam_diagnosis",
+        "early_warning",
+        "progress_reports",
+        "normalisation",
+        "portfolio"
       ]
     },
     "enabled": {

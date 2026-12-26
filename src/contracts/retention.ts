@@ -275,5 +275,12 @@ export const EXPORT_PARTS = [
   'staff_profiles',
   // C8/C15 the diagnosis after an exam's score is final (LX-EXAM): the learner's diagnoses, drafts and approved ones
   'exam_diagnoses',
+  // C9/C19 progress reports, normalisation and the portfolio (S1-GRD): the learner's reports, their adjusted marks, their
+  // portfolio and the comments on it or written by the person (the reviews of early warnings are the staff's suggestions,
+  // never shown to the learner: docs/adr/091)
+  'progress_reports',
+  'normalised_marks',
+  'portfolio_pieces',
+  'portfolio_comments',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

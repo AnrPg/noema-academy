@@ -2,6 +2,192 @@
 
 Generated from the operation registry. Do not edit.
 
+## `agents.acknowledge_warning`
+
+Review a learner’s early warning (a person of the class’s staff): name the signals you saw (refused if the warning changed since), and decide — act (saying what you will do: talk with the learner, contact the family, refer to support, adjust the teaching, other), seen, or not a concern — with a note of your own. Nothing is sent or changed by it; you do what you decided. The review is kept; the learner and the family never see it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/agents/acknowledge-warning` |
+| MCP | — |
+| Scopes | `agents:write` |
+| Emits | `EarlyWarningReviewed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "seen": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "attendance_rate",
+          "absences",
+          "late_arrivals",
+          "missing_work",
+          "late_work",
+          "grade_drop"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "decision": {
+      "enum": [
+        "act",
+        "seen",
+        "not_a_concern"
+      ]
+    },
+    "action": {
+      "enum": [
+        "talk_with_learner",
+        "contact_family",
+        "refer_support",
+        "adjust_teaching",
+        "other"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "learnerId",
+    "seen",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "attendance_rate",
+              "absences",
+              "late_arrivals",
+              "missing_work",
+              "late_work",
+              "grade_drop"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "description": "what was measured and the threshold it crossed"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "params",
+          "refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "decision": {
+      "enum": [
+        "act",
+        "seen",
+        "not_a_concern"
+      ]
+    },
+    "action": {
+      "enum": [
+        "talk_with_learner",
+        "contact_family",
+        "refer_support",
+        "adjust_teaching",
+        "other"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "reviewedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "reviewedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "classId",
+    "learnerId",
+    "signals",
+    "decision",
+    "reviewedBy",
+    "reviewedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): I’ll talk with them tomorrow
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","learnerId":"p_learner1","seen":["missing_work","absences"],"decision":"act","action":"talk_with_learner"}
+```
+
 ## `agents.choose_alternative`
 
 The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log. Only a step with a record (an agent’s decision) is a decision to override: a step without one (a daily habit, a fallback) has nothing to override, and the app just opens the alternative.
@@ -958,6 +1144,337 @@ Example (learner): What was put off today
 
 ```json
 {"status":"deferred"}
+```
+
+## `agents.list_warnings`
+
+Early warnings, as suggestions to the staff only (never shown to the learner or the family): for a class (its teachers, whoever oversees it, a manager), each learner’s warning — new or reviewed — with its explainable signals (attendance, missing or late work, a drop of the grades, each with what was measured, the school’s threshold and the records it rests on); without a class, the weekly digest: how many suggestions each class you teach has (a manager: every class), counts only. No emotion, camera or voice is read. A person decides what to do (agents.acknowledge_warning).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/agents/list-warnings` |
+| MCP | — |
+| Scopes | `agents:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "suggestions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "new": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "learners": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "learnerId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "warning": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "new",
+                        "reviewed"
+                      ]
+                    },
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "attendance_rate",
+                              "absences",
+                              "late_arrivals",
+                              "missing_work",
+                              "late_work",
+                              "grade_drop"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "description": "what was measured and the threshold it crossed"
+                          },
+                          "refs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "key",
+                          "params",
+                          "refs"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "learnerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "signals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "attendance_rate",
+                                  "absences",
+                                  "late_arrivals",
+                                  "missing_work",
+                                  "late_work",
+                                  "grade_drop"
+                                ]
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "description": "what was measured and the threshold it crossed"
+                              },
+                              "refs": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "key",
+                              "params",
+                              "refs"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "decision": {
+                          "enum": [
+                            "act",
+                            "seen",
+                            "not_a_concern"
+                          ]
+                        },
+                        "action": {
+                          "enum": [
+                            "talk_with_learner",
+                            "contact_family",
+                            "refer_support",
+                            "adjust_teaching",
+                            "other"
+                          ]
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "reviewedBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "classId",
+                        "learnerId",
+                        "signals",
+                        "decision",
+                        "reviewedBy",
+                        "reviewedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "signals"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "learnerId",
+                "warning"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "classId",
+          "title",
+          "suggestions",
+          "new"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "windowDays": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 120
+        },
+        "attendanceRate": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "absences": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 50
+        },
+        "lateArrivals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 50
+        },
+        "missingWork": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 50
+        },
+        "lateWork": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 50
+        },
+        "gradeDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minSignals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      },
+      "additionalProperties": false
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "classes",
+    "at"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Who needs a look in 3B
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
+Example (admin): This week’s digest
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `agents.override`

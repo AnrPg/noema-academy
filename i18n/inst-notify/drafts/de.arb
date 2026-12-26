@@ -140,5 +140,7 @@
   "inst.notify.inbox.actions": "Aktionen für Benachrichtigungen",
   "inst.notify.inbox.today": "Heute",
   "inst.notify.inbox.yesterday": "Gestern",
-  "inst.notify.inbox.showAll": "Alle zeigen"
+  "inst.notify.inbox.showAll": "Alle zeigen",
+  "inst.notify.kind.grades.report.title": "Dir wurde ein Lernbericht geschickt",
+  "inst.notify.kind.grades.report.name": "Lernberichte"
 }

@@ -55,6 +55,8 @@
   "email.notify.office.cancelled.body": "Ein Termin in der Sprechstunde wurde abgesagt. Öffne die App, um zu sehen, welcher, und eine andere Zeit zu buchen.",
   "email.notify.office.reminder.subject": "Bald Sprechstunde",
   "email.notify.office.reminder.body": "Du hast innerhalb eines Tages einen Termin in der Sprechstunde. Öffne die App, um zu sehen, wann und wo.",
+  "email.notify.grades.report.subject": "Ein Lernbericht",
+  "email.notify.grades.report.body": "Die Schule hat dir einen Lernbericht geschickt. Öffne die App, um ihn zu lesen.",
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
 }
