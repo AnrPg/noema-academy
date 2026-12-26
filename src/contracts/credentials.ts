@@ -40,8 +40,8 @@ export const CRED_LIMITS = Object.freeze({
   maxCandidates: 500,
   maxNote: 500,
   maxEcts: 720,
-  /** a credential checked by its file: the PDF, the JSON or the JWT */
-  maxFileBytes: 4_194_304,
+  /** a credential checked by its file (the PDF, the JSON or the JWT): base64 in a body a stranger sends, under 1 MiB */
+  maxFileBytes: 700_000,
   /** a wallet offer's pre-authorized code lives ten minutes, the access token five, a c_nonce five */
   offerTtlMs: 600_000,
   tokenTtlMs: 300_000,

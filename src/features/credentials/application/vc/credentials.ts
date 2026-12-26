@@ -1,0 +1,1485 @@
+/**
+ * Certificates, verifiable credentials, micro-credentials and wallet offers on the operation bus (plan C1-CRED,
+ * docs/adr/104, 105): cred.define_micro, list_micro, award_micro, issue_certificate, verify_certificate, issue_vc,
+ * offer_to_wallet, get_credential_offer, revoke, public_verify. Every call runs as the signed-in person in one unit of
+ * work, so row-level security applies (src/contracts/authz.ts) and a change commits with its event (ADR 013), its audit
+ * entry and the holder's notification.
+ *
+ *  · Who: the office (owner, admin, staff) or a role that manages enrolments in the unit defines micro-credentials,
+ *    awards them, issues and revokes credentials; a holder reads their own (in every institution, also after leaving:
+ *    "for life"), offers them to their wallet; a guardian reads their child's; every member reads the definitions.
+ *  · A credential is issued once: an Open Badges 3.0 credential with a Data Integrity proof and a VC-JWT (issue.ts), a
+ *    random place in the institution's Bitstring Status List, the EDC mapping when asked, and the PDF with its QR code
+ *    (the check address) when asked; the PDF is made again from what was kept, byte for byte.
+ *  · Evidence for a micro-credential's criteria: the gradebook entries tagged with an outcome (their mean against the
+ *    class's mastery threshold), the approved diagnoses of exams, and the courses completed with their final grade.
+ *  · A wallet offer is OID4VCI 1.0's pre-authorized code with a transaction code; only their SHA-256 are kept.
+ *  · A refusal by a rule is input.constraint with params.rule (words: `inst.cred.problem.<rule>`, i18n/inst-cred).
+ *  · Behind the tenant's switch `credentials`; cred.public_verify (and the public endpoints) never read it, so whatever
+ *    was issued stays checkable.
+ */
+import { NoemaError } from '../../../../kernel/errors.ts';
+import { err, ok, type Result } from '../../../../kernel/result.ts';
+import { sha256Hex } from '../../../../kernel/bytes.ts';
+import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
+import {
+  CERTIFICATE_WORDS,
+  CRED_LIMITS as CL,
+  WALLET_CONFIGURATIONS,
+  PRE_AUTHORIZED_GRANT,
+  type Achievement,
+  type Award,
+  type AwardMode,
+  type CertificateWord,
+  type Credential,
+  type CredentialFormat,
+  type CredentialLanguage,
+  type CredRefusal,
+  type Criterion,
+  type CriterionResult,
+  type MicroCredential,
+  type MicroSource,
+  type PublicFacts,
+  type RevokeReason,
+  type WalletConfiguration,
+  type WalletOffer,
+} from '../../../../contracts/credentials.ts';
+import { SIGNING_PREFIX } from '../../../../contracts/graduation.ts';
+import type { ScaleDef } from '../../../../contracts/gradebook.ts';
+import { holds, type Tenant } from '../../../../contracts/tenancy.ts';
+import { defaultOrgSettings } from '../../../../contracts/org.ts';
+import type { DocumentPrinter } from '../../../../ports/printer.ts';
+import type { Signer } from '../../../../ports/signer.ts';
+import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
+import type { VcCrypto } from '../../../../ports/vc.ts';
+import { audited, check, personFacts, unitFacts } from '../../../identity/application/access.ts';
+import { authorize } from '../../../identity/domain/authorize.ts';
+import { featureOn, switchedOff } from '../../../org/application/features.ts';
+import { localDay } from '../../../org/domain/calendar.ts';
+import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
+import { readProgrammeProgress } from '../../../enrolment/application/programmes.ts';
+import { tell } from '../../../communication/application/notify.ts';
+import { finalGrade, outcomeProgress } from '../../../gradebook/domain/book.ts';
+import { BUILTIN_SCALES, toLabel } from '../../../gradebook/domain/scales.ts';
+import { threshold } from '../../domain/rules/evaluate.ts';
+import { edcMapping, initials, issuerUrl, openBadge, sameName, statusListUrl, urnUuid, type Json } from '../../domain/vc/credential.ts';
+import { certificateDocument, credentialIdInPdf } from '../../domain/vc/certificate.ts';
+import { verdict, weigh, type LearnerFacts, type OutcomeFacts } from '../../domain/vc/criteria.ts';
+import { base64url, utf8 } from '../../domain/vc/encoding.ts';
+import type { Words } from '../rules/rules.ts';
+import { jwtHolds, locate, proofHolds, secure, signingKid } from './issue.ts';
+
+export interface CredentialDeps {
+  readonly transact: TenancyUnitOfWork;
+  readonly now: () => number;
+  readonly newId: () => string;
+  readonly random: (n: number) => Uint8Array;
+  /** signs credentials; null: none configured (issuing answers dependency.unavailable) */
+  readonly signer: Signer | null;
+  readonly printer: DocumentPrinter;
+  readonly vc: VcCrypto;
+  /** reviewed words by locale (i18n/inst-cred/<locale>.arb) */
+  readonly words: Words;
+  /** this server's public address (the issuer ids, status lists and wallet endpoints live under it) */
+  readonly apiBase: string;
+  /** where a certificate is checked: this, then its code */
+  readonly checkBase: string;
+}
+
+/** a caller who is nobody (the public check): only the database's own functions answer them */
+const NOBODY = 'anonymous';
+const MANAGERS = ['owner', 'admin'] as const;
+const iso = (t: number): string => new Date(t).toISOString();
+const day = (t: number): string => new Date(t).toISOString().slice(0, 10);
+const notFound = (entity: string, id?: string): NoemaError =>
+  new NoemaError('state.not_found', `no ${entity}${id ? ` ${id}` : ''}`, { params: { entity, ...(id ? { id } : {}) } });
+const stale = (entity: string): NoemaError =>
+  new NoemaError('state.stale_revision', `the ${entity} moved on: read it again`, { params: { entity } });
+const forbidden = (action: string, reason = 'not_allowed'): NoemaError =>
+  new NoemaError('auth.forbidden', `${action} refused (${reason})`, { params: { action, reason } });
+const credRule = (rule: CredRefusal, message: string, params: Record<string, unknown> = {}): NoemaError =>
+  new NoemaError('input.constraint', message, { params: { rule, ...params } });
+const noSigner = (): NoemaError =>
+  new NoemaError('dependency.unavailable', 'no key signs credentials on this server', {
+    params: { rule: 'no_signing_key', dependency: 'signing_keys' },
+  });
+const toBase64 = (b: Uint8Array): string => Buffer.from(b).toString('base64');
+
+interface IssueInput {
+  readonly tenantId: string;
+  readonly personIds: readonly string[];
+  readonly courseId?: string;
+  readonly programmeId?: string;
+  readonly microId?: string;
+  readonly name?: string;
+  readonly description?: string;
+  readonly criteria?: string;
+  readonly ects?: number;
+  readonly eqfLevel?: number;
+  readonly language: CredentialLanguage;
+  readonly validUntil?: string;
+  readonly formats?: readonly CredentialFormat[];
+  readonly edc?: boolean;
+}
+
+export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps): void {
+  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
+    specversion: '1.0',
+    id: d.newId(),
+    source: 'noema-api/cred',
+    type,
+    subject,
+    time: iso(d.now()),
+    datacontenttype: 'application/json',
+    tenantid: tenant,
+    ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+    data,
+  });
+  const emit = async (tx: TenancyTx, es: readonly CloudEvent[]): Promise<string[]> => {
+    if (es.length) await tx.outbox.append([...es]);
+    return es.map(e => e.id);
+  };
+  const denied = (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, reason: string) =>
+    tx.audit.append(
+      { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
+      d.now(),
+    );
+  const refuse = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    tenantId: string,
+    op: string,
+    target: string | null,
+    rule: CredRefusal,
+    message: string,
+    params: Record<string, unknown> = {},
+  ): Promise<Result<never>> => {
+    await denied(tx, ctx, tenantId, op, target, rule);
+    return err(credRule(rule, message, params));
+  };
+  const notAllowed = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    tenantId: string,
+    op: string,
+    target: string | null,
+  ): Promise<Result<never>> => {
+    await denied(tx, ctx, tenantId, op, target, 'not_allowed');
+    return err(forbidden(op));
+  };
+  const randomId = (prefix: string, bytes = 16): string => `${prefix}${base64url(d.random(bytes))}`;
+
+  /** the gate: a member (else not found), the switch `credentials` on, a writer not being erased */
+  const gate = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, write = false): Promise<Result<Tenant>> => {
+    const member = await check(tx, ctx.principal.id, 'tenant.read', { tenantId }, { now: d.now() }, 'tenant', ctx.correlationId);
+    if (!member.ok) return member;
+    if (!(await featureOn(tx, tenantId, 'credentials'))) {
+      await denied(tx, ctx, tenantId, op, null, 'switched_off');
+      return err(switchedOff(op));
+    }
+    if (write && !(await tx.classroom.writable(tenantId)))
+      return err(
+        new NoemaError('input.constraint', 'Your data in this institution is being erased: nothing is written in your name now.', {
+          params: { rule: 'erasing' },
+        }),
+      );
+    return ok(member.value.tenant as Tenant);
+  };
+  /** the caller may manage enrolments tenant-wide or in the unit (a role given there or above) */
+  const office = async (tx: TenancyTx, person: string, tenantId: string, unitId: string | null): Promise<boolean> => {
+    const now = d.now();
+    const own = await personFacts(tx, tenantId);
+    const me = { id: person, kind: 'person' as const };
+    if (authorize(me, 'enrolment.manage', { tenantId }, own, { now }).allow) return true;
+    if (!unitId) return false;
+    const unit = await unitFacts(tx, tenantId, unitId, person);
+    return !!unit && authorize(me, 'enrolment.manage', { tenantId, unitId }, { ...own, unit }, { now }).allow;
+  };
+  const isManager = async (tx: TenancyTx, tenantId: string): Promise<boolean> => holds(await tx.tenancy.myMembership(tenantId), MANAGERS);
+  /** the holder themselves, their guardian (to read), or the office */
+  const mayRead = async (tx: TenancyTx, ctx: CallContext, tenantId: string, personId: string, unitId: string | null): Promise<boolean> =>
+    personId === ctx.principal.id ||
+    (await office(tx, ctx.principal.id, tenantId, unitId)) ||
+    (await isManager(tx, tenantId)) ||
+    (await tx.access.relations(tenantId)).some(
+      r => r.subjectId === ctx.principal.id && r.relation === 'guardian_of' && r.objectId === personId,
+    );
+  const timeZone = async (tx: TenancyTx, tenant: Tenant): Promise<string> =>
+    ((await tx.org.settings(tenant.id)) ?? defaultOrgSettings(tenant.id, tenant.country)).timeZone;
+  const scalesOf = async (tx: TenancyTx, tenantId: string): Promise<Record<string, ScaleDef>> => {
+    const own = await tx.gradebook.scales(tenantId);
+    return Object.fromEntries([...BUILTIN_SCALES, ...own].map(s => [s.id, s.def]));
+  };
+  const wordsFor = (language: string): Record<CertificateWord, string> => {
+    const w = d.words[language] ?? {};
+    const en = d.words['en'] ?? {};
+    return Object.fromEntries(
+      CERTIFICATE_WORDS.map(k => [k, w[`inst.cred.certificate.${k}`] ?? en[`inst.cred.certificate.${k}`] ?? k]),
+    ) as Record<CertificateWord, string>;
+  };
+  const issuerOf = (tenant: Tenant): { id: string; name: string } => ({ id: issuerUrl(d.apiBase, tenant.id), name: tenant.name });
+  const checkUrl = (id: string): string => `${d.checkBase}${id}`;
+
+  /* ── evidence ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+  /** what the criteria read about a learner, with the caller's rights */
+  const learnerFacts = async (tx: TenancyTx, tenantId: string, personId: string, criteria: readonly Criterion[]): Promise<LearnerFacts> => {
+    const outcomeIds = new Set(criteria.flatMap(c => (c.kind === 'outcome' ? [c.outcomeId] : [])));
+    const courseIds = new Set(criteria.flatMap(c => (c.kind === 'course' ? [c.courseId] : [])));
+    const outcomes: Record<string, { gradebook: OutcomeFacts['gradebook'][number][]; exams: OutcomeFacts['exams'][number][] }> = {};
+    for (const o of outcomeIds) outcomes[o] = { gradebook: [], exams: [] };
+    const scales = await scalesOf(tx, tenantId);
+    if (outcomeIds.size) {
+      const entries = await tx.gradebook.entriesOf(tenantId, personId);
+      const byClass = new Map<string, typeof entries>();
+      for (const e of entries) byClass.set(e.classId, [...(byClass.get(e.classId) ?? []), e]);
+      for (const [classId, es] of byClass) {
+        const book = await tx.gradebook.book(tenantId, classId);
+        if (!book) continue;
+        for (const p of outcomeProgress(es, book.mastery))
+          outcomes[p.outcome]?.gradebook.push({ classId, entries: p.entries, mean: Math.round(p.mean), mastery: book.mastery });
+      }
+      for (const dx of await tx.examDiagnosis.diagnosesOf(tenantId, personId))
+        if (dx.status === 'approved') for (const o of dx.outcomes) outcomes[o.outcomeId]?.exams.push({ examId: dx.examId, state: o.state });
+    }
+    const courses: Record<string, LearnerFacts['courses'][string]> = {};
+    if (courseIds.size) {
+      const { progress } = await readProgrammeProgress(tx, tenantId, personId);
+      for (const id of courseIds) {
+        const rec = progress.courses.filter(r => r.courseId === id && r.completed).pop();
+        if (!rec) {
+          courses[id] = { completed: false, score: null, grade: null, scale: null };
+          continue;
+        }
+        const book = await tx.gradebook.book(tenantId, rec.classId);
+        const score = book ? finalGrade(book.categories, await tx.gradebook.entries(rec.classId, personId)).final : null;
+        const def = book ? scales[book.scale] : undefined;
+        courses[id] = { completed: true, score, grade: def && score !== null ? toLabel(def, score) : null, scale: book?.scale ?? null };
+      }
+    }
+    return { outcomes, courses };
+  };
+  const weighFor = async (
+    tx: TenancyTx,
+    tenantId: string,
+    personId: string,
+    criteria: readonly Criterion[],
+  ): Promise<CriterionResult[]> => {
+    const facts = await learnerFacts(tx, tenantId, personId, criteria);
+    const scales = await scalesOf(tx, tenantId);
+    return weigh(criteria, facts, c => {
+      const def = c.scale ? scales[c.scale] : undefined;
+      return def && c.minGrade !== undefined ? threshold(def, c.minGrade) : null;
+    });
+  };
+
+  /** a definition's criteria checked: its outcomes and courses are the tenant's, its grades in their scales */
+  const checkCriteria = async (
+    tx: TenancyTx,
+    tenantId: string,
+    criteria: readonly Criterion[],
+  ): Promise<{ rule: CredRefusal; message: string; params: Record<string, unknown> } | null> => {
+    if (!criteria.length) return { rule: 'criteria_empty', message: 'Add at least one criterion.', params: {} };
+    const outcomeIds = [...new Set(criteria.flatMap(c => (c.kind === 'outcome' ? [c.outcomeId] : [])))];
+    if (criteria.some(c => (c.kind === 'outcome' ? !c.outcomeId || !c.min : !c.courseId)))
+      return { rule: 'criteria_empty', message: 'A criterion names an outcome (with its level) or a course.', params: {} };
+    const known = new Set((await tx.plans.outcomesById(tenantId, outcomeIds)).map(o => o.id));
+    const gone = outcomeIds.find(o => !known.has(o));
+    if (gone) return { rule: 'outcome_unknown', message: `The outcome ${gone} is not the institution's.`, params: { outcomeId: gone } };
+    const courseIds = [...new Set(criteria.flatMap(c => (c.kind === 'course' ? [c.courseId] : [])))];
+    const courses = new Set((await tx.programmes.courses(tenantId, courseIds)).map(c => c.id));
+    const noCourse = courseIds.find(c => !courses.has(c));
+    if (noCourse)
+      return { rule: 'course_unknown', message: `The course ${noCourse} is not in the catalogue.`, params: { courseId: noCourse } };
+    const scales = await scalesOf(tx, tenantId);
+    for (const c of criteria)
+      if (c.kind === 'course' && c.minGrade !== undefined) {
+        const def = c.scale ? scales[c.scale] : undefined;
+        if (!def || threshold(def, c.minGrade) === null)
+          return {
+            rule: 'grade_not_in_scale',
+            message: `${c.minGrade} is not a grade of the scale ${c.scale ?? '?'}.`,
+            params: { grade: c.minGrade, scale: c.scale ?? null },
+          };
+      }
+    return null;
+  };
+
+  /** the outcomes a definition's criteria name, with their words */
+  const outcomesOf = async (tx: TenancyTx, tenantId: string, criteria: readonly Criterion[]) => {
+    const ids = [...new Set(criteria.flatMap(c => (c.kind === 'outcome' ? [c.outcomeId] : [])))];
+    return ids.length ? await tx.plans.outcomesById(tenantId, ids) : [];
+  };
+  /** the achievement a micro-credential's credential states */
+  const microAchievement = async (tx: TenancyTx, m: MicroCredential): Promise<Achievement> => {
+    const outs = await outcomesOf(tx, m.tenantId, m.criteria);
+    const courses = await tx.programmes.courses(
+      m.tenantId,
+      m.criteria.flatMap(c => (c.kind === 'course' ? [c.courseId] : [])),
+    );
+    const parts = m.criteria.map(c => {
+      if (c.kind === 'outcome') {
+        const o = outs.find(x => x.id === c.outcomeId);
+        return `${o?.code ? `${o.code} ` : ''}${o?.text ?? c.outcomeId} (${c.min})`;
+      }
+      const co = courses.find(x => x.id === c.courseId);
+      return `${co ? `${co.code} ${co.title}` : c.courseId}${c.minGrade ? ` (≥ ${c.minGrade})` : ''}`;
+    });
+    return {
+      name: m.name,
+      description: m.description,
+      criteria: parts.join('; ').slice(0, CL.maxCriteriaText),
+      type: 'MicroCredential',
+      ects: m.ects,
+      eqfLevel: m.eqfLevel,
+      outcomes: outs.map(o => ({ id: o.id, code: o.code, text: o.text })),
+      microId: m.id,
+      courseId: null,
+      programmeId: null,
+    };
+  };
+
+  /* ── issuing ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+  /** a free place in the tenant's status lists, at random (the Bitstring Status List's advice against correlation) */
+  const placeFor = async (tx: TenancyTx, tenantId: string, avoid: ReadonlySet<string>): Promise<{ list: number; index: number }> => {
+    const usage = await tx.credentials.statusUsage(tenantId);
+    const open = usage.find(u => u.used < CL.statusListSize * 0.75);
+    const list = open?.list ?? (usage.length ? Math.max(...usage.map(u => u.list)) + 1 : 1);
+    for (;;) {
+      const r = d.random(4);
+      const index = (((r[0] ?? 0) << 24) | ((r[1] ?? 0) << 16) | ((r[2] ?? 0) << 8) | (r[3] ?? 0)) >>> 0;
+      const at = index % CL.statusListSize;
+      if (!avoid.has(`${String(list)}:${String(at)}`)) return { list, index: at };
+    }
+  };
+
+  interface Issuing {
+    readonly tenant: Tenant;
+    readonly personId: string;
+    readonly holderName: string;
+    readonly kind: Credential['kind'];
+    readonly achievement: Achievement;
+    readonly language: CredentialLanguage;
+    readonly formats: readonly CredentialFormat[];
+    readonly validUntil: number | null;
+    readonly awardId: string | null;
+    readonly kid: string;
+  }
+  /** one credential made, signed, kept and told to its holder (the PDF's bytes when it has one) */
+  const issueOne = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    s: Issuing,
+    signer: Signer,
+  ): Promise<{ c: Credential; pdf: Uint8Array | null; ev: CloudEvent }> => {
+    const now = d.now();
+    const tz = await timeZone(tx, s.tenant);
+    const issuer = issuerOf(s.tenant);
+    const id = randomId('cr_');
+    const taken = new Set<string>();
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const place = await placeFor(tx, s.tenant.id, taken);
+      const a = s.achievement;
+      const facts = {
+        id,
+        issuer,
+        holderId: null,
+        holderName: s.holderName,
+        achievement: a,
+        achievementId: `${issuer.id}/achievements/${a.microId ?? a.courseId ?? a.programmeId ?? urnUuid(`${s.tenant.id}:${a.name}`).slice(9)}`,
+        language: s.language,
+        validFrom: now,
+        validUntil: s.validUntil,
+        status: { listUrl: statusListUrl(d.apiBase, s.tenant.id, place.list), index: place.index },
+      };
+      const { vc, jwt } = await secure(signer, s.tenant.id, issuer.id, s.kid, openBadge(facts), now);
+      const edc = s.formats.includes('edc') ? edcMapping({ ...facts, issuedAt: now }) : null;
+      const words = s.formats.includes('pdf') ? wordsFor(s.language) : null;
+      const pdf = words
+        ? await d.printer.print(
+            certificateDocument({
+              id,
+              kind: s.kind,
+              institution: s.tenant.name,
+              holderName: s.holderName,
+              achievement: a,
+              language: s.language,
+              issuedOn: localDay(now, tz),
+              validUntil: s.validUntil !== null ? localDay(s.validUntil, tz) : null,
+              words,
+              kid: s.kid,
+              signature: jwt.split('.')[2] ?? '',
+              checkUrl: checkUrl(id),
+              preview: false,
+            }),
+          )
+        : null;
+      const c: Credential = {
+        id,
+        tenantId: s.tenant.id,
+        unitId: null,
+        personId: s.personId,
+        holderName: s.holderName,
+        kind: s.kind,
+        achievement: a,
+        language: s.language,
+        formats: s.formats,
+        statusList: place.list,
+        statusIndex: place.index,
+        validFrom: now,
+        validUntil: s.validUntil,
+        vc,
+        jwt,
+        edc,
+        words,
+        pdfDigest: pdf ? sha256Hex(pdf) : null,
+        kid: s.kid,
+        awardId: s.awardId,
+        issuedBy: ctx.principal.id,
+        issuedAt: now,
+        revoked: null,
+      };
+      if ((await tx.credentials.issue(c)) === 'index_taken') {
+        taken.add(`${String(place.list)}:${String(place.index)}`);
+        continue;
+      }
+      await tell(tx, {
+        tenantId: s.tenant.id,
+        kind: 'cred.issued',
+        params: { credentialId: id },
+        source: `credential:${id}`,
+        by: ctx.principal.id,
+        at: now,
+        to: [s.personId],
+        newId: d.newId,
+      });
+      const ev = event(ctx, 'noema.cred.CredentialIssued.v1', id, s.tenant.id, {
+        tenantId: s.tenant.id,
+        credentialId: id,
+        kind: s.kind,
+        ...(a.microId ? { microId: a.microId } : {}),
+      });
+      return { c, pdf, ev };
+    }
+    throw new Error('no free place in the status list after 32 tries');
+  };
+
+  /** what a credential's view shows (with the PDF when asked and kept) */
+  const credentialView = async (
+    c: Credential,
+    institution: string,
+    o: { pdf?: boolean; full?: boolean } = {},
+  ): Promise<Record<string, unknown>> => {
+    const now = d.now();
+    const status = c.revoked ? 'revoked' : c.validUntil !== null && c.validUntil <= now ? 'expired' : 'valid';
+    const out: Record<string, unknown> = {
+      id: c.id,
+      tenantId: c.tenantId,
+      institution,
+      personId: c.personId,
+      holderName: c.holderName,
+      kind: c.kind,
+      achievement: Object.fromEntries(Object.entries(c.achievement).filter(([, v]) => v !== null)),
+      language: c.language,
+      formats: c.formats,
+      validFrom: iso(c.validFrom),
+      ...(c.validUntil !== null ? { validUntil: iso(c.validUntil) } : {}),
+      issuedAt: iso(c.issuedAt),
+      issuedBy: c.issuedBy,
+      status,
+      ...(c.revoked ? { revoked: { at: iso(c.revoked.at), reason: c.revoked.reason, note: c.revoked.note } } : {}),
+      checkUrl: checkUrl(c.id),
+      kid: c.kid,
+      ...(c.pdfDigest ? { pdfDigest: c.pdfDigest } : {}),
+    };
+    if (o.full) {
+      out['vc'] = c.vc;
+      out['jwt'] = c.jwt;
+      if (c.edc) out['edc'] = c.edc;
+      out['signatureValid'] = d.signer ? await proofHolds(d.signer, c.tenantId, issuerUrl(d.apiBase, c.tenantId), c.vc) : false;
+    }
+    if (o.pdf && c.words && c.formats.includes('pdf')) {
+      const pdf = await d.printer.print(
+        certificateDocument({
+          id: c.id,
+          kind: c.kind,
+          institution,
+          holderName: c.holderName,
+          achievement: c.achievement,
+          language: c.language,
+          issuedOn: await dayIn(c.tenantId, c.issuedAt),
+          validUntil: c.validUntil !== null ? await dayIn(c.tenantId, c.validUntil) : null,
+          words: c.words,
+          kid: c.kid,
+          signature: c.jwt.split('.')[2] ?? '',
+          checkUrl: checkUrl(c.id),
+          preview: false,
+        }),
+      );
+      out['pdf'] = toBase64(pdf);
+      out['reproduced'] = sha256Hex(pdf) === c.pdfDigest;
+    }
+    return out;
+  };
+  /** the day in the institution's time (the PDF prints it so) */
+  const zones = new Map<string, string>();
+  const dayIn = async (tenantId: string, at: number): Promise<string> => {
+    let tz = zones.get(tenantId);
+    if (!tz) {
+      tz = await d.transact(NOBODY, async tx => (await tx.org.settings(tenantId))?.timeZone ?? 'UTC').catch(() => 'UTC');
+      zones.set(tenantId, tz);
+    }
+    return localDay(at, tz);
+  };
+
+  const microView = (
+    m: MicroCredential,
+    outs: readonly { id: string; code: string | null; text: string; subject: string | null }[],
+    counts?: { issued: number; held: number },
+  ): Record<string, unknown> => ({
+    id: m.id,
+    tenantId: m.tenantId,
+    ...(m.unitId ? { unitId: m.unitId } : {}),
+    name: m.name,
+    description: m.description,
+    source: m.source,
+    criteria: m.criteria,
+    awardMode: m.awardMode,
+    ...(m.ects !== null ? { ects: m.ects } : {}),
+    ...(m.eqfLevel !== null ? { eqfLevel: m.eqfLevel } : {}),
+    language: m.language,
+    formats: m.formats,
+    status: m.status,
+    revision: m.revision,
+    updatedAt: iso(m.updatedAt),
+    outcomes: outs.map(o => ({
+      id: o.id,
+      text: o.text,
+      ...(o.code ? { code: o.code } : {}),
+      ...(o.subject ? { subject: o.subject } : {}),
+    })),
+    ...(counts ?? {}),
+  });
+  const awardView = (a: Award, name?: string | null): Record<string, unknown> => ({
+    id: a.id,
+    microId: a.microId,
+    personId: a.personId,
+    ...(name ? { name } : {}),
+    state: a.state,
+    by: a.by,
+    results: a.results,
+    ...(a.credentialId ? { credentialId: a.credentialId } : {}),
+    note: a.note,
+    createdAt: iso(a.createdAt),
+    ...(a.decidedAt !== null ? { decidedAt: iso(a.decidedAt) } : {}),
+    ...(a.decidedBy ? { decidedBy: a.decidedBy } : {}),
+    revision: a.revision,
+  });
+
+  /* ── micro-credentials ────────────────────────────────────────────────────────────────────────────────────────── */
+
+  bus.handle(
+    'cred.define_micro',
+    async (
+      input: {
+        tenantId: string;
+        microId?: string;
+        revision?: number;
+        unitId?: string;
+        name: string;
+        description?: string;
+        source: MicroSource;
+        criteria: Criterion[];
+        awardMode: AwardMode;
+        ects?: number;
+        eqfLevel?: number;
+        language: CredentialLanguage;
+        formats?: CredentialFormat[];
+        status?: 'active' | 'retired';
+      },
+      ctx,
+    ) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'cred.define_micro';
+        const g = await gate(tx, ctx, op, input.tenantId, true);
+        if (!g.ok) return g;
+        const was = input.microId ? (await tx.credentials.micros(input.tenantId, { ids: [input.microId] }))[0] : undefined;
+        if (input.microId && !was && (input.revision ?? 0) > 0) return err(notFound('micro-credential', input.microId));
+        const unitId = input.unitId ?? was?.unitId ?? null;
+        if (!(await office(tx, ctx.principal.id, input.tenantId, unitId)))
+          return notAllowed(tx, ctx, input.tenantId, op, input.microId ?? null);
+        if (input.source.kind === 'roadmap' && !(input.source.roadmapId && input.source.subjects.length))
+          return refuse(tx, ctx, input.tenantId, op, input.microId ?? null, 'roadmap_subjects', 'Pick the Roadmap and its subjects.');
+        if (input.source.kind === 'course' && !input.source.courseId)
+          return refuse(tx, ctx, input.tenantId, op, input.microId ?? null, 'course_unknown', 'Name the module the criteria come from.');
+        const criteria = input.criteria.map(normCriterion);
+        const bad = await checkCriteria(tx, input.tenantId, criteria);
+        if (bad) return refuse(tx, ctx, input.tenantId, op, input.microId ?? null, bad.rule, bad.message, bad.params);
+        if (
+          input.source.kind === 'course' &&
+          input.source.courseId &&
+          !(await tx.programmes.courses(input.tenantId, [input.source.courseId])).length
+        )
+          return refuse(tx, ctx, input.tenantId, op, input.microId ?? null, 'course_unknown', 'That module is not in the catalogue.', {
+            courseId: input.source.courseId,
+          });
+        const expected = was ? (input.revision ?? -1) : 0;
+        if (was && expected !== was.revision) return err(stale('micro-credential'));
+        const formats: CredentialFormat[] = [...new Set<CredentialFormat>(['ob3', ...(input.formats ?? ['ob3', 'pdf'])])];
+        const m: MicroCredential = {
+          id: was?.id ?? input.microId ?? randomId('mc_', 9),
+          tenantId: input.tenantId,
+          unitId,
+          name: input.name.trim(),
+          description: (input.description ?? '').trim(),
+          source: normSource(input.source),
+          criteria,
+          awardMode: input.awardMode,
+          ects: input.ects ?? null,
+          eqfLevel: input.eqfLevel ?? null,
+          language: input.language,
+          formats,
+          status: input.status ?? 'active',
+          updatedBy: ctx.principal.id,
+          updatedAt: d.now(),
+          revision: (was?.revision ?? 0) + 1,
+        };
+        if (!(await tx.credentials.saveMicro(m, expected))) return err(stale('micro-credential'));
+        const events = await emit(tx, [
+          event(ctx, 'noema.cred.MicroCredentialDefined.v1', m.id, m.tenantId, {
+            tenantId: m.tenantId,
+            microId: m.id,
+            revision: m.revision,
+          }),
+        ]);
+        await audited(tx, ctx, d.now(), m.tenantId, op, m.id);
+        return ok({ data: microView(m, await outcomesOf(tx, m.tenantId, m.criteria)), events });
+      }),
+  );
+
+  bus.handle(
+    'cred.list_micro',
+    async (
+      input: {
+        tenantId: string;
+        microId?: string;
+        status?: 'active' | 'retired';
+        candidates?: boolean;
+        personId?: string;
+        suggest?: MicroSource;
+      },
+      ctx,
+    ) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'cred.list_micro';
+        const g = await gate(tx, ctx, op, input.tenantId);
+        if (!g.ok) return g;
+        const micros = (await tx.credentials.micros(input.tenantId, input.microId ? { ids: [input.microId] } : {})).filter(
+          m => !input.status || m.status === input.status,
+        );
+        if (input.microId && !micros.length) return err(notFound('micro-credential', input.microId));
+        const one = input.microId ? micros[0] : undefined;
+        const mayOffice = await office(tx, ctx.principal.id, input.tenantId, one?.unitId ?? null);
+        const counts = new Map<string, { issued: number; held: number }>();
+        if (mayOffice)
+          for (const m of micros) {
+            const aw = await tx.credentials.awards(input.tenantId, { microId: m.id });
+            const issued = (await tx.credentials.credentials(input.tenantId, { microId: m.id, limit: 100_000 })).length;
+            counts.set(m.id, { issued, held: aw.filter(a => a.state === 'held').length });
+          }
+        const out: Record<string, unknown> = {
+          micros: await Promise.all(micros.map(async m => microView(m, await outcomesOf(tx, m.tenantId, m.criteria), counts.get(m.id)))),
+        };
+        if (one && (input.candidates || input.personId)) {
+          const people = input.personId
+            ? [input.personId]
+            : mayOffice
+              ? (await tx.tenancy.members(input.tenantId, { role: 'learner', limit: CL.maxCandidates }))
+                  .filter(x => x.status === 'active')
+                  .map(x => x.personId)
+              : [];
+          if (input.candidates && !mayOffice) return notAllowed(tx, ctx, input.tenantId, op, one.id);
+          if (input.personId && !(await mayRead(tx, ctx, input.tenantId, input.personId, one.unitId)))
+            return notAllowed(tx, ctx, input.tenantId, op, input.personId);
+          const awards = await tx.credentials.awards(input.tenantId, { microId: one.id });
+          const names = new Map((await tx.tenancy.people(input.tenantId, people)).map(p => [p.personId, p.displayName]));
+          const rows = [];
+          for (const p of people) {
+            const results = await weighFor(tx, input.tenantId, p, one.criteria);
+            const v = verdict(results);
+            const award = awards.find(a => a.personId === p && a.state !== 'declined') ?? awards.find(a => a.personId === p);
+            rows.push({
+              personId: p,
+              ...(names.get(p) ? { name: names.get(p) } : {}),
+              met: v.met,
+              nearly: v.nearly,
+              metCount: v.metCount,
+              results,
+              ...(award ? { award: awardView(award, names.get(p)) } : {}),
+            });
+          }
+          if (input.personId) out['evidence'] = rows[0];
+          else {
+            out['candidates'] = rows.sort(
+              (a, b) => Number(b.met) - Number(a.met) || Number(b.nearly) - Number(a.nearly) || b.metCount - a.metCount,
+            );
+            out['awards'] = awards.filter(a => a.state === 'held').map(a => awardView(a, names.get(a.personId)));
+          }
+        }
+        if (input.suggest) {
+          const s = input.suggest;
+          let criteria: Criterion[] = [];
+          let outs: Awaited<ReturnType<typeof outcomesOf>> = [];
+          if (s.kind === 'course' && s.courseId) {
+            const course = (await tx.programmes.courses(input.tenantId, [s.courseId]))[0];
+            if (!course) return err(notFound('course', s.courseId));
+            outs = await tx.plans.outcomes(input.tenantId, { subject: course.code, limit: CL.maxCriteria - 1 });
+            criteria = [
+              { kind: 'course', courseId: course.id },
+              ...outs.map(o => ({ kind: 'outcome' as const, outcomeId: o.id, min: 'mastered' as const })),
+            ];
+          } else if (s.kind === 'roadmap') {
+            for (const subject of s.subjects)
+              outs = [...outs, ...(await tx.plans.outcomes(input.tenantId, { subject, limit: CL.maxCriteria }))];
+            outs = outs.slice(0, CL.maxCriteria);
+            criteria = outs.map(o => ({ kind: 'outcome' as const, outcomeId: o.id, min: 'mastered' as const }));
+          }
+          out['suggestion'] = {
+            criteria,
+            outcomes: outs.map(o => ({
+              id: o.id,
+              text: o.text,
+              ...(o.code ? { code: o.code } : {}),
+              ...(o.subject ? { subject: o.subject } : {}),
+            })),
+          };
+        }
+        return ok({ data: out });
+      }),
+  );
+
+  /** the people the office may award: learners of the tenant, by name */
+  const learnerNames = async (tx: TenancyTx, tenantId: string, ids: readonly string[]): Promise<Map<string, string>> =>
+    new Map((await tx.tenancy.people(tenantId, ids)).map(p => [p.personId, p.displayName]));
+
+  bus.handle(
+    'cred.award_micro',
+    async (
+      input: {
+        tenantId: string;
+        microId: string;
+        action: 'award' | 'sweep' | 'confirm' | 'decline';
+        personIds?: string[];
+        awardIds?: string[];
+        note?: string;
+      },
+      ctx,
+    ) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'cred.award_micro';
+        const g = await gate(tx, ctx, op, input.tenantId, true);
+        if (!g.ok) return g;
+        const tenant = g.value;
+        const m = (await tx.credentials.micros(input.tenantId, { ids: [input.microId] }))[0];
+        if (!m) return err(notFound('micro-credential', input.microId));
+        if (!(await office(tx, ctx.principal.id, input.tenantId, m.unitId))) return notAllowed(tx, ctx, input.tenantId, op, m.id);
+        if (m.status === 'retired' && input.action !== 'decline')
+          return refuse(tx, ctx, input.tenantId, op, m.id, 'micro_retired', 'This micro-credential is retired.');
+        const signer = d.signer;
+        const kid = signer ? await signingKid(signer, tenant.id) : null;
+        if (input.action !== 'decline' && (!signer || !kid)) return err(noSigner());
+        const achievement = await microAchievement(tx, m);
+        const now = d.now();
+        const awardsOut: Award[] = [];
+        const credentialsOut: Record<string, unknown>[] = [];
+        const skipped: Record<string, unknown>[] = [];
+        const events: CloudEvent[] = [];
+        const awards = await tx.credentials.awards(input.tenantId, { microId: m.id });
+        const open = (p: string): Award | undefined => awards.find(a => a.personId === p && a.state !== 'declined');
+        const issueTo = async (p: string, name: string, awardId: string): Promise<Credential> => {
+          if (!signer || !kid) throw new Error('no signer');
+          const r = await issueOne(
+            tx,
+            ctx,
+            {
+              tenant,
+              personId: p,
+              holderName: name,
+              kind: 'micro',
+              achievement,
+              language: m.language,
+              formats: m.formats,
+              validUntil: null,
+              awardId,
+              kid,
+            },
+            signer,
+          );
+          events.push(r.ev);
+          credentialsOut.push(await credentialView(r.c, tenant.name));
+          return r.c;
+        };
+        const changed = (a: Award): void => {
+          awardsOut.push(a);
+          events.push(
+            event(ctx, 'noema.cred.MicroCredentialAwarded.v1', a.id, a.tenantId, {
+              tenantId: a.tenantId,
+              microId: a.microId,
+              awardId: a.id,
+              state: a.state,
+              by: a.by,
+            }),
+          );
+        };
+
+        if (input.action === 'award' || input.action === 'sweep') {
+          const people =
+            input.action === 'award'
+              ? [...new Set(input.personIds ?? [])]
+              : (await tx.tenancy.members(input.tenantId, { role: 'learner', limit: CL.maxCandidates }))
+                  .filter(x => x.status === 'active')
+                  .map(x => x.personId);
+          if (input.action === 'award' && !people.length)
+            return refuse(tx, ctx, input.tenantId, op, m.id, 'not_a_learner', 'Name the learners.');
+          if (input.action === 'sweep' && m.awardMode === 'manual')
+            return ok({ data: { awards: [], credentials: [], skipped: [] }, noop: true });
+          const names = await learnerNames(tx, input.tenantId, people);
+          for (const p of people) {
+            const name = names.get(p);
+            if (!name) {
+              skipped.push({ personId: p, rule: 'not_a_learner' });
+              continue;
+            }
+            if (open(p)) {
+              if (input.action === 'award') skipped.push({ personId: p, rule: 'already_awarded' });
+              continue;
+            }
+            const results = await weighFor(tx, input.tenantId, p, m.criteria);
+            if (!verdict(results).met) {
+              if (input.action === 'award') skipped.push({ personId: p, rule: 'criteria_not_met', results });
+              continue;
+            }
+            const hold = input.action === 'sweep' && m.awardMode === 'review';
+            const awardId = randomId('aw_', 9);
+            let a: Award = {
+              id: awardId,
+              tenantId: m.tenantId,
+              microId: m.id,
+              unitId: m.unitId,
+              personId: p,
+              state: hold ? 'held' : 'issued',
+              by: input.action === 'sweep' ? 'auto' : 'person',
+              results,
+              credentialId: null,
+              note: (input.note ?? '').slice(0, CL.maxNote),
+              createdBy: ctx.principal.id,
+              createdAt: now,
+              decidedBy: hold ? null : ctx.principal.id,
+              decidedAt: hold ? null : now,
+              revision: 1,
+            };
+            if (!hold) a = { ...a, credentialId: (await issueTo(p, name, awardId)).id };
+            if (!(await tx.credentials.saveAward(a, 0))) {
+              skipped.push({ personId: p, rule: 'already_awarded' });
+              continue;
+            }
+            changed(a);
+          }
+        } else {
+          const ids = [...new Set(input.awardIds ?? [])];
+          if (!ids.length) return refuse(tx, ctx, input.tenantId, op, m.id, 'award_decided', 'Name the awards to decide.');
+          const names = await learnerNames(
+            tx,
+            input.tenantId,
+            awards.map(a => a.personId),
+          );
+          for (const id of ids) {
+            const a = awards.find(x => x.id === id);
+            if (!a) {
+              skipped.push({ awardId: id, rule: 'award_decided' });
+              continue;
+            }
+            if (a.state !== 'held') {
+              skipped.push({ awardId: id, personId: a.personId, rule: 'award_decided' });
+              continue;
+            }
+            let next: Award = {
+              ...a,
+              state: input.action === 'confirm' ? 'issued' : 'declined',
+              note: (input.note ?? a.note).slice(0, CL.maxNote),
+              decidedBy: ctx.principal.id,
+              decidedAt: now,
+              revision: a.revision + 1,
+            };
+            if (input.action === 'confirm')
+              next = { ...next, credentialId: (await issueTo(a.personId, names.get(a.personId) ?? a.personId, a.id)).id };
+            if (!(await tx.credentials.saveAward(next, a.revision))) return err(stale('award'));
+            changed(next);
+          }
+        }
+        if (!events.length) return ok({ data: { awards: [], credentials: [], skipped }, noop: true });
+        const ids = await emit(tx, events);
+        await audited(tx, ctx, now, m.tenantId, op, m.id);
+        const names = await learnerNames(
+          tx,
+          input.tenantId,
+          awardsOut.map(a => a.personId),
+        );
+        return ok({
+          data: { awards: awardsOut.map(a => awardView(a, names.get(a.personId))), credentials: credentialsOut, skipped },
+          events: ids,
+        });
+      }),
+  );
+
+  /* ── certificates and credentials ─────────────────────────────────────────────────────────────────────────────── */
+
+  /** what a certificate is for, and whether each learner qualifies (the reasons of those who do not) */
+  const resolve = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    input: Omit<IssueInput, 'personIds'>,
+    people: readonly string[],
+    met: ReadonlyMap<string, boolean>,
+  ): Promise<
+    Result<{
+      achievement: Achievement;
+      kind: Credential['kind'];
+      unitId: string | null;
+      fails: Map<string, { rule: CredRefusal; results?: CriterionResult[] }>;
+    }>
+  > => {
+    const t = input.tenantId;
+    const fails = new Map<string, { rule: CredRefusal; results?: CriterionResult[] }>();
+    const extra = {
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.criteria !== undefined ? { criteria: input.criteria } : {}),
+    };
+    if (input.microId) {
+      const m = (await tx.credentials.micros(t, { ids: [input.microId] }))[0];
+      if (!m) return refuse(tx, ctx, t, op, input.microId, 'micro_unknown', 'There is no such micro-credential.');
+      if (m.status === 'retired') return refuse(tx, ctx, t, op, m.id, 'micro_retired', 'This micro-credential is retired.');
+      for (const p of people) {
+        const results = await weighFor(tx, t, p, m.criteria);
+        if (!verdict(results).met) fails.set(p, { rule: 'criteria_not_met', results });
+      }
+      return ok({ achievement: { ...(await microAchievement(tx, m)), ...extra }, kind: 'micro', unitId: m.unitId, fails });
+    }
+    if (input.courseId) {
+      const c = (await tx.programmes.courses(t, [input.courseId]))[0];
+      if (!c)
+        return refuse(tx, ctx, t, op, input.courseId, 'course_unknown', 'That course is not in the catalogue.', {
+          courseId: input.courseId,
+        });
+      for (const p of people) {
+        const { progress } = await readProgrammeProgress(tx, t, p);
+        if (!progress.completed.includes(c.id)) fails.set(p, { rule: 'criteria_not_met' });
+      }
+      return ok({
+        achievement: {
+          name: input.name ?? `${c.code} ${c.title}`,
+          description: input.description ?? c.title,
+          criteria: input.criteria ?? `${c.code} ${c.title}`,
+          type: 'Course',
+          ects: input.ects ?? c.ects,
+          eqfLevel: input.eqfLevel ?? null,
+          outcomes: [],
+          microId: null,
+          courseId: c.id,
+          programmeId: null,
+        },
+        kind: 'certificate',
+        unitId: c.unitId,
+        fails,
+      });
+    }
+    if (input.programmeId) {
+      const pg = (await tx.programmes.programmes(t, [input.programmeId]))[0];
+      if (!pg)
+        return refuse(tx, ctx, t, op, input.programmeId, 'programme_unknown', 'There is no such programme.', {
+          programmeId: input.programmeId,
+        });
+      for (const p of people) if (!met.get(p)) fails.set(p, { rule: 'criteria_not_met' });
+      return ok({
+        achievement: {
+          name: input.name ?? pg.name,
+          description: input.description ?? pg.name,
+          criteria: input.criteria ?? pg.name,
+          type: 'Degree',
+          ects: input.ects ?? pg.ects,
+          eqfLevel: input.eqfLevel ?? null,
+          outcomes: [],
+          microId: null,
+          courseId: null,
+          programmeId: pg.id,
+        },
+        kind: 'certificate',
+        unitId: pg.unitId,
+        fails,
+      });
+    }
+    if (!input.name || !input.criteria?.trim())
+      return refuse(
+        tx,
+        ctx,
+        t,
+        op,
+        null,
+        'achievement_needed',
+        'Say what the certificate is for: a course, a programme or a name and its criteria.',
+      );
+    return ok({
+      achievement: {
+        name: input.name.trim(),
+        description: (input.description ?? '').trim(),
+        criteria: input.criteria.trim(),
+        type: 'Certificate',
+        ects: input.ects ?? null,
+        eqfLevel: input.eqfLevel ?? null,
+        outcomes: [],
+        microId: null,
+        courseId: null,
+        programmeId: null,
+      },
+      kind: 'certificate',
+      unitId: null,
+      fails,
+    });
+  };
+  /** a programme's degree audit for each learner (cred.check_progress, as the caller) */
+  const auditsMet = async (
+    ctx: CallContext,
+    tenantId: string,
+    programmeId: string | undefined,
+    people: readonly string[],
+  ): Promise<Map<string, boolean>> => {
+    const out = new Map<string, boolean>();
+    if (!programmeId) return out;
+    for (const p of people) {
+      const r = await bus.call<{ audits: { programmeId: string; met: boolean }[] }>(
+        'cred.check_progress',
+        { tenantId, personId: p, programmeId },
+        { principal: ctx.principal, ...(ctx.correlationId ? { correlationId: ctx.correlationId } : {}) },
+      );
+      out.set(p, r.ok && r.value.data.audits.some(a => a.programmeId === programmeId && a.met));
+    }
+    return out;
+  };
+
+  const issueHandler = (op: 'cred.issue_certificate' | 'cred.issue_vc') => async (input: IssueInput, ctx: CallContext) => {
+    const people = [...new Set(input.personIds)];
+    const met = await auditsMet(ctx, input.tenantId, input.programmeId, people);
+    return d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, op, input.tenantId, true);
+      if (!g.ok) return g;
+      const tenant = g.value;
+      const r = await resolve(tx, ctx, op, input, people, met);
+      if (!r.ok) return r;
+      if (!(await office(tx, ctx.principal.id, tenant.id, r.value.unitId))) return notAllowed(tx, ctx, tenant.id, op, null);
+      const signer = d.signer;
+      const kid = signer ? await signingKid(signer, tenant.id) : null;
+      if (!signer || !kid) return err(noSigner());
+      const formats: CredentialFormat[] =
+        op === 'cred.issue_certificate'
+          ? [...new Set<CredentialFormat>(['pdf', 'ob3', ...(input.formats ?? [])])]
+          : ['ob3', ...(input.edc ? (['edc'] as const) : [])];
+      const validUntil = input.validUntil ? Date.parse(input.validUntil) : null;
+      const names = await learnerNames(tx, tenant.id, people);
+      const out: Record<string, unknown>[] = [];
+      const skipped: Record<string, unknown>[] = [];
+      const events: CloudEvent[] = [];
+      for (const p of people) {
+        const name = names.get(p);
+        if (!name) {
+          skipped.push({ personId: p, rule: 'not_a_learner' });
+          continue;
+        }
+        const f = r.value.fails.get(p);
+        if (f) {
+          skipped.push({ personId: p, rule: f.rule, ...(f.results ? { results: f.results } : {}) });
+          continue;
+        }
+        const one = await issueOne(
+          tx,
+          ctx,
+          {
+            tenant,
+            personId: p,
+            holderName: name,
+            kind: r.value.kind,
+            achievement: r.value.achievement,
+            language: input.language,
+            formats,
+            validUntil,
+            awardId: null,
+            kid,
+          },
+          signer,
+        );
+        events.push(one.ev);
+        const view = await credentialView(one.c, tenant.name, { full: people.length === 1 });
+        if (one.pdf && people.length === 1) view['pdf'] = toBase64(one.pdf);
+        out.push(view);
+      }
+      if (!events.length) {
+        const first = skipped[0] as { rule?: CredRefusal } | undefined;
+        return refuse(tx, ctx, tenant.id, op, null, first?.rule ?? 'criteria_not_met', 'No learner qualifies.', { skipped });
+      }
+      const ids = await emit(tx, events);
+      await audited(tx, ctx, d.now(), tenant.id, op, out.length === 1 ? String(out[0]?.['id']) : null);
+      return ok({ data: { credentials: out, skipped }, events: ids });
+    });
+  };
+  bus.handle('cred.issue_certificate', issueHandler('cred.issue_certificate'));
+  bus.handle('cred.issue_vc', issueHandler('cred.issue_vc'));
+
+  bus.handle(
+    'cred.verify_certificate',
+    async (
+      input: {
+        tenantId?: string;
+        credentialId?: string;
+        personId?: string;
+        microId?: string;
+        mine?: boolean;
+        pdf?: boolean;
+        draft?: Omit<IssueInput, 'personIds' | 'tenantId'> & { personId: string };
+      },
+      ctx,
+    ) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'cred.verify_certificate';
+        if (input.mine || !input.tenantId) {
+          // a learner's credentials for life: every institution's, also those left, read by row-level security only
+          const all = await tx.credentials.mine();
+          const names = new Map<string, string>();
+          for (const c of all) if (!names.has(c.tenantId)) names.set(c.tenantId, (await tx.credentials.issuer(c.tenantId))?.name ?? '');
+          return ok({ data: { credentials: await Promise.all(all.map(c => credentialView(c, names.get(c.tenantId) ?? ''))) } });
+        }
+        const g = await gate(tx, ctx, op, input.tenantId);
+        if (!g.ok) return g;
+        const tenant = g.value;
+        if (input.draft) {
+          const dr = input.draft;
+          const r = await resolve(tx, ctx, op, { ...dr, tenantId: tenant.id }, [dr.personId], new Map());
+          if (!r.ok) return r;
+          if (!(await office(tx, ctx.principal.id, tenant.id, r.value.unitId))) return notAllowed(tx, ctx, tenant.id, op, null);
+          const name = (await learnerNames(tx, tenant.id, [dr.personId])).get(dr.personId);
+          if (!name) return refuse(tx, ctx, tenant.id, op, dr.personId, 'not_a_learner', 'This person is not a learner here.');
+          const tz = await timeZone(tx, tenant);
+          const pdf = await d.printer.print(
+            certificateDocument({
+              id: 'cr_PREVIEW0000000000',
+              kind: r.value.kind,
+              institution: tenant.name,
+              holderName: name,
+              achievement: r.value.achievement,
+              language: dr.language,
+              issuedOn: localDay(d.now(), tz),
+              validUntil: dr.validUntil ? localDay(Date.parse(dr.validUntil), tz) : null,
+              words: wordsFor(dr.language),
+              kid: '',
+              signature: '',
+              checkUrl: checkUrl(''),
+              preview: true,
+            }),
+          );
+          const fail = r.value.fails.get(dr.personId);
+          return ok({
+            data: {
+              preview: {
+                pdf: toBase64(pdf),
+                holderName: name,
+                achievement: Object.fromEntries(Object.entries(r.value.achievement).filter(([, v]) => v !== null)),
+                ...(fail ? { rule: fail.rule } : {}),
+              },
+            },
+          });
+        }
+        if (input.credentialId) {
+          const c = (await tx.credentials.credentials(tenant.id, { ids: [input.credentialId] }))[0];
+          if (!c) return err(notFound('credential', input.credentialId));
+          return ok({ data: { credential: await credentialView(c, tenant.name, { full: true, pdf: input.pdf ?? false }) } });
+        }
+        const personId = input.personId ?? (input.microId ? undefined : ctx.principal.id);
+        if (personId && !(await mayRead(tx, ctx, tenant.id, personId, null))) return notAllowed(tx, ctx, tenant.id, op, personId);
+        if (!personId && !(await office(tx, ctx.principal.id, tenant.id, null))) return notAllowed(tx, ctx, tenant.id, op, null);
+        const list = await tx.credentials.credentials(tenant.id, {
+          ...(personId ? { personId } : {}),
+          ...(input.microId ? { microId: input.microId } : {}),
+          limit: 1000,
+        });
+        return ok({ data: { credentials: await Promise.all(list.map(c => credentialView(c, tenant.name))) } });
+      }),
+  );
+
+  /* ── wallets ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+  bus.handle(
+    'cred.offer_to_wallet',
+    async (input: { tenantId: string; credentialId: string; configurations?: WalletConfiguration[]; txCode?: boolean }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'cred.offer_to_wallet';
+        const g = await gate(tx, ctx, op, input.tenantId, true);
+        if (!g.ok) return g;
+        const c = (await tx.credentials.credentials(input.tenantId, { ids: [input.credentialId] }))[0];
+        if (!c) return err(notFound('credential', input.credentialId));
+        if (c.personId !== ctx.principal.id && !(await office(tx, ctx.principal.id, input.tenantId, c.unitId)))
+          return notAllowed(tx, ctx, input.tenantId, op, c.id);
+        const now = d.now();
+        if (c.revoked) return refuse(tx, ctx, input.tenantId, op, c.id, 'revoked', 'This credential was revoked.');
+        if (c.validUntil !== null && c.validUntil <= now)
+          return refuse(tx, ctx, input.tenantId, op, c.id, 'expired', 'This credential has expired.');
+        const code = base64url(d.random(32));
+        const askTx = input.txCode !== false;
+        const digits = askTx ? Array.from(d.random(CL.txCodeLength), b => String(b % 10)).join('') : null;
+        const configurations = [...new Set(input.configurations ?? [...WALLET_CONFIGURATIONS])];
+        const o: WalletOffer = {
+          id: randomId('of_'),
+          tenantId: c.tenantId,
+          credentialId: c.id,
+          personId: c.personId,
+          codeHash: sha256Hex(code),
+          txCodeHash: digits ? sha256Hex(digits) : null,
+          configurations,
+          createdBy: ctx.principal.id,
+          createdAt: now,
+          expiresAt: now + CL.offerTtlMs,
+          state: 'offered',
+          tokenAt: null,
+          issuedAt: null,
+          holder: null,
+          attempts: 0,
+        };
+        await tx.credentials.addOffer(o);
+        const issuer = issuerUrl(d.apiBase, c.tenantId);
+        const credentialOffer = {
+          credential_issuer: issuer,
+          credential_configuration_ids: configurations,
+          grants: {
+            [PRE_AUTHORIZED_GRANT]: {
+              'pre-authorized_code': code,
+              ...(digits ? { tx_code: { length: CL.txCodeLength, input_mode: 'numeric', description: wordsFor(c.language).code } } : {}),
+            },
+          },
+        };
+        const events = await emit(tx, [
+          event(ctx, 'noema.cred.CredentialOfferedToWallet.v1', o.id, o.tenantId, {
+            tenantId: o.tenantId,
+            credentialId: c.id,
+            offerId: o.id,
+          }),
+        ]);
+        await audited(tx, ctx, now, o.tenantId, op, c.id);
+        return ok({
+          data: {
+            offerId: o.id,
+            offerUri: `openid-credential-offer://?credential_offer_uri=${encodeURIComponent(`${issuer}/offers/${code}`)}`,
+            credentialOffer,
+            ...(digits ? { txCode: digits } : {}),
+            expiresAt: iso(o.expiresAt),
+          },
+          events,
+        });
+      }),
+  );
+
+  bus.handle('cred.get_credential_offer', async (input: { tenantId: string; offerId?: string; credentialId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const op = 'cred.get_credential_offer';
+      const g = await gate(tx, ctx, op, input.tenantId);
+      if (!g.ok) return g;
+      const offers = await tx.credentials.offers(input.tenantId, {
+        ...(input.offerId ? { ids: [input.offerId] } : {}),
+        ...(input.credentialId ? { credentialId: input.credentialId } : {}),
+      });
+      if (input.offerId && !offers.length) return err(notFound('offer', input.offerId));
+      const now = d.now();
+      return ok({
+        data: {
+          offers: offers.map(o => ({
+            offerId: o.id,
+            credentialId: o.credentialId,
+            state: o.state,
+            configurations: o.configurations,
+            createdAt: iso(o.createdAt),
+            expiresAt: iso(o.expiresAt),
+            expired: o.state === 'offered' && o.expiresAt <= now,
+            ...(o.issuedAt !== null ? { issuedAt: iso(o.issuedAt) } : {}),
+            ...(o.holder ? { holder: o.holder } : {}),
+          })),
+        },
+      });
+    }),
+  );
+
+  /* ── revocation ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+  bus.handle('cred.revoke', async (input: { tenantId: string; credentialId: string; reason: RevokeReason; note?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const op = 'cred.revoke';
+      const g = await gate(tx, ctx, op, input.tenantId, true);
+      if (!g.ok) return g;
+      const c = (await tx.credentials.credentials(input.tenantId, { ids: [input.credentialId] }))[0];
+      if (!c) return err(notFound('credential', input.credentialId));
+      if (!(await office(tx, ctx.principal.id, input.tenantId, c.unitId))) return notAllowed(tx, ctx, input.tenantId, op, c.id);
+      if (c.revoked) return refuse(tx, ctx, input.tenantId, op, c.id, 'already_revoked', 'It is already revoked.');
+      const now = d.now();
+      const r = { at: now, by: ctx.principal.id, reason: input.reason, note: (input.note ?? '').slice(0, CL.maxNote) };
+      if (!(await tx.credentials.revoke(input.tenantId, c.id, r)))
+        return refuse(tx, ctx, input.tenantId, op, c.id, 'already_revoked', 'It is already revoked.');
+      await tell(tx, {
+        tenantId: c.tenantId,
+        kind: 'cred.revoked',
+        params: { credentialId: c.id },
+        source: `revoked:${c.id}`,
+        by: ctx.principal.id,
+        at: now,
+        to: [c.personId],
+        newId: d.newId,
+      });
+      const events = await emit(tx, [
+        event(ctx, 'noema.cred.CredentialRevoked.v1', c.id, c.tenantId, { tenantId: c.tenantId, credentialId: c.id, reason: input.reason }),
+      ]);
+      await audited(tx, ctx, now, c.tenantId, op, c.id);
+      return ok({
+        data: { credentialId: c.id, revokedAt: iso(now), reason: input.reason, visibleBy: iso(now + CL.revocationVisibleMs) },
+        events,
+      });
+    }),
+  );
+
+  /* ── the public check ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+  bus.handle('cred.public_verify', async (input: { code?: string; credential?: string; pdf?: string; name?: string }) => {
+    const now = d.now();
+    const answer = (status: string, extra: Record<string, unknown> = {}) => ok({ data: { status, ...extra, checkedAt: iso(now) } });
+    const unreadable = () =>
+      err(new NoemaError('input.constraint', 'This file is not a credential we can read.', { params: { rule: 'file_unreadable' } }));
+    // by its file: the PDF names its code; a credential (JSON or VC-JWT) names its issuer and status entry
+    let code = input.code?.trim();
+    let pdfDigest: string | null = null;
+    let file: Json | null = null;
+    if (input.pdf) {
+      const bytes = Buffer.from(input.pdf, 'base64');
+      if (bytes.length > CL.maxFileBytes) return unreadable();
+      const id = credentialIdInPdf(new Uint8Array(bytes));
+      if (!id) return unreadable();
+      code = id;
+      pdfDigest = sha256Hex(new Uint8Array(bytes));
+    } else if (input.credential) {
+      const text = input.credential.trim();
+      if (text.startsWith('{')) {
+        try {
+          const v: unknown = JSON.parse(text);
+          if (!v || typeof v !== 'object' || Array.isArray(v)) return unreadable();
+          file = v as Json;
+        } catch {
+          return unreadable();
+        }
+      } else file = { jwt: text };
+    }
+    if (!code && !file)
+      return err(new NoemaError('input.constraint', 'Give a code or a file.', { params: { rule: 'credential_unknown' } }));
+    const signer = d.signer;
+    return d.transact(NOBODY, async tx => {
+      if (file) {
+        const jwt = typeof file['jwt'] === 'string' ? file['jwt'] : null;
+        const payload = jwt
+          ? (() => {
+              const parts = jwt.split('.');
+              try {
+                return JSON.parse(Buffer.from(parts[1] ?? '', 'base64url').toString('utf8')) as Json;
+              } catch {
+                return null;
+              }
+            })()
+          : file;
+        if (!payload) return unreadable();
+        const where = locate(d.apiBase, payload);
+        if (!where) return answer('not_found');
+        const issuer = issuerUrl(d.apiBase, where.tenantId);
+        const known = await tx.credentials.issuer(where.tenantId);
+        if (!known) return answer('not_found');
+        const genuine = signer
+          ? jwt
+            ? !!(await jwtHolds(signer, where.tenantId, issuer, jwt))
+            : await proofHolds(signer, where.tenantId, issuer, payload)
+          : false;
+        const revoked =
+          where.list !== null && where.index !== null
+            ? ((await tx.credentials.revokedIndexes(where.tenantId, where.list)) ?? []).includes(where.index)
+            : false;
+        const until = typeof payload['validUntil'] === 'string' ? Date.parse(payload['validUntil']) : null;
+        const subject = payload['credentialSubject'] as
+          { identifier?: { identityHash?: string }[]; achievement?: { name?: string } } | undefined;
+        const holder = subject?.identifier?.[0]?.identityHash ?? '';
+        const status = !genuine ? 'invalid' : revoked ? 'revoked' : until !== null && until <= now ? 'expired' : 'valid';
+        return answer(status, {
+          kind: 'credential',
+          issuer: known.name,
+          ...(subject?.achievement?.name ? { title: subject.achievement.name } : {}),
+          ...(holder ? { holderInitials: initials(holder) } : {}),
+          ...(input.name && holder ? { nameMatches: sameName(holder, input.name) } : {}),
+          ...(typeof payload['validFrom'] === 'string' ? { issuedOn: payload['validFrom'].slice(0, 10) } : {}),
+          ...(until !== null ? { validUntil: day(until) } : {}),
+          signatureValid: genuine,
+        });
+      }
+      const f: PublicFacts | null = code ? await tx.credentials.publicFacts(code) : null;
+      if (!f) return answer('not_found');
+      let genuine = false;
+      if (signer) {
+        if (f.kind === 'credential' && f.vc) genuine = await proofHolds(signer, f.tenantId, issuerUrl(d.apiBase, f.tenantId), f.vc);
+        if (f.kind === 'transcript' && f.transcript)
+          genuine = await signer.verify(f.tenantId, utf8(`${SIGNING_PREFIX}${f.transcript.digest}`), {
+            alg: 'EdDSA',
+            kid: f.transcript.kid,
+            value: f.transcript.value,
+          });
+      }
+      const status =
+        f.revokedAt !== null
+          ? 'revoked'
+          : !genuine
+            ? 'invalid'
+            : f.validUntil !== null && f.validUntil <= now
+              ? 'expired'
+              : pdfDigest !== null && pdfDigest !== f.pdfDigest
+                ? 'invalid'
+                : 'valid';
+      return answer(status, {
+        kind: f.kind,
+        id: f.id,
+        issuer: f.issuer,
+        title: f.title,
+        ...(f.holderName ? { holderInitials: initials(f.holderName) } : {}),
+        ...(input.name && f.holderName ? { nameMatches: sameName(f.holderName, input.name) } : {}),
+        issuedOn: await dayIn(f.tenantId, f.issuedAt),
+        ...(f.validUntil !== null ? { validUntil: await dayIn(f.tenantId, f.validUntil) } : {}),
+        ...(f.revokedAt !== null ? { revokedOn: await dayIn(f.tenantId, f.revokedAt) } : {}),
+        ...(f.revokeReason ? { revokeReason: f.revokeReason } : {}),
+        signatureValid: genuine,
+        ...(pdfDigest !== null ? { matchesIssued: pdfDigest === f.pdfDigest } : {}),
+      });
+    });
+  });
+}
+
+/** a criterion as kept: only the fields of its kind */
+function normCriterion(c: Criterion): Criterion {
+  if (c.kind === 'outcome') return { kind: 'outcome', outcomeId: c.outcomeId, min: c.min };
+  return {
+    kind: 'course',
+    courseId: c.courseId,
+    ...(c.minGrade !== undefined ? { minGrade: c.minGrade } : {}),
+    ...(c.scale !== undefined ? { scale: c.scale } : {}),
+  };
+}
+function normSource(s: MicroSource): MicroSource {
+  if (s.kind === 'course') return { kind: 'course', courseId: s.courseId };
+  if (s.kind === 'roadmap') return { kind: 'roadmap', roadmapId: s.roadmapId, subjects: [...s.subjects] };
+  return { kind: 'outcomes' };
+}

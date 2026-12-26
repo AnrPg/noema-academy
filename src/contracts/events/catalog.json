@@ -2449,6 +2449,27 @@
       }
     },
     {
+      "name": "MicroCredentialAwarded",
+      "type": "noema.cred.MicroCredentialAwarded.v1",
+      "context": "C10",
+      "from": ["cred.award_micro"],
+      "process": false,
+      "codes": ["Η6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["tenantId", "microId", "awardId", "state"],
+        "properties": {
+          "tenantId": { "type": "string" },
+          "microId": { "type": "string" },
+          "awardId": { "type": "string" },
+          "state": { "type": "string" },
+          "by": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "MoodRecorded",
       "type": "noema.learn.MoodRecorded.v1",
       "context": "C13",
