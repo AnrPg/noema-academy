@@ -77,6 +77,7 @@ tasks here in the same way before it closes.
 | LX-INST | no AI system | yes | medium | P35 |
 | S1-LRS | high-risk | yes | high | P36 |
 | TD1-SIM | not high-risk | yes | medium | P17 |
+| UI-6 | no AI system | no | medium | — |
 
 ## Tasks
 
@@ -671,3 +672,14 @@ tasks here in the same way before it closes.
   teacher (`tests/advisor_proposals.js`).
 - **Oversight:** the teacher decides whether to follow a suggestion; the advisor only informs; a manager switches the
   feature off per tenant (`tdev.enabled`), which keeps the data; erasure deletes it.
+
+### UI-6
+
+- **AI Act:** no AI system. The screens of phase 6 (the virtual class, the practicum, difficult conversations,
+  reflection, insights, the weekly advisor, progress and reviews, observations, practice groups, badges); they add no
+  processing of their own. The advisor's suggestion is TD1-SIM's, shown as a suggestion the teacher may set aside.
+- **Personal data:** no. They show what the operations of TD1-SIM serve, to whom those operations allow; a teacher's
+  training stays on that teacher's own screens, and an observation only on the observer's and the observed teacher's.
+- **Risk:** medium. Screens decide what people actually see: no number may read as a score of the teacher (levels in
+  words only), and a feature switched off for the tenant (ADR 016) must not show.
+- **Oversight:** the owner reviews the screens against this map.
