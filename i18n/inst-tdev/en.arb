@@ -668,18 +668,6 @@
   "@inst.tdev.criterion.workload": {
     "description": "A criterion of a simulation run (docs/adr/098): each learner’s weekly work fitting the time they had. One to three words."
   },
-  "inst.tdev.audience.class": "For class teachers",
-  "@inst.tdev.audience.class": {
-    "description": "Whom a scenario fits: for teachers of a school class."
-  },
-  "inst.tdev.audience.tutor": "For tutors",
-  "@inst.tdev.audience.tutor": {
-    "description": "Whom a scenario fits: for tutors of one learner or a few."
-  },
-  "inst.tdev.audience.any": "For every teacher",
-  "@inst.tdev.audience.any": {
-    "description": "Whom a scenario fits: for any teacher."
-  },
   "inst.tdev.classroom.effect.disturbance": "Noise from outside",
   "@inst.tdev.classroom.effect.disturbance": {
     "description": "An effect of a segment of a lesson with a virtual class (classroom@1): noise from outside."
@@ -856,26 +844,6 @@
   "@inst.tdev.practicum.note.forgot": {
     "description": "A note on a week of a practicum: the retention check: forgotten."
   },
-  "inst.tdev.reference.lecture": "A lecture",
-  "@inst.tdev.reference.lecture": {
-    "description": "A reference play a run is scored against (docs/adr/098): a lesson of whole-class explanation only."
-  },
-  "inst.tdev.reference.groups": "Group work only",
-  "@inst.tdev.reference.groups": {
-    "description": "A reference play a run is scored against (docs/adr/098): free group work every segment."
-  },
-  "inst.tdev.reference.reference": "The reference teacher",
-  "@inst.tdev.reference.reference": {
-    "description": "A reference play a run is scored against (docs/adr/098): the engine’s reference teacher."
-  },
-  "inst.tdev.reference.new-only": "Only new material",
-  "@inst.tdev.reference.new-only": {
-    "description": "A reference play a run is scored against (docs/adr/098): new material every week with bare marks."
-  },
-  "inst.tdev.reference.retrieval-only": "Only retrieval",
-  "@inst.tdev.reference.retrieval-only": {
-    "description": "A reference play a run is scored against (docs/adr/098): retrieval every week."
-  },
   "inst.tdev.suggestion.misconception_after_reteach": "A wrong answer is still there after you taught it again: practise a cognitive conflict",
   "@inst.tdev.suggestion.misconception_after_reteach": {
     "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
@@ -1020,18 +988,6 @@
   "@inst.tdev.insight.not_a_cause": {
     "description": "Shown with every insight: a link between a pedagogy choice and what happened in class is an indication, never proof that the choice caused it."
   },
-  "inst.tdev.insight.comparison.with_vs_without": "Lessons with {term} and lessons without it",
-  "@inst.tdev.insight.comparison.with_vs_without": {
-    "description": "The comparison of an indication. {term}: the name of a pedagogy catalogue term."
-  },
-  "inst.tdev.insight.sample": "{n, plural, one {# answer} other {# answers}} · {lessons, plural, one {# lesson} other {# lessons}}",
-  "@inst.tdev.insight.sample": {
-    "description": "The sample of one side of an indication. {n}: answers or learners counted; {lessons}: lessons counted."
-  },
-  "inst.tdev.insight.range": "95 % range: {low}–{high}",
-  "@inst.tdev.insight.range": {
-    "description": "The uncertainty of a rate or a difference (a 95 % interval). {low}, {high}: percentages."
-  },
   "inst.tdev.insight.held.no_comparison": "Nothing to compare yet: every lesson has this choice, or none has",
   "@inst.tdev.insight.held.no_comparison": {
     "description": "Why an indication is held back, shown instead of its numbers (docs/adr/099)."
@@ -1048,10 +1004,6 @@
   "@inst.tdev.progress.title": {
     "description": "The title of the teacher’s own progress in training (docs/adr/100). Two or three words."
   },
-  "inst.tdev.progress.learned": "Learned",
-  "@inst.tdev.progress.learned": {
-    "description": "A training unit (a pedagogy term) the teacher has studied. One or two words."
-  },
   "inst.tdev.progress.practised": "{runs, plural, one {Practised in one simulation} other {Practised in # simulations}}",
   "@inst.tdev.progress.practised": {
     "description": "{runs}: how many different simulations practised the unit (each scenario and seed once). Never a score."
@@ -1064,17 +1016,9 @@
   "@inst.tdev.progress.reviewed": {
     "description": "{done}: the spaced reviews done of five (1, 3, 7, 16, 35 days)."
   },
-  "inst.tdev.progress.step": "Day {day}",
-  "@inst.tdev.progress.step": {
-    "description": "A step of the spaced review. {day}: days after learning (1, 3, 7, 16 or 35)."
-  },
   "inst.tdev.progress.due": "Due for review",
   "@inst.tdev.progress.due": {
     "description": "A unit whose review is due now. One to three words."
-  },
-  "inst.tdev.progress.nextReview": "Next review: {date}",
-  "@inst.tdev.progress.nextReview": {
-    "description": "{date}: when the next spaced review of a unit is due."
   },
   "inst.tdev.progress.dueNone": "Nothing to review today",
   "@inst.tdev.progress.dueNone": {
@@ -1083,10 +1027,6 @@
   "inst.tdev.progress.record": "Worked out by {engine} on {date}, from your runs, plans and study",
   "@inst.tdev.progress.record": {
     "description": "How a progress record explains itself (a derived record). {engine}: the engine version; {date}: when it was computed."
-  },
-  "inst.tdev.progress.history": "Earlier records",
-  "@inst.tdev.progress.history": {
-    "description": "The earlier records of a unit (its history). One or two words."
   },
   "inst.tdev.progress.noScore": "This is your own record of what you did: never a grade, never compared with anyone.",
   "@inst.tdev.progress.noScore": {
@@ -1136,21 +1076,9 @@
   "@inst.tdev.obs.status.submitted": {
     "description": "An observation the observer answered. One word."
   },
-  "inst.tdev.obs.asked": "Asked by me",
-  "@inst.tdev.obs.asked": {
-    "description": "The list of observations the teacher asked for. Two to four words."
-  },
-  "inst.tdev.obs.askedOfMe": "Asked of me",
-  "@inst.tdev.obs.askedOfMe": {
-    "description": "The list of observations asked of the teacher. Two to four words."
-  },
   "inst.tdev.obs.request": "Ask for an observation",
   "@inst.tdev.obs.request": {
     "description": "A button: ask someone to observe a lesson. Two to four words."
-  },
-  "inst.tdev.obs.observer": "Observer",
-  "@inst.tdev.obs.observer": {
-    "description": "The label of the person who observes. One word."
   },
   "inst.tdev.obs.focus": "What to look at",
   "@inst.tdev.obs.focus": {
@@ -1163,10 +1091,6 @@
   "inst.tdev.obs.comment": "Comment",
   "@inst.tdev.obs.comment": {
     "description": "The label of the observer’s free comment. One or two words."
-  },
-  "inst.tdev.obs.submit": "Send",
-  "@inst.tdev.obs.submit": {
-    "description": "A button: send the observation. One to three words."
   },
   "inst.tdev.obs.decline": "Decline",
   "@inst.tdev.obs.decline": {
@@ -1724,10 +1648,6 @@
   "@inst.tdev.t6home.progress.empty": {
     "description": "No units yet."
   },
-  "inst.tdev.t6home.view": "View",
-  "@inst.tdev.t6home.view": {
-    "description": "The label of a switch between two layouts of a screen."
-  },
   "inst.tdev.t6home.badges.view.shelf": "Shelf",
   "@inst.tdev.t6home.badges.view.shelf": {
     "description": "A layout of the badges: earned on a shelf, then the next."
@@ -1815,10 +1735,6 @@
   "inst.tdev.t6home.badges.back": "Badges",
   "@inst.tdev.t6home.badges.back": {
     "description": "A button back to the badges."
-  },
-  "inst.tdev.t6sim.view": "View",
-  "@inst.tdev.t6sim.view": {
-    "description": "Label of the small control that switches between views of the same screen."
   },
   "inst.tdev.t6sim.done": "{n, plural, one {done once} other {done # times}}",
   "@inst.tdev.t6sim.done": {
@@ -2740,9 +2656,29 @@
   "@inst.tdev.problem.lesson": {
     "description": "Why a request of the teacher’s progress or community is refused (rule lesson). One sentence."
   },
-  "inst.tdev.problem.lesson_time": "Choose a lesson within the next 400 days.",
+  "inst.tdev.problem.lesson_time": "Choose a lesson within 400 days of today.",
   "@inst.tdev.problem.lesson_time": {
     "description": "Why a request of the teacher’s progress or community is refused (rule lesson_time). One sentence."
+  },
+  "inst.tdev.problem.not_your_plan": "Choose one of your own lesson plans or a plan of a class you teach.",
+  "@inst.tdev.problem.not_your_plan": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule not_your_plan: an observation names a lesson plan the person neither made nor teaches the class of). One sentence."
+  },
+  "inst.tdev.problem.discarded": "This lesson plan was discarded. Choose another one.",
+  "@inst.tdev.problem.discarded": {
+    "description": "Why a request is refused (rule discarded: the lesson plan named was discarded; an observation, a reflection or a rehearsal). One sentence."
+  },
+  "inst.tdev.problem.plan_class": "This lesson plan is for another class.",
+  "@inst.tdev.problem.plan_class": {
+    "description": "Why a request is refused (rule plan_class: the lesson plan is for another class than the lesson's; an observation or a reflection). One sentence."
+  },
+  "inst.tdev.problem.not_yet_taught": "You can reflect on this lesson once it has taken place.",
+  "@inst.tdev.problem.not_yet_taught": {
+    "description": "Why a reflection is refused (rule not_yet_taught: the lesson has not taken place yet). One sentence."
+  },
+  "inst.tdev.problem.plan_changed": "This reflection stays with the lesson plan it was first saved with.",
+  "@inst.tdev.problem.plan_changed": {
+    "description": "Why a reflection is refused (rule plan_changed: a reflection keeps the lesson plan it was first recorded with). One sentence."
   },
   "inst.tdev.t6peer.ask.title": "Ask for an observation",
   "@inst.tdev.t6peer.ask.title": {
@@ -2751,10 +2687,6 @@
   "inst.tdev.t6peer.one.title": "Observation",
   "@inst.tdev.t6peer.one.title": {
     "description": "Title of the screen of one peer observation."
-  },
-  "inst.tdev.t6peer.view": "View",
-  "@inst.tdev.t6peer.view": {
-    "description": "Label of the group of buttons that switch how a screen is shown."
   },
   "inst.tdev.t6peer.pair": "Only you and {name}",
   "@inst.tdev.t6peer.pair": {
@@ -3107,5 +3039,9 @@
   "inst.tdev.t6peer.membersFold": "Members",
   "@inst.tdev.t6peer.membersFold": {
     "description": "The fold that lists a practice group's members."
+  },
+  "inst.tdev.view": "View",
+  "@inst.tdev.view": {
+    "description": "Label of the small control that switches between the views of one training screen (every training screen's, src/features/teacher-dev/ui/inst-base.ts viewSwitch)."
   }
 }

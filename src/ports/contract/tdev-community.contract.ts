@@ -120,10 +120,24 @@ export function communityContract(name: string, make: TenancyFactory): void {
       for (const p of ['u', 'o']) assert.deepEqual(await run(p, tx => tx.tdevCommunity.progressRecords(TN)), [], `${p} reads none`);
 
       const head = { tenantId: TN, personId: 't', engine: 'tdev-progress@1', stamp, refreshedAt: T0 };
+      // the fold's lock: held to the end of the transaction, and taken again in the same one without waiting (review R2-01)
+      await run('t', async tx => {
+        await tx.tdevCommunity.lockProgress(TN);
+        await tx.tdevCommunity.lockProgress(TN);
+      });
       await run('t', tx => tx.tdevCommunity.saveProgressHead(head));
       await run('t', tx => tx.tdevCommunity.saveProgressHead({ ...head, refreshedAt: T0 + 5 }));
       assert.equal((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.refreshedAt, T0 + 5);
       assert.deepEqual((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.stamp, stamp);
+      // stored values come back as jsonb gives them: keys shorter first, then bytewise, never in the order written, so a
+      // fold compares them by content (review R1-02); the memory adapter does the same, so the tests meet this order too
+      assert.deepEqual(Object.keys((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.stamp ?? {}), ['runs', 'plans', 'studies']);
+      assert.deepEqual(Object.keys((await run('t', tx => tx.tdevCommunity.progressRecords(TN)))[0]?.state ?? {}), [
+        'terms',
+        'minutes',
+        'completed',
+        'scenarios',
+      ]);
       assert.equal(await run('o', tx => tx.tdevCommunity.progressHead(TN)), null);
 
       const badge = {
@@ -222,10 +236,16 @@ export function communityContract(name: string, make: TenancyFactory): void {
     test('practice groups: one per subject, open to the teaching staff; a person joins and leaves only themselves', async () => {
       const run = await school(make);
       const g = { id: 'tpg_group01', tenantId: TN, subject: 'Physics', subjectKey: 'physics', createdBy: 't', createdAt: T0 };
-      await run('t', tx => tx.tdevCommunity.addGroup(g));
-      await assert.rejects(
-        run('u', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group02', createdBy: 'u' })),
-        'one per subject',
+      assert.equal(await run('t', tx => tx.tdevCommunity.addGroup(g)), true);
+      assert.equal(
+        await run('u', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group02', createdBy: 'u' })),
+        false,
+        'one per subject: a second start at once is told, not an error (review R1-11)',
+      );
+      assert.deepEqual(
+        (await run('u', tx => tx.tdevCommunity.groups(TN))).map(x => x.id),
+        ['tpg_group01'],
+        'the first is kept',
       );
       await assert.rejects(
         run('l', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group03', subjectKey: 'maths', createdBy: 'l' })),
@@ -258,6 +278,22 @@ export function communityContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(
         (await run('o', tx => tx.tdevCommunity.groups(TN))).map(x => x.subject),
         ['Physics'],
+      );
+      // the person's export holds the groups they started (erasure anonymises their creator) and their memberships
+      const mine = await run('t', tx => tx.retention.exportParts(TN, 't'));
+      assert.ok(mine);
+      assert.deepEqual(
+        mine.tdev_practice_groups.map(x => [x['id'], x['subject'], x['createdBy']]),
+        [['tpg_group01', 'Physics', 't']],
+      );
+      assert.deepEqual(
+        mine.tdev_group_members.map(x => x['groupId']),
+        ['tpg_group01'],
+      );
+      assert.deepEqual(
+        (await run('u', tx => tx.retention.exportParts(TN, 'u')))?.tdev_practice_groups,
+        [],
+        'not a group one did not start',
       );
     });
   });

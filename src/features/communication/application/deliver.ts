@@ -18,15 +18,20 @@ export type Catalogs = Readonly<Record<string, Readonly<Record<string, string>>>
 export function message(catalogs: Catalogs, locale: string, key: string, params: Readonly<Record<string, string>> = {}): string {
   const base = locale.split('-')[0] ?? locale;
   const m = catalogs[locale]?.[key] ?? catalogs[base]?.[key] ?? catalogs['en']?.[key] ?? key;
-  // the e-mail texts use plain placeholders only ({name}); anything else is left as written
-  return m.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (all, name: string) => params[name] ?? all);
+  // the e-mail texts use plain placeholders ({name}) and a flat choice by a parameter ({event, select, a {…} other {…}},
+  // as a notification's params name what happened); anything else is left as written
+  const chosen = m.replace(/\{([A-Za-z]\w*),\s*select,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g, (_all, name: string, body: string) => {
+    const forms = new Map([...body.matchAll(/(\w+)\s*\{([^{}]*)\}/g)].map(x => [x[1] ?? '', x[2] ?? '']));
+    return forms.get(params[name] ?? 'other') ?? forms.get('other') ?? '';
+  });
+  return chosen.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (all, name: string) => params[name] ?? all);
 }
 
 const escape = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The e-mail of a notification (no names, no content: what happened, and a link to the app). */
 export function notificationMail(catalogs: Catalogs, w: DeliveryWork & { readonly email: string }, siteUrl: string): Mail {
-  const k = (part: string): string => message(catalogs, w.locale, `email.notify.${w.kind satisfies NotifyKind}.${part}`);
+  const k = (part: string): string => message(catalogs, w.locale, `email.notify.${w.kind satisfies NotifyKind}.${part}`, w.params);
   const c = (part: string): string => message(catalogs, w.locale, `email.notify.common.${part}`);
   const link = `${siteUrl.replace(/\/+$/, '')}/#/notifications`;
   const subject = k('subject');
@@ -48,7 +53,7 @@ export function notificationMail(catalogs: Catalogs, w: DeliveryWork & { readonl
 /** What a device's service worker shows for a notification: the same words as the e-mail's subject and body, and the
  *  app's page of notifications. Encrypted for the device, so the push service reads none of it. */
 export function notificationPush(catalogs: Catalogs, w: DeliveryWork, siteUrl: string): string {
-  const k = (part: string): string => message(catalogs, w.locale, `email.notify.${w.kind satisfies NotifyKind}.${part}`);
+  const k = (part: string): string => message(catalogs, w.locale, `email.notify.${w.kind satisfies NotifyKind}.${part}`, w.params);
   return JSON.stringify({
     title: k('subject'),
     body: k('body'),

@@ -169,6 +169,11 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
       );
       return { ...out, plans: pair(p) };
     },
+    async lockProgress(tenantId) {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('tdev_progress:' || $1 || ':' || inst.current_person(), 0))", [
+        tenantId,
+      ]);
+    },
     async progressHead(tenantId) {
       const rows = await tx.query<{ tenant_id: string; person_id: string; engine: string; stamp: SourceStamp; refreshed_at: Num }>(
         'select tenant_id, person_id, engine, stamp, refreshed_at from inst.tdev_progress_heads where tenant_id = $1 and person_id = inst.current_person()',
@@ -303,10 +308,12 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
       return rows.map(groupOf);
     },
     async addGroup(g) {
-      await tx.query(
-        'insert into inst.tdev_practice_groups (id, tenant_id, subject, subject_key, created_by, created_at) values ($1, $2, $3, $4, $5, $6)',
+      const rows = await tx.query<{ id: string }>(
+        `insert into inst.tdev_practice_groups (id, tenant_id, subject, subject_key, created_by, created_at) values ($1, $2, $3, $4, $5, $6)
+         on conflict do nothing returning id`,
         [g.id, g.tenantId, g.subject, g.subjectKey, g.createdBy, g.createdAt],
       );
+      return rows.length === 1;
     },
     async join(m: GroupMember) {
       const rows = await tx.query<{ person_id: string }>(

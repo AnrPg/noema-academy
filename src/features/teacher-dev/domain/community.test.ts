@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { BADGE_CRITERIA, DAY_MS, OVERALL, type StudyEntry, type UnitState } from '../../../contracts/tdev-community.ts';
 import type { Simulation } from '../../../contracts/tdev.ts';
-import { changedRecords, dueUnits, foldProgress, reviewSteps } from './progress.ts';
+import { changedRecords, dueUnits, foldProgress, reviewSteps, sameJson } from './progress.ts';
 import { RUBRIC_FILE, notesProblem, rubricProblems } from './observation.ts';
 import { badgeCredential } from './badges.ts';
 import { subjectKey, subjectLabel } from './groups.ts';
@@ -77,6 +77,22 @@ test('progress records: one count per scenario and seed; learned, practised, rev
   assert.equal(s.nextReviewAt, day(3, 0));
   const kept = drafts.map((dr, k) => ({ ...dr, id: `tpr_${String(k).padStart(6, '0')}`, computedAt: D0 }));
   assert.deepEqual(changedRecords(foldProgress({ ...base, current: kept }), kept), [], 'the same sources: nothing to write');
+  // as PostgreSQL's jsonb gives them back: the keys of every object in another order (review R1-02)
+  const reorder = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(reorder)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.entries(v as Record<string, unknown>)
+              .reverse()
+              .map(([k, x]) => [k, reorder(x)]),
+          )
+        : v;
+  const stored = kept.map(r => ({ ...r, state: reorder(r.state) as typeof r.state, sources: reorder(r.sources) as typeof r.sources }));
+  assert.notEqual(JSON.stringify(stored[1]?.state), JSON.stringify(kept[1]?.state), 'the keys are in another order');
+  assert.deepEqual(changedRecords(foldProgress({ ...base, current: stored }), stored), [], 'read back from jsonb: nothing to write');
+  assert.ok(sameJson({ runs: [1, 2], plans: null, studies: [0, 0] }, { plans: null, studies: [0, 0], runs: [1, 2] }));
+  assert.ok(!sameJson({ runs: [1, 2] }, { runs: [2, 1] }), 'the order of an array counts');
   assert.equal(
     changedRecords(foldProgress({ ...base, current: kept, engine: 'tdev-progress@2' }), kept).length,
     kept.length,

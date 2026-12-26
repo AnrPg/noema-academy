@@ -123,19 +123,6 @@ export const HOME6_CSS = css`
     background: var(--ia-soft);
     border-color: transparent;
   }
-  /* the View switch */
-  .ia-training .it6-views {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  .ia-training .it6-views .ia-btn[aria-pressed='true'] {
-    border-color: var(--ia-acc);
-    background: var(--ia-soft);
-    color: var(--ia-acc);
-    font-weight: 600;
-  }
   /* the two taps of a reflection: radios drawn as buttons */
   .ia-training .it6-taps {
     display: flex;

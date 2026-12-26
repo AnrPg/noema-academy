@@ -14,9 +14,9 @@
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, muted, row, type SimRun } from './inst-base.ts';
+import { btn, muted, row, viewSwitch, type SimRun } from './inst-base.ts';
 import { moveName, seatButton, splitAction, targetWords, type ClassMove, type ClassView, type TrainingClassRun } from './inst-class.ts';
-import { levelList, seatNo, viewSwitch, type CriterionLine } from './inst-t6sim-kit.ts';
+import { levelList, seatNo, type CriterionLine } from './inst-t6sim-kit.ts';
 
 export interface ClassLearner {
   readonly seat: string;

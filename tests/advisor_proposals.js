@@ -280,7 +280,9 @@ const grades = v => [...keysOf(v)].filter(k => GRADING.test(k));
   ok(code(ins) === 'ok', `t reads their insights (${why(ins)})`);
   const I = ins.value.data;
   ok(I.notice === NOT_A_CAUSE_KEY && I.indications.every(x => x.notice === NOT_A_CAUSE_KEY), 'every indication: an indication, not a cause');
-  ok(I.classes === 1 && I.lessons === 5, `from the one class, five lessons reflected on (${I.classes}, ${I.lessons})`);
+  // the lead counts the lessons and the classes of the same set: the four lessons of the class t teaches, not the
+  // reflection on a plan taught without a lesson here (review R1-09; it counts among the taps below)
+  ok(I.classes === 1 && I.lessons === 4, `from the one class, its four lessons reflected on (${I.classes}, ${I.lessons})`);
   const shown = I.indications.filter(x => x.shown);
   const held = I.indications.filter(x => !x.shown);
   ok(shown.length > 0 && held.length > 0, `some shown (${shown.length}), some held back (${held.length})`);

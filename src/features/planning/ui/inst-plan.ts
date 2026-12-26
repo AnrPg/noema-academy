@@ -188,6 +188,12 @@ export class TeachPlan extends PlanScreen {
   #className = '';
   /** the person teaches the plan's class (class.get_space) */
   #teaches = false;
+  /**
+   * the person may ask for an observation here: training (the switch `tdev`) is on in the tenant (org.get_features;
+   * unread: off, the entry stays hidden; review R1-14). Whoever opens a plan may open the training screen that asks (the
+   * same roles, no kinds: src/composition/inst-training-peers.test.ts checks it).
+   */
+  #observes = false;
 
   async #load(): Promise<void> {
     const c = this.ctx;
@@ -202,6 +208,10 @@ export class TeachPlan extends PlanScreen {
         ),
       ]);
       this.outcomes = outcomes;
+      const training = c.ops.orgGetFeatures({ tenantId: c.tenant.id }).then(
+        r => r.features.some(f => f.feature === 'tdev' && f.enabled),
+        () => false,
+      );
       // the class's name for the header (a class the person may not open shows no name)
       const space = plan.classId
         ? await c.ops.classGetSpace({ tenantId: c.tenant.id, classId: plan.classId }).then(
@@ -211,6 +221,7 @@ export class TeachPlan extends PlanScreen {
         : null;
       this.#className = space?.title ?? '';
       this.#teaches = space?.teacher ?? false;
+      this.#observes = await training;
       this.#took(plan, this.#kept(c, plan), false);
       void this.#exercises(c, plan);
     } catch (e) {
@@ -590,8 +601,10 @@ export class TeachPlan extends PlanScreen {
         ? [{ label: this.t('inst.plan.predict.title'), icon: 'target' as const, href: c.href('teach.predict', { planId: p.id }) }]
         : []),
       { label: this.t('inst.plan.policy.title'), icon: 'info', href: c.href('teach.policy', { planId: p.id }) },
-      // UI-6: a colleague or a mentor observes the lesson of this plan (docs/adr/100); the training screen asks
-      ...(p.status === 'discarded'
+      // UI-6: a colleague or a mentor observes the lesson of this plan (docs/adr/100); the training screen asks — only
+      // where the person trains and training is on (review R1-14), on a plan they made or of a class they teach, the
+      // only plans the server takes (review R2-02)
+      ...(p.status === 'discarded' || !this.#observes || (p.madeBy !== c.person && !this.#teaches)
         ? []
         : [
             {

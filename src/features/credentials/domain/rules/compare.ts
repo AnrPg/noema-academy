@@ -27,14 +27,17 @@ function place(t: RuleNode): Map<string, Placed> {
   const out = new Map<string, Placed>();
   const walk = (n: RuleNode, parent: string | null, index: number): void => {
     out.set(n.id, { node: n, parent, index });
-    if (isGroup(n)) n.children.forEach((c, i) => { walk(c, n.id, i); });
+    if (isGroup(n))
+      n.children.forEach((c, i) => {
+        walk(c, n.id, i);
+      });
   };
   walk(t, null, 0);
   return out;
 }
 
 /** A node without its children (a group's own fields). */
-export const own = (n: RuleNode): RuleNode => (isGroup(n) ? ({ ...n, children: [] }) : n);
+export const own = (n: RuleNode): RuleNode => (isGroup(n) ? { ...n, children: [] } : n);
 
 /** What changed from `a` to `b`: in the order of `b`'s nodes, then the nodes removed in `a`'s order. */
 export function compareTrees(a: RuleNode, b: RuleNode): TreeChange[] {

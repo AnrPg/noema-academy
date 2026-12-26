@@ -16,8 +16,9 @@ import type { TdevGetRehearsalOutput } from '../../../contracts/generated/ops-sd
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, linkBtn, muted, row, type SimRun } from './inst-base.ts';
-import { T6Screen, TermNames, viewSwitch } from './inst-t6sim-kit.ts';
+import { btn, linkBtn, muted, row, viewSwitch, type SimRun } from './inst-base.ts';
+import { T6Screen } from './inst-t6sim-kit.ts';
+import { TermNames } from './inst-terms.ts';
 
 type V = 'A' | 'C';
 const VIEWS: readonly V[] = ['A', 'C'];

@@ -15,7 +15,8 @@ import type { TdevGetInsightsOutput } from '../../../contracts/generated/ops-sdk
 import { INSIGHT_MEASURES } from '../../../contracts/tdev-reflection.ts';
 import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import { linkBtn, muted, row } from './inst-base.ts';
-import { nameIn, termsNamed, Train6Screen, type Names } from './inst-home-kit.ts';
+import { Train6Screen } from './inst-home-kit.ts';
+import { nameIn, termsNamed, type Names } from './inst-terms.ts';
 
 type Insights = TdevGetInsightsOutput;
 type Indication = Insights['indications'][number];

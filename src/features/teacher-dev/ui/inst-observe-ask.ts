@@ -13,13 +13,14 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { ClassGetTimetableOutput, PlanListLessonPlansOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { adoptInstCss, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, linkBtn, muted, row, TrainScreen } from './inst-base.ts';
-import { FOCUS_MAX, pairPill, PEERS_CSS, viewSwitch, type Rubric } from './inst-peers-kit.ts';
+import { btn, linkBtn, muted, row, TrainScreen, viewSwitch } from './inst-base.ts';
+import { FOCUS_MAX, pairPill, PEERS_CSS, type Rubric } from './inst-peers-kit.ts';
 
 type Meeting = ClassGetTimetableOutput['meetings'][number];
 type Plan = PlanListLessonPlansOutput['plans'][number];
 type Person = { readonly personId: string; readonly displayName?: string };
 type View = 'form' | 'lesson';
+const VIEWS: readonly View[] = ['form', 'lesson'];
 
 const DAY = 86_400_000;
 /** the lessons offered: today and the next 13 days of the person's timetable */
@@ -47,7 +48,6 @@ export class TrainingObserveAsk extends TrainScreen {
     return { obs, lessons, plans };
   });
 
-  #view: View = 'form';
   #observer = '';
   #mentor = false;
   #target = '';
@@ -312,7 +312,9 @@ export class TrainingObserveAsk extends TrainScreen {
       return html`${muted(this.t('inst.tdev.t6peer.noLessons'))}
       ${row(
         btn(this.t('inst.tdev.t6peer.oneForm'), 'forward', () => {
-          this.#pick(() => (this.#view = 'form'));
+          this.#pick(() => {
+            this.pickView('form');
+          });
         }),
       )}`;
     const people = this.#people(d.obs.suggested);
@@ -373,7 +375,10 @@ export class TrainingObserveAsk extends TrainScreen {
                             type="button"
                             class="ia-btn it-sm"
                             @click=${() => {
-                              this.#pick(() => ((this.#view = 'form'), (this.#findOpen = true)));
+                              this.#pick(() => {
+                                this.pickView('form');
+                                this.#findOpen = true;
+                              });
                             }}
                           >
                             ${this.t('inst.tdev.t6peer.someoneElse')}
@@ -417,18 +422,21 @@ export class TrainingObserveAsk extends TrainScreen {
       </div>
       ${this.show(this.#data, d => {
         this.#seed(c, d.lessons);
+        const view = this.viewIn(c, VIEWS, 'form');
         return html`${viewSwitch(
           this.t.bind(this),
           [
             { id: 'form', label: this.t('inst.tdev.t6peer.oneForm') },
             { id: 'lesson', label: this.t('inst.tdev.t6peer.fromLesson') },
           ] as const,
-          this.#view,
+          view,
           v => {
-            this.#pick(() => (this.#view = v));
+            this.#pick(() => {
+              this.pickView(v);
+            });
           },
         )}
-        ${this.#view === 'form' ? this.#form(c, d) : this.#fromLesson(c, d)}
+        ${view === 'form' ? this.#form(c, d) : this.#fromLesson(c, d)}
         ${row(linkBtn(this.t('inst.tdev.obs.title'), 'back', c.href('training.observe')))}`;
       })}
     </section>`;

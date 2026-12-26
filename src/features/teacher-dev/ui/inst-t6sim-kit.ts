@@ -1,56 +1,20 @@
 /**
  * The pieces the phase-6 simulation screens share (UI-6, docs/adr/098 §The screens): a virtual class, a practicum and a
  * difficult conversation.
- *  · viewSwitch — the small segmented "View" control of a screen with switchable views (the owner's choice first); the
- *    first view is the address's `view` (so a link may open one), else the screen's default; switching changes no
- *    address and nothing is kept on the device (no training screen remembers a view);
  *  · tabsOf — tabs with the keyboard of a tablist (arrows, Home, End), the panel below;
- *  · levelOf / levelText — a criterion of a run in words, never a number: where the run lies between the engine's
+ *  · levelOf / levelList — a criterion of a run in words, never a number: where the run lies between the engine's
  *    reference plays of the same seed (UI-6's rule: training measures the teacher privately, in words);
- *  · TermNames — the catalogue's names of the terms a debrief cites (pedagogy.get_term, read once each), as links to
- *    the catalogue's term; until a name is read (or when the catalogue has none) the id's words stand in;
- *  · seatNo — a virtual learner's number from their seat (s07 → 7).
+ *  · seatNo — a virtual learner's number from their seat (s07 → 7);
+ *  · T6Screen — the screens' base: the area's CSS and the run's ⓘ.
  */
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { adoptInstCss, instTip, type InstScreen } from '../../../ui/screens/inst/kit.ts';
 import { TrainScreen } from './inst-base.ts';
 import { T6SIM_CSS } from './inst-t6sim-css.ts';
 
 type T = (k: string, p?: MessageParams) => string;
-
-/** the view asked for in the address, when it is one of `views`; else `fallback` */
-export const viewOf = <V extends string>(c: InstContext, views: readonly V[], fallback: V): V => {
-  const q = c.query['view'];
-  return q !== undefined && (views as readonly string[]).includes(q) ? (q as V) : fallback;
-};
-
-/** the "View" control: one button per view, the current pressed; `pick` shows another */
-export const viewSwitch = <V extends string>(
-  t: T,
-  views: readonly { readonly id: V; readonly label: string }[],
-  current: V,
-  pick: (v: V) => void,
-): TemplateResult =>
-  html`<div class="t6-views" role="group" aria-label=${t('inst.tdev.t6sim.view')}>
-    <span class="ia-muted" aria-hidden="true">${t('inst.tdev.t6sim.view')}</span>
-    ${views.map(
-      v =>
-        html`<button
-          type="button"
-          class="t6-view"
-          aria-pressed=${String(v.id === current)}
-          data-view=${v.id}
-          @click=${() => {
-            pick(v.id);
-          }}
-        >
-          ${v.label}
-        </button>`,
-    )}
-  </div>`;
 
 /** tabs: `names` and the panel of the one selected; `select` changes it (and moves the focus to the new tab) */
 export function tabsOf(
@@ -140,52 +104,8 @@ export function levelList(
 }
 const dots = (l: Level): TemplateResult => html`<span class=${'t6-dots t6-' + l} aria-hidden="true"><i></i><i></i><i></i></span>`;
 
-/** the words of a catalogue term's id, while its name is not read (error-analysis → error analysis) */
-const idWords = (id: string): string => id.replace(/-/g, ' ');
-
-/** the names of the catalogue's terms a screen cites, read once each (pedagogy.get_term) */
-export class TermNames {
-  #names = new Map<string, string>();
-  #asked = new Set<string>();
-  #host: InstScreen;
-  constructor(host: InstScreen) {
-    this.#host = host;
-  }
-  /** reads the names not read yet, in the interface's language */
-  load(c: InstContext, ids: readonly string[], locale: string): void {
-    const todo = [...new Set(ids)].filter(id => !this.#asked.has(id));
-    if (!todo.length) return;
-    for (const id of todo) this.#asked.add(id);
-    void Promise.all(
-      todo.map(id =>
-        c.ops.pedagogyGetTerm({ term: id }).then(
-          r => {
-            const n = r.term.name as Readonly<Record<string, string | undefined>>;
-            this.#names.set(id, n[locale] ?? n['en'] ?? idWords(id));
-          },
-          () => undefined,
-        ),
-      ),
-    ).then(() => {
-      this.#host.requestUpdate();
-    });
-  }
-  name(id: string): string {
-    return this.#names.get(id) ?? idWords(id);
-  }
-  /** the terms as links to the catalogue */
-  links(c: InstContext, ids: readonly string[]): TemplateResult | typeof nothing {
-    if (!ids.length) return nothing;
-    return html`<span class="t6-terms"
-      >${[...new Set(ids)].map(id => html`<a href=${c.href('catalog.term', { term: id })} class="t6-term">${this.name(id)}</a>`)}</span
-    >`;
-  }
-}
-
 /** a virtual learner's number from their seat: s07 → 7 */
 export const seatNo = (seat: string): number => Number(seat.replace(/\D/g, '')) || 0;
-/** a table's number from its id: t3 → 3 */
-export const tableNo = seatNo;
 
 /** a phase-6 simulation screen: the training screen with this sheet too, and the view it shows */
 export class T6Screen extends TrainScreen {
@@ -194,15 +114,6 @@ export class T6Screen extends TrainScreen {
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-training-t6sim', T6SIM_CSS);
-  }
-  #view: string | null = null;
-  /** the view shown: the one picked, else the address's, else `fallback` */
-  protected viewIn<V extends string>(c: InstContext, views: readonly V[], fallback: V): V {
-    return this.#view !== null && (views as readonly string[]).includes(this.#view) ? (this.#view as V) : viewOf(c, views, fallback);
-  }
-  protected pickView(v: string): void {
-    this.#view = v;
-    this.requestUpdate();
   }
   /** the run's ⓘ, in the area's tooltip */
   protected tip(text: string): TemplateResult {

@@ -28,6 +28,7 @@ import { tell } from '../../communication/application/notify.ts';
 import { criterionOf, focusProblem, notesProblem, RUBRIC } from '../domain/observation.ts';
 import { iso, localeOf, notFound, rule, safeId, stale, tdevEvent } from './progress.ts';
 import { trainingGate } from './gate.ts';
+import type { ObservationEvent } from '../../../contracts/notify.ts';
 
 export interface ObservationDeps {
   readonly transact: TenancyUnitOfWork;
@@ -147,11 +148,12 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         if (no) return err(no);
         const colleagues = await tx.tdevCommunity.colleagues(input.tenantId, [input.observerId, me]);
         if (!colleagues.some(c => c.personId === input.observerId)) return err(notFound('colleague', input.observerId));
+        const standings = await tx.classroom.standings(input.tenantId);
+        const teaches = (classId: string | null): boolean => classId !== null && standings.get(classId)?.teacher === true;
         let classTitle: string | null = null;
         if (input.classId !== undefined) {
           // a lesson of a class the person teaches
-          if (!(await tx.classroom.standings(input.tenantId)).get(input.classId)?.teacher)
-            return err(rule('not_your_lesson', 'you are observed in a lesson of a class you teach'));
+          if (!teaches(input.classId)) return err(rule('not_your_lesson', 'you are observed in a lesson of a class you teach'));
           const space = await tx.classroom.space(input.classId);
           if (space?.tenantId !== input.tenantId) return err(notFound('class', input.classId));
           classTitle = space.title.slice(0, MAX_OBSERVED_TITLE);
@@ -160,6 +162,13 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         if (input.planId !== undefined) {
           const plan = (await featureOn(tx, input.tenantId, 'plan')) ? await tx.plans.plan(input.planId) : null;
           if (plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+          // one of the person's own plans, or a plan of a class they teach (as tdev.record_reflection), never discarded,
+          // and of the lesson's class when a lesson is named too
+          if (plan.madeBy !== me && !teaches(plan.classId))
+            return err(rule('not_your_plan', 'you are observed with one of your lesson plans or a plan of a class you teach'));
+          if (plan.status === 'discarded') return err(rule('discarded', 'a discarded lesson plan is never taught'));
+          if (input.classId !== undefined && plan.classId !== null && plan.classId !== input.classId)
+            return err(rule('plan_class', 'the plan is for another class'));
           planTitle = plan.title.slice(0, MAX_OBSERVED_TITLE);
         }
         const o: Observation = {
@@ -195,7 +204,8 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         await tell(tx, {
           tenantId: o.tenantId,
           kind: 'tdev.observation',
-          params: { observationId: o.id },
+          // what happened, so the words need not hedge (review R1-13): ids and the event's name only, never a name or text
+          params: { observationId: o.id, event: 'requested' satisfies ObservationEvent },
           source: `ObservationRequested:${o.id}`,
           by: me,
           at: now,
@@ -262,7 +272,7 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         await tell(tx, {
           tenantId: o.tenantId,
           kind: 'tdev.observation',
-          params: { observationId: o.id },
+          params: { observationId: o.id, event: (decline ? 'declined' : 'submitted') satisfies ObservationEvent },
           source: `${decline ? 'ObservationDeclined' : 'ObservationSubmitted'}:${o.id}`,
           by: me,
           at: now,

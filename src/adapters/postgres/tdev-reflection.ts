@@ -97,7 +97,8 @@ export function pgReflectionStore(tx: SqlClient): TeacherReflectionStore {
       if (expected === 0) {
         const rows = await tx.query<{ id: string }>(
           `insert into inst.tdev_reflections (${REFLECTION})
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12, $13, $14, $15) returning id`,
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12, $13, $14, $15)
+           on conflict do nothing returning id`,
           [
             r.id,
             r.tenantId,

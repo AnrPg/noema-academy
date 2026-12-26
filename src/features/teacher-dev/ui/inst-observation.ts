@@ -16,7 +16,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { adoptInstCss, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, linkBtn, muted, row, TrainScreen } from './inst-base.ts';
+import { btn, linkBtn, muted, row, TrainScreen, viewSwitch } from './inst-base.ts';
 import { deviceStore } from './model.ts';
 import {
   aboutText,
@@ -31,7 +31,6 @@ import {
   pairPill,
   PEERS_CSS,
   readDraft,
-  viewSwitch,
   type Criterion,
   type Observation,
   type ObserverDraft,
@@ -39,6 +38,7 @@ import {
 } from './inst-peers-kit.ts';
 
 type View = 'form' | 'notes';
+const VIEWS: readonly View[] = ['form', 'notes'];
 const MAX_EVIDENCE = 1000;
 const MAX_COMMENT = 2000;
 
@@ -50,7 +50,8 @@ export class TrainingObservation extends TrainScreen {
     if (!o) throw Object.assign(new Error('not found'), { code: 'state.not_found' });
     return { o, rubric: d.rubric };
   });
-  #view: View = 'form';
+  /** the view a visit starts in: the notes when the draft on the device has notes and no level yet */
+  #start: View = 'form';
   /** the notes view: during the lesson, or sorting after it */
   #after = false;
   #draft: ObserverDraft = EMPTY_DRAFT;
@@ -84,7 +85,7 @@ export class TrainingObservation extends TrainScreen {
     if (this.#draftFor === o.id) return;
     this.#draftFor = o.id;
     this.#draft = readDraft(deviceStore(), c.person, c.tenant.id, o.id);
-    if (this.#draft.notes.length && !Object.keys(this.#draft.levels).length) this.#view = 'notes';
+    this.#start = this.#draft.notes.length && !Object.keys(this.#draft.levels).length ? 'notes' : 'form';
   }
 
   #set(c: InstContext, o: Observation, d: Partial<ObserverDraft>, redraw = true): void {
@@ -315,19 +316,19 @@ export class TrainingObservation extends TrainScreen {
 
   #observerForm(c: InstContext, o: Observation, rubric: Rubric): TemplateResult {
     this.#load(c, o);
+    const view = this.viewIn(c, VIEWS, this.#start);
     return html`${viewSwitch(
       this.t.bind(this),
       [
         { id: 'form', label: this.t('inst.tdev.t6peer.wholeForm') },
         { id: 'notes', label: this.t('inst.tdev.t6peer.notesFirst') },
       ] as const,
-      this.#view,
+      view,
       v => {
-        this.#view = v;
-        this.requestUpdate();
+        this.pickView(v);
       },
     )}
-    ${this.#view === 'form' ? this.#wholeForm(c, o, rubric) : this.#notesView(c, o, rubric)}`;
+    ${view === 'form' ? this.#wholeForm(c, o, rubric) : this.#notesView(c, o, rubric)}`;
   }
 
   /* ── the teacher observed reads it ──────────────────────────────────────────────────────────────────────────────── */

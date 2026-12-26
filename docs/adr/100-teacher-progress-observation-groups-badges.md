@@ -32,7 +32,10 @@ common rubric, practice groups per subject, and badges a teacher may later carry
 - **The head** (`inst.tdev_progress_heads`, one per teacher) keeps the engine and a stamp of the sources (the count and
   latest change of the runs, study entries and plans). A read compares it with the sources' own stamp and the engine in
   force: equal, it answers the kept records; different (new source rows, or a new engine version), it folds again and
-  appends only the records that changed. So a new engine recomputes everything and the old records stay as history. A
+  appends only the records that changed. So a new engine recomputes everything and the old records stay as history.
+  Two folds of the same teacher at once (the training home asks for the rehearsal and the progress side by side) wait
+  for each other on a lock held to the end of the transaction (`lockProgress`, an advisory lock per tenant and teacher
+  on PostgreSQL), and the second reads the head again, so it appends nothing the first already did (review R2-01). A
   read writes no event (records are derived, not facts) and no audit entry (practice is not audited).
 - **Units are the pedagogy catalogue's terms** (the newest release's; their names in the reader's language). Per unit:
   `learned` (first study entry), `practised` (runs that practised the term, each scenario and seed counted once, ADR
@@ -67,6 +70,9 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   the attendance sheet's id (`lessonId`, docs/adr/081) the first version took: a sheet exists only once attendance is
   opened, so a lesson still to come could not be named. The class's and the plan's titles are copied into the request
   (`classTitle`, `planTitle`), as the lesson's start is, because the observer may read neither the class nor the plan.
+  A plan named is one the person made or a plan of a class they teach (rule `not_your_plan`), never a discarded one
+  (rule `discarded`), and a plan of the lesson's class when a lesson is named too (rule `plan_class`), as for a
+  reflection (docs/adr/099).
 - `tdev.submit_observation`, by the observer only (rule `not_observer`), once (rule `answered`), with the revision read:
   per criterion of the focus a level 1…4 and what was seen, and a free comment (event `ObservationSubmitted`); or a
   decline (event `ObservationDeclined`, a new event: a decline is a different fact from an answer). No overall score.
@@ -84,6 +90,9 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   (TH1-NOT, kind `tdev.observation`, e-mail by default, its link the observation's own screen,
   `#/inst/teaching/training/observe/<id>`): the observer when asked, the teacher observed when it is answered or
   declined.
+  Its params are the observation's id and what happened (`event`: `requested`, `submitted` or `declined`,
+  `OBSERVATION_EVENTS` in src/contracts/notify.ts), so the list item, the e-mail and the push choose their words by it
+  (an ICU `select`) instead of hedging; still no name and no text of the observation.
 - Colleagues' names come from `inst.tdev_colleagues` (security definer: a teacher may not read others' memberships), only
   for the tenant's active teaching staff and only to them.
 
@@ -103,7 +112,8 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   they answered stays for the teacher observed (it is that teacher's record of their lesson), with the observer
   anonymised (`observer_id` → `erased:<request>`); a group they created stays, its `created_by` anonymised.
 - Export (`EXPORT_PARTS`, `028_iam.sql`): `tdev_studies`, `tdev_progress`, `tdev_progress_heads`, `tdev_badges`,
-  `tdev_observations` (both sides) and `tdev_group_members`.
+  `tdev_observations` (both sides), `tdev_practice_groups` (the groups the person started: who started a group, its
+  subject and when are theirs, as erasure anonymising `created_by` says) and `tdev_group_members`.
 - Every write checks the erasure lock (trigger `inst.tdev_community_write_allowed`). Everything is behind the switch `tdev`.
 
 ### The screens of observation and practice groups (UI-6, the owner's phase 6 choices, 2026-12-26)
@@ -131,6 +141,8 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   the pool of suggested observers, and each request can be declined.
 - A screen's second view is a row of pressed buttons ("View"); the owner's choice is the default and the choice is not
   remembered, as no other screen remembers one.
+  It is the one View control of the training screens (docs/adr/098 §The screens), so the address's `view` may open a
+  view here too.
 
 ### Operations and storage
 

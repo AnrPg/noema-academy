@@ -86,10 +86,12 @@ export function reflectionContract(name: string, make: TenancyFactory): void {
     test('a reflection is its teacher’s alone, once per lesson, recorded again with its revision', async () => {
       const run = await school(make);
       assert.equal(await run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0001', 't'), 0)), true);
-      await assert.rejects(
-        run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0002', 't'), 0)),
-        'one reflection per lesson per teacher',
+      assert.equal(
+        await run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0002', 't'), 0)),
+        false,
+        'one reflection per lesson per teacher: a second first save is told, not an error (review R1-11)',
       );
+      assert.equal(await run('t', tx => tx.reflect.reflection('rf_refl0002')), null, 'and keeps nothing');
       assert.equal(
         await run('u', tx => tx.reflect.saveReflection(reflection('rf_refl0003', 'u'), 0)),
         true,
@@ -110,8 +112,9 @@ export function reflectionContract(name: string, make: TenancyFactory): void {
         ),
         true,
       );
-      await assert.rejects(
-        run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0007', 't', { lessonId: null, classId: null }), 0)),
+      assert.equal(
+        await run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0007', 't', { lessonId: null, classId: null }), 0)),
+        false,
         'one reflection per plan taught without a lesson',
       );
       const got = await run('t', tx => tx.reflect.reflection('rf_refl0001'));
