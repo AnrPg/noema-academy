@@ -125,6 +125,12 @@ const doors: RuntimeDoors = {
   ports: () => {
     throw new Error('no ports in this test');
   },
+  wordCard: () => {
+    throw new Error('no screens in this test');
+  },
+  prodRun: () => {
+    throw new Error('no screens in this test');
+  },
 };
 
 describe('the course runtime of the page', () => {

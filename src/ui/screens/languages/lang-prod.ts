@@ -158,6 +158,17 @@ export class NoemaLangWrite extends PolyScreen {
 }
 
 /* ---------- a run of production items ---------- */
+/** A run of production items in place of what host holds (the 🎧 lane's sets: the course runtime starts one), drawn at once. */
+export function prodRunIn(host: HTMLElement, P: PolyProdPort, C: CoursePort, model: ProdRunModel): void {
+  const el = host.ownerDocument.createElement('noema-lang-prodrun');
+  if (!(el instanceof NoemaLangProdRun)) throw new Error('noema-lang-prodrun is not defined (defineArea5)');
+  el.port = P;
+  el.course = C;
+  el.model = model;
+  host.replaceChildren(el);
+  el.drawNow();
+}
+
 export class NoemaLangProdRun extends RunScreen {
   static override properties = { ...RunScreen.properties, model: { attribute: false } };
   declare model: ProdRunModel | null;

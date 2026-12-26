@@ -73,9 +73,9 @@ async function answer(page, right) {
   await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.evaluate(() => !!window.NoemaLangUI && !window.COURSE), 'the language course opens with its own UI (the subject engine is not loaded)');
-  ok(await page.locator('.lx-flagchip').count() === 4, 'four language chips in the top bar');
+  ok(await page.locator('.lx-subbar .lx-flagchip:not(.lx-allchip)').count() === 4, 'four language chips in the frame’s strip');
   ok(/English/.test(await page.locator('.lx-explain').innerText()), 'the explanation language is shown');
-  ok(await page.locator('.lx-lessonbtn').count() === 1 && /S00/.test(await page.locator('.lx-lessonbtn').innerText()), 'the course starts with the foundations: lesson S00, all four languages');
+  ok(await page.locator('.lx-fgo[data-node]').count() === 1 && /S00/.test(await page.locator('.lx-fgo').innerText()) && (await page.locator('.lx-fgo .ns-pill').innerText()).split(' ').length === 4, 'the course starts with the foundations: lesson S00, all four languages');
   const nl = await page.locator('.lx-lessonnode').count(), nn = await page.locator('.lx-node').count();
   ok(nl === 19 + 48 && nn === nl + 5, `the map: 19 foundation lessons, 48 core lessons and the 5 vegetable nodes (${nl}, ${nn})`);
   const draftShown = await page.evaluate(() => [...[...document.querySelectorAll('.lx-lessonnode')].filter(b => /C48/.test(b.textContent))[0]?.querySelectorAll('.lx-ns') || []].map(x => x.title));   // the map's chips: a sign, the words in the tooltip (QA)

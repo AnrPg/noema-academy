@@ -8,6 +8,7 @@
  */
 import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
 import type { ExModel, ExSpec } from '../../ports/lang-screens/exercises.ts';
+import type { ProdRunModel } from '../../ports/lang-screens/polyprod.ts';
 import type { SpeechPort } from '../../ports/lang-screens/speech.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { aspectTools } from './aspects.ts';
@@ -42,6 +43,10 @@ export interface PageScreens extends CourseScreens {
   report(e: unknown, where: string): void;
   /** folds a text as the search does (its script, its scholarly transliteration and plain Latin match) */
   fold(text: string): string;
+  /** the card of a word over the page (src/ui/screens/languages/lang-word-pop.ts) */
+  wordCard(ports: LangScreenPorts, code: string, lex: string, title: string): void;
+  /** a run of production items in place of what host holds (lang-prod.ts prodRunIn) */
+  prodRun(host: HTMLElement, ports: LangScreenPorts, model: ProdRunModel): void;
 }
 
 /** The course of a page: its runtime (the open course's state), its page shell and its ports, wired once. */
@@ -60,7 +65,16 @@ export function legacyCourseOf(win: Window, screens: PageScreens): LegacyCourseO
   if (have) return have;
   let made: LangScreenPorts | null = null;
   const ports = (): LangScreenPorts => (made ??= legacyLangPorts(rt, win, shell, screens));
-  const rt: PageRuntime = courseRuntime(win as BaseWin, { shell: () => shell, ports });
+  const rt: PageRuntime = courseRuntime(win as BaseWin, {
+    shell: () => shell,
+    ports,
+    wordCard: (code, lex, title) => {
+      screens.wordCard(ports(), code, lex, title);
+    },
+    prodRun: (host, model) => {
+      screens.prodRun(host, ports(), model);
+    },
+  });
   const shell: LegacyShell = legacyShell(rt, win, ports, screens);
   const course: LegacyCourseOf = {
     rt,

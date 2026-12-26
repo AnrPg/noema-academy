@@ -280,40 +280,9 @@ export function wordTools(rt: PageRuntime, win: BaseWin) {
     }
     return e;
   }
-  /** The card of a word over the page (translation first, then everything about it). */
+  /** The card of a word over the page (translation first, then everything about it): the screens draw it. */
   function wordPopup(c: string, lid: string): void {
-    doc.querySelector('.lx-pop')?.remove();
-    const pop: HTMLElement = rt.h(
-      'div',
-      {
-        class: 'lx-pop',
-        role: 'dialog',
-        onclick: (e: Event) => {
-          if (e.target === pop) pop.remove();
-        },
-      },
-      rt.h(
-        'div',
-        { class: 'lx-popbox' },
-        rt.h(
-          'div',
-          { class: 'row' },
-          rt.h('b', {}, gloss(c, lid)),
-          rt.h(
-            'button',
-            {
-              class: 'btn ghost small',
-              onclick: () => {
-                pop.remove();
-              },
-            },
-            '✕',
-          ),
-        ),
-        rt.wordsEl('noema-lang-wordcard', { code: c, lex: lid, concept: '' }),
-      ),
-    );
-    doc.body.append(pop);
+    rt.wordCard(c, lid, gloss(c, lid));
   }
 
   const formsMemo = new WeakMap<LangX, Map<string, string[]>>();

@@ -297,8 +297,9 @@ export interface CoursePort extends WordPort {
   /** the view's actions for the frame's ⋮ (main's calm style: one primary action on the page, the rest there); a view
       calls it when it draws, and they last until the next view */
   menu(acts: readonly ViewAct[]): void;
-  /** "In other languages" under a word (null: one language only) */
-  others(concept: string): { readonly open: boolean; readonly bridges: Node | null; readonly fullHref: string } | null;
+  /** "In other languages" under a word (null: one language only): folded or open, the full table's address (the screen
+      draws the bridges among its words with the polyglot port) */
+  others(concept: string): { readonly open: boolean; readonly fullHref: string } | null;
   setOthersOpen(open: boolean): void;
   /** a lesson's page below its head (null: not a lesson of the languages shown) */
   lessonPage(node: string): LessonPage | null;

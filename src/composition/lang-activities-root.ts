@@ -26,7 +26,8 @@ import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.t
 import { mountCourseView } from '../ui/screens/languages/course-views.ts';
 import { watchScripts } from '../ui/screens/languages/autolang.ts';
 import { watchFramePlain } from '../ui/screens/languages/frame-plain.ts';
-import { tutorDrawer } from '../ui/screens/languages/lang-prod.ts';
+import { prodRunIn, tutorDrawer } from '../ui/screens/languages/lang-prod.ts';
+import { openWordCard } from '../ui/screens/languages/lang-word-pop.ts';
 import { i18nRuntime } from './page-core.ts';
 import { fold } from '../features/search/domain/fold.ts';
 
@@ -141,6 +142,14 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
     },
     tutorDrawer(P) {
       tutorDrawer(doc, P.polyprod, P.course);
+    },
+    wordCard(P, code, lex, title) {
+      const pop = openWordCard(doc, { words: P.words, course: P.course, code, lex, title, closeLabel: services.i18n.t('ui.dialog.close') });
+      provide(pop);
+    },
+    prodRun(host, P, model) {
+      provide(host);
+      prodRunIn(host, P.polyprod, P.course, model);
     },
     frame: {
       sheet(title, build) {

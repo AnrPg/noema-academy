@@ -2,7 +2,7 @@
      A. Node: NoemaLang.studyLangs (the answer, the course's own choice, none) and a course built with only the chosen languages —
         one language: no polyglot item, one lane, no bridges; two of four: polyglot items and comparisons only between them;
         the progress of a language left out is kept in the stored keys and comes back
-     B. the browser, classic screens: the first-open question on the course's home, one language everywhere (no flag rail, no
+     B. the browser, the course in the frame: the first-open question on the course's home, one language everywhere (no flag rail, no
         compare, no polyglot part), two of four from ⚙️ Settings (the compare lane with two columns), progress kept, a course with
         none of the chosen languages asks for its own
      C. the frame: the Languages tab asks first, then lists the chosen languages (each opens its course) and the courses with only them
@@ -58,23 +58,26 @@ console.log('A. the chosen languages in langcore');
   const open = async (hash = '') => { await p.goto('about:blank'); await p.goto(url + '?account=anr&subject=lang:' + COURSE + hash);
     await p.waitForFunction(() => window.NoemaLangUI?.UI?.C && document.querySelector('.lx-main .lx-view'), null, { timeout: 60000 }); await wait(500); };
   const U = f => p.evaluate(f);
-  console.log('B. classic screens');
+  // the frame's ⋮ (#ns-top: .ns-pop of buttons), "Report a problem" left out
+  const menuItems = async () => { await p.click('#ns-top .ns-menubtn'); await wait(250); const t = await p.$$eval('.ns-pop button:not(.ns-reportitem)', l => l.map(x => (x.querySelector('.mt')?.firstChild?.textContent || x.textContent).trim())); await p.keyboard.press('Escape'); await wait(150); return t; };
+  console.log('B. a course in the frame (shell: false opens it there too)');
   await p.goto(url); await p.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // the progress is in the learning log too (ADR 053)
   await open();
   const ask = await p.$eval('.lx-study-ask', e => ({ q: e.querySelector('.noema-study-q').textContent, langs: [...e.querySelectorAll('.noema-study-lang')].map(b => b.dataset.lang + ':' + b.querySelector('b').textContent + '/' + (b.querySelector('small')?.textContent || '')) })).catch(() => null);
   ok(ask && ask.q === 'Which languages do you want to study?' && ask.langs.length === 4 && ask.langs.some(x => x.startsWith('ar:العربية/Arabic')) && ask.langs.some(x => x.startsWith('de:Deutsch/German')) && ask.langs.some(x => x.startsWith('he:עברית')),
     'first open: “Which languages do you want to study?” — every language, its own name and its name in English (' + (ask?.langs || []).join(', ') + ')');
-  ok(await p.locator('.lx-hero').count() === 1 && await U(() => NoemaLangUI.UI.C.languages.length) === 4, 'until the learner answers, the course teaches what it taught before (all four)');
+  ok(await p.locator('.lx-fhome .lx-fgo').count() === 1 && await U(() => NoemaLangUI.UI.C.languages.length) === 4, 'until the learner answers, the course teaches what it taught before (all four)');
   // progress in Chinese before choosing
   await U(() => { const { C, L } = NoemaLangUI.UI; for (const id of Object.keys(C.lang.zh.lex).slice(0, 10)) NoemaLang.review(C, L, 'zh', id, 'r', 'good', NoemaLang.dayNumber()); NoemaLangUI.save(true); });
   ok(await p.$eval('.noema-study-ok', b => b.disabled), 'nothing chosen yet: the button waits');
   await p.click('.lx-study-ask .noema-study-lang[data-lang="de"]'); ok(/Study 1 language/.test(await p.innerText('.noema-study-ok')), 'one chosen: “Study 1 language”');
   await p.click('.noema-study-ok'); await wait(600);
   const st1 = await U(() => ({ langs: NoemaLangUI.UI.C.languages.join(), set: JSON.parse(NoemaCore.storage.kv.get('noema1:anr:a:settings')).studyLangs, course: NoemaCore.languages.progress.records('polyglot-semitic-zh-de').settings.languages,
-    zh: Object.keys(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).filter(k => k.startsWith('lang:zh:node:')).length, ask: !!document.querySelector('.lx-study-ask'), chips: document.querySelectorAll('.lx-top .lx-flagchip').length }));
+    zh: Object.keys(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).filter(k => k.startsWith('lang:zh:node:')).length, ask: !!document.querySelector('.lx-study-ask'), strip: !!document.querySelector('.lx-subbar')?.hidden }));
   ok(st1.langs === 'de' && st1.set.join() === 'de' && st1.course.join() === 'de' && !st1.ask, 'German only: the course is rebuilt with German, the answer is stored for the app (and the course’s settings say it)');
   ok(st1.zh > 0, 'the Chinese progress stays stored (' + st1.zh + ' keys)');
-  ok(st1.chips === 1 && await p.locator('.lx-polyhome .lx-polydrills, .lx-polyhome .lx-today').count() === 0 && await p.locator('.lx-tolanes').count() === 0, 'the home: one language chip, no today’s languages, no compare lane or polyglot drills, no parallel lanes');
+  const hm = await menuItems();
+  ok(st1.strip && !hm.some(x => /^(Today’s languages|Across your languages)/.test(x)) && hm.some(x => x.startsWith('Course settings')) && await p.locator('.lx-tolanes').count() === 0, 'the home: no strip of languages, no today’s languages, no compare lane or polyglot drills, no parallel lanes (⋮: ' + hm.join(' · ') + ')');
   ok(await p.locator('.lx-nodestates').first().locator('.lx-ns').count() === 1, 'the map: one state per step (German)');
   const plan = await U(() => NoemaLang.planSession(NoemaLangUI.UI.C, NoemaLangUI.UI.L, { day: NoemaLang.dayNumber() + 3, minutes: 30, languages: NoemaLangUI.poly.todayLangs() }).steps);
   ok(!plan.some(s => s.kind === 'poly') && plan.every(s => (s.langs || [s.lang]).filter(Boolean).every(c => c === 'de')), 'today’s session: German only, no polyglot item');
@@ -115,9 +118,9 @@ console.log('A. the chosen languages in langcore');
   // a course with none of the chosen languages asks for its own
   await U(() => { const k = 'noema1:anr:a:settings', s = JSON.parse(NoemaCore.storage.kv.get(k)); s.studyLangs = ['fr']; NoemaCore.storage.kv.set(k, JSON.stringify(s)); });
   await open();
-  ok(await p.locator('.lx-study-ask').count() === 1 && await p.locator('.lx-hero').count() === 0 && /None of the languages you chose/.test(await p.innerText('.lx-study-ask')), 'the answer has none of this course’s languages: the course asks, nothing else');
+  ok(await p.locator('.lx-study-ask').count() === 1 && await p.locator('.lx-fhome .lx-fgo').count() === 0 && /None of the languages you chose/.test(await p.innerText('.lx-study-ask')), 'the answer has none of this course’s languages: the course asks, nothing else');
   await p.click('.lx-study-ask .noema-study-lang[data-lang="zh"]'); await p.click('.noema-study-ok'); await wait(600);
-  ok(await U(() => NoemaLangUI.UI.C.languages.join()) === 'zh' && await p.locator('.lx-hero').count() === 1, 'Chinese chosen: the course opens with Chinese');
+  ok(await U(() => NoemaLangUI.UI.C.languages.join()) === 'zh' && await p.locator('.lx-fhome .lx-fgo').count() === 1, 'Chinese chosen: the course opens with Chinese');
 
   console.log('C. the frame: the Languages tab');
   await p.goto(url); await p.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both', character: 'owl' })); });

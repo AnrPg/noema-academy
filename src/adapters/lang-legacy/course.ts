@@ -12,8 +12,6 @@ import type { LegacyLangRuntime } from './runtime.ts';
 export interface CourseRuntime extends LegacyLangRuntime {
   /** the grammar aspect of a function (13_aspects.js) */
   aspectOf(fn: string): string | null;
-  /** "In other languages" under a word (base.ts) */
-  polyConceptStrip(concept: string): Node | null;
   /** a foreign word as the element draws it (base.ts) */
   wordView(code: string, text: string, o: object): WordView | null;
   /** the card of a word over the page (base.ts) */
@@ -196,10 +194,7 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
     },
     translit: () => ({ has: !!UI.C && rt.hasTranslit(), on: prefs()['translit'] !== false }),
     word: (code, text, o) => rt.wordView(code, text, o),
-    others: cid =>
-      B.C().languages.length > 1
-        ? { open: !!prefs()['compare'], bridges: rt.polyConceptStrip(cid), fullHref: rt.toHash('#/cmp/c/' + cid) }
-        : null,
+    others: cid => (B.C().languages.length > 1 ? { open: !!prefs()['compare'], fullHref: rt.toHash('#/cmp/c/' + cid) } : null),
     setOthersOpen: open => {
       prefs()['compare'] = open;
       rt.save();

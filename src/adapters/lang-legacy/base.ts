@@ -10,7 +10,7 @@
  * Languages tab read titleOf, render, go, UI, FR, save, foldRemote, addProfiles, poly, prod …): langUiGlobal sets it.
  */
 import type { CoursePort } from '../../ports/lang-screens/course.ts';
-import type { TutorCtx } from '../../ports/lang-screens/polyprod.ts';
+import type { ProdRunModel, TutorCtx } from '../../ports/lang-screens/polyprod.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { learnerTools, type LangProgress } from './base-learner.ts';
 import { wordTools } from './base-words.ts';
@@ -29,13 +29,20 @@ export interface BaseNames {
   coursePort(): CoursePort;
   /** an element of the words with the ports of the open course */
   wordsEl(tag: string, props?: Record<string, unknown>): HTMLElement;
+  /** the card of a word over the page (the screens draw it: lang-word-pop.ts) */
+  wordCard(code: string, lex: string, title: string): void;
   foldRemote(courses: readonly string[]): void;
 }
 
-/** What the course runtime is handed (index.ts legacyCourseOf wires them): the page shell and the course's ports. */
+/** What the course runtime is handed (index.ts legacyCourseOf wires them): the page shell, the course's ports and what the
+    screens draw for it. */
 export interface RuntimeDoors {
   shell(): LegacyShell;
   ports(): LangScreenPorts;
+  /** the card of a word over the page (the screens draw it) */
+  wordCard(code: string, lex: string, title: string): void;
+  /** a run of production items in place of what host holds (the screens draw it) */
+  prodRun(host: HTMLElement, model: ProdRunModel): void;
 }
 
 /** The i18n runtime of the page (src/composition/browser.ts: NoemaI18n) as the runtime uses it. */
@@ -349,21 +356,13 @@ export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
     Object.assign(e, { words: P.words, port: P.course, ...props });
     return e;
   }
-  function polyEl(tag: string, props: Record<string, unknown> = {}): HTMLElement {
-    const P = ports(),
-      e = doc.createElement(tag);
-    Object.assign(e, { port: P.polyprod, course: P.course, ...props });
-    return e;
-  }
   /** A run of production items in place of the page (the 🎧 lane's sets, speech.ts; the tests). */
   function runProd(items: readonly unknown[], { title, back = '#/', lang }: { title: string; back?: string; lang?: string }): void {
     const m = FR.host?.querySelector('.lx-main');
     if (!m) throw new Error('the course page has no main area (.lx-main)');
     const v = m.querySelector(':scope > .lx-view') ?? m.appendChild(h('div', { class: 'view lx-view' }));
-    const el = polyEl('noema-lang-prodrun', { model: { title, back, lang: lang || '', items } }) as HTMLElement & { drawNow?(): void };
     v.className = 'view lx-view';
-    v.replaceChildren(el);
-    el.drawNow?.();
+    doors.prodRun(v as HTMLElement, { title, back, lang: lang || '', items: items as ProdRunModel['items'] });
   }
 
   let built = false;
@@ -396,6 +395,9 @@ export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
     profileOf,
     langName,
     wordsEl,
+    wordCard: (code: string, lex: string, title: string) => {
+      doors.wordCard(code, lex, title);
+    },
     /* the page shell's names (shell.ts) */
     go: (hash: string) => {
       SH().go(hash);
@@ -427,7 +429,6 @@ export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
     /** the grammar aspect of a function (13_aspects.js) */
     aspectOf: (fid: string): string | null => ASPECT_OF_CAT[(UI.C?.functions[fid]?.['category'] as string | undefined) ?? ''] ?? null,
     /** The bridges among the words of one concept (under the flag card's ⇄ table) and the way to the compare lane. */
-    polyConceptStrip: (cid: string) => polyEl('noema-lang-polystrip', { concept: cid }),
     runProd,
   };
   /** the whole runtime for its parts (base-words.ts, base-learner.ts): `self`, which their names are laid over below; a name

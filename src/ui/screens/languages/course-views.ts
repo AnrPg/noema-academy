@@ -150,7 +150,12 @@ const WORD_VIEWS = {
       : LESSON_VIEWS.lesson(r, P, doc),
   c: (r, P, doc) =>
     r.arg && P.words.concept(r.arg)
-      ? Object.assign(make(doc, 'noema-lang-concept', NoemaLangConcept), { words: P.words, port: P.course, concept: r.arg })
+      ? Object.assign(make(doc, 'noema-lang-concept', NoemaLangConcept), {
+          words: P.words,
+          port: P.course,
+          poly: P.polyprod,
+          concept: r.arg,
+        })
       : null,
   w: (r, P, doc) =>
     r.arg && r.arg2 && P.words.card(r.arg, r.arg2)
