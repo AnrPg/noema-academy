@@ -137,7 +137,7 @@ lives in `sessionStorage` (`noema-device:searchRound`).
 
 The search reads the language courses without changing them: `fromLangCourse()` in `src/features/catalog` builds the
 records from the course data (`Noema.langCourses()` / `Noema.langData()`), and the language tutor's conversations
-(`engine/langui.js` `persistTutor`, subject `lang:<course>`) already land on the Languages side, in their course and
+(the course's tutor in `build/lang-activities.js`, `persistTutor`, subject `lang:<course>`) already land on the Languages side, in their course and
 language, with their label as the place. Nothing in `library/languages/`, `engine/lang*` or the language tests was
 changed. To fit the same model fully, when convenient:
 

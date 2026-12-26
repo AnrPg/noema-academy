@@ -60,7 +60,7 @@ variable Noto fonts of the google/fonts repository (OFL-1.1, `<slug>/LICENSE.txt
 `unicode-range` and `font-display: swap`, so a browser downloads a file only when a page shows one of its characters; the font
 stacks (`BASE.typography` in `src/ui/tokens/base.ts`, generated into `engine/tokens.css`) list them before the system fonts, the Han font
 following the UI locale (`--noema-cjk`: SC, TC for zh-Hant, JP for ja). The course's own text keeps its families
-(`'Noto Naskh Arabic'`, `'Noto Sans Hebrew'`, `'Noto Sans SC'` in `engine/lang/lang.css` and `src/ui/screens/languages/css/*.css`).
+(`'Noto Naskh Arabic'`, `'Noto Sans Hebrew'`, `'Noto Sans SC'` in `src/ui/screens/languages/css/*.css`).
 
 | Family | Used for | Characters | Size |
 |---|---|---|---|

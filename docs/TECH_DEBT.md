@@ -143,7 +143,7 @@ English, Greek and Russian, and since 2026-11-05 German and French too (Databric
 every pair into English, Greek, Russian, Arabic, German and French (Databricks has en → el, ru, ar only) — the Databricks bridges
 of PR #29 are drafts measured before the everyday-word minimum (`tools/bridge.py require`).
 
-### TD-12 · Language course runtime into the hexagonal design — 🔺 high priority, postponed by the owner (2026-11-08)
+### TD-12 · Language course runtime into the hexagonal design — ✅ closed 2026-12-26 (P2)
 `engine/lang/` (36 files, about 510 KB, plus `engine/langcore.js`, 473 KB; sizes of 2026-12-24) still holds the language courses as engine-scope scripts sharing globals:
 vocabulary, grammar, exercises and their grading, study sessions, scripts and transliteration, speech, production,
 polyglot cards, notes, Claude inside a lesson. The phase-3 redesign ported only the language screens to Lit (the
@@ -181,6 +181,13 @@ set — the progress hook (`lang-learner.ts setProgressHook`), the words (`lang-
 (`src/composition/langcore-api.ts`), but stay hidden global state: one runtime per realm, tests reset the hook. To close:
 pass them through the runtime (a `ProgressHook`, the texts and the clock as parameters of the functions that use them, or a
 runtime object made by the factory) once P2's screens no longer call the module's functions directly.
+**✅ Closed (2026-12-26, P2's last step):** `engine/lang/` is empty and gone — `00_base.js` became the course runtime in TS
+(`src/adapters/lang-legacy/base.ts`, `base-words.ts`, `base-learner.ts`: the open course's state, the base helpers, the doors
+into the page shell `shell.ts`, and `window.NoemaLangUI` set from TS), the bridge `99zz_rt.js` is deleted (`legacyRuntime`
+builds the runtime that `LegacyLangRuntime` types; `base.test.ts` checks every name the adapter reads), and the sheets
+`lang.css` and `96_rtl.css` joined `src/ui/screens/languages/css/`, which reach the page as text in
+`build/lang-activities.js` (`src/composition/lang-css.ts`); `engine/langui.js` and `engine/langui.css` are no longer built.
+(The note left from P1 above is kept as it was written; it concerns the domain's module-level state, not this runtime.)
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and

@@ -133,7 +133,7 @@ Add <LANG> (<code>) to library/languages/<course>:
    a parameter.
 2. The reference checker: tools/lang_refcheck.py must fetch and compare <code> (Wiktionary language name, tag mapping,
    vowel marks / plene spelling if the script has them). Test it on 20 common words.
-3. The engine: LANG_INFO (name, flag, font) in engine/lang/00_base.js; tokenizer needs in engine/langcore.js (clitics,
+3. The engine: LANG_INFO (name, flag, font) in src/adapters/lang-legacy/base.ts; tokenizer needs in engine/langcore.js (clitics,
    prefixes, segmentation for scripts without spaces); the script module and keyboard if the script is new (tools/lang_script.py,
    engine/lang/90_script.js); the speech tag (SPEECH_TAGS) — each with a test in the matching tests/lang_*.js file.
    Since 2026-12-24 the runtime is TypeScript (engine/langcore.js is deleted): the tokenizer is in

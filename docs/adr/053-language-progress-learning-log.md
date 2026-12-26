@@ -103,7 +103,7 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   `NoemaCore.languages.progress` (open, isOpen, records — a copy —, saveSettings, migrate, onChange, live, hook); called as
   `progress(acc, course)` it stays the courses service's progress of a course (the Languages tab, Today).
   `progressHook(progress, live)` (application/progress.ts) records only for the learner the page keeps:
-  `engine/lang/00_base.js` says which (`live(L => L === UI.L)`), so a copy made for a what-if (the script lane's questions
+  the course runtime (`src/adapters/lang-legacy/base-learner.ts`, formerly `engine/lang/00_base.js`) says which (`live(L => L === UI.L)`), so a copy made for a what-if (the script lane's questions
   "as if the letters were met") records nothing. The page's runtime build installs a hook that looks
   `NoemaCore.languages.progress.hook` up at each call (`src/composition/langcore-progress.ts`); until engine/langcore.js is
   deleted it does the same lookup. (2026-12-24, review P1-R1-13: it is deleted; `build/langcore.js` is the page's only

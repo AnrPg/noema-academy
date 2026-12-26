@@ -1,4 +1,4 @@
-# keys of the language-course UI built at run time (engine/lang/*.js)
+# keys of the language-course UI built at run time (src/adapters/lang-legacy, src/ui/screens/languages)
 lang.state.*
 lang.view.*
 lang.card.conn.*

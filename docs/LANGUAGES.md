@@ -73,7 +73,7 @@ Work now continues on `main` (or on short-lived branches merged back), under the
 * **The app in use is never left half-done.** Netlify publishes `main`: a change lands there only with the whole test
   suite (old + new) green. Unfinished content stays out of the learner's way (`course.draft`: lessons still being written
   are shown as ⏳ and never offered).
-* **Additive code.** Language code lives in its own files (`engine/langcore.js`, `engine/lang/*`, `tools/*lang*`,
+* **Additive code.** Language code lives in its own files (`src/features/languages/`, `src/adapters/lang-legacy/`, `src/ui/screens/languages/`, `tools/*lang*`,
   `library/languages/`, `tests/lang*`). Other files are touched only at registration points (the build lists,
   `index.html`, the subject picker, the boot and the frame's `registerWorld('lang', …)` in `src/composition/shell/languages.ts`, two small
   hooks in the frame (src/composition/shell/host.ts) — §8 *Inside the frame*), and only for courses with `kind: "language"`; ordinary subjects and
@@ -728,7 +728,7 @@ syncs by event id like every subject.
 **The runtime records through `NoemaCore.languages.progress` (phase P1, wave 3).** The runtime's `review`, `introduce`,
 `recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph` and `introduceGlyph` hand each change of the open course's
 learner to a progress hook (`lang-learner.ts` `ProgressHook`, installed by the page): one event each, an answer's track the
-one FSRS-6 scheduled (the fields above plus `s`, `d`). `engine/lang/00_base.js` reads the learner from the log's fold
+one FSRS-6 scheduled (the fields above plus `s`, `d`). `src/adapters/lang-legacy/base-learner.ts` reads the learner from the log's fold
 (`records(course)` → `fromKV`), `save()` records only the settings and prefs that changed, and an open course is read again
 when events of another device or tab arrive. The progress is opened right after the log, at start, and moves the keys above
 in then (and again when an older app's rows come through the sync); nothing writes the keys any more while the log is open.
@@ -748,7 +748,7 @@ so the stale copy never rolls back the log's history or the learner's settings; 
 ## 6. Exercise types (new, on top of the existing ones)
 
 Legend — source: **D** deterministic from stored data, **B** sentence bank, **AI** graded by Gemini (labelled "AI-judged").
-Every new type gets a widget in `engine/lang/40_ex.js` with `check`, `reveal`, `given` (the learner's answer, for the tutor buttons) and keyboard support.
+Every new type gets a widget in `src/ui/screens/languages/lang-ex.ts` (its model: `src/adapters/lang-legacy/exercises.ts`) with `check`, `reveal`, `given` (the learner's answer, for the tutor buttons) and keyboard support.
 
 ### 6.1 Script
 | id | trains | how | src | languages |
@@ -761,7 +761,7 @@ Every new type gets a widget in `engine/lang/40_ex.js` with `check`, `reveal`, `
 | `trace` | stroke order and shape | draw on a canvas; zh: every stroke checked in order against its median (shape, place, direction; the stroke order can be played), ar/he: the letter as a template, then self-checked | D | zh, ar, he |
 | `spell` | spelling | type the word from picture/gloss, letter-level diff (umlauts, ß, capitals, hamza, tāʾ marbūṭa, alif maqṣūra, final forms; ar/he without marks = the letters, with marks = all of them; zh: pinyin → choose characters); another word for the same concept counts | D | all |
 Items: `{type, kind, lang, glyph? | lex?, track, …}` from `langcore.GEN_SCRIPT` (also registered as `GEN.<type>` for grammar generators);
-a widget per type in `engine/lang/90_script.js` records the answer on the letter / character (`reviewGlyph`) or on a word the learner has met.
+a widget per type in `src/ui/screens/languages/lang-script-ex.ts` (`src/adapters/lang-legacy/script.ts`) records the answer on the letter / character (`reviewGlyph`) or on a word the learner has met.
 
 ### 6.2 Vocabulary
 | id | trains | how | src |
@@ -849,7 +849,7 @@ realizations are tagged with (`typology`), filled for the other languages from t
 and the realizations' `status`; a statement is asked only when its value is known for every language of the item.
 Every polyglot item uses words the learner has met (R) — sentences with at most ⌈30 %⌉ unknown words (D20), marked 🆕.
 The items are made by `langcore.polyItems(C, L, type, {langs, fn?, max})` and registered as generators (`GEN.<type>`), so a
-realization may list them too (`{type: "parallel_translate", to: ["he"]}`); widgets in `engine/lang/80_poly.js`.
+realization may list them too (`{type: "parallel_translate", to: ["he"]}`); widgets in `src/ui/screens/languages/lang-polyex.ts` (`src/adapters/lang-legacy/polyprod-ex.ts`).
 
 ### 6.7 Lessons (D9–D11)
 All active languages take the same step together (D10). **Since D22 (2026-10-17) a lesson is a ladder of four steps, words first** — ① words: the lesson (its word cards) → ② words: practice (recognize → produce → vocabulary depth) → ③ theory: reading (the functions below) → ④ theory: practice (drills, sentences, the check); each step opens when the one before is done and one “Continue” button names the next; the order below (grammar first) is the pre-D22 description of the same material. In S00–S18 sentences and exercises use only words taught so far (D23). A lesson runs (flags to switch language; ⇄ to see the step's point in every course language side by side, with links to each language's own page; a realization's `seeAlso: [{lang, fn, note}]` adds pointers to related points elsewhere, e.g. German compounds ↔ Turkish suffix chains): **① the grammar** (each function's page: summary, blocks, "ask yourself", traps, examples from the bank) → **② the words** (intro → recognize → produce, in every language of the group) → **③ drills** from the stored paradigms (the function's `generators`) → **④ sentences** from the bank with only known words → **⑤ the lesson check**: 10 mixed items; ≥ 80 % passes the lesson (§5.2), otherwise the missed parts come again.
@@ -898,7 +898,7 @@ word decided right → its P track; a sentence typed or said right → a product
 `listen_meaning` → its function, when it has one. The items are made by `langcore.speechItems(C, L, code, type, opts)` and
 registered as generators (`GEN.<type>`), so a realization may list them (the validator and the task checks of §10.1 accept
 the ids); the device decides what can be offered (`setSpeechCaps`: a voice per language, recognition, recording, the two
-“can't now” switches). Widgets in `engine/lang/98_speech.js`.
+“can't now” switches). Widgets in `src/ui/screens/languages/lang-speech-ex.ts` (`src/adapters/lang-legacy/speech.ts`).
 
 ---
 
@@ -974,10 +974,10 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
     opened afterwards becomes the one a reload reopens again. With `shell: false` the older `startLanguage` (the course takes the
     whole page with its own top bar) is unchanged.
   * **Look**: the course uses the frame's variables (`--bg`, `--paper`, `--ink`, `--line`, `--acc`, `--acc-soft`, `--font`, `--display`;
-    `engine/lang/97_frame.css`, everything under `body.ns-on`) and the older tokens the themes bridge to them, so it wears the
+    `src/ui/screens/languages/css/97_frame.css`, everything under `body.ns-on`) and the older tokens the themes bridge to them, so it wears the
     learner's character like every other page. Tested by `tests/lang_frame.js` (phone 390 px and desktop 1280 px).
 * **Style inside the frame** (2026-10-10, asked by the user: the course looks and behaves like main's redesign, docs/UI_MAP.md;
-  `engine/lang/99z_frame.js` tidies every view after it is drawn, `engine/lang/97_frame.css` styles it — only inside the frame,
+  every view draws itself tidied (`src/ui/screens/languages/frame-plain.ts`, `lang-frame-home.ts`; formerly `engine/lang/99z_frame.js`), `src/ui/screens/languages/css/97_frame.css` styles it — only inside the frame,
   `shell: false` keeps the older screens):
   * **One primary action per screen.** The home's one big card (`.ns-go`: today's session, else the next lesson); on a lesson
     *Practise*; on the letters *Learn the next …*. Any later `.btn.primary` becomes a plain button.
@@ -1018,7 +1018,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
     foreign words, lesson text, the pictures of words and exercises, 🆕 marks, arrows and ✓. `lang` / `dir` on every foreign span,
     the keyboard of every exercise and the 390 px layout are unchanged (`tests/lang_frame.js` H checks them with four characters).
 * **Languages to study (D21, 2026-10-11)** — `src/features/languages` (`NoemaCore.languages`: `study`, `setStudy`, `chosen`, `offered`), the chooser `src/ui/screens/languages/study-chooser.ts` (docs/ARCHITECTURE.md §6.4),
-  `engine/lang/00_base.js` (`studyChoice`, `toggleStudy`, `restudy`), `langcore.studyLangs` / `course(data, {languages})`; tested by `tests/lang_select.js`.
+  `src/adapters/lang-legacy/base-learner.ts` (`studyChoice`, `toggleStudy`; `restudy`: `shell.ts`), `langcore.studyLangs` / `course(data, {languages})`; tested by `tests/lang_select.js`.
   * **The question** “Which languages do you want to study?” lists every language the app offers — the union of the library's courses
     (`REG.languages`, with the languages packages added) and the learner's own (`a:langcourse:*`) — each with its flag, its own name
     (endonym) and its name in the UI language; one, several or all (*All* / *None*), then *Study N languages*. It is the first thing on
@@ -1047,7 +1047,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
 * **Flag card** (one component for concepts, functions, sentences, fields): content in one language at a time; a vertical rail of small flags, each with a state dot (✅ mastered, 🟢 known, 🟡 learning, 🔓 open, 🔒 locked); click → that language's realization loads in place; **⇄ Compare** opens the aligned table of all course languages. The last chosen language is remembered per card type.
 * **Word card** (the flag card of a word, `langcore.wordCard`): principal parts (article/plural, unit noun, root, pinyin + measure word), then the profile in sections — Meanings · In sentences (register and context chips, translation, unknown words marked) · Goes with · Verbs built on it · Idioms, sayings and quotes · Synonyms by register · Opposites · ⚠️ Watch out · Subtleties · Where it comes from · Fun facts — and the feeling / connotation / status / frequency badges. The flags switch the same concept to another language.
 * **🏋️ Practise this word / 🏋️ deepen** (P5v): the word card offers the depth exercises its data allows; a node or lesson page offers a mixed set over its met words (§6.2 “Deepening”).
-* **⇄ Compare lane** (`#/cmp`, P6; `engine/lang/80_poly.js`): the course languages chosen for comparing side by side — every grammar function with its status in each (→ `#/cmp/fn/<fn>`: status and first sentence of each realization with a link to its page, an example sentence of the same meaning in every language when the bank has one, the **comparison strip** = the function's typological values × the languages, the `seeAlso` pointers between the course languages, 🏋️ `compare_rule`), every frame with its parallel sentences (→ `#/cmp/frame/<frame>`: the same meaning in every language, 🏋️ `parallel_align` / `parallel_translate`), a concept (→ `#/cmp/c/<concept>`: the compare table of the flag card + its bridges) and the bridges of the course (cognates, loans, false friends); 🏋️ drills of every polyglot type (`#/poly/<type>`). The flag card's ⇄ table and the function page's strip show the same parts in place and link here.
+* **⇄ Compare lane** (`#/cmp`, P6; `src/ui/screens/languages/lang-poly.ts`): the course languages chosen for comparing side by side — every grammar function with its status in each (→ `#/cmp/fn/<fn>`: status and first sentence of each realization with a link to its page, an example sentence of the same meaning in every language when the bank has one, the **comparison strip** = the function's typological values × the languages, the `seeAlso` pointers between the course languages, 🏋️ `compare_rule`), every frame with its parallel sentences (→ `#/cmp/frame/<frame>`: the same meaning in every language, 🏋️ `parallel_align` / `parallel_translate`), a concept (→ `#/cmp/c/<concept>`: the compare table of the flag card + its bridges) and the bridges of the course (cognates, loans, false friends); 🏋️ drills of every polyglot type (`#/poly/<type>`). The flag card's ⇄ table and the function page's strip show the same parts in place and link here.
 * **Word card — across your languages** (P6): the word's bridges to the other course languages (root, etymology, shared source; ⚠️ false friends first, with the sentence that says so) and the links to the learner's own languages from its etymology.
 * **A colour per language** (§9.5): every language has one fixed colour (by code, the same in every course) on its chips, flags, rail buttons and the underline of its words (`[lang|=xx]`); exercises that ask *which* language hide it until answered. Hovering an underlined word or phrase names its language; wherever it appears (explanations, notes, examples, word cards, lists — every `.lx-w`), every word of it that the course knows opens its card on tap (meaning on hover; `splitRun` / `linkRuns`, `engine/lang/00_base.js`, one place for all of them), but never inside an exercise's prompt or options.
 * **Field map**: the whole field (e.g. 200 vegetables) as a picture grid grouped by subgroup, coloured by state in the chosen language; tier dividers; tap an item for its card.
@@ -1270,8 +1270,8 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 |---|---|
 | `tools/langlib.py`, `tests/fixtures/lang-vectors.json` | the shared helpers in Python (cells, vowel marks, pinyin, joining tokens) and the vectors both twins must pass |
 | `engine/langcore.js` | pure module (no DOM; also runs in Node and in the connector): loading the course packs, state machine, SM-2 two-track scheduler, gating, known sets, form index, tokenizer/segmenter, feasibility, bank selection, session planner, script utilities (strip marks, positional forms, pinyin numbers ↔ marks, transliteration) |
-| `engine/lang/*.js`, `engine/lang/lang.css` → `engine/langui.js`, `engine/langui.css` (built) | the language-course UI, a bundle of its own, loaded **instead of** `engine.js` when a language course is open (so the subject engine is untouched): `00_base` (helpers, word rendering, storage), `10_shell` (top bar, routes, home, vocabulary map), `20_cards` (node page, flag card, compare, word card), the field map, name-them-all and settings (`src/ui/screens/languages/lang-words.ts`, `lang-vocab.ts` over `src/adapters/lang-legacy/words-vocab.ts`), `40_ex` (exercises), `50_session` (the session runner); later `60_grammar`, `70_script`, `80_input` … |
-| `engine/lang/97_frame.css`, `engine/lang/99z_frame.js`, `src/composition/shell/languages.ts` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
+| `src/adapters/lang-legacy/*.ts`, `src/ui/screens/languages/*.ts` and `css/*.css` → `build/lang-activities.js` (built; formerly `engine/lang/*` → `engine/langui.js`, `engine/langui.css`) | the language-course UI, a bundle of its own, loaded when a language course is open (so the subject engine is untouched): `base.ts`, `base-words.ts`, `base-learner.ts` (helpers, word rendering, storage; formerly `00_base`), `10_shell` (top bar, routes, home, vocabulary map), `20_cards` (node page, flag card, compare, word card), the field map, name-them-all and settings (`src/ui/screens/languages/lang-words.ts`, `lang-vocab.ts` over `src/adapters/lang-legacy/words-vocab.ts`), `40_ex` (exercises), `50_session` (the session runner); later `60_grammar`, `70_script`, `80_input` … |
+| `src/ui/screens/languages/css/97_frame.css`, `src/ui/screens/languages/frame-plain.ts`, `lang-frame-home.ts`, `src/composition/shell/languages.ts` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
 | `library/languages/<id>/course.pack.js` (built) | the whole course as one script (`window.NOEMA_LANGPACKS[id]`); the registry lists it under `languages` |
 | `tools/validate_lang.py`, `tools/lang_refcheck.py`, `src/contracts/schemas/noema.lang.v1.schema.json` | validation |
 | `src/features/languages/domain/` (`validate.ts`, `validate-*.ts`, `script-check.ts`, `langlib.ts`, `package-plan.ts`), `src/composition/noema-tools-lang.ts` | the one source of the checks and helpers the Python tools run (2026-12-24): `validate_lang.py`, `langlib.py`, `lang_script.py check` and `lang_course.py plan` / `add_package` are shims that hand their arguments to this TypeScript through `tools/noema_core.py` and `build/noema-tools.cjs` (operations `lang.*`), with the same messages and exit codes; the lint of `tools/lang_facade.py` still runs in Python after it |
@@ -1338,7 +1338,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
   in Make Me a Hanzi) — built and checked by `tools/lang_script.py`, checked by `validate_lang.py`; `langcore` P4 section (script module,
   letter clusters and positional forms, script stage and its storage `lang:<L>:script` merged like words in `src/features/sync/domain/kv-merge.ts`, the seven
   generators, `scriptItems` / `scriptSession`, vowel-mark fading, tone sandhi, pinyin parsing and candidates, typed-answer check with a
-  letter-level diff, stroke matching); `engine/lang/90_script.js` + `src/ui/screens/languages/css/90_script.css` (the 🔤 lane, a widget per type, the letter / character
+  letter-level diff, stroke matching); `src/ui/screens/languages/lang-script.ts` (formerly `engine/lang/90_script.js`) + `src/ui/screens/languages/css/90_script.css` (the 🔤 lane, a widget per type, the letter / character
   card, keyboards and pinyin input used by every typed answer, fading in `word()` and sentences, the session step); tokenizer fixes
   of §13.1 (Hebrew prefix spellings and וָ, Arabic لِلْـ, Chinese segmentation that keeps the bank's splits); `tests/lang_script.js`.
 
@@ -1384,7 +1384,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
 - Done: `engine/langcore.js` section “P9 — Listening and speaking” — `speechTag`, `pickVoice` / `voicesFor`, `soundKey` /
   `homophones`, `spokenTones`, `speechItems` and the generators `GEN.listen_pick | listen_tone | dictation | listen_meaning |
   shadowing | speak`, `checkDictation`, `checkSpoken`, `speechRecord`, `speechPlan` (§7.5 step 6), `setSpeechCaps`;
-  `engine/lang/98_speech.js` + `src/ui/screens/languages/css/98_speech.css` (the speech services with a no-voice notice, the 🔊 buttons, the widgets, the
+  `src/ui/screens/languages/lang-listen.ts` (formerly `engine/lang/98_speech.js`) + `src/ui/screens/languages/css/98_speech.css` (the speech services with a no-voice notice, the 🔊 buttons, the widgets, the
   🎧 lane `#/listen/<lang>`, the settings, auto-play in the intro, the session step: one line in `50_session.js`); the ids in
   the validator and the task checks; `tests/lang_speech.js`.
 - Left out: pronunciation scoring beyond the transcript (no phonetic data: an `ipa` parameter is not declared yet), minimal
