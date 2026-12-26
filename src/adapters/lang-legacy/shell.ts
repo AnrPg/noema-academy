@@ -127,7 +127,7 @@ interface ShellPage {
 }
 
 /** Views that take the language as their first argument (#/listen/he), and the ones that take it as their second (#/fn/<fid>/he, #/w/he/<word>). */
-const LANG_ARG1 = ['script', 'listen', 'read', 'write', 'grammar', 'parts', 'peculiar', 'recall', 'aspects', 'w'],
+const LANG_ARG1 = ['script', 'listen', 'read', 'write', 'grammar', 'parts', 'peculiar', 'aspects', 'w'], // (#/recall/<field>: a field, not a language)
   LANG_ARG2 = ['fn'];
 /** The views whose name is a crumb of their own (lang.view.<name>). */
 const VIEW_NAMES = [

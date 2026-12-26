@@ -176,6 +176,11 @@ describe('legacy adapter · the page shell of a course', () => {
     assert.deepEqual(parseRoute('#/', null), { name: 'home', arg: null, arg2: null });
     assert.deepEqual(parseRoute('#/listen/de/speaking', 'he'), { name: 'listen', arg: 'he', arg2: 'speaking' });
     assert.deepEqual(parseRoute('#/fn/fn.past/de', 'he'), { name: 'fn', arg: 'fn.past', arg2: 'he' });
+    assert.deepEqual(
+      parseRoute('#/recall/food.vegetables', 'he'),
+      { name: 'recall', arg: 'food.vegetables', arg2: null },
+      'name them all keeps its field',
+    );
     assert.deepEqual(parseRoute('#/w/de/%E0%A4', null), { name: 'w', arg: 'de', arg2: '%E0%A4' }, 'a malformed escape stays as it is');
     assert.equal(
       inScopeOf('w/de/Hund', 'he', x => ['de', 'he'].includes(x)),
@@ -302,8 +307,12 @@ describe('legacy adapter · the page shell of a course', () => {
       ],
     );
     assert.deepEqual(
-      h.tools.map(t => t.name),
-      ['parts', 'recall'],
+      h.tools.map(t => [t.name, t.href]),
+      [
+        ['parts', '#/parts/de'],
+        ['recall', '#/recall/' + encodeURIComponent(h.topics[0]?.field ?? '')],
+      ],
+      'name them all opens a field of the shelf (never #/recall/<code>)',
     );
     P.session('de');
     assert.equal(f.ran.at(-1), 'session 3');

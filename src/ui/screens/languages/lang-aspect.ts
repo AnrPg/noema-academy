@@ -240,6 +240,7 @@ export class NoemaLangAspect extends NoemaScreen {
                     html`<button
                       class="lx-lhtile"
                       type="button"
+                      data-view=${n}
                       @click=${() => {
                         P.go('#/' + n + '/' + this.#lang);
                       }}

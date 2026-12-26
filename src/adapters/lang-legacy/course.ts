@@ -98,10 +98,11 @@ export function langAspects(rt: CourseRuntime, c: string): [string, string, numb
 
 /** What is not an aspect of the language but a way to practise or look at it: [view name, address]. */
 export function langTools(rt: LegacyLangRuntime, c: string): [string, string][] {
-  const t: [string, string][] = [
-    ['parts', '#/parts/' + c],
-    ['recall', '#/recall/' + c],
-  ];
+  // name them all is a drill over a field (#/recall/<field>, the view's argument is never a language): the first topic of the shelf
+  const fields = rt.UI.C?.data.fields ?? [],
+    topic = fields.find(f => (f.subgroups ?? []).length > 1) ?? fields[0];
+  const t: [string, string][] = [['parts', '#/parts/' + c]];
+  if (topic) t.push(['recall', '#/recall/' + encodeURIComponent(topic.field)]);
   if (rt.UI.C?.data.world) t.push(['peculiar', '#/peculiar/' + c]);
   return t;
 }
