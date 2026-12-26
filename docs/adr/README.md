@@ -78,5 +78,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [072](072-server-runner.md) | The server runner: languages the browser cannot run, one sealed container per run | accepted |
 | [073](073-spaces-staff-workspace.md) | Spaces: My learning, a workspace for an institution's staff, a school space for its learners, a Family space | accepted |
 | [074](074-desktop-tool-probes.md) | Blender and Wireshark: desktop tools checked by probes | proposed |
-| [080](080-school-units-and-unit-roles.md) | A school's units (a tree with a closure table) and the roles given in them: down, never up or sideways, explained in plain words | accepted |
-| [081](081-calendar-branding-rooms.md) | A school's calendar (overlapping periods, colours, school days), branding with a contrast check and an own domain, rooms with no double booking, a class's staff | accepted |
+| [075](075-school-units-and-unit-roles.md) | A school's units and the roles given in them | accepted |
+| [076](076-calendar-branding-rooms.md) | A school's calendar, its branding and own domain, rooms and reservations, a class's staff | accepted |

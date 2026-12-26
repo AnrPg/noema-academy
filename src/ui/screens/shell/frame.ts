@@ -77,6 +77,27 @@ export const EMPTY_FRAME: FrameModel = {
   space: null,
 };
 
+/** what a tap on the tutor's place would reach on the page instead: a control (a field, a button, a link) */
+const CONTROL =
+  'input, textarea, select, button, a[href], label, summary, [contenteditable="true"], [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * the tutor's button, where it stands untucked (offsetLeft/Top ignore its transform), lies over a control of the page:
+ * probed at its corners, edges and centre
+ */
+function overControl(fab: HTMLElement): boolean {
+  const main = document.getElementById('ns-main');
+  const w = fab.offsetWidth,
+    h = fab.offsetHeight;
+  if (!main || !w || !h) return false;
+  const x0 = fab.offsetLeft,
+    y0 = fab.offsetTop;
+  for (const fx of [0.1, 0.5, 0.9])
+    for (const fy of [0.1, 0.5, 0.9])
+      for (const e of document.elementsFromPoint(x0 + w * fx, y0 + h * fy)) if (main.contains(e) && e.closest(CONTROL)) return true;
+  return false;
+}
+
 /** the width from which the frame is a rail (src/ui/screens/shell/css/frame.css) */
 export const RAIL_PX = 760;
 
@@ -89,6 +110,17 @@ export class NoemaShellFrame extends ShellElement {
   #shownAt = 0;
   #onScroll = (): void => {
     this.#scrolled();
+    this.#tuckSoon();
+  };
+  #tuckFrame = 0;
+  #watch: MutationObserver | null = null;
+  /** the tutor's place is checked once per frame at most (a scroll, a resize, the page drawn again) */
+  #tuckSoon = (): void => {
+    if (this.#tuckFrame) return;
+    this.#tuckFrame = requestAnimationFrame(() => {
+      this.#tuckFrame = 0;
+      this.#tuck();
+    });
   };
 
   constructor() {
@@ -99,10 +131,27 @@ export class NoemaShellFrame extends ShellElement {
     super.connectedCallback();
     this.style.display = 'contents';
     addEventListener('scroll', this.#onScroll, { passive: true });
+    addEventListener('resize', this.#tuckSoon, { passive: true });
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     removeEventListener('scroll', this.#onScroll);
+    removeEventListener('resize', this.#tuckSoon);
+    this.#watch?.disconnect();
+    this.#watch = null;
+    cancelAnimationFrame(this.#tuckFrame);
+    this.#tuckFrame = 0;
+  }
+  /**
+   * phones, on a space's page (forms and lists): the tutor in the corner tucks to the screen's edge, a strip of its face
+   * that covers no control, while its place would sit over a field, a button or a link of the page; it comes back once
+   * its corner is clear (phase-3 review S3R3-15: it took the taps of the editor's Text field)
+   */
+  #tuck(): void {
+    const fab = this.querySelector<HTMLElement>('#ns-fab');
+    if (!fab) return;
+    const on = innerWidth < RAIL_PX && !fab.hidden && !!document.querySelector('noema-inst-area') && overControl(fab);
+    fab.classList.toggle('ns-tuck', on);
   }
   /** the top bar (shown again whenever the page changes) */
   get top(): HTMLElement | null {
@@ -147,6 +196,13 @@ export class NoemaShellFrame extends ShellElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
+    const main = document.getElementById('ns-main');
+    if (main && !this.#watch) {
+      // the page drawn again (a tab, a list read, a field added) may put a control under the tutor
+      this.#watch = new MutationObserver(this.#tuckSoon);
+      this.#watch.observe(main, { childList: true, subtree: true });
+    }
+    this.#tuckSoon();
     document.body.classList.toggle('ns-reading', this.model.reading);
     const tabs = this.querySelector<HTMLElement>('.ns-tabs');
     const n = this.model.tabs.length;

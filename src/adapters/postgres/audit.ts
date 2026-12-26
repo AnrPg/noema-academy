@@ -79,6 +79,10 @@ export function pgAuditStore(tx: SqlClient): AuditStore {
       ]);
       return rows[0] ? entryOf(rows[0]) : null;
     },
+    async did(tenantId, action, target) {
+      const rows = await tx.query<{ did: boolean }>('select inst.audit_did($1, $2, $3) as did', [tenantId, action, target]);
+      return rows[0]?.did === true;
+    },
     async search(tenantId, q) {
       const rows = await tx.query<EntryRow>(
         `select * from inst.audit_log

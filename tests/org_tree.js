@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan S1-HIER (docs/adr/080, 081): a school's structure over the operation bus, in memory. The unit tree
+// Gate of plan S1-HIER (docs/adr/075, 076): a school's structure over the operation bus, in memory. The unit tree
 // (school → sections → departments → classes, a class unit standing for a phase-2 class); roles given in a unit hold there
 // and below, never above or beside, and iam.explain_access says why in plain words (en, el, ru, de, fr); nobody gives more
 // than they may do there themselves. The academic calendar in the tenant's time zone: terms, holidays, exam periods, which

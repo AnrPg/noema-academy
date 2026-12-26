@@ -11,9 +11,9 @@
  * commit each release records (git archive into a temporary folder), and --write-snapshot writes the snapshot again.
  * sources.json records each release's source commit and its sha256.
  *
- *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.2.0 [--out <file>] [--check]
+ *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.3.0 [--out <file>] [--check]
  *     from the committed snapshot (--check: only compare with the file already written)
- *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.2.0 --check
+ *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.3.0 --check
  *     a fresh import from the checkout at the commit the release records
  *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --write-snapshot [--check]
  *     the snapshot of the checkout at the newest recorded commit (--check: only compare with the committed one)

@@ -1,5 +1,5 @@
 /**
- * A tenant's branding (plan S1-HIER, docs/adr/081), pure: the WCAG 2.1 contrast of its accent colour, a darker accent
+ * A tenant's branding (plan S1-HIER, docs/adr/076), pure: the WCAG 2.1 contrast of its accent colour, a darker accent
  * that passes when one does not, and the checks of its logo and its own domain. Branding is a logo and an accent only:
  * it never replaces a person's own character or theme (the app keeps theirs and adds the tenant's logo and accent to
  * the tenant's chrome).

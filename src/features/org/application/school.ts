@@ -1,5 +1,5 @@
 /**
- * A school's structure on the operation bus (plan S1-HIER, docs/adr/080, 081): the unit tree (org.get_tree, get_unit,
+ * A school's structure on the operation bus (plan S1-HIER, docs/adr/075, 076): the unit tree (org.get_tree, get_unit,
  * create_unit, move_unit, archive_unit), the academic calendar (org.get_calendar, define_calendar, open_term,
  * close_term), branding and the tenant's own domain (platform.get_branding, set_branding, verify_domain), rooms and
  * reservations (org.add_resource, list_resources, find_free_resource, list_reservations, reserve_resource,

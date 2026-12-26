@@ -88,8 +88,9 @@ do $$ begin
   end if;
 end $$;
 
--- (the guard of a lesson plan and the settling of its review item are 033_lesson_plans.sql's, the assignment's 018_ai_draft.sql's:
--- each function is defined once, in the file that made it, so a re-run of any one file keeps the final version: S1R2-13)
+-- (the guard of a lesson plan is defined again in 041_plan_archive.sql, the assignment's settling in 018_ai_draft.sql:
+-- every file runs again on every deploy, in order, so the newest definition of a function wins (docs/adr/014
+-- §Migrations); a function is defined again only in a later file, never here)
 
 -- a manager rejects an AI lesson plan's review item: the draft is marked, and never published (owner's rights); only
 -- the item its maker's drafting call left (S1R2-02)
