@@ -147,7 +147,7 @@ const ORG_GROUPS: readonly SectionGroup[] = [
   { key: 'academic', label: 'inst.space.group.academic', areas: ['prog'] },
 ];
 /** a learner's registration and catalogue sit under Grades (docs/adr/100, the owner's choice "All under Grades") */
-const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.programme'];
+const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.mine', 'prog.programme'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
 /** the sections of each kind of space, in the frame's order (docs/adr/073 §Sections) */

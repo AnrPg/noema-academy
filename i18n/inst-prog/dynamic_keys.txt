@@ -1,0 +1,15 @@
+inst.prog.standing.*
+inst.prog.kind.*
+inst.prog.component.*
+inst.prog.weekday.*
+inst.prog.cat.groupBy.*
+inst.prog.cat.sortBy.*
+inst.prog.cat.chip.*
+inst.prog.window.policy.*
+inst.prog.window.policyIn.*
+inst.prog.register.outcome.*
+inst.prog.register.step.*
+inst.prog.regs.problem.*
+inst.prog.case.outcome.*
+inst.prog.case.change.*
+inst.prog.case.step.*

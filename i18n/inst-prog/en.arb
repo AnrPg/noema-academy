@@ -1,0 +1,939 @@
+{
+  "@@locale": "en",
+  "inst.prog.nav.programmes": "Programmes",
+  "@inst.prog.nav.programmes": {
+    "description": "Organisation › Academic: nav label of the degree programmes page"
+  },
+  "inst.prog.nav.catalogue": "Course catalogue",
+  "@inst.prog.nav.catalogue": {
+    "description": "Nav label: the semester’s course catalogue"
+  },
+  "inst.prog.nav.window": "Registration window",
+  "@inst.prog.nav.window": {
+    "description": "Nav label: when and how course registration runs"
+  },
+  "inst.prog.nav.registrations": "Registrations",
+  "@inst.prog.nav.registrations": {
+    "description": "Nav label: the office’s view of course registrations"
+  },
+  "inst.prog.nav.outcomes": "Import learning outcomes",
+  "@inst.prog.nav.outcomes": {
+    "description": "Nav label: importing a framework of learning outcomes (CASE 1.1)"
+  },
+  "inst.prog.nav.register": "Register for courses",
+  "@inst.prog.nav.register": {
+    "description": "Student nav label (under Grades): registering for this term’s courses"
+  },
+  "inst.prog.nav.mine": "My programme",
+  "@inst.prog.nav.mine": {
+    "description": "Student nav label (under Grades): the student’s degree programme"
+  },
+  "inst.prog.programmes.title": "Programmes",
+  "@inst.prog.programmes.title": {
+    "description": "Heading of the programmes page"
+  },
+  "inst.prog.programme.title": "Programme",
+  "@inst.prog.programme.title": {
+    "description": "Page title of one programme (the heading shows its name)"
+  },
+  "inst.prog.catalogue.title": "Course catalogue",
+  "@inst.prog.catalogue.title": {
+    "description": "Heading of the catalogue page"
+  },
+  "inst.prog.window.title": "Registration window",
+  "@inst.prog.window.title": {
+    "description": "Heading of the registration window page"
+  },
+  "inst.prog.regs.title": "Registrations",
+  "@inst.prog.regs.title": {
+    "description": "Heading of the office’s registrations page"
+  },
+  "inst.prog.case.title": "Import learning outcomes",
+  "@inst.prog.case.title": {
+    "description": "Heading of the CASE import page"
+  },
+  "inst.prog.register.title": "Register for courses",
+  "@inst.prog.register.title": {
+    "description": "Heading of the student’s registration page"
+  },
+  "inst.prog.mine.title": "My programme",
+  "@inst.prog.mine.title": {
+    "description": "Page title of the student’s programme"
+  },
+  "inst.prog.views": "Views",
+  "@inst.prog.views": {
+    "description": "Accessible name of the row of view toggles"
+  },
+  "inst.prog.view.outline": "Outline",
+  "@inst.prog.view.outline": {
+    "description": "View: the programme as an outline of requirements"
+  },
+  "inst.prog.view.board": "Semester board",
+  "@inst.prog.view.board": {
+    "description": "View: the programme as columns per semester"
+  },
+  "inst.prog.view.table": "Table",
+  "@inst.prog.view.table": {
+    "description": "View: the programme as a table"
+  },
+  "inst.prog.view.list": "Searchable list",
+  "@inst.prog.view.list": {
+    "description": "View: the catalogue as a list with search"
+  },
+  "inst.prog.view.week": "Week of sections",
+  "@inst.prog.view.week": {
+    "description": "View: the catalogue’s sections on a week"
+  },
+  "inst.prog.view.years": "By year and kind",
+  "@inst.prog.view.years": {
+    "description": "View: the catalogue grouped by year and compulsory/elective"
+  },
+  "inst.prog.view.form": "One form",
+  "@inst.prog.view.form": {
+    "description": "View: the registration window as one form"
+  },
+  "inst.prog.view.sentences": "Rules as sentences",
+  "@inst.prog.view.sentences": {
+    "description": "View: the registration window as sentences with fields inside"
+  },
+  "inst.prog.view.basket": "Basket with checks",
+  "@inst.prog.view.basket": {
+    "description": "View: the student’s basket, each course checked"
+  },
+  "inst.prog.view.buildWeek": "Build your week",
+  "@inst.prog.view.buildWeek": {
+    "description": "View: the student picks sections on a week"
+  },
+  "inst.prog.view.guided": "Guided steps",
+  "@inst.prog.view.guided": {
+    "description": "View: registration in four steps"
+  },
+  "inst.prog.view.fill": "Fill per section",
+  "@inst.prog.view.fill": {
+    "description": "View: how full each section is"
+  },
+  "inst.prog.view.problems": "{n, plural, =0 {Students with problems} one {Students with problems (#)} other {Students with problems (#)}}",
+  "@inst.prog.view.problems": {
+    "description": "View: students whose registration has a problem; {n} their number"
+  },
+  "inst.prog.view.queue": "{n, plural, =0 {Requests} one {Requests (#)} other {Requests (#)}}",
+  "@inst.prog.view.queue": {
+    "description": "View: the queue of waiting requests; {n} their number"
+  },
+  "inst.prog.view.side": "Side by side",
+  "@inst.prog.view.side": {
+    "description": "View: the CASE import, what you have beside what comes"
+  },
+  "inst.prog.view.steps": "Three steps",
+  "@inst.prog.view.steps": {
+    "description": "View: the CASE import in three steps"
+  },
+  "inst.prog.steps": "Steps",
+  "@inst.prog.steps": {
+    "description": "Accessible name of a list of steps"
+  },
+  "inst.prog.back": "Back",
+  "@inst.prog.back": {
+    "description": "Button: previous step"
+  },
+  "inst.prog.next": "Next",
+  "@inst.prog.next": {
+    "description": "Button: next step"
+  },
+  "inst.prog.ects": "{n} ECTS",
+  "@inst.prog.ects": {
+    "description": "Credits of a course; {n} is a formatted number"
+  },
+  "inst.prog.retired": "Retired",
+  "@inst.prog.retired": {
+    "description": "Pill: a course or programme no longer offered"
+  },
+  "inst.prog.standing.passed": "Passed",
+  "@inst.prog.standing.passed": {
+    "description": "A course the student passed"
+  },
+  "inst.prog.standing.active": "Taking now",
+  "@inst.prog.standing.active": {
+    "description": "A course the student is taking this term"
+  },
+  "inst.prog.standing.waiting": "On the waitlist",
+  "@inst.prog.standing.waiting": {
+    "description": "A course the student waits for"
+  },
+  "inst.prog.standing.notPassed": "Not passed",
+  "@inst.prog.standing.notPassed": {
+    "description": "A course the student took and didn’t pass, or left"
+  },
+  "inst.prog.standing.open": "Not taken yet",
+  "@inst.prog.standing.open": {
+    "description": "A course the student hasn’t taken"
+  },
+  "inst.prog.kind.compulsory": "Compulsory",
+  "@inst.prog.kind.compulsory": {
+    "description": "A course every student of the programme takes"
+  },
+  "inst.prog.kind.elective": "Elective",
+  "@inst.prog.kind.elective": {
+    "description": "A course the student may choose"
+  },
+  "inst.prog.kind.outside": "Outside the programme",
+  "@inst.prog.kind.outside": {
+    "description": "A course not in the chosen programme"
+  },
+  "inst.prog.semester": "Semester {n}",
+  "@inst.prog.semester": {
+    "description": "A semester of the programme"
+  },
+  "inst.prog.semester.any": "Any semester",
+  "@inst.prog.semester.any": {
+    "description": "A course with no set semester"
+  },
+  "inst.prog.year": "Year {n}",
+  "@inst.prog.year": {
+    "description": "A year of study"
+  },
+  "inst.prog.year.none": "No set year",
+  "@inst.prog.year.none": {
+    "description": "Courses with no set year"
+  },
+  "inst.prog.component.lecture": "Lectures",
+  "@inst.prog.component.lecture": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.tutorial": "Tutorials",
+  "@inst.prog.component.tutorial": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.lab": "Lab",
+  "@inst.prog.component.lab": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.seminar": "Seminar",
+  "@inst.prog.component.seminar": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.project": "Project",
+  "@inst.prog.component.project": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.fieldwork": "Fieldwork",
+  "@inst.prog.component.fieldwork": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.coursework": "Coursework",
+  "@inst.prog.component.coursework": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.exam": "Exam",
+  "@inst.prog.component.exam": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.component.thesis": "Thesis",
+  "@inst.prog.component.thesis": {
+    "description": "A part of a course (how it is taught or assessed)"
+  },
+  "inst.prog.group.min": "At least {n} ECTS from this group",
+  "@inst.prog.group.min": {
+    "description": "A group of electives and the credits it asks for"
+  },
+  "inst.prog.needsList": "Needs {list}",
+  "@inst.prog.needsList": {
+    "description": "The prerequisites of a course; {list} course codes"
+  },
+  "inst.prog.dept.none": "No department",
+  "@inst.prog.dept.none": {
+    "description": "Courses of no department"
+  },
+  "inst.prog.seats.free": "{n, plural, one {# of {of} places free} other {# of {of} places free}}",
+  "@inst.prog.seats.free": {
+    "description": "Places left in a section"
+  },
+  "inst.prog.seats.full": "Full ({of} places)",
+  "@inst.prog.seats.full": {
+    "description": "A full section; {n} is 0"
+  },
+  "inst.prog.weekday.1": "Monday",
+  "@inst.prog.weekday.1": {
+    "description": "A day of the week"
+  },
+  "inst.prog.weekday.2": "Tuesday",
+  "@inst.prog.weekday.2": {
+    "description": "A day of the week"
+  },
+  "inst.prog.weekday.3": "Wednesday",
+  "@inst.prog.weekday.3": {
+    "description": "A day of the week"
+  },
+  "inst.prog.weekday.4": "Thursday",
+  "@inst.prog.weekday.4": {
+    "description": "A day of the week"
+  },
+  "inst.prog.weekday.5": "Friday",
+  "@inst.prog.weekday.5": {
+    "description": "A day of the week"
+  },
+  "inst.prog.weekday.6": "Saturday",
+  "@inst.prog.weekday.6": {
+    "description": "A day of the week"
+  },
+  "inst.prog.weekday.7": "Sunday",
+  "@inst.prog.weekday.7": {
+    "description": "A day of the week"
+  },
+  "inst.prog.week.free": "No section on this day",
+  "@inst.prog.week.free": {
+    "description": "A day of the week with no section"
+  },
+  "inst.prog.detail.missing": "Still needs {list}",
+  "@inst.prog.detail.missing": {
+    "description": "Prerequisites the student hasn’t passed; {list} course codes"
+  },
+  "inst.prog.detail.graph": "What it needs and what it opens",
+  "@inst.prog.detail.graph": {
+    "description": "Heading of the prerequisites graph"
+  },
+  "inst.prog.detail.needs": "needs",
+  "@inst.prog.detail.needs": {
+    "description": "Arrow label: the course needs the ones above"
+  },
+  "inst.prog.detail.needsBefore": "needed before",
+  "@inst.prog.detail.needsBefore": {
+    "description": "Arrow label: courses needed further up"
+  },
+  "inst.prog.detail.noNeeds": "Needs nothing before it",
+  "@inst.prog.detail.noNeeds": {
+    "description": "A course with no prerequisites"
+  },
+  "inst.prog.detail.opens": "opens",
+  "@inst.prog.detail.opens": {
+    "description": "Arrow label: the course opens the ones below"
+  },
+  "inst.prog.detail.opensLater": "opens later",
+  "@inst.prog.detail.opensLater": {
+    "description": "Arrow label: courses it opens further down"
+  },
+  "inst.prog.detail.opensNone": "No course builds on it",
+  "@inst.prog.detail.opensNone": {
+    "description": "A course no other course needs"
+  },
+  "inst.prog.detail.sections": "Sections this term",
+  "@inst.prog.detail.sections": {
+    "description": "Heading of a course’s sections"
+  },
+  "inst.prog.detail.noSections": "Not offered this term",
+  "@inst.prog.detail.noSections": {
+    "description": "A course with no section this term"
+  },
+  "inst.prog.programmes.courses": "{n, plural, one {# course} other {# courses}} · {electives} elective",
+  "@inst.prog.programmes.courses": {
+    "description": "A programme’s courses and electives"
+  },
+  "inst.prog.programmes.empty": "No programme yet.",
+  "@inst.prog.programmes.empty": {
+    "description": "Empty programmes page"
+  },
+  "inst.prog.programme.notFound": "This programme isn’t here.",
+  "@inst.prog.programme.notFound": {
+    "description": "An unknown programme"
+  },
+  "inst.prog.programme.perTerm": "At most {n} ECTS per term",
+  "@inst.prog.programme.perTerm": {
+    "description": "A programme’s term limit"
+  },
+  "inst.prog.mine.earned": "{n} of {of} ECTS earned",
+  "@inst.prog.mine.earned": {
+    "description": "The student’s credits so far"
+  },
+  "inst.prog.mine.none": "You aren’t admitted to a programme yet.",
+  "@inst.prog.mine.none": {
+    "description": "A student with no programme"
+  },
+  "inst.prog.col.course": "Course",
+  "@inst.prog.col.course": {
+    "description": "Table column"
+  },
+  "inst.prog.col.ects": "ECTS",
+  "@inst.prog.col.ects": {
+    "description": "Table column"
+  },
+  "inst.prog.col.kind": "Kind",
+  "@inst.prog.col.kind": {
+    "description": "Table column: compulsory or elective"
+  },
+  "inst.prog.col.semester": "Semester",
+  "@inst.prog.col.semester": {
+    "description": "Table column"
+  },
+  "inst.prog.col.needs": "Needs",
+  "@inst.prog.col.needs": {
+    "description": "Table column: prerequisites"
+  },
+  "inst.prog.col.standing": "You",
+  "@inst.prog.col.standing": {
+    "description": "Table column: the student’s standing in the course"
+  },
+  "inst.prog.cat.search": "Search",
+  "@inst.prog.cat.search": {
+    "description": "Label of the catalogue search field"
+  },
+  "inst.prog.cat.programme": "Programme",
+  "@inst.prog.cat.programme": {
+    "description": "Label: which programme the catalogue is read against"
+  },
+  "inst.prog.cat.group": "Group by",
+  "@inst.prog.cat.group": {
+    "description": "Label of the grouping select"
+  },
+  "inst.prog.cat.groupBy.none": "Nothing",
+  "@inst.prog.cat.groupBy.none": {
+    "description": "No grouping"
+  },
+  "inst.prog.cat.groupBy.semester": "Semester",
+  "@inst.prog.cat.groupBy.semester": {
+    "description": "Group by semester"
+  },
+  "inst.prog.cat.groupBy.kind": "Compulsory or elective",
+  "@inst.prog.cat.groupBy.kind": {
+    "description": "Group by kind"
+  },
+  "inst.prog.cat.groupBy.dept": "Department",
+  "@inst.prog.cat.groupBy.dept": {
+    "description": "Group by department"
+  },
+  "inst.prog.cat.groupBy.standing": "Where you are",
+  "@inst.prog.cat.groupBy.standing": {
+    "description": "Group by the student’s standing"
+  },
+  "inst.prog.cat.sort": "Sort by",
+  "@inst.prog.cat.sort": {
+    "description": "Label of the sort select"
+  },
+  "inst.prog.cat.sortBy.code": "Code",
+  "@inst.prog.cat.sortBy.code": {
+    "description": "Sort by course code"
+  },
+  "inst.prog.cat.sortBy.title": "Title",
+  "@inst.prog.cat.sortBy.title": {
+    "description": "Sort by title"
+  },
+  "inst.prog.cat.sortBy.ects": "ECTS",
+  "@inst.prog.cat.sortBy.ects": {
+    "description": "Sort by credits"
+  },
+  "inst.prog.cat.sortBy.semester": "Semester",
+  "@inst.prog.cat.sortBy.semester": {
+    "description": "Sort by semester"
+  },
+  "inst.prog.cat.sortBy.seats": "Free places",
+  "@inst.prog.cat.sortBy.seats": {
+    "description": "Sort by free places"
+  },
+  "inst.prog.cat.filters": "{n, plural, =0 {Filters} one {Filters (#)} other {Filters (#)}}",
+  "@inst.prog.cat.filters": {
+    "description": "The filters, with the number in use"
+  },
+  "inst.prog.cat.mine": "You",
+  "@inst.prog.cat.mine": {
+    "description": "Filter group: the student’s standing in a course"
+  },
+  "inst.prog.cat.inProgramme": "In the programme",
+  "@inst.prog.cat.inProgramme": {
+    "description": "Filter group: compulsory, elective, outside"
+  },
+  "inst.prog.cat.offer": "This term",
+  "@inst.prog.cat.offer": {
+    "description": "Filter group: offered, free places, retired…"
+  },
+  "inst.prog.cat.chip.offered": "Offered",
+  "@inst.prog.cat.chip.offered": {
+    "description": "Filter: has a section this term"
+  },
+  "inst.prog.cat.chip.freeSeats": "Has free places",
+  "@inst.prog.cat.chip.freeSeats": {
+    "description": "Filter: a section has free places"
+  },
+  "inst.prog.cat.chip.ready": "You can take it",
+  "@inst.prog.cat.chip.ready": {
+    "description": "Filter: the student has its prerequisites"
+  },
+  "inst.prog.cat.chip.retired": "Retired",
+  "@inst.prog.cat.chip.retired": {
+    "description": "Filter: no longer offered"
+  },
+  "inst.prog.cat.chip.otherDept": "Other departments",
+  "@inst.prog.cat.chip.otherDept": {
+    "description": "Filter: courses of departments outside the programme’s"
+  },
+  "inst.prog.cat.component": "Part",
+  "@inst.prog.cat.component": {
+    "description": "Label: a course part (lab, project…)"
+  },
+  "inst.prog.cat.anyComponent": "Any part",
+  "@inst.prog.cat.anyComponent": {
+    "description": "No course part chosen"
+  },
+  "inst.prog.cat.hasLabel": "Has it or not",
+  "@inst.prog.cat.hasLabel": {
+    "description": "Label: whether the course has the chosen part"
+  },
+  "inst.prog.cat.has": "Has it",
+  "@inst.prog.cat.has": {
+    "description": "The course has the part"
+  },
+  "inst.prog.cat.hasnt": "Doesn’t have it",
+  "@inst.prog.cat.hasnt": {
+    "description": "The course doesn’t have the part"
+  },
+  "inst.prog.cat.clear": "Clear filters",
+  "@inst.prog.cat.clear": {
+    "description": "Button: clear every filter"
+  },
+  "inst.prog.cat.sections": "{n, plural, one {# section} other {# sections}} · {free} free places",
+  "@inst.prog.cat.sections": {
+    "description": "A course’s sections this term"
+  },
+  "inst.prog.cat.notOffered": "Not offered this term",
+  "@inst.prog.cat.notOffered": {
+    "description": "A course with no section"
+  },
+  "inst.prog.cat.count": "{n} of {of} courses",
+  "@inst.prog.cat.count": {
+    "description": "How many courses the filters show"
+  },
+  "inst.prog.cat.none": "No course matches.",
+  "@inst.prog.cat.none": {
+    "description": "No course after the filters"
+  },
+  "inst.prog.window.now": "Open {opens} – {closes}",
+  "@inst.prog.window.now": {
+    "description": "The window’s dates"
+  },
+  "inst.prog.window.unset": "No window set yet: students can’t register.",
+  "@inst.prog.window.unset": {
+    "description": "No registration window"
+  },
+  "inst.prog.window.opens": "Opens",
+  "@inst.prog.window.opens": {
+    "description": "Date field: registration opens"
+  },
+  "inst.prog.window.closes": "Closes",
+  "@inst.prog.window.closes": {
+    "description": "Date field: registration closes"
+  },
+  "inst.prog.window.dropUntil": "Drop until",
+  "@inst.prog.window.dropUntil": {
+    "description": "Date field: last day to drop a course"
+  },
+  "inst.prog.window.policy": "When a section is full",
+  "@inst.prog.window.policy": {
+    "description": "Select: what happens when a section is full"
+  },
+  "inst.prog.window.policyTip": "Waitlist: students queue and get the next free place. Refuse: no one more. Take more: up to the percentage, then refuse.",
+  "@inst.prog.window.policyTip": {
+    "description": "ⓘ on the full-section policy"
+  },
+  "inst.prog.window.policy.waitlist": "Waitlist",
+  "@inst.prog.window.policy.waitlist": {
+    "description": "Policy: queue"
+  },
+  "inst.prog.window.policy.hard": "Refuse",
+  "@inst.prog.window.policy.hard": {
+    "description": "Policy: no one more"
+  },
+  "inst.prog.window.policy.overbook_percent": "Take more",
+  "@inst.prog.window.policy.overbook_percent": {
+    "description": "Policy: overbook up to a percentage"
+  },
+  "inst.prog.window.policyIn.waitlist": "put students on the waitlist",
+  "@inst.prog.window.policyIn.waitlist": {
+    "description": "Policy inside a sentence"
+  },
+  "inst.prog.window.policyIn.hard": "refuse more students",
+  "@inst.prog.window.policyIn.hard": {
+    "description": "Policy inside a sentence"
+  },
+  "inst.prog.window.policyIn.overbook_percent": "take more students",
+  "@inst.prog.window.policyIn.overbook_percent": {
+    "description": "Policy inside a sentence"
+  },
+  "inst.prog.window.percent": "Up to (%)",
+  "@inst.prog.window.percent": {
+    "description": "Number field: overbooking percentage"
+  },
+  "inst.prog.window.save": "Save",
+  "@inst.prog.window.save": {
+    "description": "Button: save the window"
+  },
+  "inst.prog.window.saved": "Registration window saved.",
+  "@inst.prog.window.saved": {
+    "description": "Toast after saving"
+  },
+  "inst.prog.window.need": "Set when it opens and closes, the closing after the opening.",
+  "@inst.prog.window.need": {
+    "description": "Refusal: dates missing or reversed"
+  },
+  "inst.prog.window.s.opens": "Registration opens on",
+  "@inst.prog.window.s.opens": {
+    "description": "Sentence view: before the opening date"
+  },
+  "inst.prog.window.s.closes": "and closes on",
+  "@inst.prog.window.s.closes": {
+    "description": "Sentence view: between the two dates"
+  },
+  "inst.prog.window.s.drop": "Students can drop a course until",
+  "@inst.prog.window.s.drop": {
+    "description": "Sentence view: before the drop date"
+  },
+  "inst.prog.window.s.full": "When a section is full,",
+  "@inst.prog.window.s.full": {
+    "description": "Sentence view: before the policy"
+  },
+  "inst.prog.window.s.by": "by up to",
+  "@inst.prog.window.s.by": {
+    "description": "Sentence view: before the percentage"
+  },
+  "inst.prog.window.exceptions": "Exceptions",
+  "@inst.prog.window.exceptions": {
+    "description": "Heading: settings for one programme or section"
+  },
+  "inst.prog.window.noExceptions": "No exceptions: every programme and section follows the rules above.",
+  "@inst.prog.window.noExceptions": {
+    "description": "No exception"
+  },
+  "inst.prog.window.ex.for": "For {where}:",
+  "@inst.prog.window.ex.for": {
+    "description": "An exception’s place"
+  },
+  "inst.prog.window.ex.window": "registration runs {opens} – {closes}",
+  "@inst.prog.window.ex.window": {
+    "description": "An exception: its own dates"
+  },
+  "inst.prog.window.ex.policy": "when full, {policy}",
+  "@inst.prog.window.ex.policy": {
+    "description": "An exception: its own policy"
+  },
+  "inst.prog.window.ex.percent": "takes up to {n} % more",
+  "@inst.prog.window.ex.percent": {
+    "description": "An exception: its own percentage"
+  },
+  "inst.prog.window.ex.cleared": "the general rule",
+  "@inst.prog.window.ex.cleared": {
+    "description": "An exception cleared"
+  },
+  "inst.prog.window.locked": "Locked",
+  "@inst.prog.window.locked": {
+    "description": "Pill: a setting lower levels can’t change"
+  },
+  "inst.prog.register.add": "Add",
+  "@inst.prog.register.add": {
+    "description": "Button: put a section in the basket"
+  },
+  "inst.prog.register.inBasket": "In your basket",
+  "@inst.prog.register.inBasket": {
+    "description": "A section already in the basket"
+  },
+  "inst.prog.register.remove": "Remove",
+  "@inst.prog.register.remove": {
+    "description": "Button: take a section out of the basket"
+  },
+  "inst.prog.register.basket": "{n, plural, =0 {Your basket} one {Your basket (#)} other {Your basket (#)}}",
+  "@inst.prog.register.basket": {
+    "description": "Heading of the basket"
+  },
+  "inst.prog.register.ects": "{now} ECTS this term + {adding} in the basket",
+  "@inst.prog.register.ects": {
+    "description": "Credits now and in the basket"
+  },
+  "inst.prog.register.ectsOf": "{now} ECTS this term + {adding} in the basket, at most {limit}",
+  "@inst.prog.register.ectsOf": {
+    "description": "Credits with the term limit"
+  },
+  "inst.prog.register.empty": "Your basket is empty: add the sections you want.",
+  "@inst.prog.register.empty": {
+    "description": "Empty basket"
+  },
+  "inst.prog.register.checking": "Checking…",
+  "@inst.prog.register.checking": {
+    "description": "The basket checks a section"
+  },
+  "inst.prog.register.outcome.enrol": "You can register",
+  "@inst.prog.register.outcome.enrol": {
+    "description": "Check: allowed"
+  },
+  "inst.prog.register.outcome.waitlist": "Full: you’d go on the waitlist",
+  "@inst.prog.register.outcome.waitlist": {
+    "description": "Check: waitlist"
+  },
+  "inst.prog.register.outcome.refuse": "Not possible",
+  "@inst.prog.register.outcome.refuse": {
+    "description": "Check: refused (the reasons follow)"
+  },
+  "inst.prog.register.clash": "Clashes",
+  "@inst.prog.register.clash": {
+    "description": "Pill: two sections at the same time"
+  },
+  "inst.prog.register.send": "{n, plural, =0 {Register} one {Register for # course} other {Register for # courses}}",
+  "@inst.prog.register.send": {
+    "description": "Button: register the basket"
+  },
+  "inst.prog.register.done": "{n, plural, one {Registered for # course} other {Registered for # courses}}{waiting, plural, =0 {} other {, # on the waitlist}}.",
+  "@inst.prog.register.done": {
+    "description": "Toast after registering"
+  },
+  "inst.prog.register.mine": "Your courses this term",
+  "@inst.prog.register.mine": {
+    "description": "Heading: the student’s registrations"
+  },
+  "inst.prog.register.drop": "Drop",
+  "@inst.prog.register.drop": {
+    "description": "Button: leave a registered course"
+  },
+  "inst.prog.register.dropped": "You left the course.",
+  "@inst.prog.register.dropped": {
+    "description": "Toast after dropping"
+  },
+  "inst.prog.register.waitingAt": "On the waitlist, place {n}",
+  "@inst.prog.register.waitingAt": {
+    "description": "A waitlisted registration"
+  },
+  "inst.prog.register.registered": "Registered",
+  "@inst.prog.register.registered": {
+    "description": "A section the student is in"
+  },
+  "inst.prog.register.nothingOpen": "No section is open for you this term.",
+  "@inst.prog.register.nothingOpen": {
+    "description": "Empty offer list"
+  },
+  "inst.prog.register.step.need": "What you need",
+  "@inst.prog.register.step.need": {
+    "description": "Guided step 1"
+  },
+  "inst.prog.register.step.choose": "Choose sections",
+  "@inst.prog.register.step.choose": {
+    "description": "Guided step 2"
+  },
+  "inst.prog.register.step.check": "Check",
+  "@inst.prog.register.step.check": {
+    "description": "Guided step 3"
+  },
+  "inst.prog.register.step.confirm": "Confirm",
+  "@inst.prog.register.step.confirm": {
+    "description": "Guided step 4"
+  },
+  "inst.prog.register.needLead": "{n, plural, one {# compulsory course is still ahead of you:} other {# compulsory courses are still ahead of you:}}",
+  "@inst.prog.register.needLead": {
+    "description": "Guided step 1 lead"
+  },
+  "inst.prog.register.ready": "You can take it now",
+  "@inst.prog.register.ready": {
+    "description": "A compulsory course whose prerequisites are passed"
+  },
+  "inst.prog.register.notReady": "Needs a course first",
+  "@inst.prog.register.notReady": {
+    "description": "A compulsory course whose prerequisites are missing"
+  },
+  "inst.prog.register.notThisTerm": "Not offered this term",
+  "@inst.prog.register.notThisTerm": {
+    "description": "A compulsory course with no section"
+  },
+  "inst.prog.register.chooseLead": "Add the sections you want; the next step checks them.",
+  "@inst.prog.register.chooseLead": {
+    "description": "Guided step 2 lead"
+  },
+  "inst.prog.register.confirmLead": "{n, plural, =0 {Nothing to register: go back and add a section.} one {Ready to register for # course.} other {Ready to register for # courses.}}",
+  "@inst.prog.register.confirmLead": {
+    "description": "Guided step 4 lead"
+  },
+  "inst.prog.regs.taken": "{n} of {of} places taken",
+  "@inst.prog.regs.taken": {
+    "description": "A section’s fill"
+  },
+  "inst.prog.regs.waiting": "{n} waiting",
+  "@inst.prog.regs.waiting": {
+    "description": "Pill: people on a section’s waitlist"
+  },
+  "inst.prog.regs.ects": "{n} of {of} ECTS",
+  "@inst.prog.regs.ects": {
+    "description": "A student’s credits this term against the limit"
+  },
+  "inst.prog.regs.problem.over": "Over the ECTS limit",
+  "@inst.prog.regs.problem.over": {
+    "description": "Problem: too many credits"
+  },
+  "inst.prog.regs.problem.waiting": "Waiting for a place",
+  "@inst.prog.regs.problem.waiting": {
+    "description": "Problem: on a waitlist"
+  },
+  "inst.prog.regs.problem.none": "No course this term",
+  "@inst.prog.regs.problem.none": {
+    "description": "Problem: registered for nothing"
+  },
+  "inst.prog.regs.problem.clash": "Two sections at once",
+  "@inst.prog.regs.problem.clash": {
+    "description": "Problem: a timetable clash"
+  },
+  "inst.prog.regs.waitsFor": "Waits for {course} (place {n})",
+  "@inst.prog.regs.waitsFor": {
+    "description": "A student’s waitlisted course"
+  },
+  "inst.prog.regs.noProblems": "No student has a problem with their registration.",
+  "@inst.prog.regs.noProblems": {
+    "description": "Empty problems view"
+  },
+  "inst.prog.regs.queueEmpty": "No request waits.",
+  "@inst.prog.regs.queueEmpty": {
+    "description": "Empty queue"
+  },
+  "inst.prog.regs.position": "Place {n}",
+  "@inst.prog.regs.position": {
+    "description": "A request’s place in the waitlist"
+  },
+  "inst.prog.regs.offer": "Offer a place",
+  "@inst.prog.regs.offer": {
+    "description": "Button: offer a place to a waiting student"
+  },
+  "inst.prog.regs.decline": "Decline",
+  "@inst.prog.regs.decline": {
+    "description": "Button: decline a request"
+  },
+  "inst.prog.regs.offered": "Place offered.",
+  "@inst.prog.regs.offered": {
+    "description": "Toast after offering"
+  },
+  "inst.prog.regs.declined": "Request declined.",
+  "@inst.prog.regs.declined": {
+    "description": "Toast after declining"
+  },
+  "inst.prog.regs.reasonOffer": "A place is free in this section.",
+  "@inst.prog.regs.reasonOffer": {
+    "description": "The reason kept with an offer"
+  },
+  "inst.prog.regs.reasonDecline": "The registrations office declined the request.",
+  "@inst.prog.regs.reasonDecline": {
+    "description": "The reason kept with a decline"
+  },
+  "inst.prog.regs.promote": "{n, plural, one {Offer the free place} other {Offer the # free places}}",
+  "@inst.prog.regs.promote": {
+    "description": "Button: offer free places to the first on the waitlist"
+  },
+  "inst.prog.regs.promoted": "{n, plural, =0 {No one was waiting.} one {# place offered.} other {# places offered.}}",
+  "@inst.prog.regs.promoted": {
+    "description": "Toast after offering free places"
+  },
+  "inst.prog.case.file": "A CASE 1.1 file",
+  "@inst.prog.case.file": {
+    "description": "Label of the file field"
+  },
+  "inst.prog.case.fileTip": "CASE (1EdTech Competencies and Academic Standards Exchange) is the JSON a framework of learning outcomes comes in. Noema shows what changes before it keeps anything.",
+  "@inst.prog.case.fileTip": {
+    "description": "ⓘ on the file field"
+  },
+  "inst.prog.case.paste": "Or paste it",
+  "@inst.prog.case.paste": {
+    "description": "Label of the paste field"
+  },
+  "inst.prog.case.read": "Show what changes",
+  "@inst.prog.case.read": {
+    "description": "Button: read the package and preview"
+  },
+  "inst.prog.case.notJson": "This isn’t a CASE JSON file.",
+  "@inst.prog.case.notJson": {
+    "description": "Refusal: not JSON"
+  },
+  "inst.prog.case.tooBig": "This file is too big (5 MB at most).",
+  "@inst.prog.case.tooBig": {
+    "description": "Refusal: file too big"
+  },
+  "inst.prog.case.outcome.new": "A new framework",
+  "@inst.prog.case.outcome.new": {
+    "description": "Preview: first import of this framework"
+  },
+  "inst.prog.case.outcome.update": "Updates version {version}",
+  "@inst.prog.case.outcome.update": {
+    "description": "Preview: a new version of a framework you have"
+  },
+  "inst.prog.case.outcome.unchanged": "Same as what you have",
+  "@inst.prog.case.outcome.unchanged": {
+    "description": "Preview: nothing changes"
+  },
+  "inst.prog.case.outcome.version_taken": "This version is already kept with other content: give the file a new version",
+  "@inst.prog.case.outcome.version_taken": {
+    "description": "Preview: version clash"
+  },
+  "inst.prog.case.new": "{n} new",
+  "@inst.prog.case.new": {
+    "description": "Preview count"
+  },
+  "inst.prog.case.changed": "{n} changed",
+  "@inst.prog.case.changed": {
+    "description": "Preview count"
+  },
+  "inst.prog.case.gone": "{n} gone",
+  "@inst.prog.case.gone": {
+    "description": "Preview count"
+  },
+  "inst.prog.case.same": "{n} the same",
+  "@inst.prog.case.same": {
+    "description": "Preview count"
+  },
+  "inst.prog.case.now": "What you have (version {version})",
+  "@inst.prog.case.now": {
+    "description": "Heading: current outcomes"
+  },
+  "inst.prog.case.nowNone": "What you have: nothing yet",
+  "@inst.prog.case.nowNone": {
+    "description": "Heading: no framework yet"
+  },
+  "inst.prog.case.after": "What comes (version {version})",
+  "@inst.prog.case.after": {
+    "description": "Heading: outcomes of the file"
+  },
+  "inst.prog.case.goneOne": "Gone",
+  "@inst.prog.case.goneOne": {
+    "description": "Pill: an outcome the new version leaves out"
+  },
+  "inst.prog.case.change.new": "New",
+  "@inst.prog.case.change.new": {
+    "description": "Pill: a new outcome"
+  },
+  "inst.prog.case.change.changed": "Changed",
+  "@inst.prog.case.change.changed": {
+    "description": "Pill: a changed outcome"
+  },
+  "inst.prog.case.import": "{n, plural, one {Import # outcome} other {Import # outcomes}}",
+  "@inst.prog.case.import": {
+    "description": "Button: keep the framework"
+  },
+  "inst.prog.case.imported": "{n, plural, one {# outcome imported.} other {# outcomes imported.}}",
+  "@inst.prog.case.imported": {
+    "description": "Toast after importing"
+  },
+  "inst.prog.case.unchanged": "Nothing changed: you have this version already.",
+  "@inst.prog.case.unchanged": {
+    "description": "Toast: same framework imported again"
+  },
+  "inst.prog.case.step.file": "The file",
+  "@inst.prog.case.step.file": {
+    "description": "Step 1"
+  },
+  "inst.prog.case.step.preview": "What changes",
+  "@inst.prog.case.step.preview": {
+    "description": "Step 2"
+  },
+  "inst.prog.case.step.import": "Import",
+  "@inst.prog.case.step.import": {
+    "description": "Step 3"
+  },
+  "inst.prog.case.readFirst": "Choose a file first.",
+  "@inst.prog.case.readFirst": {
+    "description": "Step 2 with no file read"
+  },
+  "inst.prog.case.have": "You have:",
+  "@inst.prog.case.have": {
+    "description": "Before the list of frameworks kept"
+  },
+  "inst.prog.case.another": "Import another",
+  "@inst.prog.case.another": {
+    "description": "Button after an import"
+  }
+}
