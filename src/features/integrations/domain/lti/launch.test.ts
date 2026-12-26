@@ -39,7 +39,8 @@ const claims = (over: Record<string, unknown> = {}): Record<string, unknown> => 
   [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner'],
   ...over,
 });
-const check = (c: Record<string, unknown>) => launchFacts({ claims: c, platform: P, deploymentIds: ['dep-1'], nonce: 'n-0123456789abcdef', now: NOW });
+const check = (c: Record<string, unknown>) =>
+  launchFacts({ claims: c, platform: P, deploymentIds: ['dep-1'], nonce: 'n-0123456789abcdef', now: NOW });
 
 describe('the login', () => {
   test('iss, login_hint and target_link_uri are required; the hints are passed on', () => {
@@ -49,7 +50,17 @@ describe('the login', () => {
     assert.equal(r.clientId, null);
     const u = new URL(authRedirect(P, r, 'https://api.example.test/lti/v1/launch', 'S', 'N'));
     assert.equal(u.searchParams.get('x'), '1', 'the platform’s own query is kept');
-    for (const [k, v] of [['scope', 'openid'], ['response_type', 'id_token'], ['response_mode', 'form_post'], ['prompt', 'none'], ['client_id', 'client-1'], ['login_hint', 'h'], ['lti_message_hint', 'm'], ['state', 'S'], ['nonce', 'N']])
+    for (const [k, v] of [
+      ['scope', 'openid'],
+      ['response_type', 'id_token'],
+      ['response_mode', 'form_post'],
+      ['prompt', 'none'],
+      ['client_id', 'client-1'],
+      ['login_hint', 'h'],
+      ['lti_message_hint', 'm'],
+      ['state', 'S'],
+      ['nonce', 'N'],
+    ])
       assert.equal(u.searchParams.get(k ?? ''), v);
   });
   test('https only for the platform’s addresses', () => {
@@ -61,7 +72,9 @@ describe('the login', () => {
 
 describe('the id_token’s claims', () => {
   test('a valid resource link launch', () => {
-    const r = check(claims({ [C.context]: { id: 'c-1', title: '  Algebra   1 ' }, email: 'Lena@Mail.test', [C.custom]: { noema_target: 'class' } }));
+    const r = check(
+      claims({ [C.context]: { id: 'c-1', title: '  Algebra   1 ' }, email: 'Lena@Mail.test', [C.custom]: { noema_target: 'class' } }),
+    );
     assert.ok(r.ok);
     assert.equal(r.value.role, 'learner');
     assert.deepEqual(r.value.context, { id: 'c-1', title: 'Algebra 1' });
@@ -94,11 +107,21 @@ describe('the id_token’s claims', () => {
   test('a deep-linking request needs no resource link, and its settings', () => {
     const c = claims({
       [C.messageType]: LTI.message.deepLinkingRequest,
-      [C.deepLinkingSettings]: { deep_link_return_url: 'https://lms.example.test/dl', accept_types: ['ltiResourceLink'], accept_multiple: false, data: 'd' },
+      [C.deepLinkingSettings]: {
+        deep_link_return_url: 'https://lms.example.test/dl',
+        accept_types: ['ltiResourceLink'],
+        accept_multiple: false,
+        data: 'd',
+      },
     });
     const r = check(Object.fromEntries(Object.entries(c).filter(([k]) => k !== C.resourceLink)));
     assert.ok(r.ok);
-    assert.deepEqual(r.value.deepLinking, { returnUrl: 'https://lms.example.test/dl', acceptTypes: ['ltiResourceLink'], acceptMultiple: false, data: 'd' });
+    assert.deepEqual(r.value.deepLinking, {
+      returnUrl: 'https://lms.example.test/dl',
+      acceptTypes: ['ltiResourceLink'],
+      acceptMultiple: false,
+      data: 'd',
+    });
   });
   test('roles: the context’s teaching roles teach, everything else learns', () => {
     assert.equal(roleOfLti(['Instructor']), 'teacher');
@@ -157,7 +180,12 @@ describe('the tool’s messages', () => {
     ]);
   });
   test('an AGS score and the retries', () => {
-    assert.deepEqual(agsScore({ userId: 'u', score: 8500, scoreMaximum: 20, at: NOW }), { userId: 'u', scoreGiven: 17, scoreMaximum: 20, timestamp: '2027-01-04T09:00:00.000Z' });
+    assert.deepEqual(agsScore({ userId: 'u', score: 8500, scoreMaximum: 20, at: NOW }), {
+      userId: 'u',
+      scoreGiven: 17,
+      scoreMaximum: 20,
+      timestamp: '2027-01-04T09:00:00.000Z',
+    });
     assert.equal(agsScore({ userId: 'u', score: 12_000, scoreMaximum: 10, at: NOW }).scoreGiven, 10);
     assert.equal(retryAt(1, NOW), NOW + 60_000);
     assert.equal(retryAt(8, NOW), null);

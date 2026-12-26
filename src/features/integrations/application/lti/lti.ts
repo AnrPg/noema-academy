@@ -149,7 +149,14 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
     return ok(true);
   };
   /** a class's teacher or a manager (as the assignments' and the gradebook's rule) */
-  const classGate = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, classId: string, write: boolean): Promise<Result<true>> => {
+  const classGate = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    tenantId: string,
+    classId: string,
+    write: boolean,
+  ): Promise<Result<true>> => {
     const member = await check(tx, ctx.principal.id, 'tenant.read', { tenantId }, { now: d.now() }, 'tenant', ctx.correlationId);
     if (!member.ok) return member;
     const space = await tx.classroom.space(classId);
@@ -371,7 +378,13 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         ...(r.value.classId ? { classId: r.value.classId } : {}),
         target: r.value.target,
         ...(dl
-          ? { deepLinking: { acceptTypes: [...dl.acceptTypes], acceptMultiple: dl.acceptMultiple, deadline: iso(l.createdAt + L.deepLinkMs) } }
+          ? {
+              deepLinking: {
+                acceptTypes: [...dl.acceptTypes],
+                acceptMultiple: dl.acceptMultiple,
+                deadline: iso(l.createdAt + L.deepLinkMs),
+              },
+            }
           : {}),
         ...(f.returnUrl ? { returnUrl: f.returnUrl } : {}),
       },
@@ -414,12 +427,15 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
           continue;
         }
         const a = i.assignmentId ? await tx.assign.get(i.assignmentId) : null;
-        if (!a || a.classId !== l.classId || a.status !== 'published') return err(ltiRule('not_in_class', { assignmentId: i.assignmentId ?? '' }));
+        if (!a || a.classId !== l.classId || a.status !== 'published')
+          return err(ltiRule('not_in_class', { assignmentId: i.assignmentId ?? '' }));
         const title = (i.title ?? a.title).slice(0, L.maxTitle);
         items.push({
           title,
           target: `assignment:${a.id}`,
-          lineItem: i.lineItem ? { label: title, scoreMaximum: i.scoreMaximum ?? a.points ?? L.defaultScoreMaximum, resourceId: a.id } : null,
+          lineItem: i.lineItem
+            ? { label: title, scoreMaximum: i.scoreMaximum ?? a.points ?? L.defaultScoreMaximum, resourceId: a.id }
+            : null,
         });
       }
       if (!items.length) return err(ltiRule('no_items'));
@@ -431,7 +447,8 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         nonce: sha256Hex(`${l.id}|${d.newId()}`).slice(0, 32),
       });
       const jwt = await d.keys.sign(claims);
-      if (!(await tx.lti.saveLaunch({ ...l, answeredAt: now }, { usedAt: l.usedAt, answeredAt: null }))) return err(ltiRule('already_answered'));
+      if (!(await tx.lti.saveLaunch({ ...l, answeredAt: now }, { usedAt: l.usedAt, answeredAt: null })))
+        return err(ltiRule('already_answered'));
       await audited(tx, ctx, now, l.tenantId, op, l.id, [`items:${String(items.length)}`]);
       const ev = event(ctx, 'noema.integ.LtiDeepLinkCreated.v1', l.id, l.tenantId, {
         tenantId: l.tenantId,

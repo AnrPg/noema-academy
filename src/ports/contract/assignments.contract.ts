@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import { draftRefOfAssignment, type Assignment } from '../../contracts/assignments.ts';
 import type { Invitation } from '../../contracts/enrolment.ts';
-import type { Role } from '../../contracts/tenancy.ts';
+import type { Role, Tenant } from '../../contracts/tenancy.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
 export const T0 = Date.UTC(2026, 11, 23, 10);
@@ -58,9 +58,10 @@ export const sampleAssignment = (id: string, classId: string, by: string, learne
 });
 
 // o owns the tenant, t and u teach, l and m learn; t's class has l, u's class has m; x is outside
-export async function assignmentSchool(make: TenancyFactory) {
+/** `over`: the tenant's own fields (a school with units, for the contracts that place classes in a tree) */
+export async function assignmentSchool(make: TenancyFactory, over: Partial<Tenant> = {}) {
   const run = await make();
-  const s = sampleTenant(TN, 'o');
+  const s = sampleTenant(TN, 'o', over);
   await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
   const members: [string, Role][] = [
     ['t', 'teacher'],

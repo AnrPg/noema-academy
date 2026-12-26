@@ -14,14 +14,7 @@
  * courses completed and the ECTS earned.
  */
 import type { Application, Enrolment, EnrolmentChange } from '../contracts/enrolment.ts';
-import type {
-  Course,
-  CourseSection,
-  Programme,
-  ProgrammeMember,
-  ProgrammeProgress,
-  RegistrationSetting,
-} from '../contracts/programmes.ts';
+import type { Course, CourseSection, Programme, ProgrammeMember, ProgrammeProgress, RegistrationSetting } from '../contracts/programmes.ts';
 
 /** a write of the catalogue: kept, the revision moved on (or the asker may not), or the code is another's */
 export type CatalogueWrite = 'ok' | 'stale' | 'code_taken';
@@ -47,7 +40,10 @@ export interface ProgrammeStore {
   /** Keep a section: new (`expected` 0) or at revision `expected` (false: stale, or not the asker's). */
   saveSection(s: CourseSection, expected: number): Promise<boolean>;
   /** The tenant's sections (of those classes, or of that course, or all). */
-  sections(tenantId: string, filter?: { readonly classIds?: readonly string[]; readonly courseId?: string }): Promise<readonly CourseSection[]>;
+  sections(
+    tenantId: string,
+    filter?: { readonly classIds?: readonly string[]; readonly courseId?: string },
+  ): Promise<readonly CourseSection[]>;
   /** The settings of registration kept for the tenant, its programmes and sections. */
   settings(tenantId: string): Promise<readonly RegistrationSetting[]>;
   /** Keep one (a value null takes the assignment away). */

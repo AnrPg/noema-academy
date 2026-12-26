@@ -64,7 +64,12 @@ export function deepLinkResponse(a: DeepLinkAnswer): Record<string, unknown> {
 }
 
 /** A grade (basis points of the full mark) as the AGS score of a line item worth `scoreMaximum`. */
-export function agsScore(s: { readonly userId: string; readonly score: number; readonly scoreMaximum: number; readonly at: number }): AgsScore {
+export function agsScore(s: {
+  readonly userId: string;
+  readonly score: number;
+  readonly scoreMaximum: number;
+  readonly at: number;
+}): AgsScore {
   const given = Math.round((Math.max(0, Math.min(10_000, s.score)) / 10_000) * s.scoreMaximum * 100) / 100;
   return { userId: s.userId, scoreGiven: given, scoreMaximum: s.scoreMaximum, timestamp: new Date(s.at).toISOString() };
 }

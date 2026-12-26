@@ -73,10 +73,17 @@ import { handlePaymentOperations } from '../features/tutoring/application/paymen
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
 import { handleGradesOperations } from '../features/gradebook/application/grades.ts';
+import { handleLrsOperations } from '../features/integrations/application/lrs/operations.ts';
+import { handleXapiExportOperations, xapiRegenerate } from '../features/integrations/application/lrs/export.ts';
+import { handleWellbeingOperations } from '../features/agents/application/wellbeing/operations.ts';
 import { combinedResponses, examSheetResponses } from '../features/gradebook/application/item-responses.ts';
 import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
+import { handleSchoolReportOperations } from '../features/analytics/application/school-reports.ts';
+import { handleEvaluationOperations } from '../features/analytics/application/evaluations.ts';
+import { handleExportOperations } from '../features/integrations/application/exports.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
+import { handleProgrammeLearningOperations } from '../features/analytics/application/programme.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
@@ -762,10 +769,24 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleGradesOperations(own, { transact: tenancy, now, newId, itemResponses: combinedResponses(examSheetResponses, markedResponses) });
     // each learner's portfolio (docs/adr/091)
     handlePortfolioOperations(own, { transact: tenancy, now, newId });
+    // the school's reports and its staff's workload, the anonymous course evaluation, the exports (docs/adr/095);
+    // S1-LRS adds its xAPI export kind with `regenerate` (and keepExport) of the exports
+    handleSchoolReportOperations(own, { transact: tenancy, now, newId });
+    handleEvaluationOperations(own, { transact: tenancy, now, newId });
+    const xapiDeps = { transact: tenancy, now, newId, secrets, hmac: hmacHex };
+    handleExportOperations(own, { transact: tenancy, now, newId, regenerate: { xapi: xapiRegenerate(xapiDeps) } });
+    // the xAPI export of a class (S1-LRS, docs/adr/097): the LRS's statements as a file, a receipt among the exports
+    handleXapiExportOperations(own, xapiDeps);
+    // a school's learning record store (S1-LRS, docs/adr/097): its credentials sealed with NOEMA_SECRETS_KEY
+    handleLrsOperations(own, { transact: tenancy, now, newId, secrets, random: n => crypto.getRandomValues(new Uint8Array(n)) });
+    // wellbeing alerts for the counsellor and the wellbeing alert reviewer only (docs/adr/097)
+    handleWellbeingOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
     // the class picture and reteaching lessons (docs/adr/047)
     handleInsightOperations(own, { transact: tenancy, now, newId });
+    // the school's learning aggregates the worker works out (docs/adr/096)
+    handleProgrammeLearningOperations(own, { transact: tenancy, now });
     // content quality from mistakes: the statistics the worker keeps (docs/adr/048)
     handleQualityOperations(own, { transact: tenancy, now });
     // the dashboards per role (docs/adr/051)

@@ -26,7 +26,15 @@ import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { UnitAction } from '../../../contracts/authz.ts';
-import { ENROL_LIMITS, isRunning, recordContext, type Application, type Enrolment, type EnrolmentChange, type Intake } from '../../../contracts/enrolment.ts';
+import {
+  ENROL_LIMITS,
+  isRunning,
+  recordContext,
+  type Application,
+  type Enrolment,
+  type EnrolmentChange,
+  type Intake,
+} from '../../../contracts/enrolment.ts';
 import {
   CAPACITY_POLICIES,
   DROP_REASON,
@@ -182,7 +190,15 @@ export function registrationSetting(key: RegistrationSettingKey, rows: readonly 
   if (!d) return null;
   const assignments: SettingAssignment[] = rows
     .filter(r => r.key === key && r.value !== null)
-    .map(r => ({ key: r.key, level: r.level, target: r.target, value: r.value, ...(r.lock ? { lock: true } : {}), setBy: r.setBy, setAt: iso(r.setAt) }));
+    .map(r => ({
+      key: r.key,
+      level: r.level,
+      target: r.target,
+      value: r.value,
+      ...(r.lock ? { lock: true } : {}),
+      setBy: r.setBy,
+      setAt: iso(r.setAt),
+    }));
   return resolveSetting(d, assignments, scope).value;
 }
 
@@ -208,7 +224,14 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
       d.now(),
     );
-  const refuse = async (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, e: NoemaError): Promise<Result<never>> => {
+  const refuse = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    tenantId: string,
+    op: string,
+    target: string | null,
+    e: NoemaError,
+  ): Promise<Result<never>> => {
     await denied(tx, ctx, tenantId, op, target, String(e.params['rule'] ?? e.code));
     return err(e);
   };
@@ -242,7 +265,14 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     return ok(member.value.tenant as Tenant);
   };
   /** the gate, then enrolment.manage tenant-wide or in one of `units` */
-  const office = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, units: readonly (string | null)[], target: string | null) => {
+  const office = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    tenantId: string,
+    units: readonly (string | null)[],
+    target: string | null,
+  ) => {
     const g = await gate(tx, ctx, op, tenantId, true);
     if (!g.ok) return g;
     if (await mayIn(tx, ctx.principal.id, 'enrolment.manage', tenantId, units)) return g;
@@ -263,14 +293,22 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     }
   };
   /** whom a registration is for: the caller themselves, or (the office, a role where the class counts) another learner */
-  const forWhom = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, personId: string | undefined, unitId: string | null) => {
+  const forWhom = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    tenantId: string,
+    personId: string | undefined,
+    unitId: string | null,
+  ) => {
     const me = ctx.principal.id;
     const who = personId ?? me;
     if (who !== me && !(await mayIn(tx, me, 'enrolment.manage', tenantId, [unitId]))) {
       await denied(tx, ctx, tenantId, op, who, 'not_allowed');
       return err(forbidden(op));
     }
-    if (!(await isLearner(tx, tenantId, who))) return refuse(tx, ctx, tenantId, op, who, enrolRule('not_learner', 'Only a learner of the institution registers for a course.'));
+    if (!(await isLearner(tx, tenantId, who)))
+      return refuse(tx, ctx, tenantId, op, who, enrolRule('not_learner', 'Only a learner of the institution registers for a course.'));
     return ok(who);
   };
   const catalogue = async (tx: TenancyTx, tenantId: string): Promise<Map<string, Course>> =>
@@ -284,7 +322,12 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     const course = section ? (courses.get(section.courseId) ?? null) : null;
     const progress = await tx.programmes.progress(tenantId, personId);
     const programmesNow = progress.programmes.filter(m => m.until === null);
-    const programmes = programmesNow.length ? await tx.programmes.programmes(tenantId, programmesNow.map(m => m.programmeId)) : [];
+    const programmes = programmesNow.length
+      ? await tx.programmes.programmes(
+          tenantId,
+          programmesNow.map(m => m.programmeId),
+        )
+      : [];
     // the programme the course belongs to, else the first the learner is in now: its window and its term limit
     const programme = programmes.find(p => p.courses.some(c => c.courseId === course?.id)) ?? programmes[0] ?? null;
     const sectionsById = new Map((await tx.programmes.sections(tenantId)).map(s => [s.classId, s]));
@@ -295,13 +338,18 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     const scope: SettingScope = { tenant: tenantId, ...(programme ? { programme: programme.id } : {}), section: classId };
     const w = cleanWindow(registrationSetting('enrolment.window', rows, scope));
     const policyValue = registrationSetting('enrolment.capacity_policy', rows, scope);
-    const policy: CapacityPolicy = (CAPACITY_POLICIES as readonly unknown[]).includes(policyValue) ? (policyValue as CapacityPolicy) : 'waitlist';
+    const policy: CapacityPolicy = (CAPACITY_POLICIES as readonly unknown[]).includes(policyValue)
+      ? (policyValue as CapacityPolicy)
+      : 'waitlist';
     const pct = registrationSetting('enrolment.overbook_percent', rows, scope);
     const intake = section ? await tx.enrolment.intake(tenantId, section.intakeId) : null;
     const taken = section ? await tx.enrolment.intakeTaken(tenantId, section.intakeId, now) : 0;
     const waiting = section
       ? (await tx.enrolment.applications(tenantId, { intakeId: section.intakeId })).some(
-          a => a.kind === 'registration' && a.applicantId === personId && (a.status === 'waitlisted' || a.status === 'offered' || a.status === 'submitted'),
+          a =>
+            a.kind === 'registration' &&
+            a.applicantId === personId &&
+            (a.status === 'waitlisted' || a.status === 'offered' || a.status === 'submitted'),
         )
       : false;
     const [settings, tenant] = await Promise.all([tx.org.settings(tenantId), tx.tenancy.getTenant(tenantId)]);
@@ -375,10 +423,20 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           revision: (was?.revision ?? 0) + 1,
         };
         const w = await tx.programmes.saveCourse(c, was?.revision ?? 0);
-        if (w === 'code_taken') return refuse(tx, ctx, input.tenantId, op, id, catalogueRule('code_taken', `The code ${c.code} is another course’s.`, { code: c.code }));
+        if (w === 'code_taken')
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            id,
+            catalogueRule('code_taken', `The code ${c.code} is another course’s.`, { code: c.code }),
+          );
         if (w === 'stale') return err(stale('course'));
         await audited(tx, ctx, now, c.tenantId, op, c.id);
-        const events = await emit(tx, [event(ctx, 'CourseDefined', c.id, c.tenantId, { tenantId: c.tenantId, courseId: c.id, revision: c.revision })]);
+        const events = await emit(tx, [
+          event(ctx, 'CourseDefined', c.id, c.tenantId, { tenantId: c.tenantId, courseId: c.id, revision: c.revision }),
+        ]);
         return ok({ data: courseView(c), events });
       }),
   );
@@ -423,7 +481,8 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         if (was && input.revision !== was.revision) return err(stale('programme'));
         const maxTermEcts = input.maxTermEcts ?? was?.maxTermEcts ?? PL.defaultTermEcts;
         const checked = checkProgramme({ ects: input.ects, maxTermEcts, courses: input.courses }, await catalogue(tx, input.tenantId));
-        if (!checked.ok) return refuse(tx, ctx, input.tenantId, op, was?.id ?? null, catalogueRule(checked.rule, checked.message, checked.params));
+        if (!checked.ok)
+          return refuse(tx, ctx, input.tenantId, op, was?.id ?? null, catalogueRule(checked.rule, checked.message, checked.params));
         const p: Programme = {
           id: was?.id ?? safeId('pg_', d.newId()),
           tenantId: input.tenantId,
@@ -439,10 +498,20 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           revision: (was?.revision ?? 0) + 1,
         };
         const w = await tx.programmes.saveProgramme(p, was?.revision ?? 0);
-        if (w === 'code_taken') return refuse(tx, ctx, input.tenantId, op, p.id, catalogueRule('code_taken', `The code ${p.code} is another programme’s.`, { code: p.code }));
+        if (w === 'code_taken')
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            p.id,
+            catalogueRule('code_taken', `The code ${p.code} is another programme’s.`, { code: p.code }),
+          );
         if (w === 'stale') return err(stale('programme'));
         await audited(tx, ctx, now, p.tenantId, op, p.id);
-        const events = await emit(tx, [event(ctx, 'ProgrammeDefined', p.id, p.tenantId, { tenantId: p.tenantId, programmeId: p.id, revision: p.revision })]);
+        const events = await emit(tx, [
+          event(ctx, 'ProgrammeDefined', p.id, p.tenantId, { tenantId: p.tenantId, programmeId: p.id, revision: p.revision }),
+        ]);
         return ok({ data: programmeView(p), events });
       }),
   );
@@ -464,7 +533,14 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       if (!g.ok) return g;
       if (!p) return err(notFound('programme', input.programmeId));
       if (!(await isLearner(tx, input.tenantId, input.personId)))
-        return refuse(tx, ctx, input.tenantId, op, input.personId, enrolRule('not_learner', 'Only a learner of the institution is admitted to a programme.'));
+        return refuse(
+          tx,
+          ctx,
+          input.tenantId,
+          op,
+          input.personId,
+          enrolRule('not_learner', 'Only a learner of the institution is admitted to a programme.'),
+        );
       const status = await tx.programmes.admit({
         tenantId: input.tenantId,
         programmeId: p.id,
@@ -486,7 +562,15 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
   bus.handle(
     'enrol.offer_section',
     async (
-      input: { tenantId: string; classId: string; courseId: string; places: number; termId?: string; offerDays?: number; revision?: number },
+      input: {
+        tenantId: string;
+        classId: string;
+        courseId: string;
+        places: number;
+        termId?: string;
+        offerDays?: number;
+        revision?: number;
+      },
       ctx,
     ) =>
       d.transact(ctx.principal.id, async tx => {
@@ -498,12 +582,35 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         const space = await tx.classroom.space(input.classId);
         if ((space && space.tenantId !== input.tenantId) || (!space && unit === null)) return err(notFound('class', input.classId));
         const [course] = await tx.programmes.courses(input.tenantId, [input.courseId]);
-        if (!course) return refuse(tx, ctx, input.tenantId, op, input.classId, catalogueRule('course_unknown', `No such course: ${input.courseId}.`, { courses: input.courseId }));
+        if (!course)
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            input.classId,
+            catalogueRule('course_unknown', `No such course: ${input.courseId}.`, { courses: input.courseId }),
+          );
         if (course.status === 'retired')
-          return refuse(tx, ctx, input.tenantId, op, input.classId, enrolRule('course_retired', 'This course is retired: it takes no new sections.', { course: course.code }));
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            input.classId,
+            enrolRule('course_retired', 'This course is retired: it takes no new sections.', { course: course.code }),
+          );
         if (input.termId !== undefined) {
           const t = await tx.school.period(input.tenantId, input.termId);
-          if (!t || t.kind !== 'term') return refuse(tx, ctx, input.tenantId, op, input.classId, catalogueRule('term_unknown', 'No such term in the school’s calendar.', { termId: input.termId }));
+          if (!t || t.kind !== 'term')
+            return refuse(
+              tx,
+              ctx,
+              input.tenantId,
+              op,
+              input.classId,
+              catalogueRule('term_unknown', 'No such term in the school’s calendar.', { termId: input.termId }),
+            );
         }
         const [was] = await tx.programmes.sections(input.tenantId, { classIds: [input.classId] });
         if (was && input.revision !== was.revision) return err(stale('section'));
@@ -536,7 +643,12 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         if (!(await tx.programmes.saveSection(s, was?.revision ?? 0))) return err(stale('section'));
         await audited(tx, ctx, now, s.tenantId, op, s.classId);
         const events = await emit(tx, [
-          event(ctx, 'SectionOffered', s.classId, s.tenantId, { tenantId: s.tenantId, classId: s.classId, courseId: s.courseId, intakeId: s.intakeId }),
+          event(ctx, 'SectionOffered', s.classId, s.tenantId, {
+            tenantId: s.tenantId,
+            classId: s.classId,
+            courseId: s.courseId,
+            intakeId: s.intakeId,
+          }),
         ]);
         return ok({ data: sectionView(s, intake), events });
       }),
@@ -545,7 +657,14 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
   bus.handle(
     'enrol.set_registration_setting',
     async (
-      input: { tenantId: string; key: RegistrationSettingKey; level: RegistrationSetting['level']; target?: string; value: unknown; lock?: boolean },
+      input: {
+        tenantId: string;
+        key: RegistrationSettingKey;
+        level: RegistrationSetting['level'];
+        target?: string;
+        value: unknown;
+        lock?: boolean;
+      },
       ctx,
     ) =>
       d.transact(ctx.principal.id, async tx => {
@@ -557,18 +676,24 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           await denied(tx, ctx, input.tenantId, op, null, 'not_allowed');
           return err(forbidden(op));
         }
-        const bad = (message: string) => refuse(tx, ctx, input.tenantId, op, null, catalogueRule('setting_invalid', message, { key: input.key, level: input.level }));
+        const bad = (message: string) =>
+          refuse(tx, ctx, input.tenantId, op, null, catalogueRule('setting_invalid', message, { key: input.key, level: input.level }));
         if (!REGISTRATION_LEVELS[input.key].includes(input.level)) return bad(`${input.key} is not set per ${input.level}.`);
         const target = input.level === 'tenant' ? input.tenantId : input.target;
         if (target === undefined) return bad(`Name the ${input.level} it is set for.`);
-        if (input.level === 'programme' && !(await tx.programmes.programmes(input.tenantId, [target])).length) return err(notFound('programme', target));
-        if (input.level === 'section' && !(await tx.programmes.sections(input.tenantId, { classIds: [target] })).length) return err(notFound('section', target));
+        if (input.level === 'programme' && !(await tx.programmes.programmes(input.tenantId, [target])).length)
+          return err(notFound('programme', target));
+        if (input.level === 'section' && !(await tx.programmes.sections(input.tenantId, { classIds: [target] })).length)
+          return err(notFound('section', target));
         const desc = DESCRIPTORS.get(input.key);
         if (input.value !== null) {
           if (!desc || checkValue(desc.schema, input.value).length) return bad(`That is not a value of ${input.key}.`);
           if (input.key === 'enrolment.window' && cleanWindow(input.value) === 'invalid')
             return bad('A window opens on or before the day it closes, and dropping ends on or after the day it opens.');
-          if (input.key === 'enrolment.overbook_percent' && (typeof input.value !== 'number' || input.value < 0 || input.value > PL.maxOverbookPercent))
+          if (
+            input.key === 'enrolment.overbook_percent' &&
+            (typeof input.value !== 'number' || input.value < 0 || input.value > PL.maxOverbookPercent)
+          )
             return bad(`Overbooking is 0 to ${String(PL.maxOverbookPercent)} percent.`);
         }
         const s: RegistrationSetting = {
@@ -584,7 +709,12 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         await tx.programmes.putSetting(s);
         await audited(tx, ctx, now, s.tenantId, op, `${s.key}@${s.level}:${s.target}`);
         const events = await emit(tx, [
-          event(ctx, 'RegistrationSettingSet', s.target, s.tenantId, { tenantId: s.tenantId, key: s.key, level: s.level, target: s.target }),
+          event(ctx, 'RegistrationSettingSet', s.target, s.tenantId, {
+            tenantId: s.tenantId,
+            key: s.key,
+            level: s.level,
+            target: s.target,
+          }),
         ]);
         return ok({
           data: { key: s.key, level: s.level, target: s.target, value: s.value, lock: s.lock, setAt: iso(now) },
@@ -647,15 +777,37 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           return err(forbidden(op));
         }
         if (r.status === 'already')
-          return refuse(tx, ctx, input.tenantId, op, input.classId, registrationRefused([
-            { rule: 'already_registered', params: { course: course.code, classId: input.classId }, message: 'You are registered in this section already.' },
-          ]));
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            input.classId,
+            registrationRefused([
+              {
+                rule: 'already_registered',
+                params: { course: course.code, classId: input.classId },
+                message: 'You are registered in this section already.',
+              },
+            ]),
+          );
         if (r.status === 'full') {
           // taken in the meantime: refused, or (policy waitlist) on the waitlist below
           if (f.policy !== 'waitlist')
-            return refuse(tx, ctx, input.tenantId, op, input.classId, registrationRefused([
-              { rule: 'section_full', params: { capacity: e.capacity, taken: r.taken }, message: 'This section is full: choose another section, or ask the office.' },
-            ]));
+            return refuse(
+              tx,
+              ctx,
+              input.tenantId,
+              op,
+              input.classId,
+              registrationRefused([
+                {
+                  rule: 'section_full',
+                  params: { capacity: e.capacity, taken: r.taken },
+                  message: 'This section is full: choose another section, or ask the office.',
+                },
+              ]),
+            );
         } else {
           await audited(tx, ctx, now, input.tenantId, op, id);
           const events = await emit(tx, [
@@ -673,9 +825,20 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       }
       // the waitlist: the learner waits for a seat of this section themselves (an application of kind registration)
       if (who.value !== ctx.principal.id)
-        return refuse(tx, ctx, input.tenantId, op, input.classId, registrationRefused([
-          { rule: 'section_full', params: { capacity: e.capacity, taken: e.taken, waitlist: true }, message: 'This section is full: the learner joins its waitlist themselves.' },
-        ]));
+        return refuse(
+          tx,
+          ctx,
+          input.tenantId,
+          op,
+          input.classId,
+          registrationRefused([
+            {
+              rule: 'section_full',
+              params: { capacity: e.capacity, taken: e.taken, waitlist: true },
+              message: 'This section is full: the learner joins its waitlist themselves.',
+            },
+          ]),
+        );
       if (!d.cipher) return err(noKey());
       const appId = safeId('ap_', d.newId());
       const a: Application = {
@@ -708,9 +871,20 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         return err(forbidden(op));
       }
       if (w === 'already')
-        return refuse(tx, ctx, input.tenantId, op, input.classId, registrationRefused([
-          { rule: 'already_registered', params: { course: course.code, waitlist: true }, message: 'You are on this section’s waitlist already.' },
-        ]));
+        return refuse(
+          tx,
+          ctx,
+          input.tenantId,
+          op,
+          input.classId,
+          registrationRefused([
+            {
+              rule: 'already_registered',
+              params: { course: course.code, waitlist: true },
+              message: 'You are on this section’s waitlist already.',
+            },
+          ]),
+        );
       const line = (await tx.enrolment.applications(input.tenantId, { intakeId: section.intakeId, status: 'waitlisted' })).filter(
         x => x.waitlistedAt !== null && x.waitlistedAt <= now,
       ).length;
@@ -724,7 +898,16 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           courseId: course.id,
         }),
       ]);
-      return ok({ data: { status: 'waitlisted', applicationId: appId, courseId: course.id, ects: course.ects, ...(line ? { waitlistPosition: line } : {}) }, events });
+      return ok({
+        data: {
+          status: 'waitlisted',
+          applicationId: appId,
+          courseId: course.id,
+          ects: course.ects,
+          ...(line ? { waitlistPosition: line } : {}),
+        },
+        events,
+      });
     }),
   );
 
@@ -736,14 +919,23 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       if (!g.ok) return g;
       if (!d.cipher) return err(noKey());
       const e = await tx.enrolment.enrolment(input.enrolmentId);
-      if (!e || e.tenantId !== input.tenantId || e.role !== 'learner' || e.classId === null) return err(notFound('enrolment', input.enrolmentId));
+      if (!e || e.tenantId !== input.tenantId || e.role !== 'learner' || e.classId === null)
+        return err(notFound('enrolment', input.enrolmentId));
       if (e.personId !== ctx.principal.id && !(await mayIn(tx, ctx.principal.id, 'enrolment.manage', e.tenantId, [e.unitId]))) {
         await denied(tx, ctx, e.tenantId, op, e.id, 'not_allowed');
         return err(forbidden(op));
       }
       if (e.revision !== input.revision) return err(stale('enrolment'));
       const f = await facts(tx, e.tenantId, e.classId, e.personId);
-      if (!f.section) return refuse(tx, ctx, e.tenantId, op, e.id, registrationRefused([{ rule: 'not_a_section', params: {}, message: 'This class is not offered as a section of a course.' }]));
+      if (!f.section)
+        return refuse(
+          tx,
+          ctx,
+          e.tenantId,
+          op,
+          e.id,
+          registrationRefused([{ rule: 'not_a_section', params: {}, message: 'This class is not offered as a section of a course.' }]),
+        );
       const no = dropProblem(f.facts.today, f.window, isRunning(e.state));
       if (no) return refuse(tx, ctx, e.tenantId, op, e.id, registrationRefused([no]));
       const changeId = safeId('ec_', d.newId());
@@ -805,4 +997,3 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     }),
   );
 }
-

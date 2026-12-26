@@ -65,6 +65,11 @@ const ok = (cond, what) => {
     'library.approve': ['owner', 'admin'],
     // a school's announcements (TH1-COMM): tenant-wide, the managers; a role given in a unit allows it there and below
     'announcement.publish': ['owner', 'admin'],
+    // the school's learning aggregates (LX-INST): tenant-wide, the managers; a role given in a unit allows it there and below
+    'learning.overview': ['owner', 'admin'],
+    // wellbeing alerts (S1-LRS): never tenant-wide, not even the managers; only the two built-in unit roles hold them
+    'wellbeing.review': [],
+    'wellbeing.counsel': [],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {
@@ -111,7 +116,7 @@ const ok = (cond, what) => {
     };
     const UNITS = { maths: true, '2B': true, upper: false, root: false, lang: false };
     for (const [unit, want] of Object.entries(UNITS))
-      for (const action of ['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'class.staff', 'enrolment.manage', 'record.support', 'library.approve', 'announcement.publish']) {
+      for (const action of ['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'class.staff', 'enrolment.manage', 'record.support', 'library.approve', 'announcement.publish', 'learning.overview']) {
         const d = authorize(me, action, { tenantId: T, unitId: unit }, factsIn(unit), { now });
         ok(d.allow === want, `unit admin of maths × ${action} in ${unit}: expected ${want ? 'allow' : 'deny'} (${d.reasons.map(r => r.code)})`);
         if (want) ok(d.reasons.some(r => r.code === 'unit_role' && r.fromUnitId === 'maths' && r.depth === above[unit].indexOf('maths')), `… in ${unit} the reason names the role, where it was given and how far up`);

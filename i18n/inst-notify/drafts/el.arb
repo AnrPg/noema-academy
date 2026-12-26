@@ -142,5 +142,9 @@
   "inst.notify.inbox.yesterday": "Χθες",
   "inst.notify.inbox.showAll": "Εμφάνιση όλων",
   "inst.notify.kind.grades.report.title": "Σου στάλθηκε αναφορά προόδου",
-  "inst.notify.kind.grades.report.name": "Αναφορές προόδου"
+  "inst.notify.kind.grades.report.name": "Αναφορές προόδου",
+  "inst.notify.kind.wellbeing.escalated.title": "Σου παραδόθηκε μια ειδοποίηση ευημερίας",
+  "inst.notify.kind.wellbeing.escalated.name": "Ειδοποιήσεις ευημερίας που σου παραδίδονται",
+  "inst.notify.kind.wellbeing.contact.title": "Ένας σύμβουλος θα ήθελε να μιλήσει μαζί σου",
+  "inst.notify.kind.wellbeing.contact.name": "Προσκλήσεις για συζήτηση από τον σύμβουλο"
 }

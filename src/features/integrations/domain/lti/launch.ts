@@ -5,7 +5,15 @@
  * the rule it breaks, one for each of the 1EdTech certification's known bad payloads. Pure: no clock, no crypto, no
  * network (the id_token's signature is checked before, by src/adapters/lti).
  */
-import { LTI, LTI_LIMITS as L, LTI_MESSAGE_TYPES, roleOfLti, type LaunchFacts, type LaunchRule, type LtiPlatform } from '../../../../contracts/lti.ts';
+import {
+  LTI,
+  LTI_LIMITS as L,
+  LTI_MESSAGE_TYPES,
+  roleOfLti,
+  type LaunchFacts,
+  type LaunchRule,
+  type LtiPlatform,
+} from '../../../../contracts/lti.ts';
 
 type Claims = Readonly<Record<string, unknown>>;
 export type Checked<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly rule: LaunchRule };
@@ -135,7 +143,8 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
     };
   }
   const ctx = k[C.context];
-  const context = isObj(ctx) && idOk(ctx['id']) ? { id: ctx['id'], title: textOf(ctx['title']) ?? textOf(ctx['label']) ?? ctx['id'] } : null;
+  const context =
+    isObj(ctx) && idOk(ctx['id']) ? { id: ctx['id'], title: textOf(ctx['title']) ?? textOf(ctx['label']) ?? ctx['id'] } : null;
   const custom = k[C.custom];
   const wanted = isObj(custom) ? custom[LTI.targetParam] : undefined;
   const ags = k[C.agsEndpoint];
@@ -152,7 +161,7 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
       deploymentId,
       sub,
       role: roleOfLti(roles),
-      roles: (roles).slice(0, 50),
+      roles: roles.slice(0, 50),
       name,
       email,
       locale: typeof k['locale'] === 'string' && /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(k['locale']) ? k['locale'] : null,
@@ -167,7 +176,10 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
             scopes: Array.isArray(ags['scope']) ? ags['scope'].filter((s): s is string => typeof s === 'string') : [],
           }
         : null,
-      nrps: isObj(nrps) && httpsUrl(nrps['context_memberships_url']) ? { membershipsUrl: httpsUrl(nrps['context_memberships_url']) as string } : null,
+      nrps:
+        isObj(nrps) && httpsUrl(nrps['context_memberships_url'])
+          ? { membershipsUrl: httpsUrl(nrps['context_memberships_url']) as string }
+          : null,
       deepLinking,
       returnUrl: isObj(presentation) ? httpsUrl(presentation['return_url']) : null,
     },
@@ -205,10 +217,18 @@ export const stateClaims = (s: StateClaims, now: number): Record<string, unknown
 /** The state's claims back (null: not a state of ours), and whether it is still valid. */
 export function readState(claims: Claims | null, now: number): Checked<StateClaims> {
   if (!claims || claims['typ'] !== 'noema-lti-state') return no('state');
-  const t = (k: string): string | null => (typeof claims[k] === 'string' ? (claims[k]) : null);
+  const t = (k: string): string | null => (typeof claims[k] === 'string' ? claims[k] : null);
   const [platformId, issuer, clientId, nonce, binding, cookie] = [t('pid'), t('iss'), t('cid'), t('n'), t('b'), t('c')];
   const exp = claims['exp'];
-  if (platformId === null || issuer === null || clientId === null || nonce === null || binding === null || cookie === null || typeof exp !== 'number')
+  if (
+    platformId === null ||
+    issuer === null ||
+    clientId === null ||
+    nonce === null ||
+    binding === null ||
+    cookie === null ||
+    typeof exp !== 'number'
+  )
     return no('state');
   if (exp * 1000 < now) return no('state_expired');
   return { ok: true, value: { platformId, issuer, clientId, nonce, binding, cookie, expiresAt: exp * 1000 } };

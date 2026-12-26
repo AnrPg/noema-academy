@@ -1,0 +1,8 @@
+inst.lrs.problem.*    # inst.lrs.problem.<rule>: why an LRS call was refused (src/contracts/lrs.ts LRS_RULES, error params.rule)
+inst.lrs.kind.*       # inst.lrs.kind.<kind>: what is sent (LRS_KINDS)
+inst.lrs.actor.*      # inst.lrs.actor.<actor>: how a learner is named (LRS_ACTORS)
+inst.lrs.basis.*      # inst.lrs.basis.<basis>: on what basis (LRS_BASES)
+inst.lrs.status.*     # inst.lrs.status.<status>: sending or paused (LRS_STATUSES)
+inst.lrs.statement.*  # inst.lrs.statement.<status>: a statement's status (LRS_STATEMENT_STATUSES)
+inst.lrs.card.*       # the card of the screen "Exports and learning record store" (the screens of UI-4)
+inst.lrs.secret_hidden  # where the secret would be (the screens of UI-4)

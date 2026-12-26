@@ -154,7 +154,9 @@ export interface NrpsMember {
 /** One call to a platform's service: what it answered, or why it could not (rule platform_refused / unreachable). */
 export interface LtiServices {
   /** Check a launch's id_token: its header and signature against the platform's JWKS (claims are the domain's). */
-  verifyIdToken(jwt: string): Promise<{ readonly ok: true; readonly token: VerifiedIdToken } | { readonly ok: false; readonly rule: LaunchRule }>;
+  verifyIdToken(
+    jwt: string,
+  ): Promise<{ readonly ok: true; readonly token: VerifiedIdToken } | { readonly ok: false; readonly rule: LaunchRule }>;
   /** AGS: the context's line items of this resource id (or all). */
   lineItems(lineItemsUrl: string, resourceId: string | null): AsyncResult<readonly AgsLineItem[]>;
   /** AGS: make a line item; its URL. */

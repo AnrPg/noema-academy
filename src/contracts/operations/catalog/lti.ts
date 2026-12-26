@@ -51,18 +51,19 @@ const platform = obj(
     createdAt: WHEN,
     updatedAt: WHEN,
     /** what the platform's administrator types in for the tool */
-    tool: obj(
-      { loginUrl: str(), launchUrl: str(), deepLinkUrl: str(), jwksUrl: str(), redirectUris: arr(str()), keysReady: bool() },
-      ['loginUrl', 'launchUrl', 'deepLinkUrl', 'jwksUrl', 'redirectUris', 'keysReady'],
-    ),
+    tool: obj({ loginUrl: str(), launchUrl: str(), deepLinkUrl: str(), jwksUrl: str(), redirectUris: arr(str()), keysReady: bool() }, [
+      'loginUrl',
+      'launchUrl',
+      'deepLinkUrl',
+      'jwksUrl',
+      'redirectUris',
+      'keysReady',
+    ]),
   },
   ['platformId', 'tenantId', 'issuer', 'clientId', 'deploymentIds', 'status', 'revision', 'tool'],
 );
 
-const target = obj(
-  { kind: oneOf(['class', 'assignment', 'home']), classId: CLASS_ID, assignmentId: ASSIGNMENT_ID },
-  ['kind'],
-);
+const target = obj({ kind: oneOf(['class', 'assignment', 'home']), classId: CLASS_ID, assignmentId: ASSIGNMENT_ID }, ['kind']);
 
 const item = obj(
   {
@@ -137,10 +138,11 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
         role: oneOf(['teacher', 'learner']),
         classId: CLASS_ID,
         target,
-        deepLinking: obj(
-          { acceptTypes: arr(str()), acceptMultiple: bool(), deadline: WHEN },
-          ['acceptTypes', 'acceptMultiple', 'deadline'],
-        ),
+        deepLinking: obj({ acceptTypes: arr(str()), acceptMultiple: bool(), deadline: WHEN }, [
+          'acceptTypes',
+          'acceptMultiple',
+          'deadline',
+        ]),
         returnUrl: URL_,
       },
       ['tenantId', 'launchId', 'messageType', 'role', 'target'],
@@ -158,14 +160,19 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Answer a teacher’s deep-linking request from a learning platform with what to place in the course: the class itself, or assignments of it (each may ask the platform for a gradebook column, scoreMaximum points). The answer is the response signed with the tool’s key (jwt) and the platform’s return URL it is posted to (returnUrl; formUrl posts it for the app). Once per request, within an hour.',
     audiences: ['teacher'],
-    input: obj(
-      { tenantId: TENANT_ID, launchId: LAUNCH_ID, items: arr(item, { minItems: 1, maxItems: L.maxItems }) },
-      ['tenantId', 'launchId', 'items'],
-    ),
-    output: obj(
-      { tenantId: TENANT_ID, launchId: LAUNCH_ID, returnUrl: URL_, formUrl: URL_, jwt: str(), items: int({ minimum: 1 }) },
-      ['tenantId', 'launchId', 'returnUrl', 'formUrl', 'jwt', 'items'],
-    ),
+    input: obj({ tenantId: TENANT_ID, launchId: LAUNCH_ID, items: arr(item, { minItems: 1, maxItems: L.maxItems }) }, [
+      'tenantId',
+      'launchId',
+      'items',
+    ]),
+    output: obj({ tenantId: TENANT_ID, launchId: LAUNCH_ID, returnUrl: URL_, formUrl: URL_, jwt: str(), items: int({ minimum: 1 }) }, [
+      'tenantId',
+      'launchId',
+      'returnUrl',
+      'formUrl',
+      'jwt',
+      'items',
+    ]),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['LtiDeepLinkCreated'],
     idempotent: false,
@@ -173,7 +180,11 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Link the essay',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', launchId: 'll_abcdef12', items: [{ kind: 'assignment', assignmentId: 'as_essay01', lineItem: true }] },
+        input: {
+          tenantId: 'tn_abc123',
+          launchId: 'll_abcdef12',
+          items: [{ kind: 'assignment', assignmentId: 'as_essay01', lineItem: true }],
+        },
       },
     ],
     runs: 'server',
@@ -208,7 +219,13 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint'],
     emits: ['ScorePosted'],
     idempotent: false,
-    examples: [{ title: 'Grades of the essay to Moodle', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_maths01', assignmentId: 'as_essay01' } }],
+    examples: [
+      {
+        title: 'Grades of the essay to Moodle',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', classId: 'cl_maths01', assignmentId: 'as_essay01' },
+      },
+    ],
     runs: 'server',
   }),
   query({
@@ -226,7 +243,13 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
         contextId: LTI_ID,
         members: arr(
           obj(
-            { userId: str(), role: oneOf(['teacher', 'learner']), status: oneOf(['Active', 'Inactive', 'Deleted']), personId: PERSON, enrolled: bool() },
+            {
+              userId: str(),
+              role: oneOf(['teacher', 'learner']),
+              status: oneOf(['Active', 'Inactive', 'Deleted']),
+              personId: PERSON,
+              enrolled: bool(),
+            },
             ['userId', 'role', 'status', 'enrolled'],
           ),
         ),

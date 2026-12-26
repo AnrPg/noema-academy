@@ -104,8 +104,14 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
   describe(`LtiStore contract: ${name}`, () => {
     test('a tenant’s managers keep its platforms and deployments; one platform per issuer and client id', async () => {
       const run = await assignmentSchool(make);
-      await assert.rejects(run('t', tx => tx.lti.savePlatform(platform({ registeredBy: 't' }), 0)), 'a teacher registers none');
-      await assert.rejects(run('o', tx => tx.lti.savePlatform(platform({ registeredBy: 't' }), 0)), 'nobody registers in another’s name');
+      await assert.rejects(
+        run('t', tx => tx.lti.savePlatform(platform({ registeredBy: 't' }), 0)),
+        'a teacher registers none',
+      );
+      await assert.rejects(
+        run('o', tx => tx.lti.savePlatform(platform({ registeredBy: 't' }), 0)),
+        'nobody registers in another’s name',
+      );
       assert.equal(await run('o', tx => tx.lti.savePlatform(platform(), 0)), true);
       assert.equal(await run('o', tx => tx.lti.savePlatform(platform(), 0)), false, 'made once');
       await assert.rejects(
@@ -130,7 +136,11 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       assert.equal(found?.platform.id, 'lp_moodle01');
       assert.deepEqual(found.deploymentIds, ['dep-2', 'dep-3']);
       assert.equal(await run('anonymous', tx => tx.lti.findPlatform('https://lms.example', 'client-2')), null);
-      assert.equal((await run('anonymous', tx => tx.lti.findPlatform('https://lms.example', null)))?.platform.id, 'lp_moodle01', 'the issuer’s only one');
+      assert.equal(
+        (await run('anonymous', tx => tx.lti.findPlatform('https://lms.example', null)))?.platform.id,
+        'lp_moodle01',
+        'the issuer’s only one',
+      );
       await run('o', tx => tx.features.setSwitch({ tenantId: TN, feature: 'lti', enabled: false, setBy: 'o', setAt: T0 }));
       assert.equal(await run('anonymous', tx => tx.lti.findPlatform('https://lms.example', 'client-1')), null, 'the switch off');
     });
@@ -169,8 +179,14 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       await assert.rejects(run('u', tx => tx.lti.saveLineItem(line())));
       await run('t', tx => tx.lti.saveLineItem(line()));
       await run('o', tx => tx.lti.saveLineItem(line({ lineItemUrl: 'https://lms.example/lineitems/7', updatedAt: T0 + 1 })));
-      assert.equal((await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl, 'https://lms.example/lineitems/7');
-      await assert.rejects(run('t', tx => tx.lti.saveLineItem(line({ id: 'lli_essay002' }))), 'one per assignment');
+      assert.equal(
+        (await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl,
+        'https://lms.example/lineitems/7',
+      );
+      await assert.rejects(
+        run('t', tx => tx.lti.saveLineItem(line({ id: 'lli_essay002' }))),
+        'one per assignment',
+      );
     });
 
     test('launches: a nonce once; the person reads and answers their own; one take', async () => {
@@ -209,8 +225,14 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         }),
       );
       await run('t', tx => tx.lti.saveLineItem(line()));
-      await assert.rejects(run('u', tx => tx.lti.addScores([score('lsc_score001', { requestedBy: 'u' })])), 'not their class');
-      await assert.rejects(run('t', tx => tx.lti.addScores([score('lsc_score001', { requestedBy: 'o' })])), 'not in another’s name');
+      await assert.rejects(
+        run('u', tx => tx.lti.addScores([score('lsc_score001', { requestedBy: 'u' })])),
+        'not their class',
+      );
+      await assert.rejects(
+        run('t', tx => tx.lti.addScores([score('lsc_score001', { requestedBy: 'o' })])),
+        'not in another’s name',
+      );
       await run('t', tx => tx.lti.addScores([score('lsc_score001'), score('lsc_score002', { nextAt: T0 + 10_000 })]));
       assert.equal((await run('t', tx => tx.lti.scores(TN, 'lli_essay001'))).length, 2);
       assert.equal((await run('l', tx => tx.lti.scores(TN, 'lli_essay001'))).length, 0, 'a learner reads none');
@@ -238,17 +260,24 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         }),
         true,
       );
-      assert.equal((await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl, 'https://lms.example/lineitems/9');
-      const again = await q.claim(T0 + 60_000, 10);
-      assert.deepEqual(
-        again.map(w => [w.score.id, w.score.attempts]).sort(),
-        [
-          ['lsc_score001', 2],
-          ['lsc_score002', 1],
-        ],
-      );
       assert.equal(
-        await q.finish('lsc_score001', 2, { status: 'sent', at: T0 + 60_001, retryAt: null, httpStatus: 200, error: null, lineItemUrl: null }),
+        (await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl,
+        'https://lms.example/lineitems/9',
+      );
+      const again = await q.claim(T0 + 60_000, 10);
+      assert.deepEqual(again.map(w => [w.score.id, w.score.attempts]).sort(), [
+        ['lsc_score001', 2],
+        ['lsc_score002', 1],
+      ]);
+      assert.equal(
+        await q.finish('lsc_score001', 2, {
+          status: 'sent',
+          at: T0 + 60_001,
+          retryAt: null,
+          httpStatus: 200,
+          error: null,
+          lineItemUrl: null,
+        }),
         true,
       );
       const after = await run('t', tx => tx.lti.scores(TN, 'lli_essay001'));

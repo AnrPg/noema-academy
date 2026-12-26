@@ -571,5 +571,21 @@
   "inst.notify.kind.grades.report.name": "Progress reports",
   "@inst.notify.kind.grades.report.name": {
     "description": "The kind grades.report as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.wellbeing.escalated.title": "A wellbeing alert was handed to you",
+  "@inst.notify.kind.wellbeing.escalated.title": {
+    "description": "A notification of kind wellbeing.escalated in the list (what happened): a wellbeing alert was handed to the counsellor (S1-LRS, docs/adr/097). One short sentence; to the counsellor only."
+  },
+  "inst.notify.kind.wellbeing.escalated.name": "Wellbeing alerts handed to you",
+  "@inst.notify.kind.wellbeing.escalated.name": {
+    "description": "The kind wellbeing.escalated as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.wellbeing.contact.title": "A counsellor would like to talk with you",
+  "@inst.notify.kind.wellbeing.contact.title": {
+    "description": "A notification of kind wellbeing.contact in the list: a counsellor invites the reader to talk (about themselves, their child or a learner they teach). Never names an alert, a signal or a note. One short sentence."
+  },
+  "inst.notify.kind.wellbeing.contact.name": "Invitations to talk from the counsellor",
+  "@inst.notify.kind.wellbeing.contact.name": {
+    "description": "The kind wellbeing.contact as a row of the settings."
   }
 }

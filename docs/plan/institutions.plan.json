@@ -4330,7 +4330,8 @@
     "C20"
    ],
    "adrs": [
-    "010"
+    "010",
+    "095"
    ],
    "patterns": [
     "Read model",
@@ -4340,37 +4341,49 @@
    "risk": "M",
    "allowed_paths": [
     "src/features/analytics",
-    "src/features/integrations/export"
+    "src/features/integrations/application/exports.ts",
+    "src/features/integrations/domain/export-formats.ts"
    ],
    "deliverables": [
     "InstitutionReports",
     "TeacherWorkload",
     "Ανώνυμη CourseEvaluation (ελάχιστο πλήθος)",
-    "CSV, xAPI"
+    "CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS)"
    ],
    "operations": [
-    "integ.export_csv",
-    "integ.export_xapi",
+    "integ.export_oneroster_results",
+    "integ.export_report",
     "integ.get_export",
+    "integ.list_exports",
+    "report.close_evaluation",
+    "report.get_evaluation",
     "report.get_evaluation_results",
     "report.get_institution_report",
     "report.get_teacher_workload",
+    "report.list_evaluation_comments",
+    "report.list_evaluation_forms",
+    "report.list_evaluations",
+    "report.moderate_evaluation_comment",
     "report.open_evaluation",
     "report.refresh",
+    "report.save_evaluation_form",
     "report.submit_evaluation"
    ],
    "events": [
-    "CsvExportRequested",
+    "EvaluationClosed",
+    "EvaluationCommentModerated",
+    "EvaluationFormSaved",
     "EvaluationOpened",
     "EvaluationSubmitted",
-    "ReportRefreshed",
-    "XapiExportRequested"
+    "OneRosterExportRequested",
+    "ReportExportRequested",
+    "ReportRefreshed"
    ],
    "acceptance": "Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις.",
-   "gate_fixture": "tests/anon_eval.js",
+   "gate_fixture": "tests/school_reports.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-INST",
@@ -4390,7 +4403,8 @@
    ],
    "adrs": [
     "018",
-    "023"
+    "023",
+    "096"
    ],
    "patterns": [
     "Read model",
@@ -4399,7 +4413,9 @@
    "complexity": "M",
    "risk": "M",
    "allowed_paths": [
-    "src/features/analytics/programme"
+    "src/features/analytics/application/programme.ts",
+    "src/features/analytics/domain/programme.ts",
+    "src/features/analytics/domain/programme.test.ts"
    ],
    "deliverables": [
     "Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών"
@@ -4407,12 +4423,14 @@
    "operations": [
     "report.get_programme_learning"
    ],
-   "events": [],
+   "events": [
+    "ProgrammeLearningRefreshed"
+   ],
    "acceptance": "Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.",
-   "gate_fixture": "tests/programme_learning.js",
+   "gate_fixture": "tests/school_learning.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-LRS",
@@ -4435,7 +4453,8 @@
    ],
    "adrs": [
     "021",
-    "024"
+    "024",
+    "097"
    ],
    "patterns": [
     "Adapter",
@@ -4452,20 +4471,37 @@
     "WellbeingAlert με δρομολόγηση σε άνθρωπο (review)"
    ],
    "operations": [
+    "agents.get_wellbeing_alert",
+    "agents.get_wellbeing_rules",
     "agents.list_wellbeing_alerts",
+    "agents.review_wellbeing_alert",
     "agents.route_wellbeing_alert",
+    "agents.scan_wellbeing",
+    "agents.set_wellbeing_rules",
     "integ.configure_lrs",
-    "integ.get_lrs_status"
+    "integ.export_xapi",
+    "integ.get_lrs_status",
+    "integ.list_lrs_statements",
+    "integ.remove_lrs",
+    "integ.retry_lrs_statements",
+    "integ.set_lrs_sending"
    ],
    "events": [
     "LrsConfigured",
-    "WellbeingAlertRouted"
+    "LrsRemoved",
+    "LrsSendingSet",
+    "LrsStatementsRetried",
+    "WellbeingAlertReviewed",
+    "WellbeingAlertRouted",
+    "WellbeingRulesSet",
+    "WellbeingScanned",
+    "XapiExportRequested"
    ],
    "acceptance": "Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.",
-   "gate_fixture": "tests/wellbeing_route.js",
+   "gate_fixture": "tests/lrs_wellbeing.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "UI-4",

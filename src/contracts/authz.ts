@@ -44,6 +44,14 @@ export const ACTIONS = [
   'library.approve',
   // a school's announcements (TH1-COMM, docs/adr/082): to the school, a unit (and every unit below it) or a class
   'announcement.publish',
+  // the school's learning aggregates (LX-INST, docs/adr/096): a unit's coverage of outcomes and its learners' results,
+  // counted, never a learner's own
+  'learning.overview',
+  // wellbeing alerts (S1-LRS, docs/adr/097): read and review the alerts about the learners of a unit's subtree; and, the
+  // counsellor's alone, take one further (contact the learner, the family or the teachers). Held only by the two built-in
+  // unit roles below (counsellor, wellbeing_reviewer): never by a manager, a unit's admin or a role the tenant defines
+  'wellbeing.review',
+  'wellbeing.counsel',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -64,8 +72,20 @@ export const UNIT_ACTIONS = [
   'record.support',
   'library.approve',
   'announcement.publish',
+  'learning.overview',
+  'wellbeing.review',
+  'wellbeing.counsel',
 ] as const satisfies readonly Action[];
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
+
+/**
+ * The wellbeing actions (S1-LRS, docs/adr/097): strict access — only the two built-in roles that hold them see a wellbeing
+ * alert. A tenant's owner and admin do not hold them tenant-wide (authorize()), a unit's admin role does not hold them, and
+ * a role the tenant defines may not allow them (iam.define_role refuses: rule wellbeing_roles). A manager gives the two
+ * roles (iam.assign_role) without holding their actions.
+ */
+export const WELLBEING_ACTIONS = ['wellbeing.review', 'wellbeing.counsel'] as const satisfies readonly UnitAction[];
+export const isWellbeingAction = (a: string): boolean => (WELLBEING_ACTIONS as readonly string[]).includes(a);
 
 /**
  * The built-in roles that may be given in a unit, and what each allows there (docs/adr/075): an admin of a unit runs that
@@ -73,10 +93,16 @@ export type UnitAction = (typeof UNIT_ACTIONS)[number];
  * of a unit reserves its rooms and sees and assesses its learners; staff of a unit keep its calendar and rooms. The
  * database answers the same (inst.unit_builtin_allows, generated into 090_policies.sql from this list).
  */
-export const UNIT_BUILTIN_ROLES: Readonly<Record<'admin' | 'teacher' | 'staff', readonly UnitAction[]>> = Object.freeze({
-  admin: UNIT_ACTIONS,
+export const UNIT_BUILTIN_ROLES: Readonly<
+  Record<'admin' | 'teacher' | 'staff' | 'counsellor' | 'wellbeing_reviewer', readonly UnitAction[]>
+> = Object.freeze({
+  admin: UNIT_ACTIONS.filter(a => !isWellbeingAction(a)),
   teacher: ['resource.reserve', 'learner.view', 'learner.assess'],
   staff: ['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage', 'announcement.publish'],
+  // wellbeing alerts (S1-LRS, docs/adr/097): the school counsellor reviews alerts and decides whether and whom to contact;
+  // the wellbeing alert reviewer only reviews them and hands them to a counsellor. Nothing else.
+  counsellor: ['wellbeing.review', 'wellbeing.counsel'],
+  wellbeing_reviewer: ['wellbeing.review'],
 });
 export type UnitBuiltinRole = keyof typeof UNIT_BUILTIN_ROLES;
 export const UNIT_BUILTIN_ROLE_NAMES = Object.freeze(Object.keys(UNIT_BUILTIN_ROLES)) as readonly UnitBuiltinRole[];
@@ -143,6 +169,18 @@ export type RowRule =
    * conversations are); a null column: never
    */
   | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
+  /**
+   * the person holds a wellbeing role (counsellor or wellbeing_reviewer, nothing else: no manager) that allows `action`,
+   * given in a unit at or above one of the running enrolments of the learner in column `person` of that tenant
+   * (inst.person_wellbeing_for_learner, docs/adr/097); a null column: never
+   */
+  | {
+      readonly wellbeingFor: {
+        readonly tenant: string;
+        readonly person: string;
+        readonly action: 'wellbeing.review' | 'wellbeing.counsel';
+      };
+    }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -202,6 +240,30 @@ const examMarker = (): RowRule => ({ all: [{ listsSelf: 'markers' }, { member: {
 const classStaff: RowRule = { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] };
 /** S1-GRD: whoever may see the learner in `learner_id` (a teacher of a class they are in now, a unit role, a manager) */
 const seesLearner: RowRule = { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'learner.view', teachers: true } };
+/** S1-REP: who opens a class's evaluation and moderates its texts — a manager, or whoever may manage the class's unit */
+const evaluationRunner: RowRule = {
+  any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }],
+};
+/** S1-REP: who reads a report snapshot — about learners: learner.view in its unit; the staff's workload: unit.manage */
+const snapshotReader: RowRule = {
+  any: [
+    manager('tenant_id'),
+    {
+      all: [
+        { is: { column: 'audience', value: 'learners' } },
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.view' } },
+      ],
+    },
+    { all: [{ is: { column: 'audience', value: 'staff' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+    // LX-INST's programme learning (docs/adr/096): whoever may overview the unit's learning
+    {
+      all: [
+        { is: { column: 'audience', value: 'learning' } },
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } },
+      ],
+    },
+  ],
+};
 /** S1-GRD: who sets grade rules — the school's a manager, a unit's also whoever may manage the unit */
 const gradeRulesWriter: RowRule = {
   any: [
@@ -214,6 +276,9 @@ const gradeRulesWriter: RowRule = {
 const registrarOrUnit: RowRule = {
   any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }],
 };
+
+/** S1-LRS: a counsellor or a wellbeing alert reviewer whose role reaches the learner in `learner_id` (docs/adr/097) */
+const wellbeingReviewer: RowRule = { wellbeingFor: { tenant: 'tenant_id', person: 'learner_id', action: 'wellbeing.review' } };
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
@@ -763,6 +828,10 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { is: { column: 'kind', value: 'office.cancelled' } },
             // … and the worker reminds in the staff member's name (inst.office_remind; in memory, as that person)
             { all: [{ is: { column: 'kind', value: 'office.reminder' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // wellbeing alerts (docs/adr/097): a member of the staff (a counsellor or a reviewer) hands an alert to the
+            // counsellors, and a counsellor invites someone to talk; neither names a signal or a note
+            { all: [{ is: { column: 'kind', value: 'wellbeing.escalated' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            { all: [{ is: { column: 'kind', value: 'wellbeing.contact' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],
@@ -1130,6 +1199,20 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     table: 'item_stats',
     select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: { any: [] },
+  },
+  // the school's learning aggregates (LX-INST, docs/adr/096): a read model only the worker writes (its functions in
+  // 059_programme_learning.sql). The run (its window and counts) is the tenant's staff's; a unit's coverage and results
+  // the managers' and whoever's role in the unit or above it allows learning.overview. No row names a learner.
+  { table: 'programme_runs', select: { member: { tenant: 'tenant_id', roles: STAFF } }, insert: { any: [] } },
+  {
+    table: 'programme_coverage',
+    select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
+    insert: { any: [] },
+  },
+  {
+    table: 'programme_cells',
+    select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
     insert: { any: [] },
   },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
@@ -2457,6 +2540,131 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { member: { tenant: 'tenant_id' } },
     insert: manager('tenant_id'),
   },
+  // S1-REP (docs/adr/095): a report kept when refreshed — numbers past the minimum group, no learner named. A report about
+  // learners is read and refreshed by whoever may see the unit's learners (learner.view), the staff's workload by whoever
+  // may manage the unit; the whole school's (no unit) by a manager
+  {
+    table: 'report_snapshots',
+    select: snapshotReader,
+    insert: { all: [{ self: 'refreshed_by' }, snapshotReader] },
+    update: snapshotReader,
+    updateCheck: { all: [{ self: 'refreshed_by' }, snapshotReader] },
+  },
+  // the school's questionnaires: read by its staff; the school's written by a manager, a unit's also by whoever may manage it
+  {
+    table: 'evaluation_forms',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, gradeRulesWriter] },
+    update: gradeRulesWriter,
+    updateCheck: { all: [{ self: 'updated_by' }, gradeRulesWriter] },
+  },
+  // a questionnaire opened for a class: read by the class (its learners answer it), its staff and its unit's managers;
+  // opened and closed by a manager or whoever may manage the class's unit
+  {
+    table: 'evaluations',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, classStaff, evaluationRunner] },
+    insert: { all: [{ self: 'opened_by' }, evaluationRunner] },
+    update: evaluationRunner,
+  },
+  // who answered: the person alone reads their line (and only that they answered); never joined to an answer
+  {
+    table: 'evaluation_ledger',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  // the answers: written by a member of the class (the trigger: one per learner who answered, while open); read by no one
+  // from the table — inst.evaluation_answer_rows gives them once shown (closed, five answers or more, a reader)
+  {
+    table: 'evaluation_answers',
+    select: { any: [] },
+    insert: { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+  },
+  // free text: written by a member of the class; read and reviewed by a manager or whoever may manage the class's unit; the
+  // course's teachers read the approved ones through inst.evaluation_comment_rows once shown
+  {
+    table: 'evaluation_comments',
+    select: evaluationRunner,
+    insert: { all: [{ is: { column: 'status', value: 'pending' } }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    update: { all: [{ is: { column: 'status', value: 'pending' } }, evaluationRunner] },
+    updateCheck: { all: [{ self: 'reviewed_by' }, evaluationRunner] },
+  },
+  // the receipts of exports: the person who asked and the managers read them
+  {
+    table: 'report_exports',
+    select: { any: [{ self: 'requested_by' }, manager('tenant_id')] },
+    insert: { all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // a school's learning record store (S1-LRS, docs/adr/097): the managers keep it (its credentials are never read back:
+  // column grants of 060); the send queue is written by the worker alone, read and put back in the queue by the managers
+  {
+    table: 'lrs_configs',
+    select: manager('tenant_id'),
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, manager('tenant_id')] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
+    delete: manager('tenant_id'),
+  },
+  {
+    table: 'lrs_statements',
+    select: manager('tenant_id'),
+    insert: { any: [] },
+    update: manager('tenant_id'),
+  },
+  // wellbeing alerts (S1-LRS, docs/adr/097): strict access — only a counsellor or a wellbeing alert reviewer whose role
+  // reaches the learner reads or writes an alert and its history; no manager, teacher, learner, family. The thresholds are
+  // read by any member (they say nothing about anyone) and set by a manager or the school's counsellor (at the root unit)
+  {
+    table: 'wellbeing_rules',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'set_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'wellbeing.counsel' } }] },
+      ],
+    },
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'wellbeing.counsel' } }] },
+    updateCheck: {
+      all: [
+        { self: 'set_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'wellbeing.counsel' } }] },
+      ],
+    },
+  },
+  {
+    table: 'wellbeing_alerts',
+    select: wellbeingReviewer,
+    insert: { all: [{ self: 'raised_by' }, { self: 'updated_by' }, wellbeingReviewer] },
+    update: wellbeingReviewer,
+    updateCheck: { all: [{ self: 'updated_by' }, wellbeingReviewer] },
+  },
+  {
+    table: 'wellbeing_reviews',
+    select: wellbeingReviewer,
+    insert: {
+      all: [
+        { self: 'reviewed_by' },
+        {
+          any: [
+            // an invitation to talk is the counsellor's alone
+            { wellbeingFor: { tenant: 'tenant_id', person: 'learner_id', action: 'wellbeing.counsel' } },
+            {
+              all: [
+                wellbeingReviewer,
+                {
+                  any: [
+                    { is: { column: 'action', value: 'acknowledge' } },
+                    { is: { column: 'action', value: 'dismiss' } },
+                    { is: { column: 'action', value: 'note' } },
+                    { is: { column: 'action', value: 'escalate' } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -2489,6 +2697,8 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('sendsAnnouncement' in r)
     return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
   if ('guardianSees' in r) return `inst.person_guardian_sees(${ident(r.guardianSees.tenant)}, ${ident(r.guardianSees.ward)})`;
+  if ('wellbeingFor' in r)
+    return `inst.person_wellbeing_for_learner(${ident(r.wellbeingFor.tenant)}, ${ident(r.wellbeingFor.person)}, ${literal(r.wellbeingFor.action)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -2534,6 +2744,10 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'office_remind',
   'lti_score_claim',
   'lti_score_finish',
+  // a school's learning record store: the send queue (docs/adr/097)
+  'lrs_enqueue',
+  'lrs_claim',
+  'lrs_finish',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
@@ -2634,6 +2848,8 @@ export interface RowFacts {
   sendsAnnouncement?(tenant: string, announcement: string): boolean;
   /** the person is a guardian of the learner who reads their conversations (inst.person_guardian_sees); absent: never */
   guardianSees?(tenant: string, ward: string): boolean;
+  /** the person holds a wellbeing role allowing the action towards the learner (inst.person_wellbeing_for_learner); absent: never */
+  wellbeingFor?(tenant: string, learner: string, action: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -2700,6 +2916,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.guardianSees.tenant);
     const w = text(r.guardianSees.ward);
     return t !== null && w !== null && (f.guardianSees?.(t, w) ?? false);
+  }
+  if ('wellbeingFor' in r) {
+    const t = text(r.wellbeingFor.tenant);
+    const p = text(r.wellbeingFor.person);
+    return t !== null && p !== null && (f.wellbeingFor?.(t, p, r.wellbeingFor.action) ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

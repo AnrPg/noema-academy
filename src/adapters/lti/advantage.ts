@@ -41,7 +41,9 @@ const unreachable = (what: string, status: number | null): NoemaError =>
     retryable: true,
   });
 const refused = (what: string, status: number): NoemaError =>
-  new NoemaError('input.constraint', `the platform's ${what} refused (${String(status)})`, { params: { rule: 'platform_refused', status } });
+  new NoemaError('input.constraint', `the platform's ${what} refused (${String(status)})`, {
+    params: { rule: 'platform_refused', status },
+  });
 const failure = (what: string, status: number): NoemaError =>
   status >= 500 || status === 429 || status === 408 ? unreachable(what, status) : refused(what, status);
 
@@ -194,7 +196,10 @@ export function ltiAdvantage(o: AdvantageOptions): LtiAdvantage {
         async lineItems(url, resourceId) {
           const u = new URL(url);
           if (resourceId !== null) u.searchParams.set('resource_id', resourceId);
-          const r = await service('line items', [LTI.scope.lineItem], u.toString(), { method: 'GET', headers: { accept: LTI.media.lineItems } });
+          const r = await service('line items', [LTI.scope.lineItem], u.toString(), {
+            method: 'GET',
+            headers: { accept: LTI.media.lineItems },
+          });
           if (!r.ok) return r;
           const list = Array.isArray(r.value.body) ? r.value.body : [];
           return ok(list.map(lineItemOf).filter((x): x is AgsLineItem => x !== null));

@@ -7,14 +7,7 @@
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Application, Enrolment, EnrolmentChange, Intake } from '../../contracts/enrolment.ts';
-import type {
-  Course,
-  CourseRecord,
-  CourseSection,
-  Programme,
-  ProgrammeMember,
-  RegistrationSetting,
-} from '../../contracts/programmes.ts';
+import type { Course, CourseRecord, CourseSection, Programme, ProgrammeMember, RegistrationSetting } from '../../contracts/programmes.ts';
 import { earned } from '../../contracts/programmes.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
@@ -67,7 +60,12 @@ const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-
 const running = (e: Enrolment): boolean => e.role === 'learner' && e.until === null;
 
 /** inst.erase_step for these tables: the person's admissions go; their name on the catalogue's rows is anonymised. */
-export function eraseProgrammes(db: Db, t: string, who: string, anon: string): { erased: Record<string, number>; anonymised: Record<string, number> } {
+export function eraseProgrammes(
+  db: Db,
+  t: string,
+  who: string,
+  anon: string,
+): { erased: Record<string, number>; anonymised: Record<string, number> } {
   const before = db.t.programmeMembers.length;
   db.t.programmeMembers = db.t.programmeMembers.filter(m => !(m.tenantId === t && m.personId === who));
   const gone = before - db.t.programmeMembers.length;
@@ -183,7 +181,11 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
     const m = db.t.members.get(k(s.tenantId, person));
     if (!me || !m || m.status !== 'active' || !m.roles.includes('learner')) return false;
     const unit = classUnit(db, s.tenantId, s.classId, null);
-    return person === me || f.holds(s.tenantId, ['owner', 'admin', 'staff']) || (unit !== null && f.mayInUnit(s.tenantId, unit, 'enrolment.manage'));
+    return (
+      person === me ||
+      f.holds(s.tenantId, ['owner', 'admin', 'staff']) ||
+      (unit !== null && f.mayInUnit(s.tenantId, unit, 'enrolment.manage'))
+    );
   };
 
   return {
@@ -207,7 +209,11 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
       if (!db.t.programmes.get(m.programmeId) || db.t.programmes.get(m.programmeId)?.tenantId !== m.tenantId)
         return Promise.reject(new Error('programme_members: no programme'));
       if (!rowAllowed(P.member.insert, memberRow(m), f)) return refused('this admission');
-      if (db.t.programmeMembers.some(x => x.tenantId === m.tenantId && x.programmeId === m.programmeId && x.personId === m.personId && x.until === null))
+      if (
+        db.t.programmeMembers.some(
+          x => x.tenantId === m.tenantId && x.programmeId === m.programmeId && x.personId === m.personId && x.until === null,
+        )
+      )
         return Promise.resolve('already');
       db.t.programmeMembers.push(m);
       return Promise.resolve('admitted');
@@ -222,7 +228,8 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
     saveSection(s, expected) {
       const key = k(s.tenantId, s.classId);
       const was = db.t.courseSections.get(key);
-      if (!db.t.courses.has(s.courseId) || !db.t.intakes.has(s.intakeId)) return Promise.reject(new Error('course_sections: no course or intake'));
+      if (!db.t.courses.has(s.courseId) || !db.t.intakes.has(s.intakeId))
+        return Promise.reject(new Error('course_sections: no course or intake'));
       if ([...db.t.courseSections.values()].some(o => o.tenantId === s.tenantId && o.intakeId === s.intakeId && o.classId !== s.classId))
         return Promise.reject(new Error('course_sections: the intake is another section’s'));
       if (expected === 0) {
@@ -274,7 +281,11 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
       const taken =
         db.t.enrolments.filter(x => x.tenantId === e.tenantId && x.classId === s.classId && running(x)).length +
         [...db.t.applications.values()].filter(
-          a => a.tenantId === e.tenantId && a.intakeId === s.intakeId && a.status === 'offered' && (a.offerExpiresAt === null || a.offerExpiresAt > e.from),
+          a =>
+            a.tenantId === e.tenantId &&
+            a.intakeId === s.intakeId &&
+            a.status === 'offered' &&
+            (a.offerExpiresAt === null || a.offerExpiresAt > e.from),
         ).length;
       if (taken >= capacity) return Promise.resolve({ status: 'full', taken });
       db.t.enrolments.push({
@@ -356,7 +367,10 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
         .sort((a, b) => a.from - b.from || a.programmeId.localeCompare(b.programmeId));
       const graduated = new Set(
         db.t.enrolmentChanges
-          .filter(c => c.tenantId === tenantId && c.personId === personId && c.action === 'graduate' && rowAllowed(P.change.select, changeRow(c), f))
+          .filter(
+            c =>
+              c.tenantId === tenantId && c.personId === personId && c.action === 'graduate' && rowAllowed(P.change.select, changeRow(c), f),
+          )
           .map(c => c.enrolmentId),
       );
       const courses: CourseRecord[] = [];

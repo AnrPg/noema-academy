@@ -59,7 +59,8 @@ export interface CaseImport {
   readonly hash: string;
 }
 
-export type CaseRead = { readonly ok: true; readonly value: CaseImport } | { readonly ok: false; readonly path: string; readonly message: string };
+export type CaseRead =
+  { readonly ok: true; readonly value: CaseImport } | { readonly ok: false; readonly path: string; readonly message: string };
 
 class Bad extends Error {
   readonly path: string;
@@ -82,14 +83,18 @@ const optStr = (o: Record<string, unknown>, k: string): string | null => {
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 };
 /** a LinkGenURI's identifier (originNodeURI, destinationNodeURI) */
-const linkId = (o: Record<string, unknown>, k: string, path: string): string => str(obj(o[k], `${path}/${k}`), 'identifier', `${path}/${k}`, MAX_ID);
+const linkId = (o: Record<string, unknown>, k: string, path: string): string =>
+  str(obj(o[k], `${path}/${k}`), 'identifier', `${path}/${k}`, MAX_ID);
 
 /** the framework's version: the document's own when it is one of ours, else made one of ours, else the day it changed */
 export function versionOf(version: string | null, lastChange: string): string {
   const re = new RegExp(FRAMEWORK_VERSION_PATTERN);
   if (version !== null) {
     if (re.test(version)) return version;
-    const made = version.replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 32);
+    const made = version
+      .replace(/[^A-Za-z0-9_.-]+/g, '-')
+      .replace(/^[^A-Za-z0-9]+/, '')
+      .slice(0, 32);
     if (re.test(made)) return made;
   }
   const day = /^\d{4}-\d{2}-\d{2}/.exec(lastChange)?.[0];
@@ -144,7 +149,8 @@ export function readCasePackage(input: unknown): CaseRead {
     }
     const rawAssoc = pkg['CFAssociations'] ?? [];
     if (!Array.isArray(rawAssoc)) throw new Bad('/CFAssociations', 'a list');
-    if (rawAssoc.length > MAX_CASE_ASSOCIATIONS) throw new Bad('/CFAssociations', `at most ${String(MAX_CASE_ASSOCIATIONS)} CFAssociations`);
+    if (rawAssoc.length > MAX_CASE_ASSOCIATIONS)
+      throw new Bad('/CFAssociations', `at most ${String(MAX_CASE_ASSOCIATIONS)} CFAssociations`);
     const associations: CaseAssociation[] = rawAssoc.map((x, i) => {
       const p = `/CFAssociations/${String(i)}`;
       const o = obj(x, p);

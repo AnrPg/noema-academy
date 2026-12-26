@@ -38,7 +38,10 @@ export interface RingKey {
 /** NOEMA_LTI_KEYS read into a ring; throws on a malformed entry (a server must not start with half a ring). */
 export async function parseLtiKeys(text: string): Promise<RingKey[]> {
   const ring: RingKey[] = [];
-  for (const part of text.split(',').map(s => s.trim()).filter(Boolean)) {
+  for (const part of text
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)) {
     const i = part.indexOf(':');
     const kid = part.slice(0, i);
     const der = i > 0 ? fromBase64(part.slice(i + 1)) : null;
@@ -59,21 +62,19 @@ async function ringKey(kid: string, privateKey: CryptoKey): Promise<RingKey> {
 
 /** A ring of one new key, for a development server without NOEMA_LTI_KEYS (platforms must fetch the JWKS again after a restart). */
 export async function ephemeralLtiKeys(): Promise<RingKey[]> {
-  const pair = (await crypto.subtle.generateKey(
-    { ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
-    true,
-    ['sign', 'verify'],
-  ));
+  const pair = await crypto.subtle.generateKey({ ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, [
+    'sign',
+    'verify',
+  ]);
   return [await ringKey(`dev-${crypto.randomUUID().slice(0, 8)}`, pair.privateKey)];
 }
 
 /** The PKCS #8 text of a new key, as NOEMA_LTI_KEYS takes it (`kid:base64`), for tests; operators run tools/lti-key.mjs. */
 export async function newLtiKey(kid: string): Promise<string> {
-  const pair = (await crypto.subtle.generateKey(
-    { ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
-    true,
-    ['sign', 'verify'],
-  ));
+  const pair = await crypto.subtle.generateKey({ ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, [
+    'sign',
+    'verify',
+  ]);
   return `${kid}:${Buffer.from(await crypto.subtle.exportKey('pkcs8', pair.privateKey)).toString('base64')}`;
 }
 

@@ -6,7 +6,7 @@
  * reservations of one resource never overlap). The closure table is worked out from the parents. Its tables live in the
  * memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
-import { policyOf, rowAllowed, UNIT_BUILTIN_ROLES, type RowFacts, type UnitAction } from '../../contracts/authz.ts';
+import { isWellbeingAction, policyOf, rowAllowed, UNIT_BUILTIN_ROLES, type RowFacts, type UnitAction } from '../../contracts/authz.ts';
 import type { Membership, Tenant } from '../../contracts/tenancy.ts';
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
@@ -270,6 +270,9 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
       )
         return Promise.resolve(false);
       if (taken) throw new NoemaError('input.constraint', 'it exists already', { params: { rule: 'unique' } });
+      // a defined role never allows a wellbeing action (060's trigger role_definitions_not_wellbeing)
+      if (r.actions.some(isWellbeingAction))
+        throw new NoemaError('input.constraint', 'a defined role never allows a wellbeing action', { params: { rule: 'wellbeing_roles' } });
       db.t.customRoles.set(r.id, Object.freeze({ ...r, actions: Object.freeze([...r.actions]) }));
       return Promise.resolve(true);
     },

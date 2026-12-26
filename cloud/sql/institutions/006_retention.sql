@@ -210,6 +210,12 @@ begin
         execute 'update inst.item_stats_scopes set through = -1 where tenant_id = $1' using r.tenant_id;
         get diagnostics n = row_count; a := a || jsonb_build_object('item_stats_recounted', n);
       end if;
+      -- the school's learning aggregates (059_programme_learning.sql) hold no learner, only counts: a refresh is asked
+      -- for, so the worker's next run (within the hour) leaves the person's evidence out
+      if to_regclass('inst.programme_runs') is not null then
+        execute 'update inst.programme_runs set requested_at = coalesce(requested_at, computed_at) where tenant_id = $1' using r.tenant_id;
+        get diagnostics n = row_count; a := a || jsonb_build_object('programme_recounted', n);
+      end if;
       execute 'update inst.share_contracts set proposed_by = $3 where tenant_id = $1 and proposed_by = $2'
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('share_contracts_proposed_by', n);
@@ -716,6 +722,53 @@ begin
       execute 'update inst.registration_settings set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('registration_settings_set_by', n);
     end if;
+    -- school reports, the anonymous course evaluation and exports (058_school_reports.sql): the person's lines of the
+    -- ledger go (their answers name no one and stay); their name on snapshots, forms, evaluations, reviews of texts and
+    -- export receipts is anonymised, and they leave the teachers of the evaluations they were evaluated in
+    if to_regclass('inst.evaluation_ledger') is not null then
+      execute 'delete from inst.evaluation_ledger where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('evaluation_ledger', n);
+      execute 'update inst.report_snapshots set refreshed_by = $3 where tenant_id = $1 and refreshed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('report_snapshots_refreshed_by', n);
+      execute 'update inst.evaluation_forms set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluation_forms_created_by', n);
+      execute 'update inst.evaluation_forms set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluation_forms_updated_by', n);
+      execute 'update inst.evaluations set opened_by = $3 where tenant_id = $1 and opened_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluations_opened_by', n);
+      execute 'update inst.evaluations set closed_by = $3 where tenant_id = $1 and closed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluations_closed_by', n);
+      execute 'update inst.evaluations set teacher_ids = array_remove(teacher_ids, $2) where tenant_id = $1 and $2 = any (teacher_ids)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluations_teacher_ids', n);
+      execute 'update inst.evaluation_comments set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluation_comments_reviewed_by', n);
+      execute 'update inst.report_exports set requested_by = $3 where tenant_id = $1 and requested_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('report_exports_requested_by', n);
+    end if;
+    -- the learning record store and wellbeing alerts (060_lrs_wellbeing.sql): the statements about the learner (sent or
+    -- waiting) and the alerts about them, with their history, go; the person's name on the configuration, rules, alerts and
+    -- reviews that stay is anonymised
+    if to_regclass('inst.wellbeing_alerts') is not null then
+      execute 'delete from inst.lrs_statements where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lrs_statements', n);
+      execute 'delete from inst.wellbeing_reviews where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('wellbeing_reviews', n);
+      execute 'delete from inst.wellbeing_alerts where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('wellbeing_alerts', n);
+      execute 'update inst.lrs_configs set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lrs_configs_created_by', n);
+      execute 'update inst.lrs_configs set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lrs_configs_updated_by', n);
+      execute 'update inst.wellbeing_rules set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_rules_set_by', n);
+      execute 'update inst.wellbeing_alerts set raised_by = $3 where tenant_id = $1 and raised_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_alerts_raised_by', n);
+      execute 'update inst.wellbeing_alerts set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_alerts_updated_by', n);
+      execute 'update inst.wellbeing_reviews set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_reviews_reviewed_by', n);
+    end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
     -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention
@@ -1012,6 +1065,25 @@ begin
               limit $2)'
       using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('oral_checks', n);
+  end if;
+  -- wellbeing alerts (060_lrs_wellbeing.sql), with their history, counted from their last change (default 90 days, short:
+  -- about minors); the record of the learning record store, what is no longer waiting, from its making (default 30 days)
+  if to_regclass('inst.wellbeing_alerts') is not null then
+    execute 'delete from inst.wellbeing_alerts d where d.ctid in (
+              select x.ctid from inst.wellbeing_alerts x
+              where x.updated_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''wellbeing_alerts''), 90)
+              limit $2)'
+      using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('wellbeing_alerts', n);
+    execute 'delete from inst.lrs_statements d where d.ctid in (
+              select x.ctid from inst.lrs_statements x
+              where x.status in (''sent'', ''failed'', ''cancelled'')
+                and x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''lrs_statements''), 30)
+              limit $2)'
+      using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('lrs_statements', n);
   end if;
   -- an erased client kept for its money (the erasure's tutoring step), once its newest entry is old enough: it goes
   -- with its ledger, packages and bookings (the foreign keys' cascade)

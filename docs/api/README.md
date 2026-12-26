@@ -4,7 +4,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 
 | Area | Operations |
 |---|---|
-| [Agents](agents.md) | 15 |
+| [Agents](agents.md) | 22 |
 | [assess](assess.md) | 43 |
 | [assign](assign.md) | 41 |
 | [audit](audit.md) | 12 |
@@ -15,7 +15,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [grade](grade.md) | 19 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 32 |
-| [integ](integ.md) | 15 |
+| [integ](integ.md) | 26 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 29 |
 | [Content library](library.md) | 13 |
@@ -24,6 +24,6 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [pedagogy](pedagogy.md) | 14 |
 | [plan](plan.md) | 35 |
 | [Platform](platform.md) | 8 |
-| [report](report.md) | 10 |
+| [report](report.md) | 24 |
 | [tdev](tdev.md) | 10 |
 | [tutor](tutor.md) | 21 |

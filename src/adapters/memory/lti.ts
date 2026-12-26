@@ -120,7 +120,10 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       const mine = db.t.ltiDeployments.filter(d => d.platformId === platformId);
       const gone = mine.filter(d => !ids.includes(d.deploymentId));
       const added = ids.filter(id => !mine.some(d => d.deploymentId === id));
-      if ((gone.length && !(P.deployment.delete && rowAllowed(P.deployment.delete, row, f))) || (added.length && !rowAllowed(P.deployment.insert, row, f)))
+      if (
+        (gone.length && !(P.deployment.delete && rowAllowed(P.deployment.delete, row, f))) ||
+        (added.length && !rowAllowed(P.deployment.insert, row, f))
+      )
         return refused('these deployments');
       db.t.ltiDeployments = [
         ...db.t.ltiDeployments.filter(d => d.platformId !== platformId || ids.includes(d.deploymentId)),
@@ -185,7 +188,9 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
     },
 
     lineItem(tenantId, classId, assignmentId) {
-      const l = [...db.t.ltiLineItems.values()].find(x => x.tenantId === tenantId && x.classId === classId && x.assignmentId === assignmentId);
+      const l = [...db.t.ltiLineItems.values()].find(
+        x => x.tenantId === tenantId && x.classId === classId && x.assignmentId === assignmentId,
+      );
       return Promise.resolve(l && rowAllowed(P.line.select, classRow(l), f) ? l : null);
     },
     saveLineItem(l) {
@@ -193,7 +198,10 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       const rule = was ? P.line.update : P.line.insert;
       if (!rule || !rowAllowed(rule, classRow(l), f) || (was && (was.tenantId !== l.tenantId || was.classId !== l.classId)))
         return refused('this line item');
-      if (!was && [...db.t.ltiLineItems.values()].some(x => x.tenantId === l.tenantId && x.classId === l.classId && x.assignmentId === l.assignmentId))
+      if (
+        !was &&
+        [...db.t.ltiLineItems.values()].some(x => x.tenantId === l.tenantId && x.classId === l.classId && x.assignmentId === l.assignmentId)
+      )
         return Promise.reject(new Error('lti_line_items: the assignment has a line item'));
       db.t.ltiLineItems.set(l.id, Object.freeze({ ...l }));
       return Promise.resolve();
@@ -213,7 +221,8 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
     },
     saveLaunch(l, was) {
       const cur = db.t.ltiLaunches.get(l.id);
-      if (!cur || cur.tenantId !== l.tenantId || cur.usedAt !== was.usedAt || cur.answeredAt !== was.answeredAt) return Promise.resolve(false);
+      if (!cur || cur.tenantId !== l.tenantId || cur.usedAt !== was.usedAt || cur.answeredAt !== was.answeredAt)
+        return Promise.resolve(false);
       if (!P.launch.update || !rowAllowed(P.launch.update, personRow(cur), f)) return Promise.resolve(false);
       if (!rowAllowed(P.launch.updateCheck ?? P.launch.update, personRow(l), f)) return refused('this launch');
       db.t.ltiLaunches.set(l.id, Object.freeze({ ...l }));
@@ -268,7 +277,8 @@ export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
     },
     finish(id, attempt, o) {
       const s = db.t.ltiScores.get(id);
-      if (!s || s.status !== 'sending' || s.attempts !== attempt || (o.status === 'pending') !== (o.retryAt !== null)) return Promise.resolve(false);
+      if (!s || s.status !== 'sending' || s.attempts !== attempt || (o.status === 'pending') !== (o.retryAt !== null))
+        return Promise.resolve(false);
       db.t.ltiScores.set(
         id,
         Object.freeze({

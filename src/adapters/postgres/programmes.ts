@@ -4,7 +4,16 @@
  * writes. Registering, waiting for a seat and dropping go through the file's security-definer functions, which lock the
  * section's row and count its seats under the lock. Statements are parameterised.
  */
-import { earned, type Course, type CourseRecord, type CourseSection, type Programme, type ProgrammeCourse, type ProgrammeMember, type RegistrationSetting } from '../../contracts/programmes.ts';
+import {
+  earned,
+  type Course,
+  type CourseRecord,
+  type CourseSection,
+  type Programme,
+  type ProgrammeCourse,
+  type ProgrammeMember,
+  type RegistrationSetting,
+} from '../../contracts/programmes.ts';
 import type { CaseLink, CaseLinkStore } from '../../ports/case-links.ts';
 import type { CatalogueWrite, ProgrammeStore, RegisterResult } from '../../ports/programmes.ts';
 import type { SqlClient } from '../../ports/sql.ts';
@@ -116,10 +125,25 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
   return {
     async saveCourse(c, expected): Promise<CatalogueWrite> {
       if (await codeTaken('courses', c.tenantId, c.code, c.id)) return 'code_taken';
-      const args = [c.id, c.tenantId, c.code, c.title, c.ects, [...c.prerequisites], c.unitId, c.status, c.updatedBy, c.updatedAt, c.revision];
+      const args = [
+        c.id,
+        c.tenantId,
+        c.code,
+        c.title,
+        c.ects,
+        [...c.prerequisites],
+        c.unitId,
+        c.status,
+        c.updatedBy,
+        c.updatedAt,
+        c.revision,
+      ];
       const rows =
         expected === 0
-          ? await tx.query(`insert into inst.courses (${COURSE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict (id) do nothing returning 1`, args)
+          ? await tx.query(
+              `insert into inst.courses (${COURSE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict (id) do nothing returning 1`,
+              args,
+            )
           : await tx.query(
               `update inst.courses set code = $3, title = $4, ects = $5, prerequisites = $6, unit_id = $7, status = $8, updated_by = $9,
                       updated_at = $10, revision = $11
@@ -137,7 +161,20 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
     },
     async saveProgramme(p, expected): Promise<CatalogueWrite> {
       if (await codeTaken('programmes', p.tenantId, p.code, p.id)) return 'code_taken';
-      const args = [p.id, p.tenantId, p.code, p.name, p.unitId, p.ects, p.maxTermEcts, JSON.stringify(p.courses), p.status, p.updatedBy, p.updatedAt, p.revision];
+      const args = [
+        p.id,
+        p.tenantId,
+        p.code,
+        p.name,
+        p.unitId,
+        p.ects,
+        p.maxTermEcts,
+        JSON.stringify(p.courses),
+        p.status,
+        p.updatedBy,
+        p.updatedAt,
+        p.revision,
+      ];
       const rows =
         expected === 0
           ? await tx.query(
@@ -210,7 +247,9 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
         lock: boolean;
         set_by: string;
         set_at: Ms;
-      }>('select tenant_id, key, level, target, value, lock, set_by, set_at from inst.registration_settings where tenant_id = $1', [tenantId]);
+      }>('select tenant_id, key, level, target, value, lock, set_by, set_at from inst.registration_settings where tenant_id = $1', [
+        tenantId,
+      ]);
       return rows.map(r => ({
         tenantId: r.tenant_id,
         key: r.key,
@@ -244,13 +283,10 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
       return r ? { status: r.status, taken: r.taken } : { status: 'refused', taken: 0 };
     },
     async joinWaitlist(a) {
-      const rows = await tx.query<{ r: 'waitlisted' | 'already' | 'refused' }>('select inst.join_section_waitlist($1, $2, $3, $4, $5) as r', [
-        a.id,
-        a.tenantId,
-        a.classId,
-        a.detailsSealed,
-        a.submittedAt,
-      ]);
+      const rows = await tx.query<{ r: 'waitlisted' | 'already' | 'refused' }>(
+        'select inst.join_section_waitlist($1, $2, $3, $4, $5) as r',
+        [a.id, a.tenantId, a.classId, a.detailsSealed, a.submittedAt],
+      );
       return rows[0]?.r ?? 'refused';
     },
     async dropSection(e, expected, change) {

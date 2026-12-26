@@ -141,9 +141,18 @@ export function programmesContract(name: string, make: TenancyFactory): void {
         ['l', 'learner'],
         ['m', 'learner'],
       ] as [string, Role][])
-        await run('o', tx => tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }));
+        await run('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
       await run('o', tx =>
-        tx.consent.signDpa({ tenantId: TN, textVersion: 'dpa@2026-12-26', signedBy: 'o', signerName: 'O', signerRole: 'Owner', signedAt: T0 }),
+        tx.consent.signDpa({
+          tenantId: TN,
+          textVersion: 'dpa@2026-12-26',
+          signedBy: 'o',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
       );
       for (const id of ['cl_prog001', 'cl_prog002'])
         await run('t', tx => tx.classroom.createSpace({ id, tenantId: TN, title: id, unitId: null, createdBy: 't', createdAt: T0 }));
@@ -166,18 +175,23 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('s', tx => tx.programmes.saveCourse(course('co_000001', 'PHY101'), 0)), 'ok');
       assert.equal(await run('s', tx => tx.programmes.saveCourse(course('co_000003', 'PHY101'), 0)), 'code_taken');
       assert.equal(await run('s', tx => tx.programmes.saveCourse(course('co_000001', 'PHY101'), 0)), 'stale', 'a new one once');
-      await assert.rejects(run('t', tx => tx.programmes.saveCourse(course('co_000004', 'PHY104', { updatedBy: 't' }), 0)), 'a teacher keeps none');
-      await assert.rejects(run('s', tx => tx.programmes.saveCourse(course('co_000004', 'PHY104', { updatedBy: 'o' }), 0)), 'it names its writer');
+      await assert.rejects(
+        run('t', tx => tx.programmes.saveCourse(course('co_000004', 'PHY104', { updatedBy: 't' }), 0)),
+        'a teacher keeps none',
+      );
+      await assert.rejects(
+        run('s', tx => tx.programmes.saveCourse(course('co_000004', 'PHY104', { updatedBy: 'o' }), 0)),
+        'it names its writer',
+      );
       const v2 = course('co_000001', 'PHY101', { ects: 7.5, revision: 2 });
       assert.equal(await run('s', tx => tx.programmes.saveCourse(v2, 2)), 'stale');
       assert.equal(await run('s', tx => tx.programmes.saveCourse(v2, 1)), 'ok');
       assert.equal((await run('l', tx => tx.programmes.courses(TN)))[0]?.ects, 7.5);
       assert.deepEqual(await run('p', tx => tx.programmes.courses(TN)), []);
       assert.equal(await run('s', tx => tx.programmes.saveProgramme(programme(), 0)), 'ok');
-      assert.deepEqual(
-        (await run('l', tx => tx.programmes.programmes(TN, ['pg_000001'])))[0]?.courses,
-        [{ courseId: 'co_000001', kind: 'compulsory' }],
-      );
+      assert.deepEqual((await run('l', tx => tx.programmes.programmes(TN, ['pg_000001'])))[0]?.courses, [
+        { courseId: 'co_000001', kind: 'compulsory' },
+      ]);
       assert.equal(await run('s', tx => tx.programmes.saveProgramme(programme({ id: 'pg_000002' }), 0)), 'code_taken');
     });
 
@@ -186,7 +200,10 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       await run('s', tx => tx.programmes.saveCourse(course('co_000001', 'PHY101'), 0));
       await run('s', tx => tx.programmes.saveProgramme(programme(), 0));
       const m = { tenantId: TN, programmeId: 'pg_000001', personId: 'l', from: T0, until: null, admittedBy: 's' };
-      await assert.rejects(run('l', tx => tx.programmes.admit({ ...m, admittedBy: 'l' })), 'a learner admits no one');
+      await assert.rejects(
+        run('l', tx => tx.programmes.admit({ ...m, admittedBy: 'l' })),
+        'a learner admits no one',
+      );
       assert.equal(await run('s', tx => tx.programmes.admit(m)), 'admitted');
       assert.equal(await run('s', tx => tx.programmes.admit({ ...m, from: T0 + 1 })), 'already');
       assert.equal((await run('l', tx => tx.programmes.members(TN, 'l'))).length, 1);
@@ -206,13 +223,20 @@ export function programmesContract(name: string, make: TenancyFactory): void {
         setBy: 's',
         setAt: T0,
       };
-      await assert.rejects(run('t', tx => tx.programmes.putSetting({ ...w, setBy: 't' })), 'a teacher sets none');
+      await assert.rejects(
+        run('t', tx => tx.programmes.putSetting({ ...w, setBy: 't' })),
+        'a teacher sets none',
+      );
       await run('s', tx => tx.programmes.putSetting(w));
       await run('s', tx => tx.programmes.putSetting({ ...w, value: { opens: '2026-12-02', closes: '2026-12-31' }, setAt: T0 + 1 }));
       const all = await run('l', tx => tx.programmes.settings(TN));
       assert.equal(all.length, 1, 'one per key, level and target');
       assert.deepEqual(all[0]?.value, { opens: '2026-12-02', closes: '2026-12-31' });
-      await assert.rejects(run('s', tx => tx.programmes.putSetting({ ...w, key: 'enrolment.capacity_policy', level: 'programme', target: 'pg_000001', value: 'hard' })));
+      await assert.rejects(
+        run('s', tx =>
+          tx.programmes.putSetting({ ...w, key: 'enrolment.capacity_policy', level: 'programme', target: 'pg_000001', value: 'hard' }),
+        ),
+      );
       assert.deepEqual(
         (await run('l', tx => tx.programmes.sections(TN, { courseId: 'co_000002' }))).map(s => s.classId),
         ['cl_prog002'],
@@ -221,12 +245,29 @@ export function programmesContract(name: string, make: TenancyFactory): void {
 
     test('registering: the learner themself or the office, once, into a free seat; a teacher registers no one', async () => {
       const run = await offered();
-      assert.deepEqual(await run('t', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5)), { status: 'refused', taken: 0 });
-      assert.deepEqual(await run('m', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5)), { status: 'refused', taken: 0 }, 'not for another learner');
-      assert.deepEqual(await run('o', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'o', 'cl_prog002'), 5)), { status: 'refused', taken: 0 }, 'only a learner');
-      assert.deepEqual(await run('l', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5)), { status: 'enrolled', taken: 0 });
+      assert.deepEqual(await run('t', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5)), {
+        status: 'refused',
+        taken: 0,
+      });
+      assert.deepEqual(
+        await run('m', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5)),
+        { status: 'refused', taken: 0 },
+        'not for another learner',
+      );
+      assert.deepEqual(
+        await run('o', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'o', 'cl_prog002'), 5)),
+        { status: 'refused', taken: 0 },
+        'only a learner',
+      );
+      assert.deepEqual(await run('l', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5)), {
+        status: 'enrolled',
+        taken: 0,
+      });
       assert.equal((await run('l', tx => tx.programmes.enrolInSection(enrolment('en_prog002', 'l', 'cl_prog002'), 5))).status, 'already');
-      assert.deepEqual(await run('s', tx => tx.programmes.enrolInSection(enrolment('en_prog003', 'm', 'cl_prog002'), 5)), { status: 'enrolled', taken: 1 });
+      assert.deepEqual(await run('s', tx => tx.programmes.enrolInSection(enrolment('en_prog003', 'm', 'cl_prog002'), 5)), {
+        status: 'enrolled',
+        taken: 1,
+      });
       const p = await run('l', tx => tx.programmes.progress(TN, 'l'));
       assert.deepEqual(
         p.courses.map(c => [c.code, c.state, c.completed]),
@@ -263,8 +304,16 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       const e = await run('l', tx => tx.enrolment.enrolment('en_drop001'));
       assert.ok(e);
       const ended = { ...e, until: T0 + 300 };
-      assert.equal(await run('m', tx => tx.programmes.dropSection(ended, 1, change('ec_drop001', 'm', T0 + 300))), false, 'not another learner');
-      assert.equal(await run('l', tx => tx.programmes.dropSection(ended, 2, change('ec_drop001', 'l', T0 + 300))), false, 'a stale revision');
+      assert.equal(
+        await run('m', tx => tx.programmes.dropSection(ended, 1, change('ec_drop001', 'm', T0 + 300))),
+        false,
+        'not another learner',
+      );
+      assert.equal(
+        await run('l', tx => tx.programmes.dropSection(ended, 2, change('ec_drop001', 'l', T0 + 300))),
+        false,
+        'a stale revision',
+      );
       assert.equal(await run('l', tx => tx.programmes.dropSection(ended, 1, change('ec_drop001', 'l', T0 + 300))), true);
       assert.equal(await run('l', tx => tx.programmes.dropSection(ended, 2, change('ec_drop002', 'l', T0 + 301))), false, 'once');
       const after = await run('l', tx => tx.enrolment.enrolment('en_drop001'));
@@ -275,19 +324,33 @@ export function programmesContract(name: string, make: TenancyFactory): void {
         h.map(c => [c.action, c.fromState, c.toState, c.changedBy, c.reasonSealed]),
         [['drop', 'active', 'dropped', 'l', 'fe1.k.reason']],
       );
-      assert.equal(await run('s', tx => tx.programmes.enrolInSection(enrolment('en_drop003', 'l', 'cl_prog002', T0 + 400), 5)).then(r => r.status), 'enrolled', 'a seat again');
+      assert.equal(
+        await run('s', tx => tx.programmes.enrolInSection(enrolment('en_drop003', 'l', 'cl_prog002', T0 + 400), 5)).then(r => r.status),
+        'enrolled',
+        'a seat again',
+      );
     });
 
     test('progress: a course is completed when its section’s enrolment ended graduated; its ECTS once', async () => {
       const run = await offered();
       await run('s', tx => tx.programmes.saveProgramme(programme(), 0));
-      await run('s', tx => tx.programmes.admit({ tenantId: TN, programmeId: 'pg_000001', personId: 'l', from: T0, until: null, admittedBy: 's' }));
+      await run('s', tx =>
+        tx.programmes.admit({ tenantId: TN, programmeId: 'pg_000001', personId: 'l', from: T0, until: null, admittedBy: 's' }),
+      );
       await run('l', tx => tx.programmes.enrolInSection(enrolment('en_grad001', 'l', 'cl_prog001'), 1));
       const e = await run('s', tx => tx.enrolment.enrolment('en_grad001'));
       assert.ok(e);
-      assert.equal(await run('s', tx => tx.enrolment.saveEnrolment({ ...e, state: 'graduated', until: T0 + 500, revision: 2, updatedAt: T0 + 500 }, 1)), true);
+      assert.equal(
+        await run('s', tx =>
+          tx.enrolment.saveEnrolment({ ...e, state: 'graduated', until: T0 + 500, revision: 2, updatedAt: T0 + 500 }, 1),
+        ),
+        true,
+      );
       const p = await run('l', tx => tx.programmes.progress(TN, 'l'));
-      assert.deepEqual(p.programmes.map(m => m.programmeId), ['pg_000001']);
+      assert.deepEqual(
+        p.programmes.map(m => m.programmeId),
+        ['pg_000001'],
+      );
       assert.deepEqual(p.completed, ['co_000001']);
       assert.equal(p.ectsEarned, 6);
       assert.deepEqual((await run('m', tx => tx.programmes.progress(TN, 'l'))).courses, [], 'another learner reads none of it');
@@ -304,7 +367,9 @@ export function programmesContract(name: string, make: TenancyFactory): void {
         ['t', 'teacher'],
         ['l', 'learner'],
       ] as [string, Role][])
-        await run('o', tx => tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }));
+        await run('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
       const fw: OutcomeFramework = {
         id: 'fw_case0001',
         tenantId: TN,
@@ -344,13 +409,33 @@ export function programmesContract(name: string, make: TenancyFactory): void {
         changedAt: '2025-01-24T00:00:00Z',
       };
       const item: CaseLink = { ...base, caseId: 'item-1', kind: 'item', outcomeId: 'lo_case0001', parentCaseId: 'doc-1' };
-      const assoc: CaseLink = { ...base, caseId: 'as-1', kind: 'association', type: 'isChildOf', originCaseId: 'item-1', destinationCaseId: 'doc-1' };
-      await assert.rejects(run('t', tx => tx.caseLinks.addCaseLinks([base])), 'a teacher imports none');
-      await assert.rejects(run('o', tx => tx.caseLinks.addCaseLinks([{ ...base, caseId: 'item-2', kind: 'item' }])), 'an item names its outcome');
+      const assoc: CaseLink = {
+        ...base,
+        caseId: 'as-1',
+        kind: 'association',
+        type: 'isChildOf',
+        originCaseId: 'item-1',
+        destinationCaseId: 'doc-1',
+      };
+      await assert.rejects(
+        run('t', tx => tx.caseLinks.addCaseLinks([base])),
+        'a teacher imports none',
+      );
+      await assert.rejects(
+        run('o', tx => tx.caseLinks.addCaseLinks([{ ...base, caseId: 'item-2', kind: 'item' }])),
+        'an item names its outcome',
+      );
       await run('o', tx => tx.caseLinks.addCaseLinks([base, item, assoc]));
-      await assert.rejects(run('o', tx => tx.caseLinks.addCaseLinks([base])), 'once per framework');
+      await assert.rejects(
+        run('o', tx => tx.caseLinks.addCaseLinks([base])),
+        'once per framework',
+      );
       assert.deepEqual(
-        (await run('l', tx => tx.caseLinks.caseLinks(TN, { caseIds: ['item-1', 'nothing'] }))).map(l => [l.kind, l.outcomeId, l.parentCaseId]),
+        (await run('l', tx => tx.caseLinks.caseLinks(TN, { caseIds: ['item-1', 'nothing'] }))).map(l => [
+          l.kind,
+          l.outcomeId,
+          l.parentCaseId,
+        ]),
         [['item', 'lo_case0001', 'doc-1']],
       );
       assert.equal((await run('t', tx => tx.caseLinks.caseLinks(TN, { frameworkId: fw.id }))).length, 3);

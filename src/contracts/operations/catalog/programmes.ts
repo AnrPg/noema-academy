@@ -73,10 +73,12 @@ const programme = obj(
   ['id', 'tenantId', 'code', 'name', 'ects', 'maxTermEcts', 'courses', 'status', 'revision'],
 );
 const window = obj({ opens: DAY, closes: DAY, dropUntil: DAY }, ['opens', 'closes']);
-const reason = obj(
-  { rule: oneOf([...REGISTRATION_RULES]), key: str(), params: { type: 'object' }, message: str() },
-  ['rule', 'key', 'params', 'message'],
-);
+const reason = obj({ rule: oneOf([...REGISTRATION_RULES]), key: str(), params: { type: 'object' }, message: str() }, [
+  'rule',
+  'key',
+  'params',
+  'message',
+]);
 const eligibilityOut = obj(
   {
     classId: CLASS_ID,
@@ -151,7 +153,8 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'enrol.list_courses',
     context: 'C3',
-    summary: 'The institution’s course catalogue, by code: each course’s credits, prerequisites and the classes offered as its sections. Any member.',
+    summary:
+      'The institution’s course catalogue, by code: each course’s credits, prerequisites and the classes offered as its sections. Any member.',
     audiences: ['admin', 'teacher', 'learner', 'guardian', 'agent'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: obj({ courses: arr(course) }, ['courses']),
@@ -189,7 +192,13 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'A bachelor in mathematics',
         audience: 'admin',
-        input: { tenantId: 'tn_abc123', code: 'BSc-MATH', name: 'BSc Mathematics', ects: 240, courses: [{ courseId: 'co_calc101', kind: 'compulsory' }] },
+        input: {
+          tenantId: 'tn_abc123',
+          code: 'BSc-MATH',
+          name: 'BSc Mathematics',
+          ects: 240,
+          courses: [{ courseId: 'co_calc101', kind: 'compulsory' }],
+        },
       },
     ],
     runs: 'server',
@@ -213,11 +222,17 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
       'Admit a learner of the institution to a programme (its term limit and window then apply to them). Admitting again while they are in it answers already. The office, or a role that manages enrolments in the programme’s unit.',
     audiences: ['admin'],
     input: obj({ tenantId: TENANT_ID, programmeId: PROGRAMME, personId: PERSON }, ['tenantId', 'programmeId', 'personId']),
-    output: obj({ programmeId: PROGRAMME, personId: PERSON, status: oneOf(['admitted', 'already']), from: WHEN }, ['programmeId', 'personId', 'status']),
+    output: obj({ programmeId: PROGRAMME, personId: PERSON, status: oneOf(['admitted', 'already']), from: WHEN }, [
+      'programmeId',
+      'personId',
+      'status',
+    ]),
     errors: [...errors],
     emits: ['ProgrammeAdmitted'],
     idempotent: true,
-    examples: [{ title: 'Admit a student', audience: 'admin', input: { tenantId: 'tn_abc123', programmeId: 'pg_bscmath', personId: 'p_42' } }],
+    examples: [
+      { title: 'Admit a student', audience: 'admin', input: { tenantId: 'tn_abc123', programmeId: 'pg_bscmath', personId: 'p_42' } },
+    ],
     runs: 'server',
   }),
   command({
@@ -239,7 +254,14 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
       ['tenantId', 'classId', 'courseId', 'places'],
     ),
     output: obj(
-      { classId: CLASS_ID, courseId: COURSE_ID, intakeId: INTAKE_ID, termId: TERM_ID, places: int({ minimum: 0 }), revision: int({ minimum: 1 }) },
+      {
+        classId: CLASS_ID,
+        courseId: COURSE_ID,
+        intakeId: INTAKE_ID,
+        termId: TERM_ID,
+        places: int({ minimum: 0 }),
+        revision: int({ minimum: 1 }),
+      },
       ['classId', 'courseId', 'intakeId', 'places', 'revision'],
     ),
     errors: [...errors],
@@ -247,7 +269,11 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     expectedRevision: true,
     nextActions: ['enrol.set_registration_setting', 'enrol.check_eligibility'],
     examples: [
-      { title: 'Section A of Linear algebra, 40 seats', audience: 'admin', input: { tenantId: 'tn_abc123', classId: 'cl_la2027a', courseId: 'co_math201', places: 40 } },
+      {
+        title: 'Section A of Linear algebra, 40 seats',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', classId: 'cl_la2027a', courseId: 'co_math201', places: 40 },
+      },
     ],
     runs: 'server',
   }),
@@ -268,17 +294,26 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['tenantId', 'key', 'level', 'value'],
     ),
-    output: obj(
-      { key: oneOf([...REGISTRATION_SETTINGS]), level: str(), target: str(), value: SETTING_VALUE, lock: bool(), setAt: WHEN },
-      ['key', 'level', 'target', 'value', 'lock', 'setAt'],
-    ),
+    output: obj({ key: oneOf([...REGISTRATION_SETTINGS]), level: str(), target: str(), value: SETTING_VALUE, lock: bool(), setAt: WHEN }, [
+      'key',
+      'level',
+      'target',
+      'value',
+      'lock',
+      'setAt',
+    ]),
     errors: [...errors],
     emits: ['RegistrationSettingSet'],
     examples: [
       {
         title: 'Registration for the autumn term',
         audience: 'admin',
-        input: { tenantId: 'tn_abc123', key: 'enrolment.window', level: 'tenant', value: { opens: '2027-09-01', closes: '2027-09-14', dropUntil: '2027-09-28' } },
+        input: {
+          tenantId: 'tn_abc123',
+          key: 'enrolment.window',
+          level: 'tenant',
+          value: { opens: '2027-09-01', closes: '2027-09-14', dropUntil: '2027-09-28' },
+        },
       },
     ],
     runs: 'server',
@@ -317,7 +352,9 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors, 'dependency.unavailable'],
     emits: ['EnrolmentActivated', 'RegistrationWaitlisted'],
     nextActions: ['enrol.drop_section', 'enrol.get_programme_progress'],
-    examples: [{ title: 'Register in Linear algebra, section A', audience: 'learner', input: { tenantId: 'tn_abc123', classId: 'cl_la2027a' } }],
+    examples: [
+      { title: 'Register in Linear algebra, section A', audience: 'learner', input: { tenantId: 'tn_abc123', classId: 'cl_la2027a' } },
+    ],
     runs: 'server',
   }),
   command({
@@ -326,7 +363,11 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Drop a section within the drop period (the window’s last day to drop, else its close): the enrolment ends dropped and never counts as taken; its history keeps the line, the reason sealed. After the drop period the office withdraws the learner instead (enrol.withdraw), which stays on the record. For oneself; the office for any learner.',
     audiences: ['learner', 'admin'],
-    input: obj({ tenantId: TENANT_ID, enrolmentId: ENROLMENT_ID, revision: REVISION, reason: text(EL.maxReason) }, ['tenantId', 'enrolmentId', 'revision']),
+    input: obj({ tenantId: TENANT_ID, enrolmentId: ENROLMENT_ID, revision: REVISION, reason: text(EL.maxReason) }, [
+      'tenantId',
+      'enrolmentId',
+      'revision',
+    ]),
     output: obj({ enrolment, courseId: COURSE_ID }, ['enrolment', 'courseId']),
     errors: [...errors, 'dependency.unavailable'],
     emits: ['EnrolmentDropped'],
@@ -346,10 +387,10 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
         tenantId: TENANT_ID,
         personId: PERSON,
         programmes: arr(
-          obj(
-            { programmeId: PROGRAMME, code: CODE, ects: num(), from: WHEN, until: WHEN, compulsoryLeft: arr(COURSE_ID) },
-            ['programmeId', 'from'],
-          ),
+          obj({ programmeId: PROGRAMME, code: CODE, ects: num(), from: WHEN, until: WHEN, compulsoryLeft: arr(COURSE_ID) }, [
+            'programmeId',
+            'from',
+          ]),
         ),
         courses: arr(
           obj(

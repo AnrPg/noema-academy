@@ -6,9 +6,29 @@ import { capacityOf, cleanWindow, dropProblem, eligibility, type RegistrationFac
 import { checkPrerequisites, checkProgramme, courseEctsProblem } from './catalogue.ts';
 
 const course = (id: string, code: string, over: Partial<Course> = {}): Course => ({
-  id, tenantId: 'tn_x', code, title: code, ects: 6, prerequisites: [], unitId: null, status: 'active', updatedBy: 's', updatedAt: 0, revision: 1, ...over,
+  id,
+  tenantId: 'tn_x',
+  code,
+  title: code,
+  ects: 6,
+  prerequisites: [],
+  unitId: null,
+  status: 'active',
+  updatedBy: 's',
+  updatedAt: 0,
+  revision: 1,
+  ...over,
 });
-const section: CourseSection = { tenantId: 'tn_x', classId: 'cl_1', courseId: 'co_2', intakeId: 'in_1', termId: 'pe_t1', offeredBy: 's', offeredAt: 0, revision: 1 };
+const section: CourseSection = {
+  tenantId: 'tn_x',
+  classId: 'cl_1',
+  courseId: 'co_2',
+  intakeId: 'in_1',
+  termId: 'pe_t1',
+  offeredBy: 's',
+  offeredAt: 0,
+  revision: 1,
+};
 const base = (over: Partial<RegistrationFacts> = {}): RegistrationFacts => {
   const c1 = course('co_1', 'PHY101');
   const c2 = course('co_2', 'PHY201', { prerequisites: ['co_1'] });
@@ -17,7 +37,10 @@ const base = (over: Partial<RegistrationFacts> = {}): RegistrationFacts => {
     window: { opens: '2026-12-01', closes: '2026-12-20', dropUntil: '2027-01-15' },
     section,
     course: c2,
-    courses: new Map([[c1.id, c1], [c2.id, c2]]),
+    courses: new Map([
+      [c1.id, c1],
+      [c2.id, c2],
+    ]),
     completed: new Set(['co_1']),
     running: [],
     termLimit: 30,
@@ -105,7 +128,17 @@ test('the catalogue: ECTS in halves, prerequisites known and without a circle, a
   const unknown = checkPrerequisites('co_3', ['co_9'], cat);
   assert.equal(!unknown.ok && unknown.rule, 'course_unknown');
   assert.deepEqual(checkPrerequisites('co_3', ['co_2'], cat), { ok: true, value: ['co_2'] });
-  const twice = checkProgramme({ ects: 180, maxTermEcts: 30, courses: [{ courseId: 'co_1', kind: 'compulsory' }, { courseId: 'co_1', kind: 'elective' }] }, cat);
+  const twice = checkProgramme(
+    {
+      ects: 180,
+      maxTermEcts: 30,
+      courses: [
+        { courseId: 'co_1', kind: 'compulsory' },
+        { courseId: 'co_1', kind: 'elective' },
+      ],
+    },
+    cat,
+  );
   assert.equal(!twice.ok && twice.rule, 'course_twice');
   assert.equal(checkProgramme({ ects: 180, maxTermEcts: 120, courses: [] }, cat).ok, false);
   assert.equal(checkProgramme({ ects: 180, maxTermEcts: 30, courses: [{ courseId: 'co_2', kind: 'compulsory' }] }, cat).ok, true);

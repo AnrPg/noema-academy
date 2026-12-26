@@ -6,7 +6,17 @@
  * parameterised; a launch's facts travel as jsonb, AGS scopes as text[].
  */
 import { NoemaError } from '../../kernel/errors.ts';
-import type { LaunchFacts, LtiContext, LtiLaunch, LtiLineItem, LtiPlatform, LtiScore, LtiUser, PlatformStatus, ScoreStatus } from '../../contracts/lti.ts';
+import type {
+  LaunchFacts,
+  LtiContext,
+  LtiLaunch,
+  LtiLineItem,
+  LtiPlatform,
+  LtiScore,
+  LtiUser,
+  PlatformStatus,
+  ScoreStatus,
+} from '../../contracts/lti.ts';
 import type { LtiScoreQueue, LtiStore } from '../../ports/lti.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -205,7 +215,10 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
       ).map(platformOf);
     },
     async platform(tenantId, id) {
-      const rows = await tx.query<PlatformRow>(`select ${PLATFORM} from inst.lti_platforms where tenant_id = $1 and id = $2`, [tenantId, id]);
+      const rows = await tx.query<PlatformRow>(`select ${PLATFORM} from inst.lti_platforms where tenant_id = $1 and id = $2`, [
+        tenantId,
+        id,
+      ]);
       return rows[0] ? platformOf(rows[0]) : null;
     },
     async savePlatform(p, expected) {
@@ -247,14 +260,15 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
         'select tenant_id, platform_id, deployment_id, created_at from inst.lti_deployments where tenant_id = $1 and platform_id = $2 order by deployment_id',
         [tenantId, platformId],
       );
-      return rows.map(r => Object.freeze({ tenantId: r.tenant_id, platformId: r.platform_id, deploymentId: r.deployment_id, createdAt: n(r.created_at) }));
+      return rows.map(r =>
+        Object.freeze({ tenantId: r.tenant_id, platformId: r.platform_id, deploymentId: r.deployment_id, createdAt: n(r.created_at) }),
+      );
     },
     async setDeployments(tenantId, platformId, ids, at) {
-      await tx.query('delete from inst.lti_deployments where tenant_id = $1 and platform_id = $2 and not (deployment_id = any ($3::text[]))', [
-        tenantId,
-        platformId,
-        [...ids],
-      ]);
+      await tx.query(
+        'delete from inst.lti_deployments where tenant_id = $1 and platform_id = $2 and not (deployment_id = any ($3::text[]))',
+        [tenantId, platformId, [...ids]],
+      );
       await tx.query(
         `insert into inst.lti_deployments (tenant_id, platform_id, deployment_id, created_at)
          select $1, $2, d, $4 from unnest($3::text[]) as d on conflict do nothing`,
@@ -262,10 +276,10 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
       );
     },
     async findPlatform(issuer, clientId) {
-      const rows = await tx.query<{ f: { platform: PlatformRow; deployments: string[] } | null }>('select inst.lti_platform_find($1, $2) as f', [
-        issuer,
-        clientId,
-      ]);
+      const rows = await tx.query<{ f: { platform: PlatformRow; deployments: string[] } | null }>(
+        'select inst.lti_platform_find($1, $2) as f',
+        [issuer, clientId],
+      );
       const f = json(rows[0]?.f ?? null) as { platform: PlatformRow; deployments: string[] } | null;
       return f ? { platform: platformOf(f.platform), deploymentIds: Object.freeze([...f.deployments]) } : null;
     },
@@ -328,7 +342,19 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
            score_maximum = excluded.score_maximum, context_id = excluded.context_id, platform_id = excluded.platform_id,
            updated_at = excluded.updated_at
           where inst.lti_line_items.tenant_id = excluded.tenant_id and inst.lti_line_items.class_id = excluded.class_id`,
-        [l.id, l.tenantId, l.platformId, l.classId, l.contextId, l.assignmentId, l.lineItemUrl, l.label, l.scoreMaximum, l.createdAt, l.updatedAt],
+        [
+          l.id,
+          l.tenantId,
+          l.platformId,
+          l.classId,
+          l.contextId,
+          l.assignmentId,
+          l.lineItemUrl,
+          l.label,
+          l.scoreMaximum,
+          l.createdAt,
+          l.updatedAt,
+        ],
       );
     },
 
@@ -337,7 +363,19 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
       const rows = await tx.query<{ id: string }>(
         `insert into inst.lti_launches (${LAUNCH}) values ($1, $2, $3, $4, $5, ($6::text)::jsonb, $7, $8, $9, $10, $11)
          on conflict (platform_id, nonce) do nothing returning id`,
-        [l.id, l.tenantId, l.platformId, l.nonce, l.personId, JSON.stringify(l.facts), l.createdAt, l.expiresAt, l.usedAt, l.classId, l.answeredAt],
+        [
+          l.id,
+          l.tenantId,
+          l.platformId,
+          l.nonce,
+          l.personId,
+          JSON.stringify(l.facts),
+          l.createdAt,
+          l.expiresAt,
+          l.usedAt,
+          l.classId,
+          l.answeredAt,
+        ],
       );
       return rows.length === 1;
     },
@@ -356,25 +394,28 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
 
     async addScores(list) {
       for (const s of list)
-        await tx.query(`insert into inst.lti_scores (${SCORE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`, [
-          s.id,
-          s.tenantId,
-          s.platformId,
-          s.lineItemId,
-          s.classId,
-          s.learnerId,
-          s.userSub,
-          s.score,
-          s.entryId,
-          s.status,
-          s.attempts,
-          s.nextAt,
-          s.httpStatus,
-          s.error,
-          s.requestedBy,
-          s.createdAt,
-          s.updatedAt,
-        ]);
+        await tx.query(
+          `insert into inst.lti_scores (${SCORE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+          [
+            s.id,
+            s.tenantId,
+            s.platformId,
+            s.lineItemId,
+            s.classId,
+            s.learnerId,
+            s.userSub,
+            s.score,
+            s.entryId,
+            s.status,
+            s.attempts,
+            s.nextAt,
+            s.httpStatus,
+            s.error,
+            s.requestedBy,
+            s.createdAt,
+            s.updatedAt,
+          ],
+        );
     },
     async scores(tenantId, lineItemId) {
       return (
@@ -394,12 +435,14 @@ export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
       const rows = await db.query<{
         w: { score: ScoreRow; platform: PlatformRow; line_item: LineRow; line_items_url: string | null };
       }>('select w from inst.lti_score_claim($1, $2) as w', [now, limit]);
-      return rows.map(row => json(row.w) as typeof row.w).map(w => ({
-        score: scoreOf(w.score),
-        platform: platformOf(w.platform),
-        lineItem: lineOf(w.line_item),
-        lineItemsUrl: w.line_items_url,
-      }));
+      return rows
+        .map(row => json(row.w) as typeof row.w)
+        .map(w => ({
+          score: scoreOf(w.score),
+          platform: platformOf(w.platform),
+          lineItem: lineOf(w.line_item),
+          lineItemsUrl: w.line_items_url,
+        }));
     },
     async finish(id, attempt, o) {
       const rows = await db.query<{ ok: boolean }>('select inst.lti_score_finish($1, $2, $3, $4, $5, $6, $7, $8) as ok', [

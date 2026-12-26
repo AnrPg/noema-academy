@@ -19,7 +19,15 @@
  * A refused launch shows a page with its reason in the person's language (i18n/inst-lti, inst.lti.launch.<rule>).
  */
 import { sha256Hex } from '../../../../kernel/bytes.ts';
-import { LTI, LTI_LIMITS as L, LTI_PATHS, NO_MAIL_DOMAIN, type LaunchFacts, type LaunchRule, type LtiPlatform } from '../../../../contracts/lti.ts';
+import {
+  LTI,
+  LTI_LIMITS as L,
+  LTI_PATHS,
+  NO_MAIL_DOMAIN,
+  type LaunchFacts,
+  type LaunchRule,
+  type LtiPlatform,
+} from '../../../../contracts/lti.ts';
 import { message, type Catalogs } from '../../../communication/application/deliver.ts';
 import type { LtiAdvantage, LtiToolKeys } from '../../../../ports/lti.ts';
 import type { AuthAdmin } from '../../../../ports/sso.ts';
@@ -92,7 +100,13 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
   const tool = toolConfig(d.apiBase, d.keys !== null);
   const word = (lang: string, key: string, params: Record<string, string> = {}): string => message(d.words, lang, key, params);
 
-  const refused = (req: Request, rule: LaunchRule, status = 400, locale: string | null = null, extra: Record<string, string> = {}): Response => {
+  const refused = (
+    req: Request,
+    rule: LaunchRule,
+    status = 400,
+    locale: string | null = null,
+    extra: Record<string, string> = {},
+  ): Response => {
     const lang = pageLocale(d.words, [locale, req.headers.get('accept-language')]);
     const nonce = b64url(d.random(16));
     const title = word(lang, 'inst.lti.page.refused_title');

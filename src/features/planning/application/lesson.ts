@@ -595,7 +595,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       if ('error' in g) return err(g.error);
       // the frameworks this CASE document became before, by its identifier
       const before = new Set(
-        (await tx.caseLinks.caseLinks(input.tenantId, { caseIds: [c.document.identifier] })).filter(l => l.kind === 'document').map(l => l.frameworkId),
+        (await tx.caseLinks.caseLinks(input.tenantId, { caseIds: [c.document.identifier] }))
+          .filter(l => l.kind === 'document')
+          .map(l => l.frameworkId),
       );
       const kept = (await tx.plans.frameworks(input.tenantId)).filter(f => before.has(f.id));
       const same = kept.find(f => f.hash === c.hash);
@@ -605,7 +607,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           events: [`ev_framework_${same.id}`],
         });
       if (kept.some(f => f.version === content.version) || (await tx.plans.framework(input.tenantId, content.name, content.version)))
-        return err(rule('version_taken', `${content.name} ${content.version} is kept with other content: give the CASE document a new version`));
+        return err(
+          rule('version_taken', `${content.name} ${content.version} is kept with other content: give the CASE document a new version`),
+        );
       const busy = await writable(tx, ctx, now, op, input.tenantId, null);
       if (busy) return err(busy);
       const f: OutcomeFramework = {
@@ -638,7 +642,18 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const outcomeOf = new Map(c.items.map((it, i) => [it.identifier, outcomes[i]?.id ?? '']));
       const parents = parentsOf(c);
       const links: CaseLink[] = [
-        { tenantId: f.tenantId, frameworkId: f.id, caseId: c.document.identifier, kind: 'document', outcomeId: null, parentCaseId: null, type: null, originCaseId: null, destinationCaseId: null, changedAt: c.document.lastChangeDateTime },
+        {
+          tenantId: f.tenantId,
+          frameworkId: f.id,
+          caseId: c.document.identifier,
+          kind: 'document',
+          outcomeId: null,
+          parentCaseId: null,
+          type: null,
+          originCaseId: null,
+          destinationCaseId: null,
+          changedAt: c.document.lastChangeDateTime,
+        },
         ...c.items.map(it => ({
           tenantId: f.tenantId,
           frameworkId: f.id,
@@ -699,7 +714,14 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         mapped++;
       }
       await audited(tx, ctx, now, f.tenantId, op, f.id, [String(outcomes.length), String(mapped)]);
-      const e = event(ctx, 'FrameworkImported', f.id, f.tenantId, { frameworkId: f.id, outcomes: outcomes.length, standard: 'case-1.1' }, `ev_framework_${f.id}`);
+      const e = event(
+        ctx,
+        'FrameworkImported',
+        f.id,
+        f.tenantId,
+        { frameworkId: f.id, outcomes: outcomes.length, standard: 'case-1.1' },
+        `ev_framework_${f.id}`,
+      );
       await tx.outbox.append([e]);
       return ok({
         data: { framework: frameworkView(f), status: 'created', outcomes: outcomes.length, associations: c.associations.length, mapped },

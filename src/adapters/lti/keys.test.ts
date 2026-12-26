@@ -11,8 +11,14 @@ describe('the tool’s keys', () => {
     const ring = ltiToolKeys(await parseLtiKeys(`${b},${a}`));
     const jwt = await old.sign({ x: 1 });
     assert.deepEqual(await ring.verify(jwt), { x: 1 }, 'a key that moved second still verifies');
-    assert.equal((JSON.parse(Buffer.from((await ring.sign({})).split('.')[0] ?? '', 'base64url').toString()) as { kid: string }).kid, 'k-b');
-    assert.deepEqual((await ring.jwks()).map(k => k.kid), ['k-b', 'k-a']);
+    assert.equal(
+      (JSON.parse(Buffer.from((await ring.sign({})).split('.')[0] ?? '', 'base64url').toString()) as { kid: string }).kid,
+      'k-b',
+    );
+    assert.deepEqual(
+      (await ring.jwks()).map(k => k.kid),
+      ['k-b', 'k-a'],
+    );
     assert.ok((await ring.jwks()).every(k => !('d' in k)));
     const [h, , s] = jwt.split('.');
     assert.equal(await ring.verify(`${h ?? ''}.${Buffer.from('{"x":2}').toString('base64url')}.${s ?? ''}`), null, 'altered');

@@ -39,7 +39,8 @@ async function sendOne(d: ScoreDeliveryDeps, w: ScoreWork): Promise<ScoreOutcome
   let url = w.lineItem.lineItemUrl;
   let made: string | null = null;
   if (url === null) {
-    if (w.lineItemsUrl === null) return { status: 'failed', at: d.now(), retryAt: null, httpStatus: null, error: 'no_line_item_service', lineItemUrl: null };
+    if (w.lineItemsUrl === null)
+      return { status: 'failed', at: d.now(), retryAt: null, httpStatus: null, error: 'no_line_item_service', lineItemUrl: null };
     const resourceId = w.lineItem.assignmentId;
     const found = await services.lineItems(w.lineItemsUrl, resourceId);
     if (!found.ok) return failed(found.error);
@@ -78,7 +79,14 @@ export async function deliverLtiScores(d: ScoreDeliveryDeps, limit = 50): Promis
     } catch (e) {
       const n = NoemaError.from(e);
       const again = retryAt(w.score.attempts, d.now());
-      o = { status: again !== null ? 'pending' : 'failed', at: d.now(), retryAt: again, httpStatus: null, error: n.code, lineItemUrl: null };
+      o = {
+        status: again !== null ? 'pending' : 'failed',
+        at: d.now(),
+        retryAt: again,
+        httpStatus: null,
+        error: n.code,
+        lineItemUrl: null,
+      };
     }
     await d.queue.finish(w.score.id, w.score.attempts, o);
     if (o.status === 'sent') sent++;

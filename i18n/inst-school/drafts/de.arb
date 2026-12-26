@@ -66,5 +66,8 @@
   "inst.school.role.admin": "Admin der Einheit",
   "inst.school.role.teacher": "Lehrkraft der Einheit",
   "inst.school.role.staff": "Büro der Einheit",
-  "inst.school.branding.own_theme": "Dein Logo und deine Akzentfarbe stehen neben der eigenen Figur und dem eigenen Design jeder Person; sie ersetzen sie nie."
+  "inst.school.branding.own_theme": "Dein Logo und deine Akzentfarbe stehen neben der eigenen Figur und dem eigenen Design jeder Person; sie ersetzen sie nie.",
+  "inst.school.problem.wellbeing_roles": "Wohlbefindens-Hinweise lesen nur die Schulberatung und die Prüfperson für Wohlbefindens-Hinweise: Gib stattdessen eine dieser Rollen.",
+  "inst.school.role.counsellor": "Schulberatung",
+  "inst.school.role.wellbeing_reviewer": "Prüfperson für Wohlbefindens-Hinweise"
 }

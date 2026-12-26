@@ -142,5 +142,9 @@
   "inst.notify.inbox.yesterday": "Вчера",
   "inst.notify.inbox.showAll": "Показать все",
   "inst.notify.kind.grades.report.title": "Тебе отправлен отчёт об успеваемости",
-  "inst.notify.kind.grades.report.name": "Отчёты об успеваемости"
+  "inst.notify.kind.grades.report.name": "Отчёты об успеваемости",
+  "inst.notify.kind.wellbeing.escalated.title": "Тебе передан сигнал о благополучии",
+  "inst.notify.kind.wellbeing.escalated.name": "Переданные тебе сигналы о благополучии",
+  "inst.notify.kind.wellbeing.contact.title": "Школьный психолог хотел бы с тобой поговорить",
+  "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога"
 }

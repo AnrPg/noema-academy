@@ -78,7 +78,11 @@ export interface Eligibility {
 }
 
 type Spec = (f: RegistrationFacts) => Reason | null;
-const reason = (rule: RegistrationRule, message: string, params: Record<string, string | number | boolean> = {}): Reason => ({ rule, params, message });
+const reason = (rule: RegistrationRule, message: string, params: Record<string, string | number | boolean> = {}): Reason => ({
+  rule,
+  params,
+  message,
+});
 
 /** The seats a section has under a policy: its places, or more when it may be overbooked. */
 export const capacityOf = (places: number, policy: CapacityPolicy, overbookPercent: number): number =>
@@ -102,7 +106,9 @@ export function windowProblem(today: string, w: RegistrationWindow | null): Reas
 const offered: Spec = f =>
   !f.section || !f.course ? reason('not_a_section', 'This class is not offered as a section of a course.') : null;
 const notRetired: Spec = f =>
-  f.course?.status === 'retired' ? reason('course_retired', 'This course is retired: it takes no registrations.', { course: f.course.code }) : null;
+  f.course?.status === 'retired'
+    ? reason('course_retired', 'This course is retired: it takes no registrations.', { course: f.course.code })
+    : null;
 const inWindow: Spec = f => windowProblem(f.today, f.window);
 const notTwice: Spec = f => {
   if (!f.course) return null;
@@ -110,10 +116,13 @@ const notTwice: Spec = f => {
   if (here)
     return reason(
       'already_registered',
-      here.classId === f.section?.classId ? 'You are registered in this section already.' : 'You are registered in another section of this course.',
+      here.classId === f.section?.classId
+        ? 'You are registered in this section already.'
+        : 'You are registered in another section of this course.',
       { course: f.course.code, classId: here.classId },
     );
-  if (f.waiting) return reason('already_registered', 'You are on this section’s waitlist already.', { course: f.course.code, waitlist: true });
+  if (f.waiting)
+    return reason('already_registered', 'You are on this section’s waitlist already.', { course: f.course.code, waitlist: true });
   return null;
 };
 const notDone: Spec = f =>
@@ -124,10 +133,14 @@ const prerequisites: Spec = f => {
   const missing = (f.course?.prerequisites ?? []).filter(id => !f.completed.has(id));
   if (!missing.length) return null;
   const codes = missing.map(id => f.courses.get(id)?.code ?? id);
-  return reason('prerequisite_missing', `Complete ${codes.join(', ')} first: this course builds on ${missing.length > 1 ? 'them' : 'it'}.`, {
-    courses: codes.join(', '),
-    count: codes.length,
-  });
+  return reason(
+    'prerequisite_missing',
+    `Complete ${codes.join(', ')} first: this course builds on ${missing.length > 1 ? 'them' : 'it'}.`,
+    {
+      courses: codes.join(', '),
+      count: codes.length,
+    },
+  );
 };
 /** the learner's ECTS in the section's term (the courses running in sections of the same term) */
 export const termEcts = (running: readonly RunningCourse[], termId: string | null): number =>
@@ -200,7 +213,9 @@ export function cleanWindow(v: unknown): RegistrationWindow | null | 'invalid' {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return 'invalid';
   const o = v as Record<string, unknown>;
   const isDay = (x: unknown): x is string =>
-    typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`)) &&
+    typeof x === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(x) &&
+    !Number.isNaN(Date.parse(`${x}T00:00:00Z`)) &&
     new Date(`${x}T00:00:00Z`).toISOString().startsWith(x);
   if (!isDay(o['opens']) || !isDay(o['closes']) || o['opens'] > o['closes']) return 'invalid';
   if (Object.keys(o).some(k => !['opens', 'closes', 'dropUntil'].includes(k))) return 'invalid';

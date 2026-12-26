@@ -58,5 +58,9 @@
   "email.notify.grades.report.subject": "Un bilan de progrès",
   "email.notify.grades.report.body": "L’établissement t’a envoyé un bilan de progrès. Ouvre l’application pour le lire.",
   "email.notify.common.open": "Ouvrir Noema Academy",
-  "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications."
+  "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications.",
+  "email.notify.wellbeing.escalated.subject": "Une alerte de bien-être pour toi",
+  "email.notify.wellbeing.escalated.body": "Une alerte de bien-être t’a été transmise pour examen. Ouvre l’application pour la voir.",
+  "email.notify.wellbeing.contact.subject": "Une invitation à parler",
+  "email.notify.wellbeing.contact.body": "Un conseiller de l’école aimerait te parler. Ouvre l’application pour voir qui."
 }

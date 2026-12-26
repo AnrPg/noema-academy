@@ -58,5 +58,9 @@
   "email.notify.grades.report.subject": "Αναφορά προόδου",
   "email.notify.grades.report.body": "Το σχολείο σού έστειλε μια αναφορά προόδου. Άνοιξε την εφαρμογή για να τη διαβάσεις.",
   "email.notify.common.open": "Άνοιξε το Noema Academy",
-  "email.notify.common.why": "Λαμβάνεις αυτό το e-mail επειδή διάλεξες e-mail για αυτό το είδος ειδοποίησης. Μπορείς να το αλλάξεις στις Ρυθμίσεις › Ειδοποιήσεις."
+  "email.notify.common.why": "Λαμβάνεις αυτό το e-mail επειδή διάλεξες e-mail για αυτό το είδος ειδοποίησης. Μπορείς να το αλλάξεις στις Ρυθμίσεις › Ειδοποιήσεις.",
+  "email.notify.wellbeing.escalated.subject": "Μια ειδοποίηση ευημερίας για σένα",
+  "email.notify.wellbeing.escalated.body": "Σου παραδόθηκε μια ειδοποίηση ευημερίας για έλεγχο. Άνοιξε την εφαρμογή για να τη δεις.",
+  "email.notify.wellbeing.contact.subject": "Μια πρόσκληση για συζήτηση",
+  "email.notify.wellbeing.contact.body": "Ένας σύμβουλος του σχολείου θα ήθελε να μιλήσει μαζί σου. Άνοιξε την εφαρμογή για να δεις ποιος."
 }

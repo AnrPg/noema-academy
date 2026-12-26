@@ -3,15 +3,11 @@
  * prerequisites, never a cycle among them) and of a programme (its credits, its term limit, each course once), and a
  * learner's progress worked out from their course enrolments (the read model U1-GRAD builds on).
  */
-import {
-  PROGRAMME_LIMITS as PL,
-  isEcts,
-  type CatalogueRule,
-  type Course,
-  type ProgrammeCourse,
-} from '../../../contracts/programmes.ts';
+import { PROGRAMME_LIMITS as PL, isEcts, type CatalogueRule, type Course, type ProgrammeCourse } from '../../../contracts/programmes.ts';
 
-export type Checked<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly rule: CatalogueRule; readonly message: string; readonly params?: Record<string, string | number> };
+export type Checked<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly rule: CatalogueRule; readonly message: string; readonly params?: Record<string, string | number> };
 const no = (rule: CatalogueRule, message: string, params?: Record<string, string | number>): Checked<never> => ({
   ok: false,
   rule,
@@ -32,7 +28,11 @@ export const courseEctsProblem = (ects: number): Checked<never> | null =>
  * The prerequisites of course `id` as given, checked against the catalogue: each a known course, not the course itself,
  * none twice, and no cycle (a course that needs, through others, the course that needs it).
  */
-export function checkPrerequisites(id: string, prerequisites: readonly string[], catalogue: ReadonlyMap<string, Course>): Checked<string[]> {
+export function checkPrerequisites(
+  id: string,
+  prerequisites: readonly string[],
+  catalogue: ReadonlyMap<string, Course>,
+): Checked<string[]> {
   const out = [...new Set(prerequisites)];
   if (out.includes(id)) return no('prerequisite_self', 'A course is not its own prerequisite.');
   const unknown = out.filter(p => !catalogue.has(p));
@@ -56,12 +56,18 @@ export function checkProgramme(
   catalogue: ReadonlyMap<string, Course>,
 ): Checked<ProgrammeCourse[]> {
   if (!isEcts(p.ects, 1, PL.maxProgrammeEcts))
-    return no('ects_invalid', `A programme asks for 1 to ${String(PL.maxProgrammeEcts)} ECTS, in halves.`, { min: 1, max: PL.maxProgrammeEcts });
+    return no('ects_invalid', `A programme asks for 1 to ${String(PL.maxProgrammeEcts)} ECTS, in halves.`, {
+      min: 1,
+      max: PL.maxProgrammeEcts,
+    });
   if (!isEcts(p.maxTermEcts, 1, PL.maxTermEcts))
     return no('ects_invalid', `A term holds 1 to ${String(PL.maxTermEcts)} ECTS, in halves.`, { min: 1, max: PL.maxTermEcts });
   const ids = p.courses.map(c => c.courseId);
   const twice = ids.filter((c, i) => ids.indexOf(c) !== i);
-  if (twice.length) return no('course_twice', `A course is in a programme once: ${[...new Set(twice)].join(', ')}.`, { courses: [...new Set(twice)].join(', ') });
+  if (twice.length)
+    return no('course_twice', `A course is in a programme once: ${[...new Set(twice)].join(', ')}.`, {
+      courses: [...new Set(twice)].join(', '),
+    });
   const unknown = ids.filter(c => !catalogue.has(c));
   if (unknown.length) return no('course_unknown', `No such course: ${unknown.join(', ')}.`, { courses: unknown.join(', ') });
   return { ok: true, value: [...p.courses] };
