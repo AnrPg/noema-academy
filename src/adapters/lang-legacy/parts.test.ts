@@ -117,7 +117,7 @@ describe('legacy adapter · parts', () => {
     const ts = document.querySelectorAll('.lx-toast');
     assert.equal(ts.length, 1);
     assert.equal(ts[0]?.textContent, 'two');
-    assert.equal(ts[0]?.getAttribute('role'), 'status');
-    ts[0]?.remove();
+    assert.equal(ts[0].getAttribute('role'), 'status');
+    ts[0].remove();
   });
 });

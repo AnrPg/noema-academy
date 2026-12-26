@@ -704,7 +704,7 @@ describe('legacy adapter · polyglot and production', () => {
         ['he', 'Hebrew', true],
       ],
     );
-    assert.equal(h.today?.partial, false);
+    assert.equal(h.today.partial, false);
     assert.deepEqual(
       h.drills?.map(d => [d.type, d.sign, d.icon]),
       [
