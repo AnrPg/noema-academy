@@ -110,5 +110,6 @@
   "inst.enrol.action.drop": "Отказ от записи",
   "inst.enrol.history.reason.section_dropped": "Учащийся отказался от записи в срок отказа",
   "inst.enrol.kind.admission": "Поступление",
-  "inst.enrol.kind.registration": "Запись на предмет"
+  "inst.enrol.kind.registration": "Запись на предмет",
+  "inst.enrol.problem.group_unknown": "В этой программе ({programmeWord}) нет такой группы по выбору: дай каждой группе свой ключ и название и включай в группы только курсы по выбору."
 }

@@ -110,5 +110,6 @@
   "inst.enrol.action.drop": "Abmeldung",
   "inst.enrol.history.reason.section_dropped": "Vom Lernenden in der Abmeldefrist abgemeldet",
   "inst.enrol.kind.admission": "Aufnahme",
-  "inst.enrol.kind.registration": "Kursanmeldung"
+  "inst.enrol.kind.registration": "Kursanmeldung",
+  "inst.enrol.problem.group_unknown": "In diesem {programmeWord} gibt es keine solche Wahlgruppe: Gib jeder Gruppe einen eigenen Schlüssel und einen Namen und nimm nur Wahlfächer in eine Gruppe auf."
 }

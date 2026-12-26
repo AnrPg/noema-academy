@@ -101,3 +101,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [095](095-school-reports-workload-anonymous-evaluation-exports.md) | The school's reports, the staff's workload, the anonymous course evaluation and the exports | accepted |
 | [096](096-school-learning-aggregates.md) | The school's learning aggregates: coverage of outcomes and results by unit, k-anonymous, no teacher ranked | accepted |
 | [097](097-learning-record-store-and-wellbeing-alerts.md) | A school's learning record store and its wellbeing alerts | accepted |
+| [100](100-phase5-screens-lms-and-programmes.md) | The phase-5 screens: the LMS (LTI) and programmes & registration | accepted |

@@ -10584,6 +10584,22 @@
                     "type": "string",
                     "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
                   },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "lecture",
+                        "tutorial",
+                        "lab",
+                        "seminar",
+                        "project",
+                        "fieldwork",
+                        "coursework",
+                        "exam",
+                        "thesis"
+                      ]
+                    }
+                  },
                   "status": {
                     "enum": [
                       "active",
@@ -10609,6 +10625,7 @@
                   "title",
                   "ects",
                   "prerequisites",
+                  "components",
                   "status",
                   "revision"
                 ],
@@ -10760,11 +10777,53 @@
                             "compulsory",
                             "elective"
                           ]
+                        },
+                        "semester": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 24
+                        },
+                        "group": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
                         }
                       },
                       "required": [
                         "courseId",
                         "kind"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "\\S"
+                        },
+                        "minEcts": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 720
+                        },
+                        "maxEcts": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 720
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
                       ],
                       "additionalProperties": false
                     }
@@ -10788,6 +10847,7 @@
                   "ects",
                   "maxTermEcts",
                   "courses",
+                  "groups",
                   "status",
                   "revision"
                 ],
@@ -10797,6 +10857,208 @@
           },
           "required": [
             "programmes"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_enrol_list_sections",
+    "title": "enrol.list_sections",
+    "description": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/100). Any member.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "courseId": {
+          "type": "string",
+          "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "courseId": {
+                    "type": "string",
+                    "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "termId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weekday": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        },
+                        "starts": {
+                          "type": "string"
+                        },
+                        "ends": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekday",
+                        "starts",
+                        "ends"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "teacherIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "places": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "taken": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "free": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "policy": {
+                    "enum": [
+                      "hard",
+                      "waitlist",
+                      "overbook_percent"
+                    ]
+                  }
+                },
+                "required": [
+                  "classId",
+                  "courseId",
+                  "title",
+                  "slots",
+                  "teacherIds",
+                  "places",
+                  "taken",
+                  "free",
+                  "policy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "sections"
           ],
           "additionalProperties": false
         },

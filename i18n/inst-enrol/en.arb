@@ -443,5 +443,9 @@
   "inst.enrol.kind.registration": "Course registration",
   "@inst.enrol.kind.registration": {
     "description": "An application's kind: a place on a section's waitlist (APPLICATION_KINDS)"
+  },
+  "inst.enrol.problem.group_unknown": "There is no such elective group in this {programmeWord}: give each group a key of its own and a name, and put only electives in a group.",
+  "@inst.enrol.problem.group_unknown": {
+    "description": "Refusal: a programme's elective group is unknown, its key is taken twice or badly formed, or a compulsory course was put in a group; {programmeWord} is the tenant's word for programme"
   }
 }

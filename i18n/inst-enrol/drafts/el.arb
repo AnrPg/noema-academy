@@ -110,5 +110,6 @@
   "inst.enrol.action.drop": "Αποχώρηση",
   "inst.enrol.history.reason.section_dropped": "Αποχώρηση από τον/την εκπαιδευόμενο/η στην περίοδο αποχώρησης",
   "inst.enrol.kind.admission": "Εισαγωγή",
-  "inst.enrol.kind.registration": "Εγγραφή σε μάθημα"
+  "inst.enrol.kind.registration": "Εγγραφή σε μάθημα",
+  "inst.enrol.problem.group_unknown": "Δεν υπάρχει τέτοια ομάδα επιλογής σε αυτό το {programmeWord}: δώσε σε κάθε ομάδα δικό της κλειδί και όνομα, και βάλε σε ομάδα μόνο μαθήματα επιλογής."
 }

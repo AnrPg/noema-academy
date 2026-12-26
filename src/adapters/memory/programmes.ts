@@ -13,6 +13,9 @@ import type { Membership } from '../../contracts/tenancy.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import type { CaseLink, CaseLinkStore } from '../../ports/case-links.ts';
 import type { ProgrammeStore } from '../../ports/programmes.ts';
+import type { ClassSpace } from '../../contracts/classroom.ts';
+import type { Timetable } from '../../contracts/schedule.ts';
+import type { ClassStaff } from '../../contracts/school.ts';
 import { classUnit } from './enrolment.ts';
 
 export interface ProgrammeTables {
@@ -52,6 +55,9 @@ interface Db {
     enrolmentChanges: EnrolmentChange[];
     applications: Map<string, Application>;
     intakes: Map<string, Intake>;
+    spaces: Map<string, ClassSpace>;
+    timetables: Map<string, Timetable>;
+    classStaff: ClassStaff[];
   };
 }
 
@@ -272,6 +278,38 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
       if (!rowAllowed(P.setting.updateCheck ?? P.setting.insert, settingRow(s), f)) return refused('this setting');
       db.t.registrationSettings.set(key, s);
       return Promise.resolve();
+    },
+    offerings(tenantId, classIds) {
+      // inst.section_offerings: any active member of the tenant, whatever the row rules of the class say
+      const me = f.person ? db.t.members.get(k(tenantId, f.person)) : undefined;
+      if (!me || me.status !== 'active') return Promise.resolve([]);
+      return Promise.resolve(
+        classIds
+          .filter(id => db.t.courseSections.has(k(tenantId, id)))
+          .map(id => {
+            const space = db.t.spaces.get(id);
+            const tt = db.t.timetables.get(`${tenantId}\u0000${id}`); // the schedule's key (memory/schedule.ts)
+            const slots = (tt?.slots ?? []).map(x => ({ weekday: x.weekday, starts: x.starts, ends: x.ends }));
+            const teachers = [
+              ...(tt?.slots ?? []).map(x => x.teacherId),
+              ...db.t.classStaff.filter(x => x.tenantId === tenantId && x.classId === id && x.role === 'coteacher').map(x => x.personId),
+            ];
+            if (!teachers.length && space) teachers.push(space.createdBy);
+            return { classId: id, title: space?.title ?? '', slots, teacherIds: [...new Set(teachers)] };
+          }),
+      );
+    },
+    registrations(tenantId, classIds) {
+      return Promise.resolve(
+        db.t.enrolments.filter(
+          e =>
+            e.tenantId === tenantId &&
+            e.role === 'learner' &&
+            e.classId !== null &&
+            classIds.includes(e.classId) &&
+            rowAllowed(P.enrol.select, enrolRow(e), f),
+        ),
+      );
     },
     enrolInSection(e, capacity) {
       const s = db.t.courseSections.get(k(e.tenantId, e.classId ?? ''));

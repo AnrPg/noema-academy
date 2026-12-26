@@ -110,5 +110,6 @@
   "inst.enrol.action.drop": "Abandon",
   "inst.enrol.history.reason.section_dropped": "Abandonné par l’apprenant·e pendant la période d’abandon",
   "inst.enrol.kind.admission": "Admission",
-  "inst.enrol.kind.registration": "Inscription au cours"
+  "inst.enrol.kind.registration": "Inscription au cours",
+  "inst.enrol.problem.group_unknown": "Ce groupe d’options n’existe pas dans ce {programmeWord} : donne à chaque groupe sa propre clé et un nom, et ne mets que des options dans un groupe."
 }

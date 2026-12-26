@@ -206,6 +206,19 @@ const ok = (cond, what) => {
   ok(code(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'y' }, 's')) === 'ok', 'overbooking by 100 %: the office registers y into a second seat');
   ok(why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'auth.forbidden' || why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'not_allowed', 'a learner registers no one else');
 
+  /* 7b · what the screens read (docs/adr/100): sections with seats, the settings kept, who registered and who waits */
+  const secs = data(await run('enrol.list_sections', { tenantId }, 'l'));
+  const s101 = secs?.sections?.find(x => x.classId === cls.phy101a);
+  ok(s101 && s101.courseId === phy101.id && s101.taken >= 2 && s101.policy === 'overbook_percent' && s101.waiting === undefined, 'a learner reads the sections, their seats and policy (not who waits)');
+  ok(data(await run('enrol.list_sections', { tenantId }, 's'))?.sections?.find(x => x.classId === cls.phy101a)?.waiting === 1, 'the office reads how many wait');
+  const kept = data(await run('enrol.get_registration_settings', { tenantId }, 's'));
+  ok(kept?.effective?.window?.opens === '2027-01-15' && kept.settings.some(x => x.key === 'enrolment.capacity_policy' && x.level === 'section'), 'the office reads the settings kept and the window that holds');
+  ok(why(await run('enrol.get_registration_settings', { tenantId }, 'l')) !== 'ok', 'a learner reads no settings');
+  const regs = data(await run('enrol.list_registrations', { tenantId }, 's'));
+  const lRow = regs?.learners?.find(x => x.personId === 'l');
+  ok(lRow && lRow.ects === 30 && lRow.limit === 30 && regs.learners.some(x => x.waiting.length === 1 && x.waiting[0].position === 1), 'the office reads each learner’s ECTS, limit and waitlist places');
+  ok(why(await run('enrol.list_registrations', { tenantId }, 't')) !== 'ok', 'a teacher reads none');
+
   /* 8 · dropping */
   const mine = data(await run('enrol.get_programme_progress', { tenantId }, winner));
   const reg = mine?.courses?.find(c => c.courseId === phy101.id);

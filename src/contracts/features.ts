@@ -385,6 +385,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'enrol.enrol_in_section',
     'enrol.drop_section',
     'enrol.get_programme_progress',
+    'enrol.list_sections',
+    'enrol.get_registration_settings',
+    'enrol.list_registrations',
   ],
   // the school's reports and its staff's workload (docs/adr/095); off, the snapshots stay
   school_reports: ['report.get_institution_report', 'report.get_teacher_workload', 'report.refresh'],

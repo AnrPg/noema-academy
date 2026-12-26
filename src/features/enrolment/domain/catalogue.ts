@@ -3,7 +3,17 @@
  * prerequisites, never a cycle among them) and of a programme (its credits, its term limit, each course once), and a
  * learner's progress worked out from their course enrolments (the read model U1-GRAD builds on).
  */
-import { PROGRAMME_LIMITS as PL, isEcts, type CatalogueRule, type Course, type ProgrammeCourse } from '../../../contracts/programmes.ts';
+import {
+  COURSE_COMPONENTS,
+  GROUP_KEY_PATTERN,
+  PROGRAMME_LIMITS as PL,
+  isEcts,
+  type CatalogueRule,
+  type Course,
+  type CourseComponent,
+  type ElectiveGroup,
+  type ProgrammeCourse,
+} from '../../../contracts/programmes.ts';
 
 export type Checked<T> =
   | { readonly ok: true; readonly value: T }
@@ -50,9 +60,47 @@ export function checkPrerequisites(
   return { ok: true, value: out };
 }
 
-/** A programme's credits and term limit, and its courses: each a known course, once. */
+/** A course's kinds of work: each a known kind, once, in the catalogue's order. */
+export const cleanComponents = (list: readonly string[] | undefined): CourseComponent[] =>
+  COURSE_COMPONENTS.filter(c => (list ?? []).includes(c));
+
+/** A programme's elective groups: each key once and well formed, its credits within the programme's, min ≤ max. */
+export function checkGroups(groups: readonly ElectiveGroup[], programmeEcts: number): Checked<ElectiveGroup[]> {
+  const keys = new Set<string>();
+  const out: ElectiveGroup[] = [];
+  if (groups.length > PL.maxGroups) return no('group_unknown', `A programme has at most ${String(PL.maxGroups)} elective groups.`);
+  for (const g of groups) {
+    const name = g.name.trim();
+    if (!new RegExp(GROUP_KEY_PATTERN).test(g.key) || keys.has(g.key) || !name)
+      return no('group_unknown', `An elective group needs a key of its own and a name: ${g.key}.`, { group: g.key });
+    const bad = (x: number | undefined): boolean => x !== undefined && !isEcts(x, 0, programmeEcts);
+    if (bad(g.minEcts) || bad(g.maxEcts) || (g.minEcts !== undefined && g.maxEcts !== undefined && g.minEcts > g.maxEcts))
+      return no('ects_invalid', `The credits of the group ${name} are 0 to ${String(programmeEcts)}, in halves, the least first.`, {
+        min: 0,
+        max: programmeEcts,
+      });
+    keys.add(g.key);
+    out.push({
+      key: g.key,
+      name,
+      ...(g.minEcts !== undefined ? { minEcts: g.minEcts } : {}),
+      ...(g.maxEcts !== undefined ? { maxEcts: g.maxEcts } : {}),
+    });
+  }
+  return { ok: true, value: out };
+}
+
+/**
+ * A programme's credits and term limit, and its courses: each a known course, once, in a semester 1 to PL.maxSemester,
+ * an elective in a group the programme has (a compulsory course is in none).
+ */
 export function checkProgramme(
-  p: { readonly ects: number; readonly maxTermEcts: number; readonly courses: readonly ProgrammeCourse[] },
+  p: {
+    readonly ects: number;
+    readonly maxTermEcts: number;
+    readonly courses: readonly ProgrammeCourse[];
+    readonly groups?: readonly ElectiveGroup[];
+  },
   catalogue: ReadonlyMap<string, Course>,
 ): Checked<ProgrammeCourse[]> {
   if (!isEcts(p.ects, 1, PL.maxProgrammeEcts))
@@ -70,5 +118,19 @@ export function checkProgramme(
     });
   const unknown = ids.filter(c => !catalogue.has(c));
   if (unknown.length) return no('course_unknown', `No such course: ${unknown.join(', ')}.`, { courses: unknown.join(', ') });
-  return { ok: true, value: [...p.courses] };
+  const groups = new Set((p.groups ?? []).map(g => g.key));
+  const out: ProgrammeCourse[] = [];
+  for (const c of p.courses) {
+    if (c.semester !== undefined && !(Number.isInteger(c.semester) && c.semester >= 1 && c.semester <= PL.maxSemester))
+      return no('ects_invalid', `A semester is 1 to ${String(PL.maxSemester)}.`, { min: 1, max: PL.maxSemester });
+    if (c.group !== undefined && (c.kind !== 'elective' || !groups.has(c.group)))
+      return no('group_unknown', `No such elective group: ${c.group}.`, { group: c.group });
+    out.push({
+      courseId: c.courseId,
+      kind: c.kind,
+      ...(c.semester !== undefined ? { semester: c.semester } : {}),
+      ...(c.group !== undefined ? { group: c.group } : {}),
+    });
+  }
+  return { ok: true, value: out };
 }

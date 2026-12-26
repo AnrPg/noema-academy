@@ -24,6 +24,7 @@ const course = (id: string, code: string, over: Partial<Course> = {}): Course =>
   ects: 6,
   prerequisites: [],
   unitId: null,
+  components: [],
   status: 'active',
   updatedBy: 's',
   updatedAt: T0,
@@ -39,6 +40,7 @@ const programme = (over: Partial<Programme> = {}): Programme => ({
   ects: 180,
   maxTermEcts: 30,
   courses: [{ courseId: 'co_000001', kind: 'compulsory' }],
+  groups: [],
   status: 'active',
   updatedBy: 's',
   updatedAt: T0,
@@ -193,6 +195,67 @@ export function programmesContract(name: string, make: TenancyFactory): void {
         { courseId: 'co_000001', kind: 'compulsory' },
       ]);
       assert.equal(await run('s', tx => tx.programmes.saveProgramme(programme({ id: 'pg_000002' }), 0)), 'code_taken');
+    });
+
+    test('a course keeps its kinds of work and a programme its elective groups, semesters and groups (docs/adr/100)', async () => {
+      const run = await school();
+      await run('s', tx => tx.programmes.saveCourse(course('co_000001', 'PHY101', { components: ['lecture', 'lab', 'exam'] }), 0));
+      await run('s', tx => tx.programmes.saveCourse(course('co_000002', 'PHY201'), 0));
+      assert.deepEqual((await run('l', tx => tx.programmes.courses(TN, ['co_000001'])))[0]?.components, ['lecture', 'lab', 'exam']);
+      assert.deepEqual((await run('l', tx => tx.programmes.courses(TN, ['co_000002'])))[0]?.components, []);
+      const p = programme({
+        courses: [
+          { courseId: 'co_000001', kind: 'compulsory', semester: 1 },
+          { courseId: 'co_000002', kind: 'elective', semester: 4, group: 'a' },
+        ],
+        groups: [{ key: 'a', name: 'Electives A', minEcts: 12 }],
+      });
+      assert.equal(await run('s', tx => tx.programmes.saveProgramme(p, 0)), 'ok');
+      const back = (await run('l', tx => tx.programmes.programmes(TN)))[0];
+      assert.deepEqual(back?.courses, p.courses);
+      assert.deepEqual(back.groups, p.groups);
+    });
+
+    test('offerings: any active member reads a section’s title, slots and teachers; one outside reads nothing', async () => {
+      const run = await offered();
+      await run('t', tx =>
+        tx.schedule.saveTimetable(
+          {
+            tenantId: TN,
+            classId: 'cl_prog001',
+            timeZone: 'Europe/Athens',
+            from: '2027-02-01',
+            until: '2027-06-01',
+            slots: [{ id: 'ts_prog0001', weekday: 1, starts: '10:00', ends: '12:00', teacherId: 't', resourceId: null }],
+            setBy: 't',
+            setAt: T0,
+            revision: 1,
+          },
+          0,
+        ),
+      );
+      const seen = await run('m', tx => tx.programmes.offerings(TN, ['cl_prog001', 'cl_prog002', 'cl_nosuch1']));
+      const one = seen.find(o => o.classId === 'cl_prog001');
+      assert.equal(seen.length, 2, 'only sections');
+      assert.equal(one?.title, 'cl_prog001');
+      assert.deepEqual(one.slots, [{ weekday: 1, starts: '10:00', ends: '12:00' }]);
+      assert.deepEqual(one.teacherIds, ['t']);
+      assert.deepEqual(seen.find(o => o.classId === 'cl_prog002')?.teacherIds, ['t'], 'no timetable: who made the class');
+      assert.deepEqual(await run('p', tx => tx.programmes.offerings(TN, ['cl_prog001'])), []);
+    });
+
+    test('registrations: the office reads every learner’s enrolment in the sections, a learner only their own', async () => {
+      const run = await offered();
+      assert.equal((await run('l', tx => tx.programmes.enrolInSection(enrolment('en_prog001', 'l', 'cl_prog002'), 5))).status, 'enrolled');
+      assert.equal((await run('m', tx => tx.programmes.enrolInSection(enrolment('en_prog002', 'm', 'cl_prog002'), 5))).status, 'enrolled');
+      const all = await run('s', tx => tx.programmes.registrations(TN, ['cl_prog001', 'cl_prog002']));
+      assert.deepEqual(all.map(e => e.personId).sort(), ['l', 'm']);
+      const mine = await run('l', tx => tx.programmes.registrations(TN, ['cl_prog002']));
+      assert.deepEqual(
+        mine.map(e => e.personId),
+        ['l'],
+      );
+      assert.deepEqual(await run('s', tx => tx.programmes.registrations(TN, [])), []);
     });
 
     test('admission to a programme: once while it runs; the learner, the office and not another learner read it', async () => {
