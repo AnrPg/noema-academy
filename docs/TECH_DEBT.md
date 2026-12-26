@@ -17,6 +17,7 @@ what to think about first, and status. Newest at the top.
 | TD-14 | Point-in-time recovery for the database (backups, restore drill) | ⏸ postponed by the owner | 2026-12-22 |
 | TD-15 | Online payment vendors (adapters) behind the payments port | ⏸ waits for a vendor subscription | 2026-12-22 |
 | TD-16 | Pedagogy catalogue: the term summaries in ru, de and fr read by a native reviewer | 📋 known gap | 2026-12-24 |
+| TD-17 | The language domain's module-level singletons (the progress hook, the words, the clock) | 📋 open | 2026-12-24 |
 
 ---
 
@@ -144,7 +145,7 @@ every pair into English, Greek, Russian, Arabic, German and French (Databricks h
 of PR #29 are drafts measured before the everyday-word minimum (`tools/bridge.py require`).
 
 ### TD-12 · Language course runtime into the hexagonal design — ✅ closed 2026-12-26 (P2)
-`engine/lang/` (36 files, about 510 KB, plus `engine/langcore.js`, 473 KB; sizes of 2026-12-24) still holds the language courses as engine-scope scripts sharing globals:
+`engine/lang/` (36 files, about 510 KB, plus `engine/langcore.js`, 473 KB; sizes of 2026-12-24) held the language courses, until this item closed, as engine-scope scripts sharing globals:
 vocabulary, grammar, exercises and their grading, study sessions, scripts and transliteration, speech, production,
 polyglot cards, notes, Claude inside a lesson. The phase-3 redesign ported only the language screens to Lit (the
 Languages tab, a language's home, chip strip, chooser, Today's card, parallel lanes, the lesson head, aspects, drills and
@@ -175,19 +176,14 @@ which the adapter reads until it moves to `src`; TD-12 stays open until it does.
 **2026-12-24 (P1):** the rules are TypeScript — `engine/langcore.js` is deleted; the runtime is `src/features/languages/domain`
 (the app's lazy piece `build/langcore.js` through `NoemaCore.languages.runtime()`, Node's `build/langcore-node.cjs`, the
 connector's own copy), held to the old file's recorded outputs by `tools/lang_golden.mjs`.
-**Left from P1 (review P1-R1-08, 2026-12-24):** the domain keeps three module-level singletons that the composition roots
-set — the progress hook (`lang-learner.ts setProgressHook`), the words (`lang-text.ts setLangTexts`) and the clock
-(`lang-claude.ts setLangClock`). They are handed over in one place, `noemaLang({ clock, texts, hook })`
-(`src/composition/langcore-api.ts`), but stay hidden global state: one runtime per realm, tests reset the hook. To close:
-pass them through the runtime (a `ProgressHook`, the texts and the clock as parameters of the functions that use them, or a
-runtime object made by the factory) once P2's screens no longer call the module's functions directly.
 **✅ Closed (2026-12-26, P2's last step):** `engine/lang/` is empty and gone — `00_base.js` became the course runtime in TS
 (`src/adapters/lang-legacy/base.ts`, `base-words.ts`, `base-learner.ts`: the open course's state, the base helpers, the doors
 into the page shell `shell.ts`, and `window.NoemaLangUI` set from TS), the bridge `99zz_rt.js` is deleted (`legacyRuntime`
-builds the runtime that `LegacyLangRuntime` types; `base.test.ts` checks every name the adapter reads), and the sheets
+builds the runtime that `LegacyLangRuntime` types; since review 1 of P2's base `legacyCourseOf`, `src/adapters/lang-legacy/index.ts`, wires it; `base.test.ts` checks every name the adapter reads), and the sheets
 `lang.css` and `96_rtl.css` joined `src/ui/screens/languages/css/`, which reach the page as text in
 `build/lang-activities.js` (`src/composition/lang-css.ts`); `engine/langui.js` and `engine/langui.css` are no longer built.
-(The note left from P1 above is kept as it was written; it concerns the domain's module-level state, not this runtime.)
+The whole page of a course (`shell: false`) went in review 1 of P2's base (2026-12-26): a course always opens in the frame.
+The note left from P1 (the domain's module-level state, not this runtime) is its own item: TD-17.
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and
@@ -278,3 +274,11 @@ summaries of these 397 terms (`releaseWarnings` lists none missing, so the gap i
 text is corrected in a new layer of `translations.json` (`from`: the next release), never in 1.2.0 itself. The owner
 may instead drop them from a later release and keep the English fallback until the review is done. Every later summary
 that comes English-only from the source needs el first, then ru, de and fr, in the same way.
+
+### TD-17 · The language domain's module-level singletons — 📋 open (2026-12-24, review P1-R1-08)
+**Left from P1 (review P1-R1-08, 2026-12-24):** the domain keeps three module-level singletons that the composition roots
+set — the progress hook (`lang-learner.ts setProgressHook`), the words (`lang-text.ts setLangTexts`) and the clock
+(`lang-claude.ts setLangClock`). They are handed over in one place, `noemaLang({ clock, texts, hook })`
+(`src/composition/langcore-api.ts`), but stay hidden global state: one runtime per realm, tests reset the hook. To close:
+pass them through the runtime (a `ProgressHook`, the texts and the clock as parameters of the functions that use them, or a
+runtime object made by the factory) once P2's screens no longer call the module's functions directly.

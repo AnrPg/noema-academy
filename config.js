@@ -8,7 +8,7 @@ window.NOEMA_CONFIG = {
   autoBackupMinutes: 5,     // folder auto-backup interval (Chrome/Edge)
   askSubjectOnStart: false, // true: show the subject picker every time the app opens (each profile can change this)
   // onboarding: false,     // skip the first-time questions (what do you learn, which character)
-  // shell: false,          // start on the subject picker instead of the frame's Today; a language course takes the whole page (a subject always opens in the frame)
+  // shell: false,          // start on the subject picker instead of the frame's Today (a subject and a language course always open in the frame)
   // institutions: true, apiUrl: 'https://api.example.org',   // the institutions area (#/inst) and noema-api's address (docs/adr/054); noema-web sets both from NOEMA_INSTITUTIONS and NOEMA_API_URL
   // character: 'prism', lockCharacter: true,   // an organisation fixes the character (and the tutor) for everybody
 };

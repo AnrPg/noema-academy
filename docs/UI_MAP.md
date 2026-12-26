@@ -6,8 +6,8 @@ to the button they belong to, or appear only where they are needed. This file ma
 screens (the survey ids in the left column: T = top bar, H = subject home, C = chapter, S = section, …) to its new home.
 Dialogs whose inside did not change are one row ("unchanged; opened from …").
 
-With `shell: false` in `config.js` the older screens are still there (classic top bar, subject picker at start); the older
-test suites run that way. `tests/shell.js` checks the new homes.
+With `shell: false` in `config.js` the older screens are still there (classic top bar, subject picker at start) until a subject
+or a language course opens, which always opens in the frame; the older test suites run that way. `tests/shell.js` checks the new homes.
 
 ## The frame
 | Place | What is there |
