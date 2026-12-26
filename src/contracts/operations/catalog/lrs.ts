@@ -32,7 +32,7 @@ const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)
 const MANAGERS = ['admin'] as const;
 const errors = ['input.constraint'] as const;
 
-const config = obj(
+const lrsConfig = obj(
   {
     tenantId: TENANT_ID,
     endpoint: str({ maxLength: L.maxEndpoint }),
@@ -127,7 +127,7 @@ export const LRS_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['tenantId', 'endpoint', 'version', 'revision'],
     ),
-    output: obj({ config, pseudonymsRotated: bool() }, ['config', 'pseudonymsRotated']),
+    output: obj({ config: lrsConfig, pseudonymsRotated: bool() }, ['config', 'pseudonymsRotated']),
     errors: [...errors, 'state.stale_revision'],
     emits: ['LrsConfigured'],
     idempotent: false,
@@ -156,7 +156,7 @@ export const LRS_OPERATIONS: readonly OperationDescriptor[] = [
       'The school’s learning record store as its card shows it (a manager): whether one is connected, its settings without the secret (the first characters of the key only), sending or paused, the last statements accepted and the last failure, and the counts of the last 30 days (waiting, sent, failed, cancelled).',
     audiences: [...MANAGERS],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
-    output: obj({ configured: bool(), config, counts, since: WHEN, at: WHEN }, ['configured', 'counts', 'since', 'at']),
+    output: obj({ configured: bool(), config: lrsConfig, counts, since: WHEN, at: WHEN }, ['configured', 'counts', 'since', 'at']),
     examples: [{ title: 'The LRS card', audience: 'admin', input: { tenantId: 'tn_abc123' } }],
     nextActions: ['integ.configure_lrs', 'integ.set_lrs_sending', 'integ.list_lrs_statements'],
     runs: 'server',
@@ -168,7 +168,7 @@ export const LRS_OPERATIONS: readonly OperationDescriptor[] = [
       'Stop sending to the school’s learning record store, or start again (a manager). Paused, nothing new is queued and nothing is sent; what waits goes once sending starts again.',
     audiences: [...MANAGERS],
     input: obj({ tenantId: TENANT_ID, sending: bool(), revision: int({ minimum: 1 }) }, ['tenantId', 'sending', 'revision']),
-    output: obj({ config }, ['config']),
+    output: obj({ config: lrsConfig }, ['config']),
     errors: [...errors, 'state.stale_revision'],
     emits: ['LrsSendingSet'],
     idempotent: true,

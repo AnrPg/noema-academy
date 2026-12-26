@@ -723,6 +723,101 @@ create policy tdev_simulations_read on inst.tdev_simulations for select using (p
 create policy tdev_simulations_create on inst.tdev_simulations for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
 create policy tdev_simulations_change on inst.tdev_simulations for update using (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
 
+-- tdev_reflections
+alter table inst.tdev_reflections enable row level security;
+drop policy if exists tdev_reflections_read on inst.tdev_reflections;
+drop policy if exists tdev_reflections_create on inst.tdev_reflections;
+drop policy if exists tdev_reflections_change on inst.tdev_reflections;
+drop policy if exists tdev_reflections_remove on inst.tdev_reflections;
+drop policy if exists tdev_reflections_own on inst.tdev_reflections;
+create policy tdev_reflections_read on inst.tdev_reflections for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_reflections_create on inst.tdev_reflections for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_reflections_change on inst.tdev_reflections for update using (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_advisor_suggestions
+alter table inst.tdev_advisor_suggestions enable row level security;
+drop policy if exists tdev_advisor_suggestions_read on inst.tdev_advisor_suggestions;
+drop policy if exists tdev_advisor_suggestions_create on inst.tdev_advisor_suggestions;
+drop policy if exists tdev_advisor_suggestions_change on inst.tdev_advisor_suggestions;
+drop policy if exists tdev_advisor_suggestions_remove on inst.tdev_advisor_suggestions;
+drop policy if exists tdev_advisor_suggestions_own on inst.tdev_advisor_suggestions;
+create policy tdev_advisor_suggestions_read on inst.tdev_advisor_suggestions for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_advisor_suggestions_create on inst.tdev_advisor_suggestions for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_advisor_suggestions_change on inst.tdev_advisor_suggestions for update using (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_studies
+alter table inst.tdev_studies enable row level security;
+drop policy if exists tdev_studies_read on inst.tdev_studies;
+drop policy if exists tdev_studies_create on inst.tdev_studies;
+drop policy if exists tdev_studies_change on inst.tdev_studies;
+drop policy if exists tdev_studies_remove on inst.tdev_studies;
+drop policy if exists tdev_studies_own on inst.tdev_studies;
+create policy tdev_studies_read on inst.tdev_studies for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_studies_create on inst.tdev_studies for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_progress
+alter table inst.tdev_progress enable row level security;
+drop policy if exists tdev_progress_read on inst.tdev_progress;
+drop policy if exists tdev_progress_create on inst.tdev_progress;
+drop policy if exists tdev_progress_change on inst.tdev_progress;
+drop policy if exists tdev_progress_remove on inst.tdev_progress;
+drop policy if exists tdev_progress_own on inst.tdev_progress;
+create policy tdev_progress_read on inst.tdev_progress for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_progress_create on inst.tdev_progress for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_progress_heads
+alter table inst.tdev_progress_heads enable row level security;
+drop policy if exists tdev_progress_heads_read on inst.tdev_progress_heads;
+drop policy if exists tdev_progress_heads_create on inst.tdev_progress_heads;
+drop policy if exists tdev_progress_heads_change on inst.tdev_progress_heads;
+drop policy if exists tdev_progress_heads_remove on inst.tdev_progress_heads;
+drop policy if exists tdev_progress_heads_own on inst.tdev_progress_heads;
+create policy tdev_progress_heads_read on inst.tdev_progress_heads for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_progress_heads_create on inst.tdev_progress_heads for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_progress_heads_change on inst.tdev_progress_heads for update using (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_badges
+alter table inst.tdev_badges enable row level security;
+drop policy if exists tdev_badges_read on inst.tdev_badges;
+drop policy if exists tdev_badges_create on inst.tdev_badges;
+drop policy if exists tdev_badges_change on inst.tdev_badges;
+drop policy if exists tdev_badges_remove on inst.tdev_badges;
+drop policy if exists tdev_badges_own on inst.tdev_badges;
+create policy tdev_badges_read on inst.tdev_badges for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_badges_create on inst.tdev_badges for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_observations
+alter table inst.tdev_observations enable row level security;
+drop policy if exists tdev_observations_read on inst.tdev_observations;
+drop policy if exists tdev_observations_create on inst.tdev_observations;
+drop policy if exists tdev_observations_change on inst.tdev_observations;
+drop policy if exists tdev_observations_remove on inst.tdev_observations;
+drop policy if exists tdev_observations_own on inst.tdev_observations;
+create policy tdev_observations_read on inst.tdev_observations for select using ((person_id = inst.current_person() or observer_id = inst.current_person()) and inst.person_holds(tenant_id));
+create policy tdev_observations_create on inst.tdev_observations for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and status = 'requested');
+create policy tdev_observations_change on inst.tdev_observations for update using (observer_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and status = 'requested') with check (observer_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (status = 'declined' or status = 'submitted'));
+
+-- tdev_practice_groups
+alter table inst.tdev_practice_groups enable row level security;
+drop policy if exists tdev_practice_groups_read on inst.tdev_practice_groups;
+drop policy if exists tdev_practice_groups_create on inst.tdev_practice_groups;
+drop policy if exists tdev_practice_groups_change on inst.tdev_practice_groups;
+drop policy if exists tdev_practice_groups_remove on inst.tdev_practice_groups;
+drop policy if exists tdev_practice_groups_own on inst.tdev_practice_groups;
+create policy tdev_practice_groups_read on inst.tdev_practice_groups for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_practice_groups_create on inst.tdev_practice_groups for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_group_members
+alter table inst.tdev_group_members enable row level security;
+drop policy if exists tdev_group_members_read on inst.tdev_group_members;
+drop policy if exists tdev_group_members_create on inst.tdev_group_members;
+drop policy if exists tdev_group_members_change on inst.tdev_group_members;
+drop policy if exists tdev_group_members_remove on inst.tdev_group_members;
+drop policy if exists tdev_group_members_own on inst.tdev_group_members;
+create policy tdev_group_members_read on inst.tdev_group_members for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_group_members_create on inst.tdev_group_members for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_group_members_remove on inst.tdev_group_members for delete using (person_id = inst.current_person());
+
 -- org_units
 alter table inst.org_units enable row level security;
 drop policy if exists org_units_read on inst.org_units;
@@ -1722,6 +1817,49 @@ drop policy if exists registration_settings_own on inst.registration_settings;
 create policy registration_settings_read on inst.registration_settings for select using (inst.person_holds(tenant_id));
 create policy registration_settings_create on inst.registration_settings for insert with check (set_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'staff']));
 create policy registration_settings_change on inst.registration_settings for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff'])) with check (set_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'staff']));
+
+-- grad_rules
+alter table inst.grad_rules enable row level security;
+drop policy if exists grad_rules_read on inst.grad_rules;
+drop policy if exists grad_rules_create on inst.grad_rules;
+drop policy if exists grad_rules_change on inst.grad_rules;
+drop policy if exists grad_rules_remove on inst.grad_rules;
+drop policy if exists grad_rules_own on inst.grad_rules;
+create policy grad_rules_read on inst.grad_rules for select using (inst.person_holds(tenant_id));
+create policy grad_rules_create on inst.grad_rules for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy grad_rules_change on inst.grad_rules for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- grad_rule_versions
+alter table inst.grad_rule_versions enable row level security;
+drop policy if exists grad_rule_versions_read on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_create on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_change on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_remove on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_own on inst.grad_rule_versions;
+create policy grad_rule_versions_read on inst.grad_rule_versions for select using (inst.person_holds(tenant_id));
+create policy grad_rule_versions_create on inst.grad_rule_versions for insert with check (published_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- what_if_scenarios
+alter table inst.what_if_scenarios enable row level security;
+drop policy if exists what_if_scenarios_read on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_create on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_change on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_remove on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_own on inst.what_if_scenarios;
+create policy what_if_scenarios_read on inst.what_if_scenarios for select using (person_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true));
+create policy what_if_scenarios_create on inst.what_if_scenarios for insert with check (updated_by = inst.current_person() and (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true)));
+create policy what_if_scenarios_change on inst.what_if_scenarios for update using (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true)) with check (updated_by = inst.current_person() and (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true)));
+create policy what_if_scenarios_remove on inst.what_if_scenarios for delete using (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true));
+
+-- transcripts
+alter table inst.transcripts enable row level security;
+drop policy if exists transcripts_read on inst.transcripts;
+drop policy if exists transcripts_create on inst.transcripts;
+drop policy if exists transcripts_change on inst.transcripts;
+drop policy if exists transcripts_remove on inst.transcripts;
+drop policy if exists transcripts_own on inst.transcripts;
+create policy transcripts_read on inst.transcripts for select using (person_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', person_id) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy transcripts_create on inst.transcripts for insert with check (issued_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
 
 -- case_links
 alter table inst.case_links enable row level security;

@@ -29,6 +29,7 @@ import { pgWorkloadStore } from './workload.ts';
 import { pgOfficeStore } from './office.ts';
 import { pgGradesStore, pgPortfolioStore } from './grades.ts';
 import { pgLtiStore } from './lti.ts';
+import { pgGraduationStore } from './graduation.ts';
 import { pgCaseLinkStore, pgProgrammeStore } from './programmes.ts';
 import { pgSchoolReportsStore } from './school-reports.ts';
 import { pgLrsStore } from './lrs.ts';
@@ -40,6 +41,8 @@ import { pgPendingStore } from './pending.ts';
 import { pgInsightStore } from './insight.ts';
 import { pgPlanningStore } from './planning.ts';
 import { pgTrainingStore } from './tdev.ts';
+import { pgReflectionStore } from './tdev-reflection.ts';
+import { pgCommunityStore } from './tdev-community.ts';
 import { pgFeatureSwitchStore } from './features.ts';
 import { pgItemStatsStore } from './quality.ts';
 import { pgShareStore } from './share.ts';
@@ -319,11 +322,14 @@ export const pgTenancyTx =
         portfolio: pgPortfolioStore(tx),
         lti: pgLtiStore(tx),
         programmes: pgProgrammeStore(tx),
+        graduation: pgGraduationStore(tx),
         caseLinks: pgCaseLinkStore(tx),
         schoolReports: pgSchoolReportsStore(tx),
         lrs: pgLrsStore(tx),
         wellbeing: pgWellbeingStore(tx),
         tdev: pgTrainingStore(tx),
+        reflect: pgReflectionStore(tx),
+        tdevCommunity: pgCommunityStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),
         predictions: pgPredictionStore(tx),

@@ -10,3 +10,4 @@ export * from './session.ts';
 export * from './outcomes.ts';
 export * from './effective.ts';
 export * from './next.ts';
+export * from './advisor.ts';

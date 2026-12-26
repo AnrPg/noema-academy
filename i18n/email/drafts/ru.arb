@@ -59,6 +59,8 @@
   "email.notify.grades.report.body": "Школа отправила тебе отчёт об успеваемости. Открой приложение, чтобы его прочитать.",
   "email.notify.common.open": "Открыть Noema Academy",
   "email.notify.common.why": "Вы получили это письмо, потому что выбрали e-mail для уведомлений такого типа. Это можно изменить в разделе Настройки › Уведомления.",
+  "email.notify.tdev.observation.subject": "Наблюдение коллеги",
+  "email.notify.tdev.observation.body": "Коллега попросил тебя понаблюдать за уроком, или по твоему наблюдению есть новости. Открой приложение, чтобы посмотреть.",
   "email.notify.wellbeing.escalated.subject": "Сигнал о благополучии для тебя",
   "email.notify.wellbeing.escalated.body": "Тебе передан сигнал о благополучии на проверку. Открой приложение, чтобы его увидеть.",
   "email.notify.wellbeing.contact.subject": "Приглашение к разговору",

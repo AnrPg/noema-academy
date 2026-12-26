@@ -590,6 +590,17 @@ export class TeachPlan extends PlanScreen {
         ? [{ label: this.t('inst.plan.predict.title'), icon: 'target' as const, href: c.href('teach.predict', { planId: p.id }) }]
         : []),
       { label: this.t('inst.plan.policy.title'), icon: 'info', href: c.href('teach.policy', { planId: p.id }) },
+      // UI-6: a colleague or a mentor observes the lesson of this plan (docs/adr/100); the training screen asks
+      ...(p.status === 'discarded'
+        ? []
+        : [
+            {
+              label: this.t('inst.tdev.obs.request'),
+              icon: 'eye' as const,
+              cls: 'lp-mobserve',
+              href: c.href('training.observe-ask', {}, { planId: p.id }),
+            },
+          ]),
       { label: this.t('inst.plan.outcomes.nav'), icon: 'list', href: c.href('teach.outcomes') },
       // the dead ends of a plan (S3-05): a copy of any plan, archiving, and deleting a draft never published. Claude's
       // draft is neither copied nor archived before a person published it (round 3 S3R3-01, S2-3-14): the server refuses

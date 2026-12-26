@@ -116,6 +116,14 @@ import {
 } from './school-reports.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
 import { copyLtiTables, emptyLtiTables, eraseLti, exportLti, ltiFor, type LtiTables } from './lti.ts';
+import {
+  copyGraduationTables,
+  emptyGraduationTables,
+  eraseGraduation,
+  exportGraduation,
+  graduationFor,
+  type GraduationTables,
+} from './graduation.ts';
 import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
 import {
   copyWellbeingTables,
@@ -156,6 +164,22 @@ import {
   type OutcomeMap,
 } from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
+import {
+  copyReflectionTables,
+  emptyReflectionTables,
+  eraseReflections,
+  exportReflections,
+  reflectionFor,
+  type ReflectionTables,
+} from './tdev-reflection.ts';
+import {
+  communityFor,
+  copyCommunityTables,
+  emptyCommunityTables,
+  eraseTdevCommunity,
+  exportTdevCommunity,
+  type CommunityTables,
+} from './tdev-community.ts';
 import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
@@ -212,8 +236,11 @@ interface Tables
     ProgrammeLearningTables,
     OfficeTables,
     GradesTables,
+    ReflectionTables,
+    CommunityTables,
     LtiTables,
     ProgrammeTables,
+    GraduationTables,
     SchoolReportsTables,
     LrsTables,
     WellbeingTables {
@@ -430,9 +457,12 @@ const copy = (t: Tables): Tables => ({
   ...copyExamDiagnosisTables(t),
   ...copyProgrammeLearningTables(t),
   ...copyOfficeTables(t),
+  ...copyCommunityTables(t),
   ...copyGradesTables(t),
+  ...copyReflectionTables(t),
   ...copyLtiTables(t),
   ...copyProgrammeTables(t),
+  ...copyGraduationTables(t),
   ...copySchoolReportsTables(t),
   ...copyLrsTables(t),
   ...copyWellbeingTables(t),
@@ -1442,6 +1472,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // and the predictions': phase-3 review S1-23); a feature switch they set stays, anonymised (as 006)
         [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
         [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
+        // reflections and the advisor's suggestions (061_tdev_reflection.sql, docs/adr/099): the person's own go
+        Object.assign(erased, eraseReflections(db, t, who));
+        // the teacher's progress and community (062_tdev_community.sql, docs/adr/100)
+        {
+          const x = eraseTdevCommunity(db.t, t, who, anon);
+          Object.assign(erased, x.erased);
+          Object.assign(anonymised, x.anonymised);
+        }
         anonymised['feature_switches_set_by'] = 0;
         for (const sw of [...db.t.featureSwitches.values()])
           if (sw.tenantId === t && sw.setBy === who) {
@@ -2021,6 +2059,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const progs = eraseProgrammes(db, t, who, anon);
           Object.assign(erased, progs.erased);
           Object.assign(anonymised, progs.anonymised);
+          // graduation: scenarios and transcripts (064_graduation.sql)
+          const grad = eraseGraduation(db, t, who, anon);
+          Object.assign(erased, grad.erased);
+          Object.assign(anonymised, grad.anonymised);
           // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
           const reports = eraseSchoolReports(db, t, who, anon);
           Object.assign(erased, reports.erased);
@@ -2164,6 +2206,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
+        ...exportReflections(db, tenantId, s),
+        ...exportTdevCommunity(t, tenantId, s),
         class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
@@ -2205,6 +2249,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
         ...exportExamDiagnoses(t, tenantId, s),
         ...exportProgrammes(db, tenantId, s),
+        ...exportGraduation(db, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3217,9 +3262,12 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamDiagnosisTables(),
     ...emptyProgrammeLearningTables(),
     ...emptyOfficeTables(),
+    ...emptyCommunityTables(),
     ...emptyGradesTables(),
+    ...emptyReflectionTables(),
     ...emptyLtiTables(),
     ...emptyProgrammeTables(),
+    ...emptyGraduationTables(),
     ...emptySchoolReportsTables(),
     ...emptyLrsTables(),
     ...emptyWellbeingTables(),
@@ -3286,11 +3334,14 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             portfolio: portfolioFor(db, factsFor(db, person)),
             lti: ltiFor(db, factsFor(db, person)),
             programmes: programmesFor(db, factsFor(db, person)),
+            graduation: graduationFor(db, factsFor(db, person)),
             caseLinks: caseLinksFor(db, factsFor(db, person)),
             schoolReports: schoolReportsFor(db, factsFor(db, person)),
             lrs: lrsFor(db, factsFor(db, person)),
             wellbeing: wellbeingFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
+            reflect: reflectionFor(db, factsFor(db, person)),
+            tdevCommunity: communityFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
             predictions: predictionStoreFor(db, factsFor(db, person)),

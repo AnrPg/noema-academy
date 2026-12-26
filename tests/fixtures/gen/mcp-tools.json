@@ -9828,6 +9828,937 @@
     }
   },
   {
+    "name": "noema_cred_check_progress",
+    "title": "cred.check_progress",
+    "description": "The degree audit: for each programme of the learner with a rule, the version of their intake year evaluated over their completed courses and gradebook grades — met or not, the progress, every requirement as an explanation tree (what it has, needs, the courses that count) and what is missing, the same answer the final check gives; and their courses with the requirements each counts in. For oneself; a guardian, the office and whoever may see the learner for them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "programmeId": {
+          "type": "string",
+          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "personId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "audits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "programmeId": {
+                    "type": "string",
+                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "ruleId": {
+                    "type": "string",
+                    "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "intakeYear": {
+                    "type": "integer",
+                    "minimum": 1950,
+                    "maximum": 2200
+                  },
+                  "evaluator": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "met": {
+                    "type": "boolean"
+                  },
+                  "progress": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "tree": {
+                    "type": "object",
+                    "description": "the explanation tree: each node {id, kind, label?, met, measure, have, need, progress (basis points), shown?, counted (course ids), missing, children?}"
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "what is missing: {kind: course|grade|ects|over|average|programme|choose, node, …}"
+                    }
+                  },
+                  "ectsLeft": {
+                    "type": "number"
+                  },
+                  "unavailable": {
+                    "enum": [
+                      "no_rule",
+                      "no_version"
+                    ]
+                  }
+                },
+                "required": [
+                  "programmeId",
+                  "met",
+                  "progress"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "courses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "courseId": {
+                    "type": "string",
+                    "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "ects": {
+                    "type": "number"
+                  },
+                  "termId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "completed": {
+                    "type": "boolean"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "type": "string"
+                  },
+                  "hypothetical": {
+                    "type": "boolean"
+                  },
+                  "countedIn": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "courseId",
+                  "code",
+                  "ects",
+                  "completed",
+                  "countedIn"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "personId",
+            "audits",
+            "courses"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_cred_get_rule",
+    "title": "cred.get_rule",
+    "description": "A graduation rule with its draft and every published version (its intake year, evaluator, digest and, for the office, how many learners are bound to it); a version’s tree; and the changes between two of them (the draft or version numbers: \"compare with last year\"). Without a rule or programme: the institution’s rules. Any member reads them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "ruleId": {
+          "type": "string",
+          "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "programmeId": {
+          "type": "string",
+          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "compareFrom": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "compareTo": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "programmeId": {
+                    "type": "string",
+                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "versions": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "revision": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "programmeId",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "rule": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "tenantId": {
+                  "type": "string",
+                  "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                },
+                "programmeId": {
+                  "type": "string",
+                  "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "draft": {
+                  "type": "object",
+                  "description": "a rule tree: a node {kind, id?, label?, …} of all_of/any_of {children}, at_least {n, children}, course_passed {courseId}, course_grade {courseId, min, scale}, all_passed {from}, min_ects {min, from?, caps?: [{from, max}]}, max_ects {max, from}, min_average {min, scale, from?, weighting: ects|plain}, in_programme {programmeId}; a set of courses {courses?, programmeId?, kind?, unitId?, codePrefixes?, level?}"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "draftChanged": {
+                  "type": "boolean"
+                },
+                "versions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "intakeYear": {
+                        "type": "integer",
+                        "minimum": 1950,
+                        "maximum": 2200
+                      },
+                      "evaluator": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "digest": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "publishedAt": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                      },
+                      "publishedBy": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "learners": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "intakeYear",
+                      "evaluator",
+                      "digest",
+                      "publishedAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "tenantId",
+                "programmeId",
+                "name",
+                "draft",
+                "revision",
+                "versions"
+              ],
+              "additionalProperties": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "intakeYear": {
+                  "type": "integer",
+                  "minimum": 1950,
+                  "maximum": 2200
+                },
+                "evaluator": {
+                  "type": "integer"
+                },
+                "tree": {
+                  "type": "object",
+                  "description": "a rule tree: a node {kind, id?, label?, …} of all_of/any_of {children}, at_least {n, children}, course_passed {courseId}, course_grade {courseId, min, scale}, all_passed {from}, min_ects {min, from?, caps?: [{from, max}]}, max_ects {max, from}, min_average {min, scale, from?, weighting: ects|plain}, in_programme {programmeId}; a set of courses {courses?, programmeId?, kind?, unitId?, codePrefixes?, level?}"
+                }
+              },
+              "required": [
+                "version",
+                "intakeYear",
+                "evaluator",
+                "tree"
+              ],
+              "additionalProperties": false
+            },
+            "compare": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "a change between two trees: {change: added|removed|changed|moved, id, …}"
+                  }
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "changes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_cred_what_if",
+    "title": "cred.what_if",
+    "description": "What if: the audit now and after a change tried — another programme or specialisation, courses planned (with a grade assumed or none), grades assumed — side by side, requirement by requirement. Writes nothing. A saved scenario is named by its id. Who may read the audit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "scenarioId": {
+          "type": "string",
+          "pattern": "^ws_[A-Za-z0-9_-]{6,64}$"
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "programmeId": {
+              "type": "string",
+              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+            },
+            "addProgrammes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+              },
+              "maxItems": 10
+            },
+            "removeProgrammes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+              },
+              "maxItems": 10
+            },
+            "planned": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "courseId": {
+                    "type": "string",
+                    "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "grade": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "\\S"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                  }
+                },
+                "required": [
+                  "courseId"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 60
+            },
+            "grades": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "courseId": {
+                    "type": "string",
+                    "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "grade": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "\\S"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                  }
+                },
+                "required": [
+                  "courseId",
+                  "grade",
+                  "scale"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 60
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "personId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "now": {
+              "type": "object",
+              "properties": {
+                "programmeId": {
+                  "type": "string",
+                  "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                },
+                "ruleId": {
+                  "type": "string",
+                  "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "intakeYear": {
+                  "type": "integer",
+                  "minimum": 1950,
+                  "maximum": 2200
+                },
+                "evaluator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "met": {
+                  "type": "boolean"
+                },
+                "progress": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "tree": {
+                  "type": "object",
+                  "description": "the explanation tree: each node {id, kind, label?, met, measure, have, need, progress (basis points), shown?, counted (course ids), missing, children?}"
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "what is missing: {kind: course|grade|ects|over|average|programme|choose, node, …}"
+                  }
+                },
+                "ectsLeft": {
+                  "type": "number"
+                },
+                "unavailable": {
+                  "enum": [
+                    "no_rule",
+                    "no_version"
+                  ]
+                }
+              },
+              "required": [
+                "programmeId",
+                "met",
+                "progress"
+              ],
+              "additionalProperties": false
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "programmeId": {
+                  "type": "string",
+                  "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                },
+                "ruleId": {
+                  "type": "string",
+                  "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "intakeYear": {
+                  "type": "integer",
+                  "minimum": 1950,
+                  "maximum": 2200
+                },
+                "evaluator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "met": {
+                  "type": "boolean"
+                },
+                "progress": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "tree": {
+                  "type": "object",
+                  "description": "the explanation tree: each node {id, kind, label?, met, measure, have, need, progress (basis points), shown?, counted (course ids), missing, children?}"
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "what is missing: {kind: course|grade|ects|over|average|programme|choose, node, …}"
+                  }
+                },
+                "ectsLeft": {
+                  "type": "number"
+                },
+                "unavailable": {
+                  "enum": [
+                    "no_rule",
+                    "no_version"
+                  ]
+                }
+              },
+              "required": [
+                "programmeId",
+                "met",
+                "progress"
+              ],
+              "additionalProperties": false
+            },
+            "compare": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "now": {
+                    "type": "object",
+                    "description": "met, have, need, progress"
+                  },
+                  "after": {
+                    "type": "object",
+                    "description": "met, have, need, progress"
+                  },
+                  "changed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "changed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "courses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "courseId": {
+                    "type": "string",
+                    "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "ects": {
+                    "type": "number"
+                  },
+                  "termId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "completed": {
+                    "type": "boolean"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "type": "string"
+                  },
+                  "hypothetical": {
+                    "type": "boolean"
+                  },
+                  "countedIn": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "courseId",
+                  "code",
+                  "ects",
+                  "completed",
+                  "countedIn"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "personId",
+            "now",
+            "after",
+            "compare",
+            "courses"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_enrol_check_eligibility",
     "title": "enrol.check_eligibility",
     "description": "Whether a learner may register in a section now, and why not: every reason (the registration window, a retired course, already registered or completed, a prerequisite not completed, the term’s ECTS over the programme’s limit, a full section), each with its rule and the words’ key; the seats as the capacity policy counts them; and what registering would do (enrol, waitlist or refuse). For oneself; the office for any learner.",
@@ -23069,7 +24000,8 @@
                       "report_exports",
                       "programme_learning",
                       "lrs",
-                      "wellbeing_alerts"
+                      "wellbeing_alerts",
+                      "graduation"
                     ]
                   },
                   "enabled": {

@@ -1251,6 +1251,75 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
+  // reflection with data and the teacher's advisor (docs/adr/099): a teacher's reflections and the advisor's weekly
+  // suggestions are theirs alone — no manager, no head teacher, no admin reads them, not even counted
+  {
+    table: 'tdev_reflections',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_advisor_suggestions',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // the teacher's progress and community (TD1-SIM, docs/adr/100): study entries, progress records (derived, never changed),
+  // the progress head and badges are the person's alone — no manager, no head teacher reads them, not even counts
+  {
+    table: 'tdev_studies',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_progress',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_progress_heads',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_badges',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // a peer observation: read only by the person observed and the observer (no manager); asked by the observed in their own
+  // name, answered once (declined or submitted) by the observer
+  {
+    table: 'tdev_observations',
+    select: { all: [{ any: [{ self: 'person_id' }, { self: 'observer_id' }] }, { member: { tenant: 'tenant_id' } }] },
+    insert: {
+      all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'status', value: 'requested' } }],
+    },
+    update: {
+      all: [{ self: 'observer_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'status', value: 'requested' } }],
+    },
+    updateCheck: {
+      all: [
+        { self: 'observer_id' },
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ is: { column: 'status', value: 'declined' } }, { is: { column: 'status', value: 'submitted' } }] },
+      ],
+    },
+  },
+  // practice groups per subject: open to the tenant's teaching staff (who is in which group, nothing of their training);
+  // a person joins and leaves only themselves
+  {
+    table: 'tdev_practice_groups',
+    select: { member: { tenant: 'tenant_id', roles: TUTORS } },
+    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_group_members',
+    select: { member: { tenant: 'tenant_id', roles: TUTORS } },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    delete: { self: 'person_id' },
+  },
   // a school's structure (S1-HIER, docs/adr/075, 076). Every member reads the unit tree, its roles, its calendars and its
   // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
   {
@@ -2532,6 +2601,82 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
     update: registrar('tenant_id'),
     updateCheck: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
+  },
+  // ── graduation rules, what-if and transcripts (U1-GRAD, docs/adr/101, 102) ──────────────────────────────────────────
+  // a programme's rule and its draft: every member reads them (they are the programme's regulations); the office, or
+  // whoever may manage enrolments in the programme's unit, writes them
+  {
+    table: 'grad_rules',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  // a published version: read by every member, published by the same people, never changed or deleted
+  {
+    table: 'grad_rule_versions',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'published_by' }, registrarOrUnit] },
+  },
+  // a learner's what-if scenarios: the learner, whoever may see them (an adviser, a teacher of theirs now, a unit role),
+  // the office; their guardians read them
+  {
+    table: 'what_if_scenarios',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        {
+          any: [
+            { self: 'person_id' },
+            registrar('tenant_id'),
+            { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { self: 'person_id' },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        {
+          any: [
+            { self: 'person_id' },
+            registrar('tenant_id'),
+            { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+          ],
+        },
+      ],
+    },
+    delete: {
+      any: [
+        { self: 'person_id' },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+  },
+  // an issued transcript: the learner, their guardians, the office or whoever may manage enrolments in the programme's
+  // unit read it; the same staff issue it; never changed or deleted
+  {
+    table: 'transcripts',
+    select: {
+      any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
+    },
+    insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
   },
   // the CASE identifiers of an imported outcome framework (docs/adr/094): read by every member, written by a manager
   // with the framework's import

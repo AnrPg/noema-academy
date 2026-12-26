@@ -390,6 +390,17 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
       ['training-practice', '#/inst/teaching/training/practice', 'noema-inst-training-practice h1', 'training.home'],
       ['training-profile', '#/inst/teaching/training/profile', 'noema-inst-training-profile h1', 'training.home'],
       ['training-suggestions', '#/inst/teaching/training/suggestions', 'noema-inst-training-suggestions h1', 'training.home'],
+      ['training-advisor', '#/inst/teaching/training/advisor', 'noema-inst-training-advisor h1', 'training.home'],
+      ['training-reflect', '#/inst/teaching/training/reflect', 'noema-inst-training-reflect h1', 'training.home'],
+      ['training-insights', '#/inst/teaching/training/insights', 'noema-inst-training-insights h1', 'training.home'],
+      ['training-progress', '#/inst/teaching/training/progress', 'noema-inst-training-progress h1', 'training.home'],
+      ['training-badges', '#/inst/teaching/training/badges', 'noema-inst-training-badges h1', 'training.home'],
+      ['training-class', '#/inst/teaching/training/class', 'noema-inst-training-class h1', 'training.home'],
+      ['training-practicum', '#/inst/teaching/training/practicum', 'noema-inst-training-practicum h1', 'training.home'],
+      ['training-talk', '#/inst/teaching/training/talk', 'noema-inst-training-talk h1', 'training.home'],
+      ['training-observe', '#/inst/teaching/training/observe', 'noema-inst-training-observe h1', 'training.home'],
+      ['training-observe-ask', '#/inst/teaching/training/observe/ask', 'noema-inst-training-observe-ask h1', 'training.home'],
+      ['training-groups', '#/inst/teaching/training/groups', 'noema-inst-training-groups h1', 'training.home'],
     ];
     for (const w of [320, 1280]) {
       width = w;

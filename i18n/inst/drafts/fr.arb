@@ -162,9 +162,12 @@
   "inst.err.input.constraint.ai_draft_unpublished": "Le brouillon de Claude attend sa relecture : il n’est copié qu’une fois que tu l’as publié, et archivé qu’une fois que tu as décidé de son sort.",
   "inst.err.input.constraint.ai_draft_discarded": "Un brouillon de Claude abandonné n’est jamais copié : il n’a jamais été publié.",
   "inst.err.auth.forbidden.ai_draft_author": "Seule la personne qui a demandé ce brouillon à Claude, ou un enseignant de sa classe, peut le publier.",
-  "inst.space.group.label": "Groupe",
+  "inst.area.school": "Configuration de l’école",
+  "inst.area.enrol": "Inscriptions et dossiers",
   "inst.space.group.setup": "Configuration",
   "inst.space.group.people": "Personnes",
+  "inst.space.group.pick": "Groupe de pages",
+  "inst.space.group.label": "Groupe",
   "inst.space.group.academic": "Études",
   "inst.area.prog": "Programmes et inscriptions",
   "inst.area.lms": "Plateformes d’apprentissage"

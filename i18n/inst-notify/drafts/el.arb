@@ -143,6 +143,8 @@
   "inst.notify.inbox.showAll": "Εμφάνιση όλων",
   "inst.notify.kind.grades.report.title": "Σου στάλθηκε αναφορά προόδου",
   "inst.notify.kind.grades.report.name": "Αναφορές προόδου",
+  "inst.notify.kind.tdev.observation.title": "Σου ζητήθηκε μια παρατήρηση, ή απαντήθηκε",
+  "inst.notify.kind.tdev.observation.name": "Παρατηρήσεις συναδέλφων",
   "inst.notify.kind.wellbeing.escalated.title": "Σου παραδόθηκε μια ειδοποίηση ευημερίας",
   "inst.notify.kind.wellbeing.escalated.name": "Ειδοποιήσεις ευημερίας που σου παραδίδονται",
   "inst.notify.kind.wellbeing.contact.title": "Ένας σύμβουλος θα ήθελε να μιλήσει μαζί σου",

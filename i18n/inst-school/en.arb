@@ -279,5 +279,569 @@
   "inst.school.role.wellbeing_reviewer": "Wellbeing alert reviewer",
   "@inst.school.role.wellbeing_reviewer": {
     "description": "A built-in unit role: only reviews wellbeing alerts about the unit's learners and hands them to a counsellor"
+  },
+  "inst.school.nav.tree": "Structure",
+  "@inst.school.nav.tree": {
+    "description": "Sub-tab of Organisation: the school’s structure of units and roles."
+  },
+  "inst.school.nav.calendar": "Calendar",
+  "@inst.school.nav.calendar": {
+    "description": "Sub-tab of Organisation: the academic calendar."
+  },
+  "inst.school.nav.brand": "Branding",
+  "@inst.school.nav.brand": {
+    "description": "Sub-tab of Organisation: logo, accent colour and own web address."
+  },
+  "inst.school.nav.rooms": "Rooms",
+  "@inst.school.nav.rooms": {
+    "description": "Sub-tab of Organisation: rooms and their reservations."
+  },
+  "inst.school.tree.title": "School structure and roles",
+  "@inst.school.tree.title": {
+    "description": "Title of the structure screen."
+  },
+  "inst.school.tree.tip": "Units sit in a tree: the school, its sections, departments and classes. A role given in a unit holds there and in every unit below it, never above or beside it.",
+  "@inst.school.tree.tip": {
+    "description": "ⓘ of the structure screen."
+  },
+  "inst.school.tree.side": "All units",
+  "@inst.school.tree.side": {
+    "description": "The collapsible side panel with the whole tree."
+  },
+  "inst.school.tree.path": "Where you are",
+  "@inst.school.tree.path": {
+    "description": "Accessible name of the breadcrumb (path from the school to this unit)."
+  },
+  "inst.school.tree.tabUnits": "Units",
+  "@inst.school.tree.tabUnits": {
+    "description": "Tab: the units right below this unit."
+  },
+  "inst.school.tree.tabRoles": "Roles",
+  "@inst.school.tree.tabRoles": {
+    "description": "Tab: who has which role in this unit."
+  },
+  "inst.school.tree.below": "{n, plural, one {# unit below} other {# units below}}",
+  "@inst.school.tree.below": {
+    "description": "Under a unit’s name: how many units sit below it."
+  },
+  "inst.school.tree.noUnits": "Nothing below this unit yet.",
+  "@inst.school.tree.noUnits": {
+    "description": "Empty units tab."
+  },
+  "inst.school.tree.leaf": "A {classWord} is the last level: nothing goes under it.",
+  "@inst.school.tree.leaf": {
+    "description": "Units tab of a class unit."
+  },
+  "inst.school.tree.add": "Add a unit here",
+  "@inst.school.tree.add": {
+    "description": "Fold: add a unit below this one."
+  },
+  "inst.school.tree.kind": "Kind",
+  "@inst.school.tree.kind": {
+    "description": "Field: the kind of the new unit."
+  },
+  "inst.school.tree.name": "Name",
+  "@inst.school.tree.name": {
+    "description": "Field: the unit’s name."
+  },
+  "inst.school.tree.code": "Code (optional)",
+  "@inst.school.tree.code": {
+    "description": "Field: a short code of the unit."
+  },
+  "inst.school.tree.classTip": "A {classWord} unit stands for one {classWord} you already have.",
+  "@inst.school.tree.classTip": {
+    "description": "ⓘ of the class picker."
+  },
+  "inst.school.tree.addGo": "Add",
+  "@inst.school.tree.addGo": {
+    "description": "Button: add the unit."
+  },
+  "inst.school.tree.added": "{name} added.",
+  "@inst.school.tree.added": {
+    "description": "Toast after adding a unit."
+  },
+  "inst.school.tree.person": "Person",
+  "@inst.school.tree.person": {
+    "description": "Column/field: a person."
+  },
+  "inst.school.tree.role": "Role",
+  "@inst.school.tree.role": {
+    "description": "Column/field: a role."
+  },
+  "inst.school.tree.from": "Given in",
+  "@inst.school.tree.from": {
+    "description": "Column: where the role was given."
+  },
+  "inst.school.tree.actions": "Actions",
+  "@inst.school.tree.actions": {
+    "description": "Hidden header of the actions column."
+  },
+  "inst.school.tree.fromHere": "This unit",
+  "@inst.school.tree.fromHere": {
+    "description": "A role given in this very unit."
+  },
+  "inst.school.tree.fromAbove": "{name}, above",
+  "@inst.school.tree.fromAbove": {
+    "description": "A role carried down from a unit above."
+  },
+  "inst.school.tree.roleMenu": "Role actions",
+  "@inst.school.tree.roleMenu": {
+    "description": "⋮ menu of a role row."
+  },
+  "inst.school.tree.revoke": "End this role",
+  "@inst.school.tree.revoke": {
+    "description": "Menu item: end a role."
+  },
+  "inst.school.tree.revoked": "Role ended.",
+  "@inst.school.tree.revoked": {
+    "description": "Toast."
+  },
+  "inst.school.tree.noRoles": "No roles in this unit yet.",
+  "@inst.school.tree.noRoles": {
+    "description": "Empty roles tab."
+  },
+  "inst.school.tree.assign": "Give a role here",
+  "@inst.school.tree.assign": {
+    "description": "Fold: assign a role in this unit."
+  },
+  "inst.school.tree.roleTip": "It holds in this unit and every unit below it.",
+  "@inst.school.tree.roleTip": {
+    "description": "ⓘ of the role picker."
+  },
+  "inst.school.tree.assignGo": "Give the role",
+  "@inst.school.tree.assignGo": {
+    "description": "Button."
+  },
+  "inst.school.tree.assigned": "Role given.",
+  "@inst.school.tree.assigned": {
+    "description": "Toast."
+  },
+  "inst.school.tree.menu": "Unit actions",
+  "@inst.school.tree.menu": {
+    "description": "⋮ menu of the unit."
+  },
+  "inst.school.tree.archive": "Archive this unit",
+  "@inst.school.tree.archive": {
+    "description": "Menu item."
+  },
+  "inst.school.tree.archived": "{name} archived.",
+  "@inst.school.tree.archived": {
+    "description": "Toast."
+  },
+  "inst.school.tree.startTitle": "Start with the school itself",
+  "@inst.school.tree.startTitle": {
+    "description": "Card when the tenant has no units yet."
+  },
+  "inst.school.tree.startLead": "Every other {unitWord} goes under it.",
+  "@inst.school.tree.startLead": {
+    "description": "Lead of the start card."
+  },
+  "inst.school.tree.startGo": "Create",
+  "@inst.school.tree.startGo": {
+    "description": "Button: create the root unit."
+  },
+  "inst.school.cal.title": "Academic calendar",
+  "@inst.school.cal.title": {
+    "description": "Title of the calendar screen."
+  },
+  "inst.school.cal.tip": "Terms, holidays, exam periods and events, in the school’s time zone ({tz}). Periods may overlap. Lessons, release dates and the timetable read from it.",
+  "@inst.school.cal.tip": {
+    "description": "ⓘ of the calendar screen. {tz}: the time zone."
+  },
+  "inst.school.cal.tableCaption": "Periods of the calendar",
+  "@inst.school.cal.tableCaption": {
+    "description": "Hidden caption of the table of periods."
+  },
+  "inst.school.cal.col.colour": "Colour",
+  "@inst.school.cal.col.colour": {
+    "description": "Column."
+  },
+  "inst.school.cal.col.name": "Period",
+  "@inst.school.cal.col.name": {
+    "description": "Column: the period’s name."
+  },
+  "inst.school.cal.col.kind": "Kind",
+  "@inst.school.cal.col.kind": {
+    "description": "Column."
+  },
+  "inst.school.cal.col.from": "From",
+  "@inst.school.cal.col.from": {
+    "description": "Column: first day."
+  },
+  "inst.school.cal.col.to": "To",
+  "@inst.school.cal.col.to": {
+    "description": "Column: last day."
+  },
+  "inst.school.cal.col.more": "More",
+  "@inst.school.cal.col.more": {
+    "description": "Hidden header of the ⋮ column."
+  },
+  "inst.school.cal.rowMenu": "Actions for {name}",
+  "@inst.school.cal.rowMenu": {
+    "description": "⋮ of a period row."
+  },
+  "inst.school.cal.open": "Open this term",
+  "@inst.school.cal.open": {
+    "description": "Menu item: open a planned term."
+  },
+  "inst.school.cal.close": "Close this term",
+  "@inst.school.cal.close": {
+    "description": "Menu item: close the open term."
+  },
+  "inst.school.cal.remove": "Remove",
+  "@inst.school.cal.remove": {
+    "description": "Menu item: remove a row (saved with Save)."
+  },
+  "inst.school.cal.opened": "{name} is open.",
+  "@inst.school.cal.opened": {
+    "description": "Toast."
+  },
+  "inst.school.cal.closed": "{name} is closed.",
+  "@inst.school.cal.closed": {
+    "description": "Toast."
+  },
+  "inst.school.cal.fromAbove": "from above",
+  "@inst.school.cal.fromAbove": {
+    "description": "A period inherited from a unit above."
+  },
+  "inst.school.cal.empty": "No periods yet: add the first term.",
+  "@inst.school.cal.empty": {
+    "description": "Empty table."
+  },
+  "inst.school.cal.add": "Add a period",
+  "@inst.school.cal.add": {
+    "description": "Button: a new row."
+  },
+  "inst.school.cal.save": "Save calendar",
+  "@inst.school.cal.save": {
+    "description": "Button."
+  },
+  "inst.school.cal.saved": "Calendar saved.",
+  "@inst.school.cal.saved": {
+    "description": "Toast."
+  },
+  "inst.school.cal.incomplete": "Each period needs a name and a first day before its last.",
+  "@inst.school.cal.incomplete": {
+    "description": "Local refusal before saving."
+  },
+  "inst.school.cal.preview": "Preview",
+  "@inst.school.cal.preview": {
+    "description": "Heading of the calendar preview."
+  },
+  "inst.school.cal.view": "Show as",
+  "@inst.school.cal.view": {
+    "description": "Group label of the month/week buttons."
+  },
+  "inst.school.cal.monthView": "Month",
+  "@inst.school.cal.monthView": {
+    "description": "View button."
+  },
+  "inst.school.cal.weekView": "Week",
+  "@inst.school.cal.weekView": {
+    "description": "View button."
+  },
+  "inst.school.cal.prevMonth": "Previous month",
+  "@inst.school.cal.prevMonth": {
+    "description": "Arrow button."
+  },
+  "inst.school.cal.nextMonth": "Next month",
+  "@inst.school.cal.nextMonth": {
+    "description": "Arrow button."
+  },
+  "inst.school.cal.prevWeek": "Previous week",
+  "@inst.school.cal.prevWeek": {
+    "description": "Arrow button."
+  },
+  "inst.school.cal.nextWeek": "Next week",
+  "@inst.school.cal.nextWeek": {
+    "description": "Arrow button."
+  },
+  "inst.school.cal.month": "Month",
+  "@inst.school.cal.month": {
+    "description": "Hidden label of the month picker."
+  },
+  "inst.school.cal.year": "Year",
+  "@inst.school.cal.year": {
+    "description": "Hidden label of the year picker."
+  },
+  "inst.school.cal.date": "Go to a date",
+  "@inst.school.cal.date": {
+    "description": "Hidden label of the date picker."
+  },
+  "inst.school.brand.title": "Branding and domain",
+  "@inst.school.brand.title": {
+    "description": "Title of the branding screen."
+  },
+  "inst.school.brand.tip": "Your logo and one accent colour, and, if you want, your own web address. Each person keeps their own character and theme.",
+  "@inst.school.brand.tip": {
+    "description": "ⓘ of the branding screen."
+  },
+  "inst.school.brand.steps": "Steps",
+  "@inst.school.brand.steps": {
+    "description": "Accessible name of the step list."
+  },
+  "inst.school.brand.stepLook": "Look",
+  "@inst.school.brand.stepLook": {
+    "description": "Step 1."
+  },
+  "inst.school.brand.stepAddress": "Address",
+  "@inst.school.brand.stepAddress": {
+    "description": "Step 2."
+  },
+  "inst.school.brand.stepPreview": "Preview",
+  "@inst.school.brand.stepPreview": {
+    "description": "Step 3."
+  },
+  "inst.school.brand.lookTitle": "Logo and colour",
+  "@inst.school.brand.lookTitle": {
+    "description": "Heading of step 1."
+  },
+  "inst.school.brand.logo": "Logo (web address)",
+  "@inst.school.brand.logo": {
+    "description": "Field."
+  },
+  "inst.school.brand.logoTip": "A picture at an https address, or a file of your vault.",
+  "@inst.school.brand.logoTip": {
+    "description": "ⓘ of the logo field."
+  },
+  "inst.school.brand.accent": "Accent colour",
+  "@inst.school.brand.accent": {
+    "description": "Field."
+  },
+  "inst.school.brand.accentTip": "White text on it and it on a white page must keep a contrast of at least 4.5 to 1.",
+  "@inst.school.brand.accentTip": {
+    "description": "ⓘ of the accent field."
+  },
+  "inst.school.brand.contrastOk": "Contrast {ratio}:1, easy to read",
+  "@inst.school.brand.contrastOk": {
+    "description": "Pill: the accent’s contrast with white is enough."
+  },
+  "inst.school.brand.contrastLow": "Contrast {ratio}:1, too light: pick a darker one",
+  "@inst.school.brand.contrastLow": {
+    "description": "Pill: the accent is too light."
+  },
+  "inst.school.brand.next": "Next",
+  "@inst.school.brand.next": {
+    "description": "Button."
+  },
+  "inst.school.brand.back": "Back",
+  "@inst.school.brand.back": {
+    "description": "Button."
+  },
+  "inst.school.brand.addressTitle": "Your own address",
+  "@inst.school.brand.addressTitle": {
+    "description": "Heading of step 2."
+  },
+  "inst.school.brand.optional": "(optional)",
+  "@inst.school.brand.optional": {
+    "description": "After the step 2 heading."
+  },
+  "inst.school.brand.domain": "Address",
+  "@inst.school.brand.domain": {
+    "description": "Field: the domain, e.g. learn.school.example."
+  },
+  "inst.school.brand.recordLead": "Add this record at your domain’s provider:",
+  "@inst.school.brand.recordLead": {
+    "description": "Before the DNS record."
+  },
+  "inst.school.brand.check": "Check now",
+  "@inst.school.brand.check": {
+    "description": "Button: verify the DNS record."
+  },
+  "inst.school.brand.saveDomain": "Save address",
+  "@inst.school.brand.saveDomain": {
+    "description": "Button."
+  },
+  "inst.school.brand.skip": "Skip for now",
+  "@inst.school.brand.skip": {
+    "description": "Button: go on without an address."
+  },
+  "inst.school.brand.status.none": "No address",
+  "@inst.school.brand.status.none": {
+    "description": "Domain state."
+  },
+  "inst.school.brand.status.pending": "Waiting for the record",
+  "@inst.school.brand.status.pending": {
+    "description": "Domain state."
+  },
+  "inst.school.brand.status.verified": "Verified",
+  "@inst.school.brand.status.verified": {
+    "description": "Domain state."
+  },
+  "inst.school.brand.verified": "Record found: the address is verified.",
+  "@inst.school.brand.verified": {
+    "description": "Toast."
+  },
+  "inst.school.brand.notYet": "The record isn’t there yet. It can take a few hours.",
+  "@inst.school.brand.notYet": {
+    "description": "Toast."
+  },
+  "inst.school.brand.previewTitle": "How it looks",
+  "@inst.school.brand.previewTitle": {
+    "description": "Heading of step 3."
+  },
+  "inst.school.brand.logoAlt": "Logo of {name}",
+  "@inst.school.brand.logoAlt": {
+    "description": "Alt text of the logo."
+  },
+  "inst.school.brand.sampleButton": "A button",
+  "@inst.school.brand.sampleButton": {
+    "description": "Sample button in the preview."
+  },
+  "inst.school.brand.finish": "Done",
+  "@inst.school.brand.finish": {
+    "description": "Button: finish the steps."
+  },
+  "inst.school.brand.done": "Branding saved.",
+  "@inst.school.brand.done": {
+    "description": "Toast."
+  },
+  "inst.school.rooms.title": "Rooms and reservations",
+  "@inst.school.rooms.title": {
+    "description": "Title."
+  },
+  "inst.school.rooms.tip": "Rooms, labs, halls and equipment the school can book. Two bookings of one room never overlap.",
+  "@inst.school.rooms.tip": {
+    "description": "ⓘ."
+  },
+  "inst.school.rooms.viewHow": "View",
+  "@inst.school.rooms.viewHow": {
+    "description": "Group label of the two views."
+  },
+  "inst.school.rooms.viewWeek": "One room’s week",
+  "@inst.school.rooms.viewWeek": {
+    "description": "View B."
+  },
+  "inst.school.rooms.viewFind": "Find a free room",
+  "@inst.school.rooms.viewFind": {
+    "description": "View A."
+  },
+  "inst.school.rooms.pickHow": "Pick the room from",
+  "@inst.school.rooms.pickHow": {
+    "description": "Group label: list or plan."
+  },
+  "inst.school.rooms.pickList": "List",
+  "@inst.school.rooms.pickList": {
+    "description": "Picker: dropdown."
+  },
+  "inst.school.rooms.pickMap": "Plan",
+  "@inst.school.rooms.pickMap": {
+    "description": "Picker: building or campus plan."
+  },
+  "inst.school.rooms.room": "Room",
+  "@inst.school.rooms.room": {
+    "description": "Field."
+  },
+  "inst.school.rooms.noPlace": "No building given",
+  "@inst.school.rooms.noPlace": {
+    "description": "Group of rooms without a place."
+  },
+  "inst.school.rooms.seats": "{n, plural, one {# seat} other {# seats}}",
+  "@inst.school.rooms.seats": {
+    "description": "Capacity of a room."
+  },
+  "inst.school.rooms.book": "Book",
+  "@inst.school.rooms.book": {
+    "description": "Button: book a day/room."
+  },
+  "inst.school.rooms.bookTitle": "Book {room}, {day}",
+  "@inst.school.rooms.bookTitle": {
+    "description": "Heading of the booking form."
+  },
+  "inst.school.rooms.from": "From",
+  "@inst.school.rooms.from": {
+    "description": "Time field."
+  },
+  "inst.school.rooms.to": "To",
+  "@inst.school.rooms.to": {
+    "description": "Time field."
+  },
+  "inst.school.rooms.what": "What for",
+  "@inst.school.rooms.what": {
+    "description": "Field: the reservation’s title."
+  },
+  "inst.school.rooms.needTitle": "Say what it’s for.",
+  "@inst.school.rooms.needTitle": {
+    "description": "Local refusal: no title."
+  },
+  "inst.school.rooms.bookGo": "Book",
+  "@inst.school.rooms.bookGo": {
+    "description": "Button."
+  },
+  "inst.school.rooms.close": "Close",
+  "@inst.school.rooms.close": {
+    "description": "Button."
+  },
+  "inst.school.rooms.booked": "Booked: {title}.",
+  "@inst.school.rooms.booked": {
+    "description": "Toast."
+  },
+  "inst.school.rooms.cancel": "Cancel",
+  "@inst.school.rooms.cancel": {
+    "description": "Link: cancel a reservation."
+  },
+  "inst.school.rooms.cancelled": "Reservation cancelled.",
+  "@inst.school.rooms.cancelled": {
+    "description": "Toast."
+  },
+  "inst.school.rooms.day": "Day",
+  "@inst.school.rooms.day": {
+    "description": "Field."
+  },
+  "inst.school.rooms.minSeats": "At least … seats",
+  "@inst.school.rooms.minSeats": {
+    "description": "Field: minimum capacity."
+  },
+  "inst.school.rooms.findGo": "Find",
+  "@inst.school.rooms.findGo": {
+    "description": "Button."
+  },
+  "inst.school.rooms.noneFree": "No room is free then.",
+  "@inst.school.rooms.noneFree": {
+    "description": "Empty result."
+  },
+  "inst.school.rooms.defaultTitle": "Booked from the free rooms",
+  "@inst.school.rooms.defaultTitle": {
+    "description": "Default title of a booking made from the free list."
+  },
+  "inst.school.rooms.empty": "No rooms yet.",
+  "@inst.school.rooms.empty": {
+    "description": "Empty state."
+  },
+  "inst.school.rooms.add": "Add a room",
+  "@inst.school.rooms.add": {
+    "description": "Fold."
+  },
+  "inst.school.rooms.name": "Name",
+  "@inst.school.rooms.name": {
+    "description": "Field."
+  },
+  "inst.school.rooms.kind": "Kind",
+  "@inst.school.rooms.kind": {
+    "description": "Field."
+  },
+  "inst.school.rooms.capacity": "Seats",
+  "@inst.school.rooms.capacity": {
+    "description": "Field."
+  },
+  "inst.school.rooms.campus": "Campus",
+  "@inst.school.rooms.campus": {
+    "description": "Field."
+  },
+  "inst.school.rooms.building": "Building",
+  "@inst.school.rooms.building": {
+    "description": "Field."
+  },
+  "inst.school.rooms.floor": "Floor",
+  "@inst.school.rooms.floor": {
+    "description": "Field."
+  },
+  "inst.school.rooms.addGo": "Add",
+  "@inst.school.rooms.addGo": {
+    "description": "Button."
+  },
+  "inst.school.rooms.added": "{name} added.",
+  "@inst.school.rooms.added": {
+    "description": "Toast."
   }
 }

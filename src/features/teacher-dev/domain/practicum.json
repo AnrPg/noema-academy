@@ -1,0 +1,430 @@
+{
+  "format": "noema.tdev-scenarios/1",
+  "scenarios": [
+    {
+      "id": "adult-learners-term",
+      "version": "1.0.0",
+      "engine": "practicum@1",
+      "audience": "tutor",
+      "minutes": 30,
+      "title": {
+        "en": "A term with three adult learners",
+        "el": "Ένα τρίμηνο με τρεις ενήλικους μαθητές",
+        "ru": "Четверть с тремя взрослыми учениками",
+        "de": "Ein Trimester mit drei erwachsenen Lernenden",
+        "fr": "Un trimestre avec trois apprenants adultes"
+      },
+      "summary": {
+        "en": "Twelve weeks of lessons with three adults learning a language. Plan each week for each of them — new material, retrieval, spaced review, the kind of feedback, a check-in question — and watch what they remember two weeks later. Each keeps something to themselves until you ask.",
+        "el": "Δώδεκα εβδομάδες μαθημάτων με τρεις ενήλικες που μαθαίνουν μια γλώσσα. Σχεδίασε κάθε εβδομάδα για τον καθένα — νέα ύλη, ανάκληση, επανάληψη σε διαστήματα, το είδος της ανατροφοδότησης, μια ερώτηση γνωριμίας — και δες τι θυμούνται δύο εβδομάδες αργότερα. Ο καθένας κρατά κάτι για τον εαυτό του μέχρι να ρωτήσεις.",
+        "ru": "Двенадцать недель занятий с тремя взрослыми, которые учат язык. Планируй каждую неделю для каждого — новый материал, припоминание, интервальное повторение, вид обратной связи, вопрос о том, как дела, — и смотри, что они помнят через две недели. Каждый о чём-то молчит, пока ты не спросишь.",
+        "de": "Zwölf Wochen Unterricht mit drei Erwachsenen, die eine Sprache lernen. Plane jede Woche für alle drei — neuer Stoff, Abrufen, verteiltes Wiederholen, die Art des Feedbacks, eine Nachfrage — und sieh, was sie zwei Wochen später noch wissen. Alle behalten etwas für sich, bis du fragst.",
+        "fr": "Douze semaines de cours avec trois adultes qui apprennent une langue. Planifie chaque semaine pour chacun — nouveau contenu, récupération, révision espacée, type de rétroaction, une question pour prendre des nouvelles — et observe ce qu’ils retiennent deux semaines plus tard. Chacun garde quelque chose pour lui jusqu’à ce que tu demandes."
+      },
+      "terms": [
+        "spacing-effect",
+        "forgetting-curve",
+        "testing-effect-retrieval-practice",
+        "spaced-repetition",
+        "feedback-model",
+        "foreign-language-anxiety",
+        "adult-learning-design"
+      ],
+      "units": 9,
+      "learners": [
+        {
+          "id": "anna",
+          "capacity": 90,
+          "difficulty": 5,
+          "name": {
+            "en": "Anna, a nurse",
+            "el": "Άννα, νοσηλεύτρια",
+            "ru": "Анна, медсестра",
+            "de": "Anna, Krankenpflegerin",
+            "fr": "Anna, infirmière"
+          },
+          "history": {
+            "en": "Six months of lessons. Keen and well organised; did all her homework until a month ago, then missed some without saying why.",
+            "el": "Έξι μήνες μαθήματα. Πρόθυμη και οργανωμένη· έκανε όλες τις εργασίες της ως πριν από έναν μήνα, μετά έχασε μερικές χωρίς να πει γιατί.",
+            "ru": "Полгода занятий. Увлечённая и собранная; до прошлого месяца делала все домашние задания, потом несколько пропустила, не объяснив почему.",
+            "de": "Seit sechs Monaten im Unterricht. Motiviert und gut organisiert; hat bis vor einem Monat alle Hausaufgaben gemacht, dann einige ausgelassen, ohne zu sagen, warum.",
+            "fr": "Six mois de cours. Motivée et organisée ; elle faisait tous ses devoirs jusqu’à il y a un mois, puis en a sauté quelques-uns sans dire pourquoi."
+          },
+          "hidden": [
+            {
+              "kind": "shifts",
+              "chance": 85,
+              "text": {
+                "en": "“I’m on night shifts in weeks {weeks}. Those weeks I barely have time to sleep.”",
+                "el": "«Έχω νυχτερινές βάρδιες τις εβδομάδες {weeks}. Εκείνες τις εβδομάδες μετά βίας προλαβαίνω να κοιμηθώ.»",
+                "ru": "«В недели {weeks} у меня ночные смены. В эти недели я едва успеваю спать.»",
+                "de": "„In den Wochen {weeks} habe ich Nachtschichten. In diesen Wochen komme ich kaum zum Schlafen.“",
+                "fr": "« Je suis de nuit les semaines {weeks}. Ces semaines-là, j’ai à peine le temps de dormir. »"
+              }
+            },
+            {
+              "kind": "anxiety",
+              "chance": 20,
+              "text": {
+                "en": "“Quizzes with marks make my mind go blank. I know it at home, then freeze.”",
+                "el": "«Τα κουίζ με βαθμούς μού αδειάζουν το μυαλό. Στο σπίτι το ξέρω και μετά παγώνω.»",
+                "ru": "«На проверочных с оценками у меня всё вылетает из головы. Дома знаю, а потом замираю.»",
+                "de": "„Bei Tests mit Noten ist mein Kopf leer. Zu Hause kann ich es, dann erstarre ich.“",
+                "fr": "« Les quiz notés me font tout oublier. À la maison je sais, puis je bloque. »"
+              }
+            }
+          ]
+        },
+        {
+          "id": "marek",
+          "capacity": 75,
+          "difficulty": 6,
+          "name": {
+            "en": "Marek, an engineer",
+            "el": "Μάρεκ, μηχανικός",
+            "ru": "Марек, инженер",
+            "de": "Marek, Ingenieur",
+            "fr": "Marek, ingénieur"
+          },
+          "history": {
+            "en": "A year of lessons with another tutor. Precise, likes rules and tables. Does well in conversation, worse in the written checks.",
+            "el": "Ένας χρόνος μαθημάτων με άλλον καθηγητή. Ακριβής, του αρέσουν οι κανόνες και οι πίνακες. Τα πάει καλά στη συζήτηση, χειρότερα στους γραπτούς ελέγχους.",
+            "ru": "Год занятий с другим преподавателем. Точный, любит правила и таблицы. Хорошо справляется в разговоре, хуже — в письменных проверках.",
+            "de": "Ein Jahr Unterricht bei einer anderen Lehrkraft. Genau, mag Regeln und Tabellen. Im Gespräch gut, in schriftlichen Tests schwächer.",
+            "fr": "Un an de cours avec un autre professeur. Précis, aime les règles et les tableaux. À l’aise à l’oral, moins bon aux contrôles écrits."
+          },
+          "hidden": [
+            {
+              "kind": "anxiety",
+              "chance": 70,
+              "text": {
+                "en": "“Tests have always made me nervous. When I see a mark, I stop thinking.”",
+                "el": "«Τα τεστ πάντα με άγχωναν. Όταν βλέπω βαθμό, σταματάω να σκέφτομαι.»",
+                "ru": "«Контрольные всегда меня нервировали. Когда вижу оценку, перестаю думать.»",
+                "de": "„Tests haben mich immer nervös gemacht. Wenn ich eine Note sehe, höre ich auf zu denken.“",
+                "fr": "« Les contrôles m’ont toujours rendu nerveux. Quand je vois une note, j’arrête de réfléchir. »"
+              }
+            },
+            {
+              "kind": "misconception",
+              "chance": 40,
+              "text": {
+                "en": "“I pick the past form by how long ago it happened: long ago means the other form.”",
+                "el": "«Διαλέγω τον τύπο του αορίστου ανάλογα με το πόσο παλιά έγινε κάτι: παλιά σημαίνει τον άλλον τύπο.»",
+                "ru": "«Я выбираю прошедшую форму по тому, как давно это было: давно — значит, другая форма.»",
+                "de": "„Ich wähle die Vergangenheitsform danach, wie lange es her ist: lange her heißt die andere Form.“",
+                "fr": "« Je choisis la forme du passé selon l’ancienneté : il y a longtemps, c’est l’autre forme. »"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lucia",
+          "capacity": 110,
+          "difficulty": 4,
+          "name": {
+            "en": "Lucía, a retired teacher",
+            "el": "Λουσία, συνταξιούχος εκπαιδευτικός",
+            "ru": "Лусия, учительница на пенсии",
+            "de": "Lucía, pensionierte Lehrerin",
+            "fr": "Lucía, enseignante retraitée"
+          },
+          "history": {
+            "en": "Started three months ago. Has time, reads a lot, writes long homework. Keeps making the same kind of error with word order.",
+            "el": "Ξεκίνησε πριν από τρεις μήνες. Έχει χρόνο, διαβάζει πολύ, γράφει μεγάλες εργασίες. Κάνει συνέχεια το ίδιο είδος λάθους στη σειρά των λέξεων.",
+            "ru": "Начала три месяца назад. У неё есть время, она много читает, пишет длинные домашние работы. Постоянно делает ошибки одного типа в порядке слов.",
+            "de": "Hat vor drei Monaten angefangen. Hat Zeit, liest viel, schreibt lange Hausaufgaben. Macht immer wieder dieselbe Art Fehler bei der Wortstellung.",
+            "fr": "A commencé il y a trois mois. A du temps, lit beaucoup, rend de longs devoirs. Fait sans cesse le même type d’erreur sur l’ordre des mots."
+          },
+          "hidden": [
+            {
+              "kind": "misconception",
+              "chance": 80,
+              "text": {
+                "en": "“I put the words in the order of my own language — I thought the endings take care of the rest.”",
+                "el": "«Βάζω τις λέξεις με τη σειρά της δικής μου γλώσσας — νόμιζα ότι οι καταλήξεις φροντίζουν τα υπόλοιπα.»",
+                "ru": "«Я ставлю слова в порядке своего родного языка — думала, окончания всё остальное сделают сами.»",
+                "de": "„Ich stelle die Wörter in der Reihenfolge meiner eigenen Sprache — ich dachte, die Endungen erledigen den Rest.“",
+                "fr": "« Je mets les mots dans l’ordre de ma propre langue — je pensais que les terminaisons faisaient le reste. »"
+              }
+            },
+            {
+              "kind": "shifts",
+              "chance": 25,
+              "text": {
+                "en": "“I look after my grandchildren in weeks {weeks}; then I have almost no time.”",
+                "el": "«Τις εβδομάδες {weeks} κρατάω τα εγγόνια μου· τότε δεν έχω σχεδόν καθόλου χρόνο.»",
+                "ru": "«В недели {weeks} я сижу с внуками, и времени почти нет.»",
+                "de": "„In den Wochen {weeks} passe ich auf meine Enkel auf; dann habe ich kaum Zeit.“",
+                "fr": "« Les semaines {weeks}, je garde mes petits-enfants ; je n’ai presque pas de temps. »"
+              }
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "id": "week",
+          "kind": "shifts",
+          "text": {
+            "en": "“How do the next weeks look for you, at work and at home?”",
+            "el": "«Πώς φαίνονται οι επόμενες εβδομάδες για σένα, στη δουλειά και στο σπίτι;»",
+            "ru": "«Как у тебя складываются ближайшие недели — на работе и дома?»",
+            "de": "„Wie sehen die nächsten Wochen für dich aus, bei der Arbeit und zu Hause?“",
+            "fr": "« Comment se présentent les prochaines semaines pour toi, au travail et à la maison ? »"
+          },
+          "reply": {
+            "en": "“Pretty regular — the same hours every week.”",
+            "el": "«Αρκετά σταθερές — τις ίδιες ώρες κάθε εβδομάδα.»",
+            "ru": "«Довольно ровно — каждую неделю одно и то же время.»",
+            "de": "„Ziemlich regelmäßig — jede Woche dieselben Zeiten.“",
+            "fr": "« Assez régulières — les mêmes horaires chaque semaine. »"
+          }
+        },
+        {
+          "id": "quiz",
+          "kind": "anxiety",
+          "text": {
+            "en": "“How do you feel when we do a quick quiz?”",
+            "el": "«Πώς νιώθεις όταν κάνουμε ένα γρήγορο κουίζ;»",
+            "ru": "«Как ты себя чувствуешь, когда мы делаем короткую проверку?»",
+            "de": "„Wie geht es dir, wenn wir ein kurzes Quiz machen?“",
+            "fr": "« Comment te sens-tu quand on fait un petit quiz ? »"
+          },
+          "reply": {
+            "en": "“Fine — quizzes show me where I am.”",
+            "el": "«Μια χαρά — τα κουίζ μού δείχνουν πού βρίσκομαι.»",
+            "ru": "«Нормально — проверки показывают, где я сейчас.»",
+            "de": "„Gut — Quizze zeigen mir, wo ich stehe.“",
+            "fr": "« Bien — les quiz me montrent où j’en suis. »"
+          }
+        },
+        {
+          "id": "how",
+          "kind": "misconception",
+          "text": {
+            "en": "“Talk me through how you decided on that form.”",
+            "el": "«Πες μου βήμα βήμα πώς αποφάσισες γι’ αυτόν τον τύπο.»",
+            "ru": "«Расскажи по шагам, как ты выбрал эту форму.»",
+            "de": "„Erklär mir Schritt für Schritt, wie du dich für diese Form entschieden hast.“",
+            "fr": "« Explique-moi pas à pas comment tu as choisi cette forme. »"
+          },
+          "reply": {
+            "en": "“I used the rule we practised — it matched the examples.”",
+            "el": "«Χρησιμοποίησα τον κανόνα που εξασκήσαμε — ταίριαζε με τα παραδείγματα.»",
+            "ru": "«Я применил правило, которое мы отрабатывали, — оно подошло к примерам.»",
+            "de": "„Ich habe die Regel benutzt, die wir geübt haben — sie passte zu den Beispielen.“",
+            "fr": "« J’ai appliqué la règle qu’on a travaillée — elle collait aux exemples. »"
+          }
+        }
+      ]
+    },
+    {
+      "id": "maths-tutoring-term",
+      "version": "1.0.0",
+      "engine": "practicum@1",
+      "audience": "tutor",
+      "minutes": 30,
+      "title": {
+        "en": "A term of maths tutoring",
+        "el": "Ένα τρίμηνο ιδιαίτερων στα μαθηματικά",
+        "ru": "Четверть репетиторства по математике",
+        "de": "Ein Trimester Mathe-Nachhilfe",
+        "fr": "Un trimestre de soutien en mathématiques"
+      },
+      "summary": {
+        "en": "Twelve weeks with three secondary-school learners before their end-of-year exam. Balance new topics with retrieval and spaced review, choose the feedback, ask the right questions, and keep each one’s week doable.",
+        "el": "Δώδεκα εβδομάδες με τρεις μαθητές γυμνασίου πριν από τις εξετάσεις του τέλους της χρονιάς. Ισορρόπησε τα νέα θέματα με την ανάκληση και την επανάληψη σε διαστήματα, διάλεξε την ανατροφοδότηση, κάνε τις σωστές ερωτήσεις και κράτα την εβδομάδα του καθενός βατή.",
+        "ru": "Двенадцать недель с тремя школьниками перед годовым экзаменом. Сочетай новые темы с припоминанием и интервальным повторением, выбирай обратную связь, задавай нужные вопросы и следи, чтобы неделя каждого была посильной.",
+        "de": "Zwölf Wochen mit drei Schülerinnen und Schülern vor der Jahresabschlussprüfung. Halte neue Themen, Abrufen und verteiltes Wiederholen im Gleichgewicht, wähle das Feedback, stelle die richtigen Fragen und halte die Woche aller machbar.",
+        "fr": "Douze semaines avec trois collégiens avant leur examen de fin d’année. Équilibre nouveaux chapitres, récupération et révision espacée, choisis la rétroaction, pose les bonnes questions et garde la semaine de chacun faisable."
+      },
+      "terms": [
+        "spacing-effect",
+        "forgetting-curve",
+        "retrieval-based-learning",
+        "feedback-model",
+        "error-analysis",
+        "self-efficacy",
+        "low-stakes-quiz"
+      ],
+      "units": 8,
+      "learners": [
+        {
+          "id": "nikos",
+          "capacity": 80,
+          "difficulty": 5,
+          "name": {
+            "en": "Nikos, 14",
+            "el": "Νίκος, 14",
+            "ru": "Никос, 14 лет",
+            "de": "Nikos, 14",
+            "fr": "Nikos, 14 ans"
+          },
+          "history": {
+            "en": "Plays football in a club. Quick in class, but his homework comes back half done in some weeks.",
+            "el": "Παίζει ποδόσφαιρο σε ομάδα. Γρήγορος στο μάθημα, αλλά κάποιες εβδομάδες οι εργασίες του γυρίζουν μισές.",
+            "ru": "Играет в футбол в клубе. Быстро соображает на занятии, но в некоторые недели домашка возвращается наполовину сделанной.",
+            "de": "Spielt Fußball im Verein. Im Unterricht schnell, aber in manchen Wochen kommen seine Hausaufgaben halb fertig zurück.",
+            "fr": "Joue au football en club. Rapide en cours, mais certaines semaines ses devoirs reviennent à moitié faits."
+          },
+          "hidden": [
+            {
+              "kind": "shifts",
+              "chance": 90,
+              "text": {
+                "en": "“Weeks {weeks} are tournament weeks — training every evening.”",
+                "el": "«Οι εβδομάδες {weeks} είναι εβδομάδες τουρνουά — προπόνηση κάθε βράδυ.»",
+                "ru": "«Недели {weeks} — турнирные, тренировки каждый вечер.»",
+                "de": "„Die Wochen {weeks} sind Turnierwochen — jeden Abend Training.“",
+                "fr": "« Les semaines {weeks} sont des semaines de tournoi — entraînement tous les soirs. »"
+              }
+            },
+            {
+              "kind": "misconception",
+              "chance": 30,
+              "text": {
+                "en": "“Multiplying always makes a number bigger, so 0.5 × 8 must be more than 8.”",
+                "el": "«Ο πολλαπλασιασμός πάντα μεγαλώνει έναν αριθμό, άρα το 0,5 × 8 πρέπει να είναι πάνω από 8.»",
+                "ru": "«Умножение всегда увеличивает число, значит 0,5 × 8 должно быть больше 8.»",
+                "de": "„Multiplizieren macht eine Zahl immer größer, also muss 0,5 · 8 mehr als 8 sein.“",
+                "fr": "« Multiplier rend toujours un nombre plus grand, donc 0,5 × 8 doit dépasser 8. »"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eleni",
+          "capacity": 100,
+          "difficulty": 6,
+          "name": {
+            "en": "Eleni, 15",
+            "el": "Ελένη, 15",
+            "ru": "Элени, 15 лет",
+            "de": "Eleni, 15",
+            "fr": "Eleni, 15 ans"
+          },
+          "history": {
+            "en": "Hard-working and careful. Does well in lessons, then loses marks in every school test.",
+            "el": "Εργατική και προσεκτική. Τα πάει καλά στο μάθημα και μετά χάνει μονάδες σε κάθε διαγώνισμα του σχολείου.",
+            "ru": "Старательная и аккуратная. На занятиях всё хорошо, а на каждой школьной контрольной теряет баллы.",
+            "de": "Fleißig und sorgfältig. Im Unterricht gut, verliert dann aber in jeder Schularbeit Punkte.",
+            "fr": "Travailleuse et soigneuse. Réussit en cours, puis perd des points à chaque contrôle."
+          },
+          "hidden": [
+            {
+              "kind": "anxiety",
+              "chance": 85,
+              "text": {
+                "en": "“When it’s a test my hands shake. I check every line three times and run out of time.”",
+                "el": "«Όταν είναι διαγώνισμα, τρέμουν τα χέρια μου. Ελέγχω κάθε γραμμή τρεις φορές και δεν μου φτάνει ο χρόνος.»",
+                "ru": "«На контрольной у меня дрожат руки. Я проверяю каждую строчку трижды и не успеваю.»",
+                "de": "„Bei einer Arbeit zittern mir die Hände. Ich prüfe jede Zeile dreimal und die Zeit reicht nicht.“",
+                "fr": "« Pendant un contrôle, mes mains tremblent. Je vérifie chaque ligne trois fois et je manque de temps. »"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sam",
+          "capacity": 70,
+          "difficulty": 7,
+          "name": {
+            "en": "Sam, 13",
+            "el": "Σαμ, 13",
+            "ru": "Сэм, 13 лет",
+            "de": "Sam, 13",
+            "fr": "Sam, 13 ans"
+          },
+          "history": {
+            "en": "New to you. Quiet; says “I’m just bad at maths”. Fractions and negative numbers went wrong last year.",
+            "el": "Νέος μαθητής για σένα. Ήσυχος· λέει «απλώς δεν κάνω για μαθηματικά». Πέρσι τα κλάσματα και οι αρνητικοί αριθμοί πήγαν στραβά.",
+            "ru": "Новый для тебя ученик. Тихий; говорит: «Я просто не способен к математике». В прошлом году не пошли дроби и отрицательные числа.",
+            "de": "Neu bei dir. Still; sagt „Ich bin halt schlecht in Mathe“. Brüche und negative Zahlen sind letztes Jahr schiefgegangen.",
+            "fr": "Nouveau pour toi. Discret ; dit « je suis juste nul en maths ». L’an dernier, les fractions et les nombres négatifs se sont mal passés."
+          },
+          "hidden": [
+            {
+              "kind": "misconception",
+              "chance": 85,
+              "text": {
+                "en": "“Two minuses make a plus — so −3 − 5 is 8.”",
+                "el": "«Δύο πλην κάνουν συν — άρα −3 − 5 κάνει 8.»",
+                "ru": "«Два минуса дают плюс — значит, −3 − 5 = 8.»",
+                "de": "„Zwei Minus ergeben Plus — also ist −3 − 5 gleich 8.“",
+                "fr": "« Moins par moins égale plus — donc −3 − 5 font 8. »"
+              }
+            },
+            {
+              "kind": "anxiety",
+              "chance": 40,
+              "text": {
+                "en": "“When I get a cross on my work, I don’t want to look at it again.”",
+                "el": "«Όταν βλέπω ένα Χ στη δουλειά μου, δεν θέλω να την ξανακοιτάξω.»",
+                "ru": "«Когда вижу крестик в работе, больше не хочу на неё смотреть.»",
+                "de": "„Wenn ich ein Kreuz auf meiner Arbeit sehe, will ich sie nicht mehr anschauen.“",
+                "fr": "« Quand je vois une croix sur mon travail, je ne veux plus le regarder. »"
+              }
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "id": "week",
+          "kind": "shifts",
+          "text": {
+            "en": "“What’s on for you in the next weeks, outside school?”",
+            "el": "«Τι έχεις τις επόμενες εβδομάδες, εκτός σχολείου;»",
+            "ru": "«Что у тебя в ближайшие недели, кроме школы?»",
+            "de": "„Was steht bei dir in den nächsten Wochen außerhalb der Schule an?“",
+            "fr": "« Qu’est-ce que tu as ces prochaines semaines, en dehors de l’école ? »"
+          },
+          "reply": {
+            "en": "“Nothing special — the usual.”",
+            "el": "«Τίποτα ιδιαίτερο — τα συνηθισμένα.»",
+            "ru": "«Ничего особенного — как обычно.»",
+            "de": "„Nichts Besonderes — das Übliche.“",
+            "fr": "« Rien de spécial — comme d’habitude. »"
+          }
+        },
+        {
+          "id": "tests",
+          "kind": "anxiety",
+          "text": {
+            "en": "“How do school tests feel for you, compared with our lessons?”",
+            "el": "«Πώς νιώθεις στα διαγωνίσματα του σχολείου, σε σχέση με τα μαθήματά μας;»",
+            "ru": "«Как ты себя чувствуешь на школьных контрольных по сравнению с нашими занятиями?»",
+            "de": "„Wie fühlen sich Schularbeiten für dich an, verglichen mit unseren Stunden?“",
+            "fr": "« Comment vis-tu les contrôles à l’école, par rapport à nos séances ? »"
+          },
+          "reply": {
+            "en": "“About the same — a bit faster, that’s all.”",
+            "el": "«Περίπου το ίδιο — λίγο πιο γρήγορα, αυτό είναι όλο.»",
+            "ru": "«Примерно так же — просто чуть быстрее.»",
+            "de": "„Ungefähr gleich — nur etwas schneller.“",
+            "fr": "« À peu près pareil — juste un peu plus vite. »"
+          }
+        },
+        {
+          "id": "explain",
+          "kind": "misconception",
+          "text": {
+            "en": "“Explain to me how you got this answer, step by step.”",
+            "el": "«Εξήγησέ μου πώς βρήκες αυτή την απάντηση, βήμα βήμα.»",
+            "ru": "«Объясни мне по шагам, как ты получил этот ответ.»",
+            "de": "„Erklär mir Schritt für Schritt, wie du auf diese Antwort gekommen bist.“",
+            "fr": "« Explique-moi pas à pas comment tu as trouvé cette réponse. »"
+          },
+          "reply": {
+            "en": "“I followed the steps from the example — that’s how it goes.”",
+            "el": "«Ακολούθησα τα βήματα του παραδείγματος — έτσι γίνεται.»",
+            "ru": "«Я сделал по шагам, как в примере, — так и решается.»",
+            "de": "„Ich bin den Schritten aus dem Beispiel gefolgt — so geht das.“",
+            "fr": "« J’ai suivi les étapes de l’exemple — c’est comme ça qu’on fait. »"
+          }
+        }
+      ]
+    }
+  ]
+}

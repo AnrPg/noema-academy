@@ -25,6 +25,9 @@ import type { IconName } from '../../kit/icons.ts';
  * plans (i18n/inst-plan); "catalog" (the pedagogy catalogue, i18n/inst-pedagogy) and "training" (teacher training,
  * i18n/inst-tdev) have no nav entry of their own: their screens open from the Teaching page's tiles
  * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent.
+ * Phase 4 (UI-4): "school" (a school's setup: structure and roles, calendar, branding, rooms, sign-in, import; i18n
+ * inst-school and inst-sso) and "enrol" (applications, the student record, changing an enrolment; i18n inst-enrol) sit in
+ * the staff workspace's Organisation section (spaces.ts).
  */
 export const INST_AREAS = [
   'home',
@@ -37,6 +40,8 @@ export const INST_AREAS = [
   'teach',
   'catalog',
   'training',
+  'school',
+  'enrol',
   // phase 5 (docs/adr/103): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
   'prog',
   'lms',
@@ -139,6 +144,13 @@ export interface InstScreenDef {
   readonly parent?: string;
   /** only in tenants of these kinds (absent: every kind), e.g. the tutor's screens in a practice or a centre */
   readonly kinds?: readonly InstTenantKind[];
+  /**
+   * true: its element is also drawn on Today (the area's home, #/inst), under the overview's tiles, for the people who may
+   * open it (its roles and kinds), with Today's context and `data-place="today"` (docs/adr/073 §Today): a feature's own
+   * part of the overview (the lessons to reflect on, docs/adr/099). Its area's piece is loaded for it; the part draws
+   * nothing when it has nothing to say.
+   */
+  readonly today?: true;
   /**
    * true: a person without any membership may open it too (the invitation's page, the way in): their context names no
    * tenant (NO_TENANT, roles [])

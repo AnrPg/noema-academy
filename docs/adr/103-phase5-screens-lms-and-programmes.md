@@ -63,16 +63,19 @@
 ### The screens
 
 - **Where they sit** (the owner's "Where it sits"): the staff's new pages are inside Organisation, whose sub-tabs come in
-  groups — a `<select>` of Setup (with the learning platforms), People and Academic (the programmes and registration
-  pages), then the group's sub-tabs (`SectionDef.groups`, `groupOf` in src/ui/screens/inst/spaces.ts). Existing
-  sub-tabs keep their order inside their group. A learner finds their degree, registering and the catalogue under
+  groups — phase 4's picker of Setup and People (src/ui/screens/inst/spaces.ts, `SectionDef.groups`, `groupOf`), to
+  which phase 5 adds the learning platforms (in Setup, by their area) and a third group, Academic (the programmes and
+  registration pages, by their area): a group names its screens by id and may name whole areas, a screen joins the
+  first group naming its id, else its area, else the first group. Existing sub-tabs keep their order inside their
+  group. A learner finds their degree, registering and the catalogue under
   Grades (Grades · To do · Course catalogue · Register for courses · My programme). A class linked to a platform has
   "Class list from the LMS" in its menu (teachers and managers).
 - **Views**: a page with several of the owner's options shows them as toggles (`instViews`); the chosen letter is the
   default, the last view picked is kept on the device per page (`keptView` / `keepView`, localStorage
   `noema-inst:view:<screen>`).
 - **Two areas, two lazy pieces**: `lms` (build/inst-lms.js, src/features/integrations/ui) and `prog`
-  (build/inst-prog.js, src/features/enrolment/ui), each 64 KB of budget in tools/esbuild.mjs; their entries (paths,
+  (build/inst-prog.js, src/features/enrolment/ui: its entries in prog-inst.ts, its elements in prog-elements.ts,
+  beside phase 4's `enrol` in inst.ts and inst-elements.ts), each 64 KB of budget in tools/esbuild.mjs; their entries (paths,
   roles, nav) are in build/inst.js.
 - **The LMS**: a card per platform with its four services (launches, class lists, deep linking, grades back), amber or
   red when one needs a look; connecting one is four steps in the platform's own words (Moodle, Canvas, Blackboard,

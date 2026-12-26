@@ -19,7 +19,7 @@ test('the engines are plugins of kind simulation with sound manifests', () => {
     assert.equal(e.manifest.kind, 'simulation');
     assert.equal(e.manifest.id, e.engine.id);
   }
-  assert.deepEqual([...teachingEngines().keys()], ['dialogue@1', 'diagnosis@1']);
+  assert.deepEqual([...teachingEngines().keys()], ['dialogue@1', 'diagnosis@1', 'classroom@1', 'practicum@1']);
 });
 
 test('no clock and no Math.random in the engines', () => {
@@ -64,6 +64,7 @@ const dialogue: DialogueScenario = {
   id: 'test-dialogue',
   version: '1.0.0',
   engine: 'dialogue@1',
+  audience: 'any',
   title: t('Test'),
   summary: t('Test'),
   terms: ['wait-time'],
@@ -135,6 +136,7 @@ const diag: DiagnosisScenario = {
   id: 'test-diagnosis',
   version: '1.0.0',
   engine: 'diagnosis@1',
+  audience: 'any',
   title: t('D'),
   summary: t('D'),
   terms: ['diagnostic-test'],

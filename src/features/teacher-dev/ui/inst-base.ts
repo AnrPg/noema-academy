@@ -16,6 +16,7 @@ import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import { adoptInstCss, errorText, InstCommand, InstLoad, instLoading, InstScreen, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { TdevLocale } from '../../../contracts/tdev.ts';
+import type { TdevGetSimulationViewOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { TRAINING_CSS } from './inst-css.ts';
 import { isSwitchedOff, outOfTen, tdevLocale } from './model.ts';
 
@@ -42,8 +43,23 @@ export const linkBtn = (label: string, ic: IconName, href: string, main = false)
 export const row = (...items: unknown[]): TemplateResult => html`<div class="ia-actions">${items}</div>`;
 export const muted = (text: string | TemplateResult): TemplateResult => html`<p class="ia-muted">${text}</p>`;
 
-/** the route of a run by its engine */
-export const runScreen = (engine: string): string => (engine === 'diagnosis@1' ? 'training.diagnose' : 'training.sim');
+/**
+ * the route of a run by its engine; a dialogue that is a difficult conversation (its scenario card's `partner`) opens as
+ * a conversation (docs/adr/098)
+ */
+export const runScreen = (engine: string, partner?: string | null): string =>
+  engine === 'diagnosis@1'
+    ? 'training.diagnose'
+    : engine === 'classroom@1'
+      ? 'training.class-run'
+      : engine === 'practicum@1'
+        ? 'training.practicum-run'
+        : partner
+          ? 'training.talk-run'
+          : 'training.sim';
+
+/** a run as the screens read it (tdev.get_simulation_view, tdev.act, tdev.start_simulation, tdev.complete_episode) */
+export type SimRun = TdevGetSimulationViewOutput;
 
 export { isSwitchedOff };
 
@@ -183,14 +199,47 @@ export class TrainScreen extends InstScreen {
     </div>`;
   }
 
-  /** starts a run of a scenario and opens it (its screen by engine) */
-  protected async startRun(c: InstContext, scenarioId: string, more: { seed?: number; rehearsalId?: string } = {}): Promise<void> {
+  /** starts a run of a scenario and opens it (its screen by engine, or `screen`) */
+  protected async startRun(
+    c: InstContext,
+    scenarioId: string,
+    more: { seed?: number; rehearsalId?: string } = {},
+    screen?: string,
+  ): Promise<void> {
     const sim = await this.run(
       'start:' + scenarioId,
       { scenarioId, ...more },
       idempotencyKey => c.ops.tdevStartSimulation({ tenantId: c.tenant.id, scenarioId, locale: this.locale, ...more }, { idempotencyKey }),
-      () => void this.startRun(c, scenarioId, more),
+      () => void this.startRun(c, scenarioId, more, screen),
     );
-    if (sim) c.go(c.href(runScreen(sim.engine), { simulationId: sim.id }));
+    if (sim) c.go(c.href(screen ?? runScreen(sim.engine), { simulationId: sim.id }));
+  }
+
+  /**
+   * a new run of `sim`'s scenario with the same seed that takes `moves` first (a replay from a point, a branch: ADR 062),
+   * then — `complete` — closes it (tdev.complete_episode); → the new run, or null when it failed (the failure shows under
+   * `what`, with Try again)
+   */
+  protected async replayRun(
+    c: InstContext,
+    sim: Pick<SimRun, 'id' | 'scenarioId' | 'seed'>,
+    moves: readonly string[],
+    what = 'replay',
+    complete = false,
+  ): Promise<SimRun | null> {
+    return this.run(
+      what,
+      { from: sim.id, moves, complete },
+      async idempotencyKey => {
+        const tenantId = c.tenant.id,
+          locale = this.locale;
+        let run = await c.ops.tdevStartSimulation({ tenantId, scenarioId: sim.scenarioId, seed: sim.seed, locale }, { idempotencyKey });
+        for (const choice of moves)
+          run = await c.ops.tdevAct({ tenantId, simulationId: run.id, choice, expectedRevision: run.revision, locale });
+        if (complete) run = await c.ops.tdevCompleteEpisode({ tenantId, simulationId: run.id, locale });
+        return run;
+      },
+      () => void this.replayRun(c, sim, moves, what, complete),
+    );
   }
 }

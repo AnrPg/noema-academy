@@ -22,6 +22,7 @@ import type { ProgrammeStore } from './programmes.ts';
 import type { CaseLinkStore } from './case-links.ts';
 import type { PortfolioStore } from './portfolio.ts';
 import type { LtiStore } from './lti.ts';
+import type { GraduationStore } from './graduation.ts';
 import type { SchoolReportsStore } from './school-reports.ts';
 import type { LrsStore } from './lrs.ts';
 import type { WellbeingStore } from './wellbeing.ts';
@@ -45,6 +46,8 @@ import type { CalendarFeedStore } from './calendar.ts';
 import type { WorkloadStore } from './workload.ts';
 import type { OfficeStore } from './office.ts';
 import type { TrainingStore } from './tdev.ts';
+import type { TeacherReflectionStore } from './tdev-reflection.ts';
+import type { CommunityStore } from './tdev-community.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
 import type { EnrolmentStore } from './enrolment.ts';
@@ -205,6 +208,8 @@ export interface TenancyTx {
   readonly lti: LtiStore;
   /** the course catalogue, programmes, sections and course registration (U1-PROG, docs/adr/093) */
   readonly programmes: ProgrammeStore;
+  /** graduation rules and their versions, what-if scenarios and transcripts (U1-GRAD, docs/adr/101, 102) */
+  readonly graduation: GraduationStore;
   /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/094) */
   readonly caseLinks: CaseLinkStore;
   /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/095) */
@@ -215,6 +220,10 @@ export interface TenancyTx {
   readonly wellbeing: WellbeingStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
+  /** a teacher's own reflections after their lessons and their advisor's weekly suggestions (TD1-SIM, docs/adr/099) */
+  readonly reflect: TeacherReflectionStore;
+  /** the teacher's progress (derived records), badges, peer observations and practice groups (TD1-SIM, docs/adr/100) */
+  readonly tdevCommunity: CommunityStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */
   readonly features: FeatureSwitchStore;
   /** a tenant's pedagogy bindings and policies; a teacher's predictions (LX-PED) */

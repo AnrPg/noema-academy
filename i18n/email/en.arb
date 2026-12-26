@@ -270,6 +270,14 @@
   "@email.notify.common.why": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The small print at the end of every notification e-mail."
   },
+  "email.notify.tdev.observation.subject": "A peer observation",
+  "@email.notify.tdev.observation.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind tdev.observation (peer observation, docs/adr/100). Short."
+  },
+  "email.notify.tdev.observation.body": "A colleague asked you to observe a lesson, or an observation of yours has news. Open the app to see it.",
+  "@email.notify.tdev.observation.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind tdev.observation (peer observation, docs/adr/100). No names or notes: the app shows them."
+  },
   "email.notify.wellbeing.escalated.subject": "A wellbeing alert for you",
   "@email.notify.wellbeing.escalated.subject": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind wellbeing.escalated (wellbeing alerts, docs/adr/097), to a counsellor. Short."

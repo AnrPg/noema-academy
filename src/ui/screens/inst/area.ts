@@ -94,7 +94,13 @@ type Load =
   | { readonly kind: 'error'; readonly error: unknown }
   | { readonly kind: 'ready'; readonly tenants: readonly InstTenant[] };
 
-type Mounted = HTMLElement & { ctx?: InstContext | null; entries?: unknown; badges?: unknown; updateComplete?: Promise<unknown> };
+type Mounted = HTMLElement & {
+  ctx?: InstContext | null;
+  entries?: unknown;
+  badges?: unknown;
+  parts?: unknown;
+  updateComplete?: Promise<unknown>;
+};
 
 const isRole = (r: unknown): r is Role => (ROLES as readonly unknown[]).includes(r);
 
@@ -129,24 +135,6 @@ const AREA_CSS = css`
     from {
       opacity: 0;
     }
-  }
-  /* a section with groups (docs/adr/103): the group's <select> before its sub-tabs, on one line while they fit */
-  .ia-area nav.ia-grouped {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  .ia-area nav .ia-group select {
-    min-height: 44px;
-    max-width: 100%;
-    padding: 4px 10px;
-    border: 1px solid var(--line, #ebe7dd);
-    border-radius: 999px;
-    background: var(--paper, #fff);
-    color: var(--ink, #1f2330);
-    font: inherit;
-    font-size: 0.9rem;
   }
   .ia-area nav ul {
     display: flex;
@@ -243,6 +231,27 @@ const AREA_CSS = css`
       inset-inline-end: 4px;
     }
   }
+  .ia-area nav.ia-subgrouped {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .ia-area nav.ia-subgrouped ul {
+    flex: 1 1 14em;
+    min-width: 0;
+  }
+  .ia-area select.ia-subgroup {
+    min-height: 40px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--line, #ebe7dd);
+    border-radius: 999px;
+    background: var(--paper, #fff);
+    color: var(--ink, #1f2330);
+    font: inherit;
+    font-size: 0.9rem;
+  }
   .ia-area nav.ia-sub a[aria-current='page'] {
     background: var(--acc-soft, #efebff);
     color: var(--acc-text, #4b2fc4);
@@ -325,6 +334,8 @@ export class NoemaInstArea extends InstScreen {
   #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
   #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
+  /** the features' parts of Today (screens marked `today`), made once per person and tenant (docs/adr/073 §Today) */
+  #parts: { readonly key: string; readonly els: readonly Mounted[] } | null = null;
   /** the area's one message (a new one replaces the last) */
   #flash = '';
   #flashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -750,8 +761,32 @@ export class NoemaInstArea extends InstScreen {
     if (def.area === 'home') {
       el.entries = entries;
       el.badges = this.#badges;
+      el.parts = this.#todayParts(ctx);
     }
     return el;
+  }
+
+  /**
+   * the features' parts of Today the person may see (screens marked `today`, docs/adr/073 §Today): each its screen's
+   * element with Today's context, once its area's piece is there (a part whose piece is loading or failed waits, quietly)
+   */
+  #todayParts(ctx: InstContext): readonly Mounted[] {
+    const reg = this.deps?.registry;
+    if (!reg) return [];
+    const defs = reg.screens.filter(s => s.today && opens(s, ctx.tenant) && this.#ready(s) === true);
+    const key = JSON.stringify([defs.map(s => s.id), ctx.tenant.id, ctx.person]);
+    if (this.#parts?.key !== key) {
+      this.#parts = {
+        key,
+        els: defs.map(s => {
+          const el: Mounted = this.ownerDocument.createElement(s.tag);
+          el.dataset['place'] = 'today';
+          el.ctx = ctx;
+          return el;
+        }),
+      };
+    }
+    return this.#parts.els;
   }
 
   #context(d: InstAreaDeps, ops: NoemaOpsClient, person: string, tenant: InstTenant, tenants: readonly InstTenant[]): InstContext {
@@ -954,29 +989,31 @@ export class NoemaInstArea extends InstScreen {
     const cur = sections.find(x => x.def === at);
     this.#report(ctx, L.tenants, sections, cur, count);
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
-    // a section with groups (docs/adr/103): the groups that hold a sub-tab, the open one's sub-tabs only
-    const groups = cur?.def.groups?.filter(g => cur.subs.some(e => groupOf(cur.def, e) === g)) ?? [];
-    const groupNow = cur && groups.length > 1 ? groupOf(cur.def, subAt ?? open ?? cur.first) : null;
-    const shown = cur ? (groupNow ? cur.subs.filter(e => groupOf(cur.def, e) === groupNow) : cur.subs) : [];
-    const groupPick =
-      cur && groupNow
-        ? html`<label class="ia-group"
-            ><span class="ia-vh">${this.t('inst.space.group.label')}</span
-            ><select
-              @change=${(e: Event) => {
-                const key = (e.currentTarget as HTMLSelectElement).value;
-                const first = cur.subs.find(x => groupOf(cur.def, x)?.key === key);
-                if (first) ctx.go(reg.href(first.id));
-              }}
-            >
-              ${groups.map(g => html`<option value=${g.key} ?selected=${g === groupNow}>${this.t(g.label)}</option>`)}
-            </select></label
-          >`
-        : nothing;
+    // a section with groups of sub-tabs (Organisation: Setup · People · Academic, docs/adr/103): a picker of the group, then its sub-tabs only
+    const groups = cur?.def.groups;
+    const groupFrom = subAt ?? cur?.subs[0];
+    const groupAt = groups && groupFrom ? groupOf(groups, groupFrom) : undefined;
+    const shown = cur && groups ? cur.subs.filter(e => groupOf(groups, e) === groupAt) : (cur?.subs ?? []);
+    const groupPick = groups
+      ? html`<label class="ia-vh" for="ia-subgroup">${this.t('inst.space.group.pick')}</label
+          ><select
+            id="ia-subgroup"
+            class="ia-subgroup"
+            @change=${(e: Event) => {
+              const g = groups.find(x => x.key === (e.target as HTMLSelectElement).value);
+              const to = g ? cur.subs.find(x => groupOf(groups, x) === g) : undefined;
+              if (to) ctx.go(reg.href(to.id));
+            }}
+          >
+            ${groups
+              .filter(g => cur.subs.some(x => groupOf(groups, x) === g))
+              .map(g => html`<option value=${g.key} ?selected=${g === groupAt}>${this.t(g.label)}</option>`)}
+          </select>`
+      : nothing;
     const sub =
       cur && cur.subs.length > 1
         ? html`<nav
-            class=${'ia-sub' + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '') + (groupNow ? ' ia-grouped' : '')}
+            class=${'ia-sub' + (groups ? ' ia-subgrouped' : '') + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '')}
             aria-label=${this.sectionName(cur.def, tenant)}
           >
             ${groupPick}

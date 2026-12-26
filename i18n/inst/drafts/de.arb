@@ -162,9 +162,12 @@
   "inst.err.input.constraint.ai_draft_unpublished": "Claudes Entwurf wartet auf seine Prüfung: Er wird erst kopiert, wenn du ihn veröffentlichst, und erst archiviert, wenn du über ihn entschieden hast.",
   "inst.err.input.constraint.ai_draft_discarded": "Ein verworfener Entwurf von Claude wird nie kopiert: Er wurde nie veröffentlicht.",
   "inst.err.auth.forbidden.ai_draft_author": "Nur wer Claude um diesen Entwurf gebeten hat oder eine Lehrkraft seiner Klasse kann ihn veröffentlichen.",
-  "inst.space.group.label": "Gruppe",
+  "inst.area.school": "Schuleinrichtung",
+  "inst.area.enrol": "Aufnahme und Akten",
   "inst.space.group.setup": "Einrichtung",
   "inst.space.group.people": "Personen",
+  "inst.space.group.pick": "Seitengruppe",
+  "inst.space.group.label": "Gruppe",
   "inst.space.group.academic": "Studium",
   "inst.area.prog": "Studiengänge und Anmeldung",
   "inst.area.lms": "Lernplattformen"

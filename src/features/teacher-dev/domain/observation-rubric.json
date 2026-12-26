@@ -1,0 +1,332 @@
+{
+  "format": "noema.tdev-rubric/1",
+  "id": "common",
+  "version": "1.0.0",
+  "title": {
+    "en": "The common observation rubric",
+    "el": "Η κοινή ρουμπρίκα παρατήρησης",
+    "ru": "Общая рубрика наблюдения",
+    "de": "Das gemeinsame Beobachtungsraster",
+    "fr": "La grille d’observation commune"
+  },
+  "levels": [
+    {
+      "en": "Not yet seen",
+      "el": "Δεν φάνηκε ακόμη",
+      "ru": "Пока не видно",
+      "de": "Noch nicht sichtbar",
+      "fr": "Pas encore observé"
+    },
+    {
+      "en": "Emerging",
+      "el": "Αναδυόμενο",
+      "ru": "Появляется",
+      "de": "Im Entstehen",
+      "fr": "Émergent"
+    },
+    {
+      "en": "Established",
+      "el": "Εδραιωμένο",
+      "ru": "Устойчиво",
+      "de": "Gefestigt",
+      "fr": "Établi"
+    },
+    {
+      "en": "Embedded",
+      "el": "Ενσωματωμένο",
+      "ru": "Встроено в практику",
+      "de": "Verankert",
+      "fr": "Ancré"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "clear-objectives",
+      "label": {
+        "en": "Clear objectives",
+        "el": "Σαφείς στόχοι",
+        "ru": "Ясные цели",
+        "de": "Klare Ziele",
+        "fr": "Objectifs clairs"
+      },
+      "summary": {
+        "en": "Whether the learners know what they will be able to do by the end, and whether the activities serve it.",
+        "el": "Αν οι μαθητές ξέρουν τι θα μπορούν να κάνουν στο τέλος και αν οι δραστηριότητες το υπηρετούν.",
+        "ru": "Знают ли учащиеся, что они смогут делать к концу урока, и служат ли этому задания.",
+        "de": "Ob die Lernenden wissen, was sie am Ende können werden, und ob die Aktivitäten dem dienen.",
+        "fr": "Si les apprenants savent ce qu’ils sauront faire à la fin, et si les activités y contribuent."
+      },
+      "terms": ["backward-design-understanding-by-design", "revised-bloom-taxonomy", "goal-setting"],
+      "levels": [
+        {
+          "en": "The aim of the lesson was not made visible to the learners.",
+          "el": "Ο σκοπός του μαθήματος δεν έγινε φανερός στους μαθητές.",
+          "ru": "Цель урока не была показана учащимся.",
+          "de": "Das Ziel der Stunde wurde den Lernenden nicht sichtbar gemacht.",
+          "fr": "Le but de la séance n’a pas été rendu visible aux apprenants."
+        },
+        {
+          "en": "The aim was stated, but the learners could not say what they would be able to do.",
+          "el": "Ο σκοπός ειπώθηκε, αλλά οι μαθητές δεν μπορούσαν να πουν τι θα μπορούν να κάνουν.",
+          "ru": "Цель была названа, но учащиеся не могли сказать, что они смогут делать.",
+          "de": "Das Ziel wurde genannt, aber die Lernenden konnten nicht sagen, was sie danach können würden.",
+          "fr": "Le but a été annoncé, mais les apprenants ne savaient pas dire ce qu’ils sauraient faire."
+        },
+        {
+          "en": "The aim was stated as what the learners will be able to do, and the activities served it.",
+          "el": "Ο σκοπός διατυπώθηκε ως κάτι που οι μαθητές θα μπορούν να κάνουν, και οι δραστηριότητες τον υπηρέτησαν.",
+          "ru": "Цель была сформулирована как то, что учащиеся смогут делать, и задания служили ей.",
+          "de": "Das Ziel wurde als Können der Lernenden formuliert, und die Aktivitäten dienten ihm.",
+          "fr": "Le but a été formulé comme ce que les apprenants sauront faire, et les activités y ont contribué."
+        },
+        {
+          "en": "The learners could say the aim and how they would know they had reached it; the lesson came back to it at the end.",
+          "el": "Οι μαθητές μπορούσαν να πουν τον σκοπό και πώς θα καταλάβουν ότι τον έφτασαν· το μάθημα επέστρεψε σε αυτόν στο τέλος.",
+          "ru": "Учащиеся могли назвать цель и то, как поймут, что достигли её; в конце урок вернулся к ней.",
+          "de": "Die Lernenden konnten das Ziel nennen und sagen, woran sie merken, dass sie es erreicht haben; am Ende kam die Stunde darauf zurück.",
+          "fr": "Les apprenants savaient dire le but et comment ils sauraient l’avoir atteint ; la séance y est revenue à la fin."
+        }
+      ]
+    },
+    {
+      "id": "checking-understanding",
+      "label": {
+        "en": "Checking for understanding",
+        "el": "Έλεγχος κατανόησης",
+        "ru": "Проверка понимания",
+        "de": "Verständnis prüfen",
+        "fr": "Vérifier la compréhension"
+      },
+      "summary": {
+        "en": "How the teacher found out what the learners understood, and what they did with it.",
+        "el": "Πώς ο εκπαιδευτικός έμαθε τι κατάλαβαν οι μαθητές και τι έκανε με αυτό.",
+        "ru": "Как учитель узнавал, что поняли учащиеся, и что делал с этим.",
+        "de": "Wie die Lehrkraft herausfand, was die Lernenden verstanden hatten, und was sie damit tat.",
+        "fr": "Comment l’enseignant a su ce que les apprenants avaient compris, et ce qu’il en a fait."
+      },
+      "terms": ["assessment-for-learning", "concept-checking-questions", "exit-ticket"],
+      "levels": [
+        {
+          "en": "Understanding was not checked, or only with \"Is that clear?\".",
+          "el": "Η κατανόηση δεν ελέγχθηκε, ή μόνο με το «Είναι σαφές;».",
+          "ru": "Понимание не проверялось или только вопросом «Всё понятно?».",
+          "de": "Das Verständnis wurde nicht geprüft oder nur mit „Ist das klar?“.",
+          "fr": "La compréhension n’a pas été vérifiée, ou seulement par « C’est clair ? »."
+        },
+        {
+          "en": "A few learners were asked; the answers of the others stayed unknown.",
+          "el": "Ρωτήθηκαν λίγοι μαθητές· οι απαντήσεις των άλλων έμειναν άγνωστες.",
+          "ru": "Спросили нескольких учащихся; ответы остальных остались неизвестны.",
+          "de": "Einige Lernende wurden gefragt; die Antworten der anderen blieben unbekannt.",
+          "fr": "Quelques apprenants ont été interrogés ; les réponses des autres sont restées inconnues."
+        },
+        {
+          "en": "Every learner answered a question that tells understanding apart, and the teacher saw the answers.",
+          "el": "Κάθε μαθητής απάντησε σε μια ερώτηση που ξεχωρίζει την κατανόηση, και ο εκπαιδευτικός είδε τις απαντήσεις.",
+          "ru": "Каждый учащийся ответил на вопрос, отличающий понимание, и учитель увидел ответы.",
+          "de": "Alle Lernenden beantworteten eine Frage, die Verständnis unterscheidet, und die Lehrkraft sah die Antworten.",
+          "fr": "Chaque apprenant a répondu à une question qui distingue la compréhension, et l’enseignant a vu les réponses."
+        },
+        {
+          "en": "What the answers showed changed what happened next in the lesson.",
+          "el": "Ό,τι έδειξαν οι απαντήσεις άλλαξε τη συνέχεια του μαθήματος.",
+          "ru": "То, что показали ответы, изменило ход урока дальше.",
+          "de": "Was die Antworten zeigten, veränderte den weiteren Verlauf der Stunde.",
+          "fr": "Ce que montraient les réponses a changé la suite de la séance."
+        }
+      ]
+    },
+    {
+      "id": "feedback",
+      "label": {
+        "en": "Feedback",
+        "el": "Ανατροφοδότηση",
+        "ru": "Обратная связь",
+        "de": "Feedback",
+        "fr": "Rétroaction"
+      },
+      "summary": {
+        "en": "What the learners were told about their work, and whether they could use it.",
+        "el": "Τι άκουσαν οι μαθητές για τη δουλειά τους και αν μπορούσαν να το χρησιμοποιήσουν.",
+        "ru": "Что учащимся сказали об их работе и могли ли они этим воспользоваться.",
+        "de": "Was die Lernenden über ihre Arbeit erfuhren und ob sie es nutzen konnten.",
+        "fr": "Ce que les apprenants ont appris sur leur travail, et s’ils pouvaient s’en servir."
+      },
+      "terms": ["feedback-model", "peer-self-correction"],
+      "levels": [
+        {
+          "en": "Feedback was praise or a mark, about the person rather than the work.",
+          "el": "Η ανατροφοδότηση ήταν έπαινος ή βαθμός, για το πρόσωπο και όχι για τη δουλειά.",
+          "ru": "Обратная связь была похвалой или отметкой — о человеке, а не о работе.",
+          "de": "Feedback war Lob oder eine Note, über die Person statt über die Arbeit.",
+          "fr": "La rétroaction était un éloge ou une note, sur la personne plutôt que sur le travail."
+        },
+        {
+          "en": "Feedback named what was right or wrong in the work.",
+          "el": "Η ανατροφοδότηση ονόμασε τι ήταν σωστό ή λάθος στη δουλειά.",
+          "ru": "Обратная связь называла, что в работе верно или неверно.",
+          "de": "Feedback benannte, was an der Arbeit richtig oder falsch war.",
+          "fr": "La rétroaction a nommé ce qui était juste ou faux dans le travail."
+        },
+        {
+          "en": "Feedback said where the work stands and what to do next.",
+          "el": "Η ανατροφοδότηση είπε πού βρίσκεται η δουλειά και τι να γίνει μετά.",
+          "ru": "Обратная связь говорила, где находится работа и что делать дальше.",
+          "de": "Feedback sagte, wo die Arbeit steht und was als Nächstes zu tun ist.",
+          "fr": "La rétroaction a dit où en est le travail et quoi faire ensuite."
+        },
+        {
+          "en": "The learners used the feedback in the lesson, and gave each other some.",
+          "el": "Οι μαθητές χρησιμοποίησαν την ανατροφοδότηση μέσα στο μάθημα και έδωσαν και μεταξύ τους.",
+          "ru": "Учащиеся использовали обратную связь на уроке и давали её друг другу.",
+          "de": "Die Lernenden nutzten das Feedback in der Stunde und gaben einander welches.",
+          "fr": "Les apprenants ont utilisé la rétroaction pendant la séance et s’en sont donné entre eux."
+        }
+      ]
+    },
+    {
+      "id": "participation",
+      "label": {
+        "en": "Participation",
+        "el": "Συμμετοχή",
+        "ru": "Участие",
+        "de": "Beteiligung",
+        "fr": "Participation"
+      },
+      "summary": {
+        "en": "Who did the thinking and the talking in the lesson.",
+        "el": "Ποιος έκανε τη σκέψη και την ομιλία στο μάθημα.",
+        "ru": "Кто думал и говорил на уроке.",
+        "de": "Wer in der Stunde gedacht und gesprochen hat.",
+        "fr": "Qui a réfléchi et parlé pendant la séance."
+      },
+      "terms": ["wait-time", "pair-work", "collaborative-cooperative-learning"],
+      "levels": [
+        {
+          "en": "The teacher did almost all of the talking.",
+          "el": "Ο εκπαιδευτικός μίλησε σχεδόν όλη την ώρα.",
+          "ru": "Почти всё время говорил учитель.",
+          "de": "Die Lehrkraft sprach fast die ganze Zeit.",
+          "fr": "L’enseignant a parlé presque tout le temps."
+        },
+        {
+          "en": "A few learners answered; most of them could stay silent.",
+          "el": "Λίγοι μαθητές απάντησαν· οι περισσότεροι μπορούσαν να μείνουν σιωπηλοί.",
+          "ru": "Отвечали несколько учащихся; большинство могло молчать.",
+          "de": "Wenige Lernende antworteten; die meisten konnten schweigen.",
+          "fr": "Quelques apprenants ont répondu ; la plupart pouvaient rester silencieux."
+        },
+        {
+          "en": "Every learner had to think and answer: wait time, pairs or groups.",
+          "el": "Κάθε μαθητής έπρεπε να σκεφτεί και να απαντήσει: χρόνος αναμονής, ζευγάρια ή ομάδες.",
+          "ru": "Каждый учащийся должен был подумать и ответить: время ожидания, пары или группы.",
+          "de": "Alle Lernenden mussten denken und antworten: Wartezeit, Paare oder Gruppen.",
+          "fr": "Chaque apprenant devait réfléchir et répondre : temps d’attente, binômes ou groupes."
+        },
+        {
+          "en": "The learners built on each other’s ideas, and the teacher steered rather than told.",
+          "el": "Οι μαθητές πάτησαν ο ένας στις ιδέες του άλλου, και ο εκπαιδευτικός καθοδηγούσε αντί να λέει.",
+          "ru": "Учащиеся развивали идеи друг друга, а учитель направлял, а не рассказывал.",
+          "de": "Die Lernenden bauten auf den Ideen der anderen auf, und die Lehrkraft lenkte, statt vorzutragen.",
+          "fr": "Les apprenants se sont appuyés sur les idées des autres, et l’enseignant guidait plutôt qu’il n’exposait."
+        }
+      ]
+    },
+    {
+      "id": "differentiation",
+      "label": {
+        "en": "Differentiation",
+        "el": "Διαφοροποίηση",
+        "ru": "Дифференциация",
+        "de": "Differenzierung",
+        "fr": "Différenciation"
+      },
+      "summary": {
+        "en": "Whether learners at different points each found a way into the work.",
+        "el": "Αν μαθητές σε διαφορετικά σημεία βρήκαν ο καθένας έναν δρόμο μέσα στη δουλειά.",
+        "ru": "Нашёл ли каждый учащийся, на каком бы этапе он ни был, путь в работу.",
+        "de": "Ob Lernende an verschiedenen Punkten jeweils einen Zugang zur Arbeit fanden.",
+        "fr": "Si des apprenants à des niveaux différents ont chacun trouvé une entrée dans le travail."
+      },
+      "terms": ["differentiated-instruction", "scaffolding", "universal-design-for-learning"],
+      "levels": [
+        {
+          "en": "Everyone got the same task, the same way, and the same help.",
+          "el": "Όλοι πήραν την ίδια εργασία, με τον ίδιο τρόπο και την ίδια βοήθεια.",
+          "ru": "Все получили одно и то же задание тем же способом и с той же помощью.",
+          "de": "Alle bekamen dieselbe Aufgabe auf dieselbe Weise und dieselbe Hilfe.",
+          "fr": "Tous ont reçu la même tâche, de la même façon, avec la même aide."
+        },
+        {
+          "en": "Learners who were stuck got help, mostly the answer.",
+          "el": "Οι μαθητές που κόλλησαν πήραν βοήθεια, κυρίως την απάντηση.",
+          "ru": "Застрявшим учащимся помогали, в основном давая ответ.",
+          "de": "Lernende, die feststeckten, bekamen Hilfe, meist die Lösung.",
+          "fr": "Les apprenants bloqués ont reçu de l’aide, surtout la réponse."
+        },
+        {
+          "en": "Help was graded, the least first, and the task had more than one way in.",
+          "el": "Η βοήθεια ήταν διαβαθμισμένη, πρώτα η ελάχιστη, και η εργασία είχε περισσότερες από μία εισόδους.",
+          "ru": "Помощь была дозированной, сначала минимальной, а в задание можно было войти разными путями.",
+          "de": "Die Hilfe war abgestuft, die geringste zuerst, und die Aufgabe hatte mehr als einen Zugang.",
+          "fr": "L’aide était graduée, la moindre d’abord, et la tâche offrait plus d’une entrée."
+        },
+        {
+          "en": "Each learner was stretched where they stood, and the help was faded within the lesson.",
+          "el": "Κάθε μαθητής προκλήθηκε εκεί που βρισκόταν, και η βοήθεια αποσύρθηκε μέσα στο μάθημα.",
+          "ru": "Каждого учащегося продвигали от его уровня, и помощь постепенно убиралась в течение урока.",
+          "de": "Alle Lernenden wurden dort gefordert, wo sie standen, und die Hilfe wurde in der Stunde zurückgenommen.",
+          "fr": "Chaque apprenant a été poussé là où il en était, et l’aide a été retirée au cours de la séance."
+        }
+      ]
+    },
+    {
+      "id": "climate",
+      "label": {
+        "en": "Climate",
+        "el": "Κλίμα",
+        "ru": "Атмосфера",
+        "de": "Klima",
+        "fr": "Climat"
+      },
+      "summary": {
+        "en": "Whether the learners felt safe to try, to be wrong and to ask.",
+        "el": "Αν οι μαθητές ένιωθαν ασφαλείς να δοκιμάσουν, να κάνουν λάθος και να ρωτήσουν.",
+        "ru": "Чувствовали ли учащиеся себя в безопасности, чтобы пробовать, ошибаться и спрашивать.",
+        "de": "Ob sich die Lernenden sicher fühlten, etwas zu versuchen, sich zu irren und zu fragen.",
+        "fr": "Si les apprenants se sentaient en sécurité pour essayer, se tromper et demander."
+      },
+      "terms": ["error-friendly-climate", "rapport-building", "growth-mindset"],
+      "levels": [
+        {
+          "en": "Errors were avoided or met with impatience.",
+          "el": "Τα λάθη αποφεύγονταν ή αντιμετωπίζονταν με ανυπομονησία.",
+          "ru": "Ошибок избегали или встречали их с нетерпением.",
+          "de": "Fehler wurden vermieden oder mit Ungeduld aufgenommen.",
+          "fr": "Les erreurs étaient évitées ou accueillies avec impatience."
+        },
+        {
+          "en": "Errors were corrected kindly, but rarely used.",
+          "el": "Τα λάθη διορθώνονταν ευγενικά, αλλά σπάνια αξιοποιούνταν.",
+          "ru": "Ошибки исправляли доброжелательно, но редко использовали.",
+          "de": "Fehler wurden freundlich korrigiert, aber selten genutzt.",
+          "fr": "Les erreurs étaient corrigées avec bienveillance, mais rarement exploitées."
+        },
+        {
+          "en": "Errors were welcomed as something to learn from, and learners asked freely.",
+          "el": "Τα λάθη έγιναν δεκτά ως κάτι από το οποίο μαθαίνουμε, και οι μαθητές ρωτούσαν ελεύθερα.",
+          "ru": "Ошибки принимали как то, на чём учатся, и учащиеся свободно задавали вопросы.",
+          "de": "Fehler wurden als Lerngelegenheit begrüßt, und die Lernenden fragten frei.",
+          "fr": "Les erreurs étaient accueillies comme une occasion d’apprendre, et les apprenants posaient librement leurs questions."
+        },
+        {
+          "en": "The learners themselves brought their errors and doubts to the class to work on.",
+          "el": "Οι ίδιοι οι μαθητές έφερναν τα λάθη και τις απορίες τους στην τάξη για να τα δουλέψουν.",
+          "ru": "Учащиеся сами выносили свои ошибки и сомнения на обсуждение класса.",
+          "de": "Die Lernenden brachten selbst ihre Fehler und Zweifel in die Klasse, um daran zu arbeiten.",
+          "fr": "Les apprenants apportaient eux-mêmes leurs erreurs et leurs doutes à la classe pour les travailler."
+        }
+      ]
+    }
+  ]
+}

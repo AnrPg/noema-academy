@@ -48,6 +48,8 @@ export const DEFAULT_MAX_POWER: Readonly<Record<string, Power>> = Object.freeze(
   quality: 'inform',
   pedagogy: 'suggest',
   outcomes: 'inform',
+  // the teacher's advisor (docs/adr/099): it informs, never more
+  advisor: 'inform',
 });
 
 /** The least time between two interventions that reach the learner. */
@@ -60,7 +62,12 @@ export interface GovernorDay {
   readonly lastAt: number | null;
 }
 
-const DAY_DELTA: Readonly<Record<string, number>> = { misconception_gone_7d: 7, hypothesis_closed: 7, calibration_improves: 14 };
+const DAY_DELTA: Readonly<Record<string, number>> = {
+  misconception_gone_7d: 7,
+  hypothesis_closed: 7,
+  calibration_improves: 14,
+  technique_taken_up: 14,
+};
 const addDays = (day: string, n: number): string => new Date(Date.parse(day + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 
 const minutesOf = (hhmm: string): number | null => {
@@ -80,13 +87,19 @@ const order = (a: Proposal, b: Proposal): number =>
   (a.action < b.action ? -1 : a.action > b.action ? 1 : 0) ||
   ((a.target ?? '') < (b.target ?? '') ? -1 : (a.target ?? '') > (b.target ?? '') ? 1 : 0);
 
+/**
+ * What the governor reads of a board: the moment, the account, the settings and what the run rests on. A learner's
+ * blackboard is one; the teacher's advisor (docs/adr/099) passes its own, built from the teacher's data.
+ */
+export type GovernorBoard = Pick<Blackboard, 'account' | 'at' | 'now' | 'day' | 'localMinutes' | 'settings' | 'events' | 'versions'>;
+
 export interface Decision {
   readonly proposal: Proposal;
   readonly draft: RecordDraft;
 }
 
 export function govern(
-  bb: Blackboard,
+  bb: GovernorBoard,
   proposals: readonly Proposal[],
   day: GovernorDay = { applied: 0, lastAt: null },
   o: { readonly policy?: PedagogyPolicy; readonly agents?: readonly AgentManifest[] } = {},

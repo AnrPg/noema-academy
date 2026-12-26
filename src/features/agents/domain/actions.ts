@@ -10,7 +10,14 @@ export const minPower = (a: Power, b: Power): Power => (POWER_RANK[a] <= POWER_R
 
 /** The outcome measures (outcomes.ts measures them from the evidence that follows). */
 export type Measure =
-  'next_independent_ok' | 'misconception_gone_7d' | 'hypothesis_closed' | 'session_completed' | 'calibration_improves' | 'none';
+  | 'next_independent_ok'
+  | 'misconception_gone_7d'
+  | 'hypothesis_closed'
+  | 'session_completed'
+  | 'calibration_improves'
+  // the teacher's advisor (docs/adr/099): did the teacher practise or plan with the suggested term afterwards?
+  | 'technique_taken_up'
+  | 'none';
 
 export interface ActionInfo {
   readonly power: Power;
@@ -40,6 +47,8 @@ export const ACTIONS = Object.freeze({
   self_explain: { power: 'suggest', measure: 'next_independent_ok', term: 'self_explanation' },
   independent_followup: { power: 'suggest', measure: 'next_independent_ok', term: 'retrieval' },
   review_item: { power: 'inform', measure: 'none', term: 'quality' },
+  // the teacher's advisor (docs/adr/099): one technique a week, read by the teacher on request; it never acts
+  suggest_technique: { power: 'inform', measure: 'technique_taken_up', term: 'teacher_development' },
 } satisfies Record<string, ActionInfo>);
 
 export type ActionId = keyof typeof ACTIONS;
