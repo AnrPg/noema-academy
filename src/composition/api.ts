@@ -24,6 +24,9 @@ import { handleRetentionOperations } from '../features/compliance/application/re
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
+import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
+import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
@@ -126,6 +129,9 @@ export interface ApiEnv {
   /** the bytes of request bodies the process holds at once (default 1 GiB, keep it above 512 MiB); past it, or past a
    *  caller's quarter of it: 503, Retry-After; a body larger than all of it: 413 (docs/adr/029, R4-01, R4-14) */
   readonly NOEMA_BODY_BUDGET_BYTES?: string;
+  /** the keys that seal learners' records (docs/adr/077): `id:base64,…` of 32-byte keys, the first seals, every one opens;
+      unset with a database: applications and records answer dependency.unavailable; unset without one: a key of this process */
+  readonly NOEMA_RECORD_KEYS?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
   /** how many connections the API keeps to it at most (default 5) */
@@ -320,6 +326,8 @@ export interface ApiParts {
   readonly turn?: TurnCredentials | null;
   /** the DNS a tenant's own domain is verified in (default: the system's resolver) */
   readonly dns?: DnsTxt;
+  /** what seals learners' records (default: from NOEMA_RECORD_KEYS; none and no database: a key of this process) */
+  readonly cipher?: FieldCipher | null;
 }
 
 export interface Api {
@@ -458,6 +466,21 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       attempts: memoryRateLimiter({ name: 'invite_codes', limit: 10, windowSec: 900 }, now),
+    });
+    // applications and the waitlist, the enrolment lifecycle, the student record (S1-ENR)
+    handleEnrolmentLifeOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      cipher:
+        parts.cipher !== undefined
+          ? parts.cipher
+          : env.NOEMA_RECORD_KEYS
+            ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
+            : db
+              ? null
+              : ephemeralCipher(),
     });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });

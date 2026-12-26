@@ -958,7 +958,7 @@ Decide an application, with a reason: offer a place (a one-use learner invitatio
 | HTTP | `POST /v1/enrol/decide-application` |
 | MCP | — |
 | Scopes | `enrol:write` |
-| Emits | `ApplicationDecided` |
+| Emits | `ApplicationDecided`, `WaitlistPromoted` |
 | Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
 | Runs | server |
 
@@ -5222,7 +5222,7 @@ Change one part of a learner’s record at its revision (0 for a new one): the d
 | HTTP | `POST /v1/enrol/update-record` |
 | MCP | — |
 | Scopes | `enrol:write` |
-| Emits | `StudentRecordUpdated` |
+| Emits | `StudentRecordUpdated`, `AccommodationChanged` |
 | Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
 | Runs | server |
 

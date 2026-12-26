@@ -2,7 +2,7 @@
  * Invitations and enrolment (plan E1-INV, docs/adr/018), context C3, on the server (noema-api). Inviting, accepting and
  * revoking are a person's own acts, so they are not served to agents over MCP; looking an invitation up is.
  *
- * Applications and the waitlist, the enrolment lifecycle and the student record (plan S1-ENR, docs/adr/082): families
+ * Applications and the waitlist, the enrolment lifecycle and the student record (plan S1-ENR, docs/adr/077): families
  * apply to an open intake; the office (or a role in the unit) offers a place, waitlists or declines, and the first on
  * the waitlist is offered a place that frees up; an enrolment is suspended, resumed, withdrawn, graduated, transferred,
  * moved to another section and archived, each with a reason, and a change the lifecycle does not allow is refused with
@@ -473,7 +473,7 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       ),
       output: application,
       errors: [...errors],
-      emits: ['ApplicationDecided'],
+      emits: ['ApplicationDecided', 'WaitlistPromoted'],
       expectedRevision: true,
       examples: [
         {
@@ -603,7 +603,7 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       ),
       output: record,
       errors: [...errors],
-      emits: ['StudentRecordUpdated'],
+      emits: ['StudentRecordUpdated', 'AccommodationChanged'],
       expectedRevision: true,
       examples: [
         {

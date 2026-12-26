@@ -59,7 +59,7 @@ export interface Enrolment {
   readonly from: number;
   /** when it ended (null while it runs: active or suspended) */
   readonly until: number | null;
-  /** where it stands in the lifecycle (S1-ENR, docs/adr/082) */
+  /** where it stands in the lifecycle (S1-ENR, docs/adr/077) */
   readonly state: EnrolmentState;
   /** the unit of the school it counts in: its class's unit, else the unit its application named (null: none) */
   readonly unitId: string | null;
@@ -73,7 +73,7 @@ export interface Enrolment {
   readonly updatedAt: number;
 }
 
-/* ── the enrolment lifecycle (plan S1-ENR, docs/adr/082) ──────────────────────────────────────────────────────────── */
+/* ── the enrolment lifecycle (plan S1-ENR, docs/adr/077) ──────────────────────────────────────────────────────────── */
 
 /**
  * The states of an enrolment. `active` and `suspended` run (the learner is on the class's roster); the others have ended:
@@ -116,6 +116,7 @@ export const ENROL_RULES = [
   'application_closed',
   'already_waitlisted',
   'class_outside',
+  'too_many_intakes',
   // the record
   'details_invalid',
   'accommodation_invalid',
@@ -237,7 +238,7 @@ export interface ApplicationDetails {
 
 /* ── the student record ────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/** The record's parts, each with its own readers (docs/adr/082 "Who sees what"). */
+/** The record's parts, each with its own readers (docs/adr/077 "Who sees what"). */
 export const RECORD_PARTS = ['details', 'accommodations', 'plan'] as const;
 export type RecordPart = (typeof RECORD_PARTS)[number];
 

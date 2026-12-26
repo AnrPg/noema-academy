@@ -1,5 +1,5 @@
 /**
- * FieldCipher with AES-256-GCM (WebCrypto of Node; plan S1-ENR, docs/adr/082). A sealed value is
+ * FieldCipher with AES-256-GCM (WebCrypto of Node; plan S1-ENR, docs/adr/077). A sealed value is
  * `fe1.<key id>.<iv, base64url>.<cipher text and tag, base64url>`; the context is the GCM's additional data. The ring's
  * first key seals; every key of the ring opens what it sealed, so a key is rotated by putting a new one first and keeping
  * the old one until nothing it sealed is left.
@@ -38,18 +38,24 @@ export function parseKeyRing(text: string): RawKey[] {
   return keys;
 }
 
-export async function aesGcmCipher(ring: readonly RawKey[]): Promise<FieldCipher> {
+/** The cipher of a ring (its keys are imported on first use, so the server is made synchronously). */
+export function aesGcmCipher(ring: readonly RawKey[]): FieldCipher {
   const first = ring[0];
   if (!first) throw new Error('a cipher needs a key');
-  const keys = new Map<string, CryptoKey>();
-  for (const k of ring)
-    keys.set(k.id, await crypto.subtle.importKey('raw', k.bytes as Uint8Array<ArrayBuffer>, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+  let imported: Promise<Map<string, CryptoKey>> | null = null;
+  const keyring = (): Promise<Map<string, CryptoKey>> =>
+    (imported ??= (async () => {
+      const keys = new Map<string, CryptoKey>();
+      for (const k of ring)
+        keys.set(k.id, await crypto.subtle.importKey('raw', k.bytes as Uint8Array<ArrayBuffer>, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+      return keys;
+    })());
   const unreadable = (): NoemaError => new NoemaError('invariant.failed', 'a sealed value does not open (another key, or another row)');
   return {
     keyId: first.id,
     async seal(plain, context) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = keys.get(first.id) as CryptoKey;
+      const key = (await keyring()).get(first.id) as CryptoKey;
       const ct = new Uint8Array(
         await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(context) }, key, enc.encode(plain)),
       );
@@ -57,7 +63,7 @@ export async function aesGcmCipher(ring: readonly RawKey[]): Promise<FieldCipher
     },
     async open(sealed, context) {
       const [v, id, iv, ct] = sealed.split('.');
-      const key = id ? keys.get(id) : undefined;
+      const key = id ? (await keyring()).get(id) : undefined;
       if (v !== 'fe1' || !key || !iv || !ct) throw unreadable();
       try {
         const out = await crypto.subtle.decrypt(
@@ -74,5 +80,5 @@ export async function aesGcmCipher(ring: readonly RawKey[]): Promise<FieldCipher
 }
 
 /** A cipher with a key made now (a server without a database, tests): what it seals opens only in this process. */
-export const ephemeralCipher = (): Promise<FieldCipher> =>
+export const ephemeralCipher = (): FieldCipher =>
   aesGcmCipher([{ id: 'eph', bytes: crypto.getRandomValues(new Uint8Array(32)) }]);

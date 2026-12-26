@@ -1,5 +1,5 @@
 /**
- * The student record (plan S1-ENR, docs/adr/082): its parts cleaned before they are sealed, and what an accommodation
+ * The student record (plan S1-ENR, docs/adr/077): its parts cleaned before they are sealed, and what an accommodation
  * means for an assessment. Pure.
  *
  *  · details: the office's part (names, date of birth, contact, home languages, emergency contacts);
@@ -70,7 +70,10 @@ const list = <T>(v: unknown, max: number, each: (x: unknown, i: number) => T, pa
   return v.map(each);
 };
 /** drop undefined keys, so a sealed value is the same JSON for the same content */
-const tidy = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+type Tidy<T> = { [K in keyof T as undefined extends T[K] ? never : K]: T[K] } & {
+  [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined>;
+};
+const tidy = <T extends object>(o: T): Tidy<T> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Tidy<T>;
 
 export function cleanDetails(v: unknown): Cleaned<StudentDetails> {
   return run('details_invalid', () => {

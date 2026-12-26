@@ -214,7 +214,7 @@ export const SETTINGS: readonly SettingDescriptor[] = [
     directionFrom: T,
     codes: ['Α2', 'Α4', 'Α6', 'Α7', 'Α8', 'Γ3'],
   }),
-  // applications, the enrolment lifecycle and the student record (docs/adr/082)
+  // applications, the enrolment lifecycle and the student record (docs/adr/077)
   def('enrolment.enabled', {
     schema: bool,
     default: true,

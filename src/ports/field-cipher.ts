@@ -1,5 +1,5 @@
 /**
- * FieldCipher port (plan S1-ENR, docs/adr/082 "Field encryption"): seals the sensitive parts of a student record
+ * FieldCipher port (plan S1-ENR, docs/adr/077 "Field encryption"): seals the sensitive parts of a student record
  * (details, accommodations, the individual plan, guardians' contacts, applications, the reasons of enrolment changes)
  * before they are stored, and opens them after the application has decided who may read them. The database keeps only
  * the sealed text: a copy of the database, a backup or a reader of a table sees no names, no needs, no reasons.

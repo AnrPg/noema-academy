@@ -51,6 +51,8 @@ interface Db {
     Pick<SchoolTables, 'orgUnits' | 'unitRoles' | 'customRoles' | 'members' | 'spaces' | 'classStaff'> & {
       tenants: Map<string, Tenant>;
       members: Map<string, Membership>;
+      featureSwitches: Map<string, { readonly tenantId: string; readonly feature: string; readonly enabled: boolean }>;
+      platformSettings: Map<string, unknown>;
       enrolments: Enrolment[];
     };
 }
@@ -336,6 +338,9 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
       const i = db.t.intakes.get(a.intakeId);
       const t = db.t.tenants.get(a.tenantId);
       if (!person || !i || i.tenantId !== a.tenantId || !t || !i.open || t.status !== 'active' || !t.enabled) return Promise.resolve('closed');
+      // the switch `enrolment` off, the tenant's or the platform's: families cannot apply
+      const sw = [...db.t.featureSwitches.values()].find(x => x.tenantId === a.tenantId && x.feature === 'enrolment');
+      if (sw?.enabled === false || db.t.platformSettings.get('enrolment.enabled') === false) return Promise.resolve('closed');
       if (db.t.applications.has(a.id)) return Promise.reject(new Error('duplicate application id'));
       db.t.applications.set(a.id, {
         ...a,

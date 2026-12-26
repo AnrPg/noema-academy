@@ -1,4 +1,4 @@
--- noema-api: the enrolment lifecycle, applications and the waitlist, the student record (plan S1-ENR, docs/adr/082).
+-- noema-api: the enrolment lifecycle, applications and the waitlist, the student record (plan S1-ENR, docs/adr/077).
 -- Extends 007's enrolments (a state, the unit it counts in, the application it came from, the enrolment it continues) and
 -- adds intakes, applications, the history of changes, the record's parts and guardians. Every sensitive value is kept
 -- sealed by the API (FieldCipher, AES-256-GCM): these tables hold no names, needs or reasons in clear. Row-level security
@@ -267,7 +267,8 @@ begin
 end $$;
 revoke all on function inst.intake_taken(text, text, bigint) from public;
 
--- a family applies: anyone signed in, to an open intake of an active tenant (they are not a member yet)
+-- a family applies: anyone signed in, to an open intake of an active tenant whose switch `enrolment` is on (they are not
+-- a member yet)
 create or replace function inst.submit_application(p_id text, p_tenant text, p_intake text, p_details text, p_at bigint)
   returns text
   language plpgsql security definer set search_path = inst, pg_temp as $$
@@ -280,6 +281,11 @@ begin
   select * into i from inst.intakes where tenant_id = p_tenant and id = p_intake;
   select * into t from inst.tenants where id = p_tenant;
   if i.id is null or t.id is null or not i.open or t.status <> 'active' or not t.enabled then return 'closed'; end if;
+  -- the tenant's switch `enrolment` off (or the platform's): families cannot apply (the family cannot read the switch)
+  if exists (select 1 from inst.feature_switches f where f.tenant_id = p_tenant and f.feature = 'enrolment' and not f.enabled)
+     or exists (select 1 from inst.platform_settings p where p.key = 'enrolment.enabled' and p.value = 'false'::jsonb) then
+    return 'closed';
+  end if;
   insert into inst.applications (id, tenant_id, intake_id, applicant_id, unit_id, class_id, status, details_sealed,
                                  submitted_at, updated_by, updated_at)
     values (p_id, p_tenant, p_intake, v_person, i.unit_id, i.class_id, 'submitted', p_details, p_at, v_person, p_at);

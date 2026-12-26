@@ -1,5 +1,5 @@
 /**
- * Applications and the waitlist (plan S1-ENR, docs/adr/082). Pure.
+ * Applications and the waitlist (plan S1-ENR, docs/adr/077). Pure.
  *
  *   submitted ──offer──▶ offered ──(the family accepts the invitation)──▶ enrolled
  *   submitted | waitlisted ──waitlist──▶ waitlisted (the line is the order they joined it)

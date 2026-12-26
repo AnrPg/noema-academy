@@ -4,7 +4,7 @@
  * what that person reads and writes. Accepting runs in the database's own function (inst.accept_invitation), since the
  * person is not a member yet; an adapter without a database keeps the same rules in code.
  *
- * The lifecycle, applications and the student record (plan S1-ENR, docs/adr/082, cloud/sql/institutions/043_enrolment_life.sql)
+ * The lifecycle, applications and the student record (plan S1-ENR, docs/adr/077, cloud/sql/institutions/043_enrolment_life.sql)
  * are kept here too: the store holds sealed text only (FieldCipher), the application decides who reads it. A write the
  * rules refuse throws; a stale revision answers false.
  */

@@ -192,9 +192,9 @@ drop policy if exists invitations_create on inst.invitations;
 drop policy if exists invitations_change on inst.invitations;
 drop policy if exists invitations_remove on inst.invitations;
 drop policy if exists invitations_own on inst.invitations;
-create policy invitations_read on inst.invitations for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()));
-create policy invitations_create on inst.invitations for insert with check (created_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id, array['teacher']) and role = 'learner')));
-create policy invitations_change on inst.invitations for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person())) with check (status = 'revoked' and revoked_by = inst.current_person());
+create policy invitations_read on inst.invitations for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) and role = 'learner'));
+create policy invitations_create on inst.invitations for insert with check (created_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id, array['teacher', 'staff']) and role = 'learner')));
+create policy invitations_change on inst.invitations for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) and role = 'learner')) with check (status = 'revoked' and revoked_by = inst.current_person());
 
 -- enrolments
 alter table inst.enrolments enable row level security;

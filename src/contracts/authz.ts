@@ -36,7 +36,7 @@ export const ACTIONS = [
   'resource.manage',
   'resource.reserve',
   'class.staff',
-  // enrolment and the student record (S1-ENR, docs/adr/082): applications, the lifecycle, the office's part of the record
+  // enrolment and the student record (S1-ENR, docs/adr/077): applications, the lifecycle, the office's part of the record
   // and guardians; the support part (accommodations, the individual plan)
   'enrolment.manage',
   'record.support',
@@ -105,7 +105,7 @@ export type RowRule =
    */
   | { readonly unitMay: { readonly tenant: string; readonly unit: string; readonly action: UnitAction } }
   /**
-   * the person may do `action` towards the learner in column `person` (S1-ENR, docs/adr/082): a manager of the tenant, or a
+   * the person may do `action` towards the learner in column `person` (S1-ENR, docs/adr/077): a manager of the tenant, or a
    * role given in a unit above one of the learner's running enrolments allows it; with `teachers`, also a teacher of a
    * class the learner is in now (inst.person_may_for_learner)
    */
@@ -407,7 +407,14 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     // invitations (E1-INV): a manager invites to any role it may give, a teacher invites learners; they see and revoke
     // their own, a manager every one. Accepting runs through inst.accept_invitation (the person is not a member yet)
     table: 'invitations',
-    select: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    // the office (staff) also sees, makes and takes back learner invitations: an offered place is one (S1-ENR, docs/adr/077)
+    select: {
+      any: [
+        manager('tenant_id'),
+        { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] },
+        { all: [registrar('tenant_id'), { is: { column: 'role', value: 'learner' } }] },
+      ],
+    },
     insert: {
       all: [
         { self: 'created_by' },
@@ -415,12 +422,18 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         {
           any: [
             manager('tenant_id'),
-            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher'] } }, { is: { column: 'role', value: 'learner' } }] },
+            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher', 'staff'] } }, { is: { column: 'role', value: 'learner' } }] },
           ],
         },
       ],
     },
-    update: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    update: {
+      any: [
+        manager('tenant_id'),
+        { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] },
+        { all: [registrar('tenant_id'), { is: { column: 'role', value: 'learner' } }] },
+      ],
+    },
     updateCheck: { all: [{ is: { column: 'status', value: 'revoked' } }, { self: 'revoked_by' }] },
   },
   {
@@ -1197,7 +1210,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
-  // enrolment, applications and the student record (S1-ENR, docs/adr/082). Sealed values only: the API opens a part for
+  // enrolment, applications and the student record (S1-ENR, docs/adr/077). Sealed values only: the API opens a part for
   // the people it is for. The office (managers and staff) and a role in the unit that allows enrolment.manage keep
   // intakes, applications, the lifecycle, the details and the guardians; a role that allows record.support keeps the
   // accommodations and the individual plan, which the learner's teachers read (the plan only when it is shared with them)

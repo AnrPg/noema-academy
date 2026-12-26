@@ -1,5 +1,5 @@
 /**
- * The enrolment lifecycle as a state machine (plan S1-ENR, docs/adr/082). Pure: the application loads the enrolment and
+ * The enrolment lifecycle as a state machine (plan S1-ENR, docs/adr/077). Pure: the application loads the enrolment and
  * the classes, asks here, and keeps what the answer says.
  *
  *   active ──suspend──▶ suspended ──resume──▶ active
