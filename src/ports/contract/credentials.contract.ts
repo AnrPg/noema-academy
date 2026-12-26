@@ -228,6 +228,14 @@ export function credentialsContract(name: string, make: TenancyFactory): void {
       assert.equal((await run('l', tx => tx.credentials.offers(TN, { credentialId: 'cr_0000000000000001' }))).length, 1);
       assert.deepEqual(await run('m', tx => tx.credentials.offers(TN, {})), []);
 
+      assert.deepEqual(await run('p', tx => tx.credentials.peekOffer(H('1'), T0)), {
+        tenantId: TN,
+        configurations: ['OpenBadgeCredential_ldp_vc'],
+        txCode: true,
+        expiresAt: T0 + 600_000,
+      });
+      assert.equal(await run('p', tx => tx.credentials.peekOffer(H('1'), T0 + 600_000)), null, 'expired');
+      assert.equal(await run('p', tx => tx.credentials.peekOffer(H('9'), T0)), null);
       assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('9'), H('2'), T0, 5)), { ok: false, reason: 'invalid' });
       assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), null, T0, 5)), { ok: false, reason: 'tx_needed' });
       assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), H('4'), T0, 5)), { ok: false, reason: 'tx_code' });
@@ -240,6 +248,7 @@ export function credentialsContract(name: string, make: TenancyFactory): void {
         configurations: ['OpenBadgeCredential_ldp_vc'],
       });
       assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), H('2'), T0 + 2, 5)), { ok: false, reason: 'invalid' });
+      assert.equal(await run('p', tx => tx.credentials.peekOffer(H('1'), T0 + 2)), null, 'taken');
       assert.equal(await run('p', tx => tx.credentials.redeemOffer('of_0000000000000001', 'did:jwk:x', T0 + 300_001, 300_000)), null);
       const got = await run('p', tx => tx.credentials.redeemOffer('of_0000000000000001', 'did:jwk:x', T0 + 2, 300_000));
       assert.deepEqual([got?.credentialId, got?.vc], ['cr_0000000000000001', { type: ['VerifiableCredential', 'OpenBadgeCredential'] }]);

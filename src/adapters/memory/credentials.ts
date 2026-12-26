@@ -411,6 +411,17 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
           .sort((a, b) => a - b),
       );
     },
+    peekOffer(codeHash, now) {
+      const o = [...db.t.credentialOffers.values()].find(x => x.codeHash === codeHash);
+      const c = o ? db.t.credentials.get(o.credentialId) : undefined;
+      if (!o || o.state !== 'offered' || o.expiresAt <= now || !c || c.revoked) return Promise.resolve(null);
+      return Promise.resolve({
+        tenantId: o.tenantId,
+        configurations: [...o.configurations],
+        txCode: o.txCodeHash !== null,
+        expiresAt: o.expiresAt,
+      });
+    },
     takeOffer(codeHash, txCodeHash, now, maxAttempts) {
       const o = [...db.t.credentialOffers.values()].find(x => x.codeHash === codeHash);
       const c = o ? db.t.credentials.get(o.credentialId) : undefined;

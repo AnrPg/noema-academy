@@ -25,7 +25,7 @@ import type {
   WalletOffer,
   AwardMode,
 } from '../../contracts/credentials.ts';
-import type { CredentialStore, OfferTaken } from '../../ports/credentials.ts';
+import type { CredentialStore, OfferTaken, PeekedOffer } from '../../ports/credentials.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 type Ms = number | string;
@@ -429,6 +429,14 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
     async revokedIndexes(tenantId, list) {
       const rows = await tx.query<{ r: number[] | null }>('select inst.cred_revoked($1, $2) as r', [tenantId, list]);
       return rows[0]?.r ?? null;
+    },
+    async peekOffer(codeHash, now) {
+      const rows = await tx.query<{ r: (Omit<PeekedOffer, 'expiresAt'> & { expiresAt: Ms }) | null }>(
+        'select inst.cred_offer_peek($1, $2) as r',
+        [codeHash, now],
+      );
+      const r = rows[0]?.r ?? null;
+      return r ? { ...r, expiresAt: n(r.expiresAt) } : null;
     },
     async takeOffer(codeHash, txCodeHash, now, maxAttempts) {
       const rows = await tx.query<{ r: OfferTaken }>('select inst.cred_offer_take($1, $2, $3, $4) as r', [

@@ -212,6 +212,18 @@ create or replace function inst.cred_revoked(p_tenant text, p_list integer) retu
 $$;
 revoke all on function inst.cred_revoked(text, integer) from public;
 
+-- a wallet fetching an offer by its reference: the offer of a pre-authorized code (its SHA-256) while it waits, in time,
+-- the credential not revoked: which institution, which configurations, whether a transaction code is asked; nothing else
+create or replace function inst.cred_offer_peek(p_code_hash text, p_now bigint) returns jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object('tenantId', o.tenant_id, 'configurations', to_jsonb(o.configurations),
+                            'txCode', o.tx_code_hash is not null, 'expiresAt', o.expires_at)
+    from inst.credential_offers o
+   where o.code_hash = p_code_hash and o.state = 'offered' and o.expires_at > p_now
+     and not exists (select 1 from inst.credentials c where c.tenant_id = o.tenant_id and c.id = o.credential_id and c.revoked_at is not null);
+$$;
+revoke all on function inst.cred_offer_peek(text, bigint) from public;
+
 -- the token endpoint: a pre-authorized code (its SHA-256) for an access token, once, in time, the credential not revoked;
 -- a wrong transaction code counts, and after five the offer stops answering
 create or replace function inst.cred_offer_take(p_code_hash text, p_tx_hash text, p_now bigint, p_max_attempts integer) returns jsonb
@@ -306,6 +318,6 @@ do $$ begin
     execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note) on inst.credentials to noema_app';
     execute 'revoke delete, truncate on inst.credentials, inst.credential_offers from noema_app';
     execute 'grant execute on function inst.cred_public(text), inst.cred_issuer(text), inst.cred_revoked(text, integer), '
-         || 'inst.cred_offer_take(text, text, bigint, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
+         || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, bigint, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
   end if;
 end $$;

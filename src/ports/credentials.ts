@@ -7,7 +7,7 @@
  * credentials and awards; a holder or the office makes a wallet offer. A credential never changes but for its revocation,
  * once.
  *
- * The last five methods answer nobody (wallets, verifiers, the public check page) through 066's security-definer
+ * The last six methods answer nobody (wallets, verifiers, the public check page) through 066's security-definer
  * functions, whoever the unit of work names: only what a stranger may know.
  */
 import type {
@@ -24,6 +24,13 @@ import type {
 export type OfferTaken =
   | { readonly ok: true; readonly offerId: string; readonly tenantId: string; readonly configurations: readonly WalletConfiguration[] }
   | { readonly ok: false; readonly reason: 'invalid' | 'tx_needed' | 'tx_unexpected' | 'tx_code' };
+
+export interface PeekedOffer {
+  readonly tenantId: string;
+  readonly configurations: readonly WalletConfiguration[];
+  readonly txCode: boolean;
+  readonly expiresAt: number;
+}
 
 export interface CredentialStore {
   /** Keep a micro-credential: new (`expected` 0) or at revision `expected` (false: stale, or not allowed). */
@@ -62,6 +69,8 @@ export interface CredentialStore {
   issuer(tenantId: string): Promise<{ readonly name: string } | null>;
   /** The revoked indexes of a status list (null: the issuer has no such list). */
   revokedIndexes(tenantId: string, list: number): Promise<readonly number[] | null>;
+  /** A wallet fetching an offer: the offer of a pre-authorized code (its SHA-256) while it waits (null: none). */
+  peekOffer(codeHash: string, now: number): Promise<PeekedOffer | null>;
   /** The token endpoint: a pre-authorized code's SHA-256 (and a transaction code's) for its offer, once. */
   takeOffer(codeHash: string, txCodeHash: string | null, now: number, maxAttempts: number): Promise<OfferTaken>;
   /** The credential endpoint: an offer whose token is fresh issues its copy to the holder, once (null: not so). */
