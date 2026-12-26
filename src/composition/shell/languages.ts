@@ -15,7 +15,8 @@
 import type { CourseJobs } from '../../features/languages/application/course-jobs.ts';
 import type { CoursesService } from '../../features/languages/application/courses.ts';
 import type { CourseInfo } from '../../features/languages/domain/courses.ts';
-import { COURSE_VIEW_NAMES, type LangScreenPorts } from '../../ports/lang-screens/views.ts';
+import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
+import { courseRedirect } from './course-redirect.ts';
 import type { Area5Door } from '../area5.ts';
 import type { ScreenContext, ScreensApi } from '../lang-activities-root.ts';
 import type { Chrome, Host, World } from './host.ts';
@@ -101,12 +102,6 @@ const LANG_FLAGS: Readonly<Record<string, string>> = {
   it: '🇮🇹',
   ja: '🇯🇵',
 };
-/** A course's own address (#/grammar/de, #/lesson/s01 …: COURSE_VIEW_NAMES) without its #/, or null: another address. */
-export function courseAddress(hash: string): string | null {
-  const rest = hash.replace(/^#\/?/, ''),
-    name = rest.split(/[/?]/)[0] ?? '';
-  return (COURSE_VIEW_NAMES as readonly string[]).includes(name) ? (name === 'home' ? '' : rest) : null;
-}
 /** views of a course where the learner reads (the frame's reading width) */
 const READING = ['lesson', 'node', 'c', 'w', 'fn', 'read', 'peculiar', 'field', 'cmp'];
 
@@ -513,16 +508,14 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     box.append(langPart('lang-today', { course: m.courseId }));
     return true;
   }
+  /** a page of the frame itself (#/me, #/learn …), never a page of the open subject: it keeps its address */
+  const framePage = (k: string): boolean => k in shell.PAGES && !shell.isSubjectPage(k);
   /** Boot in the frame with a course (?subject=lang:<id>, or the course the learner was in): open it at #/lang/<id>. A course
-      always opens in the frame: an address of the course's own given with it (?subject=lang:<id>#/grammar/de, a link of
-      the older whole page) opens there too (#/lang/<id>/grammar/de). */
+      always opens in the frame: an address of the course's own (?subject=lang:<id>#/grammar/de, or #/grammar/de alone with
+      the remembered course: a link of the older whole page) opens there too (#/lang/<id>/grammar/de): courseRedirect. */
   function langBoot(acc: Account, meta: SubjectMeta, asked: boolean): void {
-    const h0 = location.hash,
-      want = langHash(meta.courseId ?? meta.id.replace(/^lang:/, ''));
-    if (h0.startsWith(want + '/') || h0 === want) return;
-    const own = asked ? courseAddress(h0) : null;
-    if (own !== null) history.replaceState(null, '', location.pathname + location.search + want + (own ? '/' + own : ''));
-    else if (!h0 || h0 === '#' || (asked && h0 === '#/')) history.replaceState(null, '', location.pathname + location.search + want);
+    const to = courseRedirect(location.hash, meta.courseId ?? meta.id.replace(/^lang:/, ''), framePage, asked ? 'root' : 'bare');
+    if (to !== null) history.replaceState(history.state, '', location.pathname + location.search + to);
     const T = W().NoemaThemes;
     if (T?.world(acc.id) === 'know' && location.hash.startsWith('#/lang/')) T.putSettings({ world: 'both' }, acc.id); // a course is open: the Languages tab shows
   }
@@ -550,19 +543,24 @@ export function registerLanguages(shell: Host, N0: unknown): void {
         .map(({ m, p }) => ({ id: m.courseId, title: m.title, languages: p.langs, words: p.words })),
   };
   shell.registerWorld('lang', world);
-  /** While the page was opened for a course (?subject=lang:<id>; a switch to another subject drops it), an address of the
-      course's own (#/lesson/s01, #/grammar/de, a link of the older whole page) opens inside the frame (#/lang/<id>/…). The
-      capture phase runs before the frame routes the address; replaceState fires no second hashchange. */
+  /** The course an address followed later opens in: the one the page was opened for (?subject=lang:<id>; a switch to another
+      subject drops it), else the course the learner was in when no subject's engine is open (a reload reopens it). */
+  function courseOfPage(): string | null {
+    const subj = new URLSearchParams(location.search).get('subject');
+    if (subj) return subj.startsWith('lang:') ? subj.slice(5) : null;
+    if (shell.engine) return null;
+    const cur = N.jget<{ acc?: string; subj?: string }>(P + 'current', {});
+    return cur.acc === acc0() && cur.subj?.startsWith('lang:') ? cur.subj.slice(5) : null;
+  }
+  /** An address of the course's own followed later (#/lesson/s01, #/grammar/de, a link of the older whole page, back or
+      forward to it) opens inside the frame (#/lang/<id>/…): courseRedirect, the rule langBoot uses. The capture phase runs
+      before the frame routes the address; replaceState fires no second hashchange and keeps the entry's state. */
   addEventListener(
     'hashchange',
     () => {
-      const subj = new URLSearchParams(location.search).get('subject'),
-        own = courseAddress(location.hash),
-        k = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
-      if (!subj?.startsWith('lang:') || own === null) return;
-      if (k in shell.PAGES && !shell.isSubjectPage(k)) return; // a page of the frame keeps its address
-      const want = langHash(subj.slice(5));
-      history.replaceState(history.state, '', location.pathname + location.search + want + (own ? '/' + own : ''));
+      const id = courseOfPage(),
+        to = id === null ? null : courseRedirect(location.hash, id, framePage);
+      if (to !== null) history.replaceState(history.state, '', location.pathname + location.search + to);
     },
     true,
   );

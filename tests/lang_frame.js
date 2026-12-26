@@ -9,7 +9,8 @@
      H. main's calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, folds (.lx-ffold, .lx-fsec), settings panels, More, 390 px, four characters' looks
      J. right to left (Arabic, Hebrew: lang and dir on every foreign span, the frame stays left to right), Escape closes ⋮, sheets, the tutor and the dialog, 320 px
      G. desktop 1280 px: the rail, room for the course; a learner of knowledge only gets the course from a link
-     I. shell: false: a course opens in the frame all the same, an address of the older whole page too
+     I. shell: false: a course opens in the frame all the same, an address of the older whole page too (with ?subject or the
+        remembered course), back / forward after the redirect, a page of the frame keeps its address
    A section that throws counts as one failure and the next section goes on (each starts from an address of its own).
    Usage: node tests/lang_frame.js <prepared-repo-dir>   (built with tools/build.py; tests/run_e2e.sh prepares it) */
 const { chromium } = require(process.env.PW || 'playwright');
@@ -349,6 +350,20 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(new RegExp('^' + BASE + '/(lesson|node)/').test(await hash(p2)), 'shell: false — its addresses are the frame’s: ' + await hash(p2));
   await p2.goto(url + '?account=anr&subject=lang:' + COURSE + '#/grammar/de'); await inCourse(p2); await wait(500);
   ok(await hash(p2) === BASE + '/grammar/de' && await p2.locator('.lx-host .lx-view noema-lang-grammar, .lx-host .lx-view .lx-mixed, .lx-host .lx-view h1').count() >= 1, 'a link of the older whole page (?subject=lang:<id>#/grammar/de) opens the same page in the frame: ' + await hash(p2));
+  // the learner of the older whole page had no ?subject in the address: the course they were in (noema1:current) and a
+  // bookmark of its own (#/grammar/de) open the same page in the frame (src/composition/shell/course-redirect.ts)
+  await p2.evaluate(c => localStorage.setItem('noema1:current', JSON.stringify({ acc: 'anr', subj: 'lang:' + c, skipPicker: true })), COURSE);
+  await p2.goto(url + '?account=anr#/grammar/de'); await inCourse(p2); await wait(500);
+  ok(await hash(p2) === BASE + '/grammar/de', 'the course remembered, no ?subject: a bookmark of the older whole page (#/grammar/de) opens in the frame: ' + await hash(p2));
+  // an address of the course's own followed later opens in the frame too; back goes to the course address before it
+  await p2.evaluate(l => { location.hash = '#/lesson/' + l; }, lesson); await wait(800);
+  ok(await hash(p2) === BASE + '/lesson/' + lesson, 'a bare course address followed later (#/lesson/…) opens in the frame: ' + await hash(p2));
+  await p2.goBack(); await wait(800);
+  ok(await hash(p2) === BASE + '/grammar/de' && await inCourse(p2), 'back after the redirect: the previous course address (no loop): ' + await hash(p2));
+  await p2.goForward(); await wait(800);
+  ok(await hash(p2) === BASE + '/lesson/' + lesson, 'forward: the redirected lesson again: ' + await hash(p2));
+  await p2.evaluate(() => { location.hash = '#/me'; }); await wait(800);
+  ok(await hash(p2) === '#/me', 'a page of the frame (#/me) keeps its address: ' + await hash(p2));
   ok(!E2.length, 'shell: false — no page errors' + (E2.length ? ': ' + E2.slice(0, 5).join(' | ') : ''));
 
   });

@@ -976,6 +976,9 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
     an older whole-page link) opens there too, at `#/lang/<id>/grammar/de` (`COURSE_VIEW_NAMES`, `src/ports/lang-screens/views.ts`).
     While the page carries `?subject=lang:<id>`, such an address typed or followed later (`#/lesson/fd.01`, `#/home`) opens
     inside the frame the same way (`src/composition/shell/languages.ts`, before the frame routes it); a page of the frame keeps its own.
+    The course the learner was in counts the same way when the address carries no `?subject` and no subject's engine is open
+    (a bookmark of the older whole page, `#/grammar/de`, opens at `#/lang/<id>/grammar/de`); the start and the listener share one
+    pure rule, `courseRedirect` (`src/composition/shell/course-redirect.ts`, unit-tested), and back or forward lands on the replaced entry.
   * **Look**: the course uses the frame's variables (`--bg`, `--paper`, `--ink`, `--line`, `--acc`, `--acc-soft`, `--font`, `--display`;
     `src/ui/screens/languages/css/97_frame.css`, everything under `body.ns-on`) and the older tokens the themes bridge to them, so it wears the
     learner's character like every other page. Tested by `tests/lang_frame.js` (phone 390 px and desktop 1280 px).
