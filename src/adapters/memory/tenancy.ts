@@ -87,6 +87,8 @@ import {
 } from './messaging.ts';
 import type { DueAnnouncements } from '../../ports/messaging.ts';
 import { copyExamTables, emptyExamTables, eraseExams, examsFor, exportExams, type ExamTables } from './exams.ts';
+import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
+import type { OfficeReminders } from '../../ports/office.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -151,7 +153,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables extends SsoTables, RosterTables, MessagingTables, CalendarTables, ExamTables {
+interface Tables extends SsoTables, RosterTables, MessagingTables, CalendarTables, ExamTables, OfficeTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -361,6 +363,7 @@ const copy = (t: Tables): Tables => ({
   ...copyMessagingTables(t),
   ...copyWorkloadTables(t),
   ...copyExamTables(t),
+  ...copyOfficeTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -417,6 +420,8 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     inConversation: inConversationFor(db, person),
     announcedTo: announcedToFor(db, person),
     sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
+    // office hours (052_office_hours.sql)
+    guardianSees: guardianSeesFor(db, person),
   };
   return facts;
 }
@@ -1696,6 +1701,31 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           Object.assign(erased, x.erased);
           Object.assign(anonymised, x.anonymised);
         }
+        // office hours and the public profile (052_office_hours.sql): the person's office hours, the bookings they come to
+        // or hold as staff, and their profile go; their name on the bookings they made or cancelled for others stays,
+        // anonymised
+        const officeGone = [...db.t.officeBookings].filter(([, x]) => x.tenantId === t && (x.attendeeId === who || x.staffId === who));
+        for (const [k] of officeGone) db.t.officeBookings.delete(k);
+        erased['office_bookings'] = officeGone.length;
+        const hours = [...db.t.officeHours].filter(([, x]) => x.tenantId === t && x.staffId === who);
+        for (const [k] of hours) db.t.officeHours.delete(k);
+        erased['office_hours'] = hours.length;
+        [db.t.profileParts, erased['staff_profile_parts']] = count(db.t.profileParts, x => x.tenantId === t && x.personId === who);
+        const profiles = [...db.t.staffProfiles].filter(([, x]) => x.tenantId === t && x.personId === who);
+        for (const [k] of profiles) db.t.staffProfiles.delete(k);
+        erased['staff_profiles'] = profiles.length;
+        const office = { booked: 0, cancelled: 0 };
+        for (const [k, x] of db.t.officeBookings) {
+          if (x.tenantId !== t || (x.bookedBy !== who && x.cancelledBy !== who)) continue;
+          if (x.bookedBy === who) office.booked++;
+          if (x.cancelledBy === who) office.cancelled++;
+          db.t.officeBookings.set(k, {
+            ...x,
+            bookedBy: x.bookedBy === who ? anon : x.bookedBy,
+            cancelledBy: x.cancelledBy === who ? anon : x.cancelledBy,
+          });
+        }
+        Object.assign(anonymised, { office_bookings_booked_by: office.booked, office_bookings_cancelled_by: office.cancelled });
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2051,6 +2081,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         guardian_messaging_rules: rows(t.guardianRules.values(), x => inT(x) && (x.guardianId === s || x.wardId === s)),
         oral_checks: rows(t.oralChecks.values(), x => inT(x) && x.learnerId === s),
         ...exportExams(t, tenantId, s),
+        office_hours: rows(t.officeHours.values(), x => inT(x) && x.staffId === s),
+        office_bookings: rows(t.officeBookings.values(), x => inT(x) && (x.staffId === s || x.attendeeId === s || x.bookedBy === s)),
+        staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
       };
       return Promise.resolve(out);
     },
@@ -3057,6 +3090,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyMessagingTables(),
     ...emptyWorkloadTables(),
     ...emptyExamTables(),
+    ...emptyOfficeTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3112,6 +3146,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             calendar: calendarFor(db, factsFor(db, person)),
             workload: workloadFor(db, factsFor(db, person)),
             exams: examsFor(db, factsFor(db, person)),
+            office: officeFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
@@ -3176,6 +3211,10 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
  *  commit together (in a unit of work run as the worker). */
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
+
+/** The worker's reminders of office hours over a memory tenancy (inst.office_remind, docs/adr/086). */
+export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =>
+  memoryOfficeRemindersOver(tenancy.db, (staffId, ns) => tenancy.transact(staffId, tx => tx.notify.tell(ns)));
 
 /** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
 export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

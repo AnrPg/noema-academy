@@ -12,7 +12,8 @@
  * a school's announcements and conversations (`comm`, docs/adr/082), and
  * each person's calendar feed (`calendar`, docs/adr/083), and the homework load across classes (`workload`) and
  * the oral check of authenticity (`oral_checks`, both docs/adr/084), and
- * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/085).
+ * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/085), and
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/086).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -37,6 +38,7 @@ export const FEATURES = [
   'workload',
   'oral_checks',
   'exams',
+  'office',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -282,6 +284,19 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'assess.start_oral',
     'assess.mark_criterion',
     'assess.get_oral_sheet',
+  ],
+  // office hours, their bookings and the staff's public profiles (docs/adr/086); off, a profile's link shows nothing and
+  // no reminder goes, the bookings stay
+  office: [
+    'comm.publish_office_hours',
+    'comm.get_office_hours',
+    'comm.find_slots',
+    'comm.book_slot',
+    'comm.cancel_slot',
+    'comm.reschedule_slot',
+    'comm.list_bookings',
+    'tutor.publish_profile',
+    'tutor.get_public_profile',
   ],
 };
 

@@ -528,6 +528,7 @@ Input:
           "SettingChanged",
           "SlotBooked",
           "SlotCancelled",
+          "SlotRescheduled",
           "SsoConfigured",
           "SsoTested",
           "StatementsDelivered",
@@ -559,7 +560,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 230
+      "maxItems": 231
     },
     "description": {
       "type": "string",

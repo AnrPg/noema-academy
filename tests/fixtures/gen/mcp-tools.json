@@ -20371,7 +20371,8 @@
                       "calendar",
                       "workload",
                       "oral_checks",
-                      "exams"
+                      "exams",
+                      "office"
                     ]
                   },
                   "enabled": {

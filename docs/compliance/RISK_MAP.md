@@ -66,6 +66,7 @@ tasks here in the same way before it closes.
 | TH1-COMM | no AI system | yes | low | P25 |
 | S1-ASG | no AI system | yes | medium | P26 |
 | S1-ASM | no AI system | yes | high | P27 |
+| S1-OFF | no AI system | yes | low | P28 |
 
 ## Tasks
 
@@ -469,3 +470,17 @@ tasks here in the same way before it closes.
   changes what is measured and give every mark; results reach a learner only once a person releases them (S1-MARK); no
   proctoring (no camera, voice or emotion inference): variants and a short oral check stand in for it; every change and
   every refusal is in the audit log.
+
+### S1-OFF
+
+- **AI Act:** no AI system. Office hours, booking a slot and the staff's public profiles (ADR 086): fixed rules decide
+  which slots are offered and who may book them; nothing is drafted, ranked or inferred about anyone, and none of it is
+  offered to agents.
+- **Personal data:** yes. Who meets whom and when, including learners under 18 and the guardians who book for them; what
+  a member of the staff chooses to show about themselves.
+- **Risk:** low. A child meeting an adult the family or the school did not want, or a profile showing more than its person
+  chose: a booking passes the rules of the school's conversations and the ward's guardians read it unless they opted out;
+  every part of a profile is off until its person switches it on (but the name and the role, which only the school sees),
+  an e-mail address or phone number is never shown unless switched on, and the public link never shows the call's link.
+- **Oversight:** people publish, book, cancel and choose every part; every change and every refused booking is in the audit
+  log.

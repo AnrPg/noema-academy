@@ -23,6 +23,7 @@ import { pgExamStore } from './exams.ts';
 import { pgLessonStore } from './lessons.ts';
 import { pgMessagingStore } from './messaging.ts';
 import { pgWorkloadStore } from './workload.ts';
+import { pgOfficeStore } from './office.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -301,6 +302,7 @@ export const pgTenancyTx =
         messaging: pgMessagingStore(tx),
         calendar: pgCalendarFeedStore(tx),
         workload: pgWorkloadStore(tx),
+        office: pgOfficeStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),

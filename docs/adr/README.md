@@ -89,3 +89,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [083](083-calendar-feed.md) | A person's calendar feed: a secret address to the iCalendar of what they may read | accepted |
 | [084](084-homework-load-and-oral-checks.md) | Homework load across a learner's classes, and a short oral check instead of proctoring | accepted |
 | [085](085-school-exams-bank-blueprint-variants.md) | A school's exams: an item bank, blueprints, variants from a seed, accommodations and oral sheets | accepted |
+| [086](086-office-hours-bookings-and-staff-profiles.md) | Office hours, their bookings and the staff's public profiles | accepted |

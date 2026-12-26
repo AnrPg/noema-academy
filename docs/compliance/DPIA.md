@@ -475,3 +475,19 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   anonymises their name on the rest; their sittings and marks are part of their export; the tenant's switch `exams` hides
   it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-OFF
+
+- **Processing:** a member of the staff's office hours and the bookings of their slots by learners, guardians (for
+  themselves or a ward) and staff, with their reminders; the staff's profiles, part by part, for the school, the families
+  or anyone with a link (ADR 086).
+- **Risks:** a child booked to meet an adult unseen by the family; a booking read by people who are not in it; a profile
+  showing a private address or phone number, or more than its person chose, to the public; the call's link reaching
+  strangers.
+  **Measures:** a booking passes the strictest of the school's and every guardian's rules for conversations, and a learner
+  under 18's bookings are read by their guardians by default (each may opt out); only the people of a booking, the
+  managers and those guardians read it, also in row-level security; a profile is off by default but the name and the role
+  for the school, an e-mail address or phone number shows only when switched on, a public link shows only the parts made
+  public and never a room's or a call's link; notes and links never go into an event, a notification or an e-mail; refusals
+  are audited with their rule; the tenant's switch `office` hides it all.
+- **Residual:** low. **Decision:** go.

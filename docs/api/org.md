@@ -1570,7 +1570,8 @@ Output:
               "calendar",
               "workload",
               "oral_checks",
-              "exams"
+              "exams",
+              "office"
             ]
           },
           "enabled": {
@@ -3269,7 +3270,8 @@ Input:
         "calendar",
         "workload",
         "oral_checks",
-        "exams"
+        "exams",
+        "office"
       ]
     },
     "enabled": {
@@ -3310,7 +3312,8 @@ Output:
         "calendar",
         "workload",
         "oral_checks",
-        "exams"
+        "exams",
+        "office"
       ]
     },
     "enabled": {

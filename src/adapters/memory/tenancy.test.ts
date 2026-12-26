@@ -34,11 +34,12 @@ import { lessonsContract } from '../../ports/contract/lessons.contract.ts';
 import { messagingContract } from '../../ports/contract/messaging.contract.ts';
 import { workloadContract } from '../../ports/contract/workload.contract.ts';
 import { examsContract } from '../../ports/contract/exams.contract.ts';
+import { officeContract } from '../../ports/contract/office.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
-import { memoryAuditAnchors, memoryDueAnnouncements, memoryItemStatsWork, memoryTenancy } from './tenancy.ts';
+import { memoryAuditAnchors, memoryDueAnnouncements, memoryItemStatsWork, memoryOfficeReminders, memoryTenancy } from './tenancy.ts';
 
 const T0 = Date.UTC(2026, 11, 22);
 tenancyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
@@ -128,6 +129,10 @@ examsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 messagingContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));
   return Promise.resolve({ transact: t.transact, due: memoryDueAnnouncements(t) });
+});
+officeContract('memory', () => {
+  const t = memoryTenancy(memoryOutbox(() => T0));
+  return Promise.resolve({ transact: t.transact, reminders: memoryOfficeReminders(t) });
 });
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 qualityContract('memory', () => {

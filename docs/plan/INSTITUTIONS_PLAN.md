@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 416 λειτουργίες API/MCP, 247 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 419 λειτουργίες API/MCP, 248 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1490,10 +1490,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `communication`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `TH1-COMM`, `T1-TUT`.
-- Contexts: C11, C12. ADR: 010. Μοτίβα: Booking.
+- Contexts: C11, C12. ADR: 010, 086. Μοτίβα: Booking.
 - Αρχεία: `src/features/communication`, `src/features/tutoring`.
-- Λειτουργίες (6): `comm.book_slot`, `comm.cancel_slot`, `comm.find_slots`, `comm.publish_office_hours`, `tutor.get_public_profile`, `tutor.publish_profile`.
-- Γεγονότα (4): `OfficeHoursPublished`, `ProfilePublished`, `SlotBooked`, `SlotCancelled`.
+- Λειτουργίες (9): `comm.book_slot`, `comm.cancel_slot`, `comm.find_slots`, `comm.get_office_hours`, `comm.list_bookings`, `comm.publish_office_hours`, `comm.reschedule_slot`, `tutor.get_public_profile`, `tutor.publish_profile`.
+- Γεγονότα (5): `OfficeHoursPublished`, `ProfilePublished`, `SlotBooked`, `SlotCancelled`, `SlotRescheduled`.
 - Παραδοτέα: OfficeHours, Booking; PublicProfile.
 - Αποδοχή: Κράτηση ώρας γραφείου σέβεται το ημερολόγιο.
 - Πύλη: tests/office_hours.js

@@ -32,6 +32,7 @@ import type { LessonStore } from './lessons.ts';
 import type { MessagingStore } from './messaging.ts';
 import type { CalendarFeedStore } from './calendar.ts';
 import type { WorkloadStore } from './workload.ts';
+import type { OfficeStore } from './office.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -177,6 +178,8 @@ export interface TenancyTx {
   readonly workload: WorkloadStore;
   /** a school's item bank, exams, variants, sittings and oral sheets (S1-ASM, docs/adr/085) */
   readonly exams: ExamStore;
+  /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/086) */
+  readonly office: OfficeStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

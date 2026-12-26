@@ -246,6 +246,12 @@ variants, each learner's sitting with the accommodations applied sealed, the mar
 `exams`) runs after `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again
 (erasure and export); the `assess.*` operations are the person's own (an agent's change is refused), and the
 accommodations an exam applies are sealed with the same key ring as the student record (`NOEMA_RECORD_KEYS`).
+`052_office_hours.sql` (office hours, their bookings and the staff's public profiles, docs/adr/086: each staff member's
+weekly windows and days off, the bookings of their slots, each profile's settings and the parts others may read, the
+feature `office`, the notification kinds `office.booked`, `office.cancelled` and `office.reminder`) runs after
+`048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export);
+`tutor.get_public_profile` with a profile's link is anonymous, and the worker reminds a day before each booked slot every
+five minutes (`noema.worker.office_reminders`).
 
 ### Applying migrations (staging and production)
 

@@ -268,6 +268,8 @@ export const SETTINGS: readonly SettingDescriptor[] = [
     directionFrom: T,
     codes: ['ΣΤ1', 'ΣΤ2', 'ΣΤ3', 'ΣΤ4', 'ΣΤ8'],
   }),
+  // office hours, their bookings and the staff's public profiles (docs/adr/086)
+  def('office.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Θ4', 'Ι5'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

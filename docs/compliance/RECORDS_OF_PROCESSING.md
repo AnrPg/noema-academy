@@ -300,3 +300,16 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their sittings and marks are deleted, and their name on the items,
   versions, exams, plans, variants, sittings and marks that stay is anonymised; their sittings (without the sealed
   accommodations, which the record's own export carries) and marks are part of their export.
+
+### P28 · Office hours, their bookings and the staff's public profiles
+
+- **Tasks:** S1-OFF.
+- **Subjects and data:** members of the staff: their weekly office hours (times, a room of the school or the link to an
+  outside video call, days off) and their profile, part by part with who may see each (name, role and title, photo,
+  subjects, a short text about them, qualifications, languages, the classes they teach this term, and an e-mail address or
+  phone number only if they switch it on); learners, guardians and staff who book: who meets whom and when, who booked it
+  (a guardian for a ward), a short note, cancellations and their reason; for a learner under 18, that the booking is theirs
+  (so their guardians may read it).
+- **Retention:** with the tenant; on a person's erasure their office hours, the bookings they are in as staff member or
+  attendee and their profile are deleted, and their name as the one who booked or cancelled others' bookings is
+  anonymised; their office hours, bookings and profile settings are part of their export.
