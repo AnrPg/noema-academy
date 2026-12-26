@@ -35,7 +35,11 @@ const CARD = str({ pattern: '^[0-9a-f]{16}$' });
 const STAFF = ['admin', 'teacher'] as const;
 
 const check = obj(
-  { code: str(), status: oneOf(['ok', 'warning', 'failed']), params: obj({}, [], { additionalProperties: { type: ['string', 'number'] } }) },
+  {
+    code: str(),
+    status: oneOf(['ok', 'warning', 'failed']),
+    params: obj({}, [], { additionalProperties: { type: ['string', 'number'] } }),
+  },
   ['code', 'status'],
 );
 const domain = obj(
@@ -172,7 +176,12 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
       'Test a connection before people rely on it: the server has its provider switched on; a SAML provider’s metadata answers with an entity id, an https sign-in address and a signing certificate that has not ended (a warning 30 days before); an OpenID provider’s discovery names the same issuer and https endpoints; each domain’s TXT record is there (a domain found is verified from now on). A SAML provider is registered with Supabase Auth when it passes. An owner or admin.',
     audiences: ['admin'],
     input: obj({ tenantId: TENANT_ID, connectionId: CONNECTION_ID }, ['tenantId', 'connectionId']),
-    output: obj({ connectionId: CONNECTION_ID, ok: bool(), at: WHEN, checks: arr(check), connection }, ['connectionId', 'ok', 'at', 'checks']),
+    output: obj({ connectionId: CONNECTION_ID, ok: bool(), at: WHEN, checks: arr(check), connection }, [
+      'connectionId',
+      'ok',
+      'at',
+      'checks',
+    ]),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['SsoTested'],
     idempotent: false,
@@ -210,10 +219,13 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['tenantId', 'classId'],
     ),
-    output: obj(
-      { classId: CLASS_ID, code: CLASS_CODE, issued: arr(card), kept: int({ minimum: 0 }), signInPath: str() },
-      ['classId', 'code', 'issued', 'kept', 'signInPath'],
-    ),
+    output: obj({ classId: CLASS_ID, code: CLASS_CODE, issued: arr(card), kept: int({ minimum: 0 }), signInPath: str() }, [
+      'classId',
+      'code',
+      'issued',
+      'kept',
+      'signInPath',
+    ]),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['ChildCredentialsIssued'],
     idempotent: false,
@@ -232,10 +244,13 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
       'tenantId',
       'classId',
     ]),
-    output: obj(
-      { classId: CLASS_ID, classTitle: str(), code: CLASS_CODE, signInPath: str(), cards: arr(card) },
-      ['classId', 'classTitle', 'code', 'signInPath', 'cards'],
-    ),
+    output: obj({ classId: CLASS_ID, classTitle: str(), code: CLASS_CODE, signInPath: str(), cards: arr(card) }, [
+      'classId',
+      'classTitle',
+      'code',
+      'signInPath',
+      'cards',
+    ]),
     errors: ['state.not_found'],
     examples: [{ title: 'Print 1A’s cards', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123' } }],
     nextActions: ['iam.reset_child_credential'],
@@ -248,16 +263,21 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.',
     audiences: [...STAFF],
-    input: obj(
-      { tenantId: TENANT_ID, classId: CLASS_ID, personId: PERSON, what: oneOf([...CHILD_CREDENTIAL_KINDS, 'both']) },
-      ['tenantId', 'classId', 'personId'],
-    ),
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, personId: PERSON, what: oneOf([...CHILD_CREDENTIAL_KINDS, 'both']) }, [
+      'tenantId',
+      'classId',
+      'personId',
+    ]),
     output: card,
     errors: ['state.not_found', 'input.constraint'],
     emits: ['ChildCredentialReset'],
     idempotent: false,
     examples: [
-      { title: 'A lost QR card', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', personId: 'p-123', what: 'qr' } },
+      {
+        title: 'A lost QR card',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', personId: 'p-123', what: 'qr' },
+      },
     ],
     runs: 'server',
     mcp: true,
@@ -301,10 +321,13 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['code'],
     ),
-    output: obj(
-      { accessToken: str(), refreshToken: str(), expiresAt: WHEN, tenantId: TENANT_ID, classId: CLASS_ID },
-      ['accessToken', 'refreshToken', 'expiresAt', 'tenantId', 'classId'],
-    ),
+    output: obj({ accessToken: str(), refreshToken: str(), expiresAt: WHEN, tenantId: TENANT_ID, classId: CLASS_ID }, [
+      'accessToken',
+      'refreshToken',
+      'expiresAt',
+      'tenantId',
+      'classId',
+    ]),
     errors: ['state.not_found', 'input.constraint', 'dependency.unavailable'],
     emits: ['ChildSignedIn'],
     idempotent: false,

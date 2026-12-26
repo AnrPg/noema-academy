@@ -8,7 +8,15 @@
 import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
-import { CHANGE_ACTIONS, MAP_KINDS, ROSTER_KINDS, ROSTER_LIMITS as L, ROSTER_RUN_ID_PATTERN, ROSTER_SOURCE_ID_PATTERN, RUN_STATUSES } from '../../roster.ts';
+import {
+  CHANGE_ACTIONS,
+  MAP_KINDS,
+  ROSTER_KINDS,
+  ROSTER_LIMITS as L,
+  ROSTER_RUN_ID_PATTERN,
+  ROSTER_SOURCE_ID_PATTERN,
+  RUN_STATUSES,
+} from '../../roster.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const SOURCE_ID = str({ pattern: ROSTER_SOURCE_ID_PATTERN });
@@ -200,10 +208,10 @@ export const ROSTER_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'A run’s report: its state, counts, the lines that could not be read, and a page of its changes (each with the fields that change, from → to). An owner or admin.',
     audiences: [...MANAGERS],
-    input: obj(
-      { tenantId: TENANT_ID, runId: RUN_ID, offset: int({ minimum: 0 }), limit: int({ minimum: 1, maximum: L.maxReportPage }) },
-      ['tenantId', 'runId'],
-    ),
+    input: obj({ tenantId: TENANT_ID, runId: RUN_ID, offset: int({ minimum: 0 }), limit: int({ minimum: 1, maximum: L.maxReportPage }) }, [
+      'tenantId',
+      'runId',
+    ]),
     output: run,
     errors: ['state.not_found'],
     examples: [{ title: 'What did last night’s sync do?', audience: 'admin', input: { tenantId: 'tn_abc123', runId: 'rrun_abc123' } }],

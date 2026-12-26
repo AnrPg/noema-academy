@@ -32,7 +32,7 @@ import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
 import { rosterConnector } from '../adapters/roster/index.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
-import { rosterService, syncDue } from '../features/integrations/roster/application/roster.ts';
+import { rosterService, syncDue } from '../features/integrations/application/roster.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 

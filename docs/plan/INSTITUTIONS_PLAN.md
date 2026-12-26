@@ -1393,7 +1393,7 @@ flowchart TB
 - Φάση 4, πακέτο S1, ροή εργασίας `identity`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`.
 - Contexts: C1, C20, C3. ADR: 021, 079. Μοτίβα: Adapter, ACL.
-- Αρχεία: `src/features/identity/sso`, `src/features/integrations/roster`.
+- Αρχεία: `src/features/identity`, `src/features/integrations`.
 - Λειτουργίες (16): `iam.child_sign_in`, `iam.child_sign_in_page`, `iam.configure_sso`, `iam.find_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.connect_roster_source`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
 - Γεγονότα (10): `ChildCredentialReset`, `ChildCredentialsIssued`, `ChildSignedIn`, `OneRosterSynced`, `RosterImported`, `RosterPreviewed`, `RosterSourceConnected`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
 - Παραδοτέα: SAML/OIDC, SCIM; Κωδικός εικόνας, κάρτα QR; CSV preview → apply, OneRoster 1.2, Google/MS.

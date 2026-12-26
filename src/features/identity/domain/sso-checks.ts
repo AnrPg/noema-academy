@@ -4,14 +4,14 @@
  * names, https endpoints, its keys), and each e-mail domain's ownership record. The application fetches; this file only
  * reads what came back.
  */
-import { fromBase64 } from '../../../../kernel/bytes.ts';
-import { SSO_LIMITS, PUBLIC_MAIL_DOMAINS, type SsoCheck } from '../../../../contracts/sso.ts';
-import { cleanDomain } from '../../../org/domain/branding.ts';
+import { fromBase64 } from '../../../kernel/bytes.ts';
+import { SSO_LIMITS, PUBLIC_MAIL_DOMAINS, type SsoCheck } from '../../../contracts/sso.ts';
+import { cleanDomain } from '../../org/domain/branding.ts';
 
 const DAY = 86_400_000;
 
 /** An e-mail domain as kept, or why not: null when it is no host name, 'public' for a public mail service. */
-export function ssoDomain(raw: string): string | null | 'public' {
+export function ssoDomain(raw: string): string | null {
   const d = cleanDomain(raw.replace(/^@/, ''));
   if (d === null) return null;
   return PUBLIC_MAIL_DOMAINS.has(d) ? 'public' : d;
@@ -48,7 +48,8 @@ export function certificateEnds(der: Uint8Array): number | null {
   const t = head();
   if (!t || (t.tag !== 0x17 && t.tag !== 0x18)) return null;
   const s = String.fromCharCode(...der.slice(t.start, t.start + t.len));
-  const m = t.tag === 0x17 ? /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(s) : /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(s);
+  const m =
+    t.tag === 0x17 ? /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(s) : /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(s);
   if (!m) return null;
   const y = Number(m[1]);
   const year = t.tag === 0x17 ? (y >= 50 ? 1900 + y : 2000 + y) : y;
@@ -70,8 +71,13 @@ export function samlChecks(xml: string | null, now: number): SsoCheck[] {
   out.push(entity ? { code: 'entity_id', status: 'ok', params: { entityId: entity } } : { code: 'entity_id', status: 'failed' });
   const sso = attr(xml, 'SingleSignOnService', 'Location');
   out.push({ code: 'sso_url_https', status: sso?.startsWith('https://') ? 'ok' : 'failed' });
-  const certs = [...xml.matchAll(/<(?:\w+:)?X509Certificate>([^<]+)<\/(?:\w+:)?X509Certificate>/g)].map(m => (m[1] ?? '').replace(/\s+/g, ''));
-  const ends = certs.map(c => fromBase64(c)).map(d => (d ? certificateEnds(d) : null)).filter((t): t is number => t !== null);
+  const certs = [...xml.matchAll(/<(?:\w+:)?X509Certificate>([^<]+)<\/(?:\w+:)?X509Certificate>/g)].map(m =>
+    (m[1] ?? '').replace(/\s+/g, ''),
+  );
+  const ends = certs
+    .map(c => fromBase64(c))
+    .map(d => (d ? certificateEnds(d) : null))
+    .filter((t): t is number => t !== null);
   if (!ends.length) out.push({ code: 'certificate', status: 'failed', params: { reason: 'missing' } });
   else {
     const last = Math.max(...ends);
@@ -88,7 +94,10 @@ export function samlChecks(xml: string | null, now: number): SsoCheck[] {
 export function oidcChecks(doc: unknown, issuer: string): SsoCheck[] {
   if (!doc || typeof doc !== 'object') return [{ code: 'metadata_reachable', status: 'failed' }];
   const d = doc as Record<string, unknown>;
-  const https = (k: string): boolean => typeof d[k] === 'string' && (d[k] as string).startsWith('https://');
+  const https = (k: string): boolean => {
+    const v = d[k];
+    return typeof v === 'string' && v.startsWith('https://');
+  };
   return [
     { code: 'metadata_reachable', status: 'ok' },
     { code: 'oidc_issuer', status: d['issuer'] === issuer ? 'ok' : 'failed' },

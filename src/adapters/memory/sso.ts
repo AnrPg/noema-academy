@@ -5,7 +5,12 @@
  * (inst.child_sign_in_page, inst.child_sign_in: the check, the card's lock and the class's pause in one step). Its tables
  * live in the memory tenancy's, so a unit of work's rollback undoes them.
  */
-import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import { policyOf, rowAllowed, type RowFacts, type RowRule, type TablePolicy } from '../../contracts/authz.ts';
+
+/** a table's rule for changing a row, and for the row after the change (none: nothing may change) */
+const NOBODY_RULE: RowRule = { any: [] };
+const updateOf = (p: TablePolicy): RowRule => p.update ?? NOBODY_RULE;
+const checkOf = (p: TablePolicy): RowRule => p.updateCheck ?? p.update ?? NOBODY_RULE;
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import {
@@ -64,8 +69,7 @@ export function ssoFor(
   const scimRow = (t: ScimToken) => ({ tenant_id: t.tenantId, created_by: t.createdBy });
   const pageRow = (c: ClassSignIn) => ({ tenant_id: c.tenantId, class_id: c.classId, created_by: c.createdBy });
   const credRow = (c: ChildCredential) => ({ tenant_id: c.tenantId, class_id: c.classId, issued_by: c.issuedBy });
-  const active = (tenantId: string, personId: string): boolean =>
-    db.t.members.get(`${tenantId}|${personId}`)?.status === 'active';
+  const active = (tenantId: string, personId: string): boolean => db.t.members.get(`${tenantId}|${personId}`)?.status === 'active';
   // the questions of callers who are nobody yet answer nothing while the tenant's switch `sso` is off (inst.sso_on)
   const on = (tenantId: string): boolean =>
     db.t.platformSettings.get('sso.enabled') !== false && db.t.featureSwitches.get(featureKey(tenantId, 'sso'))?.enabled !== false;
@@ -91,9 +95,9 @@ export function ssoFor(
         if (was) return Promise.resolve(false);
         if (!rowAllowed(P.conn.insert, connRow(c), f)) return refused('this connection');
       } else {
-        if (!was || was.tenantId !== c.tenantId || was.revision !== expected || !rowAllowed(P.conn.update!, connRow(was), f))
+        if (!was || was.tenantId !== c.tenantId || was.revision !== expected || !rowAllowed(updateOf(P.conn), connRow(was), f))
           return Promise.resolve(false);
-        if (!rowAllowed(P.conn.updateCheck!, connRow(c), f)) return refused('this change');
+        if (!rowAllowed(checkOf(P.conn), connRow(c), f)) return refused('this change');
       }
       const verified = c.status === 'active' ? c.domains.filter(d => d.verifiedAt !== null).map(d => d.domain) : [];
       for (const d of verified) {
@@ -132,7 +136,12 @@ export function ssoFor(
     revokeScimTokens(tenantId, connectionId, at) {
       let n = 0;
       db.t.scimTokens = db.t.scimTokens.map(t => {
-        if (t.tenantId !== tenantId || t.connectionId !== connectionId || t.revokedAt !== null || !rowAllowed(P.scim.update!, scimRow(t), f))
+        if (
+          t.tenantId !== tenantId ||
+          t.connectionId !== connectionId ||
+          t.revokedAt !== null ||
+          !rowAllowed(updateOf(P.scim), scimRow(t), f)
+        )
           return t;
         n++;
         return { ...t, revokedAt: at };
@@ -161,7 +170,9 @@ export function ssoFor(
     childCredentials(tenantId, classId) {
       return Promise.resolve(
         db.t.childCredentials
-          .filter(c => c.tenantId === tenantId && c.classId === classId && c.status === 'active' && rowAllowed(P.cred.select, credRow(c), f))
+          .filter(
+            c => c.tenantId === tenantId && c.classId === classId && c.status === 'active' && rowAllowed(P.cred.select, credRow(c), f),
+          )
           .sort((a, b) => a.cardName.localeCompare(b.cardName) || a.personId.localeCompare(b.personId)),
       );
     },
@@ -172,7 +183,8 @@ export function ssoFor(
         db.t.childCredentials.push(c);
       } else {
         const was = db.t.childCredentials[i];
-        if (!was || !rowAllowed(P.cred.update!, credRow(was), f) || !rowAllowed(P.cred.updateCheck!, credRow(c), f)) return refused('this card');
+        if (!was || !rowAllowed(updateOf(P.cred), credRow(was), f) || !rowAllowed(checkOf(P.cred), credRow(c), f))
+          return refused('this card');
         db.t.childCredentials[i] = c;
       }
       return Promise.resolve();
@@ -189,17 +201,23 @@ export function ssoFor(
         cards: db.t.childCredentials
           .filter(x => x.tenantId === c.tenantId && x.classId === c.classId && x.status === 'active' && active(x.tenantId, x.personId))
           .sort((a, b) => a.cardName.localeCompare(b.cardName) || a.personId.localeCompare(b.personId))
-          .map(x => ({ card: cardRef(x.personId, x.version), cardName: x.cardName, locked: x.lockedUntil !== null && x.lockedUntil > now })),
+          .map(x => ({
+            card: cardRef(x.personId, x.version),
+            cardName: x.cardName,
+            locked: x.lockedUntil !== null && x.lockedUntil > now,
+          })),
       });
     },
     childSignIn(a, now) {
       const page = [...db.t.classSignIns.values()].find(x => x.code === a.code);
       if (!page || !on(page.tenantId)) return Promise.resolve({ status: 'not_found' as const });
-      if (page.pausedUntil !== null && page.pausedUntil > now) return Promise.resolve({ status: 'paused' as const, pausedUntil: page.pausedUntil });
+      if (page.pausedUntil !== null && page.pausedUntil > now)
+        return Promise.resolve({ status: 'paused' as const, pausedUntil: page.pausedUntil });
       const cards = db.t.childCredentials.filter(
         x => x.tenantId === page.tenantId && x.classId === page.classId && x.status === 'active' && active(x.tenantId, x.personId),
       );
-      const card = 'qrSecret' in a ? cards.find(x => x.qrSecret === a.qrSecret) : cards.find(x => cardRef(x.personId, x.version) === a.card);
+      const card =
+        'qrSecret' in a ? cards.find(x => x.qrSecret === a.qrSecret) : cards.find(x => cardRef(x.personId, x.version) === a.card);
       const save = (c: ChildCredential): void => {
         db.t.childCredentials = db.t.childCredentials.map(x =>
           x.tenantId === c.tenantId && x.classId === c.classId && x.personId === c.personId ? c : x,
@@ -210,7 +228,8 @@ export function ssoFor(
         return Promise.resolve({ status: 'wrong' as const, lockedUntil: null });
       }
       if ('pictures' in a) {
-        if (card.lockedUntil !== null && card.lockedUntil > now) return Promise.resolve({ status: 'locked' as const, lockedUntil: card.lockedUntil });
+        if (card.lockedUntil !== null && card.lockedUntil > now)
+          return Promise.resolve({ status: 'locked' as const, lockedUntil: card.lockedUntil });
         const same = a.pictures.length === card.pictures.length && a.pictures.every((p, i) => p === card.pictures[i]);
         if (!same) {
           const next = afterWrongCode(card.failures, now);

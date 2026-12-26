@@ -9,7 +9,7 @@
  *    with its fields from → to, an active entry the roster lacks is removed. Changes go classes, people, enrolments,
  *    guardians, each by external id.
  */
-import { sha256Hex } from '../../../../kernel/bytes.ts';
+import { sha256Hex } from '../../../kernel/bytes.ts';
 import {
   EXTERNAL_ID_PATTERN,
   ROSTER_LIMITS,
@@ -22,7 +22,7 @@ import {
   type RosterPerson,
   type RosterProblem,
   type RosterPlan,
-} from '../../../../contracts/roster.ts';
+} from '../../../contracts/roster.ts';
 
 const ID = new RegExp(EXTERNAL_ID_PATTERN);
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,63}$/;

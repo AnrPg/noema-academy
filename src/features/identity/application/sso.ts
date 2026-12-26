@@ -17,12 +17,12 @@
  *  · The tenant's switch `sso` (docs/adr/016): off, these are refused with the reason switched_off (the questions of
  *    callers who are nobody yet answer nothing), and the data stays.
  */
-import { NoemaError } from '../../../../kernel/errors.ts';
-import { err, ok, type Result } from '../../../../kernel/result.ts';
-import { fromBase64, sha256Hex, toBase64 } from '../../../../kernel/bytes.ts';
-import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
-import { domainRecordName, domainRecordValue } from '../../../../contracts/school.ts';
-import { MANAGERS, holds, type Tenant } from '../../../../contracts/tenancy.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok, type Result } from '../../../kernel/result.ts';
+import { fromBase64, sha256Hex, toBase64 } from '../../../kernel/bytes.ts';
+import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import { domainRecordName, domainRecordValue } from '../../../contracts/school.ts';
+import { MANAGERS, holds, type Tenant } from '../../../contracts/tenancy.ts';
 import {
   CHILD_LIMITS,
   GOTRUE_PROVIDER,
@@ -39,18 +39,17 @@ import {
   type SsoRole,
   type SsoRule,
   type SsoSettings,
-} from '../../../../contracts/sso.ts';
-import type { RosterSource } from '../../../../contracts/roster.ts';
-import type { DnsTxt } from '../../../../ports/dns.ts';
-import type { AuthAdmin, SecretBox } from '../../../../ports/sso.ts';
-import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
-import type { ToolFetch } from '../../../../adapters/tool-http/rest.ts';
-import { audited, check } from '../../application/access.ts';
-import { featureOn, switchedOff } from '../../../org/application/features.ts';
-import { domainToken } from '../../../org/domain/branding.ts';
-import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
-import { oidcChecks, passed, samlChecks, ssoDomain } from '../domain/checks.ts';
-import { cardNameOf, cleanCardName, newClassCode, newPictures, newQrSecret, pictureNames, picturesOf } from '../domain/cards.ts';
+} from '../../../contracts/sso.ts';
+import type { RosterSource } from '../../../contracts/roster.ts';
+import type { DnsTxt } from '../../../ports/dns.ts';
+import type { AuthAdmin, MetadataReader, SecretBox } from '../../../ports/sso.ts';
+import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { audited, check } from './access.ts';
+import { featureOn, switchedOff } from '../../org/application/features.ts';
+import { domainToken } from '../../org/domain/branding.ts';
+import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
+import { oidcChecks, passed, samlChecks, ssoDomain } from '../domain/sso-checks.ts';
+import { cardNameOf, cleanCardName, newClassCode, newPictures, newQrSecret, pictureNames, picturesOf } from '../domain/sso-cards.ts';
 
 export interface SsoDeps {
   readonly transact: TenancyUnitOfWork;
@@ -62,7 +61,7 @@ export interface SsoDeps {
   /** seals an OIDC client secret (null: NOEMA_SECRETS_KEY unset, and none is kept) */
   readonly secrets: SecretBox | null;
   /** reads a provider's metadata (pinned: https to public addresses only) */
-  readonly fetch: ToolFetch;
+  readonly metadata: MetadataReader;
   /** the address SCIM clients call (e.g. https://api.noema-academy.com/scim/v2) */
   readonly scimUrl: string;
 }
@@ -174,7 +173,10 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
     return [e.id];
   };
   const denied = (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, reason: string) =>
-    tx.audit.append({ tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, d.now());
+    tx.audit.append(
+      { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
+      d.now(),
+    );
   const refuse = async (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, r: SsoRule, extra = {}) => {
     await denied(tx, ctx, tenantId, op, target, r);
     return err(ssoRule(r, extra));
@@ -182,7 +184,14 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
   const providersOn = (): Promise<readonly string[]> => d.auth.providers().catch(() => []);
 
   /** a member allowed `action` in the tenant, the switch on, and (a write) not being erased */
-  const gate = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, action: 'tenant.read' | 'tenant.update', write: boolean): Promise<Result<Tenant>> => {
+  const gate = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    tenantId: string,
+    action: 'tenant.read' | 'tenant.update',
+    write: boolean,
+  ): Promise<Result<Tenant>> => {
     const now = d.now();
     const allowed = await check(tx, ctx.principal.id, action, { tenantId }, { now }, 'tenant', ctx.correlationId);
     if (!allowed.ok) return allowed;
@@ -229,7 +238,8 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
           if (next.some(x => x.domain === dom)) continue;
           next.push(domains.find(x => x.domain === dom) ?? { domain: dom, token: domainToken(d.random(24)), verifiedAt: null });
         }
-        if (next.length > SSO_LIMITS.maxDomains) return refuse(tx, ctx, input.tenantId, op, null, 'too_many_domains', { max: SSO_LIMITS.maxDomains });
+        if (next.length > SSO_LIMITS.maxDomains)
+          return refuse(tx, ctx, input.tenantId, op, null, 'too_many_domains', { max: SSO_LIMITS.maxDomains });
         domains = next;
       }
       // the provider's settings
@@ -282,7 +292,9 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         revision: (was?.revision ?? 0) + 1,
       };
       const fields = was
-        ? (['name', 'status', 'domains', 'settings', 'defaultRole'] as const).filter(f => JSON.stringify(base[f]) !== JSON.stringify(was[f]))
+        ? (['name', 'status', 'domains', 'settings', 'defaultRole'] as const).filter(
+            f => JSON.stringify(base[f]) !== JSON.stringify(was[f]),
+          )
         : ['created'];
       if (was && !fields.length && input.scim === undefined && sealed === undefined) {
         const tokens = await tx.sso.scimTokens(was.tenantId, was.id);
@@ -371,16 +383,7 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
   });
 
   /** a provider's metadata document (a SAML one as text, an OpenID one as JSON); null: it does not answer */
-  const read = async (url: string): Promise<string | null> => {
-    try {
-      const r = await d.fetch(url, { method: 'GET', headers: { accept: 'application/xml, application/json' }, signal: AbortSignal.timeout(10_000) });
-      if (r.status !== 200) return null;
-      const t = await r.text();
-      return t.length > SSO_LIMITS.maxMetadataBytes ? null : t;
-    } catch {
-      return null;
-    }
-  };
+  const read = (url: string): Promise<string | null> => d.metadata.read(url);
 
   bus.handle('iam.test_sso', async (input: { tenantId: string; connectionId: string }, ctx) => {
     const person = ctx.principal.id;
@@ -396,7 +399,11 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
     const now = d.now();
     const checks: SsoCheck[] = [];
     const on = await providersOn();
-    checks.push({ code: 'provider_on', status: on.includes(GOTRUE_PROVIDER[c.kind]) ? 'ok' : 'failed', params: { provider: GOTRUE_PROVIDER[c.kind] } });
+    checks.push({
+      code: 'provider_on',
+      status: on.includes(GOTRUE_PROVIDER[c.kind]) ? 'ok' : 'failed',
+      params: { provider: GOTRUE_PROVIDER[c.kind] },
+    });
     const st = c.settings;
     if (st.kind === 'saml') checks.push(...samlChecks(st.metadataXml ?? (st.metadataUrl ? await read(st.metadataUrl) : null), now));
     if (st.kind === 'oidc') {
@@ -418,9 +425,15 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         checks.push({ code: 'domain', status: 'ok', params: { domain: dom.domain } });
         continue;
       }
-      const found = (await d.dns.txt(domainRecordName(dom.domain)).catch(() => [] as readonly string[])).includes(domainRecordValue(dom.token));
+      const found = (await d.dns.txt(domainRecordName(dom.domain)).catch(() => [] as readonly string[])).includes(
+        domainRecordValue(dom.token),
+      );
       domains.push(found ? { ...dom, verifiedAt: now } : dom);
-      checks.push({ code: 'domain', status: found ? 'ok' : 'warning', params: { domain: dom.domain, record: domainRecordName(dom.domain) } });
+      checks.push({
+        code: 'domain',
+        status: found ? 'ok' : 'warning',
+        params: { domain: dom.domain, record: domainRecordName(dom.domain) },
+      });
     }
     if (!domains.some(x => x.verifiedAt !== null)) checks.push({ code: 'no_verified_domain', status: 'warning' });
     let settings = st;
@@ -449,8 +462,11 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
       const proved = new Map(domains.filter(x => x.verifiedAt !== null).map(x => [x.domain, x.verifiedAt]));
       const next: SsoConnection = {
         ...cur,
-        domains: cur.domains.map(x => (x.verifiedAt === null && proved.has(x.domain) ? { ...x, verifiedAt: proved.get(x.domain) ?? null } : x)),
-        settings: cur.settings.kind === 'saml' && settings.kind === 'saml' ? { ...cur.settings, providerId: settings.providerId } : cur.settings,
+        domains: cur.domains.map(x =>
+          x.verifiedAt === null && proved.has(x.domain) ? { ...x, verifiedAt: proved.get(x.domain) ?? null } : x,
+        ),
+        settings:
+          cur.settings.kind === 'saml' && settings.kind === 'saml' ? { ...cur.settings, providerId: settings.providerId } : cur.settings,
         lastTest: { at: now, ok: okAll, checks },
         updatedBy: person,
         updatedAt: now,
@@ -475,7 +491,13 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
       );
       const tokens = await tx.sso.scimTokens(cur.tenantId, cur.id);
       return ok({
-        data: { connectionId: cur.id, ok: okAll, at: iso(now), checks, connection: connectionView(next, { providersOn: on, scimUrl: d.scimUrl, tokens }) },
+        data: {
+          connectionId: cur.id,
+          ok: okAll,
+          at: iso(now),
+          checks,
+          connection: connectionView(next, { providersOn: on, scimUrl: d.scimUrl, tokens }),
+        },
         events,
       });
     });
@@ -504,7 +526,11 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
     const [standing, m] = await Promise.all([tx.classroom.standing(tenantId, classId), tx.tenancy.myMembership(tenantId)]);
     if (!standing.teacher && !holds(m, MANAGERS)) {
       await denied(tx, ctx, tenantId, op, classId, 'not_teacher');
-      return err(new NoemaError('auth.forbidden', `${op} needs a teacher of the class or a manager`, { params: { action: op, reason: 'not_teacher' } }));
+      return err(
+        new NoemaError('auth.forbidden', `${op} needs a teacher of the class or a manager`, {
+          params: { action: op, reason: 'not_teacher' },
+        }),
+      );
     }
     return ok(space);
   };
@@ -514,7 +540,16 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
 
   bus.handle(
     'iam.issue_child_credentials',
-    async (input: { tenantId: string; classId: string; personIds?: string[]; pictures?: number; names?: { personId: string; cardName: string }[] }, ctx) => {
+    async (
+      input: {
+        tenantId: string;
+        classId: string;
+        personIds?: string[];
+        pictures?: number;
+        names?: { personId: string; cardName: string }[];
+      },
+      ctx,
+    ) => {
       const person = ctx.principal.id;
       return d.transact(person, async tx => {
         const op = 'iam.issue_child_credentials';
@@ -525,12 +560,23 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         const now = d.now();
         const learners = await learnersOf(tx, input.classId);
         const wanted = input.personIds ?? [...learners].sort();
-        if (wanted.length > CHILD_LIMITS.maxChildren) return refuse(tx, ctx, input.tenantId, op, input.classId, 'too_many_cards', { max: CHILD_LIMITS.maxChildren });
-        for (const p of wanted) if (!learners.has(p)) return refuse(tx, ctx, input.tenantId, op, input.classId, 'not_in_class', { personId: p });
+        if (wanted.length > CHILD_LIMITS.maxChildren)
+          return refuse(tx, ctx, input.tenantId, op, input.classId, 'too_many_cards', { max: CHILD_LIMITS.maxChildren });
+        for (const p of wanted)
+          if (!learners.has(p)) return refuse(tx, ctx, input.tenantId, op, input.classId, 'not_in_class', { personId: p });
         // the class's page: its code (a new one again when another class drew the same)
         let page = await tx.sso.classSignIn(input.tenantId, input.classId);
         for (let i = 0; !page && i < 5; i++) {
-          const fresh = { tenantId: input.tenantId, classId: input.classId, code: newClassCode(d.random), createdBy: person, createdAt: now, failures: 0, windowStart: now, pausedUntil: null };
+          const fresh = {
+            tenantId: input.tenantId,
+            classId: input.classId,
+            code: newClassCode(d.random),
+            createdBy: person,
+            createdAt: now,
+            failures: 0,
+            windowStart: now,
+            pausedUntil: null,
+          };
           if (await tx.sso.createClassSignIn(fresh)) page = fresh;
           else page = await tx.sso.classSignIn(input.tenantId, input.classId);
         }
@@ -539,7 +585,9 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         const given = new Map((input.names ?? []).map(n => [n.personId, n.cardName]));
         const fresh = wanted.filter(p => !have.has(p));
         const names = new Map((await tx.tenancy.people(input.tenantId, fresh)).map(p => [p.personId, p.displayName]));
-        const rostered = fresh.length ? await tx.roster.cardNames(input.tenantId, input.classId) : new Map<string, { givenName: string; familyName: string }>();
+        const rostered = fresh.length
+          ? await tx.roster.cardNames(input.tenantId, input.classId)
+          : new Map<string, { givenName: string; familyName: string }>();
         const issued: ChildCredential[] = [];
         for (const p of fresh) {
           let cardName: string | null = given.has(p) ? cleanCardName(given.get(p) ?? '') : null;
@@ -678,7 +726,8 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
   bus.handle('iam.child_sign_in', async (input: { code: string; card?: string; pictures?: string[]; qr?: string }, ctx) => {
     const now = d.now();
     let attempt: Parameters<TenancyTx['sso']['childSignIn']>[0];
-    if (input.qr !== undefined && fromBase64(input.qr.replace(/-/g, '+').replace(/_/g, '/') + '==') !== null) attempt = { code: input.code, qrSecret: input.qr };
+    if (input.qr !== undefined && fromBase64(input.qr.replace(/-/g, '+').replace(/_/g, '/') + '==') !== null)
+      attempt = { code: input.code, qrSecret: input.qr };
     else if (input.card !== undefined && input.pictures !== undefined) {
       const pictures = picturesOf(input.pictures);
       if (!pictures) return err(ssoRule('wrong_code'));
@@ -711,7 +760,13 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
       case 'ok': {
         const s = await d.auth.session(o.personId);
         return ok({
-          data: { accessToken: s.accessToken, refreshToken: s.refreshToken, expiresAt: iso(s.expiresAt), tenantId: o.tenantId, classId: o.classId },
+          data: {
+            accessToken: s.accessToken,
+            refreshToken: s.refreshToken,
+            expiresAt: iso(s.expiresAt),
+            tenantId: o.tenantId,
+            classId: o.classId,
+          },
           events: r.events,
         });
       }

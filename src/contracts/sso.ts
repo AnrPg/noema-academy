@@ -266,8 +266,7 @@ export const SSO_RULES = [
 export type SsoRule = (typeof SSO_RULES)[number];
 
 /** A card's reference on its class's page (not the person's id): the first 16 hex digits of SHA-256("<person>:<version>"). */
-export const cardRef = (personId: string, version: number): string =>
-  sha256Hex(`${personId}:${String(version)}`).slice(0, 16);
+export const cardRef = (personId: string, version: number): string => sha256Hex(`${personId}:${String(version)}`).slice(0, 16);
 
 /** Where a QR card leads: the app's children's sign-in with the class's code and the card's secret. */
 export const childSignInPath = (code: string, qrSecret: string): string =>

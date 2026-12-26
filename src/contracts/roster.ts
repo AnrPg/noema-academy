@@ -31,7 +31,10 @@ export type RosterRole = (typeof ROSTER_ROLES)[number];
 
 /** A role as OneRoster, Microsoft, Google, SCIM or a school names it (null: none we keep). */
 export function roleOf(raw: string): RosterRole | null {
-  const r = raw.trim().toLowerCase().replace(/[\s_-]/g, '');
+  const r = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, '');
   if (['learner', 'student', 'pupil'].includes(r)) return 'learner';
   if (['teacher', 'aide', 'proctor', 'teachingassistant', 'faculty'].includes(r)) return 'teacher';
   if (['staff', 'administrator', 'sitesadministrator', 'systemadministrator', 'districtadministrator'].includes(r)) return 'staff';

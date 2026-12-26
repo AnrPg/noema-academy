@@ -13,15 +13,36 @@
 import { NoemaError } from '../../kernel/errors.ts';
 import type { AuthAdmin } from '../../ports/sso.ts';
 
-type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{
+type Fetch = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body?: string },
+) => Promise<{
   readonly status: number;
   text(): Promise<string>;
 }>;
 
 const unavailable = (what: string, status?: number): NoemaError =>
-  new NoemaError('dependency.unavailable', `Supabase Auth: ${what}`, { retryable: true, params: { dependency: 'auth', ...(status ? { status } : {}) } });
+  new NoemaError('dependency.unavailable', `Supabase Auth: ${what}`, {
+    retryable: true,
+    params: { dependency: 'auth', ...(status ? { status } : {}) },
+  });
 
-export function gotrueAdmin(o: { readonly url: string; readonly serviceKey: string; readonly fetch: Fetch; readonly now: () => number }): AuthAdmin {
+/** a body as a JSON object; a body that is not one is empty (the status decides) */
+function jsonObject(text: string): Record<string, unknown> {
+  try {
+    const v = JSON.parse(text || '{}') as unknown;
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function gotrueAdmin(o: {
+  readonly url: string;
+  readonly serviceKey: string;
+  readonly fetch: Fetch;
+  readonly now: () => number;
+}): AuthAdmin {
   const base = o.url.replace(/\/+$/, '');
   const call = async (method: string, path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> => {
     let res: Awaited<ReturnType<Fetch>>;
@@ -40,14 +61,7 @@ export function gotrueAdmin(o: { readonly url: string; readonly serviceKey: stri
       throw unavailable('no answer');
     }
     const text = await res.text();
-    let json: Record<string, unknown> = {};
-    try {
-      const v = JSON.parse(text || '{}') as unknown;
-      if (v && typeof v === 'object') json = v as Record<string, unknown>;
-    } catch {
-      /* a body that is not JSON: the status decides */
-    }
-    return { status: res.status, json };
+    return { status: res.status, json: jsonObject(text) };
   };
   const idOf = (j: Record<string, unknown>): string | null => {
     const id = j['id'] ?? (j['user'] as Record<string, unknown> | undefined)?.['id'];

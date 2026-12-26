@@ -36,7 +36,11 @@ export function memoryAuthAdmin(o: { readonly now: () => number; readonly provid
       return Promise.resolve({ personId: id, created: true });
     },
     session(personId) {
-      const t = { accessToken: `at-${personId}-${String(++n)}`, refreshToken: `rt-${personId}-${String(n)}`, expiresAt: o.now() + 3600_000 };
+      const t = {
+        accessToken: `at-${personId}-${String(++n)}`,
+        refreshToken: `rt-${personId}-${String(n)}`,
+        expiresAt: o.now() + 3600_000,
+      };
       sessions.push({ personId, accessToken: t.accessToken });
       return Promise.resolve(t);
     },

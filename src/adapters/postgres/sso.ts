@@ -138,11 +138,12 @@ const credOf = (r: CredRow): ChildCredential =>
     lastSignInAt: num(r.last_sign_in_at),
   });
 
-
 export function pgSsoStore(tx: SqlClient): SsoStore {
   return {
     async connections(tenantId) {
-      const rows = await tx.query<ConnRow>(`select ${CONN} from inst.sso_connections where tenant_id = $1 order by created_at, id`, [tenantId]);
+      const rows = await tx.query<ConnRow>(`select ${CONN} from inst.sso_connections where tenant_id = $1 order by created_at, id`, [
+        tenantId,
+      ]);
       return rows.map(connOf);
     },
     async connection(tenantId, id) {
@@ -170,20 +171,21 @@ export function pgSsoStore(tx: SqlClient): SsoStore {
       const verified = c.status === 'active' ? c.domains.filter(d => d.verifiedAt !== null).map(d => d.domain) : [];
       if (verified.length) {
         const taken = await tx.query<{ d: string | null }>('select inst.sso_domain_taken($1::text[], $2) as d', [verified, c.id]);
-        if (taken[0]?.d) throw new NoemaError('input.constraint', 'the domain is taken', { params: { rule: 'domain_taken', domain: taken[0].d } });
+        if (taken[0]?.d)
+          throw new NoemaError('input.constraint', 'the domain is taken', { params: { rule: 'domain_taken', domain: taken[0].d } });
       }
       const rows =
         expected === 0
           ? await tx.query<{ id: string }>(
-              `insert into inst.sso_connections (${CONN}) values ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9::jsonb, $10, $11, $12, $13)
+              `insert into inst.sso_connections (${CONN}) values ($1, $2, $3, $4, $5, ($6::text)::jsonb, ($7::text)::jsonb, $8, ($9::text)::jsonb, $10, $11, $12, $13)
                on conflict (id) do nothing returning id`,
               values,
             )
           : await tx.query<{ id: string }>(
-              `update inst.sso_connections set kind = $3, name = $4, status = $5, domains = $6::jsonb, settings = $7::jsonb,
-                      default_role = $8, last_test = $9::jsonb, updated_by = $11, updated_at = $12, revision = $13
-                where id = $1 and tenant_id = $2 and revision = $14 returning id`,
-              [...values, expected],
+              `update inst.sso_connections set kind = $3, name = $4, status = $5, domains = ($6::text)::jsonb, settings = ($7::text)::jsonb,
+                      default_role = $8, last_test = ($9::text)::jsonb, updated_by = $11, updated_at = $12, revision = $13
+                where id = $1 and tenant_id = $2 and revision = $10 returning id`,
+              [...values.slice(0, 9), expected, ...values.slice(10)],
             );
       if (!rows.length) return false;
       await tx.query('delete from inst.sso_domains where tenant_id = $1 and connection_id = $2', [c.tenantId, c.id]);
@@ -233,7 +235,10 @@ export function pgSsoStore(tx: SqlClient): SsoStore {
       return t ? scimOf(t) : null;
     },
     async classSignIn(tenantId, classId) {
-      const rows = await tx.query<PageRow>(`select ${PAGE} from inst.class_sign_ins where tenant_id = $1 and class_id = $2`, [tenantId, classId]);
+      const rows = await tx.query<PageRow>(`select ${PAGE} from inst.class_sign_ins where tenant_id = $1 and class_id = $2`, [
+        tenantId,
+        classId,
+      ]);
       return rows[0] ? pageOf(rows[0]) : null;
     },
     async createClassSignIn(c) {

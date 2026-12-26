@@ -4,7 +4,11 @@
  * enrolments a source makes (inst.enrolments rows with no invitation). RosterDue answers the worker's question over the
  * same tables. Its tables live in the memory tenancy's, so a unit of work's rollback undoes them.
  */
-import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import { policyOf, rowAllowed, type RowFacts, type RowRule, type TablePolicy } from '../../contracts/authz.ts';
+
+/** a table's rule for changing a row (none: nothing may change) */
+const NOBODY_RULE: RowRule = { any: [] };
+const updateOf = (p: TablePolicy): RowRule => p.update ?? NOBODY_RULE;
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
@@ -36,7 +40,10 @@ const mapKey = (e: Pick<ExternalIdEntry, 'tenantId' | 'sourceId' | 'kind' | 'ext
   [e.tenantId, e.sourceId, e.kind, e.externalId].join('\u0000');
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
-export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; members: Map<string, Membership> } }, f: RowFacts): RosterStore {
+export function rosterFor(
+  db: { t: RosterTables & { enrolments: Enrolment[]; members: Map<string, Membership> } },
+  f: RowFacts,
+): RosterStore {
   const P = {
     src: policyOf('roster_sources'),
     run: policyOf('roster_runs'),
@@ -50,7 +57,9 @@ export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; mem
   return {
     sources(tenantId) {
       if (!may(P.src.select, tenantId)) return Promise.resolve([]);
-      return Promise.resolve([...db.t.rosterSources.values()].filter(s => s.tenantId === tenantId).sort((a, b) => a.createdAt - b.createdAt));
+      return Promise.resolve(
+        [...db.t.rosterSources.values()].filter(s => s.tenantId === tenantId).sort((a, b) => a.createdAt - b.createdAt),
+      );
     },
     source(tenantId, id) {
       const s = db.t.rosterSources.get(id);
@@ -61,7 +70,7 @@ export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; mem
       if (expected === 0) {
         if (was) return Promise.resolve(false);
         if (!rowAllowed(P.src.insert, { tenant_id: s.tenantId, connected_by: s.connectedBy }, f)) return refused('this source');
-      } else if (!was || was.tenantId !== s.tenantId || was.revision !== expected || !may(P.src.update!, s.tenantId))
+      } else if (!was || was.tenantId !== s.tenantId || was.revision !== expected || !may(updateOf(P.src), s.tenantId))
         return Promise.resolve(false);
       db.t.rosterSources.set(s.id, s);
       return Promise.resolve(true);
@@ -71,24 +80,30 @@ export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; mem
       return Promise.resolve([...db.t.externalIds.values()].filter(e => e.tenantId === tenantId && e.sourceId === sourceId));
     },
     saveEntries(entries) {
-      for (const e of entries) if (!may(db.t.externalIds.has(mapKey(e)) ? P.map.update! : P.map.insert, e.tenantId)) return refused('this map entry');
+      for (const e of entries)
+        if (!may(db.t.externalIds.has(mapKey(e)) ? updateOf(P.map) : P.map.insert, e.tenantId)) return refused('this map entry');
       for (const e of entries) db.t.externalIds.set(mapKey(e), e);
       return Promise.resolve();
     },
     cardNames(tenantId, classId) {
       const out = new Map<string, { givenName: string; familyName: string }>();
       if (!f.inClass(tenantId, classId, true) && !may(P.map.select, tenantId)) return Promise.resolve(out);
-      const learners = new Set(db.t.enrolments.filter(e => e.tenantId === tenantId && e.classId === classId && e.role === 'learner' && e.until === null).map(e => e.personId));
+      const learners = new Set(
+        db.t.enrolments
+          .filter(e => e.tenantId === tenantId && e.classId === classId && e.role === 'learner' && e.until === null)
+          .map(e => e.personId),
+      );
       const entries = [...db.t.externalIds.values()]
         .filter(e => e.tenantId === tenantId && e.kind === 'person' && learners.has(e.internalId))
         .sort((a, b) => b.updatedAt - a.updatedAt);
       for (const e of entries)
-        if (!out.has(e.internalId)) out.set(e.internalId, { givenName: e.values['givenName'] ?? '', familyName: e.values['familyName'] ?? '' });
+        if (!out.has(e.internalId))
+          out.set(e.internalId, { givenName: e.values['givenName'] ?? '', familyName: e.values['familyName'] ?? '' });
       return Promise.resolve(out);
     },
     saveRun(r, changes) {
       const was = db.t.rosterRuns.get(r.id);
-      if (was ? !may(P.run.update!, r.tenantId) : !rowAllowed(P.run.insert, { tenant_id: r.tenantId, created_by: r.createdBy }, f))
+      if (was ? !may(updateOf(P.run), r.tenantId) : !rowAllowed(P.run.insert, { tenant_id: r.tenantId, created_by: r.createdBy }, f))
         return refused('this run');
       db.t.rosterRuns.set(r.id, r);
       if (changes) {
@@ -124,14 +139,15 @@ export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; mem
     endEnrolment(tenantId, id, at) {
       const i = db.t.enrolments.findIndex(e => e.id === id && e.tenantId === tenantId && e.until === null);
       const e = db.t.enrolments[i];
-      if (!e || !rowAllowed(P.enr.update!, { tenant_id: e.tenantId, invitation_id: e.invitationId }, f)) return Promise.resolve(false);
+      if (!e || !rowAllowed(updateOf(P.enr), { tenant_id: e.tenantId, invitation_id: e.invitationId }, f)) return Promise.resolve(false);
       db.t.enrolments[i] = { ...e, until: at };
       return Promise.resolve(true);
     },
     activateMembership(tenantId, personId, roles, now) {
       const k = `${tenantId}|${personId}`;
       const m = db.t.members.get(k);
-      if (!m || m.status !== 'ended' || !rowAllowed(P.mem.update!, { tenant_id: tenantId, person_id: personId }, f)) return Promise.resolve(false);
+      if (!m || m.status !== 'ended' || !rowAllowed(updateOf(P.mem), { tenant_id: tenantId, person_id: personId }, f))
+        return Promise.resolve(false);
       db.t.members.set(k, { ...m, roles: [...roles], status: 'active', updatedAt: now });
       return Promise.resolve(true);
     },

@@ -2,9 +2,9 @@
    roster planned again after it was applied plans nothing, a sync that removes too much waits, SCIM over the map. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { ExternalIdEntry, Roster } from '../../../../contracts/roster.ts';
-import { clean, holdReason, plan, recordsOf, rosterOfMap, tooLarge } from './plan.ts';
-import { createGroup, createUser, deleteUser, filterOf, listResponse, patchUser, userResource } from './scim.ts';
+import type { ExternalIdEntry, Roster } from '../../../contracts/roster.ts';
+import { clean, holdReason, plan, recordsOf, rosterOfMap, tooLarge } from './roster-plan.ts';
+import { createGroup, createUser, deleteUser, filterOf, listResponse, patchUser, userResource } from './roster-scim.ts';
 
 const roster = (over: Partial<Roster> = {}): Roster => ({
   people: [
@@ -77,7 +77,10 @@ describe('plan', () => {
   test('a changed field is an update from → to; one left out is removed; one back is restored', () => {
     const r = clean(roster());
     const map = applied(r);
-    const moved = clean(roster({ people: [{ ...roster().people[0]!, grade: '3' }, roster().people[1]!], enrolments: [roster().enrolments[1]!] }));
+    const [lena, eleni] = roster().people;
+    const [, teaches] = roster().enrolments;
+    assert.ok(lena && eleni && teaches);
+    const moved = clean(roster({ people: [{ ...lena, grade: '3' }, eleni], enrolments: [teaches] }));
     const p = plan(moved, map);
     assert.deepEqual(p.changes.find(c => c.action === 'update')?.fields, { grade: { from: '2', to: '3' } });
     assert.equal(p.changes.find(c => c.action === 'remove')?.externalId, 'C1|L1');
@@ -88,7 +91,14 @@ describe('plan', () => {
   test('a sync that removes more than a tenth (or more than 50) waits for a person', () => {
     const many = clean(
       roster({
-        people: Array.from({ length: 20 }, (_, i) => ({ externalId: `P${String(i)}`, role: 'learner' as const, givenName: 'A', familyName: 'B', email: null, grade: null })),
+        people: Array.from({ length: 20 }, (_, i) => ({
+          externalId: `P${String(i)}`,
+          role: 'learner' as const,
+          givenName: 'A',
+          familyName: 'B',
+          email: null,
+          grade: null,
+        })),
         enrolments: [],
       }),
     );
@@ -103,9 +113,18 @@ describe('plan', () => {
 describe('SCIM over the map', () => {
   test('a user created, found, switched off and deleted; a group of members', () => {
     const map: ExternalIdEntry[] = [];
-    const created = createUser(rosterOfMap(map), map, { userName: 'Zoe@school.example.org', externalId: 'z-1', name: { givenName: 'Zoe', familyName: 'M' }, emails: [{ value: 'zoe@school.example.org' }] }, 'learner');
-    assert.ok(created.ok);
-    if (!created.ok) return;
+    const created = createUser(
+      rosterOfMap(map),
+      map,
+      {
+        userName: 'Zoe@school.example.org',
+        externalId: 'z-1',
+        name: { givenName: 'Zoe', familyName: 'M' },
+        emails: [{ value: 'zoe@school.example.org' }],
+      },
+      'learner',
+    );
+    if (!created.ok) assert.fail('created');
     assert.equal(created.id, 'z-1');
     assert.equal(created.roster.people[0]?.role, 'learner');
     const after = applied(created.roster);

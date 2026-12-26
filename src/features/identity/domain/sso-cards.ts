@@ -8,9 +8,9 @@
  *  · A QR card's secret: 16 random bytes as base64url (22 characters, 128 bits): it alone signs the child in.
  *  · The name on a card: a first name and the family name's initial ("Lena K."), never more than CHILD_LIMITS.maxCardName.
  */
-import { toBase64 } from '../../../../kernel/bytes.ts';
-import { CHILD_LIMITS, PICTURES, type Picture } from '../../../../contracts/sso.ts';
-import { INVITE_ALPHABET } from '../../../../contracts/enrolment.ts';
+import { toBase64 } from '../../../kernel/bytes.ts';
+import { CHILD_LIMITS, PICTURES, type Picture } from '../../../contracts/sso.ts';
+import { INVITE_ALPHABET } from '../../../contracts/enrolment.ts';
 
 export type Random = (n: number) => Uint8Array;
 
@@ -34,8 +34,7 @@ export function newPictures(random: Random, n: number = CHILD_LIMITS.defaultPict
 }
 
 /** A QR card's secret: base64url of 16 random bytes. */
-export const newQrSecret = (random: Random): string =>
-  toBase64(random(16)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const newQrSecret = (random: Random): string => toBase64(random(16)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** The pictures' names of a code, in order. */
 export const pictureNames = (code: readonly number[]): Picture[] => code.map(i => PICTURES[i] ?? PICTURES[0]);
@@ -51,17 +50,20 @@ export function picturesOf(names: readonly string[]): number[] | null {
   return out;
 }
 
+/** A text's letters as a reader sees them (grapheme clusters: an accented letter or an emoji is one). */
+const letters = (s: string): string[] => Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment);
+
 /** The name on a card from a given and a family name: "Lena K." (null: no name at all). */
 export function cardNameOf(given: string, family: string): string | null {
   const g = given.replace(/\s+/g, ' ').trim();
   const f = family.replace(/\s+/g, ' ').trim();
-  const name = g ? (f ? `${g} ${[...f][0] ?? ''}.` : g) : f;
+  const name = g ? (f ? `${g} ${letters(f)[0] ?? ''}.` : g) : f;
   if (!name) return null;
-  return [...name].slice(0, CHILD_LIMITS.maxCardName).join('').trim() || null;
+  return letters(name).slice(0, CHILD_LIMITS.maxCardName).join('').trim() || null;
 }
 
 /** A name given for a card, cleaned (null: empty or too long). */
 export function cleanCardName(raw: string): string | null {
   const n = raw.replace(/\s+/g, ' ').trim();
-  return n && [...n].length <= CHILD_LIMITS.maxCardName ? n : null;
+  return n && letters(n).length <= CHILD_LIMITS.maxCardName ? n : null;
 }

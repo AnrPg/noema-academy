@@ -38,9 +38,9 @@ const ok = (cond, what) => {
   const { handleMemberOperations } = await src('features/identity/application/members.ts');
   const { handleUnitRoleOperations } = await src('features/identity/application/unit-roles.ts');
   const { handleSchoolOperations } = await src('features/org/application/school.ts');
-  const { handleSsoOperations } = await src('features/identity/sso/application/sso.ts');
-  const { handleRosterOperations, syncDue } = await src('features/integrations/roster/application/roster.ts');
-  const { scimEndpoint } = await src('features/integrations/roster/application/scim.ts');
+  const { handleSsoOperations } = await src('features/identity/application/sso.ts');
+  const { handleRosterOperations, syncDue } = await src('features/integrations/application/roster.ts');
+  const { scimEndpoint } = await src('features/integrations/application/roster-scim.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
@@ -98,7 +98,8 @@ const ok = (cond, what) => {
   handleMemberOperations(bus, deps);
   handleUnitRoleOperations(bus, deps);
   handleSchoolOperations(bus, { ...deps, random, dns });
-  handleSsoOperations(bus, { ...deps, random, dns, auth, secrets, fetch, scimUrl: 'https://api.example.test/scim/v2' });
+  const { metadataReader } = await src('adapters/sso/metadata.ts');
+  handleSsoOperations(bus, { ...deps, random, dns, auth, secrets, metadata: metadataReader(fetch), scimUrl: 'https://api.example.test/scim/v2' });
   const rosters = handleRosterOperations(bus, { ...deps, connector, auth, secrets });
   const scim = scimEndpoint({ ...deps, service: rosters });
 
@@ -264,7 +265,7 @@ const ok = (cond, what) => {
   const other = 'tn_lyceum2';
   await store.transact('p', tx =>
     tx.tenancy.createTenant(
-      { id: other, kind: 'school', name: 'Other', country: 'GR', status: 'active', enabled: true, maxMembers: 3000, structure: 'flat', createdBy: 'p', createdAt: now, updatedAt: now, revision: 1 },
+      { id: other, kind: 'school', name: 'Other', country: 'GR', status: 'active', enabled: true, maxMembers: 3000, structure: 'single', createdBy: 'p', createdAt: now, updatedAt: now, revision: 1 },
       { tenantId: other, personId: 'p', roles: ['owner', 'admin'], status: 'active', createdAt: now, updatedAt: now },
     ),
   );

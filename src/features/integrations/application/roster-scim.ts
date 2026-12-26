@@ -5,14 +5,14 @@
  * request becomes a run of the connection's roster source (kind `scim`), planned and applied by the roster service like
  * any import (preview → apply, the ExternalIdMap, events RosterSynced with trigger `scim`, audit entries), as the manager
  * who issued the token — so row-level security applies, and a token whose manager is no longer one does nothing.
- * The rules of SCIM itself are in ../domain/scim.ts.
+ * The rules of SCIM itself are in ../domain/roster-scim.ts.
  */
-import { sha256Hex } from '../../../../kernel/bytes.ts';
-import { NoemaError } from '../../../../kernel/errors.ts';
-import type { ExternalIdEntry, Roster, RosterRole, RosterSource } from '../../../../contracts/roster.ts';
-import type { ScimToken } from '../../../../contracts/sso.ts';
-import type { TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
-import { rosterOfMap } from '../domain/plan.ts';
+import { sha256Hex } from '../../../kernel/bytes.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import type { ExternalIdEntry, Roster, RosterRole, RosterSource } from '../../../contracts/roster.ts';
+import type { ScimToken } from '../../../contracts/sso.ts';
+import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { rosterOfMap } from '../domain/roster-plan.ts';
 import {
   createGroup,
   createUser,
@@ -32,7 +32,7 @@ import {
   SCIM_GROUP,
   SCIM_USER,
   type ScimResult,
-} from '../domain/scim.ts';
+} from '../domain/roster-scim.ts';
 import type { RosterService } from './roster.ts';
 
 export interface ScimDeps {
@@ -92,7 +92,8 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
     });
   };
 
-  const mapOf = (b: Bound): Promise<readonly ExternalIdEntry[]> => d.transact(b.token.createdBy, tx => tx.roster.map(b.token.tenantId, b.source.id));
+  const mapOf = (b: Bound): Promise<readonly ExternalIdEntry[]> =>
+    d.transact(b.token.createdBy, tx => tx.roster.map(b.token.tenantId, b.source.id));
 
   /** a change: planned and applied as a run of the source; the map after it */
   const apply = async (b: Bound, roster: Roster): Promise<readonly ExternalIdEntry[] | Response> => {
@@ -128,10 +129,21 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
     const [, kind = '', rawId] = path.split('/');
     const id = rawId !== undefined ? decodeURIComponent(rawId) : undefined;
     try {
-      if (req.method === 'GET' && path === '/ServiceProviderConfig') return json(200, serviceProviderConfig(`${url.origin}/docs/api/integ`));
+      if (req.method === 'GET' && path === '/ServiceProviderConfig')
+        return json(200, serviceProviderConfig(`${url.origin}/docs/api/integ`));
       if (req.method === 'GET' && path === '/ResourceTypes') return json(200, resourceTypes(base));
       if (req.method === 'GET' && path === '/Schemas')
-        return json(200, listResponse([{ id: SCIM_USER, name: 'User' }, { id: SCIM_GROUP, name: 'Group' }], 1, 10));
+        return json(
+          200,
+          listResponse(
+            [
+              { id: SCIM_USER, name: 'User' },
+              { id: SCIM_GROUP, name: 'Group' },
+            ],
+            1,
+            10,
+          ),
+        );
       if (kind !== 'Users' && kind !== 'Groups') return failed(404, 'no such resource type');
       const users = kind === 'Users';
       const resource = (map: readonly ExternalIdEntry[], rid: string): Record<string, unknown> | null =>
@@ -144,9 +156,7 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
         }
         const filter = filterOf(url.searchParams.get('filter'));
         if (filter === false) return failed(400, 'only "<attribute> eq \\"value\\"" filters', 'invalidFilter');
-        const ids = users
-          ? bound.map.filter(e => e.kind === 'person').map(e => e.externalId)
-          : roster.classes.map(c => c.externalId);
+        const ids = users ? bound.map.filter(e => e.kind === 'person').map(e => e.externalId) : roster.classes.map(c => c.externalId);
         const all = ids
           .sort()
           .map(x => resource(bound.map, x))
@@ -173,7 +183,8 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
           : createGroup(roster, bound.map, await body(req), () => `g-${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`);
       else if (id !== undefined && req.method === 'PUT')
         r = users ? replaceUser(roster, bound.map, id, await body(req), bound.role) : replaceGroup(roster, id, await body(req));
-      else if (id !== undefined && req.method === 'PATCH') r = users ? patchUser(roster, bound.map, id, await body(req)) : patchGroup(roster, id, await body(req));
+      else if (id !== undefined && req.method === 'PATCH')
+        r = users ? patchUser(roster, bound.map, id, await body(req)) : patchGroup(roster, id, await body(req));
       else if (id !== undefined && req.method === 'DELETE') r = users ? deleteUser(roster, bound.map, id) : deleteGroup(roster, id);
       else return failed(405, 'not supported');
       if (!r.ok) return json(r.error.status, scimError(r.error));
@@ -182,7 +193,11 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
       if (req.method === 'DELETE') return new Response(null, { status: 204 });
       const out = resource(after, r.id);
       if (!out) return failed(400, 'the record was not taken: see the source’s report', 'invalidValue');
-      return json(req.method === 'POST' ? 201 : 200, out, req.method === 'POST' ? { location: String((out['meta'] as Record<string, unknown>)['location']) } : {});
+      return json(
+        req.method === 'POST' ? 201 : 200,
+        out,
+        req.method === 'POST' ? { location: String((out['meta'] as Record<string, unknown>)['location']) } : {},
+      );
     } catch (e) {
       if (e instanceof SyntaxError) return failed(400, 'not JSON', 'invalidSyntax');
       return statusOf(NoemaError.from(e));

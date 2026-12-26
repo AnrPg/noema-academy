@@ -82,7 +82,8 @@ interface RunRow {
   applied_by: string | null;
   applied_at: Num | null;
 }
-const RUN = 'id, tenant_id, source_id, trigger, status, roster, digest, counts, problems, held_for, created_by, created_at, applied_by, applied_at';
+const RUN =
+  'id, tenant_id, source_id, trigger, status, roster, digest, counts, problems, held_for, created_by, created_at, applied_by, applied_at';
 const runOf = (r: RunRow): RosterRun =>
   Object.freeze({
     id: r.id,
@@ -145,9 +146,9 @@ const personOfChange = (c: PlannedChange): string | null => (c.kind === 'person'
 export function pgRosterStore(tx: SqlClient): RosterStore {
   return {
     async sources(tenantId) {
-      return (await tx.query<SourceRow>(`select ${SOURCE} from inst.roster_sources where tenant_id = $1 order by created_at, id`, [tenantId])).map(
-        sourceOf,
-      );
+      return (
+        await tx.query<SourceRow>(`select ${SOURCE} from inst.roster_sources where tenant_id = $1 order by created_at, id`, [tenantId])
+      ).map(sourceOf);
     },
     async source(tenantId, id) {
       const rows = await tx.query<SourceRow>(`select ${SOURCE} from inst.roster_sources where tenant_id = $1 and id = $2`, [tenantId, id]);
@@ -177,16 +178,16 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         expected === 0
           ? await tx.query<{ id: string }>(
               `insert into inst.roster_sources (${SOURCE})
-               values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
                on conflict (id) do nothing returning id`,
               values,
             )
           : await tx.query<{ id: string }>(
-              `update inst.roster_sources set kind = $3, name = $4, settings = $5::jsonb, secret_sealed = $6, parent_unit_id = $7,
+              `update inst.roster_sources set kind = $3, name = $4, settings = ($5::text)::jsonb, secret_sealed = $6, parent_unit_id = $7,
                       every_hours = $8, auto_apply = $9, status = $10, connected_by = $11, updated_at = $13, last_sync_at = $14,
                       last_run_id = $15, last_error = $16, revision = $17
-                where id = $1 and tenant_id = $2 and revision = $18 returning id`,
-              [...values, expected],
+                where id = $1 and tenant_id = $2 and revision = $12 returning id`,
+              [...values.slice(0, 11), expected, ...values.slice(12)],
             );
       return rows.length === 1;
     },
@@ -200,7 +201,7 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
       await tx.query(
         `insert into inst.external_ids (${ENTRY})
          select x.tenant_id, x.source_id, x.kind, x.external_id, x.internal_id, x.person_id, x."values", x.state, x.created, x.label, x.updated_at
-           from jsonb_to_recordset($1::jsonb) as x(tenant_id text, source_id text, kind text, external_id text, internal_id text,
+           from jsonb_to_recordset(($1::text)::jsonb) as x(tenant_id text, source_id text, kind text, external_id text, internal_id text,
                 person_id text, "values" jsonb, state text, created boolean, label text, updated_at bigint)
          on conflict (tenant_id, source_id, kind, external_id) do update set internal_id = excluded.internal_id,
            person_id = excluded.person_id, "values" = excluded."values", state = excluded.state, created = excluded.created,
@@ -233,7 +234,7 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
     },
     async saveRun(r, changes) {
       await tx.query(
-        `insert into inst.roster_runs (${RUN}) values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14)
+        `insert into inst.roster_runs (${RUN}) values ($1, $2, $3, $4, $5, ($6::text)::jsonb, $7, ($8::text)::jsonb, ($9::text)::jsonb, $10, $11, $12, $13, $14)
          on conflict (id) do update set status = excluded.status, roster = excluded.roster, digest = excluded.digest,
            counts = excluded.counts, problems = excluded.problems, held_for = excluded.held_for, applied_by = excluded.applied_by,
            applied_at = excluded.applied_at`,
@@ -260,7 +261,7 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
           await tx.query(
             `insert into inst.roster_changes (tenant_id, run_id, seq, kind, action, external_id, internal_id, person_id, label, fields)
              select $1, $2, x.seq, x.kind, x.action, x.external_id, x.internal_id, x.person_id, x.label, x.fields
-               from jsonb_to_recordset($3::jsonb) as x(seq integer, kind text, action text, external_id text, internal_id text,
+               from jsonb_to_recordset(($3::text)::jsonb) as x(seq integer, kind text, action text, external_id text, internal_id text,
                     person_id text, label text, fields jsonb)`,
             [
               r.tenantId,
@@ -336,10 +337,10 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
 export function pgRosterDue(sql: SqlClient): RosterDue {
   return {
     async due(now, limit) {
-      const rows = await sql.query<{ tenant_id: string; source_id: string; connected_by: string }>('select * from inst.roster_due($1, $2)', [
-        now,
-        limit,
-      ]);
+      const rows = await sql.query<{ tenant_id: string; source_id: string; connected_by: string }>(
+        'select * from inst.roster_due($1, $2)',
+        [now, limit],
+      );
       return rows.map(r => ({ tenantId: r.tenant_id, sourceId: r.source_id, connectedBy: r.connected_by }));
     },
   };

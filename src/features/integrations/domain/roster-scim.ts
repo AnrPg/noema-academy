@@ -18,7 +18,7 @@ import {
   type Roster,
   type RosterPerson,
   type RosterRole,
-} from '../../../../contracts/roster.ts';
+} from '../../../contracts/roster.ts';
 
 export const SCIM_USER = 'urn:ietf:params:scim:schemas:core:2.0:User';
 export const SCIM_GROUP = 'urn:ietf:params:scim:schemas:core:2.0:Group';
@@ -45,7 +45,9 @@ export const scimError = (f: ScimFailure): J => ({
   detail: f.detail,
 });
 
-export type ScimResult = { readonly ok: true; readonly roster: Roster; readonly id: string; readonly created: boolean } | { readonly ok: false; readonly error: ScimFailure };
+export type ScimResult =
+  | { readonly ok: true; readonly roster: Roster; readonly id: string; readonly created: boolean }
+  | { readonly ok: false; readonly error: ScimFailure };
 const fail = (status: number, detail: string, scimType?: string): ScimResult => ({
   ok: false,
   error: { status, detail, ...(scimType ? { scimType } : {}) },
@@ -162,7 +164,8 @@ export function patchUser(r: Roster, map: readonly ExternalIdEntry[], id: string
     } else if (p.startsWith('emails')) {
       const v = Array.isArray(value) ? emailOf(value, '') : str(value).trim().toLowerCase();
       f.email = remove ? null : v || f.email;
-    } else if (p === 'usertype' || p === 'roles') f.role = remove ? f.role : roleFrom(p === 'roles' ? { roles: value } : { userType: value }, f.role);
+    } else if (p === 'usertype' || p === 'roles')
+      f.role = remove ? f.role : roleFrom(p === 'roles' ? { roles: value } : { userType: value }, f.role);
     else if (p === 'displayname' || p === 'externalid' || p.startsWith('urn:')) return true;
     else return false;
     return true;
@@ -173,7 +176,9 @@ export function patchUser(r: Roster, map: readonly ExternalIdEntry[], id: string
     const path = str(op['path']);
     if (path) {
       if (!set(path, op['value'], kind === 'remove')) return fail(400, `path ${path}`, 'invalidPath');
-    } else for (const [k, v] of Object.entries(obj(op['value']))) if (!set(k, v, kind === 'remove')) return fail(400, `path ${k}`, 'invalidPath');
+    } else
+      for (const [k, v] of Object.entries(obj(op['value'])))
+        if (!set(k, v, kind === 'remove')) return fail(400, `path ${k}`, 'invalidPath');
   }
   return { ok: true, roster: f.active ? withPerson(r, personOf(id, f)) : withoutPerson(r, id), id, created: false };
 }
@@ -193,7 +198,11 @@ function withClass(r: Roster, id: string, title: string, members: readonly strin
     .filter(m => people.has(m))
     .map(m => {
       const role = people.get(m)?.role;
-      return { classExternalId: id, personExternalId: m, role: role === 'teacher' || role === 'staff' ? ('teacher' as const) : ('learner' as const) };
+      return {
+        classExternalId: id,
+        personExternalId: m,
+        role: role === 'teacher' || role === 'staff' ? ('teacher' as const) : ('learner' as const),
+      };
     });
   return {
     ...r,
@@ -294,7 +303,9 @@ export function groupResource(r: Roster, map: readonly ExternalIdEntry[], id: st
     id,
     externalId: id,
     displayName: c.title,
-    members: r.enrolments.filter(x => x.classExternalId === id).map(x => ({ value: x.personExternalId, $ref: `${base}/Users/${encodeURIComponent(x.personExternalId)}` })),
+    members: r.enrolments
+      .filter(x => x.classExternalId === id)
+      .map(x => ({ value: x.personExternalId, $ref: `${base}/Users/${encodeURIComponent(x.personExternalId)}` })),
     meta: {
       resourceType: 'Group',
       location: `${base}/Groups/${encodeURIComponent(id)}`,
@@ -332,8 +343,22 @@ export const serviceProviderConfig = (docs: string): J => ({
 export const resourceTypes = (base: string): J =>
   listResponse(
     [
-      { schemas: ['urn:ietf:params:scim:schemas:core:2.0:ResourceType'], id: 'User', name: 'User', endpoint: '/Users', schema: SCIM_USER, meta: { location: `${base}/ResourceTypes/User`, resourceType: 'ResourceType' } },
-      { schemas: ['urn:ietf:params:scim:schemas:core:2.0:ResourceType'], id: 'Group', name: 'Group', endpoint: '/Groups', schema: SCIM_GROUP, meta: { location: `${base}/ResourceTypes/Group`, resourceType: 'ResourceType' } },
+      {
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:ResourceType'],
+        id: 'User',
+        name: 'User',
+        endpoint: '/Users',
+        schema: SCIM_USER,
+        meta: { location: `${base}/ResourceTypes/User`, resourceType: 'ResourceType' },
+      },
+      {
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:ResourceType'],
+        id: 'Group',
+        name: 'Group',
+        endpoint: '/Groups',
+        schema: SCIM_GROUP,
+        meta: { location: `${base}/ResourceTypes/Group`, resourceType: 'ResourceType' },
+      },
     ],
     1,
     SCIM_MAX_PAGE,

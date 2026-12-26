@@ -1177,7 +1177,10 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'class_sign_ins',
     select: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
     insert: {
-      all: [{ self: 'created_by' }, { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] }],
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+      ],
     },
   },
   {

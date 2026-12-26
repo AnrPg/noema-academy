@@ -1328,14 +1328,20 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // sign-in and rosters (045_sso_roster.sql): the person's cards, the map's entries and the planned changes about them
         // go, open previews are discarded; what they made stays, anonymised (every count reported, zeros too, as 006)
         [db.t.childCredentials, erased['child_credentials']] = count(db.t.childCredentials, x => x.tenantId === t && x.personId === who);
-        const theirIds = new Set([...db.t.externalIds.values()].filter(x => x.tenantId === t && x.kind === 'person' && x.personId === who).map(x => x.externalId));
+        const theirIds = new Set(
+          [...db.t.externalIds.values()].filter(x => x.tenantId === t && x.kind === 'person' && x.personId === who).map(x => x.externalId),
+        );
         let changesGone = 0;
         for (const [runId, list] of db.t.rosterChanges) {
           const run = db.t.rosterRuns.get(runId);
           if (!run || run.tenantId !== t) continue;
           const kept = list.filter(c => {
             const [a = '', b = ''] = c.externalId.split('|');
-            return !((c.kind === 'person' && c.internalId === who) || (c.kind !== 'person' && c.kind !== 'class' && (theirIds.has(a) || theirIds.has(b))) || (c.kind === 'person' && theirIds.has(c.externalId)));
+            return !(
+              (c.kind === 'person' && c.internalId === who) ||
+              (c.kind !== 'person' && c.kind !== 'class' && (theirIds.has(a) || theirIds.has(b))) ||
+              (c.kind === 'person' && theirIds.has(c.externalId))
+            );
           });
           changesGone += list.length - kept.length;
           db.t.rosterChanges.set(runId, kept);
@@ -1380,7 +1386,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             bump('sso_connections_updated_by');
             db.t.ssoConnections.set(k, { ...x, updatedBy: anon });
           }
-        db.t.scimTokens = db.t.scimTokens.map(x => (x.tenantId === t && x.createdBy === who ? (bump('scim_tokens_created_by'), { ...x, createdBy: anon }) : x));
+        db.t.scimTokens = db.t.scimTokens.map(x =>
+          x.tenantId === t && x.createdBy === who ? (bump('scim_tokens_created_by'), { ...x, createdBy: anon }) : x,
+        );
         for (const [k, x] of db.t.rosterSources)
           if (x.tenantId === t && x.connectedBy === who) {
             bump('roster_sources_connected_by');
@@ -1390,7 +1398,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           if (x.tenantId !== t || (x.createdBy !== who && x.appliedBy !== who)) continue;
           if (x.createdBy === who) bump('roster_runs_created_by');
           if (x.appliedBy === who) bump('roster_runs_applied_by');
-          db.t.rosterRuns.set(k, { ...x, createdBy: x.createdBy === who ? anon : x.createdBy, appliedBy: x.appliedBy === who ? anon : x.appliedBy });
+          db.t.rosterRuns.set(k, {
+            ...x,
+            createdBy: x.createdBy === who ? anon : x.createdBy,
+            appliedBy: x.appliedBy === who ? anon : x.appliedBy,
+          });
         }
         Object.assign(anonymised, ssoTally);
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
@@ -1717,10 +1729,19 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
         child_credentials: t.childCredentials
           .filter(x => inT(x) && x.personId === s)
-          .map(x => {
-            const { qrSecret: _q, pictures: _p, ...rest } = x;
-            return { ...rest };
-          }),
+          .map(x => ({
+            tenantId: x.tenantId,
+            classId: x.classId,
+            personId: x.personId,
+            cardName: x.cardName,
+            version: x.version,
+            status: x.status,
+            issuedBy: x.issuedBy,
+            issuedAt: x.issuedAt,
+            failures: x.failures,
+            lockedUntil: x.lockedUntil,
+            lastSignInAt: x.lastSignInAt,
+          })),
         external_ids: rows(t.externalIds.values(), x => inT(x) && x.personId === s),
       };
       return Promise.resolve(out);

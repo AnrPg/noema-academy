@@ -16,13 +16,14 @@ import { handleAccessOperations } from '../features/identity/application/access.
 import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
 import { handleSchoolOperations } from '../features/org/application/school.ts';
 import { nodeDns } from '../adapters/dns/node-dns.ts';
-import { handleSsoOperations } from '../features/identity/sso/application/sso.ts';
-import { handleRosterOperations } from '../features/integrations/roster/application/roster.ts';
-import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/roster/application/scim.ts';
+import { handleSsoOperations } from '../features/identity/application/sso.ts';
+import { handleRosterOperations } from '../features/integrations/application/roster.ts';
+import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/roster-scim.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { memoryAuthAdmin } from '../adapters/memory/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
 import { rosterConnector } from '../adapters/roster/index.ts';
+import { metadataReader } from '../adapters/sso/metadata.ts';
 import type { AuthAdmin, SecretBox } from '../ports/sso.ts';
 import type { RosterConnector } from '../ports/roster.ts';
 import type { DnsTxt } from '../ports/dns.ts';
@@ -484,7 +485,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       dns: parts.dns ?? nodeDns(),
       auth: authAdmin,
       secrets,
-      fetch: ssoFetch,
+      metadata: metadataReader(ssoFetch),
       scimUrl: `${(env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com').replace(/\/+$/, '')}${SCIM_PREFIX}`,
     });
     const rosters = handleRosterOperations(own, {

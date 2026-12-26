@@ -13,7 +13,7 @@
  * role as in 1.1 or roles.csv with the primary role), classes.csv (sourcedId, title), enrollments.csv (classSourcedId,
  * userSourcedId, role). Records with status tobedeleted are left out (the plan removes them).
  */
-import type { Roster, RosterClass, RosterEnrolment, RosterGuardian, RosterPerson, RosterProblem, RosterRole } from '../../contracts/roster.ts';
+import type { Roster, RosterClass, RosterEnrolment, RosterGuardian, RosterPerson, RosterProblem } from '../../contracts/roster.ts';
 import { EXTERNAL_ID_PATTERN, roleOf } from '../../contracts/roster.ts';
 
 const ID = new RegExp(EXTERNAL_ID_PATTERN);
@@ -56,7 +56,12 @@ export function csvRows(text: string): string[][] {
 /** Rows as records keyed by the header's names (lower case, without spaces, dashes and underscores). */
 export function csvRecords(text: string): { readonly line: number; readonly get: (...names: string[]) => string }[] {
   const rows = csvRows(text);
-  const head = (rows[0] ?? []).map(h => h.trim().toLowerCase().replace(/[\s_-]/g, ''));
+  const head = (rows[0] ?? []).map(h =>
+    h
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_-]/g, ''),
+  );
   return rows.slice(1).map((r, i) => ({
     line: i + 2,
     get: (...names: string[]) => {
@@ -110,10 +115,12 @@ export function readSchoolCsv(text: string): Roster {
       if (!ID.test(cid)) problems.push({ at, code: 'missing_field', field: 'class_id' });
       else {
         if (!classes.has(cid)) classes.set(cid, { externalId: cid, title: className || cid });
-        if (role !== 'guardian') enrolments.push({ classExternalId: cid, personExternalId: id, role: role === 'learner' ? 'learner' : 'teacher' });
+        if (role !== 'guardian')
+          enrolments.push({ classExternalId: cid, personExternalId: id, role: role === 'learner' ? 'learner' : 'teacher' });
       }
     }
-    if (role === 'guardian') for (const l of list(r.get('guardianof', 'wards'))) guardians.push({ guardianExternalId: id, learnerExternalId: l });
+    if (role === 'guardian')
+      for (const l of list(r.get('guardianof', 'wards'))) guardians.push({ guardianExternalId: id, learnerExternalId: l });
   }
   return { people: [...people.values()], classes: [...classes.values()], enrolments, guardians, problems };
 }
@@ -155,7 +162,8 @@ export function readOneRosterCsv(files: Readonly<Record<string, string>>): Roste
       email: r.get('email') || null,
       grade: list(r.get('grades'))[0] ?? null,
     });
-    if (role === 'guardian') for (const l of list(r.get('agentsourcedids'))) guardians.push({ guardianExternalId: id, learnerExternalId: l });
+    if (role === 'guardian')
+      for (const l of list(r.get('agentsourcedids'))) guardians.push({ guardianExternalId: id, learnerExternalId: l });
   }
   const classes: RosterClass[] = [];
   for (const r of file('classes.csv')) {

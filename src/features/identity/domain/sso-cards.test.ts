@@ -1,9 +1,9 @@
 /* Children's cards and the checks of a sign-in connection (plan S1-SSO, docs/adr/079). */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { CHILD_LIMITS, CLASS_CODE_PATTERN, PICTURES, afterClassFailure, afterWrongCode, cardRef } from '../../../../contracts/sso.ts';
-import { cardNameOf, cleanCardName, newClassCode, newPictures, newQrSecret, pictureNames, picturesOf } from './cards.ts';
-import { oidcChecks, passed, samlChecks, ssoDomain } from './checks.ts';
+import { CHILD_LIMITS, CLASS_CODE_PATTERN, PICTURES, afterClassFailure, afterWrongCode, cardRef } from '../../../contracts/sso.ts';
+import { cardNameOf, cleanCardName, newClassCode, newPictures, newQrSecret, pictureNames, picturesOf } from './sso-cards.ts';
+import { oidcChecks, passed, samlChecks, ssoDomain } from './sso-checks.ts';
 
 let seed = 1;
 const random = (n: number): Uint8Array => Uint8Array.from({ length: n }, () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256);
@@ -54,12 +54,18 @@ describe('checks', () => {
 
   test('SAML metadata: reachable, entity, https sign-in; OIDC: issuer and endpoints', () => {
     assert.deepEqual(samlChecks(null, 0), [{ code: 'metadata_reachable', status: 'failed' }]);
-    const xml = '<EntityDescriptor entityID="https://idp.example.org"><SingleSignOnService Location="http://idp.example.org/sso"/></EntityDescriptor>';
+    const xml =
+      '<EntityDescriptor entityID="https://idp.example.org"><SingleSignOnService Location="http://idp.example.org/sso"/></EntityDescriptor>';
     const s = samlChecks(xml, 0);
     assert.equal(s.find(c => c.code === 'entity_id')?.status, 'ok');
     assert.equal(s.find(c => c.code === 'sso_url_https')?.status, 'failed');
     assert.equal(passed(s), false);
-    const doc = { issuer: 'https://id.example.org', authorization_endpoint: 'https://id.example.org/a', token_endpoint: 'https://id.example.org/t', jwks_uri: 'https://id.example.org/k' };
+    const doc = {
+      issuer: 'https://id.example.org',
+      authorization_endpoint: 'https://id.example.org/a',
+      token_endpoint: 'https://id.example.org/t',
+      jwks_uri: 'https://id.example.org/k',
+    };
     assert.equal(passed(oidcChecks(doc, 'https://id.example.org')), true);
     assert.equal(passed(oidcChecks({ ...doc, issuer: 'https://other' }, 'https://id.example.org')), false);
   });

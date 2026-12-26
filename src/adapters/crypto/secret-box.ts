@@ -21,7 +21,9 @@ export function aesSecretBox(key: Uint8Array): SecretBox {
       const ct = m?.[2] ? fromBase64(m[2]) : null;
       if (!iv || !ct) return null;
       try {
-        return utf8Text(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, await k, new Uint8Array(ct))));
+        return utf8Text(
+          new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, await k, new Uint8Array(ct))),
+        );
       } catch {
         return null;
       }

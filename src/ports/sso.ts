@@ -112,3 +112,11 @@ export interface SecretBox {
   /** null: not sealed with this server's key */
   open(sealed: string): Promise<string | null>;
 }
+
+/**
+ * A sign-in provider's metadata document (a SAML one as text, an OpenID one as JSON) by its https address, through the
+ * server's pinned fetch (public addresses only, a size cap): null when it does not answer, answers no 200, or is too long.
+ */
+export interface MetadataReader {
+  read(url: string): Promise<string | null>;
+}

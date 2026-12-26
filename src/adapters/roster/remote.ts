@@ -16,7 +16,16 @@
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
 import { fromBase64, toBase64, utf8Bytes } from '../../kernel/bytes.ts';
-import { roleOf, type Roster, type RosterClass, type RosterEnrolment, type RosterGuardian, type RosterPerson, type RosterProblem, type SourceSettings } from '../../contracts/roster.ts';
+import {
+  roleOf,
+  type Roster,
+  type RosterClass,
+  type RosterEnrolment,
+  type RosterGuardian,
+  type RosterPerson,
+  type RosterProblem,
+  type SourceSettings,
+} from '../../contracts/roster.ts';
 import type { ToolFetch } from '../tool-http/rest.ts';
 
 const PAGE = 100;
@@ -96,7 +105,13 @@ export function readOneRosterRest(
   const h = http(fetch);
   return guard(async () => {
     const basic = toBase64(utf8Bytes(`${st.clientId}:${secret}`));
-    const token = tokenOf(await h.form(st.tokenUrl, { grant_type: 'client_credentials', scope: 'https://purl.imsglobal.org/spec/or/v1p2/scope/roster.readonly' }, basic));
+    const token = tokenOf(
+      await h.form(
+        st.tokenUrl,
+        { grant_type: 'client_credentials', scope: 'https://purl.imsglobal.org/spec/or/v1p2/scope/roster.readonly' },
+        basic,
+      ),
+    );
     const base = `${st.baseUrl.replace(/\/+$/, '')}/ims/oneroster/rostering/v1p2`;
     const all = async (what: 'users' | 'classes' | 'enrollments'): Promise<J[]> => {
       const out: J[] = [];
@@ -129,7 +144,8 @@ export function readOneRosterRest(
         email: s(u['email']) || null,
         grade: s(Array.isArray(u['grades']) ? (u['grades'] as unknown[])[0] : u['grades']) || null,
       });
-      if (role === 'guardian') for (const a of arr(u['agents'])) guardians.push({ guardianExternalId: id, learnerExternalId: s(a['sourcedId']) });
+      if (role === 'guardian')
+        for (const a of arr(u['agents'])) guardians.push({ guardianExternalId: id, learnerExternalId: s(a['sourcedId']) });
     }
     const classes: RosterClass[] = (await all('classes')).filter(live).map(c => ({ externalId: s(c['sourcedId']), title: s(c['title']) }));
     const enrolments: RosterEnrolment[] = [];
@@ -194,7 +210,12 @@ export function readGoogleClassroom(fetch: ToolFetch, secret: string, now: numbe
       const out: J[] = [];
       let next = '';
       for (let i = 0; i < MAX_PAGES; i++) {
-        const body = obj(await h.get(`${url}${url.includes('?') ? '&' : '?'}pageSize=${String(PAGE)}${next ? `&pageToken=${encodeURIComponent(next)}` : ''}`, token));
+        const body = obj(
+          await h.get(
+            `${url}${url.includes('?') ? '&' : '?'}pageSize=${String(PAGE)}${next ? `&pageToken=${encodeURIComponent(next)}` : ''}`,
+            token,
+          ),
+        );
         out.push(...arr(body[field]));
         next = s(body['nextPageToken']);
         if (!next) break;

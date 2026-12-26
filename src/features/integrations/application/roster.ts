@@ -18,11 +18,11 @@
  *  · The tenant's switch `sso` (docs/adr/016): off, every one of these is refused with the reason switched_off, the worker
  *    syncs nothing and the data stays.
  */
-import { NoemaError } from '../../../../kernel/errors.ts';
-import { err, ok, type Result } from '../../../../kernel/result.ts';
-import { sha256Hex } from '../../../../kernel/bytes.ts';
-import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
-import { MANAGERS, holds, type Role, type Tenant } from '../../../../contracts/tenancy.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok, type Result } from '../../../kernel/result.ts';
+import { sha256Hex } from '../../../kernel/bytes.ts';
+import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import { MANAGERS, holds, type Role, type Tenant } from '../../../contracts/tenancy.ts';
 import {
   NO_MAIL_DOMAIN,
   REMOTE_ROSTER_KINDS,
@@ -36,15 +36,15 @@ import {
   type RosterSource,
   type RunTrigger,
   type SourceSettings,
-} from '../../../../contracts/roster.ts';
-import type { SsoRule } from '../../../../contracts/sso.ts';
-import type { ConnectorInput, DueSource, RosterConnector, RosterDue } from '../../../../ports/roster.ts';
-import type { AuthAdmin, SecretBox } from '../../../../ports/sso.ts';
-import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
-import { audited, check } from '../../../identity/application/access.ts';
-import { featureOn, switchedOff } from '../../../org/application/features.ts';
-import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
-import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, type Record_ } from '../domain/plan.ts';
+} from '../../../contracts/roster.ts';
+import type { SsoRule } from '../../../contracts/sso.ts';
+import type { ConnectorInput, DueSource, RosterConnector, RosterDue } from '../../../ports/roster.ts';
+import type { AuthAdmin, SecretBox } from '../../../ports/sso.ts';
+import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { audited, check } from '../../identity/application/access.ts';
+import { featureOn, switchedOff } from '../../org/application/features.ts';
+import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
+import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, type Record_ } from '../domain/roster-plan.ts';
 
 export interface RosterDeps {
   readonly transact: TenancyUnitOfWork;
@@ -78,7 +78,10 @@ const isRemote = (k: RosterKind): boolean => REMOTE_ROSTER_KINDS.includes(k);
 export const noMailAddress = (tenantId: string, sourceId: string, externalId: string): string =>
   `${sha256Hex(`${tenantId}|${sourceId}|${externalId}`).slice(0, 32)}@${NO_MAIL_DOMAIN}`;
 
-export const runView = (r: RosterRun, extra: { changes?: readonly PlannedChange[]; nextOffset?: number } = {}): Record<string, unknown> => ({
+export const runView = (
+  r: RosterRun,
+  extra: { changes?: readonly PlannedChange[]; nextOffset?: number } = {},
+): Record<string, unknown> => ({
   id: r.id,
   tenantId: r.tenantId,
   sourceId: r.sourceId,
@@ -165,7 +168,13 @@ export interface RosterService {
     event: string | null,
   ): Promise<Result<{ run: RosterRun; events: string[] }>>;
   /** Apply a kept run as it was planned (its digest), with `event` as the event of the apply. */
-  applyRun(c: Caller, tenantId: string, runId: string, digest: string, event: string): Promise<Result<{ run: RosterRun; events: string[] }>>;
+  applyRun(
+    c: Caller,
+    tenantId: string,
+    runId: string,
+    digest: string,
+    event: string,
+  ): Promise<Result<{ run: RosterRun; events: string[] }>>;
   /** Read a source, plan, and apply it when it may (a sync); `event` names what the sync emits. */
   syncSource(
     c: Caller,
@@ -193,7 +202,10 @@ export function rosterService(d: RosterDeps): RosterService {
     await tx.outbox.append([e]);
     return [e.id];
   };
-  const auditOf = (c: Caller): CallContext => ({ principal: { id: c.person, kind: 'learner', scopes: [] }, ...(c.correlationId ? { correlationId: c.correlationId } : {}) });
+  const auditOf = (c: Caller): CallContext => ({
+    principal: { id: c.person, kind: 'learner', scopes: [] },
+    ...(c.correlationId ? { correlationId: c.correlationId } : {}),
+  });
   const runEvent = (c: Caller, type: string, r: RosterRun): CloudEvent =>
     event(c, type, r.id, r.tenantId, {
       tenantId: r.tenantId,
@@ -210,7 +222,10 @@ export function rosterService(d: RosterDeps): RosterService {
     const allowed = await check(tx, c.person, 'tenant.update', { tenantId }, { now }, 'tenant', c.correlationId);
     if (!allowed.ok) return allowed;
     if (!(await featureOn(tx, tenantId, 'sso'))) {
-      await tx.audit.append({ tenantId, action: op, target: null, outcome: 'denied', reasons: ['switched_off'], correlationId: c.correlationId ?? null }, now);
+      await tx.audit.append(
+        { tenantId, action: op, target: null, outcome: 'denied', reasons: ['switched_off'], correlationId: c.correlationId ?? null },
+        now,
+      );
       return err(switchedOff(op));
     }
     if (write && !(await tx.classroom.writable(tenantId))) return err(rosterRule('erasing'));
@@ -259,39 +274,43 @@ export function rosterService(d: RosterDeps): RosterService {
   const applyRun: RosterService['applyRun'] = async (c, tenantId, runId, digest, eventType) => {
     const op = 'integ.apply_roster_import';
     // 1. the run, its plan as shown, and the accounts it needs (read in one unit of work)
-    const first = await d.transact(c.person, async (tx): Promise<Result<{ run: RosterRun; source: RosterSource; people: PersonInput[] }>> => {
-      const g = await gate(tx, c, op, tenantId, true);
-      if (!g.ok) return g;
-      const run = await tx.roster.run(tenantId, runId);
-      if (!run) return err(notFound('roster_run', runId));
-      if (run.status !== 'previewed' && run.status !== 'held') return err(rosterRule('run_closed', { status: run.status }));
-      if (run.createdAt + ROSTER_LIMITS.previewMs < d.now()) return err(rosterRule('run_expired'));
-      if (!(await tx.consent.dpa(tenantId))) return err(rosterRule('no_dpa'));
-      const source = await tx.roster.source(tenantId, run.sourceId);
-      if (!source || !run.roster) return err(notFound('roster_source', run.sourceId));
-      const { plan: p } = await planNow(tx, tenantId, source.id, run.roster);
-      if (p.digest !== digest || p.digest !== run.digest) return err(rosterRule('plan_changed'));
-      const byId = new Map(run.roster.people.map(x => [x.externalId, x]));
-      const people = p.changes
-        .filter(x => x.kind === 'person' && (x.action === 'add' || x.action === 'restore'))
-        .map(x => byId.get(x.externalId))
-        .filter((x): x is NonNullable<typeof x> => x !== undefined)
-        .map(x => ({
-          externalId: x.externalId,
-          email: x.email ?? noMailAddress(tenantId, source.id, x.externalId),
-          name: personLabel(x),
-          role: x.role as Role,
-        }));
-      const tenant = g.value;
-      if (people.length && (await tx.tenancy.countMembers(tenantId)) + people.length > tenant.maxMembers)
-        return err(rosterRule('too_many_members', { max: tenant.maxMembers }));
-      return ok({ run, source, people });
-    });
+    const first = await d.transact(
+      c.person,
+      async (tx): Promise<Result<{ run: RosterRun; source: RosterSource; people: PersonInput[] }>> => {
+        const g = await gate(tx, c, op, tenantId, true);
+        if (!g.ok) return g;
+        const run = await tx.roster.run(tenantId, runId);
+        if (!run) return err(notFound('roster_run', runId));
+        if (run.status !== 'previewed' && run.status !== 'held') return err(rosterRule('run_closed', { status: run.status }));
+        if (run.createdAt + ROSTER_LIMITS.previewMs < d.now()) return err(rosterRule('run_expired'));
+        if (!(await tx.consent.dpa(tenantId))) return err(rosterRule('no_dpa'));
+        const source = await tx.roster.source(tenantId, run.sourceId);
+        if (!source || !run.roster) return err(notFound('roster_source', run.sourceId));
+        const { plan: p } = await planNow(tx, tenantId, source.id, run.roster);
+        if (p.digest !== digest || p.digest !== run.digest) return err(rosterRule('plan_changed'));
+        const byId = new Map(run.roster.people.map(x => [x.externalId, x]));
+        const people = p.changes
+          .filter(x => x.kind === 'person' && (x.action === 'add' || x.action === 'restore'))
+          .map(x => byId.get(x.externalId))
+          .filter((x): x is NonNullable<typeof x> => x !== undefined)
+          .map(x => ({
+            externalId: x.externalId,
+            email: x.email ?? noMailAddress(tenantId, source.id, x.externalId),
+            name: personLabel(x),
+            role: x.role,
+          }));
+        const tenant = g.value;
+        if (people.length && (await tx.tenancy.countMembers(tenantId)) + people.length > tenant.maxMembers)
+          return err(rosterRule('too_many_members', { max: tenant.maxMembers }));
+        return ok({ run, source, people });
+      },
+    );
     if (!first.ok) return first;
     // 2. accounts, outside any unit of work (idempotent: the same address is the same account)
     const accounts = new Map<string, string>();
     try {
-      for (const p of first.value.people) accounts.set(p.externalId, (await d.auth.ensureAccount({ email: p.email, name: p.name })).personId);
+      for (const p of first.value.people)
+        accounts.set(p.externalId, (await d.auth.ensureAccount({ email: p.email, name: p.name })).personId);
     } catch (e) {
       return err(NoemaError.from(e));
     }
@@ -311,7 +330,14 @@ export function rosterService(d: RosterDeps): RosterService {
       await tx.roster.saveEntries(entries.value);
       const done: RosterRun = { ...run, status: 'applied', roster: null, appliedBy: c.person, appliedAt: now };
       await tx.roster.saveRun(done);
-      const nextSource: RosterSource = { ...source, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: source.revision + 1 };
+      const nextSource: RosterSource = {
+        ...source,
+        lastRunId: run.id,
+        lastSyncAt: now,
+        lastError: null,
+        updatedAt: now,
+        revision: source.revision + 1,
+      };
       await tx.roster.saveSource(nextSource, source.revision);
       await audited(tx, auditOf(c), now, tenantId, op, run.id, [run.trigger]);
       const events = await emit(tx, runEvent(c, eventType, done));
@@ -348,7 +374,7 @@ export function rosterService(d: RosterDeps): RosterService {
     for (const ch of changes) {
       const was = entries.get(mapKey(ch.kind, ch.externalId));
       const rec = records.get(mapKey(ch.kind, ch.externalId));
-      const keep = (state: 'active' | 'removed', internalId: string, personId: string | null, created: boolean): void =>
+      const keep = (state: 'active' | 'removed', internalId: string, personId: string | null, created: boolean): void => {
         put({
           kind: ch.kind,
           externalId: ch.externalId,
@@ -359,6 +385,7 @@ export function rosterService(d: RosterDeps): RosterService {
           created,
           label: rec?.label ?? was?.label ?? ch.label,
         });
+      };
       if (ch.kind === 'class') {
         if (ch.action === 'add') {
           const id = safeId('cl_', d.newId());
@@ -398,7 +425,14 @@ export function rosterService(d: RosterDeps): RosterService {
           const m = await tx.tenancy.member(tenant.id, personId);
           let created = was?.created ?? false;
           if (!m) {
-            await tx.tenancy.addMembership({ tenantId: tenant.id, personId, roles: [role], status: 'active', createdAt: now, updatedAt: now });
+            await tx.tenancy.addMembership({
+              tenantId: tenant.id,
+              personId,
+              roles: [role],
+              status: 'active',
+              createdAt: now,
+              updatedAt: now,
+            });
             created = true;
           } else if (m.status === 'ended') {
             if (!(await tx.roster.activateMembership(tenant.id, personId, [role], now))) return err(rosterRule('membership_ended'));
@@ -455,7 +489,14 @@ export function rosterService(d: RosterDeps): RosterService {
       const learner = idOf('person', b);
       if (ch.action === 'add' || ch.action === 'restore') {
         if (!guardian || !learner) continue;
-        const r = await tx.access.addRelation({ tenantId: tenant.id, subjectId: guardian, relation: 'guardian_of', objectId: learner, createdBy: c.person, createdAt: now });
+        const r = await tx.access.addRelation({
+          tenantId: tenant.id,
+          subjectId: guardian,
+          relation: 'guardian_of',
+          objectId: learner,
+          createdBy: c.person,
+          createdAt: now,
+        });
         keep('active', `${guardian}|${learner}`, learner, r.added || (was?.created ?? false));
       } else if (ch.action === 'remove' && was) {
         const [g = '', l = ''] = was.internalId.split('|');
@@ -487,7 +528,11 @@ export function rosterService(d: RosterDeps): RosterService {
       const code = String(read.error.params['rule'] ?? read.error.code).slice(0, 80);
       await d.transact(c.person, async tx => {
         const s = await tx.roster.source(tenantId, sourceId);
-        if (s) await tx.roster.saveSource({ ...s, lastSyncAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() }, s.revision);
+        if (s)
+          await tx.roster.saveSource(
+            { ...s, lastSyncAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
+            s.revision,
+          );
       });
       return read;
     }
@@ -502,7 +547,11 @@ export function rosterService(d: RosterDeps): RosterService {
           const done: RosterRun = { ...run, status: 'applied', roster: null, appliedBy: c.person, appliedAt: now };
           await tx.roster.saveRun(done);
           const s = await tx.roster.source(tenantId, sourceId);
-          if (s) await tx.roster.saveSource({ ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 }, s.revision);
+          if (s)
+            await tx.roster.saveSource(
+              { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 },
+              s.revision,
+            );
           return ok({ run: done, events: await emit(tx, runEvent(c, eventType, done)) });
         });
       }
@@ -512,7 +561,11 @@ export function rosterService(d: RosterDeps): RosterService {
     return d.transact(c.person, async tx => {
       const now = d.now();
       const s = await tx.roster.source(tenantId, sourceId);
-      if (s) await tx.roster.saveSource({ ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 }, s.revision);
+      if (s)
+        await tx.roster.saveSource(
+          { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 },
+          s.revision,
+        );
       return ok({ run, events: await emit(tx, runEvent(c, eventType, run)) });
     });
   };
@@ -595,7 +648,10 @@ const googleKeyOk = (secret: string): boolean => {
 
 export function handleRosterOperations(bus: OperationBus, d: RosterDeps): RosterService {
   const service = rosterService(d);
-  const caller = (ctx: CallContext): Caller => ({ person: ctx.principal.id, ...(ctx.correlationId ? { correlationId: ctx.correlationId } : {}) });
+  const caller = (ctx: CallContext): Caller => ({
+    person: ctx.principal.id,
+    ...(ctx.correlationId ? { correlationId: ctx.correlationId } : {}),
+  });
   const as = (r: Result<{ run: RosterRun; events: string[] }>): Result<{ data: unknown; events: string[] }> =>
     r.ok ? ok({ data: runView(r.value.run), events: r.value.events }) : err(r.error);
   const gateRead = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string): Promise<Result<Tenant>> => {
@@ -603,7 +659,10 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
     const allowed = await check(tx, ctx.principal.id, 'tenant.update', { tenantId }, { now }, 'tenant', ctx.correlationId);
     if (!allowed.ok) return allowed;
     if (!(await featureOn(tx, tenantId, 'sso'))) {
-      await tx.audit.append({ tenantId, action: op, target: null, outcome: 'denied', reasons: ['switched_off'], correlationId: ctx.correlationId ?? null }, now);
+      await tx.audit.append(
+        { tenantId, action: op, target: null, outcome: 'denied', reasons: ['switched_off'], correlationId: ctx.correlationId ?? null },
+        now,
+      );
       return err(switchedOff(op));
     }
     return ok(allowed.value.tenant as Tenant);
@@ -706,7 +765,9 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
       if (!read.ok) return read;
       const r = await service.previewRoster(caller(ctx), input.tenantId, source, read.value, 'upload', 'noema.integ.RosterPreviewed.v1');
       if (!r.ok) return r;
-      const changes = await d.transact(ctx.principal.id, tx => tx.roster.changes(input.tenantId, r.value.run.id, 0, ROSTER_LIMITS.maxReportPage));
+      const changes = await d.transact(ctx.principal.id, tx =>
+        tx.roster.changes(input.tenantId, r.value.run.id, 0, ROSTER_LIMITS.maxReportPage),
+      );
       return ok({
         data: runView(r.value.run, { changes, ...(changes.length === ROSTER_LIMITS.maxReportPage ? { nextOffset: changes.length } : {}) }),
         events: r.value.events,

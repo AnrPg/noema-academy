@@ -3569,8 +3569,8 @@
    "complexity": "L",
    "risk": "H",
    "allowed_paths": [
-    "src/features/identity/sso",
-    "src/features/integrations/roster"
+    "src/features/identity",
+    "src/features/integrations"
    ],
    "deliverables": [
     "SAML/OIDC, SCIM",
