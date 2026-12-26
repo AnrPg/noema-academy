@@ -53,12 +53,14 @@ export const DEFAULT_BODY_LIMITS: BodyLimits = { anonymous: MiB, small: MiB, per
  * it is a change of this file and of docs/adr/029 (a test holds the registry to it).
  *   pedagogy.import_release  a whole catalogue release (the service only, its own 512 MiB)
  *   plan.import_framework    a framework of up to 2000 learning outcomes, imported whole
+ *   assess.add_items         up to 100 items of an exam bank, each with its stem, options and key (S1-ASM)
  *   assign.submit            a learner's hand-in: their text and the results of every item (its own 2 MiB)
  *   learn.share_events       a batch of up to 500 learning events from the learner's device (its own 4 MiB)
  * A file (a part of a hand-in, a photo, a recording, up to 250 MiB) never passes through the API: assign.upload_part
  * answers a signed, resumable upload straight to the file store, so its own body is small.
  */
 export const BULK_BODY_OPERATIONS: readonly string[] = Object.freeze([
+  'assess.add_items',
   'assign.submit',
   // a school's roster: a CSV or OneRoster's CSV files (S1-SSO, docs/adr/079)
   'integ.preview_roster_import',

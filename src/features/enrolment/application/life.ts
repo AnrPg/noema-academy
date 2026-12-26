@@ -2,7 +2,8 @@
  * Applications and the waitlist, the enrolment lifecycle and the student record on the operation bus (plan S1-ENR,
  * docs/adr/077): enrol.set_intake, list_intakes, submit_application, list_applications, decide_application,
  * promote_from_waitlist; enrol.suspend, resume, withdraw, graduate, transfer, change_section, archive, get_history;
- * enrol.get_record, update_record, link_guardian. Every call runs as the signed-in person in one unit of work, so row-level
+ * enrol.get_record, update_record, link_guardian; enrol.set_accommodation (one accommodation at a time, for S1-ASM).
+ * Every call runs as the signed-in person in one unit of work, so row-level
  * security applies (src/contracts/authz.ts) and a change commits with its event (ADR 013) and its audit entry.
  *
  *  · Who: the office (owner, admin, staff: `enrolment.manage` tenant-wide) or a role given in the unit the intake, the
@@ -1083,6 +1084,91 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const events = await emit(tx, es);
         return ok({
           data: await recordOf(tx, input.tenantId, input.personId, await standing(tx, ctx.principal.id, input.tenantId, input.personId)),
+          events,
+        });
+      }),
+  );
+
+  bus.handle(
+    'enrol.set_accommodation',
+    async (input: { tenantId: string; personId: string; accommodation?: unknown; remove?: string; revision: number }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'enrol.set_accommodation';
+        const now = d.now();
+        const person = ctx.principal.id;
+        const g = await gate(tx, ctx, op, input.tenantId, { write: true, sealed: true });
+        if (!g.ok) return g;
+        const places = await tx.enrolment.learnerPlaces(input.tenantId, input.personId);
+        const may = await allowed(tx, ctx, op, input.tenantId, 'record.support', places.unitIds, input.personId);
+        if (!may.ok) return may;
+        if (!places.classIds.length && !places.unitIds.length && !(await memberWith(tx, input.tenantId, input.personId, 'learner')))
+          return err(notFound('learner', input.personId));
+        if ((input.accommodation === undefined) === (input.remove === undefined))
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            input.personId,
+            'accommodation_invalid',
+            'Give one accommodation, or the one to remove.',
+          );
+        const was = await tx.enrolment.recordPart(input.tenantId, input.personId, 'accommodations');
+        if ((was?.revision ?? 0) !== input.revision) return err(stale(was?.revision ?? 0));
+        const kept = was ? await open<Accommodation[]>(was.sealed, ctxOf(input.tenantId, input.personId, 'accommodations')) : [];
+        let next: unknown[];
+        let id: string;
+        let change: 'added' | 'changed' | 'removed';
+        if (input.remove !== undefined) {
+          id = input.remove;
+          if (!kept.some(a => a.id === id)) return err(notFound('accommodation', id));
+          next = kept.filter(a => a.id !== id);
+          change = 'removed';
+        } else {
+          const given = input.accommodation as { id?: unknown } | null;
+          const named = given && typeof given === 'object' && typeof given.id === 'string' ? given.id : null;
+          if (named !== null && !kept.some(a => a.id === named)) return err(notFound('accommodation', named));
+          change = named !== null ? 'changed' : 'added';
+          next = named !== null ? kept.map(a => (a.id === named ? input.accommodation : a)) : [...kept, input.accommodation];
+          id = named ?? '';
+        }
+        const value = cleanAccommodations(next, d.newId);
+        if (!value.ok)
+          return refuse(tx, ctx, input.tenantId, op, input.personId, value.rule, 'Some of the accommodation is not right.', {
+            path: value.path,
+          });
+        if (change === 'added') id = value.value[value.value.length - 1]?.id ?? '';
+        const p: SealedPart = {
+          tenantId: input.tenantId,
+          personId: input.personId,
+          sealed: await seal(value.value, ctxOf(input.tenantId, input.personId, 'accommodations')),
+          updatedBy: person,
+          updatedAt: now,
+          revision: input.revision + 1,
+        };
+        if (!(await tx.enrolment.saveRecordPart('accommodations', p, input.revision))) return err(stale(input.revision));
+        await audited(tx, ctx, now, input.tenantId, op, input.personId, ['accommodations', change]);
+        // ids only: what the accommodation is stays sealed in the record (an exam reads it with readAccommodations)
+        const events = await emit(tx, [
+          event(ctx, 'AccommodationChanged', input.personId, input.tenantId, {
+            tenantId: input.tenantId,
+            personId: input.personId,
+            accommodationId: id,
+            change,
+            revision: p.revision,
+          }),
+        ]);
+        return ok({
+          data: {
+            record: await recordOf(
+              tx,
+              input.tenantId,
+              input.personId,
+              await standing(tx, ctx.principal.id, input.tenantId, input.personId),
+            ),
+            accommodationId: id,
+            change,
+          },
           events,
         });
       }),

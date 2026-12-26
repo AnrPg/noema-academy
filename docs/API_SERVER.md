@@ -241,6 +241,11 @@ assignment's estimated minutes and kind, the load limits per unit that a unit on
 over a limit, the oral checks, `inst.learner_load`, the features `workload` and `oral_checks`) runs after
 `042_school.sql` and `014_submissions.sql` and before `090_policies.sql`, with `006_retention.sql`, `028_iam.sql` and
 `031_platform_r2.sql` again (erasure, export and the retention category `oral_checks` of the worker's sweep).
+`051_exams.sql` (a school's exams, docs/adr/085: the item bank and its versions, exams of a term with their plan,
+variants, each learner's sitting with the accommodations applied sealed, the marks of oral and practical sheets; the feature
+`exams`) runs after `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again
+(erasure and export); the `assess.*` operations are the person's own (an agent's change is refused), and the
+accommodations an exam applies are sealed with the same key ring as the student record (`NOEMA_RECORD_KEYS`).
 
 ### Applying migrations (staging and production)
 

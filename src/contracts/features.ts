@@ -11,7 +11,8 @@
  * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
  * a school's announcements and conversations (`comm`, docs/adr/082), and
  * each person's calendar feed (`calendar`, docs/adr/083), and the homework load across classes (`workload`) and
- * the oral check of authenticity (`oral_checks`, both docs/adr/084).
+ * the oral check of authenticity (`oral_checks`, both docs/adr/084), and
+ * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/085).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -35,6 +36,7 @@ export const FEATURES = [
   'calendar',
   'workload',
   'oral_checks',
+  'exams',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -141,6 +143,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'enrol.get_history',
     'enrol.get_record',
     'enrol.update_record',
+    'enrol.set_accommodation',
     'enrol.link_guardian',
   ],
   // off, the library and course copies are hidden; its items, versions and the record of copies stay. What a copy or a
@@ -255,6 +258,30 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'assign.list_oral_checks',
     'assign.get_oral_check',
     'assign.get_writing_history',
+  ],
+  // a school's exams (docs/adr/085): off, nothing is set, drawn, applied or marked and nothing is read; the bank, the
+  // exams, their variants, sittings and marks stay for when it is on again (the rooms stay reserved)
+  exams: [
+    'assess.create',
+    'assess.schedule',
+    'assess.get',
+    'assess.list',
+    'assess.get_calendar',
+    'assess.add_items',
+    'assess.list_items',
+    'assess.share_items',
+    'assess.define_blueprint',
+    'assess.check_blueprint',
+    'assess.configure_delivery',
+    'assess.generate_variants',
+    'assess.preview_variant',
+    'assess.compare_variants',
+    'assess.get_variant_report',
+    'assess.apply_accommodations',
+    'assess.get_effective_accommodations',
+    'assess.start_oral',
+    'assess.mark_criterion',
+    'assess.get_oral_sheet',
   ],
 };
 

@@ -1569,7 +1569,8 @@ Output:
               "comm",
               "calendar",
               "workload",
-              "oral_checks"
+              "oral_checks",
+              "exams"
             ]
           },
           "enabled": {
@@ -3267,7 +3268,8 @@ Input:
         "comm",
         "calendar",
         "workload",
-        "oral_checks"
+        "oral_checks",
+        "exams"
       ]
     },
     "enabled": {
@@ -3307,7 +3309,8 @@ Output:
         "comm",
         "calendar",
         "workload",
-        "oral_checks"
+        "oral_checks",
+        "exams"
       ]
     },
     "enabled": {

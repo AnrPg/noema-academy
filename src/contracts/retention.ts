@@ -258,5 +258,9 @@ export const EXPORT_PARTS = [
   // C13 homework load and authenticity (S1-ASG, docs/adr/084): the oral checks of the person's work, with the
   // teacher's notes and judgement
   'oral_checks',
+  // C8 a school's exams (S1-ASM): the learner's sittings (without the sealed accommodations: the record's part holds them)
+  // and the marks of their oral and practical sheets
+  'exam_sittings',
+  'exam_marks',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

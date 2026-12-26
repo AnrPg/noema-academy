@@ -1044,6 +1044,2668 @@
     }
   },
   {
+    "name": "noema_assess_check_blueprint",
+    "title": "assess.check_blueprint",
+    "description": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "variants": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [
+        "tenantId",
+        "examId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "examId": {
+              "type": "string",
+              "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+            },
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              }
+            },
+            "outcomes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "outcomeId": {
+                    "type": "string",
+                    "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "level": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  },
+                  "count": {
+                    "type": "integer"
+                  },
+                  "available": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "families": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "needed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "short": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "outcomeId",
+                  "level",
+                  "count",
+                  "available",
+                  "families",
+                  "needed",
+                  "short"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "distinct": {
+              "type": "boolean"
+            },
+            "variants": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "examId",
+            "levels",
+            "outcomes",
+            "cells",
+            "complete",
+            "distinct",
+            "variants"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_compare_variants",
+    "title": "assess.compare_variants",
+    "description": "Two variants side by side, cell by cell of the blueprint: the items each puts in a cell, their difficulties and points, and the difference of their mean difficulties against the tolerance. The exam’s staff only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "a": {
+          "type": "string",
+          "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+        },
+        "b": {
+          "type": "string",
+          "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "examId",
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "examId": {
+              "type": "string",
+              "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+            },
+            "a": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "generation": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "difficulty": {
+                  "type": "integer"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "cellsMatch": {
+                  "type": "boolean"
+                },
+                "learners": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "generation",
+                "items",
+                "difficulty",
+                "points",
+                "cellsMatch"
+              ],
+              "additionalProperties": false
+            },
+            "b": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "generation": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "difficulty": {
+                  "type": "integer"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "cellsMatch": {
+                  "type": "boolean"
+                },
+                "learners": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "generation",
+                "items",
+                "difficulty",
+                "points",
+                "cellsMatch"
+              ],
+              "additionalProperties": false
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "outcomeId": {
+                    "type": "string",
+                    "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "level": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  },
+                  "a": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "itemId": {
+                          "type": "string",
+                          "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "outcomeId": {
+                          "type": "string",
+                          "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "level": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "^[A-Za-z0-9_.:-]+$"
+                        },
+                        "difficulty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "points": {
+                          "type": "number"
+                        },
+                        "family": {
+                          "type": "string"
+                        },
+                        "stem": {
+                          "type": "string"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "choice",
+                            "short",
+                            "open",
+                            "task"
+                          ]
+                        },
+                        "values": {
+                          "type": "object",
+                          "description": "a parametric item’s values: name → whole number"
+                        }
+                      },
+                      "required": [
+                        "position",
+                        "itemId",
+                        "version",
+                        "outcomeId",
+                        "level",
+                        "difficulty",
+                        "points"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "b": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "itemId": {
+                          "type": "string",
+                          "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "outcomeId": {
+                          "type": "string",
+                          "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "level": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "^[A-Za-z0-9_.:-]+$"
+                        },
+                        "difficulty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "points": {
+                          "type": "number"
+                        },
+                        "family": {
+                          "type": "string"
+                        },
+                        "stem": {
+                          "type": "string"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "choice",
+                            "short",
+                            "open",
+                            "task"
+                          ]
+                        },
+                        "values": {
+                          "type": "object",
+                          "description": "a parametric item’s values: name → whole number"
+                        }
+                      },
+                      "required": [
+                        "position",
+                        "itemId",
+                        "version",
+                        "outcomeId",
+                        "level",
+                        "difficulty",
+                        "points"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "same": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "outcomeId",
+                  "level",
+                  "a",
+                  "b",
+                  "same"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "difference": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tolerance": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "comparable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "examId",
+            "a",
+            "b",
+            "cells",
+            "difference",
+            "tolerance",
+            "comparable"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_get",
+    "title": "assess.get",
+    "description": "An exam: its header (every member of the tenant reads when and where); for its staff also its blueprint, delivery, rubric, the variants’ comparability and each learner’s sitting (variant, minutes, room, whether accommodated and comparable). A learner gets their own sitting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "examId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "exam": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+                },
+                "tenantId": {
+                  "type": "string",
+                  "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                },
+                "termId": {
+                  "type": "string",
+                  "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                },
+                "classId": {
+                  "type": "string",
+                  "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "unitId": {
+                  "type": "string",
+                  "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "written",
+                    "oral",
+                    "practical"
+                  ]
+                },
+                "measures": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "reading",
+                      "writing",
+                      "spelling",
+                      "calculation",
+                      "speaking",
+                      "listening",
+                      "speed"
+                    ]
+                  }
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "day": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "starts": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "startsAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "timeZone": {
+                  "type": "string"
+                },
+                "rooms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "status": {
+                  "enum": [
+                    "draft",
+                    "scheduled",
+                    "cancelled"
+                  ]
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "id",
+                "tenantId",
+                "termId",
+                "title",
+                "kind",
+                "measures",
+                "minutes",
+                "rooms",
+                "status",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "staff": {
+              "type": "boolean"
+            },
+            "blueprint": {
+              "type": "object",
+              "properties": {
+                "dimension": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                },
+                "levels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 20
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "outcomeId": {
+                        "type": "string",
+                        "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "level": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "^[A-Za-z0-9_.:-]+$"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 50
+                      }
+                    },
+                    "required": [
+                      "outcomeId",
+                      "level",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 200
+                },
+                "unitId": {
+                  "type": "string",
+                  "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                }
+              },
+              "required": [
+                "levels",
+                "cells"
+              ],
+              "additionalProperties": false
+            },
+            "delivery": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "selection",
+                    "parametric"
+                  ]
+                },
+                "per": {
+                  "enum": [
+                    "learner",
+                    "seat"
+                  ]
+                },
+                "seats": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "tolerance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 400
+                },
+                "shuffleItems": {
+                  "type": "boolean"
+                },
+                "shuffleOptions": {
+                  "type": "boolean"
+                },
+                "tools": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "\\S"
+                  },
+                  "maxItems": 10
+                },
+                "oralCheck": {
+                  "type": "object",
+                  "properties": {
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 60
+                    },
+                    "percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "criteria": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          "levels": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200,
+                                  "pattern": "\\S"
+                                },
+                                "points": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "maxLength": 1000
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label",
+                                "points"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 2,
+                            "maxItems": 10
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "levels"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": [
+                    "minutes",
+                    "percent"
+                  ],
+                  "additionalProperties": false
+                },
+                "releaseAfterApproval": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "rubric": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "\\S"
+                        },
+                        "points": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "points"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 2,
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "levels"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 30
+            },
+            "planRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sittings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "learnerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "variantId": {
+                    "type": "string",
+                    "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "variantNumber": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "roomId": {
+                    "type": "string",
+                    "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "accommodated": {
+                    "type": "boolean"
+                  },
+                  "comparable": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "type": "boolean"
+                  },
+                  "oralCheck": {
+                    "type": "boolean"
+                  },
+                  "status": {
+                    "enum": [
+                      "planned",
+                      "started",
+                      "done",
+                      "absent"
+                    ]
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "learnerId",
+                  "minutes",
+                  "accommodated",
+                  "comparable",
+                  "pending",
+                  "oralCheck",
+                  "status",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "exam",
+            "staff",
+            "sittings"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_get_calendar",
+    "title": "assess.get_calendar",
+    "description": "The exams of a calendar view: day by day (up to 400 days) in the tenant’s zone, each with its start, end, rooms and kind; the caller’s own (the classes they learn or teach in) by default, or a class’s, a unit’s (and below), a room’s.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "roomId": {
+          "type": "string",
+          "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "timeZone": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "days": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "day": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "exams": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "termId": {
+                          "type": "string",
+                          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "written",
+                            "oral",
+                            "practical"
+                          ]
+                        },
+                        "measures": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "reading",
+                              "writing",
+                              "spelling",
+                              "calculation",
+                              "speaking",
+                              "listening",
+                              "speed"
+                            ]
+                          }
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "day": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "starts": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "startsAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "endsAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "timeZone": {
+                          "type": "string"
+                        },
+                        "rooms": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+                          }
+                        },
+                        "status": {
+                          "enum": [
+                            "draft",
+                            "scheduled",
+                            "cancelled"
+                          ]
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "termId",
+                        "title",
+                        "kind",
+                        "measures",
+                        "minutes",
+                        "rooms",
+                        "status",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "day",
+                  "exams"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "timeZone",
+            "from",
+            "to",
+            "days"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_get_oral_sheet",
+    "title": "assess.get_oral_sheet",
+    "description": "The rubric table of an oral or practical exam (or the oral check): criteria × levels, and for each learner (or one) the level and note given per criterion, their points and whether every criterion is marked. The exam’s staff; a learner and their guardians their own.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sheet": {
+          "enum": [
+            "exam",
+            "check"
+          ]
+        }
+      },
+      "required": [
+        "tenantId",
+        "examId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "examId": {
+              "type": "string",
+              "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+            },
+            "sheet": {
+              "enum": [
+                "exam",
+                "check"
+              ]
+            },
+            "criteria": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "\\S"
+                        },
+                        "points": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "points"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 2,
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "levels"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 30
+            },
+            "learners": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "learnerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "started": {
+                    "type": "boolean"
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "marks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterion": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                        },
+                        "level": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                        },
+                        "points": {
+                          "type": "number"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "markedBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "markedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "criterion",
+                        "level",
+                        "points",
+                        "note",
+                        "markedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "points": {
+                    "type": "number"
+                  },
+                  "complete": {
+                    "type": "boolean"
+                  },
+                  "comparable": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "learnerId",
+                  "started",
+                  "marks",
+                  "points",
+                  "complete",
+                  "comparable"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "maxPoints": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "examId",
+            "sheet",
+            "criteria",
+            "learners",
+            "maxPoints"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_get_variant_report",
+    "title": "assess.get_variant_report",
+    "description": "The comparability report of an exam’s variants: each variant’s items, mean difficulty and points and whether it fills every cell; how far apart they are (spread) against the tolerance, and how many differ. The exam’s staff only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "examId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "examId": {
+              "type": "string",
+              "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "variants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "difficulty": {
+                    "type": "integer"
+                  },
+                  "points": {
+                    "type": "number"
+                  },
+                  "cellsMatch": {
+                    "type": "boolean"
+                  },
+                  "learners": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "generation",
+                  "items",
+                  "difficulty",
+                  "points",
+                  "cellsMatch"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "bankDifficulty": {
+              "type": "integer"
+            },
+            "spread": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tolerance": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cellsMatch": {
+              "type": "boolean"
+            },
+            "comparable": {
+              "type": "boolean"
+            },
+            "distinct": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "examId",
+            "generation",
+            "variants",
+            "spread",
+            "tolerance",
+            "cellsMatch",
+            "comparable",
+            "distinct"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_list",
+    "title": "assess.list",
+    "description": "The exams of a list view: of a term, a class or a unit (and every unit below it), of a kind, scheduled in a span of days; by start, the unscheduled last. Every member reads the headers; a learner sees their classes’ exams.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termId": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "written",
+            "oral",
+            "practical"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "timeZone": {
+              "type": "string"
+            },
+            "exams": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "termId": {
+                    "type": "string",
+                    "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "unitId": {
+                    "type": "string",
+                    "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "written",
+                      "oral",
+                      "practical"
+                    ]
+                  },
+                  "measures": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "reading",
+                        "writing",
+                        "spelling",
+                        "calculation",
+                        "speaking",
+                        "listening",
+                        "speed"
+                      ]
+                    }
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "day": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "starts": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "status": {
+                    "enum": [
+                      "draft",
+                      "scheduled",
+                      "cancelled"
+                    ]
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "tenantId",
+                  "termId",
+                  "title",
+                  "kind",
+                  "measures",
+                  "minutes",
+                  "rooms",
+                  "status",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "timeZone",
+            "exams"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_list_items",
+    "title": "assess.list_items",
+    "description": "The bank as seen from a class or a unit: the items its unit and every unit above it keep, and those shared with any of them, with their current version; filtered by outcome, level, family or tag. Staff only (learners never read an item).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "outcomeId": {
+          "type": "string",
+          "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_.:-]+$"
+        },
+        "family": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+        },
+        "retired": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "unitId": {
+                    "type": "string",
+                    "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "sharedWith": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "family": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "retired"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "enum": [
+                      "choice",
+                      "short",
+                      "open",
+                      "task"
+                    ]
+                  },
+                  "stem": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "pattern": "\\S"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1000,
+                      "pattern": "\\S"
+                    },
+                    "maxItems": 10
+                  },
+                  "key": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "points": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 100
+                  },
+                  "outcomes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  },
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "dimension": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "^[A-Za-z0-9_.:-]+$"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "^[A-Za-z0-9_.:-]+$"
+                        }
+                      },
+                      "required": [
+                        "dimension",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 6
+                  },
+                  "difficulty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "params": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,23}$"
+                        },
+                        "min": {
+                          "type": "integer"
+                        },
+                        "max": {
+                          "type": "integer"
+                        },
+                        "step": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "min",
+                        "max"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 6
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+                    },
+                    "maxItems": 20
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sharedWith",
+                  "status",
+                  "version",
+                  "kind",
+                  "stem",
+                  "points",
+                  "outcomes",
+                  "levels",
+                  "difficulty"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_assess_preview_variant",
+    "title": "assess.preview_variant",
+    "description": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "variantId": {
+          "type": "string",
+          "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "tenantId",
+        "examId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "examId": {
+              "type": "string",
+              "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+            },
+            "variant": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^xv_[A-Za-z0-9_-]{6,64}$"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "generation": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "difficulty": {
+                  "type": "integer"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "cellsMatch": {
+                  "type": "boolean"
+                },
+                "learners": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "generation",
+                "items",
+                "difficulty",
+                "points",
+                "cellsMatch"
+              ],
+              "additionalProperties": false
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "position": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "itemId": {
+                    "type": "string",
+                    "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "outcomeId": {
+                    "type": "string",
+                    "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "level": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  },
+                  "difficulty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "points": {
+                    "type": "number"
+                  },
+                  "family": {
+                    "type": "string"
+                  },
+                  "stem": {
+                    "type": "string"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "choice",
+                      "short",
+                      "open",
+                      "task"
+                    ]
+                  },
+                  "values": {
+                    "type": "object",
+                    "description": "a parametric item’s values: name → whole number"
+                  }
+                },
+                "required": [
+                  "position",
+                  "itemId",
+                  "version",
+                  "outcomeId",
+                  "level",
+                  "difficulty",
+                  "points"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "examId",
+            "variant",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_assign_get_due_for",
     "title": "assign.get_due_for",
     "description": "What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager. Work due more than 60 days ago is left out, as on the pending-work board; with includeClosed, the 500 newest.",
@@ -17708,7 +20370,8 @@
                       "comm",
                       "calendar",
                       "workload",
-                      "oral_checks"
+                      "oral_checks",
+                      "exams"
                     ]
                   },
                   "enabled": {

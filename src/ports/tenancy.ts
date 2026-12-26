@@ -27,6 +27,7 @@ import type { SchoolLibraryStore } from './school-library.ts';
 import type { SsoStore } from './sso.ts';
 import type { RosterStore } from './roster.ts';
 import type { ScheduleStore } from './schedule.ts';
+import type { ExamStore } from './exams.ts';
 import type { LessonStore } from './lessons.ts';
 import type { MessagingStore } from './messaging.ts';
 import type { CalendarFeedStore } from './calendar.ts';
@@ -174,6 +175,8 @@ export interface TenancyTx {
   readonly calendar: CalendarFeedStore;
   /** load limits, learners' load across classes, work published over a limit and oral checks (S1-ASG, docs/adr/084) */
   readonly workload: WorkloadStore;
+  /** a school's item bank, exams, variants, sittings and oral sheets (S1-ASM, docs/adr/085) */
+  readonly exams: ExamStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

@@ -662,6 +662,45 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       runs: 'server',
     }),
     command({
+      name: 'enrol.set_accommodation',
+      context: 'C3',
+      summary:
+        'Add, change or remove one accommodation of a learner’s record at the revision of its accommodations (0 for the first): without an id a new one; with the id of one kept, its new form; remove: the id to take away. Structured as an exam applies it (S1-ASM): extra time in percent, text size, rest breaks, a reader, a scribe, a separate room… with where it applies and what of the measured skill it may change. Support staff (record.support) or a manager. Sealed like the rest of the record.',
+      audiences: ['admin'],
+      input: obj(
+        {
+          tenantId: TENANT_ID,
+          personId: PERSON,
+          accommodation,
+          remove: str({ pattern: ENROL_ID.accommodation }),
+          revision: REVISION,
+        },
+        ['tenantId', 'personId', 'revision'],
+      ),
+      output: obj({ record, accommodationId: str({ pattern: ENROL_ID.accommodation }), change: oneOf(['added', 'changed', 'removed']) }, [
+        'record',
+        'accommodationId',
+        'change',
+      ]),
+      errors: [...errors],
+      emits: ['AccommodationChanged'],
+      expectedRevision: true,
+      examples: [
+        {
+          title: 'A quarter more time in exams',
+          audience: 'admin',
+          input: {
+            tenantId: 'tn_abc123',
+            personId: 'p_maria',
+            accommodation: { kind: 'extra_time', extraTimePercent: 25, appliesTo: ['exams'], basis: 'Report of 2026-11-02' },
+            revision: 0,
+          },
+        },
+      ],
+      nextActions: ['assess.get_effective_accommodations'],
+      runs: 'server',
+    }),
+    command({
       name: 'enrol.link_guardian',
       context: 'C3',
       summary:

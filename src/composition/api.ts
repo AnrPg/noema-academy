@@ -44,6 +44,7 @@ import { handleClassroomOperations } from '../features/classroom/application/spa
 import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
@@ -311,6 +312,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
   'integ:read',
   'integ:write',
+  // a school's exams (docs/adr/085): the operations let only an exam's staff change them, and people only
+  'assess:read',
+  'assess:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -537,8 +541,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // the institution's library, course templates and course copies (S1-LIB)
     handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });
     // the key that seals learners' records and the reasons of enrolment changes (S1-ENR, docs/adr/077): the lifecycle's and
-    // a roster's (an enrolment a source ends keeps its line of history)
-    const recordCipher =
+    // a roster's (an enrolment a source ends keeps its line of history); S1-ASM opens accommodations with it and seals what an
+    // exam applies
+    const recordCipher: FieldCipher | null =
       parts.cipher !== undefined
         ? parts.cipher
         : env.NOEMA_RECORD_KEYS
@@ -625,6 +630,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // applications and the waitlist, the enrolment lifecycle, the student record (S1-ENR)
     handleEnrolmentLifeOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      cipher: recordCipher,
+    });
+    // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/085)
+    handleExamOperations(own, {
       transact: tenancy,
       now,
       newId,

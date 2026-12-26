@@ -19,6 +19,7 @@ import { pgSsoStore } from './sso.ts';
 import { pgRosterStore } from './roster.ts';
 import { pgScheduleStore } from './schedule.ts';
 import { pgCalendarFeedStore } from './calendar.ts';
+import { pgExamStore } from './exams.ts';
 import { pgLessonStore } from './lessons.ts';
 import { pgMessagingStore } from './messaging.ts';
 import { pgWorkloadStore } from './workload.ts';
@@ -295,6 +296,7 @@ export const pgTenancyTx =
         sso: pgSsoStore(tx),
         roster: pgRosterStore(tx),
         schedule: pgScheduleStore(tx),
+        exams: pgExamStore(tx),
         lessons: pgLessonStore(tx),
         messaging: pgMessagingStore(tx),
         calendar: pgCalendarFeedStore(tx),

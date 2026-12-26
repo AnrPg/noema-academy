@@ -65,6 +65,7 @@ tasks here in the same way before it closes.
 | S1-CLS | no AI system | yes | medium | P24 |
 | TH1-COMM | no AI system | yes | low | P25 |
 | S1-ASG | no AI system | yes | medium | P26 |
+| S1-ASM | no AI system | yes | high | P27 |
 
 ## Tasks
 
@@ -448,3 +449,23 @@ tasks here in the same way before it closes.
   classes' work without titles and the year group's heat map as counts only; events carry ids only.
 - **Oversight:** teachers set estimates and decide to publish over a limit (recorded and audited); every check is asked,
   scheduled and recorded by a teacher and audited; a unit cannot raise the school's limits.
+
+### S1-ASM
+
+- **AI Act:** no AI system. Exams of a term, an item bank, blueprints, variants drawn by a seeded generator, accommodations
+  and oral sheets (ADR 085): fixed rules and a deterministic draw; nothing is generated, scored, ranked or inferred by a
+  model, and no change is taken from an agent (people only). It sits in the context of Annex III point 3 (assessment in
+  education): should a later task let a model draft items, mark answers or steer a learner's path, that task is classed
+  again (S1-MARK marks, item analysis and appeals; its items drafted by AI would be a person's to approve first).
+- **Personal data:** yes. Which exam each learner sits, their variant, minutes and room; the accommodations an exam applies
+  (often resting on health, art. 9 GDPR) and whether their result is comparable; the levels and notes of oral and practical
+  sheets.
+- **Risk:** high. A result that decides a learner's progress: a variant harder than another's, an accommodation applied
+  wrongly or seen by people who must not, a mark lost or changed. Variants fill the same blueprint and stay within a
+  difficulty tolerance (the comparability report; a draw outside it is refused); an accommodation that changes what is
+  measured waits for a person and then flags the result not comparable; the applied accommodations are sealed and opened
+  only for whoever may read the student record; marks keep the time they were given and the latest wins.
+- **Oversight:** people write every item, define every blueprint, generate the variants, decide every accommodation that
+  changes what is measured and give every mark; results reach a learner only once a person releases them (S1-MARK); no
+  proctoring (no camera, voice or emotion inference): variants and a short oral check stand in for it; every change and
+  every refusal is in the audit log.

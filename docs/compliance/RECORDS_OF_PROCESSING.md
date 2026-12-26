@@ -289,3 +289,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** closed oral checks after the retention category `oral_checks` (365 days by default, 30 to 1825), and with
   the work they are about; limits and the records of work published over a limit with the tenant; on a learner's erasure
   their oral checks are deleted and staff names on the rest are anonymised; their oral checks are part of their export.
+
+### P27 · A school's exams: the item bank, variants, accommodations and oral sheets
+
+- **Tasks:** S1-ASM.
+- **Subjects and data:** staff: the items, versions, exams, blueprints and variants they made; learners: the exams they sit,
+  their variant, minutes and room, the accommodations an exam applies to them (sealed, read from their student record,
+  P20) and whether their result is comparable, the levels and notes their oral and practical sheets give them, and who gave
+  them when; guardians read their ward's.
+- **Retention:** with the tenant; on a person's erasure their sittings and marks are deleted, and their name on the items,
+  versions, exams, plans, variants, sittings and marks that stay is anonymised; their sittings (without the sealed
+  accommodations, which the record's own export carries) and marks are part of their export.
