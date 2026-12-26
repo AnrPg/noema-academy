@@ -29,6 +29,7 @@ import type { RosterStore } from './roster.ts';
 import type { ScheduleStore } from './schedule.ts';
 import type { ExamStore } from './exams.ts';
 import type { MarkingStore } from './marking.ts';
+import type { ExamDiagnosisStore } from './exam-diagnosis.ts';
 import type { LessonStore } from './lessons.ts';
 import type { MessagingStore } from './messaging.ts';
 import type { CalendarFeedStore } from './calendar.ts';
@@ -181,6 +182,8 @@ export interface TenancyTx {
   readonly exams: ExamStore;
   /** marking an exam: scripts under codes, responses, scores, appeals, item analysis (S1-MARK, docs/adr/089) */
   readonly marking: MarkingStore;
+  /** an exam's diagnosis map and each learner's diagnosis after the score is final (LX-EXAM, docs/adr/090) */
+  readonly examDiagnosis: ExamDiagnosisStore;
   /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
   readonly office: OfficeStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */

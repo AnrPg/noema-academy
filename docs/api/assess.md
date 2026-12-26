@@ -605,6 +605,107 @@ Example (teacher): Maria’s reader in the reading test: yes, flagged
 {"tenantId":"tn_abc123","examId":"ex_abc123","decisions":[{"learnerId":"p_maria","accommodationId":"ac_abc123","decision":"apply"}]}
 ```
 
+## `assess.approve_diagnosis`
+
+Approve learners’ diagnoses, each with a note for them if wanted: only then do the learner and their guardians see the report (without the staff’s suggestions), and the learner’s learning log takes its graded evidence where their share contract allows. Refused for a diagnosis made before the scores were finalised again. A person of the exam’s staff, never an agent.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/approve-diagnosis` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ExamDiagnosisApproved` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "learnerId"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "approved": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    }
+  },
+  "required": [
+    "examId",
+    "round",
+    "approved"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Maria’s report, with a word
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","learners":[{"learnerId":"p_maria","note":"Well done on ratios."}]}
+```
+
 ## `assess.assign_markers`
 
 Set up the marking of a written exam: blind (markers see anonymous codes, never learners, until the identities are revealed) or not; who marks — by question (a cell of the blueprint to its markers, the rest to the pool) or by paper (whole scripts dealt in turns); a second marking of a sample with the difference that sends a response to a moderator; rubrics for items; the appeal window. Every learner’s script gets its anonymous code. Markers are members of staff; the exam’s staff set it up, until the marks are finalised. revision: the setup’s, once there is one.
@@ -2754,6 +2855,129 @@ Example (teacher): Two items applying fractions, one explaining them
 {"tenantId":"tn_abc123","examId":"ex_abc123","revision":1,"blueprint":{"levels":["understand","apply"],"cells":[{"outcomeId":"lo_frac0001","level":"apply","count":2},{"outcomeId":"lo_frac0001","level":"understand","count":1}]}}
 ```
 
+## `assess.diagnose`
+
+Work out each learner’s diagnosis from their final results, once the exam’s scores are final (refused before: rule not_final): per learning outcome the independent and the supported performance apart, its state, the misconceptions the distractors chosen point to and the next step; the rubric’s criteria at their top and low levels. Rules, not an AI model; it never changes a mark. A draft only the staff read until a person approves it; run again after a regrade, a changed diagnosis is a draft again. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/diagnose` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ExamDiagnosed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "finalisedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "diagnosed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unchanged": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "withdrawn": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "approved"
+            ]
+          }
+        },
+        "required": [
+          "learnerId",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "examId",
+    "round",
+    "finalisedAt",
+    "diagnosed",
+    "unchanged",
+    "withdrawn",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Diagnose the whole class
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123"}
+```
+
 ## `assess.file_appeal`
 
 Ask for an item of a released result to be marked again, saying why, within the exam’s appeal window. The learner, or a guardian of a learner under the age of consent; one open appeal per item.
@@ -4259,6 +4483,974 @@ Example (learner): My exams this term
 
 ```json
 {"tenantId":"tn_abc123","from":"2027-01-11","to":"2027-06-15"}
+```
+
+## `assess.get_diagnosis`
+
+The diagnosis after the score is final. view learner (A): one learner’s report in two columns, strengths and next steps, independent and supported performance apart; view class (B): each outcome’s states and misconceptions across the class and each learner’s states; view outcome (C): one outcome across the class with who needs which next step. The staff get suggestions of next work (items mapped to the outcome, lesson plans of the library) and drafts; a learner and their guardians read only their own approved report (view learner), and the learner’s own read carries the events their learning log takes.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/get-diagnosis` |
+| MCP | `noema_assess_get_diagnosis` |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "view": {
+      "enum": [
+        "learner",
+        "class",
+        "outcome"
+      ]
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "outcomeId": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "view": {
+      "enum": [
+        "learner",
+        "class",
+        "outcome"
+      ]
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "finalisedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "report": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "approved"
+          ]
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "finalisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "comparable": {
+          "type": "boolean"
+        },
+        "strengths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "object",
+                "properties": {
+                  "outcomeId": {
+                    "type": "string",
+                    "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "state": {
+                    "enum": [
+                      "mastered",
+                      "developing",
+                      "not_yet",
+                      "no_evidence"
+                    ]
+                  },
+                  "independent": {
+                    "type": "object",
+                    "properties": {
+                      "points": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "max": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "pieces": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "points",
+                      "max",
+                      "pieces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "supported": {
+                    "type": "object",
+                    "properties": {
+                      "points": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "max": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "pieces": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "points",
+                      "max",
+                      "pieces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "misconceptions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "misconception": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+                        },
+                        "subtype": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                        },
+                        "support": {
+                          "enum": [
+                            "weak",
+                            "moderate",
+                            "strong"
+                          ]
+                        },
+                        "families": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "positions": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "misconception",
+                        "support",
+                        "families"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "nextStep": {
+                    "enum": [
+                      "replace_misconception",
+                      "teach_again",
+                      "practise",
+                      "check_again"
+                    ]
+                  }
+                },
+                "required": [
+                  "outcomeId",
+                  "state",
+                  "misconceptions"
+                ],
+                "additionalProperties": false
+              },
+              "criterion": {
+                "type": "object",
+                "properties": {
+                  "criterion": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                  },
+                  "levelLabel": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "number"
+                  },
+                  "maxPoints": {
+                    "type": "number"
+                  },
+                  "outcomes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "supported": {
+                    "type": "boolean"
+                  },
+                  "strength": {
+                    "type": "boolean"
+                  },
+                  "nextStep": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "criterion"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextSteps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "object",
+                "properties": {
+                  "outcomeId": {
+                    "type": "string",
+                    "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "state": {
+                    "enum": [
+                      "mastered",
+                      "developing",
+                      "not_yet",
+                      "no_evidence"
+                    ]
+                  },
+                  "independent": {
+                    "type": "object",
+                    "properties": {
+                      "points": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "max": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "pieces": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "points",
+                      "max",
+                      "pieces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "supported": {
+                    "type": "object",
+                    "properties": {
+                      "points": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "max": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "pieces": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "points",
+                      "max",
+                      "pieces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "misconceptions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "misconception": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+                        },
+                        "subtype": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                        },
+                        "support": {
+                          "enum": [
+                            "weak",
+                            "moderate",
+                            "strong"
+                          ]
+                        },
+                        "families": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "positions": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "misconception",
+                        "support",
+                        "families"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "nextStep": {
+                    "enum": [
+                      "replace_misconception",
+                      "teach_again",
+                      "practise",
+                      "check_again"
+                    ]
+                  }
+                },
+                "required": [
+                  "outcomeId",
+                  "state",
+                  "misconceptions"
+                ],
+                "additionalProperties": false
+              },
+              "criterion": {
+                "type": "object",
+                "properties": {
+                  "criterion": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                  },
+                  "levelLabel": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "number"
+                  },
+                  "maxPoints": {
+                    "type": "number"
+                  },
+                  "outcomes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "supported": {
+                    "type": "boolean"
+                  },
+                  "strength": {
+                    "type": "boolean"
+                  },
+                  "nextStep": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "criterion"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcomeId": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "state": {
+                "enum": [
+                  "mastered",
+                  "developing",
+                  "not_yet",
+                  "no_evidence"
+                ]
+              },
+              "independent": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "pieces": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "points",
+                  "max",
+                  "pieces"
+                ],
+                "additionalProperties": false
+              },
+              "supported": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "pieces": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "points",
+                  "max",
+                  "pieces"
+                ],
+                "additionalProperties": false
+              },
+              "misconceptions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "misconception": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+                    },
+                    "subtype": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    },
+                    "support": {
+                      "enum": [
+                        "weak",
+                        "moderate",
+                        "strong"
+                      ]
+                    },
+                    "families": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "misconception",
+                    "support",
+                    "families"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "nextStep": {
+                "enum": [
+                  "replace_misconception",
+                  "teach_again",
+                  "practise",
+                  "check_again"
+                ]
+              }
+            },
+            "required": [
+              "outcomeId",
+              "state",
+              "misconceptions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "computedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "examId",
+        "learnerId",
+        "status",
+        "round",
+        "finalisedAt",
+        "comparable",
+        "strengths",
+        "nextSteps",
+        "outcomes",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+        },
+        "code": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "outcomeId": {
+          "type": "string",
+          "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+        },
+        "states": {
+          "type": "object",
+          "properties": {
+            "mastered": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "developing": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_yet": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "no_evidence": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "nextSteps": {
+          "type": "object",
+          "properties": {
+            "replace_misconception": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "teach_again": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "practise": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "check_again": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "misconceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "misconception": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+              },
+              "learners": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "supported": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "misconception",
+              "learners",
+              "supported"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "outcomeId",
+        "states",
+        "nextSteps",
+        "misconceptions"
+      ],
+      "additionalProperties": false
+    },
+    "summaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcomeId": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "states": {
+            "type": "object",
+            "properties": {
+              "mastered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "developing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "not_yet": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_evidence": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "nextSteps": {
+            "type": "object",
+            "properties": {
+              "replace_misconception": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "teach_again": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "practise": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "check_again": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "misconceptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "misconception": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+                },
+                "learners": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "supported": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "required": [
+                "misconception",
+                "learners",
+                "supported"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "outcomeId",
+          "states",
+          "nextSteps",
+          "misconceptions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "a learner’s row: their states per outcome (class), or the outcome’s diagnosis (outcome)"
+      }
+    },
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "practice_item",
+              "library_plan"
+            ]
+          },
+          "outcomeId": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "libraryItemId": {
+            "type": "string",
+            "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "outcomeId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "logEvents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "tutor.exercise_graded"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "hlc": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "ok",
+              "score"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "subject",
+          "item",
+          "hlc",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "view"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The class at a glance
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","view":"class"}
+```
+
+Example (learner): My report
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123"}
 ```
 
 ## `assess.get_effective_accommodations`
@@ -8376,6 +9568,206 @@ Example (teacher): Thursday at nine in room 12
 
 ```json
 {"tenantId":"tn_abc123","examId":"ex_abc123","revision":1,"day":"2027-03-18","starts":"09:00","rooms":["rs_room012"]}
+```
+
+## `assess.set_diagnosis_map`
+
+Set what reads an exam’s results as a diagnosis: the wrong options of its choice items tagged with the misconception choosing them shows (the same code on two items: the same wrong model; optionally a learner’s error subtype of the ontology), and its rubric’s criteria linked to the learning outcomes they show. Given parts replace the map’s; any time, before or after the exam. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/set-diagnosis-map` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `DiagnosisMapSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "distractors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "option": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "misconception": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+          },
+          "subtype": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          }
+        },
+        "required": [
+          "itemId",
+          "version",
+          "option",
+          "misconception"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "criterion",
+          "outcomes"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "distractors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "option": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "misconception": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+          },
+          "subtype": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          }
+        },
+        "required": [
+          "itemId",
+          "version",
+          "option",
+          "misconception"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "criterion",
+          "outcomes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "examId",
+    "distractors",
+    "criteria",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Two distractors that add the denominators
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","distractors":[{"itemId":"xi_frac001","version":1,"option":2,"misconception":"adds-denominators","subtype":"surface_feature_anchoring"},{"itemId":"xi_frac002","version":1,"option":0,"misconception":"adds-denominators"}]}
 ```
 
 ## `assess.share_items`

@@ -68,7 +68,8 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 // sso: a school's sign-in, children's cards and rosters (i18n/inst-sso, docs/adr/079);
 // comm: a school's announcements and conversations (i18n/inst-comm, docs/adr/082);
 // calendar: a person's calendar feed (i18n/inst-calendar, docs/adr/085);
-// exam: a school's exams, item bank, variants and oral sheets (i18n/inst-exam, docs/adr/087)
+// exam: a school's exams, item bank, variants and oral sheets (i18n/inst-exam, docs/adr/087);
+// diagnosis: the diagnosis after an exam's score is final (i18n/inst-diagnosis, docs/adr/090)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',
@@ -87,6 +88,7 @@ const INST_AREAS: ReadonlySet<string> = new Set([
   'comm',
   'calendar',
   'exam',
+  'diagnosis',
 ]);
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');

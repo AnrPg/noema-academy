@@ -93,3 +93,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [087](087-school-exams-bank-blueprint-variants.md) | A school's exams: an item bank, blueprints, variants from a seed, accommodations and oral sheets | accepted |
 | [088](088-office-hours-bookings-and-staff-profiles.md) | Office hours, their bookings and the staff's public profiles | accepted |
 | [089](089-marking-blind-appeals-item-analysis.md) | Marking a school's exams: blind marking, moderation, release, appeals and item analysis | accepted |
+| [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |

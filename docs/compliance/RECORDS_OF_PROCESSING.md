@@ -337,3 +337,13 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   syllabus and releases), P27 (exams) and P28 (office hours) on each fetch and not kept.
 - **Retention:** with the tenant while the person is a member; on a person's erasure their feeds are deleted; a feed is
   not part of the export (it holds nothing about the person but a hash, a version and the kinds).
+
+### P31 · The diagnosis after an exam's score is final
+
+- **Tasks:** LX-EXAM.
+- **Subjects and data:** staff: the diagnosis maps they set, the diagnoses they ran and approved, their notes; learners
+  (often minors): per exam and learning outcome their points on their own and with support, the state, the misconceptions
+  their chosen options point to, their rubric levels, the next step, the approving note; guardians read their ward's
+  approved reports.
+- **Retention:** with the tenant; on a person's erasure their diagnoses are deleted, and their name on the maps and on the
+  diagnoses of others they ran or approved is anonymised; their diagnoses are part of their export.

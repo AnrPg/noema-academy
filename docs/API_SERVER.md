@@ -271,6 +271,11 @@ feature `office`, the notification kinds `office.booked`, `office.cancelled` and
 `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export);
 `tutor.get_public_profile` with a profile's link is anonymous, and the worker reminds a day before each booked slot every
 five minutes (`noema.worker.office_reminders`).
+`054_exam_diagnosis.sql` (the diagnosis after an exam's score is final, docs/adr/090: an exam's diagnosis map and each
+learner's diagnosis, a draft for its staff until a person approves it; the feature `exam_diagnosis`) runs after
+`051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
+`assess.*` operations of the diagnosis are the person's own (an agent's change is refused) and read an exam's final results
+through the narrow port `FinalResultsSource` (S1-MARK's release plugs in there).
 
 ### Applying migrations (staging and production)
 

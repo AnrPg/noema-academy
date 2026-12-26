@@ -4178,6 +4178,110 @@
       "schema": {
         "type": "object"
       }
+    },
+    {
+      "name": "DiagnosisMapSet",
+      "type": "noema.assess.DiagnosisMapSet.v1",
+      "context": "C8",
+      "from": ["assess.set_diagnosis_map"],
+      "process": false,
+      "codes": ["Ξ30"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "distractors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "criteria": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["tenantId", "examId", "distractors", "criteria", "revision"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ExamDiagnosed",
+      "type": "noema.assess.ExamDiagnosed.v1",
+      "context": "C8",
+      "from": ["assess.diagnose"],
+      "process": false,
+      "codes": ["Ξ30"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "diagnosed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unchanged": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "withdrawn": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "examId", "round", "diagnosed", "unchanged", "withdrawn"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ExamDiagnosisApproved",
+      "type": "noema.assess.ExamDiagnosisApproved.v1",
+      "context": "C8",
+      "from": ["assess.approve_diagnosis"],
+      "process": false,
+      "codes": ["Ξ30"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "learnerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "examId", "round", "learnerIds"],
+        "additionalProperties": false
+      }
     }
   ]
 }

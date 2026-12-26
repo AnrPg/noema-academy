@@ -14,7 +14,8 @@
  * the oral check of authenticity (`oral_checks`, both docs/adr/086), and
  * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087),
  *   with their marking, blind marking, appeals and item analysis (docs/adr/089), and
- * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088).
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
+ * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -40,6 +41,7 @@ export const FEATURES = [
   'oral_checks',
   'exams',
   'office',
+  'exam_diagnosis',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -319,6 +321,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tutor.publish_profile',
     'tutor.get_public_profile',
   ],
+  // the diagnosis after an exam's score is final (docs/adr/090): off, no map is set, nothing is diagnosed, approved or
+  // read; the maps and diagnoses stay for when it is on again (the exams' own switch governs the exams)
+  exam_diagnosis: ['assess.set_diagnosis_map', 'assess.diagnose', 'assess.approve_diagnosis', 'assess.get_diagnosis'],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

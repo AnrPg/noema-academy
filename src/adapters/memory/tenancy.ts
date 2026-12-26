@@ -88,6 +88,14 @@ import {
 import type { DueAnnouncements } from '../../ports/messaging.ts';
 import { copyExamTables, emptyExamTables, eraseExams, examsFor, exportExams, type ExamTables } from './exams.ts';
 import { copyMarkingTables, emptyMarkingTables, eraseMarking, exportMarking, markingFor, type MarkingTables } from './marking.ts';
+import {
+  copyExamDiagnosisTables,
+  emptyExamDiagnosisTables,
+  eraseExamDiagnoses,
+  examDiagnosisFor,
+  exportExamDiagnoses,
+  type ExamDiagnosisTables,
+} from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
 import type { OfficeReminders } from '../../ports/office.ts';
 import type {
@@ -154,7 +162,8 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables extends SsoTables, RosterTables, MessagingTables, CalendarTables, ExamTables, MarkingTables, OfficeTables {
+interface Tables
+  extends SsoTables, RosterTables, MessagingTables, CalendarTables, ExamTables, MarkingTables, ExamDiagnosisTables, OfficeTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -365,6 +374,7 @@ const copy = (t: Tables): Tables => ({
   ...copyWorkloadTables(t),
   ...copyExamTables(t),
   ...copyMarkingTables(t),
+  ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
 });
 
@@ -1707,6 +1717,13 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           Object.assign(erased, x.erased);
           Object.assign(anonymised, x.anonymised);
         }
+        // the diagnosis after the score is final (054_exam_diagnosis.sql): the learner's diagnoses go; the maps and what the
+        // person computed or approved for others stay, anonymised
+        {
+          const x = eraseExamDiagnoses(db.t, t, who, anon);
+          Object.assign(erased, x.erased);
+          Object.assign(anonymised, x.anonymised);
+        }
         // office hours and the public profile (052_office_hours.sql): the person's office hours, the bookings they come to
         // or hold as staff, and their profile go; their name on the bookings they made or cancelled for others stays,
         // anonymised
@@ -2091,6 +2108,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         office_hours: rows(t.officeHours.values(), x => inT(x) && x.staffId === s),
         office_bookings: rows(t.officeBookings.values(), x => inT(x) && (x.staffId === s || x.attendeeId === s || x.bookedBy === s)),
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
+        ...exportExamDiagnoses(t, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3098,6 +3116,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyWorkloadTables(),
     ...emptyExamTables(),
     ...emptyMarkingTables(),
+    ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
   };
   const db = { t: empty };
@@ -3155,6 +3174,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             workload: workloadFor(db, factsFor(db, person)),
             exams: examsFor(db, factsFor(db, person)),
             marking: markingFor(db, factsFor(db, person)),
+            examDiagnosis: examDiagnosisFor(db, factsFor(db, person)),
             office: officeFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),

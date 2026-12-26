@@ -46,6 +46,8 @@ import { handleShareOperations } from '../features/enrolment/application/share.t
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
 import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { handleMarkingOperations } from '../features/assessment/application/marking.ts';
+import { handleExamDiagnosisOperations } from '../features/assessment/application/postfinal/diagnosis.ts';
+import { examFinalResults } from '../adapters/exam-results/final-results.ts';
 import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
@@ -664,6 +666,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // marking a school's exams: blind marking, moderation, release, appeals, item analysis (S1-MARK, docs/adr/089)
     handleMarkingOperations(own, { transact: tenancy, now, newId, random: n => crypto.getRandomValues(new Uint8Array(n)) });
+    // the diagnosis after an exam's score is final (LX-EXAM, docs/adr/090): S1-ASM's sittings and sheets; S1-MARK's release
+    // and written responses plug in as the MarkingExtension (until then no exam is final, so nothing is diagnosed)
+    handleExamDiagnosisOperations(own, { transact: tenancy, now, newId, results: examFinalResults(null) });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });
     // the share contract per enrolment (E1-SHARE)

@@ -524,3 +524,22 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   public and never a room's or a call's link; notes and links never go into an event, a notification or an e-mail; refusals
   are audited with their rule; the tenant's switch `office` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### LX-EXAM
+
+- **Processing:** each learner's diagnosis after an exam's scores are final: per learning outcome the points on their own
+  and with support apart, the state reached, the misconceptions the distractors chosen point to, the rubric's criteria at
+  their top and low levels, the next step; drafts for the exam's staff, approved reports for the learner and their
+  guardians (ADR 090).
+- **Risks:** profiling a minor's learning from one exam; a misconception read from a slip; a report reaching a family
+  unchecked; supported performance or an accommodation counted against a learner; a diagnosis drifting from the marks it
+  reads; data kept beyond its use.
+  **Measures:** a strict check that the scores are final (S1-MARK's release by a person) before anything is worked out or
+  read; read-only access to the results (the port has no write); one wrong option is only a weak sign and two isomorph
+  families are needed for a next step; supported performance is shown apart and never decides a state, and an
+  accommodation's reason is never shown; every report is a draft only the exam's staff read until a person approves it
+  (row-level security lets the learner and guardians read approved ones only); an agent approves nothing; a regrade makes
+  the diagnosis stale and withdraws a changed approval; the learner model takes only independent evidence and only
+  through the learner's own share contract; events carry ids only; erasure deletes the learner's diagnoses and anonymises
+  the staff's names; their diagnoses are part of their export; the tenant's switch `exam_diagnosis` hides it all.
+- **Residual:** low. **Decision:** go.
