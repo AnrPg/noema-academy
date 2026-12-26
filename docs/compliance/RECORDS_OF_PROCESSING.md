@@ -361,3 +361,17 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   comments on them are deleted, and a person's name as the one who set, reviewed, wrote, approved, sent, applied or
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
+
+### P33 · Learning platforms (LTI 1.3)
+
+- **Tasks:** U1-LTI.
+- **Subjects and data:** members of a school who come from its learning platform: the platform's user id and the person it
+  is linked to, when they last launched; for 10 minutes after a launch its facts as the platform sent them (name,
+  address, locale, roles, course, resource link, service addresses); the course linked to a class; for learners, the
+  grades queued for and sent to the platform's gradebook (P10), with when and what the platform answered; managers: who
+  registered a platform; teachers: who queued scores. The course roster read from the platform is shown and not kept.
+- **Recipients:** the school's learning platform (its gradebook receives the scores a teacher sends; the school is its
+  controller).
+- **Retention:** with the tenant; a launch is deleted a day after it was made; on a person's erasure their links,
+  launches and queued scores are deleted and their name as the one who registered a platform or queued scores is
+  anonymised; their links are part of their export (`lti_accounts`).

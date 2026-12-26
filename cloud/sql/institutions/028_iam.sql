@@ -314,7 +314,8 @@ begin
     ('progress_reports',      'select to_jsonb(t) from inst.progress_reports t where t.tenant_id = $1 and t.learner_id = $2'),
     ('normalised_marks',      'select to_jsonb(t) from inst.normalised_marks t where t.tenant_id = $1 and t.learner_id = $2'),
     ('portfolio_pieces',      'select to_jsonb(t) from inst.portfolio_pieces t where t.tenant_id = $1 and t.learner_id = $2'),
-    ('portfolio_comments',    'select to_jsonb(t) from inst.portfolio_comments t where t.tenant_id = $1 and (t.learner_id = $2 or t.author_id = $2)')
+    ('portfolio_comments',    'select to_jsonb(t) from inst.portfolio_comments t where t.tenant_id = $1 and (t.learner_id = $2 or t.author_id = $2)'),
+    ('lti_accounts',          'select jsonb_build_object(''platform_id'', t.platform_id, ''sub'', t.sub, ''created_at'', t.created_at, ''last_launch_at'', t.last_launch_at) from inst.lti_users t where t.tenant_id = $1 and t.person_id = $2')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

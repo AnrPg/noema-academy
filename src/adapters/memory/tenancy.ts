@@ -98,6 +98,7 @@ import {
 } from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
+import { copyLtiTables, emptyLtiTables, eraseLti, exportLti, ltiFor, type LtiTables } from './lti.ts';
 import type { OfficeReminders } from '../../ports/office.ts';
 import type {
   Branding,
@@ -173,7 +174,8 @@ interface Tables
     MarkingTables,
     ExamDiagnosisTables,
     OfficeTables,
-    GradesTables {
+    GradesTables,
+    LtiTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -387,6 +389,7 @@ const copy = (t: Tables): Tables => ({
   ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
   ...copyGradesTables(t),
+  ...copyLtiTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1953,6 +1956,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grades = eraseGrades(db, t, who, anon);
           Object.assign(erased, grades.erased);
           Object.assign(anonymised, grades.anonymised);
+          // LTI 1.3 Advantage (059_lti.sql)
+          const lti = eraseLti(db, t, who, anon);
+          Object.assign(erased, lti.erased);
+          Object.assign(anonymised, lti.anonymised);
         }
         let made = 0;
         let revoked = 0;
@@ -2093,6 +2100,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
         ...exportEnrolmentLife(db, tenantId, s),
         ...exportGrades(db, tenantId, s),
+        ...exportLti(db, tenantId, s),
         // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
         child_credentials: t.childCredentials
           .filter(x => inT(x) && x.personId === s)
@@ -3135,6 +3143,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
     ...emptyGradesTables(),
+    ...emptyLtiTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3195,6 +3204,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             office: officeFor(db, factsFor(db, person)),
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
+            lti: ltiFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

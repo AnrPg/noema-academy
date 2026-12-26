@@ -2069,7 +2069,36 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "launchId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lineItems": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "platformId",
+          "launchId",
+          "items",
+          "lineItems"
+        ]
       }
     },
     {
@@ -2081,7 +2110,55 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "launchId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "messageType": {
+            "type": "string",
+            "enum": [
+              "LtiResourceLinkRequest",
+              "LtiDeepLinkingRequest"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          },
+          "classId": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "class",
+              "assignment",
+              "home"
+            ]
+          }
+        },
+        "required": [
+          "tenantId",
+          "platformId",
+          "launchId",
+          "personId",
+          "messageType",
+          "role",
+          "target"
+        ]
       }
     },
     {
@@ -2093,7 +2170,37 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "deployments": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "platformId",
+          "revision",
+          "status",
+          "deployments"
+        ]
       }
     },
     {
@@ -3456,7 +3563,41 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "lineItemId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "queued": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "classId",
+          "assignmentId",
+          "lineItemId",
+          "platformId",
+          "queued",
+          "skipped"
+        ]
       }
     },
     {

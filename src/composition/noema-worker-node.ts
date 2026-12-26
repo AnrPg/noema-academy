@@ -31,6 +31,10 @@ import { httpWebhookSender } from '../adapters/webhooks/http.ts';
 import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
 import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
 import { pgRosterDue } from '../adapters/postgres/roster.ts';
+import { pgLtiScoreQueue } from '../adapters/postgres/lti.ts';
+import { ltiAdvantage } from '../adapters/lti/advantage.ts';
+import { lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
+import { deliverLtiScores, type ScoreDeliveryDeps } from '../features/integrations/application/lti/scores.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
 import { aesGcmCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
@@ -211,9 +215,29 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       : null;
   if (!rosters) tracer.log('warn', 'worker.rosters', { 'error.type': 'roster_settings_incomplete' });
   const rosterDue = pgRosterDue(sql);
+  // U1-LTI: the scores queued for learning platforms go out (AGS 2.0, docs/adr/098), the client assertions signed with the
+  // tool's keys (NOEMA_LTI_KEYS, the API's ring); without them nothing is sent and the scores wait
+  const ltiKeysText = env['NOEMA_LTI_KEYS'] ?? '';
+  if (!ltiKeysText) tracer.log('warn', 'worker.lti', { 'error.type': 'lti_keys_unset' });
+  const ltiScores: ScoreDeliveryDeps | null = ltiKeysText
+    ? (() => {
+        const ring = (): ReturnType<typeof parseLtiKeys> =>
+          parseLtiKeys(ltiKeysText).catch((e: unknown) => {
+            tracer.log('warn', 'worker.lti', { 'error.type': 'lti_keys_invalid' });
+            throw e;
+          });
+        return {
+          queue: pgLtiScoreQueue(sql),
+          advantage: ltiAdvantage({ fetch: pinnedFetch(), keys: lazyLtiToolKeys(ring), now: Date.now, newId }),
+          now: Date.now,
+        };
+      })()
+    : null;
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // S1-SSO: the roster sources due a sync, every quarter of an hour (each keeps its own every N hours)
     { id: 'noema.worker.rosters', every: 900_000, run: () => (rosters ? syncDue(rosters, rosterDue, Date.now()) : Promise.resolve()) },
+    // U1-LTI: the scores due for learning platforms, every minute (each tried again later when the platform does not answer)
+    { id: 'noema.worker.lti_scores', every: 60_000, run: () => (ltiScores ? deliverLtiScores(ltiScores, 100) : Promise.resolve()) },
     // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)

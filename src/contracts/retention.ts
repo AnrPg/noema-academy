@@ -282,5 +282,7 @@ export const EXPORT_PARTS = [
   'normalised_marks',
   'portfolio_pieces',
   'portfolio_comments',
+  // C20 LTI 1.3 Advantage (U1-LTI, docs/adr/098): the person's accounts on learning platforms (their ids there)
+  'lti_accounts',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];
