@@ -116,6 +116,14 @@ import {
 } from './school-reports.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
 import { copyLtiTables, emptyLtiTables, eraseLti, exportLti, ltiFor, type LtiTables } from './lti.ts';
+import {
+  copyGraduationTables,
+  emptyGraduationTables,
+  eraseGraduation,
+  exportGraduation,
+  graduationFor,
+  type GraduationTables,
+} from './graduation.ts';
 import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
 import {
   copyWellbeingTables,
@@ -232,6 +240,7 @@ interface Tables
     CommunityTables,
     LtiTables,
     ProgrammeTables,
+    GraduationTables,
     SchoolReportsTables,
     LrsTables,
     WellbeingTables {
@@ -453,6 +462,7 @@ const copy = (t: Tables): Tables => ({
   ...copyReflectionTables(t),
   ...copyLtiTables(t),
   ...copyProgrammeTables(t),
+  ...copyGraduationTables(t),
   ...copySchoolReportsTables(t),
   ...copyLrsTables(t),
   ...copyWellbeingTables(t),
@@ -2049,6 +2059,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const progs = eraseProgrammes(db, t, who, anon);
           Object.assign(erased, progs.erased);
           Object.assign(anonymised, progs.anonymised);
+          // graduation: scenarios and transcripts (064_graduation.sql)
+          const grad = eraseGraduation(db, t, who, anon);
+          Object.assign(erased, grad.erased);
+          Object.assign(anonymised, grad.anonymised);
           // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
           const reports = eraseSchoolReports(db, t, who, anon);
           Object.assign(erased, reports.erased);
@@ -2235,6 +2249,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
         ...exportExamDiagnoses(t, tenantId, s),
         ...exportProgrammes(db, tenantId, s),
+        ...exportGraduation(db, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3252,6 +3267,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyReflectionTables(),
     ...emptyLtiTables(),
     ...emptyProgrammeTables(),
+    ...emptyGraduationTables(),
     ...emptySchoolReportsTables(),
     ...emptyLrsTables(),
     ...emptyWellbeingTables(),
@@ -3318,6 +3334,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             portfolio: portfolioFor(db, factsFor(db, person)),
             lti: ltiFor(db, factsFor(db, person)),
             programmes: programmesFor(db, factsFor(db, person)),
+            graduation: graduationFor(db, factsFor(db, person)),
             caseLinks: caseLinksFor(db, factsFor(db, person)),
             schoolReports: schoolReportsFor(db, factsFor(db, person)),
             lrs: lrsFor(db, factsFor(db, person)),

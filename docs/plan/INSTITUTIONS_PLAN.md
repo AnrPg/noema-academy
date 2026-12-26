@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 458 λειτουργίες API/MCP, 274 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 460 λειτουργίες API/MCP, 275 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1628,10 +1628,10 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `credentials`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `U1-PROG`, `S1-GRD`.
-- Contexts: C10, C9. ADR: 010. Μοτίβα: Interpreter (δέντρο εκφράσεων), Specification.
-- Αρχεία: `src/features/credentials/rules`.
-- Λειτουργίες (7): `cred.check_progress`, `cred.define_rule`, `cred.get_rule`, `cred.issue_transcript`, `cred.preview_transcript`, `cred.publish_rule_version`, `cred.what_if`.
-- Γεγονότα (3): `CredentialRuleDefined`, `RuleVersionPublished`, `TranscriptIssued`.
+- Contexts: C10, C9. ADR: 010, 101, 102. Μοτίβα: Interpreter (δέντρο εκφράσεων), Specification.
+- Αρχεία: `src/features/credentials/domain/rules`, `src/features/credentials/application/rules`, `src/adapters/signer`, `src/adapters/pdf`.
+- Λειτουργίες (9): `cred.check_progress`, `cred.define_rule`, `cred.get_rule`, `cred.issue_transcript`, `cred.list_scenarios`, `cred.preview_transcript`, `cred.publish_rule_version`, `cred.save_scenario`, `cred.what_if`.
+- Γεγονότα (4): `CredentialRuleDefined`, `RuleVersionPublished`, `TranscriptIssued`, `WhatIfScenarioSaved`.
 - Παραδοτέα: GraduationRule ως δέντρο; AuditRun, WhatIf; Transcript.
 - Αποδοχή: Το ίδιο δέντρο δίνει ίδιο αποτέλεσμα σε κάθε έκδοση κανόνα.
 - Πύλη: tests/graduation_rules.js

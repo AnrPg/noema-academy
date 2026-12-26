@@ -323,6 +323,8 @@ begin
     ('portfolio_comments',    'select to_jsonb(t) from inst.portfolio_comments t where t.tenant_id = $1 and (t.learner_id = $2 or t.author_id = $2)'),
     ('lti_accounts',          'select jsonb_build_object(''platform_id'', t.platform_id, ''sub'', t.sub, ''created_at'', t.created_at, ''last_launch_at'', t.last_launch_at) from inst.lti_users t where t.tenant_id = $1 and t.person_id = $2'),
     ('programme_members',     'select to_jsonb(t) from inst.programme_members t where t.tenant_id = $1 and t.person_id = $2'),
+    ('what_if_scenarios',     'select to_jsonb(t) from inst.what_if_scenarios t where t.tenant_id = $1 and t.person_id = $2'),
+    ('transcripts',           'select to_jsonb(t) from inst.transcripts t where t.tenant_id = $1 and t.person_id = $2'),
     ('evaluation_ledger',     'select to_jsonb(t) from inst.evaluation_ledger t where t.tenant_id = $1 and t.person_id = $2'),
     ('report_exports',        'select to_jsonb(t) from inst.report_exports t where t.tenant_id = $1 and t.requested_by = $2'),
     ('tdev_reflections',      'select to_jsonb(t) from inst.tdev_reflections t where t.tenant_id = $1 and t.person_id = $2'),
