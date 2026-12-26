@@ -1199,6 +1199,17 @@
                     "minimum": 1,
                     "maximum": 1000
                   },
+                  "estimatedMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600
+                  },
+                  "workKind": {
+                    "enum": [
+                      "homework",
+                      "test"
+                    ]
+                  },
                   "status": {
                     "enum": [
                       "draft",
@@ -1668,6 +1679,17 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000
+                  },
+                  "estimatedMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600
+                  },
+                  "workKind": {
+                    "enum": [
+                      "homework",
+                      "test"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -2376,7 +2398,8 @@
                       "submissions",
                       "grades",
                       "class_posts",
-                      "tutor_ledger"
+                      "tutor_ledger",
+                      "oral_checks"
                     ]
                   },
                   "days": {
@@ -17682,7 +17705,9 @@
                       "sso",
                       "schedule",
                       "lessons",
-                      "comm"
+                      "comm",
+                      "workload",
+                      "oral_checks"
                     ]
                   },
                   "enabled": {

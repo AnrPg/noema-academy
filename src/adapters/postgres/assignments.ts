@@ -38,6 +38,8 @@ interface AssignmentRow {
   ai_draft_ref: string | null;
   approved_by: string | null;
   approved_at: number | string | null;
+  estimated_minutes: number | null;
+  work_kind: Assignment['workKind'];
 }
 const assignmentOf = (r: AssignmentRow): Assignment => ({
   id: r.id,
@@ -58,9 +60,11 @@ const assignmentOf = (r: AssignmentRow): Assignment => ({
     r.ai_draft_ref === null
       ? null
       : { ref: r.ai_draft_ref, approvedBy: r.approved_by, approvedAt: r.approved_at === null ? null : Number(r.approved_at) },
+  estimatedMinutes: r.estimated_minutes,
+  workKind: r.work_kind,
 });
 const ASSIGNMENT =
-  'id, tenant_id, class_id, title, instructions, source, learners, due_at, late_policy, points, status, created_by, created_at, published_at, ai_draft_ref, approved_by, approved_at';
+  'id, tenant_id, class_id, title, instructions, source, learners, due_at, late_policy, points, status, created_by, created_at, published_at, ai_draft_ref, approved_by, approved_at, estimated_minutes, work_kind';
 
 interface VariantRow {
   tenant_id: string;
@@ -114,7 +118,7 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
     async create(a) {
       await tx.query(
         `insert into inst.assignments (${ASSIGNMENT})
-         values ($1, $2, $3, $4, $5, ($6::text)::jsonb, ${list(7)}, $8, ($9::text)::jsonb, $10, $11, $12, $13, $14, $15, null, null)`,
+         values ($1, $2, $3, $4, $5, ($6::text)::jsonb, ${list(7)}, $8, ($9::text)::jsonb, $10, $11, $12, $13, $14, $15, null, null, $16, $17)`,
         [
           a.id,
           a.tenantId,
@@ -131,6 +135,8 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
           a.createdAt,
           a.publishedAt,
           a.aiDraft?.ref ?? null,
+          a.estimatedMinutes,
+          a.workKind,
         ],
       );
     },
@@ -163,6 +169,13 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
       const rows = await tx.query<{ id: string }>(
         'update inst.assignments set late_policy = ($2::text)::jsonb where id = $1 returning id',
         [id, JSON.stringify(policy)],
+      );
+      if (rows.length !== 1) throw new Error(`assignment ${id} not changed`);
+    },
+    async setEstimate(id, minutes, kind) {
+      const rows = await tx.query<{ id: string }>(
+        'update inst.assignments set estimated_minutes = $2, work_kind = $3 where id = $1 returning id',
+        [id, minutes, kind],
       );
       if (rows.length !== 1) throw new Error(`assignment ${id} not changed`);
     },

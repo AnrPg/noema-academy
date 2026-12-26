@@ -64,6 +64,7 @@ tasks here in the same way before it closes.
 | D1-SYL | no AI system | yes | low | P23 |
 | S1-CLS | no AI system | yes | medium | P24 |
 | TH1-COMM | no AI system | yes | low | P25 |
+| S1-ASG | no AI system | yes | medium | P26 |
 
 ## Tasks
 
@@ -431,3 +432,19 @@ tasks here in the same way before it closes.
   guardians).
 - **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
   log.
+
+### S1-ASG
+
+- **AI Act:** no AI system. Homework load limits per unit and the load of each learner across their classes, counted from
+  the teachers' estimates and the due dates by fixed rules; authenticity by a short oral check with a teacher (ADR 084):
+  no proctoring, no camera or voice, no AI detection and no machine verdict; the outcome is the teacher's judgement with
+  its reason. None of it is offered to agents.
+- **Personal data:** yes. The work due for a learner across their classes and when it goes over a limit; for an oral
+  check of a learner's work (learners under 18 included): why the teacher asked, when and where the talk is, the
+  teacher's notes and judgement; how the work came together (times, files, hand-in).
+- **Risk:** medium. A judgement about a minor's honesty, and assessment data read by people who do not need it: the
+  judgement is a person's, with its reason, after a talk the learner knows of; the learner sees the time and place only,
+  the family nothing, other teachers nothing of a class they do not teach; load views of many learners show other
+  classes' work without titles and the year group's heat map as counts only; events carry ids only.
+- **Oversight:** teachers set estimates and decide to publish over a limit (recorded and audited); every check is asked,
+  scheduled and recorded by a teacher and audited; a unit cannot raise the school's limits.

@@ -59,6 +59,8 @@ test('nothing of the learners goes into an assignment’s body', () => {
     createdAt: 0,
     publishedAt: 1,
     aiDraft: null,
+    estimatedMinutes: null,
+    workKind: 'homework',
   };
   const body = assignmentBodyOf(a, null, { day: 1, minute: 0 });
   assert.ok(!JSON.stringify(body).includes('learner-'));

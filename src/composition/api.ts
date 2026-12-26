@@ -44,6 +44,8 @@ import { handleNotifyOperations } from '../features/communication/application/no
 import { handleMessagingOperations } from '../features/communication/application/messaging.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
+import { handleWorkloadOperations } from '../features/assignments/application/workload.ts';
+import { handleOralCheckOperations } from '../features/assignments/application/oral-checks.ts';
 import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
 import { handleGroupOperations } from '../features/assignments/application/groups.ts';
 import { handleTutoringOperations } from '../features/tutoring/application/tutoring.ts';
@@ -582,6 +584,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // a school's announcements and conversations (TH1-COMM, docs/adr/082)
     handleMessagingOperations(own, { transact: tenancy, now, newId });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
+    // the homework load across classes and the oral check of authenticity (S1-ASG, docs/adr/084)
+    handleWorkloadOperations(own, { transact: tenancy, now, newId });
+    handleOralCheckOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
     // rubrics, grades and comments (A1-ASG part 3)

@@ -440,3 +440,19 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   send it; nothing that was written goes into an event, a notification or an e-mail; refusals are audited with their rule;
   the tenant's switch `comm` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-ASG
+
+- **Processing:** the homework load of each learner across their classes against limits per unit; a short oral check of a
+  learner's work: the reason it was asked, when and where, the teacher's notes and judgement after the talk, and the facts
+  of how the work came together (ADR 084). Learners under 18 included.
+- **Risks:** a learner labelled dishonest by a machine or without hearing them; notes about a child's work read by other
+  families, other teachers or the family against the learner's interest; a learner's load across classes revealing what
+  other classes set.
+  **Measures:** no proctoring, camera, voice or AI detection; the outcome is the teacher's judgement with its reason,
+  recorded only after the talk; the learner sees only when and where; nothing goes to the family; the checks of a class are
+  read by its teachers, those who oversee its unit and the managers, also in row-level security; another class's work
+  shows without its title, a year group only as counts; events carry ids only; closed checks go after the retention
+  category `oral_checks` (365 days by default) and with the work they are about; on erasure a learner's checks are
+  deleted, and they are part of their export; the switches `workload` and `oral_checks` hide it all.
+- **Residual:** low. **Decision:** go.

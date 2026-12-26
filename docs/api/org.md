@@ -1566,7 +1566,9 @@ Output:
               "sso",
               "schedule",
               "lessons",
-              "comm"
+              "comm",
+              "workload",
+              "oral_checks"
             ]
           },
           "enabled": {
@@ -3261,7 +3263,9 @@ Input:
         "sso",
         "schedule",
         "lessons",
-        "comm"
+        "comm",
+        "workload",
+        "oral_checks"
       ]
     },
     "enabled": {
@@ -3298,7 +3302,9 @@ Output:
         "sso",
         "schedule",
         "lessons",
-        "comm"
+        "comm",
+        "workload",
+        "oral_checks"
       ]
     },
     "enabled": {

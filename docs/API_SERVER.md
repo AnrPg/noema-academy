@@ -234,6 +234,11 @@ one conversation per pair and its messages, the school's rules for conversations
 `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the `comm.*` operations of
 announcements and conversations are the person's own, and the worker sends the scheduled announcements that are due every
 minute, each as its author (`noema.worker.announcements`).
+`050_workload.sql` (the homework load across a learner's classes and the short oral check, docs/adr/084: an
+assignment's estimated minutes and kind, the load limits per unit that a unit only lowers, the record of work published
+over a limit, the oral checks, `inst.learner_load`, the features `workload` and `oral_checks`) runs after
+`042_school.sql` and `014_submissions.sql` and before `090_policies.sql`, with `006_retention.sql`, `028_iam.sql` and
+`031_platform_r2.sql` again (erasure, export and the retention category `oral_checks` of the worker's sweep).
 
 ### Applying migrations (staging and production)
 

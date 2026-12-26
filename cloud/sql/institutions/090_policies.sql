@@ -1222,6 +1222,39 @@ create policy guardian_messaging_rules_read on inst.guardian_messaging_rules for
 create policy guardian_messaging_rules_create on inst.guardian_messaging_rules for insert with check (guardian_id = inst.current_person() and inst.person_related(tenant_id, 'guardian_of', ward_id));
 create policy guardian_messaging_rules_change on inst.guardian_messaging_rules for update using (guardian_id = inst.current_person()) with check (guardian_id = inst.current_person() and inst.person_related(tenant_id, 'guardian_of', ward_id));
 
+-- load_limits
+alter table inst.load_limits enable row level security;
+drop policy if exists load_limits_read on inst.load_limits;
+drop policy if exists load_limits_create on inst.load_limits;
+drop policy if exists load_limits_change on inst.load_limits;
+drop policy if exists load_limits_remove on inst.load_limits;
+drop policy if exists load_limits_own on inst.load_limits;
+create policy load_limits_read on inst.load_limits for select using (inst.person_holds(tenant_id));
+create policy load_limits_create on inst.load_limits for insert with check (set_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+create policy load_limits_change on inst.load_limits for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (set_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+create policy load_limits_remove on inst.load_limits for delete using (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
+
+-- load_overrides
+alter table inst.load_overrides enable row level security;
+drop policy if exists load_overrides_read on inst.load_overrides;
+drop policy if exists load_overrides_create on inst.load_overrides;
+drop policy if exists load_overrides_change on inst.load_overrides;
+drop policy if exists load_overrides_remove on inst.load_overrides;
+drop policy if exists load_overrides_own on inst.load_overrides;
+create policy load_overrides_read on inst.load_overrides for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id));
+create policy load_overrides_create on inst.load_overrides for insert with check (published_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- oral_checks
+alter table inst.oral_checks enable row level security;
+drop policy if exists oral_checks_read on inst.oral_checks;
+drop policy if exists oral_checks_create on inst.oral_checks;
+drop policy if exists oral_checks_change on inst.oral_checks;
+drop policy if exists oral_checks_remove on inst.oral_checks;
+drop policy if exists oral_checks_own on inst.oral_checks;
+create policy oral_checks_read on inst.oral_checks for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id) or (learner_id = inst.current_person() and inst.person_holds(tenant_id) and (state = 'scheduled' or state = 'done')));
+create policy oral_checks_create on inst.oral_checks for insert with check (requested_by = inst.current_person() and state = 'flagged' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy oral_checks_change on inst.oral_checks for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$

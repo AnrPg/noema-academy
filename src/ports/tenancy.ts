@@ -29,6 +29,7 @@ import type { RosterStore } from './roster.ts';
 import type { ScheduleStore } from './schedule.ts';
 import type { LessonStore } from './lessons.ts';
 import type { MessagingStore } from './messaging.ts';
+import type { WorkloadStore } from './workload.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -168,6 +169,8 @@ export interface TenancyTx {
   readonly lessons: LessonStore;
   /** a school's announcements, conversations and messaging rules (TH1-COMM, docs/adr/082) */
   readonly messaging: MessagingStore;
+  /** load limits, learners' load across classes, work published over a limit and oral checks (S1-ASG, docs/adr/084) */
+  readonly workload: WorkloadStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

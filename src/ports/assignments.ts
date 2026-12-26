@@ -4,7 +4,7 @@
  * src/contracts/authz.ts) decides what that person reads and writes: a class's teachers and the tenant's managers make
  * and run its assignments; a learner reads those published to them, with their own variant and extension.
  */
-import type { Assignment, AssignmentVariant, Extension, LatePolicy } from '../contracts/assignments.ts';
+import type { Assignment, AssignmentVariant, Extension, LatePolicy, WorkKind } from '../contracts/assignments.ts';
 import type { Group } from '../contracts/groups.ts';
 
 /**
@@ -29,6 +29,8 @@ export interface AssignmentStore {
   /** draft → published; false when it was not a draft. */
   publish(id: string, at: number): Promise<boolean>;
   setLatePolicy(id: string, policy: LatePolicy): Promise<void>;
+  /** How long it is expected to take (null: not estimated) and whether it is homework or a test (S1-ASG). */
+  setEstimate(id: string, minutes: number | null, kind: WorkKind): Promise<void>;
   /** Set (or replace) a learner's variant. */
   setVariant(v: AssignmentVariant): Promise<void>;
   /** Grant (or replace) a learner's extension. */

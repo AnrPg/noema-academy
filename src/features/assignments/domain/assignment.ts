@@ -12,6 +12,7 @@ import {
   type AssignmentVariant,
   type Extension,
   type LatePolicy,
+  type WorkKind,
 } from '../../../contracts/assignments.ts';
 import type { ClassStanding } from '../../../ports/classroom.ts';
 
@@ -47,6 +48,9 @@ export interface Draft {
   readonly at: number;
   /** drafted by an agent: the call's correlation id (docs/adr/041) */
   readonly aiDraftRef?: string;
+  /** how long it is expected to take, and homework or a test (S1-ASG, docs/adr/084) */
+  readonly estimatedMinutes?: number | null;
+  readonly workKind?: WorkKind;
 }
 
 /** Factory: a draft from a study pack (a chapter, a section, chosen exercises; none: the whole pack) or from a bank. */
@@ -87,6 +91,8 @@ function make(d: Draft, source: AssignmentSource): Assignment {
     createdAt: d.at,
     publishedAt: null,
     aiDraft: d.aiDraftRef !== undefined ? { ref: d.aiDraftRef, approvedBy: null, approvedAt: null } : null,
+    estimatedMinutes: d.estimatedMinutes ?? null,
+    workKind: d.workKind ?? 'homework',
   };
 }
 

@@ -9,7 +9,8 @@
  * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
  * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
  * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
- * a school's announcements and conversations (`comm`, docs/adr/082).
+ * a school's announcements and conversations (`comm`, docs/adr/082), and the homework load across classes (`workload`) and
+ * the oral check of authenticity (`oral_checks`, both docs/adr/084).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -19,7 +20,20 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm'] as const;
+export const FEATURES = [
+  'tdev',
+  'plan',
+  'pedagogy',
+  'school',
+  'enrolment',
+  'library',
+  'sso',
+  'schedule',
+  'lessons',
+  'comm',
+  'workload',
+  'oral_checks',
+] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -214,6 +228,28 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'comm.get_messaging_rules',
     'comm.set_messaging_rules',
     'comm.set_guardian_rules',
+  ],
+  // the homework load across a learner's classes (docs/adr/084); off, nothing is weighed and publishing asks for no
+  // acknowledgement; the limits, estimates and records stay for when it is on again
+  workload: [
+    'assign.set_load_limits',
+    'assign.clear_load_limits',
+    'assign.get_load_limits',
+    'assign.set_estimate',
+    'assign.check_workload',
+    'assign.get_class_load',
+    'assign.get_learner_load',
+    'assign.get_unit_load',
+  ],
+  // the short oral check of authenticity (docs/adr/084); off, the checks stay for when it is on again
+  oral_checks: [
+    'assign.request_oral_check',
+    'assign.schedule_oral_check',
+    'assign.record_oral_check',
+    'assign.cancel_oral_check',
+    'assign.list_oral_checks',
+    'assign.get_oral_check',
+    'assign.get_writing_history',
   ],
 };
 
