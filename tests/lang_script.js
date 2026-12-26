@@ -411,8 +411,8 @@ console.log('— 3 · the app');
   ok(shownLemma === N.fadeMarks('ar', fade, 'light') && shownLemma !== fade, `fading: a word known for reading shows only its šadda (${shownLemma})`);
   await open('#/c/person.student'); await page.click('.lx-subbar .lx-flagchip[data-lang=ar]'); await wait(150);
   ok(/[ًٌٍَُِّْ]/.test(await page.locator('.lx-card .lx-lemma .lx-w').first().innerText()), 'fading: a new word keeps every mark');
-  await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")'); await page.waitForSelector('.lx-stage .lx-fb .lx-extext', { timeout: 3000 }).catch(() => { });
-  ok((await page.locator('.lx-stage .lx-fb .lx-extext').innerText()).normalize('NFC') === it.text.normalize('NFC'), 'drills about the marks keep them whatever the fading says');   // the answer is drawn after the click (60 ms was too short on CI)
+  await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")'); await page.waitForFunction(() => document.querySelector('.lx-stage .lx-fb .lx-extext')?.textContent.trim(), null, { timeout: 3000 }).catch(() => { });
+  ok((await page.locator('.lx-stage .lx-fb .lx-extext').innerText()).normalize('NFC') === it.text.normalize('NFC'), 'drills about the marks keep them whatever the fading says');   // the answer is drawn after the click, its word (noema-lang-word) one update later: wait for its text, not only its box
 
   // the daily session: a few script items from the second day on
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 1; for (const c of ['he', 'zh']) for (const id of C.lang[c].byNode['fd.01'].slice(0, 4)) NoemaLang.introduce(C, L, c, id, d); NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
