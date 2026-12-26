@@ -226,6 +226,17 @@ test('the report keeps partial and observedAt (T9); a refused key is told from a
   assert.deepEqual(r.partial, [{ key: 'sql', code: 'warehouse.not_running' }]);
   assert.equal(r.observedAt, '2026-12-24T10:00:00.000Z');
   assert.equal(reportOf({ score: 1 }), null);
+  // Q2 A of phase 5: the saved file a program's check read, kept as it was answered (a wrong problem dropped)
+  const saved = reportOf({
+    score: 1,
+    passed: true,
+    detail: '',
+    results: [],
+    saved: { file: 'mug.blend', at: '2026-12-24T10:00:00Z', problem: 'x' },
+  });
+  assert.deepEqual((saved as unknown as Record<string, unknown>).saved, { file: 'mug.blend', at: '2026-12-24T10:00:00Z' });
+  const missing = reportOf({ score: 0, passed: false, detail: '', results: [], saved: { file: 'mug.blend', problem: 'missing' } });
+  assert.deepEqual((missing as unknown as Record<string, unknown>).saved, { file: 'mug.blend', problem: 'missing' });
   const key401 = markKeyRefused(new NoemaError('tool.denied', 'x', { params: { vendor: 'Databricks', status: 401 }, status: 401 }));
   assert.equal(key401.params.refused, 'key');
   const awsKey = markKeyRefused(new NoemaError('tool.denied', 'x', { params: { service: 'iam', aws: 'InvalidClientTokenId' } }));

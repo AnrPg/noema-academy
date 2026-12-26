@@ -2435,7 +2435,7 @@
   "engine.act.tool.desk.fileBroken": "Noema non è riuscita a leggere il file salvato. Salvalo di nuovo nel programma, poi ricontrolla.",
   "engine.act.tool.desk.savedAt": "Controllato {file} come salvato alle {time}.",
   "engine.act.tool.desk.savedTip": "Il controllo legge il file salvato su disco, non la finestra del programma. Le modifiche non salvate non si vedono: salva nel programma, poi ricontrolla.",
-  "engine.act.tool.desk.notSaved": "Non abbiamo trovato {file} salvato. Salva il tuo lavoro nel programma, poi ricontrolla.",
+  "engine.act.tool.desk.notSaved": "Non abbiamo trovato {file} salvato. Salvalo nel programma, poi ricontrolla.",
   "engine.act.tool.desk.probeTooBig": "Il tuo lavoro salvato è troppo grande per essere controllato qui. Togli ciò che non serve all’attività, salva, poi ricontrolla.",
   "engine.act.tool.desk.probeFailed": "Non è stato possibile controllare il tuo lavoro salvato sul nostro server. Ricontrolla tra un momento; se succede ancora, avvisa l’autore del corso.",
   "engine.act.tool.desk.phoneBanner": "Solo visione su un telefono. Apri l’attività su uno schermo più grande per lavorarci.",

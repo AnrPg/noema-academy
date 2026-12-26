@@ -239,7 +239,14 @@ export const needsImageProbe = (kind: WorkspaceImageProbe['kind'], parts: readon
   !parts?.length || IMAGE_PROBE_PARTS[kind].some(p => parts.includes(p));
 /** the problems of ProbeOptions' parts and hashFirst (null: none) */
 export function probeOptionsProblem(o: { readonly parts?: unknown; readonly hashFirst?: unknown }): string | null {
-  if (o.parts !== undefined && !(Array.isArray(o.parts) && o.parts.length <= 16 && o.parts.every(p => typeof p === 'string' && /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(p))))
+  if (
+    o.parts !== undefined &&
+    !(
+      Array.isArray(o.parts) &&
+      o.parts.length <= 16 &&
+      o.parts.every(p => typeof p === 'string' && /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(p))
+    )
+  )
     return 'parts is a list of at most 16 snapshot keys';
   if (o.hashFirst !== undefined) {
     if (!Array.isArray(o.hashFirst) || o.hashFirst.length > WORKSPACE_LIM.hashFirst)

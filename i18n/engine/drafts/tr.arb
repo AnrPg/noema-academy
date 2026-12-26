@@ -2435,7 +2435,7 @@
   "engine.act.tool.desk.fileBroken": "Noema kaydettiğiniz dosyayı okuyamadı. Dosyayı programda yeniden kaydedin, sonra tekrar kontrol edin.",
   "engine.act.tool.desk.savedAt": "{file}, {time} itibarıyla kaydedildiği hâliyle kontrol edildi.",
   "engine.act.tool.desk.savedTip": "Kontrol, programın penceresini değil diskteki kayıtlı dosyayı okur. Kaydetmediğiniz değişiklikler görünmez: programda kaydedin, sonra tekrar kontrol edin.",
-  "engine.act.tool.desk.notSaved": "Kaydedilmiş bir {file} bulamadık. Çalışmanızı programda kaydedin, sonra tekrar kontrol edin.",
+  "engine.act.tool.desk.notSaved": "Kaydedilmiş bir {file} bulamadık. Programda kaydedin, sonra tekrar kontrol edin.",
   "engine.act.tool.desk.probeTooBig": "Kaydettiğiniz çalışma burada kontrol edilemeyecek kadar büyük. Görevin gerektirmediklerini kaldırın, kaydedin, sonra tekrar kontrol edin.",
   "engine.act.tool.desk.probeFailed": "Kaydettiğiniz çalışma sunucumuzda kontrol edilemedi. Birazdan tekrar kontrol edin; yine olursa kursun yazarına bildirin.",
   "engine.act.tool.desk.phoneBanner": "Telefonda yalnızca izleme. Görevde çalışmak için onu daha büyük bir ekranda açın.",

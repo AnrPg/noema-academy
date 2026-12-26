@@ -483,11 +483,14 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
         if (s === 2 && errs.length < 16) errs.push(Buffer.from(p.subarray(0, 1024)));
       });
       let ended = false;
-      const ends: (() => void)[] = [];
+      // what runs when the exec ends; a drain wait takes its own entry out once the drain came (review P19)
+      const ends = new Set<() => void>();
       const end = (): void => {
         if (ended) return;
         ended = true;
-        for (const l of ends.splice(0)) l();
+        const all = [...ends];
+        ends.clear();
+        for (const l of all) l();
       };
       socket.on('data', (c: Buffer) => {
         demux.push(c);
@@ -497,7 +500,7 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       socket.on('error', end);
       const finished = new Promise<void>(r => {
         if (ended) r();
-        else ends.push(r);
+        else ends.add(r);
       });
       const timeoutMs = u.timeoutMs ?? WORKSPACE_LIM.uploadMs;
       const timedOut = await new Promise<boolean>(resolve => {
@@ -515,14 +518,16 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
                   r(false);
                   return;
                 }
+                const stop = (): void => {
+                  socket.off('drain', go);
+                  r(false);
+                };
                 const go = (): void => {
+                  ends.delete(stop);
                   r(!ended);
                 };
                 socket.once('drain', go);
-                ends.push(() => {
-                  socket.off('drain', go);
-                  r(false);
-                });
+                ends.add(stop);
               }),
           );
           // the write side closed: the Engine closes noema-put's stdin (it reads exactly `bytes` anyway)

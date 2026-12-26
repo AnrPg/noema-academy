@@ -154,8 +154,10 @@ async function compose({ id, ref, runtime, packsBase }) {
     handshake, SetEncodings (Raw and ExtendedDesktopSize), full framebuffer updates in the server's pixel format; the first
     update is measured as it comes (`before`), then the session is resized to the viewer's box (resizeSession: SetDesktopSize
     1280×720, as a browser box does) and updates are asked until one is lit (not all black, more than 8 colours) or `ms`
-    pass → { ms, w, h, bpp, colours, nonBlack, before: {colours, nonBlack}, timedOut? } */
-async function firstFrame(c, ws, ms = 60_000) {
+    pass → { ms, w, h, bpp, colours, nonBlack, before: {colours, nonBlack}, timedOut? }. `o.beforeMs`: how long the frame
+    before any resize may take to light up (incremental updates are asked until then; review W8 of phase 5: the program's
+    first paint must reach the screen without a resize) */
+async function firstFrame(c, ws, ms = 60_000, o = {}) {
   const t0 = Date.now();
   const tk = await c.bus.call('code.stream_ticket', { workspaceId: ws, purpose: 'kasmvnc' }, c.me);
   if (!tk.ok) throw new Error('no KasmVNC ticket: ' + tk.error.code);
@@ -223,6 +225,12 @@ async function firstFrame(c, ws, ms = 60_000) {
     const lit = f => f.nonBlack > 0 && f.colours > 8;
     let before = await update(0);
     for (let i = 0; i < 3 && !before.pixels; i++) before = await update();
+    // the program's own paint, before any resize: an incremental update comes when something is drawn
+    const until0 = Date.now() + (o.beforeMs ?? 0);
+    while (!lit(before) && Date.now() < until0) {
+      const next = await update();
+      if (next.pixels) before = next.nonBlack >= before.nonBlack ? next : before;
+    }
     if (lit(before)) return { ms: Date.now() - t0, w, h, bpp, ...before, before };
     // the viewer's box: SetDesktopSize (251) as noVNC's resizeSession sends it
     if (screen) {

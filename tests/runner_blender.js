@@ -6,12 +6,13 @@
    • a local pack's Blender desktop is refused (NOEMA_RUNNER_DESKTOPS published);
    • code.open_workspace opens the published task: the image blender, the blob uploaded (the probe sees it with its
      sha256), Blender's window on :1 with the file open, and a KasmVNC framebuffer update through the API's stream proxy that
-     is not all black;
+     is not all black, already before the viewer resizes the session (review W8: no black screen until a resize);
    • learn.check_tool_task with the PUBLISHED checks: the starter fails; the learner (uid 65532, `blender -b` in the
      workspace, as Blender's own UI would save it) adds the Solidify, the Subdivision and the red "Glaze" and saves over the
      file: the check passes; a broken file is read as unreadable (fileBroken), never graded as the mug;
    • the seals: gVisor, uid 65532, a read-only root, no capabilities, no network;
    • timings (from the start of the open): the open (with the upload), Blender's window, the first frame; each probe and check.
+   NOEMA_TEST_BEFORE_MS (default 20000): how long the frame before any resize may take to light up.
    Skipped, with a message, when no Docker daemon answers. Run: node tests/runner_blender.js */
 const path = require('path'), fs = require('fs');
 
@@ -103,13 +104,13 @@ print("saved-the-mug")
     timings.windowMs = Date.now() - openT0;
     const cmd = sh('docker', ['exec', box, 'sh', '-c', 'pgrep -af "^/opt/blender/blender " | head -n 1']).stdout.trim();
     ok(/--gpu-backend opengl/.test(cmd) && cmd.endsWith(`/home/learner/${FILE}`), `the app line: ${cmd.slice(0, 200)}`);
-    const frame = await L.firstFrame(c, ws, 90_000);
+    const frame = await L.firstFrame(c, ws, 90_000, { beforeMs: Number(process.env.NOEMA_TEST_BEFORE_MS ?? 20_000) });
     timings.firstFrameMs = Date.now() - openT0;
     ok(!frame.timedOut && frame.nonBlack > 0, `a KasmVNC framebuffer update through the API that is not all black: ${frame.w}×${frame.h}, ${frame.bpp} bpp, ${frame.colours} colours, ${frame.nonBlack} lit samples, ${frame.ms} ms after the stream opened, ${timings.firstFrameMs} ms after the open began`);
-    // known (phase 5, image noema-run-blender): Blender's first paint does not reach Xkasmvnc's framebuffer; the window shows
-    // after an Expose or a resize (the app's viewer resizes the session: resizeSession). Said here, not failed, until the
-    // image forces an Expose when the window appears
-    if (frame.before.nonBlack <= 16) console.log(`  ⚠️  before the viewer's resize the frame was all black (${frame.before.colours} colours, ${frame.before.nonBlack} lit samples: the pointer)`);
+    // review W8 of phase 5: Blender's first paint must reach the screen without a resize (the image's noema-expose asks for
+    // Expose events once Blender's window shows, and noema-desktop starts it only once openbox manages windows): the frame
+    // before the viewer's resize is lit, or the test fails
+    ok(frame.before.nonBlack > 16 && frame.before.colours > 8, `the frame before any resize is not black: ${frame.before.colours} colours, ${frame.before.nonBlack} lit samples${frame.resized ? ' (only the resize lit it)' : ''}`);
 
     // the check, with the published checks: the starter fails
     const check = async label => {
@@ -132,6 +133,9 @@ print("saved-the-mug")
     const second = await check('done');
     ok(second.ok && second.value.data.passed === true && second.value.data.score === 1, `the finished mug: passed (${L.told(second)}; ${timings.check_doneMs} ms)`);
     ok(second.ok && second.value.data.pack && second.value.data.pack.differs === false, 'graded with the published pack’s checks (pack.differs false)');
+    // Q2 A: the answer names the save it read (“Checked mug.blend as saved at …”)
+    const sv = second.ok ? second.value.data.saved : null;
+    ok(sv && sv.file === FILE && !sv.problem && Math.abs(Date.parse(sv.at) - Date.now()) < 120_000, `the answer names the save it read: ${JSON.stringify(sv)}`);
 
     // a broken file: Blender cannot open it; the probe says so for that file and the check does not pass on it
     L.asLearner(box, `head -c 4096 /dev/urandom > ${FILE}`);
@@ -139,6 +143,7 @@ print("saved-the-mug")
     const saved = broken.ok ? broken.value.data.results.find(r => r.id === 'saved') : null;
     ok(broken.ok ? broken.value.data.passed === false && saved && saved.ok === false : broken.error.code === 'workspace.probe',
       `a broken ${FILE}: ${broken.ok ? `not passed, the file read as ${saved?.got} (${L.told(broken)})` : `refused (${broken.error.code})`}`);
+    ok(broken.ok && broken.value.data.saved?.problem === 'unreadable', `and its saved line says the file could not be read: ${broken.ok ? JSON.stringify(broken.value.data.saved) : ''}`);
     const pb = await c.runner.probe(ws, c.owner, { targets: { targets: [FILE] } });
     ok(pb.ok && pb.value.blender?.files?.[0]?.ok === false && pb.value.blender.files[0].error === 'unreadable',
       `the probe reads it as unreadable: ${pb.ok ? JSON.stringify(pb.value.blender?.files?.[0]).slice(0, 160) : pb.error.code}`);

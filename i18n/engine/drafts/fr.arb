@@ -3469,7 +3469,7 @@
   "engine.act.tool.desk.fileBroken": "Noema n’a pas pu lire votre fichier enregistré. Enregistrez-le de nouveau dans le programme, puis vérifiez encore.",
   "engine.act.tool.desk.savedAt": "{file} vérifié tel qu’enregistré à {time}.",
   "engine.act.tool.desk.savedTip": "La vérification lit le fichier sur le disque, pas la fenêtre du programme. Les modifications non enregistrées ne comptent pas : enregistrez dans le programme, puis vérifiez de nouveau.",
-  "engine.act.tool.desk.notSaved": "Nous n’avons trouvé aucun {file} enregistré. Enregistrez votre travail dans le programme, puis vérifiez de nouveau.",
+  "engine.act.tool.desk.notSaved": "Nous n’avons trouvé aucun {file} enregistré. Enregistrez-le dans le programme, puis vérifiez de nouveau.",
   "engine.act.tool.desk.probeTooBig": "Votre travail enregistré est trop volumineux pour être vérifié ici. Retirez ce dont la tâche n’a pas besoin, enregistrez, puis vérifiez de nouveau.",
   "engine.act.tool.desk.probeFailed": "Votre travail enregistré n’a pas pu être vérifié sur notre serveur. Vérifiez de nouveau dans un instant ; si cela se reproduit, prévenez l’auteur du cours.",
   "engine.act.tool.desk.phoneBanner": "Lecture seule sur un téléphone. Ouvrez la tâche sur un écran plus grand pour y travailler.",

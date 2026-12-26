@@ -2435,7 +2435,7 @@
   "engine.act.tool.desk.fileBroken": "O Noema não conseguiu ler o seu ficheiro guardado. Guarde-o de novo no programa e volte a verificar.",
   "engine.act.tool.desk.savedAt": "Verificado {file} tal como guardado às {time}.",
   "engine.act.tool.desk.savedTip": "A verificação lê o ficheiro guardado no disco, não a janela do programa. As alterações que não guardou não contam: guarde no programa e volte a verificar.",
-  "engine.act.tool.desk.notSaved": "Não encontrámos {file} guardado. Guarde o seu trabalho no programa e volte a verificar.",
+  "engine.act.tool.desk.notSaved": "Não encontrámos {file} guardado. Guarde-o no programa e volte a verificar.",
   "engine.act.tool.desk.probeTooBig": "O seu trabalho guardado é demasiado grande para ser verificado aqui. Retire o que a tarefa não precisa, guarde e volte a verificar.",
   "engine.act.tool.desk.probeFailed": "Não foi possível verificar o seu trabalho guardado no nosso servidor. Verifique de novo daqui a pouco; se voltar a acontecer, avise o autor do curso.",
   "engine.act.tool.desk.phoneBanner": "Só visualização num telemóvel. Abra a tarefa num ecrã maior para trabalhar nela.",

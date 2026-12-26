@@ -34,12 +34,18 @@ const isObj = (v: unknown): v is Readonly<Record<string, unknown>> => v !== null
     and when it was saved, or why it could not be read; undefined when the image's probe did not run or names no target */
 export function savedOf(snap: WorkspaceSnapshot, targets: ProbeTargets | undefined): SavedFile | undefined {
   const problem = (e: unknown): NonNullable<SavedFile['problem']> =>
-    e === 'missing' || e === 'not-a-file' || e === 'notFile' ? 'missing' : e === 'too-big' || e === 'tooLarge' ? 'too-big' : 'unreadable';
+    e === 'missing' || e === 'not-a-file' || e === 'notFile'
+      ? 'missing'
+      : // the probe's own limits (a file over its cap, a capture past its time or byte budget: review P12) are not the
+        // learner's file being broken
+        e === 'too-big' || e === 'tooLarge' || e === 'tooManyFrames' || e === 'noTime' || e === 'noBudget'
+        ? 'too-big'
+        : 'unreadable';
   if (isObj(snap.blender)) {
-    const main = snap.blender['main'];
-    const files = snap.blender['files'];
+    const main: unknown = snap.blender['main'];
+    const files: unknown = snap.blender['files'];
     if (typeof main !== 'string' || !main || !Array.isArray(files)) return undefined;
-    const f = files.find(x => isObj(x) && x['path'] === main);
+    const f: unknown = (files as unknown[]).find(x => isObj(x) && x['path'] === main);
     if (!isObj(f)) return undefined;
     const at = typeof f['savedAt'] === 'string' && Number.isFinite(Date.parse(f['savedAt'])) ? f['savedAt'] : undefined;
     return { file: main, ...(at ? { at } : {}), ...(f['ok'] === true ? {} : { problem: problem(f['error']) }) };
@@ -47,9 +53,9 @@ export function savedOf(snap: WorkspaceSnapshot, targets: ProbeTargets | undefin
   if (Array.isArray(snap.captures)) {
     const main = targets?.targets[0];
     if (!main) return undefined;
-    const c = snap.captures.find(x => isObj(x) && x['path'] === main);
+    const c: unknown = (snap.captures as unknown[]).find(x => isObj(x) && x['path'] === main);
     if (!isObj(c)) return undefined;
-    const s = c['savedAt'];
+    const s: unknown = c['savedAt'];
     const at = typeof s === 'number' && Number.isFinite(s) && s > 0 ? new Date(Math.round(s * 1000)).toISOString() : undefined;
     return { file: main, ...(at ? { at } : {}), ...(c['ok'] === true ? {} : { problem: problem(c['error']) }) };
   }

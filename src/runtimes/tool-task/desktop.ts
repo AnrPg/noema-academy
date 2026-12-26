@@ -847,13 +847,14 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
           ? t('engine.act.tool.desk.savedAt', { file: saved.file, time: d.at(savedMs) })
           : '';
       if (line) {
-        const old = !!saved.problem || (st.last && st.last.at - savedMs > SAVED_OLD_MS);
+        const old = !!saved.problem || st.last.at - savedMs > SAVED_OLD_MS;
         res.append(
           h(
             'p',
-            { class: 'tt-saved' + (old ? ' old' : ''), title: t('engine.act.tool.desk.savedTip'), 'data-k': 'saved' },
+            { class: 'tt-saved' + (old ? ' old' : ''), 'data-k': 'saved' },
             icon(doc, saved.problem ? 'alert' : 'clock'),
             h('span', {}, line),
+            info(t('engine.act.tool.desk.savedTip')),
           ),
         );
       }

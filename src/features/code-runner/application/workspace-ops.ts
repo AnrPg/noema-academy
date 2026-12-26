@@ -173,7 +173,10 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       if (!d.toolFiles) return notOpened('workspace.published', 'no-source', 'this server cannot read published files');
       const left = until - d.now();
       if (left <= 0) return overBudget();
-      const r = await d.toolFiles.get({ publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes }, { timeoutMs: left });
+      const r = await d.toolFiles.get(
+        { publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes },
+        { timeoutMs: left },
+      );
       if (!r.ok)
         return r.error.retryable
           ? r.error

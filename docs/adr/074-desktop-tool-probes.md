@@ -112,6 +112,29 @@ of blobs (they reach the learner only from the published course) and of a Blende
 - **Saved work is gone when a desktop closes** (15 minutes idle, 2 hours at most) until the owner decides on keeping it
   (phase 5b).
 
+### After review 1 of phase 5
+
+- **Probe options.** A probe takes `{targets, parts, hashFirst}` (`src/contracts/workspaces.ts`): a check that reads only
+  `files.*` asks for `parts: ['files']` and runs no program probe; `hashFirst` names the files the checks hash, hashed first
+  and the rest in path order, so the files a check needs are never the ones cut by the byte budget. The probe's request body
+  is at most 16 KB.
+- **Blender's probe is bounded**: no target is allowed (`main` is null), a .blend over 128 MB is `too-big` without being
+  opened, and Blender runs under `ulimit -v 2097152` and `nice -n 10`.
+- **Uploads.** The runner checks an upload's signature, made over an empty body, before it reads the body; an upload of the
+  same file again is a no-op; a workspace whose uploads were cut is reported with `uploadsPending`, and reusing it uploads
+  them again. The starting files are read from blob storage only after the workspace opened, and reading plus uploading
+  stays within 90 s.
+- **Publishing.** Publishing refuses a course whose starting files cannot be read (`files.tool_missing`), and a republish
+  keeps the starting files the new pack still names.
+- **Wireshark.** Dissections and the digest tool run tshark in two passes (`-n -2`); the probe reads captures within a time
+  and byte budget and keeps a cache of the captures it already read; the replay interface has a floor between loops and a
+  rate cap; a task without `probe.targets` is warned by the validator.
+- **The saved line** (the owner's Q2 A): the check's answer carries `saved` (the main target's path, `savedAt` and
+  `problem`), shown as "Checked <file> as saved at <time>", shaded when old, and "We found no saved <file>" when it is missing.
+- **First paint.** The desktop waits for the window manager before it starts the program, and `noema-expose` sends one
+  Expose when the program's window appears, so the first frame is never black.
+- **CI.** Blender and Wireshark build `FROM` the desktop image by its digest, in a job after the desktop's.
+
 ### Measurements
 
 - Blender 5.2.6: the image 2.44 GB on disk, 650 MB compressed; Blender starts in 2–4 s; its probe takes 1.6–3.2 s; Blender

@@ -391,6 +391,24 @@ assert (r["engine"], r["resolutionX"], r["resolutionY"], r["fileFormat"]) == ("C
 print(1)' 2>&1 | tail -n 1) || true
   [ "$before" = "$after" ] || ok="the home changed: $(diff <(echo "$before") <(echo "$after") | head -c 300 | tr '\n' '|')"
   row probe "$([ "$ok" = 1 ] && echo 1 || echo 0)" "$([ "$ok" = 1 ] && echo "probeMs=$wall" || echo "$ok")"
+  # review P3: no target at all (a task that names none) is a line with no main file and the renders, not a usage error;
+  # review P5: the probe's Blender is bounded (ulimit -v 2 GB, nice 10) and a .blend over 128 MB is not opened (too-big)
+  docker exec -u 65532:65532 "$WS_ID" sh -c 'truncate -s 129M /home/learner/huge.blend'
+  out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" timeout 30 /opt/noema/probe/blender "$nonce" 2>&1) || true
+  ok=$(printf '%s' "$out" | NONCE=$nonce python3 -c '
+import json, os, sys
+out = sys.stdin.read()
+pre = "NOEMA-PROBE %s " % os.environ["NONCE"]
+assert out.startswith(pre) and out.count("\n") == 0, "not one probe line: %r" % out[:300]
+d = json.loads(out[len(pre):])
+assert d["main"] is None and d["files"] == [] and d["renders"] == [], d
+print(1)' 2>&1 | tail -n 1) || true
+  big=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" timeout 30 /opt/noema/probe/blender "$nonce" huge.blend 2>&1 | grep -c '"error":"too-big"') || true
+  bounds=$(docker exec -u 65532:65532 "$WS_ID" sh -c 'grep -c "ulimit -v 2097152" /opt/noema/probe/blender; grep -c "nice -n 10 /opt/blender/blender" /opt/noema/probe/blender' | tr '\n' ' ')
+  docker exec -u 65532:65532 "$WS_ID" rm -f /home/learner/huge.blend
+  [ "$big" = 1 ] || ok="a .blend over 128 MB was opened ($big)"
+  [ "$bounds" = "1 1 " ] || ok="the probe is not bounded: $bounds"
+  row probe-bounds "$([ "$ok" = 1 ] && echo 1 || echo 0)" "$([ "$ok" = 1 ] && echo "no targets: renders only; 129 MB: too-big; ulimit -v, nice" || echo "$ok")"
   # a 64x64 Cycles render of the fixture (its 16 samples) in under 30 s
   t0=$(ms)
   out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" sh -c 'timeout 60 blender -b --factory-startup --offline-mode ~/done-mug.blend -o /tmp/r/f_#### -F PNG --python-expr "import bpy; s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 64; s.render.resolution_percentage = 100" -f 1 >/tmp/r.log 2>&1; test -s /tmp/r/f_0001.png && echo rendered || tail -n 5 /tmp/r.log' 2>&1)

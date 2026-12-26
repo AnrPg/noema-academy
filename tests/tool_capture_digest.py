@@ -246,12 +246,61 @@ def test_probe_tshark(record):
         check('tshark version', ver.startswith('TShark (Wireshark) 4.4.'), ver)
         dg, n, _ = tcd.filtered(os.path.join(FX, 'login.pcapng'), 'tcp.port == 1', TSHARK)
         check('export nothing', n == 0 and dg == wp.capture_digest([]))
+        # review P1: two passes, as Wireshark's window: a request's link to its response (a later frame) is there
+        two = subprocess.run([TSHARK, '-n', '-2', '-r', os.path.join(FX, 'login.pcapng'), '-Y', 'http.response_in'],
+                             capture_output=True, env=dict(os.environ, HOME=t)).stdout.decode().splitlines()
+        dg, n, _ = tcd.filtered(os.path.join(FX, 'login.pcapng'), 'http.response_in', TSHARK)
+        check('export two passes', n == len(two) and n >= 1, (n, len(two)))
+        rc, out, err = probe_run(h, [NONCE, 'captures/login.pcapng', '--queries', json.dumps([
+            {'id': 'linked', 'capture': 'captures/login.pcapng', 'filter': 'http.response_in',
+             'fields': ['frame.number', 'http.response_in']}])])
+        lq = probe_json(out)['wireshark']['dissected'][0]
+        check('query two passes', lq['ok'] and lq['count'] == len(two) and all(lq['columns'][1]['values']), lq)
         # the learner exports the POST as pcap (µs): the same digest
         o = os.path.join(t, 'post.pcap')
         subprocess.run([TSHARK, '-n', '-r', os.path.join(FX, 'login.pcapng'), '-Y', EXPECTED['post-only']['filter'],
                         '-F', 'pcap', '-w', o], check=True, capture_output=True, env=dict(os.environ, HOME=t))
         r = wp.read_capture(o)
         check('pcap export digest', r['format'] == 'pcap' and wp.capture_digest(r['frames']) == EXPECTED['post-only']['digest'])
+
+
+def test_capture_budget():
+    """review P12: captures are read within a time and a byte budget of their own; past it a capture is listed, not read;
+    an unchanged capture comes from the cache"""
+    with tempfile.TemporaryDirectory() as t:
+        h = home_copy(t)
+        src = os.path.join(FX, 'login.pcapng')
+        size = os.path.getsize(src)
+        names = []
+        for i in range(6):
+            n = 'captures/many/c%d.pcapng' % i
+            os.makedirs(os.path.dirname(os.path.join(h, n)), exist_ok=True)
+            shutil.copyfile(src, os.path.join(h, n))
+            names.append(n)
+        old = dict(wp.LIM)
+        try:
+            wp.LIM['captureTotalBytes'] = size * 4
+            got = wp.read_captures(h, names, {})
+            check('budget: the first four read', [c['ok'] for c in got] == [True] * 4 + [False] * 2, got)
+            check('budget: the rest listed', [c.get('error') for c in got[4:]] == ['noBudget'] * 2
+                  and all(c['size'] == size and 'savedAt' in c for c in got[4:]), got[4:])
+            wp.LIM['captureTotalBytes'] = old['captureTotalBytes']
+            wp.LIM['capturesMs'] = -1
+            cache = {}
+            got = wp.read_captures(h, names, cache)
+            check('time: none read past the budget', [c.get('error') for c in got] == ['noTime'] * 6, got)
+            wp.LIM['capturesMs'] = old['capturesMs']
+            first = wp.read_captures(h, names[:1], cache)
+            wp.LIM['capturesMs'] = -1
+            again = wp.read_captures(h, names[:1], cache)
+            check('cache: an unchanged capture is answered again', again == first and again[0]['ok'], again)
+            with open(os.path.join(h, names[0]), 'ab') as f:
+                f.write(b'\0')
+            changed = wp.read_captures(h, names[:1], cache)
+            check('cache: a changed one is not', changed[0].get('error') == 'noTime', changed)
+        finally:
+            wp.LIM.clear()
+            wp.LIM.update(old)
 
 
 # ---- the extcap ---------------------------------------------------------------------------------------------------------
@@ -294,7 +343,8 @@ def test_extcap():
         check('dlts unknown', rc == 2)
         rc, out, _, _ = replay(h, ['--extcap-interface', 'noema-replay-login.pcapng', '--extcap-config'])
         calls = [ln.split('{call=')[1].split('}')[0] for ln in out.splitlines() if ln.startswith('arg ')]
-        check('config', rc == 0 and calls == ['--speed', '--loop', '--max-gap', '--note'], out)
+        check('config', rc == 0 and calls == ['--speed', '--loop', '--max-gap'], out)
+        check('config says no capture filters', 'Capture filters are not supported' in out and 'type=string' not in out, out)
         # a whole replay at 50× (about 50 ms): every frame, the same bytes, live times
         rc, _o, err, data = replay(h, ['--extcap-interface', 'noema-replay-login.pcapng', '--capture', '--speed', '50'],
                                    True)
@@ -307,6 +357,16 @@ def test_extcap():
                                        '--loop', '--count', '50'], True)
         r = wp.parse_capture(data)
         check('loop', rc == 0 and len(r['frames']) == 50 and r['frames'][34][2] == r['frames'][0][2], (rc, err))
+        # review P14: a loop with no pause at the highest speed is still bounded (MAX_PPS, LOOP_PAUSE_S)
+        import time as _t
+        t0 = _t.monotonic()
+        rc, _o, err, data = replay(h, ['--extcap-interface', 'noema-replay-old.pcap', '--capture', '--speed', '100',
+                                       '--max-gap', '0', '--loop', '--count', '400'], True)
+        took = _t.monotonic() - t0
+        r = wp.parse_capture(data)
+        # 400 packets: 399 gaps of at least 1/MAX_PPS and 11 loop pauses of LOOP_PAUSE_S
+        floor = 399 / 2000 + (400 // 35) * 0.1
+        check('flood floor', rc == 0 and len(r['frames']) == 400 and took >= floor * 0.9, (rc, took, floor))
         rc, _o, err, _d = replay(h, ['--extcap-interface', 'noema-replay-login.pcapng', '--capture',
                                      '--extcap-capture-filter', 'tcp port 80', '--fifo', os.path.join(t, 'f')])
         check('capture filter refused', rc == 4 and 'display filter' in err, (rc, err))
@@ -317,6 +377,7 @@ def main(argv):
     test_reader()
     test_probe(record)
     test_probe_tshark(record)
+    test_capture_budget()
     test_extcap()
     gen = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'make_wireshark_fixtures.py'), '--check'],
                          capture_output=True, text=True)

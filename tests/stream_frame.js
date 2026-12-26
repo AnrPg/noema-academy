@@ -142,7 +142,7 @@ const server = http.createServer((q, r) => {
 
 /* ---------- the API and the streams, faked ---------- */
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': '*' };
-const API = { calls: [], n: 0, ws: null, closed: new Set(), selkies: 'error', kasm: 'rfb', rfb: [], signals: [], peer: null, iceLife: 600000, restart: 'answer' };
+const API = { calls: [], n: 0, ws: null, closed: new Set(), selkies: 'error', kasm: 'rfb', rfb: [], signals: [], peer: null, iceLife: 600000, restart: 'answer', saved: null, checkError: null };
 const wsId = () => ('dk' + String(++API.n).padStart(18, '0'));
 async function routes(ctx) {
   await ctx.route('https://api.noema.test/**', async route => {
@@ -169,8 +169,11 @@ async function routes(ctx) {
     if (op === '/v1/code/stream-ice') return send(API.iceLife < 600000 ? { iceServers: [{ urls: ['stun:127.0.0.1:9'] }], iceTransportPolicy: 'all', expiresAt: Date.now() + API.iceLife } : { iceServers: [], iceTransportPolicy: 'all', expiresAt: Date.now() + 600000 });
     if (op === '/v1/code/close-workspace') { API.closed.add(input.workspaceId); return send({ closed: true }); }
     if (op === '/v1/learn/check-tool-task') {
+      // review P13: an image probe's refusal, with its reason
+      if (API.checkError) return route.fulfill({ status: 502, headers: { ...CORS, 'content-type': 'application/problem+json' }, body: JSON.stringify({ type: 'about:blank', title: 'workspace.probe', status: 502, code: 'workspace.probe', detail: 'x', params: { reason: API.checkError }, retryable: true }) });
       const results = (input.assertions || []).map(a => ({ id: a.id, label: a.label ?? null, ok: true, weight: 1, found: 1 }));
-      return send({ score: 1, passed: true, detail: '', results, observedAt: new Date().toISOString(), assertionsFrom: 'device' });
+      // Q2 A of phase 5: a program's check names the saved file it read (API.saved: {file, at?, problem?})
+      return send({ score: 1, passed: true, detail: '', results, observedAt: new Date().toISOString(), assertionsFrom: 'device', ...(API.saved ? { saved: API.saved } : {}) });
     }
     return problem(404, 'state.not_found');
   });
@@ -349,6 +352,45 @@ async function fallback(browser, base) {
   const chk = opsOf('/v1/learn/check-tool-task').pop();
   ok(chk && chk.input.tool === 'desktop@1' && chk.input.environment === 'workspace' && chk.input.scope === API.ws, 'the check: desktop@1, environment workspace, the workspace as scope');
   ok(/mug.blend is saved/.test(await text(p, '.tt-checkarea')), 'the result list names the conditions');
+  ok(!(await p.$('.tt-checkarea .tt-saved')), 'no “Checked … as saved at” line when the answer names no saved file');
+  // Q2 A: “Checked <file> as saved at <time>” at the top of the result, shaded when that save is old; a file not saved yet says so
+  const checkAgain = async () => {
+    const n = opsOf('/v1/learn/check-tool-task').length;
+    await p.click('.tt-checkarea [data-k=check]');
+    for (let i = 0; i < 80 && opsOf('/v1/learn/check-tool-task').length === n; i++) await sleep(100);
+    await sleep(150);
+    await waitFor(p, () => !document.querySelector('.tt-checkarea .tt-live[aria-busy=true]') && !!document.querySelector('.tt-checkarea .tt-saved'), null, 8000);
+    return { line: await text(p, '.tt-checkarea .tt-saved'), old: await p.evaluate(() => document.querySelector('.tt-checkarea .tt-saved').classList.contains('old')), tip: await p.evaluate(() => document.querySelector('.tt-checkarea .tt-saved .tt-infob')?.getAttribute('data-tip') || ''), lines: await p.evaluate(() => document.querySelectorAll('.tt-checkarea .tt-saved').length) };
+  };
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 60000).toISOString() };
+  let sv = await checkAgain();
+  ok(/^Checked mug\/mug\.blend as saved at .+\.$/.test(sv.line.trim()) && !sv.old && sv.lines === 1, 'a fresh save: one line “Checked mug/mug.blend as saved at …”, not shaded — ' + sv.line.trim());
+  ok(/file on disk, not the program window/.test(sv.tip), 'its ⓘ says the check reads the saved file, not the window');
+  await shot(p, '/stream_desktop_saved.png');
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 3 * 3600000).toISOString() };
+  sv = await checkAgain();
+  ok(/^Checked mug\/mug\.blend as saved at /.test(sv.line.trim()) && sv.old, 'a save 3 h old: the line is shaded');
+  API.saved = { file: 'mug/mug.blend', problem: 'missing' };
+  sv = await checkAgain();
+  ok(sv.line.trim() === 'We found no saved mug/mug.blend. Save it in the program, then check again.' && sv.old, 'no saved file: “We found no saved mug/mug.blend. Save it in the program, then check again.”');
+  API.saved = null;
+  // review P13: a probe whose output was cut is “too large to check”, never “save it again”; its other refusals say so
+  const errorOf = async reason => {
+    API.checkError = reason;
+    const n = opsOf('/v1/learn/check-tool-task').length;
+    await p.click('.tt-checkarea [data-k=check]');
+    for (let i = 0; i < 80 && opsOf('/v1/learn/check-tool-task').length === n; i++) await sleep(100);
+    await sleep(300);
+    await waitFor(p, () => !document.querySelector('.tt-checkarea .tt-live[aria-busy=true]'), null, 8000);
+    API.checkError = null;
+    return (await text(p, '.tt-checkarea')).replace(/\s+/g, ' ');
+  };
+  let et = await errorOf('truncated');
+  ok(/Your saved work is too large to check here/.test(et) && !/Save it again/.test(et), 'a cut probe output: “Your saved work is too large to check here…”');
+  et = await errorOf('missing');
+  ok(/Your saved work could not be checked on our server/.test(et), 'a probe that gave no line: “…could not be checked on our server…”, not “save it again”');
+  await p.click('.tt-checkarea [data-k=check]');
+  await waitFor(p, () => /All checks pass|2 of 2/.test(document.querySelector('.tt-checkarea').innerText), null, 8000);
   await shot(p, '/stream_desktop_check.png');
   await p.click('[data-k=to-program]');
   await p.click('[data-k=close]');

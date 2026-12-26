@@ -45,7 +45,14 @@ import {
   type Json,
   type ToolEnvironment,
 } from '../../../contracts/tool-task.ts';
-import { WORKSPACE_IMAGES, WORKSPACE_LIM, WORKSPACE_PATH_RE, ownerKey, probeMsOf, type ProbeTargets } from '../../../contracts/workspaces.ts';
+import {
+  WORKSPACE_IMAGES,
+  WORKSPACE_LIM,
+  WORKSPACE_PATH_RE,
+  ownerKey,
+  probeMsOf,
+  type ProbeTargets,
+} from '../../../contracts/workspaces.ts';
 import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';

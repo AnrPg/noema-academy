@@ -15093,7 +15093,7 @@
   "@engine.act.tool.desk.savedTip": {
     "description": "Tooltip of the 'Checked … as saved at …' line: a check reads the saved file only, never the live program (Blender, Wireshark)."
   },
-  "engine.act.tool.desk.notSaved": "We found no saved {file}. Save your work in the program, then check again.",
+  "engine.act.tool.desk.notSaved": "We found no saved {file}. Save it in the program, then check again.",
   "@engine.act.tool.desk.notSaved": {
     "description": "Line at the top of the result of Check my work in a Blender or Wireshark task when the task's main file ({file}: its path under the learner's home, never translated) is not there: the learner has not saved it yet (or saved it under another name)."
   },

@@ -2435,7 +2435,7 @@
   "engine.act.tool.desk.fileBroken": "保存したファイルを Noema が読み込めませんでした。プログラムでもう一度保存してから、確認し直してください。",
   "engine.act.tool.desk.savedAt": "{time} に保存された {file} を確認しました。",
   "engine.act.tool.desk.savedTip": "確認するのはディスク上に保存されたファイルで、プログラムの画面ではありません。保存していない変更は反映されません。プログラムで保存してから、もう一度確認してください。",
-  "engine.act.tool.desk.notSaved": "保存された {file} が見つかりませんでした。プログラムで作業を保存してから、もう一度確認してください。",
+  "engine.act.tool.desk.notSaved": "保存された {file} が見つかりませんでした。プログラムで保存してから、もう一度確認してください。",
   "engine.act.tool.desk.probeTooBig": "保存した作業が大きすぎて、ここでは確認できません。課題に不要なものを取り除いて保存してから、もう一度確認してください。",
   "engine.act.tool.desk.probeFailed": "保存した作業をサーバーで確認できませんでした。少ししてからもう一度確認してください。何度も起きる場合は、コースの作成者にお知らせください。",
   "engine.act.tool.desk.phoneBanner": "スマートフォンでは表示のみです。操作するには、大きな画面でこの課題を開いてください。",

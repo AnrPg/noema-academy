@@ -165,3 +165,61 @@ test('the probe’s argv: the image’s command, the nonce, the targets, then Wi
   assert.deepEqual(TOOL_CATALOG['blender@1']?.images, ['blender']);
   assert.deepEqual(TOOL_CATALOG['wireshark@1']?.images, ['wireshark']);
 });
+
+test('review P18: lists whose order means something keep it; the extras PROBE.md lists are kept; a list is sorted before it is cut', async () => {
+  const { shaped } = await import('./probe-common.ts');
+  const b = parseBlenderProbe(
+    `NOEMA-PROBE ${N} ${JSON.stringify({
+      main: 'a.blend',
+      files: [{ path: 'a.blend', ok: true, objects: [{ name: 'Mug', type: 'MESH', materials: ['Glaze', 'Clay', 'Base'] }] }],
+    })}`,
+    N,
+  );
+  assert.ok(b.ok);
+  const files = (b.value['blender'] as { files: { objects: { materials: string[] }[] }[] }).files;
+  assert.deepEqual(files[0]?.objects[0]?.materials, ['Glaze', 'Clay', 'Base'], 'slot 0 stays first');
+  const w = parseWiresharkProbe(
+    `NOEMA-PROBE ${N} ${JSON.stringify({
+      wireshark: {
+        recentFilters: ['tcp', 'dns', 'http'],
+        profiles: [
+          {
+            name: 'Default',
+            columnsSource: 'profile',
+            colorRulesSource: 'default',
+            decodeAs: [{ table: 'tcp.port', value: '8080', protocol: 'HTTP', secret: 1 }],
+          },
+        ],
+      },
+      captures: [{ path: 'a.pcapng', ok: true, savedAt: 1766616336.881 }],
+    })}`,
+    N,
+  );
+  assert.ok(w.ok);
+  const ws = w.value['wireshark'] as { recentFilters: string[]; profiles: Record<string, unknown>[] };
+  assert.deepEqual(ws.recentFilters, ['tcp', 'dns', 'http'], 'most recent first');
+  assert.deepEqual(ws.profiles[0], {
+    name: 'Default',
+    columnsSource: 'profile',
+    colorRulesSource: 'default',
+    decodeAs: [{ table: 'tcp.port', value: '8080', protocol: 'HTTP' }],
+  });
+  assert.deepEqual(w.value['captures'], [{ path: 'a.pcapng', ok: true, savedAt: 1766616336.881 }]);
+  for (const p of ['wireshark.profiles.decodeAs.protocol', 'captures.savedAt', 'wireshark.profiles.columnsSource'])
+    assert.ok(WIRESHARK_PATHS.includes(p), p);
+  // sorted whole, then cut: which items stay never depends on the probe's order
+  assert.deepEqual(shaped(['d', 'c', 'b', 'a'], { list: 'str', max: 2 }), ['a', 'b']);
+  assert.deepEqual(shaped(['d', 'c', 'b', 'a'], { list: 'str', max: 2, ordered: true }), ['d', 'c']);
+});
+
+test('review P19: the paths of starting files follow one rule (no .noema/) in the contract, the publisher and the connector', async () => {
+  const { WORKSPACE_PATH_RE } = await import('./workspaces.ts');
+  for (const [file, name] of [
+    ['src/features/source-files/domain/files.ts', 'BLOB_PATH'],
+    ['src/connector/services/packfiles.ts', 'TOOL_FILE_PATH'],
+  ] as const) {
+    const m = new RegExp(`const ${name} = /(.+)/;`).exec(readFileSync(`${ROOT}/${file}`, 'utf8'));
+    assert.equal(m?.[1], WORKSPACE_PATH_RE.source, `${file} ${name}`);
+  }
+  assert.ok(!WORKSPACE_PATH_RE.test('.noema/uploaded'));
+});
