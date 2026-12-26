@@ -108,7 +108,7 @@ export function aspectTools(
   rt: LegacyLangRuntime,
   P: PortsNow,
   page: AspectPageDeps,
-  md: (text: unknown, o: { forLang: string; inline: boolean }) => Node = (text, o) => mdView(page.doc, P(), text, o),
+  md: (text: unknown, o: { forLang: string; inline: boolean }) => Node = (text, o) => mdView(rt.parts(), text, o),
 ): AspectTools {
   const doc = page.doc,
     fold = (t: string): string => page.fold(t);

@@ -27,7 +27,7 @@ interface FrameShell {
 export function legacyWords(rt: LegacyLangRuntime, P: PortsNow, doc: Document): WordsPort {
   const T = notesTools(rt),
     K = cardTools(rt, T, P, doc),
-    V = vocabTools(rt, K, T, P, doc),
+    V = vocabTools(rt, K, T, P),
     D = deepTools(rt, K, T);
   const settings = (): Record<string, unknown> => {
     if (!rt.UI.L) throw new Error('no course is open');

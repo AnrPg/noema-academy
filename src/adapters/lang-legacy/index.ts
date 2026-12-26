@@ -8,6 +8,7 @@
  */
 import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
 import type { ExModel, ExSpec } from '../../ports/lang-screens/exercises.ts';
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import type { ProdRunModel } from '../../ports/lang-screens/polyprod.ts';
 import type { SpeechPort } from '../../ports/lang-screens/speech.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
@@ -28,7 +29,7 @@ import type { LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping, registerScriptWidgets, scriptStepEl } from './script.ts';
 import { legacySpeech, registerSpeechWidgets, sessionSpeechSteps, type CourseSpeech, type SpeechRuntime } from './speech.ts';
 import { legacyWords } from './words.ts';
-import { paramsBlock, registerDeepWidgets, scriptInput, type ItemWidgets, type PortsNow } from './parts.ts';
+import { registerDeepWidgets, type ItemWidgets, type PortsNow } from './parts.ts';
 
 export type { LegacyLangRuntime } from './runtime.ts';
 
@@ -47,6 +48,8 @@ export interface PageScreens extends CourseScreens {
   wordCard(ports: LangScreenPorts, code: string, lex: string, title: string): void;
   /** a run of production items in place of what host holds (lang-prod.ts prodRunIn) */
   prodRun(host: HTMLElement, ports: LangScreenPorts, model: ProdRunModel): void;
+  /** the parts the models carry, with the course's ports (src/ui/screens/languages/lang-parts.ts courseParts) */
+  parts(ports: () => LangScreenPorts): CourseParts;
 }
 
 /** The course of a page: its runtime (the open course's state), its page shell and its ports, wired once. */
@@ -65,9 +68,11 @@ export function legacyCourseOf(win: Window, screens: PageScreens): LegacyCourseO
   if (have) return have;
   let made: LangScreenPorts | null = null;
   const ports = (): LangScreenPorts => (made ??= legacyLangPorts(rt, win, shell, screens));
+  const parts = screens.parts(ports);
   const rt: PageRuntime = courseRuntime(win as BaseWin, {
     shell: () => shell,
     ports,
+    parts: () => parts,
     wordCard: (code, lex, title) => {
       screens.wordCard(ports(), code, lex, title);
     },
@@ -95,8 +100,8 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
   const ex = legacyExercises(
       rt,
       {
-        params: (code, params, o) => paramsBlock(win.document, P(), code, params, o),
-        typeIn: (code, o) => scriptInput(win.document, P(), code, o).el,
+        params: (code, params, o) => rt.parts().params(code, params, o),
+        typeIn: (code, o) => rt.parts().typeIn(code, o).el,
         widgets,
         doc: win.document,
       },
@@ -115,7 +120,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
       showRunOn(win, rt, (r, host) => screens.view(r, host));
     },
     speechSteps: day => sessionSpeechSteps(ports.speech, day) as unknown as RunItem[], // a speech item is an item of the runs
-    scriptStep: (a, done) => scriptStepEl(win.document, ports.script, a, done),
+    scriptStep: (a, done) => scriptStepEl(rt.parts(), a, done),
     deepLabel: kind => ports.words.deepLabel(kind),
     doc: win.document,
   });
@@ -126,7 +131,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
       rt.frameMenu(acts);
     },
     ...legacyDrills(rt),
-    ...legacyLessons(rt, runs.port, P, win.document),
+    ...legacyLessons(rt, runs.port, P),
     ...lanesTools(rt),
     aspect: (code: string, a: string) => aspects.aspectPage(code, a),
     fold: (x: string) => aspects.fold(x),
@@ -161,9 +166,10 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
     script: legacyScript(own, course, typing, win),
     speech: (speech = legacySpeech(own, course, typing, pageSpeech(win), win)),
   });
-  registerScriptWidgets(widgets, win.document, ports.script);
-  registerSpeechWidgets(widgets, win.document, ports.speech);
-  registerDeepWidgets(widgets, win.document, P);
+  const mk = rt.parts();
+  registerScriptWidgets(widgets, mk);
+  registerSpeechWidgets(widgets, mk);
+  registerDeepWidgets(widgets, mk);
   return ports;
 }
 

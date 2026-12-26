@@ -1,5 +1,6 @@
 /* A function's grammar card, the 📐 lane and the page of a function over a small fake of the older course runtime (a DOM for
    the nodes the notes and the comparison strip are drawn in). */
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -61,6 +62,13 @@ function fake() {
     LT: (k: string, p?: object) => k + (p ? JSON.stringify(p) : ''),
     LE: (k: string) => k,
     LLIST: (a: string[]) => a.join(', '),
+    parts: () =>
+      new Proxy({} as CourseParts, {
+        get:
+          (_, k) =>
+          (...args: unknown[]) =>
+            Object.assign(document.createElement('x-part'), { part: String(k), args }), // the screens' parts, recorded
+      }),
     LNUM: (n: number) => String(n),
     info: (c: string) => ({ flag: c === 'de' ? '🇩🇪' : '🇮🇱', label: c.toUpperCase(), name: c }),
     noteNew: () => undefined,

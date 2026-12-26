@@ -6,7 +6,7 @@
  *   <noema-lang-typein .port=${typingPort} code="he" placeholder="…" .onEnter=${v => …}></noema-lang-typein>
  *
  * `input` is the field itself (there at once, before the element is drawn) and `insert(text)` types at the caret; the older
- * course code takes both (src/adapters/lang-legacy/parts.ts scriptInput). The element adds no box of its own (display: contents).
+ * course code takes both (lang-parts.ts typeIn, which the legacy adapter asks for). The element adds no box of its own (display: contents).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';

@@ -350,7 +350,7 @@ export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow, doc
         .map(s => section(code, s))
         .filter((s): s is CardSection => !!s),
       notes: T.notes(profile?.notes, code),
-      extras: polyWordExtras(doc, P(), code, lex), // P6: bridges and false friends across the learner's languages
+      extras: polyWordExtras(rt.parts(), P(), code, lex), // P6: bridges and false friends across the learner's languages
       synonymsNone: c.synonymsNone,
       little: c.hasProfile ? null : gloss(code, lex),
     };

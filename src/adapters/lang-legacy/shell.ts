@@ -360,16 +360,18 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
   }
   const route = (): CourseRoute => parseRoute(innerHash(), UI.scope);
   const inScope = (inner: string, c: string): string => inScopeOf(inner, c, x => !!C().lang[x]);
+  /** the screens' strip of languages: the part screenPart puts in the sub-bar's .lx-strip */
+  const STRIP = '.lx-top > .lx-strip > *';
   /** The strip of languages follows what the page picks (a page of all languages that shows one at a time). */
   const syncStrip = (): void => {
-    (doc.querySelector('noema-lang-strip') as (HTMLElement & { requestUpdate?(): void }) | null)?.requestUpdate?.();
+    doc.querySelector<HTMLElement & { requestUpdate?(): void }>(STRIP)?.requestUpdate?.();
   };
   /** The sub-bar: the strip of your languages (lang-strip.ts; the frame has the title, ⚙️ and the other courses), hidden
       with one language studied. */
   function subbar(): void {
     const t = FR.host?.querySelector<HTMLElement>('.lx-top');
     if (!t) return;
-    const have = t.querySelector<HTMLElement & { requestUpdate?(): void }>('noema-lang-strip');
+    const have = t.querySelector<HTMLElement & { requestUpdate?(): void }>(':scope > .lx-strip > *');
     if (have) have.requestUpdate?.();
     else if (!t.querySelector('.lx-strip')) screenPart(t, 'lang-strip', 'lx-strip');
     t.hidden = rt.activeLangs().length < 2;

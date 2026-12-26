@@ -1,14 +1,29 @@
 /* The pieces the adapter's models hand the screens (in a DOM: happy-dom), over fake ports: foreign runs in prose (a word of
    the course, else a span with its font and direction, all inline), the notes only when there are any, the tutor's
-   intents as the frame's ⋮ actions, the answer field, the depth widgets and the toast. */
+   intents as the frame's ⋮ actions, the depth widgets (the screens' parts recorded) and the toast. */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
-import { contrastL, contrastView, mdView, registerDeepWidgets, scriptInput, toast, tutorActs, wordsIn, type ItemWidgets } from './parts.ts';
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
+import { contrastL, contrastView, mdView, registerDeepWidgets, toast, tutorActs, wordsIn, type ItemWidgets } from './parts.ts';
 import type { LegacyCourse } from './runtime.ts';
 
 if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register({ url: 'http://localhost/' });
+
+/** The screens' parts as the composition root hands them, recorded: each part a div with the name and the arguments it got. */
+type Made = HTMLElement & { part: string; args: unknown[] };
+function recParts(): CourseParts {
+  return new Proxy({} as CourseParts, {
+    get:
+      (_, k) =>
+      (...args: unknown[]) => {
+        const e = Object.assign(document.createElement('div'), { part: String(k), args });
+        return k === 'typeIn' ? { el: e, input: document.createElement('input') } : e;
+      },
+  });
+}
+const mk = recParts();
 
 function fake(notes = 0) {
   const log: string[] = [];
@@ -48,20 +63,17 @@ describe('legacy adapter · parts', () => {
 
   test('the notes of a place: none drawn when there are none; the sections with the ports when there are', () => {
     const none = fake(0);
-    assert.deepEqual(contrastView(document, none.P, contrastL(['a'], 'de')), []);
+    assert.deepEqual(contrastView(mk, none.P, contrastL(['a'], 'de')), []);
     assert.deepEqual(none.log, ['notes 1 de']);
     const some = fake(1),
-      [el] = contrastView(document, some.P, { sorted: true }, { compact: true });
+      [el] = contrastView(mk, some.P, { sorted: true }, { compact: true }) as Made[];
     assert.deepEqual(some.log, ['contrast']);
-    assert.equal(el?.localName, 'noema-lang-notes');
-    assert.equal((el as unknown as { compact: boolean }).compact, true);
+    assert.equal(el?.part, 'notes');
+    assert.deepEqual(el.args[1], { compact: true, cls: '', tail: null });
     const tail = document.createElement('button');
-    assert.equal(contrastView(document, none.P, contrastL([], null), { tail }).length, 1, 'the ✨ button alone is drawn');
-    const md = mdView(document, some.P, 42, { forLang: 'de', inline: true }) as HTMLElement & Record<string, unknown>;
-    assert.deepEqual(
-      [md.localName, md['text'], md['forLang'], md['inline'], md['words'], md['port']],
-      ['noema-lang-md', '42', 'de', true, some.P.words, some.P.course],
-    );
+    assert.equal(contrastView(mk, none.P, contrastL([], null), { tail }).length, 1, 'the ✨ button alone is drawn');
+    const md = mdView(mk, 42, { forLang: 'de', inline: true }) as Made;
+    assert.deepEqual([md.part, md.args], ['md', ['42', { forLang: 'de', inline: true, cls: '' }]]);
   });
 
   test('the tutor’s intents as the frame’s ⋮: its words without the sign; each opens the drawer with its intent', () => {
@@ -81,31 +93,16 @@ describe('legacy adapter · parts', () => {
     assert.deepEqual(log, ['tutor de quiz']);
   });
 
-  test('the answer field of a language: the script port, its options', () => {
-    const { P } = fake(),
-      enter = (): void => undefined;
-    const { el } = scriptInput(document, P, 'zh', { placeholder: 'type', onEnter: enter, cls: 'lx-typein' });
-    const e = el as HTMLElement & Record<string, unknown>;
-    assert.deepEqual(
-      [e.localName, e['port'], e['code'], e['placeholder'], e['onEnter'], e['cls'], e['autofocus']],
-      ['noema-lang-typein', P.script, 'zh', 'type', enter, 'lx-typein', false],
-    );
-  });
-
   test('the depth items: their element, and a sorting item keeps each word’s result for the record', () => {
-    const { P } = fake(),
-      W: ItemWidgets = {};
-    registerDeepWidgets(W, document, () => P);
+    const W: ItemWidgets = {};
+    registerDeepWidgets(W, mk);
     assert.deepEqual(Object.keys(W), ['vpick', 'vsort', 'vorder', 'vsteps']);
     const it = { type: 'vsort', lang: 'de' } as { type: string; lang: string; perLex?: unknown },
       got: boolean[] = [];
-    const el = W['vsort']?.(it, ok => got.push(ok)) as HTMLElement & {
-      code: string;
-      done: (ok: boolean, perLex?: Record<string, boolean>) => void;
-    };
-    assert.equal(el.localName, 'noema-lang-deep-item');
-    assert.equal(el.code, 'de');
-    el.done(false, { a: true, b: false });
+    const el = W['vsort']?.(it, ok => got.push(ok)) as Made;
+    assert.equal(el.part, 'deepItem');
+    assert.equal(el.args[0], it);
+    (el.args[1] as (ok: boolean, perLex?: Record<string, boolean>) => void)(false, { a: true, b: false });
     assert.deepEqual(got, [false]);
     assert.deepEqual(it.perLex, { a: true, b: false });
   });

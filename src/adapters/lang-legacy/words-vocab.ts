@@ -14,7 +14,7 @@ import type {
   SettingsModel,
   TileModel,
 } from '../../ports/lang-screens/words.ts';
-import { scriptInput, tutorActs, type PortsNow } from './parts.ts';
+import { tutorActs, type PortsNow } from './parts.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme, LegacyNode } from './runtime.ts';
 import type { CardTools, Known } from './words-card.ts';
 import { hasDepthData } from './words-card.ts';
@@ -119,7 +119,7 @@ export interface VocabTools {
   deepenCount(node: string, code: string): number;
 }
 
-export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P: PortsNow, doc: Document): VocabTools {
+export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P: PortsNow): VocabTools {
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -286,7 +286,7 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
         code: c,
         lang: { flag: inf.flag, label: inf.label, name: inf.name },
         total: words.length,
-        input: () => scriptInput(doc, P(), c, { cls: 'lx-recallin', placeholder: rt.LT('lang.recall.placeholder', { lang: inf.name }) }),
+        input: () => rt.parts().typeIn(c, { cls: 'lx-recallin', placeholder: rt.LT('lang.recall.placeholder', { lang: inf.name }) }),
         find(typed, found) {
           const t = fold(c, typed);
           if (!t) return { kind: 'none' };
@@ -384,7 +384,7 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
           translit: rt.UI.prefs['translit'] !== false,
           pinyin: rt.UI.prefs['pinyin'] !== false,
         },
-        marks: markLevelsEl(rt, doc),
+        marks: markLevelsEl(rt),
         explainName: rt.info(Cc.explainLang).name,
       };
     },

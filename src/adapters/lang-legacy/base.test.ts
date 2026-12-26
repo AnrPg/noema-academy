@@ -125,6 +125,9 @@ const doors: RuntimeDoors = {
   ports: () => {
     throw new Error('no ports in this test');
   },
+  parts: () => {
+    throw new Error('no screens in this test');
+  },
   wordCard: () => {
     throw new Error('no screens in this test');
   },

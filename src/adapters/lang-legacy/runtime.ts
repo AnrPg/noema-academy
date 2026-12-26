@@ -19,6 +19,7 @@
  * A name that more than one group reads is declared once, here (below "read by more than one group"), with its most precise
  * type; a group's module declares only the names that are its own.
  */
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import type { CourseLang } from '../../ports/lang-screens/course.ts';
 import type { DeepItem } from '../../ports/lang-screens/words.ts';
 import type { LegacyItem } from './exercises.ts';
@@ -227,6 +228,8 @@ export interface LegacyLangRuntime {
   shuffle<T>(a: readonly T[]): T[];
   /** a message of the course's catalog (lang.*) */
   LT(key: string, params?: Record<string, unknown>): string;
+  /** the screens' parts the models carry (CourseParts: the composition root hands src/ui/screens/languages/lang-parts.ts) */
+  parts(): CourseParts;
 
   /* ---- read by more than one group (base.ts and its doors into shell.ts, unless marked) ---- */
   /** a message of the course's catalog in the explanation language (lang.expl.*, lc.expl.*) */

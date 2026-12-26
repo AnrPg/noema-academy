@@ -2,6 +2,7 @@
    only once the native language is known, a word's card (chips, parameters before the facade, the 🏋️ link, example
    badges only where the course gave them), tiles, a node's page, ⏱️ name them all (spellings, a review for each learned
    word named), the settings' commands, the peculiarities by filter and the depth items as reviews. */
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -184,6 +185,13 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     LE: (k: string) => k,
     LNUM: (n: number) => String(n),
     LLIST: (a: readonly string[]) => a.join(' & '),
+    parts: () =>
+      new Proxy({} as CourseParts, {
+        get:
+          (_, k) =>
+          (...args: unknown[]) =>
+            Object.assign(document.createElement('x-part'), { part: String(k), args }), // the screens' parts, recorded
+      }),
     toHash: (h: string) => '#/lang/poly' + h.slice(1),
     needTranslit: () => false,
     stripPick: () => undefined,
@@ -333,7 +341,7 @@ describe('the card of a word (formerly 20_cards.js)', () => {
     const m = W.card('de', 'de.apfel');
     assert.ok(m);
     assert.equal(m.params, null);
-    assert.equal((m.extras as HTMLElement | null)?.tagName, 'NOEMA-LANG-POLYWORDS', 'its bridges across your languages');
+    assert.equal((m.extras as (HTMLElement & { part: string }) | null)?.part, 'polyWords', 'its bridges across your languages');
     assert.deepEqual(
       m.sections.map(s => s.key),
       ['facade', 'examples'],

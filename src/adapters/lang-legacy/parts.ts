@@ -4,12 +4,13 @@
  * notesSections; 45_grammar.js wordsIn, WIDGETS, exItem; 70_grammar2.js toast; 80_poly.js polyEl, polyWordExtras,
  * polyFnStrip; 85_prod.js INTENT_LABEL; 90_script.js scriptInput; 98_speech.js the data-inline of wordsIn).
  *
- * Each makes a screen element of src/ui/screens/languages (registered by src/ui/screens/languages-activities.ts) with the
- * ports of the open course, which the adapter's index hands over late (`PortsNow`: they are made after the modules that
- * use them), or a plain node of the page.
+ * The screens make their elements (CourseParts, src/ports/lang-screens/parts.ts: src/ui/screens/languages/lang-parts.ts, handed
+ * over by the composition root and reached as rt.parts()); these pieces hand them the data, or make a plain node of the page.
  */
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
+import type { DeepItem } from '../../ports/lang-screens/words.ts';
 import { richIn } from './exercises.ts';
 import type { LegacyLangRuntime, LegacyUiState } from './runtime.ts';
 
@@ -24,43 +25,13 @@ export type ItemWidgets = Record<string, ItemWidget>;
 /** A course text as a string (a number written in a block too; nothing else is a text). */
 const textOf = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 
-/** An element of the words with the ports of the open course (the words' and the course's). */
-export function wordsEl(doc: Document, P: LangScreenPorts, tag: string, props: Record<string, unknown> = {}): HTMLElement {
-  const e = doc.createElement(tag);
-  Object.assign(e, { words: P.words, port: P.course, ...props });
-  return e;
-}
-
-/** A concept or a word as a tile. */
-export const conceptTile = (doc: Document, P: LangScreenPorts, code: string, o: { cid?: string; lex?: string }): HTMLElement =>
-  wordsEl(doc, P, 'noema-lang-tile', { code, cid: o.cid ?? '', lex: o.lex ?? '' });
-
-/** The parameters of a word (compact: the first meeting with a word). */
-export const paramsBlock = (
-  doc: Document,
-  P: LangScreenPorts,
-  code: string,
-  params: readonly unknown[],
-  o: { compact: boolean; max: number },
-): HTMLElement => wordsEl(doc, P, 'noema-lang-params', { code, params, compact: o.compact, max: o.max });
-
 /** A text in the Markdown subset (R2). inline: one plain paragraph comes back as a span. */
-export const mdView = (
-  doc: Document,
-  P: LangScreenPorts,
-  text: unknown,
-  o: { forLang?: string | null; inline?: boolean; cls?: string } = {},
-): HTMLElement =>
-  wordsEl(doc, P, 'noema-lang-md', {
-    text: textOf(text),
-    forLang: o.forLang ?? '',
-    inline: !!o.inline,
-    cls: o.cls ?? '',
-  });
+export const mdView = (mk: CourseParts, text: unknown, o: { forLang?: string | null; inline?: boolean; cls?: string } = {}): HTMLElement =>
+  mk.md(textOf(text), { forLang: o.forLang ?? '', inline: !!o.inline, cls: o.cls ?? '' });
 
 /** A mixed text: every run of another script in its language. */
-export const scriptRuns = (doc: Document, P: LangScreenPorts, s: unknown, forLang: string | null = null): HTMLElement[] => [
-  wordsEl(doc, P, 'noema-lang-runs', { text: textOf(s), forLang: forLang ?? '' }),
+export const scriptRuns = (mk: CourseParts, s: unknown, forLang: string | null = null): HTMLElement[] => [
+  mk.runs(textOf(s), forLang ?? ''),
 ];
 
 /** The notes of a place for the learner on screen (page: the language shown, null for a shared page such as the typology card). */
@@ -79,7 +50,7 @@ export const contrastL = (
  *  empty). o: fid (seeAlso links), compact (inside a block, a phenomenon), cls (an extra class), tail (an element at the end
  *  of “yours”: the ✨ button). Until the native language is known no comparison at all (§2.2). */
 export function contrastView(
-  doc: Document,
+  mk: CourseParts,
   P: LangScreenPorts,
   r: unknown,
   o: { fid?: string | null; compact?: boolean; cls?: string; tail?: Node | null } = {},
@@ -89,30 +60,24 @@ export function contrastView(
     place = (r as Partial<NotesPlace> | null)?.place;
   const m = place ? W.notes(place.notes, place.page, place.seeAlso, fid) : W.contrast(r ?? {}, fid);
   return m.yours.length || m.learning.length || m.others.length || o.tail
-    ? [wordsEl(doc, P, 'noema-lang-notes', { model: m, compact: !!o.compact, cls: o.cls ?? '', tail: o.tail ?? null })]
+    ? [mk.notes(m, { compact: !!o.compact, cls: o.cls ?? '', tail: o.tail ?? null })]
     : [];
 }
 /** The notes of one place (a block, a phenomenon; c: the language on screen) as the sections. */
 export const notesSections = (
-  doc: Document,
+  mk: CourseParts,
   P: LangScreenPorts,
   notes: readonly unknown[] | undefined,
   c: string,
   o: { compact?: boolean; seeAlso?: readonly unknown[] } = {},
-): HTMLElement[] => contrastView(doc, P, contrastL(notes, c, o.seeAlso ?? []), o);
+): HTMLElement[] => contrastView(mk, P, contrastL(notes, c, o.seeAlso ?? []), o);
 
-/** A screen element of the polyglot and production group: its port and the course's. */
-function polyEl(doc: Document, P: LangScreenPorts, tag: string, props: Record<string, unknown>): HTMLElement {
-  const e = doc.createElement(tag);
-  Object.assign(e, { port: P.polyprod, course: P.course, ...props });
-  return e;
-}
 /** The word card's 🌐 across your languages, null when the word has no bridge. */
-export const polyWordExtras = (doc: Document, P: LangScreenPorts, code: string, lex: string): HTMLElement | null =>
-  P.polyprod.wordBridges(code, lex) ? polyEl(doc, P, 'noema-lang-polywords', { code, lex }) : null;
+export const polyWordExtras = (mk: CourseParts, P: LangScreenPorts, code: string, lex: string): HTMLElement | null =>
+  P.polyprod.wordBridges(code, lex) ? mk.polyWords(code, lex) : null;
 /** Under a function page: its comparison strip, folded; null when fewer than two languages have it. */
-export const polyFnStrip = (doc: Document, P: LangScreenPorts, fid: string): HTMLElement | null =>
-  P.polyprod.fnStrip(fid) ? polyEl(doc, P, 'noema-lang-fnstrip', { fn: fid }) : null;
+export const polyFnStrip = (mk: CourseParts, P: LangScreenPorts, fid: string): HTMLElement | null =>
+  P.polyprod.fnStrip(fid) ? mk.fnStrip(fid) : null;
 
 /** The tutor's page: the language, and the grammar point or lesson the learner is on. */
 export interface TutorPlace {
@@ -134,25 +99,6 @@ export const tutorActs = (rt: Pick<LegacyLangRuntime, 'LT'>, P: PortsNow, ctx: T
       P().polyprod.openTutor({ ...ctx, intent: x });
     },
   }));
-
-/** An answer field for language c (noema-lang-typein: the field exists at once; its keyboard draws with the element). */
-export function scriptInput(
-  doc: Document,
-  P: LangScreenPorts,
-  code: string,
-  o: { placeholder?: string; onEnter?: ((v: string) => void) | null; cls?: string; autofocus?: boolean } = {},
-): { el: HTMLElement; input: HTMLInputElement } {
-  const el = doc.createElement('noema-lang-typein') as HTMLElement & { readonly input: HTMLInputElement };
-  Object.assign(el, {
-    port: P.script,
-    code,
-    placeholder: o.placeholder ?? '',
-    onEnter: o.onEnter ?? null,
-    cls: o.cls ?? '',
-    autofocus: !!o.autofocus,
-  });
-  return { el, input: el.input };
-}
 
 /** What wordsIn needs of the runtime: the open course and its words as the course draws them. */
 export interface WordsInRuntime {
@@ -192,19 +138,16 @@ export function toast(doc: Document, msg: string): void {
   }, 3500);
 }
 
-/** The depth items of the daily session (vpick, vsort, vorder, vsteps): noema-lang-deep-item answers through the runner's
- *  done (a sorting item: each word's own result, kept on the item for langcore deepRecord). Formerly engine/lang/75_vocab2.js. */
-export function registerDeepWidgets(widgets: ItemWidgets, doc: Document, P: PortsNow): void {
+/** The depth items of the daily session (vpick, vsort, vorder, vsteps): the screens' depth item answers through the
+ *  runner's done (a sorting item: each word's own result, kept on the item for langcore deepRecord). Formerly
+ *  engine/lang/75_vocab2.js. */
+export function registerDeepWidgets(widgets: ItemWidgets, mk: CourseParts): void {
   for (const type of ['vpick', 'vsort', 'vorder', 'vsteps'])
     widgets[type] = (it: object, done: (ok: boolean) => void): HTMLElement => {
-      const item = it as { lang?: string; perLex?: Readonly<Record<string, boolean>> };
-      return wordsEl(doc, P(), 'noema-lang-deep-item', {
-        code: item.lang ?? '',
-        item,
-        done: (ok: boolean, perLex?: Readonly<Record<string, boolean>>) => {
-          if (perLex) item.perLex = perLex;
-          done(ok);
-        },
+      const item = it as DeepItem & { perLex?: Readonly<Record<string, boolean>> };
+      return mk.deepItem(item, (ok, perLex) => {
+        if (perLex) item.perLex = perLex;
+        done(ok);
       });
     };
 }

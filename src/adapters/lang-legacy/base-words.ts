@@ -152,8 +152,8 @@ export function wordTools(rt: PageRuntime, win: BaseWin) {
   const needTranslit = (c: string): boolean => win.NoemaCore.languages.translit.needs(rt.UI.C, rt.UI.L, c);
 
   /** A foreign word as the learner should see it: right font and direction; vowel marks on/off; transliteration or pinyin under
-      it; its words open their cards — noema-lang-word (src/ui/screens/languages/lang-word.ts, answered by the course port's word,
-      course.ts). It holds the plain text until it is drawn; 🔊 everywhere: data-say is the stored text, not the faded display
+      it; its words open their cards — the screens' word part (rt.parts().word: src/ui/screens/languages/lang-word.ts, answered
+      by the course port's word, course.ts). It holds the plain text until it is drawn; 🔊 everywhere: data-say is the stored text, not the faded display
       (noema-lang-speakers adds the buttons). */
   function word(
     code: string,
@@ -166,11 +166,18 @@ export function wordTools(rt: PageRuntime, win: BaseWin) {
       plain = false,
     }: { lex?: unknown; cls?: string; sub?: boolean; marks?: string | null; plain?: boolean } = {},
   ): HTMLElement {
-    const e = doc.createElement('noema-lang-word'),
-      t = text ?? '',
+    const t = text ?? '',
       id = lex ? ((lex as { id?: string }).id ?? '') : '';
-    Object.assign(e, { port: rt.coursePort(), code, text: t, lex: id, cls: cls || '', sub, marks: marks || '', plain });
-    e.append(text == null ? '' : shownMarks(code, t, lex, marks));
+    const e = rt.parts().word({
+      code,
+      text: t,
+      shown: text == null ? '' : shownMarks(code, t, lex, marks),
+      lex: id,
+      cls: cls || '',
+      sub,
+      marks: marks || '',
+      plain,
+    });
     if (text != null) {
       e.dataset['say'] = N().nfc(t);
       e.dataset['sayl'] = code;
@@ -414,7 +421,7 @@ export function wordTools(rt: PageRuntime, win: BaseWin) {
             ),
             ' — ',
             gloss(c, l),
-            rt.wordsEl('noema-lang-paramline', { code: c, lex: l }),
+            rt.parts().paramLine(c, l),
           ),
         ),
       ),

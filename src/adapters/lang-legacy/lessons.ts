@@ -6,7 +6,7 @@
  */
 import type { CoursePort, LessonHead, LessonPage } from '../../ports/lang-screens/course.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
-import { conceptTile, tutorActs, type PortsNow } from './parts.ts';
+import { tutorActs, type PortsNow } from './parts.ts';
 import { aspectRank } from './aspects.ts';
 import { lessonBasics, stepLabel, type RunsOf } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
@@ -23,7 +23,7 @@ const CAN = ['open', 'learning', 'passed', 'known', 'mastered'];
 
 export type LessonsPort = Pick<CoursePort, 'lessonHead' | 'lessonPage' | 'continueLesson' | 'session' | 'stopRun'>;
 
-export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: PortsNow, doc: Document): LessonsPort {
+export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: PortsNow): LessonsPort {
   const B = lessonBasics(rt),
     { C, L } = B;
   const lessonOf = (nid: string): { n: NonNullable<ReturnType<typeof B.node>>; langs: string[]; c: string } | null => {
@@ -82,7 +82,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: Po
         n.concepts.length || B.byNode(c, nid).length
           ? {
               n: rt.LNUM(n.concepts.length),
-              tiles: [...n.concepts.map(cid => conceptTile(doc, P(), c, { cid })), ...own.map(id => conceptTile(doc, P(), c, { lex: id }))],
+              tiles: [...n.concepts.map(cid => rt.parts().tile(c, { cid })), ...own.map(id => rt.parts().tile(c, { lex: id }))],
             }
           : null;
       // the frame's calm style: one primary action on the page; the tutor's questions, Deepen and Aa· wait in its ⋮

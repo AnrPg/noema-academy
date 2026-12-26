@@ -10,6 +10,7 @@
  * Languages tab read titleOf, render, go, UI, FR, save, foldRemote, addProfiles, poly, prod …): langUiGlobal sets it.
  */
 import type { CoursePort } from '../../ports/lang-screens/course.ts';
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import type { ProdRunModel, TutorCtx } from '../../ports/lang-screens/polyprod.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { learnerTools, type LangProgress } from './base-learner.ts';
@@ -27,8 +28,6 @@ export type PageRuntime = ShellRuntime & ClaudeRuntime & PolyRuntime & SpeechRun
 export interface BaseNames {
   /** the open course's port (shell.ts) */
   coursePort(): CoursePort;
-  /** an element of the words with the ports of the open course */
-  wordsEl(tag: string, props?: Record<string, unknown>): HTMLElement;
   /** the card of a word over the page (the screens draw it: lang-word-pop.ts) */
   wordCard(code: string, lex: string, title: string): void;
   foldRemote(courses: readonly string[]): void;
@@ -39,6 +38,8 @@ export interface BaseNames {
 export interface RuntimeDoors {
   shell(): LegacyShell;
   ports(): LangScreenPorts;
+  /** the screens' parts the models carry, with the course's ports (the screens make them: lang-parts.ts) */
+  parts(): CourseParts;
   /** the card of a word over the page (the screens draw it) */
   wordCard(code: string, lex: string, title: string): void;
   /** a run of production items in place of what host holds (the screens draw it) */
@@ -349,13 +350,6 @@ export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
   /* ---------- the page shell (shell.ts) and the course's ports, as the wiring hands them (index.ts) ---------- */
   const SH = (): LegacyShell => doors.shell();
   const ports = (): LangScreenPorts => doors.ports();
-  /** An element of the words with the ports of the open course (the words' and the course's). */
-  function wordsEl(tag: string, props: Record<string, unknown> = {}): HTMLElement {
-    const P = ports(),
-      e = doc.createElement(tag);
-    Object.assign(e, { words: P.words, port: P.course, ...props });
-    return e;
-  }
   /** A run of production items in place of the page (the 🎧 lane's sets, speech.ts; the tests). */
   function runProd(items: readonly unknown[], { title, back = '#/', lang }: { title: string; back?: string; lang?: string }): void {
     const m = FR.host?.querySelector('.lx-main');
@@ -394,7 +388,7 @@ export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
     STATE_LABEL,
     profileOf,
     langName,
-    wordsEl,
+    parts: () => doors.parts(),
     wordCard: (code: string, lex: string, title: string) => {
       doors.wordCard(code, lex, title);
     },

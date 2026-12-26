@@ -313,7 +313,7 @@ export interface SettingsModel {
   readonly batch: number;
   readonly minutes: { readonly value: number; readonly def: number };
   readonly toggles: { readonly marks: boolean; readonly translit: boolean; readonly pinyin: boolean };
-  /** the vowel marks per language (noema-lang-mark-levels: src/adapters/lang-legacy/script.ts markLevelsEl) */
+  /** the vowel marks per language (the screens' mark levels part, CourseParts.markLevels: src/adapters/lang-legacy/script.ts markLevelsEl) */
   readonly marks: Node | null;
   readonly explainName: string;
 }

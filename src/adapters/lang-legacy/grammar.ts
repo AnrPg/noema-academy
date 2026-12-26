@@ -183,7 +183,7 @@ export function legacyGrammar(
       const key = c + '|' + fid;
       rt.UI.prefs['aiNotes'] = { ...aiStore(), [key]: [...(aiStore()[key] ?? []), ...(notes as Note[])] };
       rt.save();
-      btn.replaceWith(...contrastView(document, P(), rt.N.contrastFor(notes, nat), { compact: true }));
+      btn.replaceWith(...contrastView(rt.parts(), P(), rt.N.contrastFor(notes, nat), { compact: true }));
     } catch (e) {
       const I = (globalThis as { NoemaI18n?: { err(e: unknown): string } }).NoemaI18n;
       btn.disabled = false;
@@ -210,10 +210,10 @@ export function legacyGrammar(
       );
       tail = b;
     }
-    return contrastView(document, P(), contrastL(all, c, seeAlso), { fid, tail });
+    return contrastView(rt.parts(), P(), contrastL(all, c, seeAlso), { fid, tail });
   };
   const block = (c: string, b: RawBlock): GramBlock | null => {
-    const notes = notesSections(document, P(), b.notes, c, { compact: true }),
+    const notes = notesSections(rt.parts(), P(), b.notes, c, { compact: true }),
       from = rt.N.familiarFrom(C(), b.typology, rt.knowsL(c));
     const extra = { notes, familiarFrom: from.length ? rt.LLIST([...from]) : '' };
     const items = (b.items ?? []) as unknown[];
@@ -237,7 +237,7 @@ export function legacyGrammar(
           t: 'compare',
           items: (items as { title?: string; points?: string[] }[]).map(it => ({
             title: t(c, it.title),
-            points: (it.points ?? []).map(x => mdView(document, P(), x, { forLang: c, inline: true })),
+            points: (it.points ?? []).map(x => mdView(rt.parts(), x, { forLang: c, inline: true })),
           })),
           ...extra,
         }; // R2
@@ -357,7 +357,7 @@ export function legacyGrammar(
       summary: t(c, g.summary),
       blocks: (g.blocks ?? []).map(b => block(c, b)).filter((b): b is GramBlock => !!b),
       askYourself: (g.procedure?.askYourself ?? []).map(x => t(c, x)),
-      traps: (g.traps ?? []).map(x => mdView(document, P(), x, { forLang: c, inline: true })),
+      traps: (g.traps ?? []).map(x => mdView(rt.parts(), x, { forLang: c, inline: true })),
       examples: ex.map(s => ({
         text: rt.sentenceView(c, s, s.unknown),
         tr: s.gloss,
@@ -369,10 +369,10 @@ export function legacyGrammar(
         .map(x => ({
           label: rt.info(x.lang).flag + ' ' + (C().functions[x.fn ?? fid]?.title ?? x.fn ?? ''),
           href: `#/fn/${encodeURIComponent(x.fn ?? fid)}/${x.lang}`,
-          note: x.note ? mdView(document, P(), x.note, { forLang: c, inline: true }) : null,
+          note: x.note ? mdView(rt.parts(), x.note, { forLang: c, inline: true }) : null,
         })),
       across: across(fid, c),
-      strip: polyFnStrip(document, P(), fid), // P6: the comparison strip, the compare lane
+      strip: polyFnStrip(rt.parts(), P(), fid), // P6: the comparison strip, the compare lane
     };
   };
   /** Lesson S00: the four types of languages (shared) and this language at a glance (D11). */
@@ -409,12 +409,12 @@ export function legacyGrammar(
           flag: rt.info(e.lang).flag,
           text: has(e.lang) ? [{ w: e.text, lang: e.lang }] : [{ span: e.text, lang: e.lang, dir: 'ltr' as const }],
           tr: e.tr ?? null,
-          analysis: wrap(scriptRuns(document, P(), e.analysis, e.lang)),
+          analysis: wrap(scriptRuns(rt.parts(), e.analysis, e.lang)),
         })),
         languages: x.languages ? rt.LE('lang.expl.languages') + ' ' + x.languages : null,
       })),
       spectrum: T.spectrum ? { label: rt.LE('lang.expl.spectrum'), text: T.spectrum } : null,
-      notes: contrastView(document, P(), contrastL(T.notes, null), {}), // R1: the four types seen from the learner's languages and the ones they learn
+      notes: contrastView(rt.parts(), P(), contrastL(T.notes, null), {}), // R1: the four types seen from the learner's languages and the ones they learn
     };
   };
   const wrap = (nodes: readonly Node[]): Node => {

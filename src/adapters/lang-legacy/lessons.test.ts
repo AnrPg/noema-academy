@@ -1,5 +1,6 @@
 /* A lesson's page over a small fake of the older course runtime: its head (its step, title and ladder), the theory
    once its words are done, the other languages' own points, its words, and the frame's ⋮ actions. */
+import type { CourseParts } from '../../ports/lang-screens/parts.ts';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -34,6 +35,13 @@ function fake(done: readonly boolean[], lang = 'he') {
     LT: (k: string, p?: object) => k + (p ? JSON.stringify(p) : ''),
     LNUM: (n: number) => String(n),
     info: (c: string) => ({ flag: c === 'de' ? '🇩🇪' : '🇮🇱', label: c, name: c }),
+    parts: () =>
+      new Proxy({} as CourseParts, {
+        get:
+          (_, k) =>
+          (...args: unknown[]) =>
+            Object.assign(document.createElement('x-part'), { part: String(k), args }), // the screens' parts, recorded
+      }),
     scopeLangs: () => ['de', 'he'],
     STATE_LABEL: { passed: '✔ passed' },
     hasTranslit: () => true,
@@ -55,7 +63,7 @@ function fake(done: readonly boolean[], lang = 'he') {
     course: {},
     polyprod: { openTutor: (ctx: { intent?: string }) => went.push(ctx.intent ?? '') },
   } as unknown as LangScreenPorts;
-  return { lessons: legacyLessons(rt, runs, () => ports, document), went, ran };
+  return { lessons: legacyLessons(rt, runs, () => ports), went, ran };
 }
 
 describe('legacy adapter · lessons', () => {
@@ -84,7 +92,7 @@ describe('legacy adapter · lessons', () => {
     p.acts[2]?.run();
     assert.deepEqual(went, ['quiz', '#/deepen/n1/he']);
     assert.equal(p.words?.tiles.length, 1, 'the concept (the word with a sense is not listed again)');
-    assert.equal((p.words.tiles[0] as HTMLElement).tagName, 'NOEMA-LANG-TILE');
+    assert.equal((p.words.tiles[0] as HTMLElement & { part: string }).part, 'tile');
   });
 
   test('the theory in the language shown once its words are done, ordered by aspect; Continue and the session go to the runs', () => {
