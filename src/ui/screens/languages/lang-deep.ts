@@ -59,7 +59,7 @@ export class NoemaLangDeepItem extends WordsElement {
       this.#status = '';
       this.#built = [];
       this.classList.add('lx-ex', 'lx-deep', `lx-${v.item.type}`);
-      this.dataset['kind'] ??= v.item.kind; // the session runner marks its items kind=deep (50_session.js)
+      this.dataset['kind'] ??= v.item.kind; // the session runner marks its items kind=deep (src/adapters/lang-legacy/runs.ts)
       this.dataset['type'] = v.item.type;
       if (v.unknown.length)
         this.words.noteNew(

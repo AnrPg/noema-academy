@@ -26,10 +26,6 @@
 .lx-kinds {
   flex-basis: 100%;
 }
-.lx-glane .lx-card {
-  margin: 8px 0;
-  padding: 12px 14px;
-}
 .lx-lane {
   display: grid;
   gap: 8px;

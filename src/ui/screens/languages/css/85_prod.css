@@ -1,7 +1,4 @@
 /* P7 — production and reading (docs/LANGUAGES.md §6.5, §8 Tutor): the writing and reading lanes, their widgets, the tutor drawer */
-.lx-prodlanes {
-  margin: 8px 0 4px;
-}
 .lx-lanes {
   display: grid;
   gap: 8px;
@@ -305,10 +302,6 @@
 }
 .lx-readtext .lx-reader {
   font-size: 18px;
-}
-.lx-tutorrow {
-  margin: 8px 0;
-  flex-wrap: wrap;
 }
 /* the tutor drawer */
 .lx-tutor {

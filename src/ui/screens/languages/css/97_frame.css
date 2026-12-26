@@ -54,11 +54,6 @@ body.ns-on .lx-host .lx-explain {
 body.ns-on .lx-host .lx-ring {
   background: conic-gradient(var(--acc) calc(var(--p) * 1%), var(--line) 0);
 }
-body.ns-on .lx-host .lx-hero h1 {
-  font-size: 1.75rem;
-  font-family: var(--display);
-  font-weight: var(--dw);
-}
 body.ns-on .lx-host .lx-sub,
 body.ns-on .lx-host .tiny {
   color: var(--ink2);
@@ -168,32 +163,9 @@ body.ns-on .lx-host .lx-subbar .lx-flagchip.on {
     0 1px 3px rgba(0, 0, 0, 0.08),
     inset 0 -2px 0 var(--lc, transparent);
 }
-:is([data-m='axo'], [data-m='alien'], [data-m='berry'], [data-m='candy']) body.ns-on .lx-host :is(.lx-subbar, .lx-rail),
-:is([data-m='axo'], [data-m='alien'], [data-m='berry'], [data-m='candy']) body.ns-on .lx-host :is(.lx-subbar .lx-flagchip, .lx-railbtn) {
+:is([data-m='axo'], [data-m='alien'], [data-m='berry'], [data-m='candy']) body.ns-on .lx-host .lx-subbar,
+:is([data-m='axo'], [data-m='alien'], [data-m='berry'], [data-m='candy']) body.ns-on .lx-host .lx-subbar .lx-flagchip {
   border-radius: 999px;
-}
-/* the flag rail of a card: the same control, smaller */
-body.ns-on .lx-host .lx-rail {
-  background: var(--line);
-  border: 0;
-  border-radius: calc(var(--br) + 4px);
-  padding: 3px;
-  gap: 3px;
-}
-body.ns-on .lx-host .lx-railbtn {
-  border-radius: var(--br);
-  width: 42px;
-  height: 34px;
-  font-size: 18px;
-}
-body.ns-on .lx-host .lx-railbtn.on {
-  background: var(--paper);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.08),
-    inset 0 -2px 0 var(--lc, transparent);
-}
-body.ns-on .lx-host .lx-dot {
-  border-color: var(--paper);
 }
 /* cards and panels: the frame's panel (paper, a line, the character's radius and border) */
 body.ns-on .lx-host :is(.lx-card, .lx-absent, .lx-callout) {

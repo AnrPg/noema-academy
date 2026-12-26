@@ -126,7 +126,7 @@ export const tutorActs = (rt: Pick<LegacyLangRuntime, 'LT'>, P: PortsNow, ctx: T
   intents.map(x => ({
     label: ((INTENT_SIGN[x] ?? '') + ' ' + rt.LT('lang.tutor.intent.' + x))
       .replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '')
-      .replace(/^\s*[\u2190-\u21FF]\s*/, '') // ⇄ compare: the frame's words without the arrow (99z_frame.js framePlain)
+      .replace(/^\s*[\u2190-\u21FF]\s*/, '') // ⇄ compare: the frame's words without the arrow (src/ui/screens/languages/frame-plain.ts)
       .trim(),
     icon: 'chat',
     sub: rt.LT('lang.frame.tutor'),

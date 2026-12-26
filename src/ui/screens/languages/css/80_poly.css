@@ -76,8 +76,7 @@ body.lx :is(article, main, section, .lx-card, .lx-ex)[lang]:not(.lx-w) {
 .lx-hidecol [lang] {
   text-decoration-color: transparent !important;
 }
-.lx-flagchip[data-lang],
-.lx-railbtn[data-lang] {
+.lx-flagchip[data-lang] {
   box-shadow: inset 0 -3px 0 var(--lc, transparent);
 }
 .lx-badge[data-lang] {
@@ -95,13 +94,7 @@ body.lx :is(article, main, section, .lx-card, .lx-ex)[lang]:not(.lx-w) {
   border-color: var(--lc, var(--violet));
   background: color-mix(in srgb, var(--lc, var(--violet)) 14%, var(--card));
 }
-.lx-polyhome {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 6px;
-}
 .lx-polydrills,
-.lx-today,
 .lx-cmplangs {
   flex-wrap: wrap;
   gap: 6px;

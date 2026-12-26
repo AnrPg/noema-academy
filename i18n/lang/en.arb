@@ -96,10 +96,6 @@
   "@lang.shell.settings": {
     "description": "Tooltip of the ⚙️ button of a language course (its settings)."
   },
-  "lang.shell.otherSubject": "Choose another subject or course",
-  "@lang.shell.otherSubject": {
-    "description": "Tooltip of the 📚 button: leave the course and pick another subject or language course."
-  },
   "lang.shell.languages": "Languages",
   "@lang.shell.languages": {
     "description": "Accessible name of the row of flag buttons that switch a card to another course language."
@@ -456,23 +452,9 @@
   "@lang.home.nothingDue": {
     "description": "The main button of a course’s home when nothing is due today (after ✅)."
   },
-  "lang.home.newFrom": "new words from “{title}”, the same ideas in every language",
-  "@lang.home.newFrom": {
-    "description": "Beside the session button: where today’s new words come from. {title} = a course step’s title.",
-    "placeholders": {
-      "title": {
-        "type": "String",
-        "example": "Vegetables"
-      }
-    }
-  },
   "lang.home.nextLesson": "Your next lesson",
   "@lang.home.nextLesson": {
     "description": "Section title on the course home (after 🧱)."
-  },
-  "lang.home.nextFoundation": "Foundations — your next lesson",
-  "@lang.home.nextFoundation": {
-    "description": "Section title on the course home while the learner is in the foundations stage (after 🧱)."
   },
   "lang.home.open": "Open",
   "@lang.home.open": {
@@ -481,14 +463,6 @@
   "lang.home.learn": "Learn",
   "@lang.home.learn": {
     "description": "Button (after ▶): start learning a lesson."
-  },
-  "lang.home.drills": "Drills:",
-  "@lang.home.drills": {
-    "description": "Label before the row of drill buttons on the course home (after 🏋️)."
-  },
-  "lang.home.peculiarAnyTime": "Peculiarities, any time:",
-  "@lang.home.peculiarAnyTime": {
-    "description": "Label before one button per language that opens its peculiarities (after 📚)."
   },
   "lang.home.map": "The map",
   "@lang.home.map": {
@@ -517,10 +491,6 @@
         "example": "Greetings, Numbers"
       }
     }
-  },
-  "lang.card.map": "Map",
-  "@lang.card.map": {
-    "description": "Back button (after ←) to the course map."
   },
   "lang.card.learnNode": "Learn / review this node",
   "@lang.card.learnNode": {
@@ -1514,16 +1484,6 @@
       }
     }
   },
-  "lang.lesson.pct": "{pct, number} %",
-  "@lang.lesson.pct": {
-    "description": "A lesson check’s best score in percent, after a language’s state on the lesson page.",
-    "placeholders": {
-      "pct": {
-        "type": "int",
-        "example": "80"
-      }
-    }
-  },
   "lang.lesson.practiseFlags": "Practise — {flags}",
   "@lang.lesson.practiseFlags": {
     "description": "Main button of a lesson (after ▶) when every word is introduced: practise it in these languages ({flags} = flag emojis).",
@@ -1895,31 +1855,9 @@
   "@lang.glane.done": {
     "description": "Title at the end of a grammar practice run (after 📐)."
   },
-  "lang.glane.title": "Grammar lane",
-  "@lang.glane.title": {
-    "description": "Section title on the course home (after 📐)."
-  },
-  "lang.glane.points": "{n, plural, one {# point} other {# points}}",
-  "@lang.glane.points": {
-    "description": "In the grammar lane: how many grammar points a language has open (states and counts follow).",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "5"
-      }
-    }
-  },
   "lang.glane.mixed": "Mixed practice",
   "@lang.glane.mixed": {
     "description": "Button (after ▶): practise several grammar points mixed."
-  },
-  "lang.glane.all": "All",
-  "@lang.glane.all": {
-    "description": "Button (before →): the whole grammar lane of a language."
-  },
-  "lang.glane.empty": "The grammar of your lessons appears here once a lesson is open.",
-  "@lang.glane.empty": {
-    "description": "The grammar lane on the home before any lesson is open."
   },
   "lang.glane.help": "The points of your open lessons. 🟢 ready · 🟡 thin (few sentences with your words yet) · 🔒 needs a lesson or words first. Practising records how sure you are: new → practising → solid → mastered.",
   "@lang.glane.help": {
@@ -2108,42 +2046,6 @@
   "lang.poly.via.pitfall": "noted",
   "@lang.poly.via.pitfall": {
     "description": "Badge: why two words are linked — the course notes it as a pitfall."
-  },
-  "lang.poly.todayLabel": "Languages of today’s session",
-  "@lang.poly.todayLabel": {
-    "description": "Accessible name of the row of language chips for today."
-  },
-  "lang.poly.today": "Today:",
-  "@lang.poly.today": {
-    "description": "Label (after 📅) before the chips of today’s languages."
-  },
-  "lang.poly.leaveOut": "Leave {lang} out today",
-  "@lang.poly.leaveOut": {
-    "description": "Tooltip of a selected chip of today’s languages. {lang} = language name.",
-    "placeholders": {
-      "lang": {
-        "type": "String",
-        "example": "Greek"
-      }
-    }
-  },
-  "lang.poly.takeToo": "Take {lang} today too",
-  "@lang.poly.takeToo": {
-    "description": "Tooltip of an unselected chip of today’s languages.",
-    "placeholders": {
-      "lang": {
-        "type": "String",
-        "example": "Greek"
-      }
-    }
-  },
-  "lang.poly.tomorrowAll": "tomorrow all of them again",
-  "@lang.poly.tomorrowAll": {
-    "description": "After today’s languages (after “ — ”) when some are left out."
-  },
-  "lang.poly.acrossLabel": "Across your languages:",
-  "@lang.poly.acrossLabel": {
-    "description": "Label (after 🌐) before the polyglot drills on the course home."
   },
   "lang.poly.drill.which_language": "Which language?",
   "@lang.poly.drill.which_language": {
@@ -2996,10 +2898,6 @@
   "lang.tutor.inCourse": "In the course:",
   "@lang.tutor.inCourse": {
     "description": "Label under a tutor message before its sentences checked against the course."
-  },
-  "lang.tutor.rowLabel": "Tutor:",
-  "@lang.tutor.rowLabel": {
-    "description": "Label (after 🎓) before the tutor buttons of a page."
   },
   "lang.script.marksLabel": "vowel marks:",
   "@lang.script.marksLabel": {
@@ -4533,14 +4431,6 @@
   "@lang.listen.settingsHint": {
     "description": "Before the Settings button on the listening lane (after ⚙️)."
   },
-  "lang.listen.listening": "Listening",
-  "@lang.listen.listening": {
-    "description": "Section title on the course home (after 🎧)."
-  },
-  "lang.listen.speaking": "Speaking",
-  "@lang.listen.speaking": {
-    "description": "Section title on the course home (after 🗣️)."
-  },
   "lang.listen.noSynth": "This browser has no speech synthesis.",
   "@lang.listen.noSynth": {
     "description": "Speech settings (after 🔇)."
@@ -4622,34 +4512,6 @@
   "lang.listen.recNever": "Recordings stay on the page and are never stored.",
   "@lang.listen.recNever": {
     "description": "Speech settings note (after 🎙️)."
-  },
-  "lang.qa.start": "Start: {lesson}",
-  "@lang.qa.start": {
-    "description": "The big button of the course home (after ▶) when nothing is due but a lesson waits. {lesson} = step code and title.",
-    "placeholders": {
-      "lesson": {
-        "type": "String",
-        "example": "S01 Greetings"
-      }
-    }
-  },
-  "lang.qa.yourLanes": "Your lanes",
-  "@lang.qa.yourLanes": {
-    "description": "Section title on the course home (after 🧭): one row per language with its lanes."
-  },
-  "lang.qa.grammarTitle": "The grammar points of your open lessons",
-  "@lang.qa.grammarTitle": {
-    "description": "Tooltip of the 📐 Grammar button in a language’s row."
-  },
-  "lang.qa.sortFold": "Sort a field into its groups ({n, number})",
-  "@lang.qa.sortFold": {
-    "description": "Folded row of sorting drills on the course home (after 🧩), with how many fields.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "3"
-      }
-    }
   },
   "lang.qa.wholeMap": "The whole map — {n, plural, one {# more step} other {# more steps}}",
   "@lang.qa.wholeMap": {
