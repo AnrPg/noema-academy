@@ -873,6 +873,7 @@ try:
     ok(psql("select count(*) from inst.tdev_group_members", 'z') == ['0'] and psql("select count(*) from inst.tdev_group_members", 'a') == ['0'] and psql("select count(*) from inst.tdev_practice_groups", 's') == ['0'], 'a learner, staff and another tenant do not')
     ok(psql("delete from inst.tdev_group_members where person_id = 'c' returning 1", 't') == [] and psql("delete from inst.tdev_group_members where person_id = 't' returning 1", 't') == ['1'], 'a member leaves in their own name only')
     ok(psql("select count(*) from inst.tdev_colleagues('tn_b', array['b', 'c', 'z', 's'])", 't') == ['2'] and psql("select count(*) from inst.tdev_colleagues('tn_b', array['b', 'c'])", 'z') == ['0'], 'a teacher learns the names of the teaching staff only; a learner none')
+    ok(psql("select count(*) from inst.tdev_find_colleagues('tn_b', 'zz-nobody', 20)", 't') == ['0'] and psql("select count(*) from inst.tdev_find_colleagues('tn_b', 'a', 20)", 'z') == ['0'], 'a search of the teaching staff answers matching names only, and nothing to a learner')
     # S1-05: the erasure lock covers every table here
     psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_tcom1', 'tn_b', 't', 'b', 60)")
     ok(psql(st.format(id='tst_rlslate1', who='t'), 't', expect_error=True) and psql(ob.format(id='tob_rlslate1', who='t', obs='c', st='requested'), 't', expect_error=True) and psql(gm.format(who='t'), 't', expect_error=True), 'S1-05: no study, observation or membership while the teacher’s erasure is open')

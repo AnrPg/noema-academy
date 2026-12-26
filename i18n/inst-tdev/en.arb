@@ -1264,6 +1264,14 @@
   "@inst.tdev.problem.not_your_lesson": {
     "description": "Why a request of the teacher’s progress or community is refused (rule not_your_lesson). One sentence."
   },
+  "inst.tdev.problem.lesson": "Name the lesson by its class and when it starts.",
+  "@inst.tdev.problem.lesson": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule lesson). One sentence."
+  },
+  "inst.tdev.problem.lesson_time": "Choose a lesson within the next 400 days.",
+  "@inst.tdev.problem.lesson_time": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule lesson_time). One sentence."
+  },
   "inst.tdev.problem.not_observer": "Only the observer answers an observation.",
   "@inst.tdev.problem.not_observer": {
     "description": "Why a request of the teacher’s progress or community is refused (rule not_observer). One sentence."
@@ -1295,5 +1303,369 @@
   "inst.tdev.problem.subject": "Give the subject a name.",
   "@inst.tdev.problem.subject": {
     "description": "Why a request of the teacher’s progress or community is refused (rule subject). One sentence."
+  },
+  "inst.tdev.t6peer.ask.title": "Ask for an observation",
+  "@inst.tdev.t6peer.ask.title": {
+    "description": "Title of the screen to ask a colleague to observe a lesson."
+  },
+  "inst.tdev.t6peer.one.title": "Observation",
+  "@inst.tdev.t6peer.one.title": {
+    "description": "Title of the screen of one peer observation."
+  },
+  "inst.tdev.t6peer.view": "View",
+  "@inst.tdev.t6peer.view": {
+    "description": "Label of the group of buttons that switch how a screen is shown."
+  },
+  "inst.tdev.t6peer.pair": "Only you and {name}",
+  "@inst.tdev.t6peer.pair": {
+    "description": "{name}: the other person of an observation. A pill: who reads it."
+  },
+  "inst.tdev.t6peer.pairTip": "Only you and {name} read this: not your school’s leaders, not in any report.",
+  "@inst.tdev.t6peer.pairTip": {
+    "description": "{name}: the other person. Tooltip of the pill."
+  },
+  "inst.tdev.t6peer.pairs": "Only the two people of each",
+  "@inst.tdev.t6peer.pairs": {
+    "description": "A pill on the observations hub: each is read by its two people only."
+  },
+  "inst.tdev.t6peer.theObserver": "the observer",
+  "@inst.tdev.t6peer.theObserver": {
+    "description": "Stands for {name} in the pill before an observer is chosen."
+  },
+  "inst.tdev.t6peer.levelOf": "Level for {criterion}",
+  "@inst.tdev.t6peer.levelOf": {
+    "description": "{criterion}: a rubric criterion. Label of its four level buttons."
+  },
+  "inst.tdev.t6peer.levelIs": "Level {level} of 4: {name}",
+  "@inst.tdev.t6peer.levelIs": {
+    "description": "{level}: 1 to 4; {name}: its name. Read aloud for the drawn level."
+  },
+  "inst.tdev.t6peer.lessonOf": "{cls}, {when}",
+  "@inst.tdev.t6peer.lessonOf": {
+    "description": "{cls}: a class title; {when}: date and time."
+  },
+  "inst.tdev.t6peer.planOf": "plan “{title}”",
+  "@inst.tdev.t6peer.planOf": {
+    "description": "{title}: a lesson plan title."
+  },
+  "inst.tdev.t6peer.anyLesson": "No particular lesson",
+  "@inst.tdev.t6peer.anyLesson": {
+    "description": "No particular lesson or plan named."
+  },
+  "inst.tdev.t6peer.toObserve": "To observe · {n}",
+  "@inst.tdev.t6peer.toObserve": {
+    "description": "{n}: how many. Heading: observations asked of you."
+  },
+  "inst.tdev.t6peer.received": "Received · {n}",
+  "@inst.tdev.t6peer.received": {
+    "description": "{n}: how many. Heading: answered observations of your lessons."
+  },
+  "inst.tdev.t6peer.askedOpen": "Asked, waiting · {n}",
+  "@inst.tdev.t6peer.askedOpen": {
+    "description": "{n}: how many. Heading: your requests not answered."
+  },
+  "inst.tdev.t6peer.answered": "Answered by you · {n}",
+  "@inst.tdev.t6peer.answered": {
+    "description": "{n}: how many. Fold of observations you answered or declined."
+  },
+  "inst.tdev.t6peer.noneToObserve": "Nobody asked you to observe.",
+  "@inst.tdev.t6peer.noneToObserve": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.noneReceived": "No observation received yet.",
+  "@inst.tdev.t6peer.noneReceived": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.noneAsked": "No request waiting.",
+  "@inst.tdev.t6peer.noneAsked": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.observeWho": "Observe {name}",
+  "@inst.tdev.t6peer.observeWho": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.byWho": "by {name}",
+  "@inst.tdev.t6peer.byWho": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.askedWho": "Asked of {name}",
+  "@inst.tdev.t6peer.askedWho": {
+    "description": "{name}: the observer asked."
+  },
+  "inst.tdev.t6peer.who": "Who",
+  "@inst.tdev.t6peer.who": {
+    "description": "Heading: who observes."
+  },
+  "inst.tdev.t6peer.noSuggested": "No colleague from your groups yet.",
+  "@inst.tdev.t6peer.noSuggested": {
+    "description": "No colleagues in your practice groups; a link to the groups follows."
+  },
+  "inst.tdev.t6peer.someoneElse": "Someone else",
+  "@inst.tdev.t6peer.someoneElse": {
+    "description": "Button: find another colleague by name."
+  },
+  "inst.tdev.t6peer.findLabel": "Colleague’s name",
+  "@inst.tdev.t6peer.findLabel": {
+    "description": "Label of the search by name."
+  },
+  "inst.tdev.t6peer.find": "Find",
+  "@inst.tdev.t6peer.find": {
+    "description": "Button: search."
+  },
+  "inst.tdev.t6peer.foundNone": "Nobody of the teaching staff by that name.",
+  "@inst.tdev.t6peer.foundNone": {
+    "description": "Search found nobody."
+  },
+  "inst.tdev.t6peer.asMentor": "Ask as my mentor",
+  "@inst.tdev.t6peer.asMentor": {
+    "description": "Checkbox: the request is to your mentor."
+  },
+  "inst.tdev.t6peer.asMentorTip": "Marks the request as one to your mentor. It changes nothing else: the same two people read it.",
+  "@inst.tdev.t6peer.asMentorTip": {
+    "description": "Tooltip of the mentor checkbox."
+  },
+  "inst.tdev.t6peer.aClass": "A class",
+  "@inst.tdev.t6peer.aClass": {
+    "description": "A lesson whose class has no title."
+  },
+  "inst.tdev.t6peer.lessonOrPlan": "Lesson or plan",
+  "@inst.tdev.t6peer.lessonOrPlan": {
+    "description": "Label: which lesson or plan is observed."
+  },
+  "inst.tdev.t6peer.fromLink": "The lesson you came from",
+  "@inst.tdev.t6peer.fromLink": {
+    "description": "The lesson the link named, not in the list."
+  },
+  "inst.tdev.t6peer.lessons": "Your lessons",
+  "@inst.tdev.t6peer.lessons": {
+    "description": "Group of options: your lessons in the timetable."
+  },
+  "inst.tdev.t6peer.plans": "Your plans",
+  "@inst.tdev.t6peer.plans": {
+    "description": "Group of options: your lesson plans."
+  },
+  "inst.tdev.t6peer.rubricTip": "The school’s common rubric: four described levels per criterion. Levels are never added up; there is no overall score.",
+  "@inst.tdev.t6peer.rubricTip": {
+    "description": "Tooltip about the common rubric."
+  },
+  "inst.tdev.t6peer.focusHint": "Up to three. None: all of them.",
+  "@inst.tdev.t6peer.focusHint": {
+    "description": "Under the criteria to choose."
+  },
+  "inst.tdev.t6peer.send": "Send",
+  "@inst.tdev.t6peer.send": {
+    "description": "Button: send."
+  },
+  "inst.tdev.t6peer.sent": "Sent to {name}. They can accept or decline.",
+  "@inst.tdev.t6peer.sent": {
+    "description": "{name}: the observer. Toast after asking."
+  },
+  "inst.tdev.t6peer.oneForm": "One form",
+  "@inst.tdev.t6peer.oneForm": {
+    "description": "View: the whole request on one form."
+  },
+  "inst.tdev.t6peer.fromLesson": "From a lesson",
+  "@inst.tdev.t6peer.fromLesson": {
+    "description": "View: start from your lessons."
+  },
+  "inst.tdev.t6peer.noLessons": "No lesson of yours in the timetable for the next two weeks.",
+  "@inst.tdev.t6peer.noLessons": {
+    "description": "Empty state of the lessons view."
+  },
+  "inst.tdev.t6peer.gone": "This observation is not there, or it is not yours to read.",
+  "@inst.tdev.t6peer.gone": {
+    "description": "An observation link that names nothing you can read."
+  },
+  "inst.tdev.t6peer.evidenceHint": "What happened, not a judgement: who did what, when.",
+  "@inst.tdev.t6peer.evidenceHint": {
+    "description": "Placeholder of what the observer saw."
+  },
+  "inst.tdev.t6peer.commentOpt": "Comment (optional)",
+  "@inst.tdev.t6peer.commentOpt": {
+    "description": "Label: a free comment."
+  },
+  "inst.tdev.t6peer.declineWhat": "{name} sees only that you declined.",
+  "@inst.tdev.t6peer.declineWhat": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.keep": "Keep it",
+  "@inst.tdev.t6peer.keep": {
+    "description": "Button: do not decline after all."
+  },
+  "inst.tdev.t6peer.sendTo": "Send to {name}",
+  "@inst.tdev.t6peer.sendTo": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.later": "Save for later",
+  "@inst.tdev.t6peer.later": {
+    "description": "Button: keep the draft on this device."
+  },
+  "inst.tdev.t6peer.kept": "Kept on this device until you send it.",
+  "@inst.tdev.t6peer.kept": {
+    "description": "Toast: the draft is kept."
+  },
+  "inst.tdev.t6peer.needAll": "Pick a level and write what you saw for each criterion.",
+  "@inst.tdev.t6peer.needAll": {
+    "description": "Why Send is not yet active."
+  },
+  "inst.tdev.t6peer.declined": "Declined. {name} can ask someone else.",
+  "@inst.tdev.t6peer.declined": {
+    "description": "{name}: the teacher observed. Toast."
+  },
+  "inst.tdev.t6peer.submitted": "Sent. Only {name} and you read it.",
+  "@inst.tdev.t6peer.submitted": {
+    "description": "{name}: the teacher observed. Toast."
+  },
+  "inst.tdev.t6peer.wholeForm": "The whole form",
+  "@inst.tdev.t6peer.wholeForm": {
+    "description": "View: the whole observer form."
+  },
+  "inst.tdev.t6peer.notesFirst": "Notes during, levels after",
+  "@inst.tdev.t6peer.notesFirst": {
+    "description": "View: timed notes during, levels after."
+  },
+  "inst.tdev.t6peer.noteNow": "What I saw · {time}",
+  "@inst.tdev.t6peer.noteNow": {
+    "description": "{time}: the time now. Label of a timed note."
+  },
+  "inst.tdev.t6peer.addNote": "Add note",
+  "@inst.tdev.t6peer.addNote": {
+    "description": "Button: add a timed note."
+  },
+  "inst.tdev.t6peer.noNotes": "No notes yet.",
+  "@inst.tdev.t6peer.noNotes": {
+    "description": "Empty state of the notes."
+  },
+  "inst.tdev.t6peer.lessonOver": "Lesson over: sort notes",
+  "@inst.tdev.t6peer.lessonOver": {
+    "description": "Button: the lesson ended; sort the notes."
+  },
+  "inst.tdev.t6peer.backToNotes": "Back to notes",
+  "@inst.tdev.t6peer.backToNotes": {
+    "description": "Button back to taking notes."
+  },
+  "inst.tdev.t6peer.sortTitle": "Sort and describe",
+  "@inst.tdev.t6peer.sortTitle": {
+    "description": "Heading: sort the notes and pick levels."
+  },
+  "inst.tdev.t6peer.criterion": "Criterion",
+  "@inst.tdev.t6peer.criterion": {
+    "description": "Label: a rubric criterion."
+  },
+  "inst.tdev.t6peer.unsorted": "Not sorted",
+  "@inst.tdev.t6peer.unsorted": {
+    "description": "Option: a note not under any criterion."
+  },
+  "inst.tdev.t6peer.focusIs": "Look at: {list}",
+  "@inst.tdev.t6peer.focusIs": {
+    "description": "{list}: the criteria to look at."
+  },
+  "inst.tdev.t6peer.yours": "Your observation",
+  "@inst.tdev.t6peer.yours": {
+    "description": "Title: an observation of your lesson."
+  },
+  "inst.tdev.t6peer.thank": "Thank",
+  "@inst.tdev.t6peer.thank": {
+    "description": "Button: thank the observer."
+  },
+  "inst.tdev.t6peer.thanksBody": "Thank you for observing my lesson.",
+  "@inst.tdev.t6peer.thanksBody": {
+    "description": "The message the Thank button sends to the observer."
+  },
+  "inst.tdev.t6peer.reply": "Reply",
+  "@inst.tdev.t6peer.reply": {
+    "description": "Button: write to the observer."
+  },
+  "inst.tdev.t6peer.replyTo": "Write to {name}",
+  "@inst.tdev.t6peer.replyTo": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.messageSent": "{name} has your message.",
+  "@inst.tdev.t6peer.messageSent": {
+    "description": "{name}: the observer. Toast."
+  },
+  "inst.tdev.t6peer.openConversation": "Open the conversation",
+  "@inst.tdev.t6peer.openConversation": {
+    "description": "Link to the conversation in Messages."
+  },
+  "inst.tdev.t6peer.goal": "Make it a goal",
+  "@inst.tdev.t6peer.goal": {
+    "description": "Button and heading: turn a criterion into training."
+  },
+  "inst.tdev.t6peer.goalWhat": "A rehearsal with short simulations that practise the criterion’s techniques. Only you see it.",
+  "@inst.tdev.t6peer.goalWhat": {
+    "description": "What Make it a goal does."
+  },
+  "inst.tdev.t6peer.goalGo": "Start practising",
+  "@inst.tdev.t6peer.goalGo": {
+    "description": "Button: start that rehearsal."
+  },
+  "inst.tdev.t6peer.youDeclined": "You declined to observe {name}.",
+  "@inst.tdev.t6peer.youDeclined": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.youSent": "You sent this to {name}.",
+  "@inst.tdev.t6peer.youSent": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.theyDeclined": "{name} declined this time.",
+  "@inst.tdev.t6peer.theyDeclined": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.askSomeone": "Ask someone else",
+  "@inst.tdev.t6peer.askSomeone": {
+    "description": "Button: ask someone else."
+  },
+  "inst.tdev.t6peer.waiting": "Waiting for {name}.",
+  "@inst.tdev.t6peer.waiting": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.groupsSee": "Members see your name only",
+  "@inst.tdev.t6peer.groupsSee": {
+    "description": "Pill on practice groups."
+  },
+  "inst.tdev.t6peer.yourGroups": "Your groups · {n}",
+  "@inst.tdev.t6peer.yourGroups": {
+    "description": "{n}: how many. Heading."
+  },
+  "inst.tdev.t6peer.noMine": "You are in no group yet.",
+  "@inst.tdev.t6peer.noMine": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.discover": "Discover",
+  "@inst.tdev.t6peer.discover": {
+    "description": "Heading: other groups."
+  },
+  "inst.tdev.t6peer.noOthers": "No other group in your school.",
+  "@inst.tdev.t6peer.noOthers": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.askThem": "Ask to observe",
+  "@inst.tdev.t6peer.askThem": {
+    "description": "Link: ask this member to observe."
+  },
+  "inst.tdev.t6peer.askToObserve": "Ask to observe",
+  "@inst.tdev.t6peer.askToObserve": {
+    "description": "Button on a group: ask one of its members."
+  },
+  "inst.tdev.t6peer.startGroup": "Start a group",
+  "@inst.tdev.t6peer.startGroup": {
+    "description": "Button: start a new group."
+  },
+  "inst.tdev.t6peer.startIt": "Start and join",
+  "@inst.tdev.t6peer.startIt": {
+    "description": "Button: create the group and join it."
+  },
+  "inst.tdev.t6peer.joined": "You joined {subject}. Members see your name.",
+  "@inst.tdev.t6peer.joined": {
+    "description": "{subject}: the group. Toast."
+  },
+  "inst.tdev.t6peer.left": "You left {subject}.",
+  "@inst.tdev.t6peer.left": {
+    "description": "{subject}: the group. Toast."
+  },
+  "inst.tdev.t6peer.membersFold": "Members",
+  "@inst.tdev.t6peer.membersFold": {
+    "description": "The fold that lists a practice group's members."
   }
 }

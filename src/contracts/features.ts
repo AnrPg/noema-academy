@@ -94,6 +94,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.request_observation',
     'tdev.submit_observation',
     'tdev.list_observations',
+    'tdev.find_colleagues',
     'tdev.join_practice_group',
     'tdev.leave_practice_group',
     'tdev.list_practice_groups',

@@ -32,4 +32,8 @@ export const TRAINING_SCREENS: readonly InstScreenDef[] = [
   screen('diagnose', 'diagnose/:simulationId', 'diag.title', 'training.practice'),
   screen('profile', 'profile', 'profile.title', 'training.home'),
   screen('suggestions', 'suggestions', 'sug.title', 'training.home'),
+  screen('observe', 'observe', 'obs.title', 'training.home'),
+  screen('observe-ask', 'observe/ask', 't6peer.ask.title', 'training.observe'),
+  screen('observation', 'observe/:observationId', 't6peer.one.title', 'training.observe'),
+  screen('groups', 'groups', 'group.title', 'training.home'),
 ];

@@ -196,8 +196,10 @@ export const ENTRIES = [
     // opened together when a teacher plans (UI-3); 86.5 KB built since the phase-3 review round 1 (S3-01 the publish
     // question and the review first, S3-02 unsaved phases kept, S3-03 exercises by name and their picker, S3-07 Take all,
     // S3-10 the template's preview, S3-15 minutes checked; 76.9 before, budget 80); admin, 72: Edit Ontology terms, the
-    // institution's own words (docs/adr/073); every other area 64
-    budgetKB: area === 'teach' ? 104 : area === 'admin' ? 72 : 64,
+    // institution's own words (docs/adr/073); training, 88: UI-6's observations and practice groups (the hub, asking with
+    // its two views, the observer's form with its two views, reading one received, the groups: 74.4 KB built, 58 before);
+    // every other area 64
+    budgetKB: area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'training' ? 88 : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38

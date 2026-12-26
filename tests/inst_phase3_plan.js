@@ -390,6 +390,9 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
       ['training-practice', '#/inst/teaching/training/practice', 'noema-inst-training-practice h1', 'training.home'],
       ['training-profile', '#/inst/teaching/training/profile', 'noema-inst-training-profile h1', 'training.home'],
       ['training-suggestions', '#/inst/teaching/training/suggestions', 'noema-inst-training-suggestions h1', 'training.home'],
+      ['training-observe', '#/inst/teaching/training/observe', 'noema-inst-training-observe h1', 'training.home'],
+      ['training-observe-ask', '#/inst/teaching/training/observe/ask', 'noema-inst-training-observe-ask h1', 'training.home'],
+      ['training-groups', '#/inst/teaching/training/groups', 'noema-inst-training-groups h1', 'training.home'],
     ];
     for (const w of [320, 1280]) {
       width = w;

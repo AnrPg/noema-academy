@@ -64,6 +64,11 @@ export interface CommunityStore {
    * only to a member of the teaching staff (otherwise empty).
    */
   colleagues(tenantId: string, personIds: readonly string[]): Promise<readonly Colleague[]>;
+  /**
+   * The tenant's teaching staff whose display name holds `q` (any case), but the person, by name then id, at most `limit`;
+   * answered only to a member of the teaching staff (otherwise empty).
+   */
+  findColleagues(tenantId: string, q: string, limit: number): Promise<readonly Colleague[]>;
 
   // ── practice groups ──
   /** The tenant's groups, by subject. */

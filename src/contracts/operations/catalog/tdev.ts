@@ -45,6 +45,7 @@ import {
   MAX_COMMENT,
   MAX_EVIDENCE,
   MAX_FOCUS,
+  MAX_FOUND_COLLEAGUES,
   MAX_SUBJECT,
   OBSERVATION_ID_PATTERN,
   OBSERVATION_KINDS,
@@ -261,9 +262,10 @@ const observationOut = obj(
     observerName: str(),
     kind: str({ enum: [...OBSERVATION_KINDS] }),
     classId: str({ pattern: CLASS_ID_PATTERN }),
-    lessonId: str({ pattern: LESSON_ID_PATTERN }),
     lessonAt: WHEN,
+    classTitle: str({ description: 'the class’s title, copied when asked' }),
     planId: PLAN_ID,
+    planTitle: str({ description: 'the plan’s title, copied when asked' }),
     focus: arr(obj({ criterion: CRITERION, label: str(), summary: str() }, ['criterion', 'label', 'summary']), { maxItems: MAX_FOCUS }),
     rubric: str(),
     rubricVersion: str(),
@@ -351,7 +353,10 @@ const side = obj(
     range: RANGE,
   },
   ['lessons', 'counted', 'learners', 'n'],
-  { description: 'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.' },
+  {
+    description:
+      'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.',
+  },
 );
 const optionTag = obj(
   {
@@ -620,7 +625,14 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Partly; adjust next time',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', lessonId: 'al_abc123', planId: 'lp_abc123', went: 'partly', next: 'adjust', note: 'The warm-up ran long.' },
+        input: {
+          tenantId: 'tn_abc123',
+          lessonId: 'al_abc123',
+          planId: 'lp_abc123',
+          went: 'partly',
+          next: 'adjust',
+          note: 'The warm-up ran long.',
+        },
       },
     ],
     runs: 'server',
@@ -719,7 +731,10 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
         advisor: obj(
           { agent: str(), version: str(), rollout: str(), measured: COUNT, followed: COUNT },
           ['agent', 'version', 'rollout', 'measured', 'followed'],
-          { description: 'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.' },
+          {
+            description:
+              'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.',
+          },
         ),
       },
       ['week', 'timeZone', 'weekStart', 'weekEnd', 'advisor'],
@@ -788,14 +803,15 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.request_observation',
     context: 'C18',
     summary:
-      'Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The observer is told. Only the two of you read the observation.',
+      'Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach (`classId` and when it starts, `lessonAt`: a meeting of its timetable, or any time within 400 days) or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The class’s and the plan’s titles are copied for the observer. The observer is told. Only the two of you read the observation.',
     audiences: ['teacher', 'admin'],
     input: obj(
       {
         tenantId: TENANT_ID,
         observerId: PERSON,
         kind: str({ enum: [...OBSERVATION_KINDS] }),
-        lessonId: str({ pattern: LESSON_ID_PATTERN }),
+        classId: str({ pattern: CLASS_ID_PATTERN }),
+        lessonAt: WHEN,
         planId: PLAN_ID,
         focus: arr(CRITERION, { maxItems: MAX_FOCUS }),
         locale: LOCALE,
@@ -879,6 +895,19 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found'],
     nextActions: ['tdev.request_observation', 'tdev.submit_observation'],
     examples: [{ title: 'My observations', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.find_colleagues',
+    context: 'C18',
+    summary:
+      'Colleagues of the tenant’s teaching staff (owners, admins, teachers) whose name holds the text asked, to ask one of them to observe a lesson: their names only, nothing of their training; you are left out.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, q: str({ minLength: 2, maxLength: 80 }) }, ['tenantId', 'q']),
+    output: obj({ colleagues: arr(colleagueOut, { maxItems: MAX_FOUND_COLLEAGUES }) }, ['colleagues']),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.request_observation'],
+    examples: [{ title: 'Find Maria', audience: 'teacher', input: { tenantId: 'tn_abc123', q: 'maria' } }],
     runs: 'server',
   }),
   command({
