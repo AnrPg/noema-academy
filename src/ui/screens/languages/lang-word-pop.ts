@@ -1,8 +1,9 @@
 /**
  * The card of a word over the page (a word of a run, a word of the list of new words: the course runtime opens it,
  * CoursePort.openWord): its translation first, then everything about it (noema-lang-wordcard). A modal dialog on the
- * page's overlay stack (src/ui/core/overlays.ts): Escape or ✕ or a press beside the card closes it, focus goes to ✕ when it
- * opens and back to what had it when it closes. One card at a time.
+ * page's overlay stack (src/ui/core/overlays.ts): Escape or ✕ or a press beside the card closes it, and so does a new address
+ * (back, a link of the card or under it); focus goes to ✕ when it opens, Tab stays inside the card, and the focus goes back
+ * to what had it when it closes. One card at a time.
  */
 import { openOverlay } from '../../core/overlays.ts';
 import type { WordsPort } from '../../../ports/lang-screens/words.ts';
@@ -17,6 +18,24 @@ export interface WordPop {
   readonly title: string;
   /** the words of ✕ for a screen reader */
   readonly closeLabel: string;
+}
+
+/** What can take the focus inside the card (Tab goes round them). */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab inside `box`: from its last focusable to its first and back (Shift+Tab). */
+function trapTab(e: KeyboardEvent, box: HTMLElement): void {
+  if (e.key !== 'Tab') return;
+  const all = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => !x.closest('[hidden]'));
+  const first = all[0],
+    last = all.at(-1);
+  if (!first || !last) return;
+  const at = box.ownerDocument.activeElement;
+  if (e.shiftKey ? at === first || !box.contains(at) : at === last || !box.contains(at)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
 }
 
 /** Opens the card of a word over the page; → the card (its box is .lx-pop). */
@@ -50,13 +69,19 @@ export function openWordCard(doc: Document, o: WordPop): HTMLElement {
   box.append(row, card);
   pop.append(box);
   let off: (() => void) | null = null;
+  const win = doc.defaultView;
   const close = (): void => {
     if (!pop.isConnected) return;
     off?.();
+    win?.removeEventListener('hashchange', close);
     pop.remove();
     if (back?.isConnected) back.focus();
   };
   pop.closeCard = close;
+  pop.addEventListener('keydown', e => {
+    trapTab(e, box);
+  });
+  win?.addEventListener('hashchange', close); // the course's address changed (back, a link): the card is no longer about the page
   x.addEventListener('click', close);
   pop.addEventListener('click', e => {
     if (e.target === pop) close();

@@ -57,4 +57,35 @@ describe('the card of a word over the page', () => {
     assert.equal(document.activeElement, b);
     escape(); // nothing open: the stack has nothing to close
   });
+
+  test('Tab stays inside the card (last → first, Shift+Tab first → last)', () => {
+    opener();
+    const pop = openWordCard(document, opts);
+    const box = pop.querySelector<HTMLElement>('.lx-popbox');
+    const x = pop.querySelector<HTMLButtonElement>('.lx-popbox .row button');
+    const link = Object.assign(document.createElement('a'), { href: '#/w/de/de.hund', textContent: 'more' });
+    box?.append(link); // the card's own links and buttons (the word card draws them)
+    const tab = (shiftKey = false): boolean =>
+      pop.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }));
+    link.focus();
+    assert.equal(tab(), false, 'Tab on the last is taken');
+    assert.equal(document.activeElement, x, '… and goes to the first');
+    assert.equal(tab(true), false);
+    assert.equal(document.activeElement, link, 'Shift+Tab on the first goes to the last');
+    x?.focus();
+    assert.equal(tab(), true, 'Tab between them is the browser’s');
+    pop.querySelector<HTMLButtonElement>('.lx-popbox .row button')?.click();
+  });
+
+  test('a new address (back, a link) closes the card and gives the focus back', () => {
+    const b = opener();
+    const pop = openWordCard(document, opts);
+    window.dispatchEvent(new Event('hashchange'));
+    assert.equal(pop.isConnected, false);
+    assert.equal(document.activeElement, b);
+    const again = openWordCard(document, opts);
+    again.querySelector<HTMLButtonElement>('.lx-popbox .row button')?.click();
+    window.dispatchEvent(new Event('hashchange')); // a closed card hears nothing more
+    assert.equal(document.querySelectorAll('.lx-pop').length, 0);
+  });
 });
