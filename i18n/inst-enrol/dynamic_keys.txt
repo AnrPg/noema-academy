@@ -1,0 +1,12 @@
+inst.enrol.problem.*         # inst.enrol.problem.<rule>: a refusal by a rule of enrolment (src/contracts/enrolment.ts ENROL_RULES, error params.rule)
+inst.enrol.state.*           # inst.enrol.state.<state>: an enrolment's state (ENROLMENT_STATES); {classWord} is the tenant's own word
+inst.enrol.action.*          # inst.enrol.action.<action>: a change of an enrolment (LIFECYCLE_ACTIONS, and enrol)
+inst.enrol.application.*     # inst.enrol.application.<status>: an application's status (APPLICATION_STATUSES)
+inst.enrol.decision.*        # inst.enrol.decision.<decision>: a decision on an application (APPLICATION_DECISIONS)
+inst.enrol.accommodation.*   # inst.enrol.accommodation.<kind>: an accommodation's kind (ACCOMMODATION_KINDS)
+inst.enrol.construct.*       # inst.enrol.construct.<construct>: what an accommodation may change of what is measured (CONSTRUCTS)
+inst.enrol.alters            # the flag of an accommodation that changes what is measured (the screens of UI-4, S1-ASM)
+inst.enrol.plan.*            # inst.enrol.plan.<kind>: an individual plan's kind (PLAN_KINDS)
+inst.enrol.audience.*        # inst.enrol.audience.<audience>: who sees the individual plan (PLAN_AUDIENCES)
+inst.enrol.relationship.*    # inst.enrol.relationship.<relationship>: a guardian's relationship (GUARDIAN_RELATIONSHIPS)
+inst.enrol.part.*            # inst.enrol.part.<part>: a part of the student record
