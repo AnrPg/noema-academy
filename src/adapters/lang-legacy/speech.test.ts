@@ -71,7 +71,7 @@ function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
   const rt = {
     UI,
     N,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     LX: (c: string) => (C.lang as Record<string, unknown>)[c],
     info: (c: string) => ({ flag: '', label: c.toUpperCase(), name: c === 'he' ? 'Hebrew' : 'German' }),
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 0, total: 0 }),

@@ -99,7 +99,7 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
   const info = (c: string) => ({ flag: c.toUpperCase(), label: c + '-label', name: c + '-name' });
   const rt = {
     UI,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     N: {
       known: () => ({
         state: { 'de.karotte': 'mastered', 'de.apfel': 'seen' },

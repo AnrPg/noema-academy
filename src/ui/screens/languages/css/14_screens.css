@@ -1,5 +1,5 @@
 /* ---------- the hosts of the new screens (src/adapters/lang-legacy/shell.ts, src/ui/screens/languages): neither the host nor the screen adds a box,
-   so the page keeps its layout (the strip a row of chips, the top bar of the whole page its row, the home the column of the view) ---------- */
+   so the page keeps its layout (the strip a row of chips, the home the column of the view) ---------- */
 .lx-screen,
 .lx-strip,
 .lx-studypart,

@@ -43,7 +43,7 @@ function fake(profiles = true) {
   const UI = { C, L: { settings: {} }, lang: 'de', prefs: { lanesView: 'dots' } as Record<string, unknown>, profiles };
   const rt = {
     UI,
-    FR: { on: false, base: '', viewActs: [] },
+    FR: { base: '', viewActs: [] },
     N: {
       parallelLanes: () => ({
         rows: [

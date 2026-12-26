@@ -49,7 +49,7 @@ function fake(o: { steps: Step[]; script?: number; answer?: string[] | null; non
   };
   const rt = {
     UI,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     N: {
       planSession: () => ({ steps: o.steps }),
       nodeStates: (_C: unknown, _L: unknown, c: string) => (c === 'de' ? states : { l0: 'open' }),

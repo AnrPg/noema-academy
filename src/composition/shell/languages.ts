@@ -573,7 +573,8 @@ export function registerLanguages(shell: Host, N0: unknown): void {
       document.body.classList.remove('lx-frame');
       UIg?.prod?.closeLangTutor?.();
       document.querySelector('.lx-pop')?.remove();
-      if ((UIg?.FR as { on?: boolean } | undefined)?.on)
+      if ((UIg?.FR as { host?: unknown } | undefined)?.host)
+        // a course was opened in this page: its title goes
         document.title = typeof CFG['appName'] === 'string' ? CFG['appName'] : 'noema-academy';
     }
     const k = hs.replace(/^#\/?/, '').split('/')[0] ?? '',

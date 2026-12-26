@@ -48,7 +48,6 @@ function fake(o: { added?: Record<string, { name?: string; built?: string }>; no
   const rt = {
     UI,
     FR: {
-      on: true,
       base: '#/lang/mine',
       viewActs: [
         { label: 'Frame', icon: 'x', run: () => undefined },

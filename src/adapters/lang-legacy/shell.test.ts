@@ -72,7 +72,7 @@ function fake(o: { part?: CourseScreens['part'] } = {}): Fake & { shell: ReturnT
     profiles: false,
     day: 0,
   };
-  const FR = { on: false, base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null };
+  const FR = { base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null };
   const plan = {
     steps: [
       {
@@ -124,9 +124,9 @@ function fake(o: { part?: CourseScreens['part'] } = {}): Fake & { shell: ReturnT
     studyChoice: () => ({ langs: ['de', 'he'] }),
     nativeL: () => null,
     courseTitle: () => 'German · Hebrew',
-    toHash: (inner: string) => (FR.on ? FR.base + (inner.replace(/^#\/?/, '') ? '/' + inner.replace(/^#\/?/, '') : '') : inner),
+    toHash: (inner: string) => (FR.base ? FR.base + (inner.replace(/^#\/?/, '') ? '/' + inner.replace(/^#\/?/, '') : '') : inner),
     innerHash: (full: string) => {
-      if (!FR.on) return full || '#/';
+      if (!FR.base) return full || '#/';
       if (full === FR.base || full === FR.base + '/') return '#/';
       return full.startsWith(FR.base + '/') ? '#/' + full.slice(FR.base.length + 1) : null;
     },
@@ -192,7 +192,6 @@ describe('legacy adapter · the page shell of a course', () => {
     const f = fake();
     const routes: Fake['routes'] = [];
     const host = open(f, r => routes.push(r));
-    assert.equal(f.rt.FR.on, true);
     assert.equal(f.rt.FR.base, '#/lang/c1');
     assert.equal(f.rt.FR.host, host);
     assert.deepEqual(f.plain, [host], 'the course drawn into the frame stays plain');
@@ -316,5 +315,19 @@ describe('legacy adapter · the page shell of a course', () => {
     );
     P.session('de');
     assert.equal(f.ran.at(-1), 'session 3');
+  });
+
+  test('leaving the course: its watchers stop (the plain words, “Ask”); opening it again starts them again', () => {
+    const f = fake();
+    const host = open(f);
+    assert.deepEqual(f.plain, [host]);
+    location.hash = '#/lang/c1/lesson/s02';
+    window.dispatchEvent(new Event('hashchange'));
+    assert.deepEqual(f.plain, [host], 'an address of the course: nothing stops');
+    location.hash = '#/me';
+    window.dispatchEvent(new Event('hashchange'));
+    assert.deepEqual(f.plain, [host, null], 'another page of the frame: the watcher of the course stops');
+    const again = open(f);
+    assert.deepEqual(f.plain, [host, null, again], 'the course opened again watches its new host');
   });
 });

@@ -90,7 +90,7 @@ function fake(): Fake {
   const rt = {
     UI,
     N,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     STATE_LABEL: { known_r: 'known for reading', ready: 'new' },
     LX: (c: string) => (C.lang as Record<string, unknown>)[c],
     info: (c: string) => ({ flag: c === 'ar' ? '🇸🇦' : '🏳️', label: c.toUpperCase(), name: c === 'ar' ? 'Arabic' : c }),

@@ -156,7 +156,7 @@ function fake(o: { ai?: FakeAi } = {}) {
     met: string[] = [];
   const rt = {
     UI,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     N,
     COURSE_PORT: {},
     LX: (c: string) => (c === 'de' ? de : he),

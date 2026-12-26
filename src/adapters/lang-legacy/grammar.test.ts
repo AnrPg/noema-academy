@@ -46,7 +46,7 @@ function fake() {
   };
   const rt = {
     UI: { C, L: { settings: {} }, lang: 'de', prefs: {} },
-    FR: { on: true, viewActs: [] },
+    FR: { viewActs: [] },
     N: {
       known: () => ({ state: {}, R: new Set() }),
       selectSentences: () => [{ id: 's1', text: 'Der Hund.', unknown: ['w1'], gloss: 'The dog.' }],

@@ -100,9 +100,8 @@ export interface LegacyUiState {
 
 /** The frame state (FR of base.ts). */
 export interface LegacyFrame {
-  on: boolean;
   base: string;
-  /** the element the course is drawn into inside the frame (null: the whole page) */
+  /** the element the course is drawn into inside the frame (null until a course opens) */
   host?: HTMLElement | null;
   /** what the view hands the frame's ⋮ (render() reads it after the view) */
   viewActs: { label: string; icon?: string; run(): void }[];

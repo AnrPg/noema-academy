@@ -238,7 +238,7 @@ export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
   } as ShellUiState & ClaudeRuntime['UI'];
   /* inside the frame (docs/LANGUAGES.md §8, docs/NEW_FRAME_AND_LANGUAGES.md): the course is drawn into a host element and its
      addresses live under #/lang/<course>/… — every view keeps writing the course's own addresses (#/c/…, #/fn/…), mapped both ways */
-  const FR: ShellFrame = { on: false, base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null };
+  const FR: ShellFrame = { base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null };
   const toHash = (inner: string): string => toHashIn(FR, inner);
   const innerHash = (full: string = win.location.hash): string | null => innerHashIn(FR, full);
 

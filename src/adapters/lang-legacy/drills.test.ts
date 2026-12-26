@@ -41,7 +41,7 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
   let saves = 0;
   const rt = {
     UI,
-    FR: { on: true, base: '#/lang/poly', viewActs: [] },
+    FR: { base: '#/lang/poly', viewActs: [] },
     N: {
       known: () => ({ state: { w1: 'mastered', w2: 'seen' } }), // w3 not met
       review: (_C: LegacyCourse, _L: LegacyLearner, c: string, lexId: string, mode: string, grade: string) => {

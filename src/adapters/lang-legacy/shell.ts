@@ -38,9 +38,8 @@ export interface ShellUiState extends LegacyUiState {
 
 /** The frame's state as the shell keeps it (FR of base.ts). */
 export interface ShellFrame {
-  /** a course is open in the frame (its host is set) */
-  on: boolean;
   base: string;
+  /** the element the open course is drawn into (null until a course opens) */
   host: HTMLElement | null;
   onRoute: ((r: RouteInfo & { acts: ViewAct[] }) => void) | null;
   viewActs: ViewAct[];
@@ -510,7 +509,6 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     UI.lang = firstLang();
     UI.scope = scope && C().lang[scope] ? scope : null;
     if (UI.scope) UI.lang = UI.scope; // #/lang/<code>: the page is about one language
-    FR.on = true;
     FR.host = host;
     FR.onRoute = onRoute;
     FR.base = base || '#/lang/' + encodeURIComponent(id);
@@ -528,8 +526,18 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
       doc.addEventListener('visibilitychange', () => {
         if (doc.visibilityState === 'hidden' && UI.C) rt.save(true);
       });
+      win.addEventListener('hashchange', () => {
+        if (innerHash() === null) leave();
+      });
     }
     render();
+  }
+  /** The frame shows another page (or another course): the course's watchers (plain words, "Ask <character>") stop until
+      a course opens again (start); nothing watches a page that is gone. */
+  function leave(): void {
+    screens.framePlain(null);
+    unwatchAsk?.();
+    unwatchAsk = null;
   }
 
   const shell: LegacyShell = {
