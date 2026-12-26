@@ -472,6 +472,7 @@ Input:
           "MarksReconciled",
           "MembershipChanged",
           "MessagingRulesSet",
+          "MicroCredentialAwarded",
           "MicroCredentialDefined",
           "NormalisationApplied",
           "NormalisationReverted",
@@ -592,7 +593,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 263
+      "maxItems": 264
     },
     "description": {
       "type": "string",

@@ -74,6 +74,7 @@ tasks here in the same way before it closes.
 | U1-LTI | no AI system | yes | medium | P33, P10 |
 | U1-PROG | no AI system | yes | low | P37, P20 |
 | U1-GRAD | no AI system | yes | medium | P38, P37, P10 |
+| C1-CRED | no AI system | yes | medium | P39, P38, P37, P10 |
 | S1-REP | no AI system | yes | medium | P34 |
 | LX-INST | no AI system | yes | medium | P35 |
 | S1-LRS | high-risk | yes | high | P36 |
@@ -609,6 +610,21 @@ tasks here in the same way before it closes.
   gradebook.
 - **Oversight:** the office writes and publishes the rules (a version is frozen once published); a manager issues
   transcripts and sees, before issuing, who met the rule and who did not; every change and refusal is in the audit log.
+
+### C1-CRED
+
+- **AI Act:** no AI system. Certificates, micro-credentials, wallet offers, revocation and the public check (ADR 104, 105;
+  codes Η4–Η7) follow criteria the institution wrote (learning outcomes, courses, grades) checked by fixed rules; a
+  micro-credential set to be awarded automatically issues only when every criterion is met, and nothing is predicted,
+  ranked or inferred by a model.
+- **Personal data:** yes. The credentials issued to a learner, their awards and the evidence read for them (P10, P31,
+  P37), their wallet offers (P39); a stranger who checks sees the holder's initials only.
+- **Risk:** medium. A credential speaks for a learner to third parties: a forged, wrongly issued or wrongly revoked one
+  matters. Credentials are signed and checkable by anyone with the institution's public key; a revocation is final,
+  carries a reason and is seen within five minutes; the public answer gives minimal data.
+- **Oversight:** the office defines micro-credentials and chooses how they are awarded (by a person, after a person's
+  review, or automatically); a person issues certificates and revokes; agents need approval to award, issue or revoke;
+  every change and refusal is in the audit log.
 
 ### S1-REP
 

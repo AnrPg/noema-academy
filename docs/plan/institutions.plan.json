@@ -4737,7 +4737,9 @@
     "C10"
    ],
    "adrs": [
-    "021"
+    "021",
+    "104",
+    "105"
    ],
    "patterns": [
     "Signer port",
@@ -4746,7 +4748,10 @@
    "complexity": "L",
    "risk": "H",
    "allowed_paths": [
-    "src/features/credentials"
+    "src/features/credentials/domain/vc",
+    "src/features/credentials/application/vc",
+    "src/ports/vc.ts",
+    "src/adapters/vc"
    ],
    "deliverables": [
     "PDF με QR",
@@ -4770,13 +4775,14 @@
     "CredentialIssued",
     "CredentialOfferedToWallet",
     "CredentialRevoked",
+    "MicroCredentialAwarded",
     "MicroCredentialDefined"
    ],
    "acceptance": "Το credential επαληθεύεται από εξωτερικό verifier.",
    "gate_fixture": "tests/vc_verify.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "U1-QA",

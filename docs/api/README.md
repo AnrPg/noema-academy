@@ -11,7 +11,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [class](class.md) | 33 |
 | [code](code.md) | 6 |
 | [comm](comm.md) | 27 |
-| [cred](cred.md) | 9 |
+| [cred](cred.md) | 19 |
 | [enrol](enrol.md) | 35 |
 | [grade](grade.md) | 19 |
 | [hooks](hooks.md) | 4 |

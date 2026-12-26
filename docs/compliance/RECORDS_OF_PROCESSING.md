@@ -446,3 +446,22 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their scenarios and the transcripts issued to them are deleted and
   their name on the rules, versions, scenarios and transcripts they wrote is anonymised; their scenarios and transcripts
   are part of their export (`what_if_scenarios`, `transcripts`).
+
+### P39 · Certificates, micro-credentials, wallets and the public check
+
+- **Tasks:** C1-CRED.
+- **Subjects and data:** learners: the certificates and verifiable credentials issued to them (their name, what it is for,
+  the learning outcomes, ECTS, the day issued and its validity, its place in the status list, the signed credential, its
+  VC-JWT and EDC mapping, the printed words and the PDF's digest; the PDF itself is printed again when asked and not kept);
+  the awards of micro-credentials (held, issued or declined, with the criteria's results), worked out from their grades
+  tagged with outcomes, approved exam diagnoses and completed courses (P10, P31, P37) when asked; the offers to their
+  wallet (the SHA-256 of the code and of the transaction code, the state, the wallet's key once taken); a revocation's
+  reason and note; staff: who defined, awarded, issued or revoked. A stranger who checks a credential gives its code, file
+  or PDF and, if they choose, a name; nothing of it is kept.
+- **Recipients:** none (a learner may hand a credential to whom they choose, or put it in a wallet of their choice);
+  whoever checks a credential sees its status, the institution, what it is for, the dates and the holder's initials only;
+  the status list is public and says only which places are revoked.
+- **Retention:** with the tenant; on a person's erasure their offers and awards are deleted and the credentials issued to
+  them are revoked and emptied of their name and documents (the place in the status list stays, so no copy stays valid);
+  their name on what they defined, awarded or issued is anonymised; their credentials and awards are part of their export
+  (`credentials`, `credential_awards`).
