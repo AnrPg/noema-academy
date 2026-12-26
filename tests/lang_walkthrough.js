@@ -35,7 +35,7 @@ async function open(browser, prof, width) {
   page.on('dialog', d => d.accept());
   await page.goto(URL0); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(URL1); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }); await wait(600);
-  if (prof !== 'a') { await page.evaluate(setupLearner, prof); await reload(page, '#/'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }); await wait(500); }
+  if (prof !== 'a') { await page.evaluate(setupLearner, prof); await reload(page, '#/home'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }); await wait(500); }
   return { ctx, page, E, CE };
 }
 /** A real reload (a goto that changes only the hash would not reload). */
@@ -91,22 +91,31 @@ async function runToEnd(page, max = 200) { for (let i = 0; i < max; i++) { const
   console.log('— a brand-new learner (390 px)');
   {
     const { ctx, page, E, CE } = await open(browser, 'a', 390);
-    const go = page.locator('.lx-go');
-    ok(!(await go.isDisabled()) && /Start: S00/.test(await go.innerText()), 'the big button starts the first lesson (not “nothing due — come back tomorrow”): ' + (await go.innerText()).replace(/\s+/g, ' '));
-    const rows = await page.$$eval('.lx-prodlanes .lx-lanerow', rs => rs.map(r => ({ c: r.dataset.lang, n: ['.lx-togrammar', '.lx-towrite', '.lx-toread', '.lx-scriptbtn', '.lx-topec', '.lx-totutor'].filter(s => r.querySelector(s)).length })));
-    ok(rows.length === 4 && rows.every(r => r.n === 6), 'home: one lane row per language with 📐 ✍️ 📖 🔤 📚 🎓 (' + rows.map(r => r.c + ':' + r.n).join(' ') + ')');
-    ok(!(await page.$('.lx-libraries')) && await page.locator('.lx-prodlanes .lx-polydrills').count() === 1 && await page.locator('.lx-prodlanes .lx-drills .lx-sortfold').count() === 1, 'home: the polyglot drills and the drills sit under the lanes; the field sorts folded in one button');
-    const order = await page.evaluate(() => [...document.querySelectorAll('.lx-view > *')].map(e => e.className.split(' ').find(c => /^lx-(hero|lessons|prodlanes|glane|nodes)$/.test(c))).filter(Boolean));
-    ok(order.join() === 'lx-hero,lx-lessons,lx-prodlanes,lx-glane,lx-nodes', 'home order: session · next lesson · lanes · grammar · map — ' + order.join());
-    const map = await page.evaluate(() => ({ shown: [...document.querySelectorAll('.lx-node')].filter(n => !n.hidden).length, all: document.querySelectorAll('.lx-node').length, chip: document.querySelector('.lx-node .lx-ns')?.textContent, title: document.querySelector('.lx-node .lx-ns')?.title, legend: document.querySelector('.lx-maplegend')?.textContent || '' }));
-    ok(map.shown < 12 && map.all > 60 && /locked/.test(map.legend) && map.chip.length <= 6 && /open|locked/.test(map.title), `the map: the near steps (${map.shown} of ${map.all}), compact chips (“${map.chip}”, words in the tooltip and the legend)`);
+    // the course home inside the frame (.lx-fhome): ONE big card, the next lessons, the map; the rest waits in the frame's ⋮
+    const go = page.locator('.lx-fhome .lx-fgo');
+    ok(await go.count() === 1 && await go.getAttribute('data-node') === 'fd.00' && /Your next lesson[\s\S]*S00/.test(await go.innerText()), 'the big card starts the first lesson (not “nothing due — come back tomorrow”): ' + (await go.innerText()).replace(/\s+/g, ' '));
+    const menuItems = async () => { await page.click('#ns-top .ns-menubtn'); await wait(250); const t = await page.$$eval('.ns-pop button:not(.ns-reportitem)', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim())); await page.keyboard.press('Escape'); await wait(150); return t; };
+    const menu = await menuItems();
+    ok(menu.some(t => /Across your languages/.test(t)) && menu.some(t => /Drills/.test(t)) && menu.some(t => /What the signs mean/.test(t)), 'home: the polyglot drills, the drills (the field sorts among them) and the signs wait in the frame’s ⋮ (' + menu.join(' · ') + ')');
+    const order = await page.evaluate(() => [...document.querySelectorAll('.lx-fhome > *')].map(e => e.className.split(' ').find(c => /^lx-(fgo|flist|nodes)$/.test(c))).filter(Boolean));
+    ok(/^lx-fgo,(lx-flist,)?lx-nodes$/.test(order.join()), 'home order: the big card · the next lessons (when more than one waits) · the map — ' + order.join());
+    const map = await page.evaluate(() => ({ shown: [...document.querySelectorAll('.lx-node')].filter(n => !n.hidden).length, all: document.querySelectorAll('.lx-node').length, chip: document.querySelector('.lx-node .lx-ns')?.textContent, title: document.querySelector('.lx-node .lx-ns')?.title }));
+    ok(map.shown < 12 && map.all > 60 && map.chip.length <= 6 && /open|locked/.test(map.title), `the map: the near steps (${map.shown} of ${map.all}), compact chips (“${map.chip}”, words in the tooltip; the signs in the ⋮)`);
     await page.click('.lx-mapmore'); ok(await page.evaluate(() => [...document.querySelectorAll('.lx-node')].every(n => !n.hidden)), '🗺️ the whole map unfolds on a tap');
+    // each language's own home (#/lang/<code>): its study areas and its tools — what the lanes of the older home offered
+    const langs = [];
+    for (const c of ['ar', 'he', 'zh', 'de']) {
+      await hash(page, '#/lang/' + c); await page.waitForSelector(`.lx-lhhead[data-lang=${c}]`, { timeout: 20000 }).catch(() => { });
+      langs.push(await page.evaluate(c => ({ c, grammar: !!document.querySelector('.lx-asp[data-aspect=grammar]'), reading: !!document.querySelector('.lx-asp[data-aspect=reading]'), tools: [...document.querySelectorAll('.lx-lhtool')].map(b => b.dataset.view).join('+') }), c));
+    }
+    ok(langs.every(x => x.grammar && x.reading && x.tools === 'parts+recall+peculiar'), 'each language’s home: 📐 grammar, 📖 reading and the tools 🔁 parts, name them all, 📚 peculiarities (' + langs.map(x => x.c + ':' + x.tools).join(' ') + ')');
+    await hash(page, '#/home'); await page.waitForSelector('.lx-fhome .lx-fgo');
     ok(!(await pageProblems(page)).length, 'home at 390 px: ' + JSON.stringify(await pageProblems(page)));
-    await page.click('.lx-go'); await wait(300);
+    await page.click('.lx-fhome .lx-fgo'); await wait(300);
     ok(await page.locator('.lx-lessonrun[data-node="fd.00"]').count() === 1, '▶ the first lesson runs');
     ok(await runToEnd(page, 120), 'the first lesson runs to its end');
     // the tutor without a key: Esc closes it (the focus is in the drawer)
-    await reload(page, '#/'); await page.waitForSelector('.lx-prodlanes'); await page.click('.lx-lanerow[data-lang=de] .lx-totutor'); await wait(250);
+    await reload(page, '#/home'); await page.waitForSelector('.lx-fhome'); await page.click('#ns-fab'); await page.waitForSelector('.lx-tutor', { timeout: 5000 }).catch(() => { }); await wait(250);   // the frame's character opens the course's tutor
     ok(await page.locator('.lx-tutor').count() === 1 && await page.evaluate(() => !!document.activeElement?.closest('.lx-tutor')), '🎓 the tutor opens with the focus inside (no key: the key box)');
     await page.keyboard.press('Escape'); await wait(150); ok(await page.locator('.lx-tutor').count() === 0, 'Esc closes the tutor without a key too');
     ok(!E.length && !CE.length, 'no page / console errors ' + JSON.stringify([...E, ...CE].slice(0, 3)));
@@ -152,12 +161,12 @@ async function runToEnd(page, max = 200) { for (let i = 0; i < max; i++) { const
     ok(await page.locator('.lx-nextlesson').count() === 1, 'the end of a lesson offers ▶ the next lesson: ' + (await page.locator('.lx-nextlesson').innerText().catch(() => '—')));
     await page.click('.lx-nextlesson', { timeout: 3000 }).catch(() => { }); await wait(200); ok(await page.locator('.lx-lessonrun').count() === 1 && await page.locator('.lx-lessonrun').getAttribute('data-node') !== 'fd.01', '▶ next lesson starts it');
     // keyboard: the number keys answer in a session
-    await reload(page, '#/'); await page.waitForSelector('.lx-go'); await page.click('.lx-go'); await wait(200);
+    await reload(page, '#/home'); await page.waitForSelector('.lx-fgo'); await page.click('.lx-fgo'); await wait(200);
     for (let i = 0; i < 6 && !(await page.$('.lx-stage .lx-opts:not([data-done])')); i++) { await act(page); await wait(60); }
     if (await page.$('.lx-stage .lx-opts:not([data-done])')) { await page.keyboard.press('1'); await wait(80); ok(await page.locator('.lx-stage .lx-opts[data-done]').count() >= 1, 'keyboard: “1” answers'); }
     // reload keeps the progress
     const before = await page.evaluate(() => JSON.stringify(NoemaLangUI.UI.L.langs.de.items).length);
-    await reload(page, '#/'); await page.waitForSelector('.lx-go'); await wait(300);
+    await reload(page, '#/home'); await page.waitForSelector('.lx-fgo'); await wait(300);
     ok(await page.evaluate(() => JSON.stringify(NoemaLangUI.UI.L.langs.de.items).length) === before, 'a reload keeps every answer');
     ok(!E.length && !CE.length, 'no page / console errors ' + JSON.stringify([...E, ...CE].slice(0, 3)));
     await ctx.close();
@@ -179,9 +188,10 @@ async function runToEnd(page, max = 200) { for (let i = 0; i < max; i++) { const
     const zhFold = await page.locator('.lx-familiar, .lx-familiarline').count();
     ok(folds + zhFold > 0, `D18: familiar parts folded for a native speaker (${folds} on German pages for Turkish, ${zhFold} on the tones for Chinese)`);
     // switching the language
-    await reload(page, '#/'); await page.waitForSelector('.lx-flagchip'); await page.click('.lx-flagchip[data-lang="he"]'); await wait(200);
-    await reload(page, '#/'); await page.waitForSelector('.lx-flagchip'); await wait(200);
-    ok(await page.evaluate(() => NoemaLangUI.UI.lang) === 'he' && await page.locator('.lx-flagchip.on[data-lang="he"]').count() === 1, 'switching the language: kept after a reload');
+    await reload(page, '#/home'); await page.waitForSelector('.lx-subbar .lx-flagchip'); await page.click('.lx-subbar .lx-flagchip[data-lang="he"]'); await wait(300);
+    const picked = await page.evaluate(() => location.hash);   // a language of the strip: its own home (#/lang/he)
+    await reload(page, picked); await page.waitForSelector('.lx-subbar .lx-flagchip'); await wait(200);
+    ok(picked === '#/lang/he' && await page.evaluate(() => NoemaLangUI.UI.lang) === 'he' && await page.locator('.lx-subbar .lx-flagchip.on[data-lang="he"]').count() === 1 && await page.locator('.lx-lhhead[data-lang=he]').count() === 1, 'switching the language: its home, kept after a reload (' + picked + ')');
     // compose: the words to use wrap on a phone
     await hash(page, '#/write/de/compose'); await wait(200);
     const reqOut = await page.$$eval('.lx-req', (rs, w) => rs.filter(r => r.getBoundingClientRect().right > w + 1).length, 390);
@@ -199,7 +209,7 @@ async function runToEnd(page, max = 200) { for (let i = 0; i < max; i++) { const
     await p2.click('button:has-text("New language course")'); await p2.waitForSelector('.lj-box'); await p2.click('.lj-box button:has-text("Cancel")'); await wait(150);
     ok(await p2.locator('.lj-box').count() === 0 && await p2.locator('.noema-chip:has-text("Arabic")').count() > 0, 'Cancel closes it, back to the 🌍 courses');
     await p2.click('.noema-chip:has-text("Arabic")'); await p2.waitForFunction(() => !!window.NoemaLangUI?.UI?.C, null, { timeout: 20000 }).catch(() => { });
-    ok(await p2.evaluate(() => !!document.querySelector('.lx-hero')), 'the picker opens the course on its home');
+    ok(await p2.waitForSelector('.lx-fhome .lx-fgo', { timeout: 20000 }).then(() => true, () => false) && /^#\/lang\//.test(await p2.evaluate(() => location.hash)), 'the picker opens the course on its home, inside the frame');
     ok(!E2.length, 'no page errors in the picker ' + JSON.stringify(E2.slice(0, 3)));
     await ctx.close();
   }
@@ -208,7 +218,7 @@ async function runToEnd(page, max = 200) { for (let i = 0; i < max; i++) { const
   for (const prof of ['a', 'b', 'c']) for (const width of [1280, 390]) {
     const { ctx, page, E, CE } = await open(browser, prof, width);
     const R = await page.evaluate(() => { const { C } = NoemaLangUI.UI; return { de: Object.keys(C.lang.de.lex)[40], ar: Object.keys(C.lang.ar.lex)[40], zh: Object.keys(C.lang.zh.lex)[40], frame: C.data.frames[0].id }; });
-    const routes = ['#/', '#/settings', '#/lesson/fd.00', '#/lesson/fd.05', '#/lesson/fd.18', '#/lesson/cr.01', '#/lesson/cr.05', '#/node/veg.1', '#/node/veg.3b', '#/c/veg.carrot',
+    const routes = ['#/home', '#/settings', '#/lesson/fd.00', '#/lesson/fd.05', '#/lesson/fd.18', '#/lesson/cr.01', '#/lesson/cr.05', '#/node/veg.1', '#/node/veg.3b', '#/c/veg.carrot',
       `#/w/de/${R.de}`, `#/w/ar/${R.ar}`, `#/w/zh/${R.zh}`, '#/field/food.vegetables/0', '#/field/family/0', '#/recall/food.vegetables', '#/peculiar/ar', '#/peculiar/zh', '#/sort/food.vegetables', '#/parts/de', '#/parts/ar',
       '#/fn/fn.plural.noun/de', '#/fn/fn.plural.noun/ar', '#/fn/fn.overview/zh', '#/fn/fn.tones/zh', '#/fn/fn.tones/de', '#/fn/fn.root.pattern/he', '#/grammar/de', '#/grammar/ar', '#/grammar/zh',
       `#/deep/de/${R.de}`, '#/deepen/veg.1/de', '#/deepen/fd.05/ar', '#/cmp', '#/cmp/fn/fn.negation', `#/cmp/frame/${R.frame}`, '#/cmp/c/veg.carrot',

@@ -173,7 +173,7 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, r => /fonts/.test(r.request().url()) ? r.fulfill({ status: 200, body: '' }) : r.abort());   // no network in tests
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
-  const url = await appUrl(DIR), open = async (hash = '#/') => {
+  const url = await appUrl(DIR), open = async (hash = '#/home') => {   // #/home: the course's own home address (the frame's course home)
     await page.goto(url + '?account=anr&subject=lang:' + COURSE + hash);
     await page.waitForFunction(() => window.NoemaLangUI && document.querySelector('.lx-main .lx-view'), null, { timeout: 20000 }); await wait(400);
   };
@@ -189,14 +189,19 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
   });
   await open();
   // ---- colours ----
-  const col = await page.evaluate(() => ({ chip: getComputedStyle(document.querySelector('.lx-flagchip[data-lang="ar"]')).boxShadow, chip2: getComputedStyle(document.querySelector('.lx-flagchip[data-lang="he"]')).boxShadow }));
-  ok(/15, 157, 88/.test(col.chip) && /26, 115, 232/.test(col.chip2), 'a fixed colour per language on the chips (Arabic green, Hebrew blue)');
+  // (the frame's strip underlines the chip that is on in its language's colour: --lc of each chip)
+  const col = await page.evaluate(() => ({ chip: getComputedStyle(document.querySelector('.lx-subbar .lx-flagchip[data-lang="ar"]')).getPropertyValue('--lc').trim(), chip2: getComputedStyle(document.querySelector('.lx-subbar .lx-flagchip[data-lang="he"]')).getPropertyValue('--lc').trim() }));
+  const rgb = h => /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ') : h;
+  ok(/15, 157, 88/.test(rgb(col.chip)) && /26, 115, 232/.test(rgb(col.chip2)), `a fixed colour per language on the chips (Arabic green, Hebrew blue: ${col.chip}, ${col.chip2})`);
   // ---- today's languages ----
-  ok(await page.locator('.lx-todaychip').count() === 4, 'the home: today’s languages, four chips');
-  await page.click('.lx-todaychip[data-lang="zh"]'); await wait(300);
+  // today's languages: a sheet of the frame's ⋮, one switch per language
+  await page.click('#ns-top .ns-menubtn'); await wait(250); await page.click('.ns-pop button:has-text("Today’s languages")'); await page.waitForSelector('.ns-sheet .lx-flist', { timeout: 5000 }).catch(() => { });
+  ok(await page.locator('.ns-sheet .lx-flist .ns-item').count() === 4 && await page.locator('.ns-sheet .lx-flist .ns-item:has(.ns-pill)').count() === 4, 'the home: today’s languages, four switches (all on)');
+  await page.click('.ns-sheet .lx-flist .ns-item:has-text("Chinese")'); await wait(300);
   const today = await page.evaluate(() => ({ t: NoemaLangUI.UI.prefs.today, langs: NoemaLangUI.poly.todayLangs() }));
-  ok(today.langs.join() === 'ar,he,de' && await page.locator('.lx-todaychip[data-lang="zh"]').getAttribute('aria-pressed') === 'false', 'Chinese left out today: ' + today.langs.join());
-  const lessonsTxt = await page.locator('.lx-lessons').innerText().catch(() => '');
+  ok(today.langs.join() === 'ar,he,de' && await page.locator('.ns-sheet .lx-flist .ns-item:has-text("Chinese") .ns-pill').count() === 0, 'Chinese left out today: ' + today.langs.join());
+  await page.keyboard.press('Escape'); await wait(200);
+  const lessonsTxt = (await page.locator('.lx-fhome .lx-fgo').innerText().catch(() => '')) + (await page.locator('.lx-fhome .lx-flist').innerText().catch(() => ''));
   ok(!/🇨🇳/.test(lessonsTxt) && /🇩🇪/.test(lessonsTxt), 'today’s plan has no Chinese lesson');
   await page.evaluate(() => { NoemaLangUI.UI.prefs.today = { day: NoemaLang.dayNumber() - 1, langs: ['de'] }; NoemaLangUI.save(true); });
   ok((await page.evaluate(() => NoemaLangUI.poly.todayLangs())).length === 4, 'the next day starts with all the languages again');
@@ -216,6 +221,7 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
   const nFn = await page.locator('.lx-cmprow[data-fn]').count(), nFr = await page.locator('.lx-cmprow[data-frame]').count();
   ok(nFn > 25 && nFr > 20, `⇄ compare lane: ${nFn} grammar points side by side, ${nFr} frames`);
   ok(/מְדִינָה/.test((await page.locator('details[data-kind="falseFriend"]').innerText()).normalize('NFC')), 'the bridges: the false friend listed first, open');
+  if (await page.locator('.lx-cmprow[data-fn="fn.plural.noun"].lx-fhide').count()) await page.click('.lx-cmplist + .lx-fmorebtn, .lx-cmplist .lx-fmorebtn');   // the frame folds the list after its first rows: More
   await page.click('.lx-cmprow[data-fn="fn.plural.noun"]'); await wait(500);
   ok(await page.locator('.lx-cmpfn tr').count() === 4 && await page.locator('.lx-strip tr.lx-differs').count() >= 2, 'a function side by side: 4 languages, the comparison strip with the rows that differ marked');
   ok(await page.locator('.lx-cmpfn .lx-sent').count() >= 2, 'with an example sentence in each language');
@@ -257,12 +263,12 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
   // ---- depth per language in the settings is honoured on the map ----
   await open('#/settings');
   await page.selectOption('select[aria-label="How far to go in German"]', '1'); await wait(200);
-  await open('#/');
+  await open('#/home');
   const veg2 = await page.evaluate(() => [...[...document.querySelectorAll('.lx-node')].find(n => n.textContent.includes('Vegetables II'))?.querySelectorAll('.lx-ns') || []].map(x => x.title).join(' | '));   // the map's chips: the words in the tooltip (QA)
   ok(/German: ⤼ skipped/.test(veg2) && !/Arabic: ⤼ skipped/.test(veg2), 'depth 1 for German: Vegetables II skipped in German only');
   // ---- phones ----
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const hsh of ['#/', '#/cmp', '#/cmp/fn/fn.plural.noun', '#/cmp/frame/fr.eat', '#/poly/parallel_align', '#/poly/compare_rule', '#/poly/parallel_translate', '#/w/ar/ar:bayt']) {
+  for (const hsh of ['#/home', '#/cmp', '#/cmp/fn/fn.plural.noun', '#/cmp/frame/fr.eat', '#/poly/parallel_align', '#/poly/compare_rule', '#/poly/parallel_translate', '#/w/ar/ar:bayt']) {
     await open(hsh);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(over <= 1, `phone: no sideways scrolling on ${hsh} (${over}px)`);

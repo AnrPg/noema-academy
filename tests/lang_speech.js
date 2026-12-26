@@ -231,8 +231,11 @@ let BROWSER = null;
       for (const id of U.C.lang[c].byNode[nid] || []) for (const t of ['r', 'p']) { N.review(U.C, U.L, c, id, t, true, d - 10); N.review(U.C, U.L, c, id, t, true, d - 9); N.review(U.C, U.L, c, id, t, true, d - 6); }
       if (U.C.nodes[nid].kind === 'lesson') N.recordCheck(U.C, U.L, c, nid, 1, d - 6); }
     NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
-  await open('#/', 1000);
-  ok(await page.locator('.lx-lanerow .lx-tolisten').count() === 4, 'the home: a 🎧 Listening & speaking button in every language’s lane row');
+  // each language's home (#/lang/<code>): the 🎧 listening and 🗣️ speaking areas (#/listen/<code>/…)
+  const ears = [];
+  for (const c of ['ar', 'he', 'zh', 'de']) { await open('#/lang/' + c, 900); ears.push(await page.locator('.lx-asp[data-aspect=listening]').count() + await page.locator('.lx-asp[data-aspect=speaking]').count()); }
+  ok(ears.every(n => n === 2), 'every language’s home: 🎧 listening and 🗣️ speaking (' + ears.join(' ') + ')');
+  await open('#/home', 1000);
   await page.screenshot({ path: SHOTS + '/p9_home.png' });
 
   // ---------- 🔊 on a word card: the stored text, the voice of the language ----------
@@ -395,7 +398,7 @@ let BROWSER = null;
     ok(intro.kind === 'intro' && last && last.text === await page.evaluate(a => NoemaLangUI.UI.C.lang[a.lang].lex[a.lex].lemma, intro) && await page.locator('.lx-stage .lx-intro .lx-spk').count() >= 1, 'auto-play: a new word is spoken when it is introduced; the intro has its 🔊');
   } else ok(false, 'a batch of new words to introduce');
   // “I can't listen now”
-  await open('#/', 500); await open('#/settings', 700);
+  await open('#/home', 500); await open('#/settings', 700);
   await page.check('.lx-speechset [data-key=noListen] input'); await wait(80);
   ok(await page.evaluate(() => NoemaShell.area5.now().langPorts().speech.sessionItems(NoemaLang.dayNumber()).filter(it => it.type !== 'speak').length === 0), '“I can’t listen now”: no audio item in the session');
   await open('#/listen/de', 900);
@@ -416,7 +419,7 @@ let BROWSER = null;
   const pp = await phone.newPage(); pp.on('pageerror', e => E.push(e.message));
   await pp.goto(url); await pp.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries([...NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]), ...Object.entries(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).map(([k, v]) => ['noema1:anr:s:lang:polyglot-semitic-zh-de:' + k, JSON.stringify(v)])])));
   const wide = async () => pp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  for (const hsh of ['#/', '#/listen/ar', '#/listen/ar/dictation', '#/listen/he/speak', '#/listen/zh/tones', '#/listen/de/shadow', '#/settings', '#/w/ar/' + encodeURIComponent(arW)]) {
+  for (const hsh of ['#/home', '#/listen/ar', '#/listen/ar/dictation', '#/listen/he/speak', '#/listen/zh/tones', '#/listen/de/shadow', '#/settings', '#/w/ar/' + encodeURIComponent(arW)]) {
     await pp.goto(url + '?account=anr&subject=' + SUBJ + hsh); await wait(1100);
     ok(await wide() <= 0, `390 px: ${hsh} has no sideways scrolling`);
   }
