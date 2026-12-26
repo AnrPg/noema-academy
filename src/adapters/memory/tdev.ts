@@ -7,6 +7,7 @@
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import { REHEARSAL_ID_PATTERN, SIMULATION_ID_PATTERN, type Rehearsal, type Simulation } from '../../contracts/tdev.ts';
 import type { TrainingStore } from '../../ports/tdev.ts';
+import { jsonb } from './jsonb.ts';
 
 export interface TrainingTables {
   tdevRehearsals: Rehearsal[];
@@ -21,7 +22,7 @@ export function trainingFor(db: { t: TrainingTables }, f: RowFacts): TrainingSto
   const ps = policyOf('tdev_simulations');
   const own = (x: { tenantId: string; personId: string }) => ({ tenant_id: x.tenantId, person_id: x.personId });
   const frozen = (s: Simulation): Simulation =>
-    Object.freeze({ ...s, actions: Object.freeze([...s.actions]), result: s.result ? structuredClone(s.result) : null });
+    Object.freeze({ ...s, actions: Object.freeze([...s.actions]), result: s.result ? jsonb(s.result) : null });
   return {
     addRehearsal(r) {
       if (!new RegExp(REHEARSAL_ID_PATTERN).test(r.id)) return fails(`bad rehearsal id ${r.id}`);

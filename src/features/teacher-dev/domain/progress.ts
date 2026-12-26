@@ -28,6 +28,7 @@ import {
 } from '../../../contracts/tdev-community.ts';
 import type { Scenario, Simulation } from '../../../contracts/tdev.ts';
 import type { LessonPlan } from '../../../contracts/planning.ts';
+import { canonical } from '../../compliance/domain/decision-record.ts';
 import { countedRuns, progressOf } from './profile.ts';
 
 const dayStart = (t: number): number => Math.floor(t / DAY_MS) * DAY_MS;
@@ -149,11 +150,14 @@ export function foldProgress(x: FoldInput): RecordDraft[] {
   return out;
 }
 
+/**
+ * Two stored values compared by content: PostgreSQL's jsonb does not keep the order of an object's keys, so a value read
+ * back from the database is compared with sorted keys, never as `JSON.stringify` writes it.
+ */
+export const sameJson = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
+
 const sameRecord = (a: RecordDraft, b: ProgressRecord): boolean =>
-  a.engine === b.engine &&
-  a.through === b.through &&
-  JSON.stringify(a.state) === JSON.stringify(b.state) &&
-  JSON.stringify(a.sources) === JSON.stringify(b.sources);
+  a.engine === b.engine && a.through === b.through && sameJson(a.state, b.state) && sameJson(a.sources, b.sources);
 
 /** The drafts that differ from the current records (a new engine version: all of them). */
 export const changedRecords = (drafts: readonly RecordDraft[], current: readonly ProgressRecord[]): RecordDraft[] => {

@@ -36,7 +36,7 @@ import { SCENARIOS } from '../domain/scenarios.ts';
 import { iso, localeOf, notFound, rule, safeId, stale, tdevEvent, trainingGate } from './gate.ts';
 
 export { iso, localeOf, notFound, rule, safeId, stale, tdevEvent };
-import { changedRecords, dueUnits, foldProgress } from '../domain/progress.ts';
+import { changedRecords, dueUnits, foldProgress, sameJson } from '../domain/progress.ts';
 import { badgeCredential, unitNames } from '../domain/badges.ts';
 
 /** the most runs one fold reads (as training.ts) */
@@ -81,7 +81,7 @@ export async function refreshProgress(
     store.progressRecords(x.tenantId),
   ]);
   const order = (rs: readonly ProgressRecord[]) => [...rs].sort((a, b) => (a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0));
-  if ((head && head.engine === engine && JSON.stringify(head.stamp) === JSON.stringify(stamp) && current.length) || x.write === false)
+  if ((head && head.engine === engine && sameJson(head.stamp, stamp) && current.length) || x.write === false)
     return { records: order(current), engine: head?.engine ?? engine, refreshedAt: head?.refreshedAt ?? 0 };
   const [sims, studies, plans] = await Promise.all([
     tx.tdev.simulations(x.tenantId, { limit: RUNS_READ }),

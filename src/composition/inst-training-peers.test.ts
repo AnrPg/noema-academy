@@ -198,3 +198,22 @@ describe('the screens', () => {
     for (const l of INST_LOCALES) for (const k of keys) assert.ok(cats[l]?.[k], `${l}: ${k}`);
   });
 });
+
+describe('progress records (docs/adr/100)', () => {
+  test('a second read with no new source adds no record, though the stored values come back in jsonb’s key order', async () => {
+    // the memory adapter gives stored jsonb values back in PostgreSQL's key order, as the database does (review R1-02)
+    const ops = fake.client(DEMO.teacher);
+    const tenantId = demo.school.id;
+    await ops.tdevRecordStudy({ tenantId, unit: 'wait-time', kind: 'learned' });
+    const first = await ops.tdevGetProgress({ tenantId });
+    const again = await ops.tdevGetProgress({ tenantId });
+    await ops.tdevGetProgress({ tenantId });
+    assert.equal(again.refreshedAt, first.refreshedAt, 'the head’s stamp compares equal: nothing folded again');
+    assert.equal(again.overall.recordId, first.overall.recordId);
+    const history = (await ops.tdevGetProgress({ tenantId, unit: 'wait-time' })).history ?? [];
+    assert.equal(history.length, 1, 'one record for the unit, not one per read');
+    // a review is new data: one more record, the earlier one kept as history
+    await ops.tdevRecordStudy({ tenantId, unit: 'wait-time', kind: 'reviewed' });
+    assert.equal(((await ops.tdevGetProgress({ tenantId, unit: 'wait-time' })).history ?? []).length, 2);
+  });
+});

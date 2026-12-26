@@ -124,6 +124,15 @@ export function communityContract(name: string, make: TenancyFactory): void {
       await run('t', tx => tx.tdevCommunity.saveProgressHead({ ...head, refreshedAt: T0 + 5 }));
       assert.equal((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.refreshedAt, T0 + 5);
       assert.deepEqual((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.stamp, stamp);
+      // stored values come back as jsonb gives them: keys shorter first, then bytewise, never in the order written, so a
+      // fold compares them by content (review R1-02); the memory adapter does the same, so the tests meet this order too
+      assert.deepEqual(Object.keys((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.stamp ?? {}), ['runs', 'plans', 'studies']);
+      assert.deepEqual(Object.keys((await run('t', tx => tx.tdevCommunity.progressRecords(TN)))[0]?.state ?? {}), [
+        'terms',
+        'minutes',
+        'completed',
+        'scenarios',
+      ]);
       assert.equal(await run('o', tx => tx.tdevCommunity.progressHead(TN)), null);
 
       const badge = {

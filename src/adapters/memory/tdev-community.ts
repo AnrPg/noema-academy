@@ -24,6 +24,7 @@ import {
   type TeacherBadge,
 } from '../../contracts/tdev-community.ts';
 import type { CommunityStore } from '../../ports/tdev-community.ts';
+import { jsonb } from './jsonb.ts';
 
 export interface CommunityTables {
   tdevStudies: StudyEntry[];
@@ -118,7 +119,7 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
     saveProgressHead(h) {
       const had = db.t.tdevHeads.has(k(h.tenantId, h.personId));
       if (!rowAllowed(had ? (P.head.update ?? P.head.insert) : P.head.insert, own(h), f)) return refused('this progress head');
-      db.t.tdevHeads.set(k(h.tenantId, h.personId), Object.freeze(structuredClone(h)));
+      db.t.tdevHeads.set(k(h.tenantId, h.personId), Object.freeze({ ...structuredClone(h), stamp: jsonb(h.stamp) }));
       return Promise.resolve();
     },
     addProgressRecords(rs) {
@@ -127,7 +128,10 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         if (!rowAllowed(P.prog.insert, own(r), f)) return refused('this progress record');
         if (db.t.tdevProgress.some(x => x.id === r.id)) return fails(`record ${r.id} exists`);
       }
-      db.t.tdevProgress = [...db.t.tdevProgress, ...rs.map(r => Object.freeze(structuredClone(r)))];
+      db.t.tdevProgress = [
+        ...db.t.tdevProgress,
+        ...rs.map(r => Object.freeze({ ...structuredClone(r), state: jsonb(r.state), sources: jsonb(r.sources) })),
+      ];
       return Promise.resolve();
     },
     progressRecords(tenantId) {
