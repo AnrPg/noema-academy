@@ -99,7 +99,7 @@ NOT_EXPORTED = {
     'platform_settings': "set by a platform operator, for every tenant",
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
-    'org_units': "made as staff (the school's structure, docs/adr/080)",
+    'org_units': "made as staff (the school's structure, docs/adr/075)",
     'role_definitions': "defined as staff",
     'calendars': "kept as staff",
     'branding': "set as staff",

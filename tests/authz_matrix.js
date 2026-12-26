@@ -85,7 +85,7 @@ const ok = (cond, what) => {
   }
   console.log(`  ✅ ${cells} cells of role × action × relation`);
 
-  // roles given in a unit (S1-HIER, docs/adr/080): they hold in that unit and below, never above or beside. The asker is a
+  // roles given in a unit (S1-HIER, docs/adr/075): they hold in that unit and below, never above or beside. The asker is a
   // teacher of the tenant with the built-in unit role "admin" given in maths (root → upper → maths → 2B; lang beside maths)
   {
     const { UNIT_BUILTIN_ROLES } = await src('contracts/authz.ts');

@@ -1,4 +1,4 @@
--- noema-api: a school's structure (plan S1-HIER, docs/adr/080, 081). The unit tree with its closure table, roles per unit
+-- noema-api: a school's structure (plan S1-HIER, docs/adr/075, 076). The unit tree with its closure table, roles per unit
 -- (inherited down, never up or sideways), the academic calendar of a unit, the tenant's branding and own domain, rooms and
 -- resources with reservations that never overlap, and the co-teachers and assistants of a class. The API's role
 -- (noema_app) owns no table, so row-level security applies (policies generated into 090_policies.sql from

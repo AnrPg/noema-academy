@@ -773,7 +773,7 @@ try:
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/pedagogy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'the PedagogyCatalogStore contract passes on PostgreSQL as noema_app' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 
-    # a school's structure (042_school.sql, docs/adr/080, 081): a role given in a unit holds there and below, never above
+    # a school's structure (042_school.sql, docs/adr/075, 076): a role given in a unit holds there and below, never above
     # or beside; rooms are never booked twice for the same time, whoever writes
     ou = "insert into inst.org_units (id, tenant_id, parent_id, kind, name, class_id, created_by, created_at, updated_at) values ('{id}', 'tn_b', {parent}, '{kind}', '{id}', {cls}, '{who}', 1, 1)"
     mk = lambda i, parent, kind, who='b', cls='null': psql(ou.format(id=i, parent=f"'{parent}'" if parent else 'null', kind=kind, who=who, cls=cls), who)

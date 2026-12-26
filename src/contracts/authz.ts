@@ -29,7 +29,7 @@ export const ACTIONS = [
   'retention.manage',
   'erasure.request',
   'webhook.manage',
-  // a school's structure (S1-HIER, docs/adr/080): the actions a role given in a unit may allow there and below
+  // a school's structure (S1-HIER, docs/adr/075): the actions a role given in a unit may allow there and below
   'unit.manage',
   'role.assign',
   'calendar.manage',
@@ -40,7 +40,7 @@ export const ACTIONS = [
 export type Action = (typeof ACTIONS)[number];
 
 /**
- * The actions a role given in a unit may allow (S1-HIER, docs/adr/080): in that unit and every unit below it. learner.view
+ * The actions a role given in a unit may allow (S1-HIER, docs/adr/075): in that unit and every unit below it. learner.view
  * and learner.assess hold towards the learners enrolled in a class of the unit's subtree.
  */
 export const UNIT_ACTIONS = [
@@ -56,7 +56,7 @@ export const UNIT_ACTIONS = [
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
 /**
- * The built-in roles that may be given in a unit, and what each allows there (docs/adr/080): an admin of a unit runs that
+ * The built-in roles that may be given in a unit, and what each allows there (docs/adr/075): an admin of a unit runs that
  * part of the school (its units, roles, calendar, rooms and class staff, and sees and assesses its learners); a teacher
  * of a unit reserves its rooms and sees and assesses its learners; staff of a unit keep its calendar and rooms. The
  * database answers the same (inst.unit_builtin_allows, generated into 090_policies.sql from this list).
@@ -95,7 +95,7 @@ export type RowRule =
   | { readonly inClass: { readonly tenant: string; readonly class: string; readonly teacher?: boolean } }
   /**
    * the person may do `action` in the unit named by column `unit` of that tenant: a manager of the tenant, or a role given
-   * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/080)
+   * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/075)
    */
   | { readonly unitMay: { readonly tenant: string; readonly unit: string; readonly action: UnitAction } }
   /** the text[] column contains the value */
@@ -997,7 +997,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
-  // a school's structure (S1-HIER, docs/adr/080, 081). Every member reads the unit tree, its roles, its calendars and its
+  // a school's structure (S1-HIER, docs/adr/075, 076). Every member reads the unit tree, its roles, its calendars and its
   // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
   {
     table: 'org_units',
@@ -1077,7 +1077,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     delete: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
   },
   {
-    // branding (docs/adr/081): every member reads it, the tenant's managers set it in their own name
+    // branding (docs/adr/076): every member reads it, the tenant's managers set it in their own name
     table: 'branding',
     select: { member: { tenant: 'tenant_id' } },
     insert: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
@@ -1247,7 +1247,7 @@ function renderUnitRoles(): string[] {
     ([role, actions]) => `    when ${literal(role)} then p_action = any (array[${actions.map(literal).join(', ')}])`,
   );
   return [
-    '-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/080): inst.person_may_in_unit asks it',
+    '-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/075): inst.person_may_in_unit asks it',
     'create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean',
     '  language sql immutable set search_path = inst, pg_temp as $$',
     '  select case p_role',

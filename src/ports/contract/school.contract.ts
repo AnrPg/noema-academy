@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The SchoolStore contract (plan S1-HIER, docs/adr/080, 081): every adapter passes it, with the same answers as
+ * The SchoolStore contract (plan S1-HIER, docs/adr/075, 076): every adapter passes it, with the same answers as
  * cloud/sql/institutions/042_school.sql and the generated policies. The unit tree and its paths, roles given in a unit
  * holding there and below (never above or beside), calendars, branding, rooms with no double booking, a class's staff.
  * `make()` gives a fresh, empty unit of work.
