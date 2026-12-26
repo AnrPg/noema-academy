@@ -427,3 +427,17 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their admissions are deleted and their name on the courses,
   programmes, sections, settings and admissions they wrote is anonymised; their admissions are part of their export
   (`programme_members`), their registrations with their enrolments.
+
+### P38 · Graduation rules, the degree audit, what-if and transcripts
+
+- **Tasks:** U1-GRAD.
+- **Subjects and data:** learners: their degree audit and what-if answers, worked out from their programmes, completed
+  courses and final grades (P37, P10) when asked and not kept; the what-if scenarios they or a manager saved (name,
+  changes tried: programmes, planned courses, assumed grades); the transcripts issued to them (a snapshot of name,
+  programme, intake year, completed courses with terms, ECTS and grades, the average, whether the rule is met; its
+  digest, signature and the PDF's digest; the PDF itself is printed again when asked and not kept); staff: who wrote a
+  rule, published a version, saved a scenario or issued a transcript.
+- **Recipients:** none (a learner may hand their transcript to whom they choose).
+- **Retention:** with the tenant; on a person's erasure their scenarios and the transcripts issued to them are deleted and
+  their name on the rules, versions, scenarios and transcripts they wrote is anonymised; their scenarios and transcripts
+  are part of their export (`what_if_scenarios`, `transcripts`).

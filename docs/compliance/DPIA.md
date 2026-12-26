@@ -599,6 +599,23 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   their admissions are part of their export; the switch `programmes` turns it all off.
 - **Residual:** low. **Decision:** go.
 
+### U1-GRAD
+
+- **Processing:** a programme's graduation rule kept as data in versions bound to intake years, a learner's degree audit
+  and what-if worked out from their programmes, completed courses and grades, saved what-if scenarios, and transcripts:
+  a snapshot of the record signed with the institution's key and printed as PDF (ADR 098, 099).
+- **Risks:** a learner told wrongly that they graduate or not; a rule change applied to learners admitted under an older
+  one; grades shown to someone with no business with them through an audit or a transcript; a forged or altered
+  transcript; a signing key leaking.
+  **Measures:** the evaluator is pure and deterministic and what it says is missing is exactly what keeps a rule from
+  being met (tested on random trees); each learner is bound to the version of their intake year and a version is never
+  changed nor published over a bound year; an audit is read by the learner, their guardians and the managers only (the
+  same people who read grades); what-if writes nothing; a transcript is signed (Ed25519) over the digest of its snapshot
+  and its PDF is made again byte for byte from what was kept, so an altered one is found; the keys are a secret of the
+  deployment, never in the repository, a tenant may have its own; events carry ids only; on erasure a person's scenarios
+  and transcripts go and their name on what they wrote is anonymised; the switch `graduation` turns it all off.
+- **Residual:** low. **Decision:** go.
+
 ### S1-REP
 
 - **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's
