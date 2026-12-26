@@ -1,5 +1,5 @@
 /**
- * A person's calendar feed (plan L4-ICS, docs/adr/083), shared by the operations' schemas (catalog/calendar.ts), the
+ * A person's calendar feed (plan L4-ICS, docs/adr/085), shared by the operations' schemas (catalog/calendar.ts), the
  * CalendarFeedStore port and its adapters, and the integrations feature.
  *
  *  · One feed per person and tenant: a secret address a calendar app subscribes to (Google, Apple, Outlook poll it),

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan S1-OFF (docs/adr/086): office hours, their bookings and the public profiles of the staff over the
+// Gate of plan S1-OFF (docs/adr/088): office hours, their bookings and the public profiles of the staff over the
 // operation bus, in memory. A member of the staff publishes weekly windows cut into slots (a room of the school or a link
 // to an outside video call, never a call of the app's own), with days off; the school's calendar (S1-HIER) holds: no
 // slot on a holiday, a day that is not a school day or outside the terms (the acceptance of the plan: booking respects

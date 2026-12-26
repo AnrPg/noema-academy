@@ -964,7 +964,7 @@ try:
     ok(psql("insert into inst.enrolments (id, tenant_id, person_id, invitation_id, role, class_id, from_ms) values ('en_bros001', 'tn_b', 'l', null, 'learner', null, 1)", 't', expect_error=True), 'only a manager enrols with no invitation')
     psql("delete from inst.external_ids; delete from inst.roster_sources; delete from inst.sso_domains; delete from inst.sso_connections")
 
-    # each person's calendar feed (049_calendar_feeds.sql, docs/adr/083): a person keeps their own feed only; a calendar app
+    # each person's calendar feed (049_calendar_feeds.sql, docs/adr/085): a person keeps their own feed only; a calendar app
     # (nobody) reaches a feed through inst.calendar_feed_use alone, while its person is an active member and the switch is on
     psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'fl', '{learner}')", 'b')
     H = lambda c: c * 64
@@ -983,7 +983,7 @@ try:
     ok(psql(f"select inst.calendar_feed_use('{H('a')}', 40, 3600000) is null", '') == ['t'], 'a disconnected feed answers nothing')
     psql("delete from inst.calendar_feeds; delete from inst.memberships where person_id = 'fl'")
 
-    # homework load and oral checks (050_workload.sql, docs/adr/084): every member of B reads the limits, a manager sets the
+    # homework load and oral checks (050_workload.sql, docs/adr/086): every member of B reads the limits, a manager sets the
     # school's, a unit's admin only lowers its own (limit_raises, whoever writes); the other tenant sees and weighs nothing
     mk('ou_broot01', None, 'school'); mk('ou_byear01', 'ou_broot01', 'section'); mk('ou_bcls001', 'ou_byear01', 'class', cls="'cl_bclass1'")
     ll = "insert into inst.load_limits (tenant_id, unit_id, scope, minutes_per_day, set_by, set_at) values ('tn_b', '{u}', '{scope}', {m}, '{who}', 1)"

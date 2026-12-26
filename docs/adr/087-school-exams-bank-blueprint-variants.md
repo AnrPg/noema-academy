@@ -1,4 +1,4 @@
-# ADR 085 · A school's exams: an item bank, blueprints, variants from a seed, accommodations and oral sheets
+# ADR 087 · A school's exams: an item bank, blueprints, variants from a seed, accommodations and oral sheets
 
 * **Status:** accepted (2026-12-26); plan task S1-ASM of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, codes ΣΤ1, ΣΤ2, ΣΤ3,
   ΣΤ4, ΣΤ8); the owner's decisions for phase 4 (no proctoring: no camera, voice or emotion inference; nothing an AI

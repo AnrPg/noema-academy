@@ -1,4 +1,4 @@
-# ADR 083 · A person's calendar feed: a secret address to the iCalendar of what they may read
+# ADR 085 · A person's calendar feed: a secret address to the iCalendar of what they may read
 
 * **Status:** accepted (2026-12-26); plan task L4-ICS of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, code Λ4), as Little
   Kenling's own feed (get_my_calendar_feed, reset_my_calendar_feed) does it for a tutor.
@@ -62,11 +62,11 @@ From 35 days back to 400 ahead, at most 5000 events:
 - **Other features add their kinds** through a `CalendarSource` (src/features/integrations/application/calendar.ts): exam
   sittings (S1-ASM) and office-hour bookings (S1-OFF) plug in there when they land; a source of a kind outside
   `CALENDAR_KINDS` is always in the feed.
-- S1-ASM's exams are the kind `exams` (ADR 085), behind the switch `exams`: the feed takes them from the use cases
+- S1-ASM's exams are the kind `exams` (ADR 087), behind the switch `exams`: the feed takes them from the use cases
   `examsOfLearner` (a learner's own scheduled exams with their sitting, or a ward's as a guardian reads them) and
   `examsTaughtBy` (the exams of the classes a teacher teaches) in src/features/assessment/application/exams.ts, each event
   titled "Exam: <title>" with its room and the length of the sitting, never which accommodations a sitting applies.
-- S1-OFF's office-hour bookings are the kind `office_hours` (ADR 086), behind the switch `office`: the feed takes the
+- S1-OFF's office-hour bookings are the kind `office_hours` (ADR 088), behind the switch `office`: the feed takes the
   confirmed bookings of the person and of each ward from `officeBookingsOf` (src/features/communication/application/
   office.ts), titled without anyone's name and placed in their room; the address of an outside video call stays in the
   app.

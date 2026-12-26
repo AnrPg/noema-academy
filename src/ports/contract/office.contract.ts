@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The OfficeStore contract (plan S1-OFF, docs/adr/086): every adapter passes it, with the same answers as
+ * The OfficeStore contract (plan S1-OFF, docs/adr/088): every adapter passes it, with the same answers as
  * cloud/sql/institutions/052_office_hours.sql and the generated policies. Office hours read by every member and written
  * by their staff member; bookings made in one's own name for oneself or a ward, never two at once for a person, never
  * more than a slot takes; read by their people, the managers and the guardians of a learner under 18 who did not opt

@@ -15260,5 +15260,775 @@
   "engine.act.tool.adv.noServer": "The test needs our server, which cannot be reached from here.",
   "@engine.act.tool.adv.noServer": {
     "description": "Test error: no server."
+  },
+  "engine.act.tool.partial.fusionBusy": "Fusion was busy",
+  "@engine.act.tool.partial.fusionBusy": {
+    "description": "Short reason on a condition: Fusion on the learner's computer was busy (a command or a dialog open), so the condition was not read."
+  },
+  "engine.act.tool.partial.fusionBusyDo": "Fusion was busy, so part of the design was not read. Close any open dialog or command in Fusion, then check again.",
+  "@engine.act.tool.partial.fusionBusyDo": {
+    "description": "Note above a tool task's result: what to do when Fusion was busy."
+  },
+  "engine.act.tool.partial.fusionSlow": "Fusion took too long",
+  "@engine.act.tool.partial.fusionSlow": {
+    "description": "Short reason on a condition: reading the design in Fusion took too long."
+  },
+  "engine.act.tool.partial.fusionSlowDo": "Reading the design in Fusion took too long. Wait until Fusion is idle, then check again.",
+  "@engine.act.tool.partial.fusionSlowDo": {
+    "description": "Note above a tool task's result: reading the design in Fusion timed out."
+  },
+  "engine.act.tool.partial.fusionBig": "Design too big to read",
+  "@engine.act.tool.partial.fusionBig": {
+    "description": "Short reason on a condition: the design open in Fusion is too big for a check."
+  },
+  "engine.act.tool.partial.fusionBigDo": "The design open in Fusion is too big for Noema to read in one check. Open the design the task asks for, then check again.",
+  "@engine.act.tool.partial.fusionBigDo": {
+    "description": "Note above a tool task's result: the design is too big."
+  },
+  "engine.act.tool.partial.fusionNone": "No design open",
+  "@engine.act.tool.partial.fusionNone": {
+    "description": "Short reason on a condition: no design is open in Fusion."
+  },
+  "engine.act.tool.partial.fusionNoneDo": "No design is open in Fusion. Open the design you work on, then check again.",
+  "@engine.act.tool.partial.fusionNoneDo": {
+    "description": "Note above a tool task's result: no design open in Fusion."
+  },
+  "engine.act.tool.local.chip": "This computer",
+  "@engine.act.tool.local.chip": {
+    "description": "Chip on a tool task's card: the program runs on the learner's own computer (through the Noema Helper). Very short."
+  },
+  "engine.act.tool.local.chipTip": "{program} on this computer, through the Noema Helper",
+  "@engine.act.tool.local.chipTip": {
+    "description": "Tooltip of the \"This computer\" chip. {program} = Fusion or Blender. \"Noema Helper\" is the name of the small app on the learner's computer.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.connected": "connected",
+  "@engine.act.tool.local.connected": {
+    "description": "In the strip \"Fusion on this computer · connected\": the Noema Helper and the program answer. Lower case, short."
+  },
+  "engine.act.tool.local.connecting": "connecting…",
+  "@engine.act.tool.local.connecting": {
+    "description": "In the strip: asking the Noema Helper. Lower case, short."
+  },
+  "engine.act.tool.local.unreachable": "not reachable",
+  "@engine.act.tool.local.unreachable": {
+    "description": "In the strip: the Noema Helper or the program cannot be reached. Lower case, short."
+  },
+  "engine.act.tool.local.openDesign": "{name} open",
+  "@engine.act.tool.local.openDesign": {
+    "description": "In the strip after \"connected\": the design open in Fusion. {name} = the design's name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.stripTitle": "{program} on this computer",
+  "@engine.act.tool.local.stripTitle": {
+    "description": "Title of the strip that stands where the streamed picture would be. {program} = Fusion or Blender.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.stripTip": "The Noema Helper on this computer talks to {program}. It reads only what a check needs, and only when you press Check my work.",
+  "@engine.act.tool.local.stripTip": {
+    "description": "Tooltip of the strip.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.work": "Work in {program} on this computer. When a step is done, come back here and press Done, check.",
+  "@engine.act.tool.local.work": {
+    "description": "Panel under the strip: what the learner does. \"Done, check\" is the button's words (engine.act.tool.toCheck).",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.workNote": "Nothing is streamed: {program} stays in its own window.",
+  "@engine.act.tool.local.workNote": {
+    "description": "Small line under the panel text.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.saveIn": "Save {files} in {folder}.",
+  "@engine.act.tool.local.saveIn": {
+    "description": "Blender tasks: where to save the files the check reads. {files} = file names, comma-separated; {folder} = the folder chosen in the Noema Helper.",
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.whereHere": "{program} on this computer",
+  "@engine.act.tool.local.whereHere": {
+    "description": "Fills {where} in \"Read at {time} from {where}.\" for a program on the learner's computer.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.busy": "The Noema Helper is busy with another check. Try again in a moment.",
+  "@engine.act.tool.local.busy": {
+    "description": "Error when the Noema Helper is already running a check."
+  },
+  "engine.act.tool.local.reading": "Asking the Noema Helper…",
+  "@engine.act.tool.local.reading": {
+    "description": "While the page asks the Noema Helper on this computer what it has."
+  },
+  "engine.act.tool.local.noHelper": "This page can’t reach programs on this computer, so the {program} tasks can’t open here.",
+  "@engine.act.tool.local.noHelper": {
+    "description": "When this app has no way to reach the Noema Helper at all.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.connectedNow": "{program} on this computer is connected.",
+  "@engine.act.tool.local.connectedNow": {
+    "description": "Said to screen readers (and shown) when the blocker is fixed.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.toSteps": "Back to the steps",
+  "@engine.act.tool.local.toSteps": {
+    "description": "Button in the check view: go back to the steps."
+  },
+  "engine.act.tool.local.checkLive": "The check reads the design as it is in Fusion now, saved or not. Save a version in Fusion to keep what was checked.",
+  "@engine.act.tool.local.checkLive": {
+    "description": "Above Check my work in a Fusion task."
+  },
+  "engine.act.tool.local.checkFile": "The check asks {program} on this computer, through the Noema Helper, to read your saved files: exact checks, no AI.",
+  "@engine.act.tool.local.checkFile": {
+    "description": "Above Check my work in a Blender task on the learner's computer.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.notReady": "{program} on this computer is not ready yet. Go back to the steps to see what to do.",
+  "@engine.act.tool.local.notReady": {
+    "description": "In the check view while a blocker is open.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.foot": "Tool task · a program on this computer",
+  "@engine.act.tool.local.foot": {
+    "description": "Footer of a tool task that runs a program on the learner's computer."
+  },
+  "engine.act.tool.local.checkedLive": "Checked the design open in Fusion, {name}, at {time}",
+  "@engine.act.tool.local.checkedLive": {
+    "description": "First line of the result of a Fusion check. {name} = the design's name; {time} = the time of the check.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.checkedLiveOn": "Checked the design open in Fusion, {name}, on {date} at {time}",
+  "@engine.act.tool.local.checkedLiveOn": {
+    "description": "As checkedLive, on an earlier day. {date} = the day.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.unsaved": "has unsaved changes",
+  "@engine.act.tool.local.unsaved": {
+    "description": "Small chip after the result line: the design had unsaved changes when it was checked. Lower case, short."
+  },
+  "engine.act.tool.local.liveTip": "The check read the design as it was in Fusion then, saved or not. Save a version in Fusion to keep what was checked.",
+  "@engine.act.tool.local.liveTip": {
+    "description": "Tooltip of the result line of a Fusion check."
+  },
+  "engine.act.tool.local.pop.menu": "Pop out beside {program}",
+  "@engine.act.tool.local.pop.menu": {
+    "description": "Item of the task's ⋮ menu: put the step and Check in a small window that stays on top of the program.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.pop.out": "Pop out",
+  "@engine.act.tool.local.pop.out": {
+    "description": "Small button in the strip on narrow screens (same action as pop.menu). Short."
+  },
+  "engine.act.tool.local.pop.tip": "Put the step and Check in a small window that stays on top of {program}.",
+  "@engine.act.tool.local.pop.tip": {
+    "description": "Tooltip of Pop out.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.pop.title": "{title} · Noema",
+  "@engine.act.tool.local.pop.title": {
+    "description": "Title of the small popped-out window. {title} = the task's title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.pop.check": "Check my work",
+  "@engine.act.tool.local.pop.check": {
+    "description": "Button in the small popped-out window."
+  },
+  "engine.act.tool.local.pop.back": "Back to this page",
+  "@engine.act.tool.local.pop.back": {
+    "description": "Button: close the small window and show the task here again."
+  },
+  "engine.act.tool.local.pop.inPanel": "The task is in a small window that stays on top of {program}.",
+  "@engine.act.tool.local.pop.inPanel": {
+    "description": "In the page while the task is popped out.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.title": "Use {program} on this computer",
+  "@engine.act.tool.local.setup.title": {
+    "description": "Title of the setup card (three steps) in a task.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.lead": "Set this up once. The Noema Helper reads only what a check needs, and only when you press Check.",
+  "@engine.act.tool.local.setup.lead": {
+    "description": "Under the setup card's title."
+  },
+  "engine.act.tool.local.setup.dlTitle": "Download the Noema Helper for {os}",
+  "@engine.act.tool.local.setup.dlTitle": {
+    "description": "Step 1 title. {os} = the system's name (Windows, macOS, Linux).",
+    "placeholders": {
+      "os": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.dlText": "A small free app that lets this page talk to {program} on this computer.",
+  "@engine.act.tool.local.setup.dlText": {
+    "description": "Step 1 text.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.dlTextAny": "A small free app. It lets Noema talk to programs on this computer, such as Fusion and Blender.",
+  "@engine.act.tool.local.setup.dlTextAny": {
+    "description": "Step 1 text in Settings › Devices (no program named)."
+  },
+  "engine.act.tool.local.setup.dlBtn": "Download for {os}",
+  "@engine.act.tool.local.setup.dlBtn": {
+    "description": "Step 1 button. {os} = the system's name.",
+    "placeholders": {
+      "os": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.otherSystems": "Other systems",
+  "@engine.act.tool.local.setup.otherSystems": {
+    "description": "Link in step 1 to the downloads for other systems."
+  },
+  "engine.act.tool.local.setup.haveIt": "I have it already",
+  "@engine.act.tool.local.setup.haveIt": {
+    "description": "Link in step 1: skip the download."
+  },
+  "engine.act.tool.local.setup.downloaded": "Downloaded.",
+  "@engine.act.tool.local.setup.downloaded": {
+    "description": "Step 1 done."
+  },
+  "engine.act.tool.local.setup.openTitle": "Open it and press Connect",
+  "@engine.act.tool.local.setup.openTitle": {
+    "description": "Step 2 title. \"Connect\" is the button below."
+  },
+  "engine.act.tool.local.setup.openText": "{os, select, mac {Open the file you downloaded and start the app. It sits in the menu bar, with no window. Then press Connect: your browser asks to allow it.} windows {Open the file you downloaded and start the app. It sits in the taskbar’s notification area, with no window. Then press Connect: your browser asks to allow it.} other {Open the file you downloaded and start the app. It sits in the system tray, with no window. Then press Connect: your browser asks to allow it.}}",
+  "@engine.act.tool.local.setup.openText": {
+    "description": "Step 2 text. the learner's system: mac, windows or linux (an ICU select).",
+    "placeholders": {
+      "os": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.connect": "Connect",
+  "@engine.act.tool.local.setup.connect": {
+    "description": "Step 2 button: ask the Noema Helper for a code."
+  },
+  "engine.act.tool.local.setup.found": "Noema Helper {version} found.",
+  "@engine.act.tool.local.setup.found": {
+    "description": "Step 2 done. {version} = the Helper's version.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.setup.foundAny": "Noema Helper found.",
+  "@engine.act.tool.local.setup.foundAny": {
+    "description": "Step 2 done, version unknown."
+  },
+  "engine.act.tool.local.setup.codeTitle": "Type the 6-digit code",
+  "@engine.act.tool.local.setup.codeTitle": {
+    "description": "Step 3 title."
+  },
+  "engine.act.tool.local.setup.codeText": "The Noema Helper shows a 6-digit code. Type it here.",
+  "@engine.act.tool.local.setup.codeText": {
+    "description": "Step 3 text (also said to screen readers)."
+  },
+  "engine.act.tool.local.setup.codeLabel": "6-digit code",
+  "@engine.act.tool.local.setup.codeLabel": {
+    "description": "Label of the code field (screen readers)."
+  },
+  "engine.act.tool.local.setup.pair": "Pair",
+  "@engine.act.tool.local.setup.pair": {
+    "description": "Step 3 button: pair this browser with the Noema Helper."
+  },
+  "engine.act.tool.local.setup.paired": "Paired.",
+  "@engine.act.tool.local.setup.paired": {
+    "description": "Step 3 done."
+  },
+  "engine.act.tool.local.setup.sixDigits": "Type the 6 digits the Noema Helper shows.",
+  "@engine.act.tool.local.setup.sixDigits": {
+    "description": "Error: the code is not 6 digits."
+  },
+  "engine.act.tool.local.setup.okbar": "This computer is paired. You can see it in Settings › Devices.",
+  "@engine.act.tool.local.setup.okbar": {
+    "description": "Green bar after pairing."
+  },
+  "engine.act.tool.local.setup.blocked": "Your browser blocked it. Click the icon at the left of the address bar, turn on “Apps and services on this device”, then try again.",
+  "@engine.act.tool.local.setup.blocked": {
+    "description": "Error in step 2: the browser refused access to this computer. The quoted words are the browser's own switch (Chrome's wording; use the browser's words in your language)."
+  },
+  "engine.act.tool.local.setup.tooOld": "This Noema Helper is too old for this page. Download the new one, open it, then press Connect again.",
+  "@engine.act.tool.local.setup.tooOld": {
+    "description": "Error in step 2: the Helper must be updated."
+  },
+  "engine.act.tool.local.setup.noAnswer": "{os, select, mac {No Noema Helper answered on this computer. Is it running? It shows in the menu bar.} windows {No Noema Helper answered on this computer. Is it running? It shows in the taskbar’s notification area.} other {No Noema Helper answered on this computer. Is it running? It shows in the system tray.}}",
+  "@engine.act.tool.local.setup.noAnswer": {
+    "description": "Error in step 2: nothing answered. the learner's system: mac, windows or linux (an ICU select).",
+    "placeholders": {
+      "os": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.startTitle": "Start the Noema Helper",
+  "@engine.act.tool.local.blk.startTitle": {
+    "description": "Blocker card title: the Helper is installed but not running."
+  },
+  "engine.act.tool.local.blk.startText": "{os, select, mac {It is installed but not running. Open it from Applications; it sits in the menu bar.} windows {It is installed but not running. Open it from the Start menu; it sits in the taskbar’s notification area.} other {It is installed but not running. Open it from your apps; it sits in the system tray.}}",
+  "@engine.act.tool.local.blk.startText": {
+    "description": "Blocker card text. the learner's system: mac, windows or linux (an ICU select).",
+    "placeholders": {
+      "os": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.startBtn": "Open the Noema Helper",
+  "@engine.act.tool.local.blk.startBtn": {
+    "description": "Blocker card button (opens the Helper through a link)."
+  },
+  "engine.act.tool.local.blk.startDone": "Opening it… then press Try again.",
+  "@engine.act.tool.local.blk.startDone": {
+    "description": "After the button was pressed."
+  },
+  "engine.act.tool.local.blk.blockedTitle": "Allow this site to reach the Noema Helper",
+  "@engine.act.tool.local.blk.blockedTitle": {
+    "description": "Blocker card title: the browser blocks access to this computer."
+  },
+  "engine.act.tool.local.blk.blockedText": "Your browser blocked it. Click the icon at the left of the address bar and turn on “Apps and services on this device”.",
+  "@engine.act.tool.local.blk.blockedText": {
+    "description": "Blocker card text. The quoted words are the browser's own switch (as blk.lnaName)."
+  },
+  "engine.act.tool.local.blk.blockedBtn": "I turned it on",
+  "@engine.act.tool.local.blk.blockedBtn": {
+    "description": "Blocker card button: the learner says they allowed it."
+  },
+  "engine.act.tool.local.blk.blockedDone": "Now press Try again.",
+  "@engine.act.tool.local.blk.blockedDone": {
+    "description": "After the button was pressed."
+  },
+  "engine.act.tool.local.blk.blockedIt": "A school or work computer? Your IT can allow it for this site (the policy LocalNetworkAccessAllowedForUrls).",
+  "@engine.act.tool.local.blk.blockedIt": {
+    "description": "Small line under the card. Keep the policy name as is."
+  },
+  "engine.act.tool.local.blk.picLabel": "Where to allow it: the icon at the left of the address bar, then the switch “Apps and services on this device”",
+  "@engine.act.tool.local.blk.picLabel": {
+    "description": "Screen-reader label of the small drawing of the browser's address bar."
+  },
+  "engine.act.tool.local.blk.lnaName": "Apps and services on this device",
+  "@engine.act.tool.local.blk.lnaName": {
+    "description": "The browser's own switch, drawn in the picture (Chrome's wording; use the browser's words in your language)."
+  },
+  "engine.act.tool.local.blk.updateTitle": "Update the Noema Helper",
+  "@engine.act.tool.local.blk.updateTitle": {
+    "description": "Blocker card title."
+  },
+  "engine.act.tool.local.blk.updateText": "This task needs a newer Noema Helper; this computer has {version}.",
+  "@engine.act.tool.local.blk.updateText": {
+    "description": "Blocker card text. {version} = the version installed.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.updateTextAny": "This task needs a newer Noema Helper.",
+  "@engine.act.tool.local.blk.updateTextAny": {
+    "description": "Blocker card text, version unknown."
+  },
+  "engine.act.tool.local.blk.updateBtn": "Download the update",
+  "@engine.act.tool.local.blk.updateBtn": {
+    "description": "Blocker card button."
+  },
+  "engine.act.tool.local.blk.updateDone": "Downloaded. Open it to update, then press Try again.",
+  "@engine.act.tool.local.blk.updateDone": {
+    "description": "After the button was pressed."
+  },
+  "engine.act.tool.local.blk.fusionTitle": "Install Autodesk Fusion",
+  "@engine.act.tool.local.blk.fusionTitle": {
+    "description": "Blocker card title."
+  },
+  "engine.act.tool.local.blk.fusionText": "The Noema Helper did not find Autodesk Fusion. Fusion runs on Windows and macOS, signed in with your own Autodesk account (Personal Use or Education).",
+  "@engine.act.tool.local.blk.fusionText": {
+    "description": "Blocker card text. \"Personal Use\" and \"Education\" are Autodesk's plan names."
+  },
+  "engine.act.tool.local.blk.blenderTitle": "Install Blender",
+  "@engine.act.tool.local.blk.blenderTitle": {
+    "description": "Blocker card title."
+  },
+  "engine.act.tool.local.blk.blenderText": "The Noema Helper did not find Blender 4.2 or newer on this computer.",
+  "@engine.act.tool.local.blk.blenderText": {
+    "description": "Blocker card text."
+  },
+  "engine.act.tool.local.blk.programDone": "Install it, then press Try again.",
+  "@engine.act.tool.local.blk.programDone": {
+    "description": "Under the Get Fusion / Get Blender button."
+  },
+  "engine.act.tool.local.blk.getFusion": "Get Fusion",
+  "@engine.act.tool.local.blk.getFusion": {
+    "description": "Blocker card button (Autodesk's site)."
+  },
+  "engine.act.tool.local.blk.getBlender": "Get Blender",
+  "@engine.act.tool.local.blk.getBlender": {
+    "description": "Blocker card button (blender.org)."
+  },
+  "engine.act.tool.local.blk.addinTitle": "Install the Noema add-in for Fusion",
+  "@engine.act.tool.local.blk.addinTitle": {
+    "description": "Blocker card title."
+  },
+  "engine.act.tool.local.blk.addinText": "Fusion needs the small Noema add-in. It only reads the design you have open, when you press Check. The Noema Helper asks you first.",
+  "@engine.act.tool.local.blk.addinText": {
+    "description": "Blocker card text."
+  },
+  "engine.act.tool.local.blk.addinBtn": "Install the add-in",
+  "@engine.act.tool.local.blk.addinBtn": {
+    "description": "Blocker card button."
+  },
+  "engine.act.tool.local.blk.addinDone": "Installed. Restart Fusion once, then press Try again.",
+  "@engine.act.tool.local.blk.addinDone": {
+    "description": "After the add-in was installed or updated."
+  },
+  "engine.act.tool.local.blk.addinOldTitle": "Update the Noema add-in for Fusion",
+  "@engine.act.tool.local.blk.addinOldTitle": {
+    "description": "Blocker card title."
+  },
+  "engine.act.tool.local.blk.addinOldText": "This task needs a newer Noema add-in. The Noema Helper asks you first.",
+  "@engine.act.tool.local.blk.addinOldText": {
+    "description": "Blocker card text."
+  },
+  "engine.act.tool.local.blk.addinOldBtn": "Update the add-in",
+  "@engine.act.tool.local.blk.addinOldBtn": {
+    "description": "Blocker card button."
+  },
+  "engine.act.tool.local.blk.fusionOpenTitle": "Open Fusion",
+  "@engine.act.tool.local.blk.fusionOpenTitle": {
+    "description": "Blocker card title: the add-in is installed but Fusion is not running."
+  },
+  "engine.act.tool.local.blk.fusionOpenText": "The add-in is installed; it connects when Fusion is running. Open Fusion with your design, then press Try again.",
+  "@engine.act.tool.local.blk.fusionOpenText": {
+    "description": "Blocker card text."
+  },
+  "engine.act.tool.local.blk.folderTitle": "Choose a folder for Noema tasks",
+  "@engine.act.tool.local.blk.folderTitle": {
+    "description": "Blocker card title (Blender tasks)."
+  },
+  "engine.act.tool.local.blk.folderText": "Blender tasks read the files you save in one folder. The Noema Helper asks you to choose it, and reads nothing outside it.",
+  "@engine.act.tool.local.blk.folderText": {
+    "description": "Blocker card text."
+  },
+  "engine.act.tool.local.blk.folderBtn": "Choose a folder",
+  "@engine.act.tool.local.blk.folderBtn": {
+    "description": "Blocker card button."
+  },
+  "engine.act.tool.local.blk.folderDone": "Chosen. Now press Try again.",
+  "@engine.act.tool.local.blk.folderDone": {
+    "description": "After a folder was chosen."
+  },
+  "engine.act.tool.local.blk.still": "Still not working. Do the step above, then try again.",
+  "@engine.act.tool.local.blk.still": {
+    "description": "After Try again found the same problem."
+  },
+  "engine.act.tool.local.blk.trying": "Trying again…",
+  "@engine.act.tool.local.blk.trying": {
+    "description": "While Try again runs."
+  },
+  "engine.act.tool.local.blk.or": "or",
+  "@engine.act.tool.local.blk.or": {
+    "description": "Between the fix and the way out on the blocker card. Lower case."
+  },
+  "engine.act.tool.local.blk.server": "Do it on our server",
+  "@engine.act.tool.local.blk.server": {
+    "description": "Way out on the blocker card of a published Blender task."
+  },
+  "engine.act.tool.local.blk.serverNote": "{program} in the browser, nothing to install.",
+  "@engine.act.tool.local.blk.serverNote": {
+    "description": "Beside \"Do it on our server\".",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.skip": "Skip this task",
+  "@engine.act.tool.local.blk.skip": {
+    "description": "Way out on the blocker card of a Fusion task."
+  },
+  "engine.act.tool.local.blk.skipNote": "It won’t count toward your score; you can come back.",
+  "@engine.act.tool.local.blk.skipNote": {
+    "description": "Beside \"Skip this task\"."
+  },
+  "engine.act.tool.local.blk.skipped": "You skipped this task. It does not count toward your score.",
+  "@engine.act.tool.local.blk.skipped": {
+    "description": "Panel of a skipped task."
+  },
+  "engine.act.tool.local.blk.unskip": "Do it now",
+  "@engine.act.tool.local.blk.unskip": {
+    "description": "Button in the skipped panel: go back to the task."
+  },
+  "engine.act.tool.local.where.question": "Where do you want to do this course’s {program} tasks?",
+  "@engine.act.tool.local.where.question": {
+    "description": "Title of the question asked once per course. {program} = Blender.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.where.computer": "On this computer",
+  "@engine.act.tool.local.where.computer": {
+    "description": "Choice card title (and option in Settings › Devices)."
+  },
+  "engine.act.tool.local.where.computerSetup": "Set up the Noema Helper first (2 minutes).",
+  "@engine.act.tool.local.where.computerSetup": {
+    "description": "Choice card text when the Helper is not paired (the card is disabled)."
+  },
+  "engine.act.tool.local.where.computerOk": "{program} {version} found · free · works offline · your own {program} window",
+  "@engine.act.tool.local.where.computerOk": {
+    "description": "Choice card text. {version} = the program's version.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.where.computerNoProgram": "The Noema Helper did not find {program} on this computer.",
+  "@engine.act.tool.local.where.computerNoProgram": {
+    "description": "Choice card text when the program is missing.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.where.server": "On our server",
+  "@engine.act.tool.local.where.server": {
+    "description": "Choice card title (and option in Settings › Devices)."
+  },
+  "engine.act.tool.local.where.serverText": "{program} in the browser · nothing to install · needs a steady connection · published courses only",
+  "@engine.act.tool.local.where.serverText": {
+    "description": "Choice card text.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.where.lead": "Asked once for the course. You can change it from ⋮ or in Settings.",
+  "@engine.act.tool.local.where.lead": {
+    "description": "Footer of the question."
+  },
+  "engine.act.tool.local.devices.title": "Devices",
+  "@engine.act.tool.local.devices.title": {
+    "description": "Settings item and page title: the computers paired through the Noema Helper."
+  },
+  "engine.act.tool.local.devices.itemSub": "Computers where you use your own programs",
+  "@engine.act.tool.local.devices.itemSub": {
+    "description": "Under the Devices item in Settings. Short."
+  },
+  "engine.act.tool.local.devices.lead": "Computers where the Noema Helper lets this account use your own programs (Fusion, Blender). Keys stay on each computer and in this browser; nothing syncs.",
+  "@engine.act.tool.local.devices.lead": {
+    "description": "Top of the Devices page."
+  },
+  "engine.act.tool.local.devices.thisOne": "This computer",
+  "@engine.act.tool.local.devices.thisOne": {
+    "description": "Chip beside the computer's name."
+  },
+  "engine.act.tool.local.devices.seenNow": "seen now",
+  "@engine.act.tool.local.devices.seenNow": {
+    "description": "At the right of the computer's row. Lower case."
+  },
+  "engine.act.tool.local.devices.notRunning": "Helper not running",
+  "@engine.act.tool.local.devices.notRunning": {
+    "description": "At the right of the computer's row: the Noema Helper does not answer."
+  },
+  "engine.act.tool.local.devices.notRunningText": "This computer is paired, but the Noema Helper is not running. Open it, then press Try again.",
+  "@engine.act.tool.local.devices.notRunningText": {
+    "description": "Note in the computer's row."
+  },
+  "engine.act.tool.local.devices.system": "System",
+  "@engine.act.tool.local.devices.system": {
+    "description": "Label in the computer's row."
+  },
+  "engine.act.tool.local.devices.helper": "Noema Helper",
+  "@engine.act.tool.local.devices.helper": {
+    "description": "Label in the computer's row (its version follows)."
+  },
+  "engine.act.tool.local.devices.programs": "Programs",
+  "@engine.act.tool.local.devices.programs": {
+    "description": "Label in the computer's row."
+  },
+  "engine.act.tool.local.devices.sites": "Site",
+  "@engine.act.tool.local.devices.sites": {
+    "description": "Label in the computer's row: the site paired with it."
+  },
+  "engine.act.tool.local.devices.notFound": "{program}: not found",
+  "@engine.act.tool.local.devices.notFound": {
+    "description": "A program the Noema Helper did not find.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.devices.addinConnected": "Add-in connected",
+  "@engine.act.tool.local.devices.addinConnected": {
+    "description": "State of the Noema add-in for Fusion (same words as in the Noema Helper)."
+  },
+  "engine.act.tool.local.devices.addinInstalled": "Add-in installed; it connects when Fusion is running",
+  "@engine.act.tool.local.devices.addinInstalled": {
+    "description": "State of the add-in."
+  },
+  "engine.act.tool.local.devices.addinOutdated": "Add-in out of date",
+  "@engine.act.tool.local.devices.addinOutdated": {
+    "description": "State of the add-in."
+  },
+  "engine.act.tool.local.devices.addinAbsent": "Add-in not installed",
+  "@engine.act.tool.local.devices.addinAbsent": {
+    "description": "State of the add-in."
+  },
+  "engine.act.tool.local.devices.unpair": "Unpair…",
+  "@engine.act.tool.local.devices.unpair": {
+    "description": "Button in the computer's row (asks first)."
+  },
+  "engine.act.tool.local.devices.unpairQ": "Unpair this computer?",
+  "@engine.act.tool.local.devices.unpairQ": {
+    "description": "Confirmation title."
+  },
+  "engine.act.tool.local.devices.unpairText": "This browser forgets its key, and the Noema Helper on this computer forgets this site. Tasks that use programs on it stop until you pair again. Your work and scores stay.",
+  "@engine.act.tool.local.devices.unpairText": {
+    "description": "Confirmation text."
+  },
+  "engine.act.tool.local.devices.unpairGo": "Unpair",
+  "@engine.act.tool.local.devices.unpairGo": {
+    "description": "Confirmation button."
+  },
+  "engine.act.tool.local.devices.unpaired": "Unpaired.",
+  "@engine.act.tool.local.devices.unpaired": {
+    "description": "Said after unpairing."
+  },
+  "engine.act.tool.local.devices.none": "This computer is not paired.",
+  "@engine.act.tool.local.devices.none": {
+    "description": "Devices page when no computer is paired."
+  },
+  "engine.act.tool.local.devices.add": "Add this computer",
+  "@engine.act.tool.local.devices.add": {
+    "description": "Button, and the setup card's title in Settings › Devices."
+  },
+  "engine.act.tool.local.devices.cannot": "This browser can’t reach programs on this computer.",
+  "@engine.act.tool.local.devices.cannot": {
+    "description": "Devices page when this app has no way to reach the Noema Helper."
+  },
+  "engine.act.tool.local.devices.how": "How it works and what it reads",
+  "@engine.act.tool.local.devices.how": {
+    "description": "Folded section on the Devices page."
+  },
+  "engine.act.tool.local.devices.howText": "The Noema Helper is a small free app on your computer. A site reaches it only after you pair it with the 6-digit code. It reads only what a check needs, when you press Check, and only in the folders you choose; it reads Fusion designs through the Noema add-in. You can unpair here or in the Helper at any time.",
+  "@engine.act.tool.local.devices.howText": {
+    "description": "Text of the folded section."
+  },
+  "engine.act.tool.local.devices.placesTitle": "Where you do the {program} tasks",
+  "@engine.act.tool.local.devices.placesTitle": {
+    "description": "Heading of the per-course choice on the Devices page.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.devices.placesNone": "No course has asked yet where you do its {program} tasks.",
+  "@engine.act.tool.local.devices.placesNone": {
+    "description": "When no course has the choice yet.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
   }
 }

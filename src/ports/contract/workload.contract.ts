@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The WorkloadStore contract (plan S1-ASG, docs/adr/084): every adapter passes it, with the same answers as
+ * The WorkloadStore contract (plan S1-ASG, docs/adr/086): every adapter passes it, with the same answers as
  * cloud/sql/institutions/050_workload.sql and the generated policies. Limits: every member reads them, a manager sets the
  * school's, a unit's admin its own, never above a limit higher up (limit_raises); the load of a learner across all their
  * classes is read only by the learner, a manager or a teacher of one of their classes, by the learner's own due time,

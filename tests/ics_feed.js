@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan L4-ICS (docs/adr/083): a person's calendar feed, over the operation bus and the feed's own transport, in
+// Gate of plan L4-ICS (docs/adr/085): a person's calendar feed, over the operation bus and the feed's own transport, in
 // memory. A person makes a secret address (integ.connect_calendar), reads it (integ.get_feed_url), resets it (the old
 // address stops at once) and disconnects it; a calendar app that holds it gets valid iCalendar (RFC 5545: CRLF, folded
 // lines, escaped text, UTC times, all-day dates with an exclusive end, unique and stable UIDs, a DTSTAMP each) with the

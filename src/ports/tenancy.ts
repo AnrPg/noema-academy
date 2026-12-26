@@ -172,13 +172,13 @@ export interface TenancyTx {
   readonly lessons: LessonStore;
   /** a school's announcements, conversations and messaging rules (TH1-COMM, docs/adr/082) */
   readonly messaging: MessagingStore;
-  /** each person's calendar feed (L4-ICS, docs/adr/083) */
+  /** each person's calendar feed (L4-ICS, docs/adr/085) */
   readonly calendar: CalendarFeedStore;
-  /** load limits, learners' load across classes, work published over a limit and oral checks (S1-ASG, docs/adr/084) */
+  /** load limits, learners' load across classes, work published over a limit and oral checks (S1-ASG, docs/adr/086) */
   readonly workload: WorkloadStore;
-  /** a school's item bank, exams, variants, sittings and oral sheets (S1-ASM, docs/adr/085) */
+  /** a school's item bank, exams, variants, sittings and oral sheets (S1-ASM, docs/adr/087) */
   readonly exams: ExamStore;
-  /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/086) */
+  /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
   readonly office: OfficeStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;

@@ -1,5 +1,5 @@
 /**
- * Authenticity without proctoring on the operation bus (plan S1-ASG, docs/adr/084): a short oral check of handed-in work.
+ * Authenticity without proctoring on the operation bus (plan S1-ASG, docs/adr/086): a short oral check of handed-in work.
  * assign.request_oral_check (a teacher flags the work, with why), assign.schedule_oral_check (when and where the talk is;
  * it may be moved), assign.record_oral_check (after the talk: notes, and the teacher's judgement with its reason),
  * assign.cancel_oral_check, assign.list_oral_checks (the open checks and their state, screen B), assign.get_oral_check

@@ -45,7 +45,7 @@ curl localhost:8787/healthz
 | `NOEMA_AUTH_SERVICE_KEY` | the `service_role` key Supabase Auth's admin API takes (a secret; noema-api and noema-worker alone hold it) |
 | `NOEMA_SECRETS_KEY` | 32 bytes in base64: seals an OIDC client secret and a roster source's secret (AES-GCM); unset, no such secret is kept and those connections are refused (`secret_unsealable`) |
 | `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
-| `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/083); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
+| `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/085); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
 | `NOEMA_CALENDAR_I18N_DIR` | where the reviewed words of the calendar feeds are (default `i18n/inst-calendar` beside `src/`, as in the image) |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
@@ -237,17 +237,17 @@ one conversation per pair and its messages, the school's rules for conversations
 `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the `comm.*` operations of
 announcements and conversations are the person's own, and the worker sends the scheduled announcements that are due every
 minute, each as its author (`noema.worker.announcements`).
-`050_workload.sql` (the homework load across a learner's classes and the short oral check, docs/adr/084: an
+`050_workload.sql` (the homework load across a learner's classes and the short oral check, docs/adr/086: an
 assignment's estimated minutes and kind, the load limits per unit that a unit only lowers, the record of work published
 over a limit, the oral checks, `inst.learner_load`, the features `workload` and `oral_checks`) runs after
 `042_school.sql` and `014_submissions.sql` and before `090_policies.sql`, with `006_retention.sql`, `028_iam.sql` and
 `031_platform_r2.sql` again (erasure, export and the retention category `oral_checks` of the worker's sweep).
-`051_exams.sql` (a school's exams, docs/adr/085: the item bank and its versions, exams of a term with their plan,
+`051_exams.sql` (a school's exams, docs/adr/087: the item bank and its versions, exams of a term with their plan,
 variants, each learner's sitting with the accommodations applied sealed, the marks of oral and practical sheets; the feature
 `exams`) runs after `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again
 (erasure and export); the `assess.*` operations are the person's own (an agent's change is refused), and the
 accommodations an exam applies are sealed with the same key ring as the student record (`NOEMA_RECORD_KEYS`).
-`052_office_hours.sql` (office hours, their bookings and the staff's public profiles, docs/adr/086: each staff member's
+`052_office_hours.sql` (office hours, their bookings and the staff's public profiles, docs/adr/088: each staff member's
 weekly windows and days off, the bookings of their slots, each profile's settings and the parts others may read, the
 feature `office`, the notification kinds `office.booked`, `office.cancelled` and `office.reminder`) runs after
 `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export);
@@ -360,5 +360,5 @@ or the Noema Academy team does with them. The SCIM base URL is `<NOEMA_API_PUBLI
 syncs the roster sources that are due every quarter of an hour (`noema.worker.rosters`), and skips them with a warning
 (`roster_settings_incomplete`) while any of the three settings is missing.
 
-A person's calendar feed (docs/adr/083) is served at `<NOEMA_API_PUBLIC_URL>/calendar/v1/<token>.ics` (GET or HEAD,
+A person's calendar feed (docs/adr/085) is served at `<NOEMA_API_PUBLIC_URL>/calendar/v1/<token>.ics` (GET or HEAD,
 no sign-in: the token is the secret); `integ.get_feed_url` gives the person their address.

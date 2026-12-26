@@ -445,7 +445,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** a person's calendar feed: its version, the kinds it holds and when a calendar app last fetched it; on
   each fetch, what the person may read of their (and a guardian's, their ward's) lessons, syllabus days, openings, due
-  times, exams, office-hour bookings and school calendar, written as iCalendar and kept nowhere (ADR 083).
+  times, exams, office-hour bookings and school calendar, written as iCalendar and kept nowhere (ADR 085).
 - **Risks:** an address passed on or leaked lets someone follow a person's (or a child's) school day; a feed showing more
   than its person may read; the address leaking through logs, events or referrers.
   **Measures:** the token is an HMAC the server derives and never stores (the database keeps its SHA-256), 256 bits,
@@ -460,7 +460,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** the homework load of each learner across their classes against limits per unit; a short oral check of a
   learner's work: the reason it was asked, when and where, the teacher's notes and judgement after the talk, and the facts
-  of how the work came together (ADR 084). Learners under 18 included.
+  of how the work came together (ADR 086). Learners under 18 included.
 - **Risks:** a learner labelled dishonest by a machine or without hearing them; notes about a child's work read by other
   families, other teachers or the family against the learner's interest; a learner's load across classes revealing what
   other classes set.
@@ -476,7 +476,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** exams of a term and who sits them; the item bank; each learner's variant, minutes, room and the
   accommodations applied from their student record, with whether their result is comparable; the levels and notes of oral
-  and practical sheets (ADR 085).
+  and practical sheets (ADR 087).
 - **Risks:** an unfair exam (one learner's paper harder than another's); accommodations, which often rest on health, read by
   staff who do not need them or applied wrongly; a learner labelled by an accommodation; marks lost, changed, or shown
   before a person released them; surveillance passed off as exam integrity.
@@ -495,7 +495,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** a member of the staff's office hours and the bookings of their slots by learners, guardians (for
   themselves or a ward) and staff, with their reminders; the staff's profiles, part by part, for the school, the families
-  or anyone with a link (ADR 086).
+  or anyone with a link (ADR 088).
 - **Risks:** a child booked to meet an adult unseen by the family; a booking read by people who are not in it; a profile
   showing a private address or phone number, or more than its person chose, to the public; the call's link reaching
   strangers.

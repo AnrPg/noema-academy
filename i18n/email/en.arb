@@ -232,27 +232,27 @@
   },
   "email.notify.office.booked.subject": "A booking of office hours",
   "@email.notify.office.booked.subject": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind office.booked (office hours, docs/adr/086). Short."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind office.booked (office hours, docs/adr/088). Short."
   },
   "email.notify.office.booked.body": "A meeting in office hours was booked or moved. Open the app to see when and where.",
   "@email.notify.office.booked.body": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.booked (office hours, docs/adr/086). No time, place or names: the app shows them."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.booked (office hours, docs/adr/088). No time, place or names: the app shows them."
   },
   "email.notify.office.cancelled.subject": "A booking of office hours was cancelled",
   "@email.notify.office.cancelled.subject": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind office.cancelled (office hours, docs/adr/086). Short."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind office.cancelled (office hours, docs/adr/088). Short."
   },
   "email.notify.office.cancelled.body": "A meeting in office hours was cancelled. Open the app to see which one, and to book another time.",
   "@email.notify.office.cancelled.body": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.cancelled (office hours, docs/adr/086). No time, place or names: the app shows them."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.cancelled (office hours, docs/adr/088). No time, place or names: the app shows them."
   },
   "email.notify.office.reminder.subject": "Office hours soon",
   "@email.notify.office.reminder.subject": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind office.reminder (office hours, docs/adr/086). Short."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind office.reminder (office hours, docs/adr/088). Short."
   },
   "email.notify.office.reminder.body": "You have a meeting in office hours within a day. Open the app to see when and where.",
   "@email.notify.office.reminder.body": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.reminder (office hours, docs/adr/086). No time, place or names: the app shows them."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.reminder (office hours, docs/adr/088). No time, place or names: the app shows them."
   },
   "email.notify.common.open": "Open Noema Academy",
   "@email.notify.common.open": {

@@ -1,4 +1,4 @@
--- noema-api: a school's exams (plan S1-ASM, docs/adr/085). The item bank (items kept by a unit or the whole school,
+-- noema-api: a school's exams (plan S1-ASM, docs/adr/087). The item bank (items kept by a unit or the whole school,
 -- shared with other units, each with its versions — a version never changes), the exams of a term (a header every member
 -- reads; the plan — blueprint, delivery, rubric, seed — only the exam's staff read), the variants drawn for an exam, its
 -- sittings (one per learner: the variant, the minutes, a room of their own, the accommodations applied, sealed, and

@@ -139,7 +139,7 @@ export type RowRule =
   | { readonly sendsAnnouncement: { readonly tenant: string; readonly announcement: string } }
   /**
    * the person is a guardian of the learner in column `ward` of that tenant and did not opt out of reading the learner's
-   * conversations with staff (inst.person_guardian_sees, docs/adr/086: a minor's office-hours bookings are read as their
+   * conversations with staff (inst.person_guardian_sees, docs/adr/088: a minor's office-hours bookings are read as their
    * conversations are); a null column: never
    */
   | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
@@ -737,7 +737,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // is told by staff, the only ones who may make one (a unit role given to a staff member)
             { is: { column: 'kind', value: 'comm.message' } },
             { all: [{ is: { column: 'kind', value: 'comm.announcement' } }, { member: { tenant: 'tenant_id', roles: ['staff'] } }] },
-            // office hours (docs/adr/086): whoever books or cancels tells the other side (it names only the booking,
+            // office hours (docs/adr/088): whoever books or cancels tells the other side (it names only the booking,
             // which the recipient reads only if it is theirs)
             { is: { column: 'kind', value: 'office.booked' } },
             { is: { column: 'kind', value: 'office.cancelled' } },
@@ -1951,7 +1951,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
     update: { self: 'guardian_id' },
     updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
-  }, // the homework load (S1-ASG, docs/adr/084): every member reads the limits; the school's are a manager's, a unit's own
+  }, // the homework load (S1-ASG, docs/adr/086): every member reads the limits; the school's are a manager's, a unit's own
   // are set by whoever may manage the unit (the trigger of 050_workload.sql refuses a limit above one higher up)
   {
     table: 'load_limits',
@@ -1990,14 +1990,14 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     update: { any: [classTeacher, manager('tenant_id')] },
   },
-  // a person's calendar feed (docs/adr/083): their own alone, as an active member of the tenant; never deleted by a person
+  // a person's calendar feed (docs/adr/085): their own alone, as an active member of the tenant; never deleted by a person
   // (disconnecting revokes it); a calendar app reads it only through inst.calendar_feed_use (security definer)
   {
     table: 'calendar_feeds',
     select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
-  }, // a school's exams (S1-ASM, docs/adr/085). The item bank is the staff's: learners never read an item; a member of staff
+  }, // a school's exams (S1-ASM, docs/adr/087). The item bank is the staff's: learners never read an item; a member of staff
   // adds items and versions in their own name, and changes an item they made (a manager, or a role allowing learner.assess
   // in its unit, any of the unit's). A version is never changed.
   {
@@ -2070,7 +2070,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: examStaff(),
     updateCheck: { all: [{ self: 'marked_by' }, examStaff()] },
   },
-  // office hours (S1-OFF, docs/adr/086): every member reads a person's (to book); a member of the staff keeps their own
+  // office hours (S1-OFF, docs/adr/088): every member reads a person's (to book); a member of the staff keeps their own
   {
     table: 'office_hours',
     select: { member: { tenant: 'tenant_id' } },
@@ -2214,7 +2214,7 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   // a school's scheduled announcements (docs/adr/082)
   'comm_due_announcements',
   'comm_announcement_failed',
-  // reminders of office hours (docs/adr/086)
+  // reminders of office hours (docs/adr/088)
   'office_remind',
 ]);
 

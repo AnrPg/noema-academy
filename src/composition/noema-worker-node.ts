@@ -218,7 +218,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
     { id: 'noema.worker.reminders', every: 300_000, run: () => reminders.remind(Date.now(), 86_400_000, 200) },
-    // S1-OFF: a day before a booked office-hours slot, its attendee, the guardian who booked it and the staff member (docs/adr/086)
+    // S1-OFF: a day before a booked office-hours slot, its attendee, the guardian who booked it and the staff member (docs/adr/088)
     { id: 'noema.worker.office_reminders', every: 300_000, run: () => officeReminders.remind(Date.now(), 86_400_000, 200) },
     // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
     // TH1-COMM: the scheduled announcements whose time has come go, each as its author (docs/adr/082)

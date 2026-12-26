@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan S1-ASG (docs/adr/084): the homework load across a learner's classes, and the short oral check of
+// Gate of plan S1-ASG (docs/adr/086): the homework load across a learner's classes, and the short oral check of
 // authenticity, over the operation bus, in memory. The school sets limits per year group (minutes a day and a week, tests
 // a day and a week); a unit below only lowers them, never raises them (the domain and the data refuse it alike). A piece of
 // work is weighed across every class of each learner it goes to, by its estimated time and their own due day; over a limit

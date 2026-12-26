@@ -1,5 +1,5 @@
 /**
- * CalendarFeedStore (plan L4-ICS, docs/adr/083): each person's calendar feed in a tenant. It runs inside a tenancy unit
+ * CalendarFeedStore (plan L4-ICS, docs/adr/085): each person's calendar feed in a tenant. It runs inside a tenancy unit
  * of work (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts,
  * cloud/sql/institutions/049_calendar_feeds.sql) lets a person read and keep only their own feed, as an active member of
  * the tenant. A calendar app that fetches a feed is nobody: `use` answers it (inst.calendar_feed_use, security definer)

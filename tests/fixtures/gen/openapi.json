@@ -72712,7 +72712,8 @@
                     "enum": [
                       "real",
                       "free-account",
-                      "workspace"
+                      "workspace",
+                      "companion"
                     ]
                   },
                   "region": {
@@ -72844,6 +72845,16 @@
                   "probe": {
                     "type": "boolean",
                     "description": "a link test (Linked tools): one assertion, only the part of the tool it names is read; no event and no audit entry, and never with tenantId or publisher"
+                  },
+                  "probeLine": {
+                    "type": "string",
+                    "maxLength": 1048576,
+                    "description": "environment companion (docs/adr/083): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser"
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}$",
+                    "description": "environment companion: the nonce learn.tool_nonce issued for this person and activity (single-use, 5 minutes)"
                   }
                 },
                 "required": [
@@ -72949,6 +72960,12 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "observedOn": {
+                          "enum": [
+                            "learner-device"
+                          ],
+                          "description": "environment companion: the snapshot was taken on the learner’s own computer (by the Companion) and sent by their device; graded here with the published checks"
                         },
                         "assertionsFrom": {
                           "enum": [
@@ -78474,6 +78491,194 @@
           },
           "403": {
             "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/learn/tool-nonce": {
+      "get": {
+        "operationId": "learn.tool_nonce",
+        "summary": "A single-use nonce for one check of a published tool task on the learner’s own computer (the Noema Companion’s probe).",
+        "tags": [
+          "learn"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C13",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "learn:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "activityId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
+                    },
+                    "publisher": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "subject": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "activityId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "nonce": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{32}$"
+                        },
+                        "expiresAt": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "it is good until then (epoch ms), once"
+                        }
+                      },
+                      "required": [
+                        "nonce",
+                        "expiresAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate.limited",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "dependency.unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {

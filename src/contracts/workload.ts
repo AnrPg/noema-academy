@@ -1,5 +1,5 @@
 /**
- * The homework load across a learner's classes and the short oral check of authenticity (plan S1-ASG, docs/adr/084),
+ * The homework load across a learner's classes and the short oral check of authenticity (plan S1-ASG, docs/adr/086),
  * context C7, shared by the operations' schemas (catalog/assign.ts), the WorkloadStore port and its adapters, and the
  * assignments feature.
  *

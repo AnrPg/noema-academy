@@ -1,5 +1,5 @@
 /**
- * The public profile of a member of the staff on the operation bus (plan S1-OFF, docs/adr/086): tutor.publish_profile
+ * The public profile of a member of the staff on the operation bus (plan S1-OFF, docs/adr/088): tutor.publish_profile
  * and tutor.get_public_profile, in the caller's unit of work (through a profile's link, as nobody).
  *
  *  · A part is shown only to the audience its person chose (../domain/profile.ts): off, the school (staff and learners),

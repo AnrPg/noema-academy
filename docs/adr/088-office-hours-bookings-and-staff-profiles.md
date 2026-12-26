@@ -1,4 +1,4 @@
-# ADR 086 · Office hours, their bookings and the staff's public profiles
+# ADR 088 · Office hours, their bookings and the staff's public profiles
 
 * **Status:** accepted (2026-12-26); plan task S1-OFF of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, codes Θ4, Ι5); the
   owner's decisions for phase 4 (a guardian sees teacher–minor conversations by default, with an opt-out per guardian;

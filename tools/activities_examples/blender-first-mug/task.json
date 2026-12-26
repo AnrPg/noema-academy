@@ -1,12 +1,21 @@
 {
  "tool": "blender@1",
  "environments": [
-  "workspace"
+  "workspace",
+  "companion"
  ],
  "title": "t.title",
  "goal": "t.goal",
  "workspace": {
   "image": "blender",
+  "open": "starter-mug.blend",
+  "probe": {
+   "targets": [
+    "starter-mug.blend"
+   ]
+  }
+ },
+ "local": {
   "open": "starter-mug.blend",
   "probe": {
    "targets": [

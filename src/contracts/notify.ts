@@ -18,7 +18,7 @@ export const NOTIFY_KINDS = [
   // a school's announcements and conversations (TH1-COMM, docs/adr/082)
   'comm.announcement',
   'comm.message',
-  // office hours (S1-OFF, docs/adr/086): a booking made or moved, a booking cancelled, a reminder the day before
+  // office hours (S1-OFF, docs/adr/088): a booking made or moved, a booking cancelled, a reminder the day before
   'office.booked',
   'office.cancelled',
   'office.reminder',

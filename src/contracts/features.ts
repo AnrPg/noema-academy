@@ -10,10 +10,10 @@
  * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
  * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
  * a school's announcements and conversations (`comm`, docs/adr/082), and
- * each person's calendar feed (`calendar`, docs/adr/083), and the homework load across classes (`workload`) and
- * the oral check of authenticity (`oral_checks`, both docs/adr/084), and
- * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/085), and
- * office hours, their bookings and the staff's public profiles (`office`, docs/adr/086).
+ * each person's calendar feed (`calendar`, docs/adr/085), and the homework load across classes (`workload`) and
+ * the oral check of authenticity (`oral_checks`, both docs/adr/086), and
+ * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087), and
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -239,7 +239,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
   // off, no feed is made, shown or changed and every feed's address answers 404 (the feeds stay, and answer again when
   // it is on)
   calendar: ['integ.connect_calendar', 'integ.get_feed_url', 'integ.disconnect_calendar'],
-  // the homework load across a learner's classes (docs/adr/084); off, nothing is weighed and publishing asks for no
+  // the homework load across a learner's classes (docs/adr/086); off, nothing is weighed and publishing asks for no
   // acknowledgement; the limits, estimates and records stay for when it is on again
   workload: [
     'assign.set_load_limits',
@@ -251,7 +251,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'assign.get_learner_load',
     'assign.get_unit_load',
   ],
-  // the short oral check of authenticity (docs/adr/084); off, the checks stay for when it is on again
+  // the short oral check of authenticity (docs/adr/086); off, the checks stay for when it is on again
   oral_checks: [
     'assign.request_oral_check',
     'assign.schedule_oral_check',
@@ -261,7 +261,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'assign.get_oral_check',
     'assign.get_writing_history',
   ],
-  // a school's exams (docs/adr/085): off, nothing is set, drawn, applied or marked and nothing is read; the bank, the
+  // a school's exams (docs/adr/087): off, nothing is set, drawn, applied or marked and nothing is read; the bank, the
   // exams, their variants, sittings and marks stay for when it is on again (the rooms stay reserved)
   exams: [
     'assess.create',
@@ -285,7 +285,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'assess.mark_criterion',
     'assess.get_oral_sheet',
   ],
-  // office hours, their bookings and the staff's public profiles (docs/adr/086); off, a profile's link shows nothing and
+  // office hours, their bookings and the staff's public profiles (docs/adr/088); off, a profile's link shows nothing and
   // no reminder goes, the bookings stay
   office: [
     'comm.publish_office_hours',

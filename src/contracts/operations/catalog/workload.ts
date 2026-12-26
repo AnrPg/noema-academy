@@ -1,5 +1,5 @@
 /**
- * The homework load across a learner's classes and the short oral check of authenticity (plan S1-ASG, docs/adr/084),
+ * The homework load across a learner's classes and the short oral check of authenticity (plan S1-ASG, docs/adr/086),
  * context C7, on the server (noema-api). Setting limits, estimating, checking and keeping oral checks are a person's
  * own acts (staff), so none is served to agents over MCP. No proctoring, camera, voice or AI detection: an oral check's
  * outcome is the teacher's judgement with a reason.

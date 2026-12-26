@@ -23,6 +23,7 @@
 "claude_api": 23,
 "code_debug": 10,
 "code_sqlview": 8,
+"companion_screens": 40,
 "connector": 15,
 "consent_withdraw": 2,
 "curriculum": 54,

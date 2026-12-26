@@ -3212,7 +3212,7 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
 
-/** The worker's reminders of office hours over a memory tenancy (inst.office_remind, docs/adr/086). */
+/** The worker's reminders of office hours over a memory tenancy (inst.office_remind, docs/adr/088). */
 export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =>
   memoryOfficeRemindersOver(tenancy.db, (staffId, ns) => tenancy.transact(staffId, tx => tx.notify.tell(ns)));
 

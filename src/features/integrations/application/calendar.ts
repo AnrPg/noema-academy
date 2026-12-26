@@ -1,5 +1,5 @@
 /**
- * A person's calendar feed (plan L4-ICS, docs/adr/083): integ.connect_calendar, get_feed_url and disconnect_calendar on
+ * A person's calendar feed (plan L4-ICS, docs/adr/085): integ.connect_calendar, get_feed_url and disconnect_calendar on
  * the operation bus, and the feed itself (`calendarFeedEndpoint`), served at `/calendar/v1/<token>.ics` to the calendar
  * app that holds the address — a transport of its own beside HTTP and MCP, like SCIM: a calendar app speaks iCalendar
  * over GET, not the registry's envelope.
@@ -343,7 +343,7 @@ const roomsText = (rooms: Map<string, string>, ids: readonly string[]): string |
   return names.length ? names.join(', ') : undefined;
 };
 
-// a school's exams (S1-ASM, docs/adr/085), behind the switch `exams`: a learner's own (their sitting's minutes and room
+// a school's exams (S1-ASM, docs/adr/087), behind the switch `exams`: a learner's own (their sitting's minutes and room
 // when they have one), those of the classes a teacher teaches, and a guardian's ward's as a guardian reads them
 const exams: CalendarSource = {
   kind: 'exams',
@@ -380,7 +380,7 @@ const exams: CalendarSource = {
   },
 };
 
-// office-hour bookings (S1-OFF, docs/adr/086), behind the switch `office`: those the person is in — as the member of the
+// office-hour bookings (S1-OFF, docs/adr/088), behind the switch `office`: those the person is in — as the member of the
 // staff, the one who comes or the one who booked — and a guardian's ward's as a guardian reads them; a room's name, never
 // the call's address (it stays in the app)
 const officeHours: CalendarSource = {

@@ -288,7 +288,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         );
       }
       if (a.dueAt <= now) return err(rule('due_in_past', 'the due time has passed: set a later one first'));
-      // the homework load (S1-ASG, docs/adr/084): work that takes a learner over a limit is published only once the
+      // the homework load (S1-ASG, docs/adr/086): work that takes a learner over a limit is published only once the
       // teacher acknowledged it (assign.check_workload shows what it does); never refused beyond that
       const weighed = await weighWork(tx, a);
       const over = weighed !== null && weighed.conflicts.length > 0;

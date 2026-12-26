@@ -1,5 +1,5 @@
 /**
- * The homework load across a learner's classes and the oral check's states (plan S1-ASG, docs/adr/084), pure: no time
+ * The homework load across a learner's classes and the oral check's states (plan S1-ASG, docs/adr/086), pure: no time
  * is read here, the caller passes it with the tenant's time zone.
  *
  *  · Limits: a unit's own limits are never above those of a unit above it (any scope) nor, for the unit's own scope,

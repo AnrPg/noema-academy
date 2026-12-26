@@ -182,11 +182,14 @@ const BLOB_PATH = /^(?!\.noema(?:\/|$))(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-
 export const toolBlobs = (p: PackLike | null | undefined): ToolBlob[] => {
   const out: ToolBlob[] = [];
   const seen = new Set<string>();
-  for (const a of (p?.activities?.items ?? []) as readonly (H5pItemLike & { readonly workspace?: unknown })[]) {
+  for (const a of (p?.activities?.items ?? []) as readonly (H5pItemLike & { readonly workspace?: unknown; readonly local?: unknown })[]) {
     if (a.runtime !== 'tool-task@1' || !/^[a-z0-9][a-z0-9-]{1,60}$/.test(a.id)) continue;
-    const w = a.workspace && typeof a.workspace === 'object' ? (a.workspace as { readonly blobs?: unknown }) : null;
-    const blobs = w?.blobs && typeof w.blobs === 'object' && !Array.isArray(w.blobs) ? (w.blobs as Record<string, unknown>) : {};
-    for (const [path, v] of Object.entries(blobs)) {
+    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/084)
+    const all = [a.workspace, a.local].flatMap(x => {
+      const w = x && typeof x === 'object' ? (x as { readonly blobs?: unknown }) : null;
+      return Object.entries(w?.blobs && typeof w.blobs === 'object' && !Array.isArray(w.blobs) ? (w.blobs as Record<string, unknown>) : {});
+    });
+    for (const [path, v] of all) {
       const b = v && typeof v === 'object' ? (v as { readonly sha256?: unknown; readonly bytes?: unknown }) : {};
       if (!BLOB_PATH.test(path) || typeof b.sha256 !== 'string' || !SHA.test(b.sha256) || typeof b.bytes !== 'number') continue;
       if (seen.has(b.sha256)) continue;

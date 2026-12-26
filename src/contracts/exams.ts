@@ -1,5 +1,5 @@
 /**
- * A school's exams (plan S1-ASM, docs/adr/085), context C8 with C3: shared by the operations' schemas
+ * A school's exams (plan S1-ASM, docs/adr/087), context C8 with C3: shared by the operations' schemas
  * (catalog/assess.ts), the ExamStore port and its adapters, and the assessment feature (src/features/assessment).
  *
  *  · An exam belongs to a term of the school's calendar (S1-HIER, a period of kind `term`) and to a class (phase 2's class

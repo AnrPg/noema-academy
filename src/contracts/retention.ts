@@ -255,7 +255,7 @@ export const EXPORT_PARTS = [
   'conversation_messages',
   'announcement_recipients',
   'guardian_messaging_rules',
-  // C13 homework load and authenticity (S1-ASG, docs/adr/084): the oral checks of the person's work, with the
+  // C13 homework load and authenticity (S1-ASG, docs/adr/086): the oral checks of the person's work, with the
   // teacher's notes and judgement
   'oral_checks',
   // C8 a school's exams (S1-ASM): the learner's sittings (without the sealed accommodations: the record's part holds them)

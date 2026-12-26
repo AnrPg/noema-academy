@@ -1,4 +1,4 @@
--- noema-api: office hours, their bookings and the public profiles of the staff (plan S1-OFF, docs/adr/086). A member of
+-- noema-api: office hours, their bookings and the public profiles of the staff (plan S1-OFF, docs/adr/088). A member of
 -- the staff's weekly windows (wall-clock times on their clock, cut into slots for a number of people, in a room of the
 -- school or behind a link to an outside video call), exceptions, and the school's calendar kept by the API; the bookings
 -- of their slots, made by a learner, a guardian (for themselves or a ward) or staff, under the rules of the school's

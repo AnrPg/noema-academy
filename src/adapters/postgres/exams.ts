@@ -1,5 +1,5 @@
 /**
- * ExamStore over cloud/sql/institutions/051_exams.sql (plan S1-ASM, docs/adr/085), in the tenancy transaction: row-level
+ * ExamStore over cloud/sql/institutions/051_exams.sql (plan S1-ASM, docs/adr/087), in the tenancy transaction: row-level
  * security names the person; an item's versions, an exam's plan, variants, sittings and marks lean on it by foreign keys;
  * a sitting lets its variant go when the variants are drawn again (on delete set null); a mark is replaced only by one
  * given later on a device (ON CONFLICT … WHERE). Changes are compare-and-swaps on the revision (an item's on its

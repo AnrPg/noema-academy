@@ -1,5 +1,5 @@
 /**
- * iCalendar (RFC 5545) for every calendar the server writes: the feed of a person (L4-ICS, docs/adr/083), the timetable
+ * iCalendar (RFC 5545) for every calendar the server writes: the feed of a person (L4-ICS, docs/adr/085), the timetable
  * export (class.export_ics, D1-SYL) and a tutor's lessons (tutor.get_calendar, docs/adr/044). One writer, so every file
  * keeps the same rules:
  *

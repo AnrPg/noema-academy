@@ -1,5 +1,5 @@
 /**
- * Variants of an exam (plan S1-ASM, docs/adr/085): a seeded generator with a Strategy per mode — `selection` chooses items
+ * Variants of an exam (plan S1-ASM, docs/adr/087): a seeded generator with a Strategy per mode — `selection` chooses items
  * of the bank for each cell of the blueprint; `parametric` does the same and gives each parametric item its own values —
  * and the comparability report. Pure and deterministic: the same seed, blueprint and bank always give the same variant.
  *

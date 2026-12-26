@@ -71,6 +71,7 @@ import { handleLessonPlanOperations } from '../features/planning/application/les
 import { handlePolicyOperations } from '../features/planning/application/policy/policy.ts';
 import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
+import { createToolNonces } from '../features/tool-tasks/application/nonce.ts';
 import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
 import { handleCodeRunOperations } from '../features/code-runner/application/ops.ts';
 import { runnerHttp } from '../adapters/runner-http/runner-http.ts';
@@ -154,7 +155,7 @@ export interface ApiEnv {
   /** the bytes of request bodies the process holds at once (default 1 GiB, keep it above 512 MiB); past it, or past a
    *  caller's quarter of it: 503, Retry-After; a body larger than all of it: 413 (docs/adr/029, R4-01, R4-14) */
   readonly NOEMA_BODY_BUDGET_BYTES?: string;
-  /** the keys that seal learners' records (docs/adr/077): `id:base64,…` of 32-byte keys, the first seals, every one opens;
+  /** the keys that seal learners' records (docs/adr/083): `id:base64,…` of 32-byte keys, the first seals, every one opens;
       unset with a database: applications and records answer dependency.unavailable; unset without one: a key of this process */
   readonly NOEMA_RECORD_KEYS?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
@@ -202,7 +203,7 @@ export interface ApiEnv {
   /** the address identity providers and devices reach noema-api at (the SCIM endpoint's address) */
   readonly NOEMA_API_PUBLIC_URL?: string;
   /**
-   * 32 bytes, base64: the key each person's calendar feed address is signed with (docs/adr/083); a new key makes every
+   * 32 bytes, base64: the key each person's calendar feed address is signed with (docs/adr/085); a new key makes every
    * address stop working. Unset: a key of this process (the addresses change at every start; development only)
    */
   readonly NOEMA_CALENDAR_KEY?: string;
@@ -301,7 +302,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'plan:read',
   'plan:write',
   'library:read',
-  // the institution's library: items, versions and their approval, using them in a class (docs/adr/078)
+  // the institution's library: items, versions and their approval, using them in a class (docs/adr/084)
   'library:write',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',
@@ -314,7 +315,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
   'integ:read',
   'integ:write',
-  // a school's exams (docs/adr/085): the operations let only an exam's staff change them, and people only
+  // a school's exams (docs/adr/087): the operations let only an exam's staff change them, and people only
   'assess:read',
   'assess:write',
 ]);
@@ -348,7 +349,7 @@ const hmacHex = async (keyHex: string, message: string): Promise<string> => {
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)));
   return [...mac].map(b => b.toString(16).padStart(2, '0')).join('');
 };
-/** HMAC-SHA-256 of a message under a raw key, as base64url (the calendar feeds' addresses, docs/adr/083) */
+/** HMAC-SHA-256 of a message under a raw key, as base64url (the calendar feeds' addresses, docs/adr/085) */
 const hmacBase64Url = async (key: Uint8Array<ArrayBuffer>, message: string): Promise<string> => {
   const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(message)));
@@ -580,7 +581,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
     // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
     handleScheduleOperations(own, { transact: tenancy, now, newId });
-    // each person's calendar feed (L4-ICS, docs/adr/083): its operations, and the feeds calendar apps fetch
+    // each person's calendar feed (L4-ICS, docs/adr/085): its operations, and the feeds calendar apps fetch
     const calendarKey = env.NOEMA_CALENDAR_KEY ? Uint8Array.from(Buffer.from(env.NOEMA_CALENDAR_KEY, 'base64')) : null;
     if (!calendarKey || calendarKey.length < 32) calendarKeyUnset = true;
     const feedKey = calendarKey && calendarKey.length >= 32 ? calendarKey : crypto.getRandomValues(new Uint8Array(32));
@@ -638,7 +639,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       cipher: recordCipher,
     });
-    // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/085)
+    // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
     handleExamOperations(own, {
       transact: tenancy,
       now,
@@ -657,7 +658,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleOfficeOperations(own, { transact: tenancy, now, newId });
     handleProfileOperations(own, { transact: tenancy, now, newId });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
-    // the homework load across classes and the oral check of authenticity (S1-ASG, docs/adr/084)
+    // the homework load across classes and the oral check of authenticity (S1-ASG, docs/adr/086)
     handleWorkloadOperations(own, { transact: tenancy, now, newId });
     handleOralCheckOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
@@ -711,6 +712,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       limiter: memoryRateLimiter({ name: 'tool_checks', limit: 30, windowSec: 60 }, now),
       ...(published ? { published } : {}),
       ownerKey: owners,
+      // the single-use nonces of checks on the learner's own computer (docs/adr/083): keyed with the runner's secret where
+      // there is one, so every replica reads them; else a key of this process
+      nonces: createToolNonces({
+        secret:
+          env.NOEMA_RUNNER_SECRET && env.NOEMA_RUNNER_SECRET.length >= MIN_SECRET_CHARS
+            ? env.NOEMA_RUNNER_SECRET
+            : crypto.randomUUID() + crypto.randomUUID(),
+        now,
+        random: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
+      }),
     });
     // the server runner (docs/adr/072): a learner's program in a language the browser cannot run, through the runner
     // service (signed HTTP); 30 runs in 10 minutes and two at a time per person, beside the global rate
@@ -832,7 +843,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       if (path === '/mcp') return mcp.handle(req);
       // SCIM 2.0 for identity providers (docs/adr/079): its own protocol, its own bearer (a SCIM token)
       if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
-      // a person's calendar feed (docs/adr/083): iCalendar for calendar apps, the address itself the secret
+      // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
       if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
       return http.handle(req);
     },

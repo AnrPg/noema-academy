@@ -1,5 +1,5 @@
 /**
- * OfficeStore over cloud/sql/institutions/052_office_hours.sql (plan S1-OFF, docs/adr/086), in the tenancy transaction:
+ * OfficeStore over cloud/sql/institutions/052_office_hours.sql (plan S1-OFF, docs/adr/088), in the tenancy transaction:
  * row-level security names the person (rule guardianSees = inst.person_guardian_sees); the load of a staff member's slots,
  * the lock taken before a booking, what the rules need about a ward and a profile through its link are answered by the
  * security-definer functions inst.office_load, inst.office_hold, inst.office_ward_facts and inst.office_public_profile.

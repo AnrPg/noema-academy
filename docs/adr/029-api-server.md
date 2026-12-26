@@ -197,3 +197,11 @@ the answer rather than a reset. The owner's decision stands: users may upload up
 - We chose a limit sized from the schema over keeping 250 MiB for learners because the largest valid input of either
   operation is far below 250 MiB, and a share per caller over a limit on concurrent bodies because a share also bounds many
   small bodies from one account.
+
+## A probe line from the learner's computer (phase 6, 2026-12-26)
+
+- `learn.check_tool_task` declares a limit of its own, 3 MiB (`CHECK_BODY_BYTES` in `src/contracts/companion.ts`), and is
+  in `BULK_BODY_OPERATIONS`: a task on the learner's computer (environment `companion`, ADR 083 and 084) sends the probe
+  line the Noema Companion gave the device, up to 1 MB (`COMPANION_LIM.lineBytes`), whose quotes are escaped in the body,
+  with the task's checks and the rest of the input. It holds for every signed-in caller there; every other input of the
+  operation is far smaller.

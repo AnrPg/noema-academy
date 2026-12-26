@@ -1448,7 +1448,7 @@ flowchart TB
 
 - Φάση 4, πακέτο L4, ροή εργασίας `integrations`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `D1-SYL`.
-- Contexts: C20. ADR: 021, 083. Μοτίβα: Adapter.
+- Contexts: C20. ADR: 021, 085. Μοτίβα: Adapter.
 - Αρχεία: `src/features/integrations`.
 - Λειτουργίες (3): `integ.connect_calendar`, `integ.disconnect_calendar`, `integ.get_feed_url`.
 - Γεγονότα (2): `CalendarConnected`, `CalendarDisconnected`.
@@ -1462,7 +1462,7 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assignments`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `A1-ASG`, `S1-CLS`.
-- Contexts: C7, C8. ADR: 010, 084. Μοτίβα: Saga, Policy.
+- Contexts: C7, C8. ADR: 010, 086. Μοτίβα: Saga, Policy.
 - Αρχεία: `src/features/assignments`.
 - Λειτουργίες (15): `assign.cancel_oral_check`, `assign.check_workload`, `assign.clear_load_limits`, `assign.get_class_load`, `assign.get_learner_load`, `assign.get_load_limits`, `assign.get_oral_check`, `assign.get_unit_load`, `assign.get_writing_history`, `assign.list_oral_checks`, `assign.record_oral_check`, `assign.request_oral_check`, `assign.schedule_oral_check`, `assign.set_estimate`, `assign.set_load_limits`.
 - Γεγονότα (8): `AssignmentEstimateSet`, `AssignmentPublishedOverLimit`, `LoadLimitsCleared`, `LoadLimitsSet`, `OralCheckCancelled`, `OralCheckRecorded`, `OralCheckRequested`, `OralCheckScheduled`.
@@ -1476,7 +1476,7 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assessment`, μέγεθος XL, κίνδυνος H.
 - Προαπαιτεί: `S1-ENR`, `A1-ASG`.
-- Contexts: C8, C3. ADR: 010, 020, 085. Μοτίβα: Strategy, Seeded generator, Specification.
+- Contexts: C8, C3. ADR: 010, 020, 087. Μοτίβα: Strategy, Seeded generator, Specification.
 - Αρχεία: `src/features/assessment`.
 - Λειτουργίες (21): `assess.add_items`, `assess.apply_accommodations`, `assess.check_blueprint`, `assess.compare_variants`, `assess.configure_delivery`, `assess.create`, `assess.define_blueprint`, `assess.generate_variants`, `assess.get`, `assess.get_calendar`, `assess.get_effective_accommodations`, `assess.get_oral_sheet`, `assess.get_variant_report`, `assess.list`, `assess.list_items`, `assess.mark_criterion`, `assess.preview_variant`, `assess.schedule`, `assess.share_items`, `assess.start_oral`, `enrol.set_accommodation`.
 - Γεγονότα (11): `AccommodationApplied`, `AccommodationChanged`, `AssessmentCreated`, `AssessmentScheduled`, `BlueprintDefined`, `CriterionMarked`, `DeliveryConfigured`, `ItemsAdded`, `ItemsShared`, `OralStarted`, `VariantsGenerated`.
@@ -1490,7 +1490,7 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `communication`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `TH1-COMM`, `T1-TUT`.
-- Contexts: C11, C12. ADR: 010, 086. Μοτίβα: Booking.
+- Contexts: C11, C12. ADR: 010, 088. Μοτίβα: Booking.
 - Αρχεία: `src/features/communication`, `src/features/tutoring`.
 - Λειτουργίες (9): `comm.book_slot`, `comm.cancel_slot`, `comm.find_slots`, `comm.get_office_hours`, `comm.list_bookings`, `comm.publish_office_hours`, `comm.reschedule_slot`, `tutor.get_public_profile`, `tutor.publish_profile`.
 - Γεγονότα (5): `OfficeHoursPublished`, `ProfilePublished`, `SlotBooked`, `SlotCancelled`, `SlotRescheduled`.

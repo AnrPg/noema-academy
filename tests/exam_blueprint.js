@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan S1-ASM (docs/adr/085): a school's exams over the operation bus, in memory. An exam of a term for a class,
+// Gate of plan S1-ASM (docs/adr/087): a school's exams over the operation bus, in memory. An exam of a term for a class,
 // scheduled on a school day of its term in a room nobody else has then; an item bank tagged with the school's learning
 // outcomes and levels, in versions; a blueprint (outcomes × levels) and the report of its gaps; variants per learner from a
 // seed — the same seed gives the same variant, every variant fills every cell with items of different families, their

@@ -1,0 +1,6 @@
+# built: npm run build (dist/, i18n/), cargo (src-tauri/target), tauri (src-tauri/gen)
+/dist/
+/i18n/
+/node_modules/
+/src-tauri/target/
+/src-tauri/gen/

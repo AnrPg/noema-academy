@@ -1,5 +1,5 @@
 /**
- * Office hours, their bookings and the staff's public profiles (plan S1-OFF, docs/adr/086), contexts C11 and C12, on the
+ * Office hours, their bookings and the staff's public profiles (plan S1-OFF, docs/adr/088), contexts C11 and C12, on the
  * server (noema-api). The tenant's switch `office` (docs/adr/016) governs them: off, they are refused with the reason
  * switched_off, a profile's link shows nothing, and the data stays. None is served to agents over MCP: bookings are made
  * by people, and a profile shows what its person chose.

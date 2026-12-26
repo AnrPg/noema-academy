@@ -1,5 +1,5 @@
 -- noema-api: the homework load across a learner's classes and the short oral check of authenticity (plan S1-ASG,
--- docs/adr/084). An assignment gets its teacher's estimate (minutes) and kind (homework or test); a school sets load
+-- docs/adr/086). An assignment gets its teacher's estimate (minutes) and kind (homework or test); a school sets load
 -- limits per unit of its tree (usually a year group: minutes and tests per day and per week) and a unit may only lower
 -- them (the trigger below refuses a limit above one higher up, rule limit_raises); the load of a learner across every
 -- class they are in is read through inst.learner_load (security definer: ids, due times and estimates, never a title,

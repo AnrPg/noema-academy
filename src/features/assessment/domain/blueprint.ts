@@ -1,5 +1,5 @@
 /**
- * The blueprint of an exam (plan S1-ASM, docs/adr/085) as a Specification: a grid of outcomes × levels with the number of
+ * The blueprint of an exam (plan S1-ASM, docs/adr/087) as a Specification: a grid of outcomes × levels with the number of
  * items each cell needs, the items of the bank that satisfy a cell, and the check that reports the cells the bank cannot
  * fill. Pure.
  */

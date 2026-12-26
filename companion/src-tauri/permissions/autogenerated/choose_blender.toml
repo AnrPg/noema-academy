@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-choose-blender"
+description = "Enables the choose_blender command without any pre-configured scope."
+commands.allow = ["choose_blender"]
+
+[[permission]]
+identifier = "deny-choose-blender"
+description = "Denies the choose_blender command without any pre-configured scope."
+commands.deny = ["choose_blender"]

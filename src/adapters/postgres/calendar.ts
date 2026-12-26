@@ -1,5 +1,5 @@
 /**
- * CalendarFeedStore over cloud/sql/institutions/049_calendar_feeds.sql (plan L4-ICS, docs/adr/083), in the tenancy
+ * CalendarFeedStore over cloud/sql/institutions/049_calendar_feeds.sql (plan L4-ICS, docs/adr/085), in the tenancy
  * transaction: row-level security names the person (their own feed alone), the primary key keeps one feed per person
  * and tenant, the unique token hash one feed per address. A save is a compare-and-swap on the version. A calendar app's
  * fetch goes to inst.calendar_feed_use (security definer). Statements are parameterised; kinds travel as text[].

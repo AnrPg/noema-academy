@@ -44,6 +44,9 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
   mt: ['mt'],
   packs: ['packs'],
   email: ['email'],
+  // the Noema Companion's own windows (companion/app, built by companion/build.mjs; docs/adr/083): helper.…, since
+  // `companion` is already a shell key (the character)
+  helper: ['companion'],
   report: ['report'],
   ui: ['ui'],
   top: ['core'],
@@ -60,12 +63,12 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 // plan: lesson plans' labels (i18n/inst-plan, docs/adr/060); tdev: teacher development's labels (i18n/inst-tdev,
 // docs/adr/062, 063); pedagogy: the catalogue and pedagogy at run time (i18n/inst-pedagogy, docs/adr/055, 064); teach: the
 // Teaching page of UI-3 (i18n/inst-teach); school: a school's structure, calendar, branding and rooms (i18n/inst-school,
-// docs/adr/075, 076); enrol: applications, the enrolment lifecycle and the student record (i18n/inst-enrol, docs/adr/077);
-// library: the institution's library and course copies (i18n/inst-library, docs/adr/078);
+// docs/adr/075, 076); enrol: applications, the enrolment lifecycle and the student record (i18n/inst-enrol, docs/adr/083);
+// library: the institution's library and course copies (i18n/inst-library, docs/adr/084);
 // sso: a school's sign-in, children's cards and rosters (i18n/inst-sso, docs/adr/079);
 // comm: a school's announcements and conversations (i18n/inst-comm, docs/adr/082);
-// calendar: a person's calendar feed (i18n/inst-calendar, docs/adr/083);
-// exam: a school's exams, item bank, variants and oral sheets (i18n/inst-exam, docs/adr/085)
+// calendar: a person's calendar feed (i18n/inst-calendar, docs/adr/085);
+// exam: a school's exams, item bank, variants and oral sheets (i18n/inst-exam, docs/adr/087)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',

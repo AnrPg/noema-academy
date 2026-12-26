@@ -1,5 +1,5 @@
 /**
- * ExamStore (plan S1-ASM, docs/adr/085): a school's item bank (items and their versions), its exams (the header every
+ * ExamStore (plan S1-ASM, docs/adr/087): a school's item bank (items and their versions), its exams (the header every
  * member reads, the plan only its staff read), the variants drawn for an exam, its sittings and the marks of its oral and
  * practical sheets. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level
  * security (TABLE_POLICIES in src/contracts/authz.ts) and cloud/sql/institutions/051_exams.sql decide: the bank is the

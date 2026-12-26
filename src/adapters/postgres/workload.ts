@@ -1,5 +1,5 @@
 /**
- * WorkloadStore over cloud/sql/institutions/050_workload.sql (plan S1-ASG, docs/adr/084). It runs in the tenancy
+ * WorkloadStore over cloud/sql/institutions/050_workload.sql (plan S1-ASG, docs/adr/086). It runs in the tenancy
  * transaction, which names the person; row-level security decides what that person reads and writes, the triggers
  * refuse a limit above one higher up (limit_raises), a check of work not handed in, a second open check and a state
  * that does not follow; the load across classes comes from inst.learner_load. Statements are parameterised.

@@ -1,5 +1,5 @@
 /**
- * The homework load across a learner's classes on the operation bus (plan S1-ASG, docs/adr/084): assign.set_load_limits,
+ * The homework load across a learner's classes on the operation bus (plan S1-ASG, docs/adr/086): assign.set_load_limits,
  * clear_load_limits, get_load_limits (a school's defaults per unit, usually a year group, and a unit's own, only lower),
  * assign.set_estimate (an assignment's minutes and kind), assign.check_workload (the warning before publishing: each
  * learner's day and week with the new work, against their limits) and the views that feed the screens — a class's

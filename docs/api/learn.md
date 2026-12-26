@@ -218,7 +218,8 @@ Input:
       "enum": [
         "real",
         "free-account",
-        "workspace"
+        "workspace",
+        "companion"
       ]
     },
     "region": {
@@ -350,6 +351,16 @@ Input:
     "probe": {
       "type": "boolean",
       "description": "a link test (Linked tools): one assertion, only the part of the tool it names is read; no event and no audit entry, and never with tenantId or publisher"
+    },
+    "probeLine": {
+      "type": "string",
+      "maxLength": 1048576,
+      "description": "environment companion (docs/adr/083): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "environment companion: the nonce learn.tool_nonce issued for this person and activity (single-use, 5 minutes)"
     }
   },
   "required": [
@@ -441,6 +452,12 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "observedOn": {
+      "enum": [
+        "learner-device"
+      ],
+      "description": "environment companion: the snapshot was taken on the learner’s own computer (by the Companion) and sent by their device; graded here with the published checks"
     },
     "assertionsFrom": {
       "enum": [
@@ -3330,6 +3347,78 @@ Example (learner): The reason behind a lucky right answer
 
 ```json
 {"subject":"dna","item":"ch2-q4","choice":"rule_applies","ok":true}
+```
+
+## `learn.tool_nonce`
+
+A single-use nonce for one check of a published tool task on the learner’s own computer (the Noema Companion’s probe).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/learn/tool-nonce` |
+| MCP | — |
+| Scopes | `learn:write` |
+| Emits | — |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.invalid`, `rate.limited` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "activityId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
+    },
+    "publisher": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "subject": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "activityId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "it is good until then (epoch ms), once"
+    }
+  },
+  "required": [
+    "nonce",
+    "expiresAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Before Fusion’s check
+
+```json
+{"activityId":"fusion-first-bracket","publisher":"0f8fad5b-d9cb-469f-a165-70867728950e","subject":"fusion"}
 ```
 
 ## `learn.use_streak_freeze`

@@ -438,7 +438,7 @@ tasks here in the same way before it closes.
 
 ### L4-ICS
 
-- **AI Act:** no AI system. A person's calendar feed (ADR 083): a secret address a calendar app fetches, with what the
+- **AI Act:** no AI system. A person's calendar feed (ADR 085): a secret address a calendar app fetches, with what the
   person may read of their lessons, syllabus days, openings, due times, exams, office-hour bookings and school calendar,
   by fixed rules; nothing is inferred about anyone, and none of it is offered to agents.
 - **Personal data:** yes. That a person keeps a feed, what it holds, when a calendar app last fetched it; the feed itself
@@ -453,7 +453,7 @@ tasks here in the same way before it closes.
 ### S1-ASG
 
 - **AI Act:** no AI system. Homework load limits per unit and the load of each learner across their classes, counted from
-  the teachers' estimates and the due dates by fixed rules; authenticity by a short oral check with a teacher (ADR 084):
+  the teachers' estimates and the due dates by fixed rules; authenticity by a short oral check with a teacher (ADR 086):
   no proctoring, no camera or voice, no AI detection and no machine verdict; the outcome is the teacher's judgement with
   its reason. None of it is offered to agents.
 - **Personal data:** yes. The work due for a learner across their classes and when it goes over a limit; for an oral
@@ -469,7 +469,7 @@ tasks here in the same way before it closes.
 ### S1-ASM
 
 - **AI Act:** no AI system. Exams of a term, an item bank, blueprints, variants drawn by a seeded generator, accommodations
-  and oral sheets (ADR 085): fixed rules and a deterministic draw; nothing is generated, scored, ranked or inferred by a
+  and oral sheets (ADR 087): fixed rules and a deterministic draw; nothing is generated, scored, ranked or inferred by a
   model, and no change is taken from an agent (people only). It sits in the context of Annex III point 3 (assessment in
   education): should a later task let a model draft items, mark answers or steer a learner's path, that task is classed
   again (S1-MARK marks, item analysis and appeals; its items drafted by AI would be a person's to approve first).
@@ -488,7 +488,7 @@ tasks here in the same way before it closes.
 
 ### S1-OFF
 
-- **AI Act:** no AI system. Office hours, booking a slot and the staff's public profiles (ADR 086): fixed rules decide
+- **AI Act:** no AI system. Office hours, booking a slot and the staff's public profiles (ADR 088): fixed rules decide
   which slots are offered and who may book them; nothing is drafted, ranked or inferred about anyone, and none of it is
   offered to agents.
 - **Personal data:** yes. Who meets whom and when, including learners under 18 and the guardians who book for them; what

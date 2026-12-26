@@ -1,5 +1,5 @@
 /**
- * Accommodations at an exam (plan S1-ASM, docs/adr/085), a Decorator on the exam's delivery: the accommodations of the
+ * Accommodations at an exam (plan S1-ASM, docs/adr/087), a Decorator on the exam's delivery: the accommodations of the
  * student record (S1-ENR) that hold on the exam's day in the setting `exams` are applied to the learner's sitting. One that
  * changes nothing the exam measures is applied without anyone doing anything; one that does (a reader in a reading test,
  * a scribe in a spelling test) waits for a person, who applies it — the result is then flagged not comparable — or

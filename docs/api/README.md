@@ -17,7 +17,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Identity and access](iam.md) | 32 |
 | [integ](integ.md) | 10 |
 | [Jobs](jobs.md) | 3 |
-| [Learning](learn.md) | 28 |
+| [Learning](learn.md) | 29 |
 | [Content library](library.md) | 13 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 23 |

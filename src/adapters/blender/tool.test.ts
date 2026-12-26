@@ -10,6 +10,8 @@ import { wiresharkTool } from '../wireshark/tool.ts';
 import { savedOf } from '../workspace-probe/tool.ts';
 import { savedTargetOf, type WorkspaceSnapshot } from '../../contracts/workspaces.ts';
 import { readSavedFile } from '../../contracts/tool-task.ts';
+import type { LocalProbeRequest } from '../../contracts/companion.ts';
+import { memoryCompanion, memoryCompanionApp } from '../memory/companion.ts';
 
 const OWNER = 'o'.repeat(32);
 /** a probe's snapshot with only the image's own parts filled */
@@ -174,4 +176,84 @@ test('review 2 P13: the other targets that could not be read are listed; a captu
   assert.deepEqual(readSavedFile(JSON.parse(JSON.stringify(s))), s);
   assert.deepEqual(readSavedFile({ file: 'a', problem: 'odd', others: [{ file: 'b', problem: 'odd' }] }), { file: 'a' });
   assert.equal(readSavedFile({ file: '' }), undefined);
+});
+
+/* ---------- phase 6 (docs/adr/084): the same blender@1 on the learner's own computer, through the Companion ---------- */
+
+/** a paired memory Companion with Blender 4.2 and a granted folder; the probe answers what the learner saved */
+async function local() {
+  let saved = false;
+  const seen: LocalProbeRequest[] = [];
+  const app = memoryCompanionApp({
+    now: () => 1,
+    programs: [{ id: 'blender', found: true, version: '4.2.3' }],
+    probe: r => {
+      seen.push(r);
+      const files = saved
+        ? [{ path: 'starter-mug.blend', ok: true, savedAt: '2026-12-26T10:00:00Z', objects: [{ name: 'Mug', type: 'MESH' }] }]
+        : [];
+      return `Blender 4.2.3\nNOEMA-PROBE ${r.nonce} ${JSON.stringify({ main: r.targets?.[0] ?? null, files, renders: [] })}\n`;
+    },
+  });
+  const companion = memoryCompanion({ app, origin: 'https://noema.anr.4kq.net', account: () => 'acc_1', now: () => 1 });
+  const p = await companion.pair({});
+  assert.ok(p.ok);
+  assert.ok((await companion.confirm(p.value.pairingId, app.control.codeOf(p.value.pairingId) ?? '')).ok);
+  await companion.requestGrant('tasks');
+  app.control.answer('allowed', { label: '~/Noema' });
+  const g = await companion.grants();
+  assert.ok(g.ok && g.value[0]);
+  return { companion, grant: g.value[0].id, seen, save: () => (saved = true) };
+}
+
+toolContract('blender@1 on the learner’s computer (memory Companion)', async () => {
+  const l = await local();
+  return {
+    tool: blenderTool({ runner: null, now: () => 1, companion: l.companion }),
+    session: {
+      environment: 'companion',
+      local: { grant: l.grant, folder: 'blender/blender-first-mug' },
+      probe: { targets: ['starter-mug.blend'] },
+    },
+    sample: {
+      spec: {},
+      holds: [
+        { id: 'main', path: 'blender.main', op: 'equals', value: 'starter-mug.blend' },
+        { id: 'mug', path: 'blender.files[path=starter-mug.blend].objects[name=Mug]', op: 'exists' },
+      ],
+    },
+    learner: () => {
+      l.save();
+    },
+  };
+});
+
+test('on the computer: the Companion gets the targets, the task folder and the nonce; the saved line is the target’s; no folder is refused', async () => {
+  const l = await local();
+  l.save();
+  const tool = blenderTool({ runner: null, now: () => 1, companion: l.companion, nonce: () => 'e'.repeat(32) });
+  const session = {
+    environment: 'companion' as const,
+    local: { grant: l.grant, folder: 'blender/blender-first-mug' },
+    probe: { targets: ['starter-mug.blend'] },
+  };
+  const r = await tool.observe(session);
+  assert.ok(r.ok, r.ok ? '' : r.error.code);
+  assert.deepEqual(l.seen[0], {
+    program: 'blender',
+    nonce: 'e'.repeat(32),
+    parts: ['files', 'blender'],
+    ms: 30000,
+    grant: l.grant,
+    folder: 'blender/blender-first-mug',
+    targets: ['starter-mug.blend'],
+  });
+  assert.deepEqual(r.value.saved, { file: 'starter-mug.blend', at: '2026-12-26T10:00:00Z' });
+  const none = await tool.observe({ environment: 'companion', probe: { targets: ['starter-mug.blend'] } });
+  assert.ok(!none.ok);
+  assert.equal(none.error.code, 'input.invalid');
+  // the workspace place still goes to the runner (none here)
+  const ws = await tool.observe({ environment: 'workspace', scope: 'a'.repeat(20), owner: OWNER });
+  assert.ok(!ws.ok);
+  assert.equal(ws.error.code, 'runner.unavailable');
 });

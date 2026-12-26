@@ -1,5 +1,5 @@
 /**
- * WorkloadStore (plan S1-ASG, docs/adr/084): the load limits a school and its units set, the load of learners across
+ * WorkloadStore (plan S1-ASG, docs/adr/086): the load limits a school and its units set, the load of learners across
  * every class they are in, the record of work published over a limit, and the oral checks of authenticity. It runs
  * inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in
  * src/contracts/authz.ts) and cloud/sql/institutions/050_workload.sql decide:

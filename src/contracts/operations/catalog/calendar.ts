@@ -1,5 +1,5 @@
 /**
- * A person's calendar feed (plan L4-ICS, docs/adr/083), on the server (noema-api), context C20: a secret address a
+ * A person's calendar feed (plan L4-ICS, docs/adr/085), on the server (noema-api), context C20: a secret address a
  * calendar app subscribes to, which keeps the person's lessons, syllabus days, content openings, due times and school
  * calendar up to date, as they may read them (a guardian: their wards' too, as far as a guardian may see them). The
  * person makes it, resets it (a new address; the old one stops) and disconnects it; the feed itself is served at

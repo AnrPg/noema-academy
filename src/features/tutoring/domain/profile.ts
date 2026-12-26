@@ -1,5 +1,5 @@
 /**
- * The public profile of a member of the staff (plan S1-OFF, docs/adr/086), pure: the checks of its parts, who sees each,
+ * The public profile of a member of the staff (plan S1-OFF, docs/adr/088), pure: the checks of its parts, who sees each,
  * the rows the database keeps for the others to read, and the view one audience gets.
  *
  *  · Every part has a level: off (the person alone), school (its staff and learners), families (every member, guardians

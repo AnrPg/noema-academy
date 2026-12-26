@@ -1,5 +1,5 @@
 /**
- * OfficeStore (plan S1-OFF, docs/adr/086): a member of the staff's office hours and the bookings of their slots, and
+ * OfficeStore (plan S1-OFF, docs/adr/088): a member of the staff's office hours and the bookings of their slots, and
  * the public profiles of the staff. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named
  * there; row-level security (TABLE_POLICIES in src/contracts/authz.ts) and cloud/sql/institutions/052_office_hours.sql
  * decide:

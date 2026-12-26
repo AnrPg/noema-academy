@@ -1,5 +1,5 @@
 /**
- * Items of the bank (plan S1-ASM, docs/adr/085): what makes an item's content, and how a parametric item reads with a
+ * Items of the bank (plan S1-ASM, docs/adr/087): what makes an item's content, and how a parametric item reads with a
  * variant's values. Pure. A refusal names the rule (EXAM_RULES) and the path of the field.
  */
 import {

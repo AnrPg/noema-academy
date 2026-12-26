@@ -1,5 +1,5 @@
 /**
- * Office hours (plan S1-OFF, docs/adr/086), pure: the checks of a person's weekly windows and exceptions, the school's
+ * Office hours (plan S1-OFF, docs/adr/088), pure: the checks of a person's weekly windows and exceptions, the school's
  * calendar as it bears on a day, the slots of a span and the week grid a screen draws.
  *
  *  · Windows are wall-clock times on the person's own clock: each date's slots are laid out on that date's clock with

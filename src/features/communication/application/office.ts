@@ -1,5 +1,5 @@
 /**
- * Office hours on the operation bus (plan S1-OFF, docs/adr/086): comm.publish_office_hours, get_office_hours,
+ * Office hours on the operation bus (plan S1-OFF, docs/adr/088): comm.publish_office_hours, get_office_hours,
  * find_slots (the week grid), book_slot, cancel_slot, reschedule_slot and list_bookings; and `officeBookingsOf`, the
  * use case L4-ICS calls to put a person's bookings into their calendar feed. Every call runs as the signed-in person in
  * one unit of work, so row-level security applies and a change commits with its event (ADR 013) and its notifications.

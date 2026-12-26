@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The ExamStore contract (plan S1-ASM, docs/adr/085): every adapter passes it, with the same answers as
+ * The ExamStore contract (plan S1-ASM, docs/adr/087): every adapter passes it, with the same answers as
  * cloud/sql/institutions/051_exams.sql and the generated policies. The bank is the staff's (a learner reads no item), a
  * version is never changed and a new one follows the current; an exam's header is read by every member, its plan and
  * variants only by its staff; a learner reads their own sitting and marks, a guardian their ward's, another teacher

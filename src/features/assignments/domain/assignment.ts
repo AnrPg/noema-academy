@@ -48,7 +48,7 @@ export interface Draft {
   readonly at: number;
   /** drafted by an agent: the call's correlation id (docs/adr/041) */
   readonly aiDraftRef?: string;
-  /** how long it is expected to take, and homework or a test (S1-ASG, docs/adr/084) */
+  /** how long it is expected to take, and homework or a test (S1-ASG, docs/adr/086) */
   readonly estimatedMinutes?: number | null;
   readonly workKind?: WorkKind;
 }

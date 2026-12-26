@@ -56,12 +56,14 @@ export const DEFAULT_BODY_LIMITS: BodyLimits = { anonymous: MiB, small: MiB, per
  *   assess.add_items         up to 100 items of an exam bank, each with its stem, options and key (S1-ASM)
  *   assign.submit            a learner's hand-in: their text and the results of every item (its own 2 MiB)
  *   learn.share_events       a batch of up to 500 learning events from the learner's device (its own 4 MiB)
+ *   learn.check_tool_task    a probe line of up to 1 MiB from the learner's computer (docs/adr/083; its own 3 MiB)
  * A file (a part of a hand-in, a photo, a recording, up to 250 MiB) never passes through the API: assign.upload_part
  * answers a signed, resumable upload straight to the file store, so its own body is small.
  */
 export const BULK_BODY_OPERATIONS: readonly string[] = Object.freeze([
   'assess.add_items',
   'assign.submit',
+  'learn.check_tool_task',
   // a school's roster: a CSV or OneRoster's CSV files (S1-SSO, docs/adr/079)
   'integ.preview_roster_import',
   'integ.sync_oneroster',

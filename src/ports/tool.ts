@@ -41,6 +41,15 @@ export interface ToolSession {
   /** a workspace tool (desktop@1, blender@1, wireshark@1): the home-relative files whose sha256 the assertions read
       (files[path=…].sha256), which its probe hashes before the others (review P11) */
   readonly hashFirst?: readonly string[];
+  /** environment companion (docs/adr/083): the probe's nonce — the server's single-use one for a published task
+      (learn.tool_nonce), else the device's own random one; 32 hex */
+  readonly nonce?: string;
+  /** environment companion: the task folder on the learner's computer, a folder they granted and the task's folder inside it
+      (src/contracts/companion.ts localTaskFolder); Blender's targets are relative to it */
+  readonly local?: { readonly grant: string; readonly folder: string };
+  /** environment companion, on our API: the probe's line the learner's device sent (learn.check_tool_task probeLine). The
+      adapter parses it with the nonce instead of asking a Companion: the server never reaches the learner's computer */
+  readonly line?: string;
   /** a call that takes longer is stopped */
   readonly signal?: AbortSignal;
   /** the top-level keys of describe().observes to read (review T7: only what the task's assertions name); none: all of them */
@@ -109,6 +118,9 @@ export interface ToolCheckRequest {
   readonly subject?: string;
   /** the version of the device's copy of that pack (its "version"), so the server can say when the published one differs */
   readonly packVersion?: string;
+  /** environment companion (docs/adr/083): the task folder on the learner's computer and what Blender's probe reads there,
+      from the device's copy of the task (the Companion runs the probe; a published grade is the server's, from the line) */
+  readonly local?: { readonly grant: string; readonly folder: string; readonly targets?: readonly string[]; readonly savedTarget?: string };
   readonly assertions: readonly Assertion[];
   readonly hintsUsed: number;
   /** a link's test: one assertion, only its part read, no event and no audit (learn.check_tool_task probe, review T19) */
@@ -140,6 +152,15 @@ export interface PublishedToolTask {
     readonly open?: string;
     /** phase 5: what the image's probe reads (learn.check_tool_task passes these, never the device's) */
     readonly probe?: ProbeTargets;
+  };
+  /** a task on the learner's own computer (environment companion, docs/adr/084): its folder's name, its starting files, the
+      file the program opens, what Blender's probe reads (relative to the task folder), the program's oldest version */
+  readonly local?: {
+    readonly folder?: string;
+    readonly blobs?: Readonly<Record<string, WorkspaceBlob>>;
+    readonly open?: string;
+    readonly probe?: ProbeTargets;
+    readonly minVersion?: string;
   };
 }
 
@@ -190,8 +211,11 @@ export interface ToolLinkInput {
   readonly scope?: string;
 }
 
-/** where a learner does one tool's tasks in a course: the free emulator, or their own account (asked once per subject) */
-export type ToolPlace = 'emulator' | 'account';
+/** where a learner does one tool's tasks in a course: the free emulator, their own account (asked once per subject), the
+    program on their own computer through the Companion, or a workspace on our server (docs/adr/084; the owner's pick M5 A:
+    a course whose tasks run on this computer or on our server asks once, as the AWS place does) */
+export type ToolPlace = 'emulator' | 'account' | 'computer' | 'server';
+export const TOOL_PLACES: readonly ToolPlace[] = ['emulator', 'account', 'computer', 'server'];
 
 /** the learner's linked tools on this device and their choices (RuntimeHost.toolLinks; Settings › Accounts, docs/UI_MAP.md).
     The secrets stay in DeviceSecrets (src/ports/device-secrets.ts), encrypted; they leave the device only in the header of a

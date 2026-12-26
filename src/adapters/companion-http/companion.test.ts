@@ -1,0 +1,172 @@
+/// <reference types="node" />
+/** The browser's Companion adapter (docs/adr/083) passes the Companion contract against the memory app served as fetch, and
+    its own rules: the port found among COMPANION_PORTS past another app, the loopback permission read before any call (no
+    call while the browser would ask, unless from a click), the token only in DeviceSecrets and in the Authorization header,
+    the loopback address space on every fetch, a call that hangs stopped in time. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { sha256Hex } from '../../kernel/bytes.ts';
+import { companionSecretName } from '../../contracts/companion.ts';
+import { companionContract } from '../../ports/contract/companion.contract.ts';
+import { memoryDeviceSecrets } from '../memory/device-secrets.ts';
+import { memoryCompanionApp, type CompanionApp } from '../memory/companion.ts';
+import { fakeCompanionFetch } from '../testing/fake-companion.ts';
+import { companionHttp, type CompanionFetch, type LoopbackPermission } from './companion.ts';
+
+const ORIGIN = 'https://noema.anr.4kq.net';
+const BLOB = 'a starting .blend, as the packs host serves it';
+const T0 = Date.UTC(2026, 11, 26, 9);
+
+function appAt(now: () => number): CompanionApp {
+  return memoryCompanionApp({
+    now,
+    programs: [
+      { id: 'fusion', found: true, version: '2.0.21508', bridge: 'connected' },
+      { id: 'blender', found: true, version: '4.2.3' },
+    ],
+    blobs: { [sha256Hex(BLOB)]: BLOB },
+  });
+}
+
+companionContract('loopback HTTP (the memory app served as fetch, a squatter on the first port)', async () => {
+  let t = T0;
+  let account: string | null = 'acc_1';
+  const app = appAt(() => t);
+  await Promise.resolve();
+  return {
+    companion: companionHttp({
+      fetch: fakeCompanionFetch({ app, origin: ORIGIN, port: 47614, squatter: 47613 }),
+      secrets: memoryDeviceSecrets(),
+      account: () => account,
+      origin: ORIGIN,
+      now: () => t,
+      permission: () => Promise.resolve('granted'),
+    }),
+    control: app.control,
+    advance: ms => {
+      t += ms;
+    },
+    signIn: a => {
+      account = a;
+    },
+    blob: { sha256: sha256Hex(BLOB), bytes: BLOB.length },
+  };
+});
+
+function setup(o: { permission?: LoopbackPermission; hang?: (p: string) => boolean } = {}) {
+  const app = appAt(() => T0);
+  const fake = fakeCompanionFetch({ app, origin: ORIGIN, ...(o.hang ? { hang: o.hang } : {}) });
+  const seen: Parameters<CompanionFetch>[1][] = [];
+  const fetch: CompanionFetch = (url, init) => {
+    seen.push(init);
+    return fake(url, init);
+  };
+  let perm: LoopbackPermission = o.permission ?? 'granted';
+  const secrets = memoryDeviceSecrets();
+  const companion = companionHttp({
+    fetch,
+    secrets,
+    account: () => 'acc_1',
+    origin: ORIGIN,
+    now: () => T0,
+    permission: () => Promise.resolve(perm),
+    // a timer that keeps the test's event loop (AbortSignal.timeout's does not)
+    timeout: ms => {
+      const c = new AbortController();
+      setTimeout(
+        () => {
+          c.abort();
+        },
+        Math.min(ms, 50),
+      );
+      return c.signal;
+    },
+  });
+  return { app, fake, seen, secrets, companion, setPerm: (p: LoopbackPermission) => (perm = p) };
+}
+
+test('while the browser would ask for the loopback permission, status() makes no call (unasked) until a click asks', async () => {
+  const s = setup({ permission: 'prompt' });
+  const a = await s.companion.status();
+  assert.ok(a.ok);
+  assert.equal(a.value.state, 'unasked');
+  assert.equal(s.fake.calls.length, 0, 'no fetch: it would prompt without a click');
+  const b = await s.companion.status({ ask: true });
+  assert.ok(b.ok);
+  assert.equal(b.value.state, 'unpaired');
+  s.setPerm('denied');
+  const c = await s.companion.status();
+  assert.ok(c.ok);
+  assert.equal(c.value.state, 'blocked');
+});
+
+test('every fetch names the loopback address space; the token is only in DeviceSecrets and the Authorization header', async () => {
+  const s = setup();
+  const p = await s.companion.pair({ deviceLabel: 'Maria’s laptop' });
+  assert.ok(p.ok);
+  const c = await s.companion.confirm(p.value.pairingId, s.app.control.codeOf(p.value.pairingId) ?? '');
+  assert.ok(c.ok);
+  assert.ok(!JSON.stringify(c.value).includes('token'), 'the link holds no token');
+  const kept = await s.secrets.get(companionSecretName('acc_1', ORIGIN));
+  assert.ok(kept);
+  const token = (JSON.parse(kept) as { token: string }).token;
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+  assert.ok((await s.companion.programs()).ok);
+  assert.ok(s.seen.every(i => i.targetAddressSpace === 'loopback'));
+  const withToken = s.seen.filter(i => i.headers['authorization']);
+  assert.ok(withToken.length > 0 && withToken.every(i => i.headers['authorization'] === `Bearer ${token}`));
+  assert.ok(
+    s.seen.every(i => !(i.body ?? '').includes(token)),
+    'never in a body',
+  );
+  // pairing and hello send none
+  assert.ok(s.seen.filter(i => (i.body ?? '').includes('pairingId') || i.method === 'GET').some(i => !i.headers['authorization']));
+});
+
+test('a call that hangs is stopped in time (dependency.timeout); a Companion that answers no JSON is not one', async () => {
+  const s = setup({ hang: p => p === '/v1/programs' });
+  const p = await s.companion.pair({});
+  assert.ok(p.ok);
+  assert.ok((await s.companion.confirm(p.value.pairingId, s.app.control.codeOf(p.value.pairingId) ?? '')).ok);
+  const r = await s.companion.programs();
+  assert.ok(!r.ok);
+  assert.equal(r.error.code, 'dependency.timeout');
+  const odd = companionHttp({
+    fetch: () => Promise.resolve({ status: 200, json: () => Promise.reject(new SyntaxError('not JSON')) }),
+    secrets: memoryDeviceSecrets(),
+    account: () => 'acc_1',
+    origin: ORIGIN,
+    now: () => T0,
+    permission: () => Promise.resolve('granted'),
+  });
+  const st = await odd.status();
+  assert.ok(st.ok);
+  assert.equal(st.value.state, 'absent');
+});
+
+test('a Companion of another API version is outdated; one that refuses this origin leaves the page blocked', async () => {
+  const app = memoryCompanionApp({ now: () => T0, api: 2 });
+  const c = companionHttp({
+    fetch: fakeCompanionFetch({ app, origin: ORIGIN }),
+    secrets: memoryDeviceSecrets(),
+    account: () => 'acc_1',
+    origin: ORIGIN,
+    now: () => T0,
+    permission: () => Promise.resolve('granted'),
+  });
+  const s = await c.status();
+  assert.ok(s.ok);
+  assert.equal(s.value.state, 'outdated');
+  assert.equal(s.value.api, 2);
+  const foreign = companionHttp({
+    fetch: fakeCompanionFetch({ app: memoryCompanionApp({ now: () => T0 }), origin: 'https://evil.example' }),
+    secrets: memoryDeviceSecrets(),
+    account: () => 'acc_1',
+    origin: 'https://evil.example',
+    now: () => T0,
+    permission: () => Promise.resolve('granted'),
+  });
+  const f = await foreign.status();
+  assert.ok(f.ok);
+  assert.equal(f.value.state, 'blocked');
+});

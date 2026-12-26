@@ -1,5 +1,5 @@
 /**
- * A school's exams on the operation bus (plan S1-ASM, docs/adr/085): assess.create, schedule, get, list, get_calendar;
+ * A school's exams on the operation bus (plan S1-ASM, docs/adr/087): assess.create, schedule, get, list, get_calendar;
  * the item bank (add_items, list_items, share_items); the blueprint (define_blueprint, check_blueprint); delivery and
  * variants (configure_delivery, generate_variants, preview_variant, compare_variants, get_variant_report);
  * accommodations (apply_accommodations, get_effective_accommodations); oral and practical sheets (start_oral,

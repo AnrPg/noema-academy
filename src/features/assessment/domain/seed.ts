@@ -1,5 +1,5 @@
 /**
- * The seeded generator of the exams (plan S1-ASM, docs/adr/085): a seed (text) gives the same numbers on every machine and
+ * The seeded generator of the exams (plan S1-ASM, docs/adr/087): a seed (text) gives the same numbers on every machine and
  * in every run, so the same exam seed and the same learner always give the same variant. cyrb128 spreads the text into
  * four 32-bit words, sfc32 draws from them (both public-domain, well-mixed, integer-only: no floating-point drift).
  */

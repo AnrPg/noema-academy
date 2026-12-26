@@ -1,5 +1,5 @@
 /**
- * A school's exams (plan S1-ASM, docs/adr/085), on the server (noema-api), contexts C8 and C3: exams of a term with their
+ * A school's exams (plan S1-ASM, docs/adr/087), on the server (noema-api), contexts C8 and C3: exams of a term with their
  * day, rooms and duration, a list and a calendar (assess.create, schedule, get, list, get_calendar); the item bank
  * (add_items, list_items, share_items); the blueprint and the check of its gaps (define_blueprint, check_blueprint); the
  * delivery and the variants with their comparability (configure_delivery, generate_variants, preview_variant,

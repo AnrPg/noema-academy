@@ -1,4 +1,4 @@
--- noema-api: each person's calendar feed (plan L4-ICS, docs/adr/083). One feed per person and tenant: the SHA-256 of its
+-- noema-api: each person's calendar feed (plan L4-ICS, docs/adr/085). One feed per person and tenant: the SHA-256 of its
 -- secret token (the token itself is an HMAC the API works out again with its key and never stores), its version (a reset
 -- adds one: a new address), what it holds, when a calendar app last fetched it and whether it was disconnected. A person
 -- reads and keeps their own feed only (policies generated into 090_policies.sql from src/contracts/authz.ts); a calendar

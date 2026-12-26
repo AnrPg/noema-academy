@@ -7,10 +7,10 @@
 name: ci
 on:
   pull_request:
-    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/wireshark/**', 'cloud/supabase.sql', 'index.html', '.github/workflows/ci.yml']
+    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/wireshark/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
   push:
     branches: [main]
-    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/wireshark/**', 'cloud/supabase.sql', 'index.html', '.github/workflows/ci.yml']
+    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/wireshark/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
   workflow_dispatch: {}
 permissions: { contents: read }
 concurrency:   # a newer push to the same pull request cancels the run still going for the older one
@@ -34,6 +34,8 @@ jobs:
         run: npm run format:check
       - name: unit tests (node --test, src/**/*.test.ts)
         run: npm run test:unit
+      - name: the Companion's local API — the schema the Rust side emits (companion/schema/companion-api.v1.json, which cargo test and the companion workflow's --print-schema diff keep current) agrees with src/contracts/companion.ts
+        run: node --test --experimental-strip-types --no-warnings companion/tests/schema.test.mjs
       - name: generators of the operation registry (OpenAPI, MCP, SDK, docs/api; golden files)
         run: npm run test:gen
       - name: bundles (esbuild) within their size budgets

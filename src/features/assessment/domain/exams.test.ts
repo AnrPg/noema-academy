@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The exams' domain (plan S1-ASM, docs/adr/085): the seeded generator, items, the blueprint's check, variants and their
+ * The exams' domain (plan S1-ASM, docs/adr/087): the seeded generator, items, the blueprint's check, variants and their
  * comparability, accommodations as an exam applies them. Pure: no store, no clock.
  */
 import { test } from 'node:test';

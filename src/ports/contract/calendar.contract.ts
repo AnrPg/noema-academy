@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The CalendarFeedStore contract (plan L4-ICS, docs/adr/083): every adapter passes it, with the same answers as
+ * The CalendarFeedStore contract (plan L4-ICS, docs/adr/085): every adapter passes it, with the same answers as
  * cloud/sql/institutions/049_calendar_feeds.sql and the generated policies. A person keeps their own feed only, one per
  * tenant, at a version; a token's hash belongs to one feed; a calendar app (nobody) finds a live feed by its hash while
  * its person is an active member and the switch `calendar` is on, and its fetch is noted at most once per interval.

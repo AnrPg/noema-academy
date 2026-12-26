@@ -1,4 +1,4 @@
-# ADR 084 · Homework load across a learner's classes, and a short oral check instead of proctoring
+# ADR 086 · Homework load across a learner's classes, and a short oral check instead of proctoring
 
 * **Status:** accepted (2026-12-26); plan task S1-ASG of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, codes Ε8, Ε9); the
   owner's decisions for phase 4 (the school sets load limits per year group, a unit only lowers them; the load is counted

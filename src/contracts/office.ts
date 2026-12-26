@@ -1,5 +1,5 @@
 /**
- * Office hours, their bookings and the public profile of the staff (plan S1-OFF, docs/adr/086), contexts C11 and C12,
+ * Office hours, their bookings and the public profile of the staff (plan S1-OFF, docs/adr/088), contexts C11 and C12,
  * shared by the operations' schemas (catalog/office.ts), the OfficeStore port and its adapters, and the communication
  * and tutoring features.
  *
@@ -40,7 +40,7 @@ export const OFFICE_LIMITS = Object.freeze({
   maxReason: 500,
   /** the longest span list_bookings reads */
   maxRangeDays: 92,
-  /** a reminder goes this long before (the worker, docs/adr/086) */
+  /** a reminder goes this long before (the worker, docs/adr/088) */
   remindAheadMs: 24 * 3600_000,
   /** profile parts */
   maxName: 120,
