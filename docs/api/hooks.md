@@ -405,6 +405,7 @@ Input:
           "GuardianLinked",
           "IdentitiesRevealed",
           "InlineCommentAdded",
+          "IntakeSet",
           "InterventionOutcomeMeasured",
           "InvitationAccepted",
           "InvitationCreated",
@@ -533,7 +534,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 204
+      "maxItems": 205
     },
     "description": {
       "type": "string",

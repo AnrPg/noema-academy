@@ -3,8 +3,25 @@
  * (src/ports/tenancy.ts), as the person named there; row-level security (generated from src/contracts/authz.ts) decides
  * what that person reads and writes. Accepting runs in the database's own function (inst.accept_invitation), since the
  * person is not a member yet; an adapter without a database keeps the same rules in code.
+ *
+ * The lifecycle, applications and the student record (plan S1-ENR, docs/adr/082, cloud/sql/institutions/043_enrolment_life.sql)
+ * are kept here too: the store holds sealed text only (FieldCipher), the application decides who reads it. A write the
+ * rules refuse throws; a stale revision answers false.
  */
-import type { Enrolment, Invitation, InvitationState, InvitableRole } from '../contracts/enrolment.ts';
+import type {
+  Application,
+  ApplicationStatus,
+  Enrolment,
+  EnrolmentChange,
+  GuardianLink,
+  Intake,
+  Invitation,
+  InvitationState,
+  InvitableRole,
+  RecordPart,
+  SealedPart,
+  SealedPlan,
+} from '../contracts/enrolment.ts';
 import type { TenantKind } from '../contracts/tenancy.ts';
 
 export interface InvitationPreview {
@@ -49,4 +66,45 @@ export interface EnrolmentStore {
   enrolment(id: string): Promise<Enrolment | null>;
   /** The person's own enrolments in a tenant. */
   myEnrolments(tenantId: string): Promise<readonly Enrolment[]>;
+
+  /* ── the lifecycle (S1-ENR) ────────────────────────────────────────────────────────────────────────────────────── */
+  /** A person's enrolments in a tenant that the asker may see, oldest first. */
+  enrolmentsOf(tenantId: string, personId: string): Promise<readonly Enrolment[]>;
+  /** The classes and units a learner's running enrolments are in (any member may ask: ids only). */
+  learnerPlaces(tenantId: string, personId: string): Promise<{ readonly classIds: readonly string[]; readonly unitIds: readonly string[] }>;
+  /** Keep an enrolment made by the lifecycle (a change of section, a transfer inside the school). */
+  startEnrolment(e: Enrolment): Promise<void>;
+  /** Save its state if the stored revision is still `expected` (false: it moved on, or the asker may not change it). */
+  saveEnrolment(e: Enrolment, expected: number): Promise<boolean>;
+  /** Keep a line of the history. */
+  addChange(c: EnrolmentChange): Promise<void>;
+  /** A learner's history the asker may see, oldest first. */
+  changes(tenantId: string, personId: string): Promise<readonly EnrolmentChange[]>;
+
+  /* ── intakes, applications, the waitlist (S1-ENR) ─────────────────────────────────────────────────────────────── */
+  /** Keep an intake: a new one (`expected` 0) or a change of one at revision `expected` (false: stale or not allowed). */
+  saveIntake(i: Intake, expected: number): Promise<boolean>;
+  intake(tenantId: string, id: string): Promise<Intake | null>;
+  /** The tenant's intakes: every one for a member; the open ones for anyone signed in. */
+  intakes(tenantId: string): Promise<readonly Intake[]>;
+  /** The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`. */
+  intakeTaken(tenantId: string, intakeId: string, now: number): Promise<number>;
+  /** Apply as the person (who need not be a member): 'closed' when the intake does not take applications. */
+  submitApplication(a: Application): Promise<'ok' | 'closed'>;
+  application(tenantId: string, id: string): Promise<Application | null>;
+  /** The applications the asker may see, oldest first. */
+  applications(
+    tenantId: string,
+    filter: { readonly intakeId?: string; readonly status?: ApplicationStatus; readonly mine?: boolean },
+  ): Promise<readonly Application[]>;
+  saveApplication(a: Application, expected: number): Promise<boolean>;
+
+  /* ── the student record (S1-ENR) ──────────────────────────────────────────────────────────────────────────────── */
+  /** A part of a learner's record, if the asker may read it (null: none, or not theirs to read). */
+  recordPart(tenantId: string, personId: string, part: RecordPart): Promise<SealedPart | SealedPlan | null>;
+  /** Keep a part: new (`expected` 0) or at revision `expected` (false: stale, or not the asker's to change). */
+  saveRecordPart(part: RecordPart, p: SealedPart | SealedPlan, expected: number): Promise<boolean>;
+  guardianLinks(tenantId: string, learnerId: string): Promise<readonly GuardianLink[]>;
+  /** Keep a guardian link: new (`expected` 0) or at revision `expected`. */
+  saveGuardianLink(l: GuardianLink, expected: number): Promise<boolean>;
 }

@@ -10,7 +10,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [class](class.md) | 9 |
 | [code](code.md) | 6 |
 | [comm](comm.md) | 8 |
-| [enrol](enrol.md) | 6 |
+| [enrol](enrol.md) | 23 |
 | [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 23 |

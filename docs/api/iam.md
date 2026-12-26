@@ -191,7 +191,9 @@ Output:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "enrolment.manage",
+          "record.support"
         ]
       }
     },
@@ -384,11 +386,13 @@ Input:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "enrolment.manage",
+          "record.support"
         ]
       },
       "minItems": 1,
-      "maxItems": 8
+      "maxItems": 10
     }
   },
   "required": [
@@ -428,7 +432,9 @@ Output:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "enrolment.manage",
+          "record.support"
         ]
       }
     },
@@ -607,7 +613,9 @@ Input:
         "calendar.manage",
         "resource.manage",
         "resource.reserve",
-        "class.staff"
+        "class.staff",
+        "enrolment.manage",
+        "record.support"
       ]
     },
     "personId": {
@@ -675,7 +683,9 @@ Output:
         "calendar.manage",
         "resource.manage",
         "resource.reserve",
-        "class.staff"
+        "class.staff",
+        "enrolment.manage",
+        "record.support"
       ]
     },
     "reasons": {
@@ -1202,11 +1212,13 @@ Input:
           "calendar.manage",
           "resource.manage",
           "resource.reserve",
-          "class.staff"
+          "class.staff",
+          "enrolment.manage",
+          "record.support"
         ]
       },
       "minItems": 1,
-      "maxItems": 23
+      "maxItems": 25
     },
     "expiresAt": {
       "type": "string",
@@ -1261,7 +1273,9 @@ Output:
           "calendar.manage",
           "resource.manage",
           "resource.reserve",
-          "class.staff"
+          "class.staff",
+          "enrolment.manage",
+          "record.support"
         ]
       }
     },
@@ -1719,7 +1733,9 @@ Output:
                     "calendar.manage",
                     "resource.manage",
                     "resource.reserve",
-                    "class.staff"
+                    "class.staff",
+                    "enrolment.manage",
+                    "record.support"
                   ]
                 },
                 "via": {
@@ -1774,7 +1790,9 @@ Output:
                 "resource.reserve",
                 "class.staff",
                 "learner.view",
-                "learner.assess"
+                "learner.assess",
+                "enrolment.manage",
+                "record.support"
               ]
             }
           },
@@ -2304,7 +2322,9 @@ Output:
           "calendar.manage",
           "resource.manage",
           "resource.reserve",
-          "class.staff"
+          "class.staff",
+          "enrolment.manage",
+          "record.support"
         ]
       }
     },
@@ -2418,7 +2438,9 @@ Output:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "enrolment.manage",
+          "record.support"
         ]
       }
     },
