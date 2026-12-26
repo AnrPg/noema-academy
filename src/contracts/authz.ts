@@ -36,6 +36,10 @@ export const ACTIONS = [
   'resource.manage',
   'resource.reserve',
   'class.staff',
+  // enrolment and the student record (S1-ENR, docs/adr/077): applications, the lifecycle, the office's part of the record
+  // and guardians; the support part (accommodations, the individual plan)
+  'enrolment.manage',
+  'record.support',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -52,6 +56,8 @@ export const UNIT_ACTIONS = [
   'class.staff',
   'learner.view',
   'learner.assess',
+  'enrolment.manage',
+  'record.support',
 ] as const satisfies readonly Action[];
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
@@ -64,7 +70,7 @@ export type UnitAction = (typeof UNIT_ACTIONS)[number];
 export const UNIT_BUILTIN_ROLES: Readonly<Record<'admin' | 'teacher' | 'staff', readonly UnitAction[]>> = Object.freeze({
   admin: UNIT_ACTIONS,
   teacher: ['resource.reserve', 'learner.view', 'learner.assess'],
-  staff: ['calendar.manage', 'resource.manage', 'resource.reserve'],
+  staff: ['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage'],
 });
 export type UnitBuiltinRole = keyof typeof UNIT_BUILTIN_ROLES;
 export const UNIT_BUILTIN_ROLE_NAMES = Object.freeze(Object.keys(UNIT_BUILTIN_ROLES)) as readonly UnitBuiltinRole[];
@@ -98,6 +104,14 @@ export type RowRule =
    * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/075)
    */
   | { readonly unitMay: { readonly tenant: string; readonly unit: string; readonly action: UnitAction } }
+  /**
+   * the person may do `action` towards the learner in column `person` (S1-ENR, docs/adr/077): a manager of the tenant, or a
+   * role given in a unit above one of the learner's running enrolments allows it; with `teachers`, also a teacher of a
+   * class the learner is in now (inst.person_may_for_learner)
+   */
+  | {
+      readonly learnerMay: { readonly tenant: string; readonly person: string; readonly action: UnitAction; readonly teachers?: boolean };
+    }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -126,6 +140,8 @@ const MANAGE: readonly Role[] = ['owner', 'admin'];
 /** who keeps clients and bookings as a tutor (docs/adr/042) */
 const TUTORS: readonly Role[] = ['owner', 'admin', 'teacher'];
 const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
+/** the office: the managers and staff, who keep enrolments, applications and the record's details (S1-ENR) */
+const registrar = (tenant: string): RowRule => ({ member: { tenant, roles: ['owner', 'admin', 'staff'] } });
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
@@ -173,7 +189,23 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         manager('tenant_id'),
       ],
     },
-    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        {
+          any: [
+            manager('tenant_id'),
+            // a guardian linked to a learner's record (enrol.link_guardian, S1-ENR) by the office or a role in the learner's unit
+            {
+              all: [
+                { is: { column: 'relation', value: 'guardian_of' } },
+                { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'object_id', action: 'enrolment.manage' } }] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
     delete: manager('tenant_id'),
   },
   {
@@ -375,7 +407,14 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     // invitations (E1-INV): a manager invites to any role it may give, a teacher invites learners; they see and revoke
     // their own, a manager every one. Accepting runs through inst.accept_invitation (the person is not a member yet)
     table: 'invitations',
-    select: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    // the office (staff) also sees, makes and takes back learner invitations: an offered place is one (S1-ENR, docs/adr/077)
+    select: {
+      any: [
+        manager('tenant_id'),
+        { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] },
+        { all: [registrar('tenant_id'), { is: { column: 'role', value: 'learner' } }] },
+      ],
+    },
     insert: {
       all: [
         { self: 'created_by' },
@@ -383,12 +422,18 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         {
           any: [
             manager('tenant_id'),
-            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher'] } }, { is: { column: 'role', value: 'learner' } }] },
+            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher', 'staff'] } }, { is: { column: 'role', value: 'learner' } }] },
           ],
         },
       ],
     },
-    update: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    update: {
+      any: [
+        manager('tenant_id'),
+        { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] },
+        { all: [registrar('tenant_id'), { is: { column: 'role', value: 'learner' } }] },
+      ],
+    },
     updateCheck: { all: [{ is: { column: 'status', value: 'revoked' } }, { self: 'revoked_by' }] },
   },
   {
@@ -402,9 +447,20 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         manager('tenant_id'),
         // a guardian sees their ward's enrolments (and so whether a share contract still runs)
         { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        // the office, and whoever may manage enrolments in the unit it counts in (S1-ENR)
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
       ],
     },
-    insert: { any: [] },
+    // accepting an invitation writes through inst.accept_invitation; the lifecycle (S1-ENR) starts a learner's enrolment
+    // that continues another, and changes an enrolment's state, as the office or a role in its unit
+    insert: {
+      all: [
+        { is: { column: 'role', value: 'learner' } },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
   },
   {
     // class spaces (C4-SPACE): a manager or a teacher of the tenant makes one, as its first teacher; its members and the
@@ -1154,6 +1210,150 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
+  // enrolment, applications and the student record (S1-ENR, docs/adr/077). Sealed values only: the API opens a part for
+  // the people it is for. The office (managers and staff) and a role in the unit that allows enrolment.manage keep
+  // intakes, applications, the lifecycle, the details and the guardians; a role that allows record.support keeps the
+  // accommodations and the individual plan, which the learner's teachers read (the plan only when it is shared with them)
+  {
+    // every member sees an intake; anyone signed in an open one (families apply to it)
+    table: 'intakes',
+    select: { any: [{ member: { tenant: 'tenant_id' } }, { is: { column: 'open', value: 'true' } }] },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // the family sees its own applications; made only through inst.submit_application (the family is no member yet)
+    table: 'applications',
+    select: {
+      any: [
+        { self: 'applicant_id' },
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: { any: [] },
+    update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // the history: the learner, their guardians, the office and a role in the unit the enrolment counted in
+    table: 'enrolment_changes',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'changed_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // the details: the learner, their guardians, the office and a role in the learner's unit
+    table: 'student_records',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // accommodations: the learner, their guardians, the managers, a role allowing record.support, and their teachers
+    // (who apply them)
+    table: 'accommodations',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support', teachers: true } },
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+    update: { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } },
+    updateCheck: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+  },
+  {
+    // the individual plan: as accommodations, but the teachers only when it is shared with them
+    table: 'individual_plans',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } },
+        {
+          all: [
+            { is: { column: 'audience', value: 'teachers' } },
+            { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support', teachers: true } },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+    update: { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } },
+    updateCheck: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+  },
+  {
+    // guardians: the learner, the guardian themselves, the office and a role in the learner's unit
+    table: 'guardian_links',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { all: [{ self: 'guardian_id' }, { member: { tenant: 'tenant_id' } }] },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'linked_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'linked_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -1177,6 +1377,8 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('inClass' in r)
     return `inst.person_in_class(${ident(r.inClass.tenant)}, ${ident(r.inClass.class)}, ${r.inClass.teacher ? 'true' : 'false'})`;
   if ('unitMay' in r) return `inst.person_may_in_unit(${ident(r.unitMay.tenant)}, ${ident(r.unitMay.unit)}, ${literal(r.unitMay.action)})`;
+  if ('learnerMay' in r)
+    return `inst.person_may_for_learner(${ident(r.learnerMay.tenant)}, ${ident(r.learnerMay.person)}, ${literal(r.learnerMay.action)}, ${r.learnerMay.teachers ? 'true' : 'false'})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1303,6 +1505,8 @@ export interface RowFacts {
   inClass(tenant: string, classId: string, teacher: boolean): boolean;
   /** the person may do `action` in the unit (inst.person_may_in_unit) */
   mayInUnit(tenant: string, unit: string, action: UnitAction): boolean;
+  /** the person may do `action` towards a learner (`teachers`: or teaches them now; inst.person_may_for_learner) */
+  mayForLearner(tenant: string, learner: string, action: UnitAction, teachers: boolean): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -1339,6 +1543,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.unitMay.tenant);
     const u = text(r.unitMay.unit);
     return t !== null && u !== null && f.mayInUnit(t, u, r.unitMay.action);
+  }
+  if ('learnerMay' in r) {
+    const t = text(r.learnerMay.tenant);
+    const p = text(r.learnerMay.person);
+    return t !== null && p !== null && f.mayForLearner(t, p, r.learnerMay.action, r.learnerMay.teachers ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

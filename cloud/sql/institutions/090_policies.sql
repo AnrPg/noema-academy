@@ -6,9 +6,9 @@
 create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean
   language sql immutable set search_path = inst, pg_temp as $$
   select case p_role
-    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess'])
+    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess', 'enrolment.manage', 'record.support'])
     when 'teacher' then p_action = any (array['resource.reserve', 'learner.view', 'learner.assess'])
-    when 'staff' then p_action = any (array['calendar.manage', 'resource.manage', 'resource.reserve'])
+    when 'staff' then p_action = any (array['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage'])
     else false end
 $$;
 revoke all on function inst.unit_builtin_allows(text, text) from public;
@@ -65,7 +65,7 @@ drop policy if exists relations_change on inst.relations;
 drop policy if exists relations_remove on inst.relations;
 drop policy if exists relations_own on inst.relations;
 create policy relations_read on inst.relations for select using ((inst.person_holds(tenant_id) and (subject_id = inst.current_person() or object_id = inst.current_person())) or inst.person_related(tenant_id, 'co_teacher', subject_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy relations_create on inst.relations for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and created_by = inst.current_person());
+create policy relations_create on inst.relations for insert with check (created_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (relation = 'guardian_of' and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, object_id, 'enrolment.manage', false)))));
 create policy relations_remove on inst.relations for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
 
 -- service_principals
@@ -192,9 +192,9 @@ drop policy if exists invitations_create on inst.invitations;
 drop policy if exists invitations_change on inst.invitations;
 drop policy if exists invitations_remove on inst.invitations;
 drop policy if exists invitations_own on inst.invitations;
-create policy invitations_read on inst.invitations for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()));
-create policy invitations_create on inst.invitations for insert with check (created_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id, array['teacher']) and role = 'learner')));
-create policy invitations_change on inst.invitations for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person())) with check (status = 'revoked' and revoked_by = inst.current_person());
+create policy invitations_read on inst.invitations for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) and role = 'learner'));
+create policy invitations_create on inst.invitations for insert with check (created_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id, array['teacher', 'staff']) and role = 'learner')));
+create policy invitations_change on inst.invitations for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) and role = 'learner')) with check (status = 'revoked' and revoked_by = inst.current_person());
 
 -- enrolments
 alter table inst.enrolments enable row level security;
@@ -203,8 +203,9 @@ drop policy if exists enrolments_create on inst.enrolments;
 drop policy if exists enrolments_change on inst.enrolments;
 drop policy if exists enrolments_remove on inst.enrolments;
 drop policy if exists enrolments_own on inst.enrolments;
-create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
-create policy enrolments_create on inst.enrolments for insert with check (false);
+create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'));
+create policy enrolments_create on inst.enrolments for insert with check (role = 'learner' and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy enrolments_change on inst.enrolments for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'));
 
 -- class_spaces
 alter table inst.class_spaces enable row level security;
@@ -797,6 +798,82 @@ drop policy if exists class_staff_remove on inst.class_staff;
 drop policy if exists class_staff_own on inst.class_staff;
 create policy class_staff_read on inst.class_staff for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy class_staff_create on inst.class_staff for insert with check (added_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'class.staff')));
+
+-- intakes
+alter table inst.intakes enable row level security;
+drop policy if exists intakes_read on inst.intakes;
+drop policy if exists intakes_create on inst.intakes;
+drop policy if exists intakes_change on inst.intakes;
+drop policy if exists intakes_remove on inst.intakes;
+drop policy if exists intakes_own on inst.intakes;
+create policy intakes_read on inst.intakes for select using (inst.person_holds(tenant_id) or open = 'true');
+create policy intakes_create on inst.intakes for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy intakes_change on inst.intakes for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- applications
+alter table inst.applications enable row level security;
+drop policy if exists applications_read on inst.applications;
+drop policy if exists applications_create on inst.applications;
+drop policy if exists applications_change on inst.applications;
+drop policy if exists applications_remove on inst.applications;
+drop policy if exists applications_own on inst.applications;
+create policy applications_read on inst.applications for select using (applicant_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'));
+create policy applications_create on inst.applications for insert with check (false);
+create policy applications_change on inst.applications for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- enrolment_changes
+alter table inst.enrolment_changes enable row level security;
+drop policy if exists enrolment_changes_read on inst.enrolment_changes;
+drop policy if exists enrolment_changes_create on inst.enrolment_changes;
+drop policy if exists enrolment_changes_change on inst.enrolment_changes;
+drop policy if exists enrolment_changes_remove on inst.enrolment_changes;
+drop policy if exists enrolment_changes_own on inst.enrolment_changes;
+create policy enrolment_changes_read on inst.enrolment_changes for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'));
+create policy enrolment_changes_create on inst.enrolment_changes for insert with check (changed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- student_records
+alter table inst.student_records enable row level security;
+drop policy if exists student_records_read on inst.student_records;
+drop policy if exists student_records_create on inst.student_records;
+drop policy if exists student_records_change on inst.student_records;
+drop policy if exists student_records_remove on inst.student_records;
+drop policy if exists student_records_own on inst.student_records;
+create policy student_records_read on inst.student_records for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'enrolment.manage', false));
+create policy student_records_create on inst.student_records for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'enrolment.manage', false)));
+create policy student_records_change on inst.student_records for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'enrolment.manage', false)) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'enrolment.manage', false)));
+
+-- accommodations
+alter table inst.accommodations enable row level security;
+drop policy if exists accommodations_read on inst.accommodations;
+drop policy if exists accommodations_create on inst.accommodations;
+drop policy if exists accommodations_change on inst.accommodations;
+drop policy if exists accommodations_remove on inst.accommodations;
+drop policy if exists accommodations_own on inst.accommodations;
+create policy accommodations_read on inst.accommodations for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_may_for_learner(tenant_id, person_id, 'record.support', true));
+create policy accommodations_create on inst.accommodations for insert with check (updated_by = inst.current_person() and inst.person_may_for_learner(tenant_id, person_id, 'record.support', false));
+create policy accommodations_change on inst.accommodations for update using (inst.person_may_for_learner(tenant_id, person_id, 'record.support', false)) with check (updated_by = inst.current_person() and inst.person_may_for_learner(tenant_id, person_id, 'record.support', false));
+
+-- individual_plans
+alter table inst.individual_plans enable row level security;
+drop policy if exists individual_plans_read on inst.individual_plans;
+drop policy if exists individual_plans_create on inst.individual_plans;
+drop policy if exists individual_plans_change on inst.individual_plans;
+drop policy if exists individual_plans_remove on inst.individual_plans;
+drop policy if exists individual_plans_own on inst.individual_plans;
+create policy individual_plans_read on inst.individual_plans for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_may_for_learner(tenant_id, person_id, 'record.support', false) or (audience = 'teachers' and inst.person_may_for_learner(tenant_id, person_id, 'record.support', true)));
+create policy individual_plans_create on inst.individual_plans for insert with check (updated_by = inst.current_person() and inst.person_may_for_learner(tenant_id, person_id, 'record.support', false));
+create policy individual_plans_change on inst.individual_plans for update using (inst.person_may_for_learner(tenant_id, person_id, 'record.support', false)) with check (updated_by = inst.current_person() and inst.person_may_for_learner(tenant_id, person_id, 'record.support', false));
+
+-- guardian_links
+alter table inst.guardian_links enable row level security;
+drop policy if exists guardian_links_read on inst.guardian_links;
+drop policy if exists guardian_links_create on inst.guardian_links;
+drop policy if exists guardian_links_change on inst.guardian_links;
+drop policy if exists guardian_links_remove on inst.guardian_links;
+drop policy if exists guardian_links_own on inst.guardian_links;
+create policy guardian_links_read on inst.guardian_links for select using ((learner_id = inst.current_person() and inst.person_holds(tenant_id)) or (guardian_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false));
+create policy guardian_links_create on inst.guardian_links for insert with check (linked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false)));
+create policy guardian_links_change on inst.guardian_links for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false)) with check (linked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false)));
 
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists

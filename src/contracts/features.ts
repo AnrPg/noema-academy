@@ -3,7 +3,8 @@
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
  * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
- * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076).
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076) —
+ * and applications, the enrolment lifecycle and the student record (`enrolment`, docs/adr/077).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -13,7 +14,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -99,6 +100,27 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.add_coteacher',
     'class.add_assistant',
     'class.list_staff',
+  ],
+  // off, families can no longer apply and nobody changes an enrolment or the record; invitations (E1-INV) still work, and
+  // the intakes, applications, history and records stay for when it is on again
+  enrolment: [
+    'enrol.set_intake',
+    'enrol.list_intakes',
+    'enrol.submit_application',
+    'enrol.list_applications',
+    'enrol.decide_application',
+    'enrol.promote_from_waitlist',
+    'enrol.suspend',
+    'enrol.resume',
+    'enrol.withdraw',
+    'enrol.graduate',
+    'enrol.transfer',
+    'enrol.change_section',
+    'enrol.archive',
+    'enrol.get_history',
+    'enrol.get_record',
+    'enrol.update_record',
+    'enrol.link_guardian',
   ],
 };
 

@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 372 λειτουργίες API/MCP, 220 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1364,10 +1364,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `enrolment`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`, `E1-INV`.
-- Contexts: C3. ADR: 010. Μοτίβα: State machine, Field encryption.
+- Contexts: C3. ADR: 010, 077. Μοτίβα: State machine, Field encryption.
 - Αρχεία: `src/features/enrolment`.
-- Λειτουργίες (14): `enrol.archive`, `enrol.change_section`, `enrol.decide_application`, `enrol.get_history`, `enrol.get_record`, `enrol.graduate`, `enrol.link_guardian`, `enrol.list_applications`, `enrol.promote_from_waitlist`, `enrol.submit_application`, `enrol.suspend`, `enrol.transfer`, `enrol.update_record`, `enrol.withdraw`.
-- Γεγονότα (11): `ApplicationDecided`, `ApplicationSubmitted`, `EnrolmentArchived`, `EnrolmentChanged`, `EnrolmentSuspended`, `EnrolmentTransferred`, `EnrolmentWithdrawn`, `GuardianLinked`, `StudentGraduated`, `StudentRecordUpdated`, `WaitlistPromoted`.
+- Λειτουργίες (17): `enrol.archive`, `enrol.change_section`, `enrol.decide_application`, `enrol.get_history`, `enrol.get_record`, `enrol.graduate`, `enrol.link_guardian`, `enrol.list_applications`, `enrol.list_intakes`, `enrol.promote_from_waitlist`, `enrol.resume`, `enrol.set_intake`, `enrol.submit_application`, `enrol.suspend`, `enrol.transfer`, `enrol.update_record`, `enrol.withdraw`.
+- Γεγονότα (12): `ApplicationDecided`, `ApplicationSubmitted`, `EnrolmentArchived`, `EnrolmentChanged`, `EnrolmentSuspended`, `EnrolmentTransferred`, `EnrolmentWithdrawn`, `GuardianLinked`, `IntakeSet`, `StudentGraduated`, `StudentRecordUpdated`, `WaitlistPromoted`.
 - Παραδοτέα: Application, Waitlist; Enrolment state machine; StudentRecord, Guardian, Accommodation (κρυπτογραφημένο).
 - Αποδοχή: Μη έγκυρη μετάβαση απορρίπτεται με λόγο.
 - Πύλη: tests/enrolment_states.js

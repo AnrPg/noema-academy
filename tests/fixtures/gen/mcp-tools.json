@@ -4071,7 +4071,9 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "enrolment.manage",
+                  "record.support"
                 ]
               }
             },
@@ -4352,11 +4354,13 @@
               "resource.reserve",
               "class.staff",
               "learner.view",
-              "learner.assess"
+              "learner.assess",
+              "enrolment.manage",
+              "record.support"
             ]
           },
           "minItems": 1,
-          "maxItems": 8
+          "maxItems": 10
         }
       },
       "required": [
@@ -4402,7 +4406,9 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "enrolment.manage",
+                  "record.support"
                 ]
               }
             },
@@ -4669,7 +4675,9 @@
             "calendar.manage",
             "resource.manage",
             "resource.reserve",
-            "class.staff"
+            "class.staff",
+            "enrolment.manage",
+            "record.support"
           ]
         },
         "personId": {
@@ -4743,7 +4751,9 @@
                 "calendar.manage",
                 "resource.manage",
                 "resource.reserve",
-                "class.staff"
+                "class.staff",
+                "enrolment.manage",
+                "record.support"
               ]
             },
             "reasons": {
@@ -5399,11 +5409,13 @@
               "calendar.manage",
               "resource.manage",
               "resource.reserve",
-              "class.staff"
+              "class.staff",
+              "enrolment.manage",
+              "record.support"
             ]
           },
           "minItems": 1,
-          "maxItems": 23
+          "maxItems": 25
         },
         "expiresAt": {
           "type": "string",
@@ -5464,7 +5476,9 @@
                   "calendar.manage",
                   "resource.manage",
                   "resource.reserve",
-                  "class.staff"
+                  "class.staff",
+                  "enrolment.manage",
+                  "record.support"
                 ]
               }
             },
@@ -6110,7 +6124,9 @@
                             "calendar.manage",
                             "resource.manage",
                             "resource.reserve",
-                            "class.staff"
+                            "class.staff",
+                            "enrolment.manage",
+                            "record.support"
                           ]
                         },
                         "via": {
@@ -6165,7 +6181,9 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "enrolment.manage",
+                        "record.support"
                       ]
                     }
                   },
@@ -6595,7 +6613,9 @@
                   "calendar.manage",
                   "resource.manage",
                   "resource.reserve",
-                  "class.staff"
+                  "class.staff",
+                  "enrolment.manage",
+                  "record.support"
                 ]
               }
             },
@@ -6756,7 +6776,9 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "enrolment.manage",
+                  "record.support"
                 ]
               }
             },
@@ -10491,7 +10513,8 @@
                       "tdev",
                       "plan",
                       "pedagogy",
-                      "school"
+                      "school",
+                      "enrolment"
                     ]
                   },
                   "enabled": {
@@ -11556,7 +11579,9 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "enrolment.manage",
+                        "record.support"
                       ]
                     }
                   },
@@ -11626,7 +11651,9 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "enrolment.manage",
+                        "record.support"
                       ]
                     }
                   },

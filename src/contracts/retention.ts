@@ -224,5 +224,13 @@ export const EXPORT_PARTS = [
   'unit_roles',
   'class_staff',
   'reservations',
+  // C3 enrolment and the student record (S1-ENR, docs/adr/077): the history of the person's enrolments, the applications
+  // they made or that enrolled them, the parts of their record (sealed) and their guardians
+  'enrolment_changes',
+  'applications',
+  'student_records',
+  'accommodations',
+  'individual_plans',
+  'guardian_links',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

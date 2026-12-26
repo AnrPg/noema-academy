@@ -4,7 +4,7 @@
  * writes. Statements are parameterised.
  */
 import type { ClassPost, ClassRoadmap, ClassSpace, PostAttachment } from '../../contracts/classroom.ts';
-import type { Enrolment } from '../../contracts/enrolment.ts';
+import { ENROLMENT_COLUMNS, enrolmentOf, type EnrolmentRow } from './enrolment.ts';
 import type { ClassroomStore } from '../../ports/classroom.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -66,17 +66,6 @@ const roadmapOf = (r: RoadmapRow): ClassRoadmap => ({
   attachedBy: r.attached_by,
   attachedAt: Number(r.attached_at),
 });
-
-interface EnrolmentRow {
-  id: string;
-  tenant_id: string;
-  person_id: string;
-  invitation_id: string;
-  role: Enrolment['role'];
-  class_id: string | null;
-  from_ms: number | string;
-  until_ms: number | string | null;
-}
 
 export function pgClassroomStore(tx: SqlClient): ClassroomStore {
   return {
@@ -162,22 +151,13 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
     },
     async members(classId) {
       const rows = await tx.query<EnrolmentRow>(
-        `select e.id, e.tenant_id, e.person_id, e.invitation_id, e.role, e.class_id, e.from_ms, e.until_ms
+        `select ${ENROLMENT_COLUMNS.split(', ').map(c => `e.${c}`).join(', ')}
            from inst.enrolments e
           where e.class_id = $1 and e.until_ms is null and exists (select 1 from inst.class_spaces c where c.id = $1)
           order by e.from_ms, e.id`,
         [classId],
       );
-      return rows.map(r => ({
-        id: r.id,
-        tenantId: r.tenant_id,
-        personId: r.person_id,
-        invitationId: r.invitation_id,
-        role: r.role,
-        classId: r.class_id,
-        from: Number(r.from_ms),
-        until: r.until_ms === null ? null : Number(r.until_ms),
-      }));
+      return rows.map(enrolmentOf);
     },
   };
 }
