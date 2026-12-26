@@ -596,7 +596,7 @@ tasks here in the same way before it closes.
 
 ### U1-GRAD
 
-- **AI Act:** no AI system. Graduation rules, the degree audit, what-if and transcripts (ADR 098, 099; codes Η1–Η3) follow
+- **AI Act:** no AI system. Graduation rules, the degree audit, what-if and transcripts (ADR 101, 102; codes Η1–Η3) follow
   rules the institution wrote as data, read by a fixed, versioned interpreter; nothing is predicted, ranked or inferred,
   and no model takes part.
 - **Personal data:** yes. A learner's audit is worked out from their programmes, completed courses and grades (P37, P10)

@@ -769,7 +769,7 @@ begin
       execute 'update inst.wellbeing_reviews set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_reviews_reviewed_by', n);
     end if;
-    -- graduation rules, scenarios and transcripts (061_graduation.sql): the person's what-if scenarios and the transcripts
+    -- graduation rules, scenarios and transcripts (064_graduation.sql): the person's what-if scenarios and the transcripts
     -- issued to them go; their name on the rules, versions, scenarios and transcripts they wrote stays, anonymised
     if to_regclass('inst.transcripts') is not null then
       execute 'delete from inst.what_if_scenarios where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;

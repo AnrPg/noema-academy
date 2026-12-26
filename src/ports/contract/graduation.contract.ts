@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The GraduationStore contract (plan U1-GRAD, docs/adr/098, 099): every adapter passes it, with the same answers as
- * cloud/sql/institutions/061_graduation.sql and the generated policies. `make()` gives a fresh, empty unit of work.
+ * The GraduationStore contract (plan U1-GRAD, docs/adr/101, 102): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/064_graduation.sql and the generated policies. `make()` gives a fresh, empty unit of work.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

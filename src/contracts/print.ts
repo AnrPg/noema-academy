@@ -1,5 +1,5 @@
 /**
- * A document laid out for print (plan U1-GRAD, docs/adr/099): pages of text runs and rules at fixed places, in PDF
+ * A document laid out for print (plan U1-GRAD, docs/adr/102): pages of text runs and rules at fixed places, in PDF
  * points from the page's lower left corner. A domain lays it out; a DocumentPrinter (src/ports/printer.ts) writes it
  * as PDF. The same document always prints the same bytes.
  */

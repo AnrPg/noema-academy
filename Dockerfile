@@ -9,7 +9,7 @@ FROM node:22-bookworm-slim
 # the build's name, e.g. main-20261223135304+4484cfc (image.yml): shown in /healthz and the telemetry
 ARG NOEMA_API_VERSION=0.0.0
 ENV NODE_ENV=production PORT=8787 NOEMA_API_VERSION=${NOEMA_API_VERSION}
-# a TrueType font for the PDF documents (transcripts in Greek and Cyrillic too: docs/adr/099)
+# a TrueType font for the PDF documents (transcripts in Greek and Cyrillic too: docs/adr/102)
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-liberation && rm -rf /var/lib/apt/lists/*
 ENV NOEMA_PDF_FONT=/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
 WORKDIR /app

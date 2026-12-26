@@ -1,5 +1,5 @@
 /**
- * The evaluator of graduation rules (plan U1-GRAD, docs/adr/098): an Interpreter over the rule tree. Pure and total:
+ * The evaluator of graduation rules (plan U1-GRAD, docs/adr/101): an Interpreter over the rule tree. Pure and total:
  * the same tree and the same facts always give the same explanation tree.
  *
  *  · Versioned: a rule version keeps the evaluator it was published with (`evaluator`); EVALUATORS maps each to its

@@ -251,7 +251,7 @@ export interface ApiEnv {
   /** the reviewed words of the LTI launch pages (default: i18n/inst-lti beside src/) */
   readonly NOEMA_LTI_I18N_DIR?: string;
   /**
-   * The keys that sign transcripts (docs/adr/099): `scope:kid:base64,…` of PKCS #8 Ed25519 keys, scope `*` or a tenant's
+   * The keys that sign transcripts (docs/adr/102): `scope:kid:base64,…` of PKCS #8 Ed25519 keys, scope `*` or a tenant's
    * id (tools/signing-key.mjs makes one); a tenant's own keys sign before `*`, every one verifies. Unset: a production
    * server issues no transcript (no_signing_key); a development one signs with a key of this process.
    */
@@ -352,7 +352,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'tutor:write',
   'grade:read',
   'grade:write',
-  // graduation rules, the degree audit and transcripts (docs/adr/098, 099): the operations decide whose
+  // graduation rules, the degree audit and transcripts (docs/adr/101, 102): the operations decide whose
   'cred:read',
   'cred:write',
   'report:read',
@@ -751,7 +751,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // programmes, ECTS and course registration in a window (U1-PROG, docs/adr/093)
     handleProgrammeOperations(own, { transact: tenancy, now, newId, cipher: recordCipher });
-    // graduation rules, the degree audit, what-if and signed transcripts (U1-GRAD, docs/adr/098, 099)
+    // graduation rules, the degree audit, what-if and signed transcripts (U1-GRAD, docs/adr/101, 102)
     const signer: Signer | null =
       parts.signer !== undefined
         ? parts.signer

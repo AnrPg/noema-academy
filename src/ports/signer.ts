@@ -1,5 +1,5 @@
 /**
- * Signer (plan U1-GRAD, docs/adr/099; C1-CRED signs its credentials with it): signs bytes as an institution with
+ * Signer (plan U1-GRAD, docs/adr/102; C1-CRED signs its credentials with it): signs bytes as an institution with
  * Ed25519 (RFC 8032; deterministic, so the same bytes always get the same signature), with the tenant's own key when
  * the deployment holds one, else the deployment's; and publishes the public keys (JWK, RFC 8037) a verifier checks with.
  * The keys come from the secret NOEMA_SIGNING_KEYS, never from the repository.

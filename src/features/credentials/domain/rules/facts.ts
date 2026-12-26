@@ -1,5 +1,5 @@
 /**
- * What the evaluator reads about a learner (plan U1-GRAD, docs/adr/098), and the same facts changed by a what-if. Pure.
+ * What the evaluator reads about a learner (plan U1-GRAD, docs/adr/101), and the same facts changed by a what-if. Pure.
  *
  *  · From U1-PROG's read port (ProgrammeStore.progress): the programmes the learner is admitted to now and the courses
  *    completed (an enrolment of a section ended graduated). A course taken twice counts once, with the grade of its last

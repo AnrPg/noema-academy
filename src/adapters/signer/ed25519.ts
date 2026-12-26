@@ -1,5 +1,5 @@
 /**
- * The Signer over Ed25519 keys with WebCrypto only (plan U1-GRAD, docs/adr/099). The ring comes from the secret
+ * The Signer over Ed25519 keys with WebCrypto only (plan U1-GRAD, docs/adr/102). The ring comes from the secret
  * NOEMA_SIGNING_KEYS, `scope:kid:base64,scope:kid:base64,…`: `scope` is a tenant's id (`tn_…`, that institution's own
  * key) or `*` (the deployment's, for every institution without one); base64 is the PKCS #8 DER of an Ed25519 private key.
  * The first key of a scope signs; every key stays published, so a key is rotated by putting a new one first and keeping

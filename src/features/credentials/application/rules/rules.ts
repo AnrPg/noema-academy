@@ -1,5 +1,5 @@
 /**
- * Graduation rules, the degree audit, what-if and transcripts on the operation bus (plan U1-GRAD, docs/adr/098, 099):
+ * Graduation rules, the degree audit, what-if and transcripts on the operation bus (plan U1-GRAD, docs/adr/101, 102):
  * cred.define_rule, get_rule, publish_rule_version, check_progress, what_if, save_scenario, list_scenarios,
  * preview_transcript, issue_transcript. Every call runs as the signed-in person in one unit of work, so row-level
  * security applies (src/contracts/authz.ts) and a change commits with its event (ADR 013) and its audit entry.

@@ -1,9 +1,9 @@
-# ADR 099 · Transcripts: a signed snapshot printed as PDF
+# ADR 102 · Transcripts: a signed snapshot printed as PDF
 
 * **Status:** accepted (2026-12-26); plan task U1-GRAD of phase 5 (docs/plan/INSTITUTIONS_PLAN.md, codes Η1–Η3; the
   design rows: the transcript as a document template, a signed PDF); the owner's decision that secrets and keys are never
   in the repository (their names are documented in docs/API_SERVER.md and the deploy notes, like NOEMA_RECORD_KEYS).
-* **See:** ADR 002 (hexagonal architecture), 045 (the gradebook), 093 (programmes and progress), 098 (graduation rules
+* **See:** ADR 002 (hexagonal architecture), 045 (the gradebook), 093 (programmes and progress), 101 (graduation rules
   and the audit).
 
 ## Decision
@@ -51,7 +51,7 @@
   learners at once (only those who met the rule, if asked; the others are listed as skipped with the reason), in one of
   the five languages; event TranscriptIssued (ids only). Nobody ready: nothing is issued and no event is emitted.
 - A learner previews and reads their own; a guardian reads their child's issued ones; a manager (owner, admin) previews,
-  issues and lists. A transcript shows grades, so the office's staff without a manager's role do not issue (ADR 098).
+  issues and lists. A transcript shows grades, so the office's staff without a manager's role do not issue (ADR 101).
 - The printed words are the reviewed catalogue's (i18n/inst-cred, `inst.cred.transcript.<word>`); a language whose
   catalogue is still a draft prints English until it is reviewed. The snapshot keeps the words it printed, so a later
   change of words does not change an issued transcript.

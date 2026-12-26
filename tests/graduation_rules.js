@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan U1-GRAD (docs/adr/098, docs/adr/099): graduation rules as data, the degree audit, what-if and transcripts
+// Gate of plan U1-GRAD (docs/adr/101, docs/adr/102): graduation rules as data, the degree audit, what-if and transcripts
 // over the operation bus, in memory. The office keeps a programme's rule as a tree (all of, any of, at least n, courses
 // passed, grades, ECTS overall and per set with caps, an average on a scale, another programme) and publishes it in
 // versions, one per intake year; a learner is bound to the version of the year they were admitted, so a later version
@@ -477,7 +477,7 @@ const ok = (cond, what) => {
   ok(code(await run('cred.check_progress', { tenantId, personId: 'l' }, 't')) === 'auth.forbidden', 'nor does a teacher');
   ok(
     code(await run('cred.check_progress', { tenantId, personId: 'l' }, 's')) === 'auth.forbidden',
-    'nor the office’s staff, who read no grades (docs/adr/098)',
+    'nor the office’s staff, who read no grades (docs/adr/101)',
   );
   ok(code(await run('cred.what_if', { tenantId, personId: 'l', changes: {} }, 'm')) === 'auth.forbidden', 'nor tries another’s what-if');
   ok(

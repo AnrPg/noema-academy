@@ -1,5 +1,5 @@
 /**
- * Comparing two trees of a rule (plan U1-GRAD, docs/adr/098): its draft and a version, or two versions ("compare with
+ * Comparing two trees of a rule (plan U1-GRAD, docs/adr/101): its draft and a version, or two versions ("compare with
  * last year"). Nodes are paired by their key; a change is a node added, removed, changed in its own fields, or moved
  * to another parent (a sibling put before it moves no node). Pure.
  */

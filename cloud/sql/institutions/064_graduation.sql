@@ -1,5 +1,5 @@
 -- noema-api: graduation rules, the degree audit's versions, what-if scenarios and transcripts (plan U1-GRAD,
--- docs/adr/098, 099). A programme's rule is a tree kept as data (its draft is edited with a revision); publishing freezes
+-- docs/adr/101, 102). A programme's rule is a tree kept as data (its draft is edited with a revision); publishing freezes
 -- the draft as a numbered version for the intakes from a year on, with the evaluator that reads it. A learner keeps a few
 -- what-if scenarios; a transcript is a signed snapshot of their record. Versions and transcripts are never changed or
 -- deleted by the app (no update or delete is granted; only the erasure of a person, 006, removes a transcript). The audit

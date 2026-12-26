@@ -603,7 +603,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** a programme's graduation rule kept as data in versions bound to intake years, a learner's degree audit
   and what-if worked out from their programmes, completed courses and grades, saved what-if scenarios, and transcripts:
-  a snapshot of the record signed with the institution's key and printed as PDF (ADR 098, 099).
+  a snapshot of the record signed with the institution's key and printed as PDF (ADR 101, 102).
 - **Risks:** a learner told wrongly that they graduate or not; a rule change applied to learners admitted under an older
   one; grades shown to someone with no business with them through an audit or a transcript; a forged or altered
   transcript; a signing key leaking.

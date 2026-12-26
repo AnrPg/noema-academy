@@ -206,7 +206,7 @@ export interface TenancyTx {
   readonly lti: LtiStore;
   /** the course catalogue, programmes, sections and course registration (U1-PROG, docs/adr/093) */
   readonly programmes: ProgrammeStore;
-  /** graduation rules and their versions, what-if scenarios and transcripts (U1-GRAD, docs/adr/098, 099) */
+  /** graduation rules and their versions, what-if scenarios and transcripts (U1-GRAD, docs/adr/101, 102) */
   readonly graduation: GraduationStore;
   /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/094) */
   readonly caseLinks: CaseLinkStore;

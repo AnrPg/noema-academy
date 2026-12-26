@@ -1,5 +1,5 @@
 /**
- * The transcript of records (plan U1-GRAD, docs/adr/099): its lines from the learner's record, and the document laid
+ * The transcript of records (plan U1-GRAD, docs/adr/102): its lines from the learner's record, and the document laid
  * out for print from a snapshot and its signature. Pure: the same snapshot and signature always give the same document.
  */
 import { FULL, type ScaleDef } from '../../../../contracts/gradebook.ts';

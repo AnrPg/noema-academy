@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* noema-academy — a new key that signs transcripts (docs/adr/099), as NOEMA_SIGNING_KEYS takes it: `scope:kid:base64` of a
+/* noema-academy — a new key that signs transcripts (docs/adr/102), as NOEMA_SIGNING_KEYS takes it: `scope:kid:base64` of a
    PKCS #8 Ed25519 key; scope `*` (every institution) or a tenant's id (its own key, which signs before `*`).
    Usage: node tools/signing-key.mjs [scope] [kid] — prints the entry on stdout (put it in the secret, never in the repo).
    Rotation: add the new entry before the old one (the first of a scope signs); keep the old one while transcripts it

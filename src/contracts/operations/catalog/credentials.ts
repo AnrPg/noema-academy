@@ -1,5 +1,5 @@
 /**
- * Graduation rules, the degree audit, what-if and transcripts (plan U1-GRAD, docs/adr/098, 099), on the server
+ * Graduation rules, the degree audit, what-if and transcripts (plan U1-GRAD, docs/adr/101, 102), on the server
  * (noema-api), contexts C10 and C9. The office (or a role that manages enrolments in the programme's unit) keeps a
  * programme's rule as a tree, publishes it as a version for the intakes from a year on, and issues signed transcripts;
  * a learner (their guardian, the office, a role that sees them) reads their audit against the version of their intake

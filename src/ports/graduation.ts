@@ -1,8 +1,8 @@
 /**
- * GraduationStore (plan U1-GRAD, docs/adr/098, 099): a programme's graduation rule and its draft, the versions published
+ * GraduationStore (plan U1-GRAD, docs/adr/101, 102): a programme's graduation rule and its draft, the versions published
  * from it (frozen), a learner's saved what-if scenarios, and the transcripts issued (frozen). It runs inside a tenancy
  * unit of work (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in
- * src/contracts/authz.ts, the triggers of cloud/sql/institutions/061_graduation.sql) decides: every member reads the
+ * src/contracts/authz.ts, the triggers of cloud/sql/institutions/064_graduation.sql) decides: every member reads the
  * rules and versions; the office or a role that manages enrolments in the programme's unit writes them and issues
  * transcripts; a learner, whoever may see them, and the office keep the learner's scenarios; a learner, their guardian
  * and the office read the learner's transcripts. A version and a transcript are never changed or deleted.

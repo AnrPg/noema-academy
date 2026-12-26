@@ -1,4 +1,4 @@
-# ADR 098 · Graduation rules, the degree audit and what-if
+# ADR 101 · Graduation rules, the degree audit and what-if
 
 * **Status:** accepted (2026-12-26); plan task U1-GRAD of phase 5 (docs/plan/INSTITUTIONS_PLAN.md, codes Η1–Η3; the
   design rows Η1–Η3: a Specification kept as data, a versioned evaluator, each learner bound to the rule version of their
@@ -8,7 +8,7 @@
   tenant's own words).
 * **See:** ADR 002 (hexagonal architecture), 010 (contexts: C10 credentials), 011 (the operation registry), 016 and 039
   (the settings registry and the switches), 045 (the gradebook: scales, final grades, who reads grades), 093 (U1-PROG:
-  programmes, ECTS and the read port of progress), 099 (transcripts, the same task).
+  programmes, ECTS and the read port of progress), 102 (transcripts, the same task).
 
 ## Decision
 
@@ -82,8 +82,8 @@
 
 ### The contract
 
-- Migration 061_graduation.sql: `inst.grad_rules` (one per programme), `inst.grad_rule_versions` (one per rule and intake
-  year), `inst.what_if_scenarios` and `inst.transcripts` (ADR 099), with row-level security generated from
+- Migration 064_graduation.sql: `inst.grad_rules` (one per programme), `inst.grad_rule_versions` (one per rule and intake
+  year), `inst.what_if_scenarios` and `inst.transcripts` (ADR 102), with row-level security generated from
   `TABLE_POLICIES`; the feature `graduation` added to the switches.
 - Port `GraduationStore` (src/ports/graduation.ts) in memory and on PostgreSQL, with its contract
   (src/ports/contract/graduation.contract.ts).

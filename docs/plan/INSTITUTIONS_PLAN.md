@@ -1628,7 +1628,7 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `credentials`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `U1-PROG`, `S1-GRD`.
-- Contexts: C10, C9. ADR: 010, 098, 099. Μοτίβα: Interpreter (δέντρο εκφράσεων), Specification.
+- Contexts: C10, C9. ADR: 010, 101, 102. Μοτίβα: Interpreter (δέντρο εκφράσεων), Specification.
 - Αρχεία: `src/features/credentials/domain/rules`, `src/features/credentials/application/rules`, `src/adapters/signer`, `src/adapters/pdf`.
 - Λειτουργίες (9): `cred.check_progress`, `cred.define_rule`, `cred.get_rule`, `cred.issue_transcript`, `cred.list_scenarios`, `cred.preview_transcript`, `cred.publish_rule_version`, `cred.save_scenario`, `cred.what_if`.
 - Γεγονότα (4): `CredentialRuleDefined`, `RuleVersionPublished`, `TranscriptIssued`, `WhatIfScenarioSaved`.

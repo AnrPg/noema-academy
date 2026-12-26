@@ -326,7 +326,7 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   // a school's learning record store and wellbeing alerts to the counsellor (docs/adr/097)
   def('lrs.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Λ3'] }),
   def('wellbeing_alerts.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Μ5'] }),
-  // graduation rules, the degree audit, what-if and transcripts (docs/adr/098, 099)
+  // graduation rules, the degree audit, what-if and transcripts (docs/adr/101, 102)
   def('graduation.enabled', {
     schema: bool,
     default: true,

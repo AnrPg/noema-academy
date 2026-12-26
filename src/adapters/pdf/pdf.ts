@@ -1,5 +1,5 @@
 /**
- * A DocumentPrinter writing PDF 1.7 (ISO 32000-1) with no dependency (plan U1-GRAD, docs/adr/099): text runs and rules at
+ * A DocumentPrinter writing PDF 1.7 (ISO 32000-1) with no dependency (plan U1-GRAD, docs/adr/102): text runs and rules at
  * fixed places, every stream deflated (node:zlib), no clock and no random identifier, so the same document always gives
  * the same bytes.
  *

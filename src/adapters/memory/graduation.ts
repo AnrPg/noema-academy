@@ -1,5 +1,5 @@
 /**
- * GraduationStore in memory, as cloud/sql/institutions/061_graduation.sql: the generated row rules (policyOf), one rule
+ * GraduationStore in memory, as cloud/sql/institutions/064_graduation.sql: the generated row rules (policyOf), one rule
  * per programme, a version's number and intake year once each per rule, versions and transcripts never changed, the
  * programme's unit on each row. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of
  * work's rollback undoes them.

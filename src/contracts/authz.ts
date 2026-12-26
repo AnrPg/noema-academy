@@ -2533,7 +2533,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: registrar('tenant_id'),
     updateCheck: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
   },
-  // ── graduation rules, what-if and transcripts (U1-GRAD, docs/adr/098, 099) ──────────────────────────────────────────
+  // ── graduation rules, what-if and transcripts (U1-GRAD, docs/adr/101, 102) ──────────────────────────────────────────
   // a programme's rule and its draft: every member reads them (they are the programme's regulations); the office, or
   // whoever may manage enrolments in the programme's unit, writes them
   {

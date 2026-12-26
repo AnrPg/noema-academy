@@ -1,5 +1,5 @@
 /**
- * Graduation rules, the degree audit, what-if and the transcript of records (plan U1-GRAD, docs/adr/098, 099), context
+ * Graduation rules, the degree audit, what-if and the transcript of records (plan U1-GRAD, docs/adr/101, 102), context
  * C10 with C9: shared by the operations' schemas, the GraduationStore port and its adapters, and the credentials feature.
  *
  *  · A graduation rule (`rl_…`) belongs to one programme of U1-PROG (docs/adr/093). It is a tree of nodes (a

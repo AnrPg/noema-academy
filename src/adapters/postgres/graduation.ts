@@ -1,5 +1,5 @@
 /**
- * GraduationStore over cloud/sql/institutions/061_graduation.sql (plan U1-GRAD, docs/adr/098, 099). It runs in the
+ * GraduationStore over cloud/sql/institutions/064_graduation.sql (plan U1-GRAD, docs/adr/101, 102). It runs in the
  * tenancy transaction, which names the person; row-level security decides what that person reads and writes, and no
  * update or delete is granted on versions and transcripts. Statements are parameterised.
  */

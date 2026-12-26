@@ -1,5 +1,5 @@
 /**
- * A graduation rule's tree (plan U1-GRAD, docs/adr/098): read from what a caller sent, checked, given its missing node
+ * A graduation rule's tree (plan U1-GRAD, docs/adr/101): read from what a caller sent, checked, given its missing node
  * keys, written canonically (the same tree always gives the same text and digest), and the references it makes (courses,
  * programmes, scales) listed for the caller to check. Pure.
  */
