@@ -20,6 +20,8 @@ import { brevoMailer } from '../adapters/brevo/mailer.ts';
 import { webPusher } from '../adapters/webpush/webpush.ts';
 import type { Pusher } from '../ports/pusher.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
+import { publishDueAnnouncements } from '../features/communication/application/messaging.ts';
+import { pgDueAnnouncements } from '../adapters/postgres/messaging.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
 import { pgAuditAnchors } from '../adapters/postgres/audit.ts';
@@ -184,6 +186,12 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
     { id: 'noema.worker.reminders', every: 300_000, run: () => reminders.remind(Date.now(), 86_400_000, 200) },
     // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
+    // TH1-COMM: the scheduled announcements whose time has come go, each as its author (docs/adr/082)
+    {
+      id: 'noema.worker.announcements',
+      every: 60_000,
+      run: () => publishDueAnnouncements({ transact: tenancy, now: Date.now, newId, due: pgDueAnnouncements(sql) }),
+    },
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },

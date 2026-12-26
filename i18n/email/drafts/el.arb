@@ -45,6 +45,10 @@
   "email.notify.tutor.report.body": "Ο καθηγητής σου έστειλε μια αναφορά προόδου για τα μαθήματα. Άνοιξε την εφαρμογή για να τη διαβάσεις.",
   "email.notify.tutor.reminder.subject": "Πλησιάζει ένα μάθημα",
   "email.notify.tutor.reminder.body": "Υπάρχει μάθημα κλεισμένο μέσα στο επόμενο εικοσιτετράωρο. Άνοιξε την εφαρμογή για να δεις πότε.",
+  "email.notify.comm.announcement.subject": "Νέα ανακοίνωση από το σχολείο σου",
+  "email.notify.comm.announcement.body": "Το σχολείο σου δημοσίευσε μια ανακοίνωση για σένα. Άνοιξε την εφαρμογή για να τη διαβάσεις.",
+  "email.notify.comm.message.subject": "Νέο μήνυμα",
+  "email.notify.comm.message.body": "Κάποιος από το σχολείο σου σού έγραψε. Άνοιξε την εφαρμογή για να το διαβάσεις και να απαντήσεις.",
   "email.notify.common.open": "Άνοιξε το Noema Academy",
   "email.notify.common.why": "Λαμβάνεις αυτό το e-mail επειδή διάλεξες e-mail για αυτό το είδος ειδοποίησης. Μπορείς να το αλλάξεις στις Ρυθμίσεις › Ειδοποιήσεις."
 }

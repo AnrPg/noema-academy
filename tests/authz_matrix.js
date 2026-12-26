@@ -57,6 +57,8 @@ const ok = (cond, what) => {
     'resource.manage': ['owner', 'admin'],
     'resource.reserve': ['owner', 'admin', 'teacher', 'staff'],
     'class.staff': ['owner', 'admin'],
+    // a school's announcements (TH1-COMM): tenant-wide, the managers; a role given in a unit allows it there and below
+    'announcement.publish': ['owner', 'admin'],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {

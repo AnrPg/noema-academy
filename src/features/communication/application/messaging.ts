@@ -229,10 +229,13 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
     return ok({ tenantId: i.tenantId, scope: 'school', unitId: root?.id ?? null, classId: null, audience });
   };
   /** whether the caller may announce to the target (the database answers: inst.comm_audience); audited when not */
+  /** … and how many it would reach now (the caller left out) */
   const mayAnnounce = async (tx: TenancyTx, ctx: CallContext, op: string, t: AnnounceTarget): Promise<Result<number>> => {
     try {
       const a = await tx.messaging.audience(t, COMM_LIMITS.maxRecipients);
-      return ok(new Set([...a.staff, ...a.learners, ...a.guardians]).size);
+      const to = new Set([...a.staff, ...a.learners, ...a.guardians]);
+      to.delete(ctx.principal.id);
+      return ok(to.size);
     } catch {
       await denied(tx, ctx, t.tenantId, op, t.unitId ?? t.classId, 'no_permission');
       return err(forbidden(op));

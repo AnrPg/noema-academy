@@ -56,6 +56,7 @@ import { orgFor } from './org.ts';
 import { copySchoolTables, emptySchoolTables, mayInUnitFor, schoolFor } from './school.ts';
 import {
   announcedToFor,
+  sendsAnnouncementIn,
   copyMessagingTables,
   emptyMessagingTables,
   inConversationFor,
@@ -309,7 +310,7 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
   const related = (tenant: string, relation: Relation, object: string): boolean =>
     !!active(tenant) &&
     db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object);
-  return {
+  const facts: RowFacts = {
     person,
     holds: (tenant: string, roles?: readonly Role[]) => {
       const m = active(tenant);
@@ -343,7 +344,9 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     // a school's conversations and announcements (048_messaging.sql)
     inConversation: inConversationFor(db, person),
     announcedTo: announcedToFor(db, person),
+    sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
   };
+  return facts;
 }
 
 const relationRow = (r: RelationTuple) => ({

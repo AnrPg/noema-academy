@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 376 λειτουργίες API/MCP, 223 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1434,10 +1434,10 @@ flowchart TB
 
 - Φάση 4, πακέτο TH1, ροή εργασίας `communication`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `TH1-NOT`, `S1-HIER`.
-- Contexts: C11. ADR: 010. Μοτίβα: Observer, Outbox.
+- Contexts: C11. ADR: 010, 082. Μοτίβα: Observer, Outbox.
 - Αρχεία: `src/features/communication`, `src/features/social`.
-- Λειτουργίες (5): `comm.announce`, `comm.list_announcements`, `comm.list_conversations`, `comm.schedule_announcement`, `comm.send_message`.
-- Γεγονότα (3): `AnnouncementPublished`, `AnnouncementScheduled`, `MessageSent`.
+- Λειτουργίες (12): `comm.announce`, `comm.cancel_announcement`, `comm.get_announcement`, `comm.get_conversation`, `comm.get_messaging_rules`, `comm.list_announcements`, `comm.list_conversations`, `comm.mark_conversation_read`, `comm.schedule_announcement`, `comm.send_message`, `comm.set_guardian_rules`, `comm.set_messaging_rules`.
+- Γεγονότα (7): `AnnouncementCancelled`, `AnnouncementPublished`, `AnnouncementScheduled`, `ConversationRead`, `GuardianMessagingRulesSet`, `MessageSent`, `MessagingRulesSet`.
 - Παραδοτέα: Announcement με προγραμματισμό; Conversation με κανόνες SOCIAL.md.
 - Αποδοχή: Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος.
 - Πύλη: tests/messaging_rules.js

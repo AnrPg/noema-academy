@@ -109,6 +109,11 @@ export type RowRule =
   | { readonly inConversation: { readonly tenant: string; readonly conversation: string; readonly party?: boolean } }
   /** the announcement named by column `announcement` of that tenant reached the person (inst.person_announced_to, docs/adr/082) */
   | { readonly announcedTo: { readonly tenant: string; readonly announcement: string } }
+  /**
+   * the person may send the announcement named by column `announcement` of that tenant: it is scheduled or going now, and
+   * they made it, manage the tenant, may announce in its unit or teach its class (inst.person_sends_announcement, docs/adr/082)
+   */
+  | { readonly sendsAnnouncement: { readonly tenant: string; readonly announcement: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -1226,11 +1231,18 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
-  // who an announcement reached (kept when it goes): each reads their own, the one who sent it and the managers all
+  // who an announcement reached (kept when it goes): each reads their own, the one who sent it and the managers all;
+  // written by whoever sends it, of an announcement they may send
   {
     table: 'announcement_recipients',
     select: { any: [{ self: 'person_id' }, { self: 'published_by' }, manager('tenant_id')] },
-    insert: { all: [{ self: 'published_by' }, { member: { tenant: 'tenant_id' } }] },
+    insert: {
+      all: [
+        { self: 'published_by' },
+        { member: { tenant: 'tenant_id' } },
+        { sendsAnnouncement: { tenant: 'tenant_id', announcement: 'announcement_id' } },
+      ],
+    },
   },
   // conversations (docs/adr/082, docs/SOCIAL.md): one per pair; read by its two people and, between staff and a learner
   // under 18, by that learner's guardians who did not opt out; started by one of the two, in their own name
@@ -1311,6 +1323,8 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('inConversation' in r)
     return `inst.person_in_conversation(${ident(r.inConversation.tenant)}, ${ident(r.inConversation.conversation)}, ${r.inConversation.party ? 'true' : 'false'})`;
   if ('announcedTo' in r) return `inst.person_announced_to(${ident(r.announcedTo.tenant)}, ${ident(r.announcedTo.announcement)})`;
+  if ('sendsAnnouncement' in r)
+    return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1444,6 +1458,8 @@ export interface RowFacts {
   inConversation?(tenant: string, conversation: string, party: boolean): boolean;
   /** the announcement reached the person (inst.person_announced_to); absent: never */
   announcedTo?(tenant: string, announcement: string): boolean;
+  /** the person may send the announcement (inst.person_sends_announcement); absent: never */
+  sendsAnnouncement?(tenant: string, announcement: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -1490,6 +1506,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.announcedTo.tenant);
     const a = text(r.announcedTo.announcement);
     return t !== null && a !== null && (f.announcedTo?.(t, a) ?? false);
+  }
+  if ('sendsAnnouncement' in r) {
+    const t = text(r.sendsAnnouncement.tenant);
+    const a = text(r.sendsAnnouncement.announcement);
+    return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

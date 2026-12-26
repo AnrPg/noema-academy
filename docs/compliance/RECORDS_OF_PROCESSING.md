@@ -212,3 +212,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   role, a calendar, the branding or a room.
 - **Retention:** with the tenant; on a person's erasure their unit roles and class places are deleted and their name on
   the rest is anonymised; their roles, reservations and class places are part of their export.
+
+### P20 · A school's announcements and conversations
+
+- **Tasks:** TH1-COMM.
+- **Subjects and data:** members: the announcements they made or that reached them (who it reached when it went), the
+  messages they wrote in a conversation with another member and when they last read it; for a learner under 18, that a
+  conversation with staff is theirs (so their guardians may read it); a guardian's choices for a ward (who on the staff may
+  write to them, messages with other learners, whether the guardian reads them); the school's rules for conversations.
+- **Retention:** with the tenant; on a person's erasure their messages, read marks, received announcements and the
+  guardian choices by or about them are deleted, and their name on the conversations and announcements that stay is
+  anonymised; their conversations, messages, received announcements and guardian choices are part of their export.

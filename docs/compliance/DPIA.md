@@ -362,3 +362,17 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   erasure a person's roles and class places are deleted and their name on everything else anonymised; the roles,
   bookings and class places are part of their export; the tenant's switch `school` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### TH1-COMM
+
+- **Processing:** a school's announcements and who they reached; one-to-one conversations between staff, learners and
+  guardians, including learners under 18; the school's and each guardian's rules for them (ADR 082).
+- **Risks:** an adult writing to a child unseen; a message reaching someone the school or a family did not want; an
+  announcement read by people it was not for; conversations read by staff who are not in them.
+  **Measures:** a message to a learner under 18 passes the strictest of the school's and every guardian's rules, and their
+  guardians read the conversations with staff by default (each may opt out); the rule in force is shown with every
+  conversation; only the two people of a conversation (and those guardians) read it, also in row-level security; an
+  announcement is read by whoever may announce there and the people it reached, recipients are written only by whoever may
+  send it; nothing that was written goes into an event, a notification or an e-mail; refusals are audited with their rule;
+  the tenant's switch `comm` hides it all.
+- **Residual:** low. **Decision:** go.

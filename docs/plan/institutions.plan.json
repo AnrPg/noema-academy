@@ -3750,7 +3750,8 @@
     "C11"
    ],
    "adrs": [
-    "010"
+    "010",
+    "082"
    ],
    "patterns": [
     "Observer",
@@ -3768,21 +3769,32 @@
    ],
    "operations": [
     "comm.announce",
+    "comm.cancel_announcement",
+    "comm.get_announcement",
+    "comm.get_conversation",
+    "comm.get_messaging_rules",
     "comm.list_announcements",
     "comm.list_conversations",
+    "comm.mark_conversation_read",
     "comm.schedule_announcement",
-    "comm.send_message"
+    "comm.send_message",
+    "comm.set_guardian_rules",
+    "comm.set_messaging_rules"
    ],
    "events": [
+    "AnnouncementCancelled",
     "AnnouncementPublished",
     "AnnouncementScheduled",
-    "MessageSent"
+    "ConversationRead",
+    "GuardianMessagingRulesSet",
+    "MessageSent",
+    "MessagingRulesSet"
    ],
    "acceptance": "Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος.",
    "gate_fixture": "tests/messaging_rules.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "L4-ICS",

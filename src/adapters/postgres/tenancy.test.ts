@@ -33,6 +33,8 @@ import { planningContract } from '../../ports/contract/planning.contract.ts';
 import { trainingContract } from '../../ports/contract/tdev.contract.ts';
 import { featuresContract } from '../../ports/contract/features.contract.ts';
 import { schoolContract } from '../../ports/contract/school.contract.ts';
+import { messagingContract } from '../../ports/contract/messaging.contract.ts';
+import { pgDueAnnouncements } from './messaging.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { pgItemStatsWork } from './quality.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
@@ -77,6 +79,7 @@ if (!url) {
   trainingContract('postgres', fresh);
   featuresContract('postgres', fresh);
   schoolContract('postgres', fresh);
+  messagingContract('postgres', async () => ({ transact: await fresh(), due: pgDueAnnouncements(db) }));
   qualityContract('postgres', async () => ({ transact: await fresh(), work: pgItemStatsWork(db) }));
   tutorReportsContract('postgres', fresh);
   auditAnchorContract('postgres', async () => ({ transact: await fresh(), queue: pgAuditAnchors(db) }));

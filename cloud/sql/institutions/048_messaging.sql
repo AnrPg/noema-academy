@@ -131,6 +131,20 @@ create or replace function inst.person_announced_to(p_tenant text, p_announcemen
 $$;
 revoke all on function inst.person_announced_to(text, text) from public;
 
+-- the person may send the announcement: it is scheduled or going now, and they made it, manage the tenant, may announce in
+-- its unit (inherited down the tree) or teach its class (an active member)
+create or replace function inst.person_sends_announcement(p_tenant text, p_announcement text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select inst.person_holds(p_tenant) and exists (
+    select 1 from inst.announcements a
+     where a.id = p_announcement and a.tenant_id = p_tenant and a.status in ('scheduled', 'published')
+       and (a.created_by = inst.current_person()
+            or inst.person_holds(p_tenant, array['owner', 'admin'])
+            or (a.unit_id is not null and inst.person_may_in_unit(p_tenant, a.unit_id, 'announcement.publish'))
+            or (a.class_id is not null and inst.person_in_class(p_tenant, a.class_id, true))))
+$$;
+revoke all on function inst.person_sends_announcement(text, text) from public;
+
 -- ── what the rules of a conversation need (security definer: the person may not read the other's enrolments) ──────────
 -- the active members a class's teachers are: its creator, its teachers' enrolments, its co-teachers
 create or replace function inst.comm_teachers(p_tenant text, p_class text) returns setof text
@@ -314,12 +328,15 @@ end $$;
 revoke all on function inst.comm_announcement_failed(text, text, bigint) from public;
 
 -- ── the lists other files check, extended with what this one adds (whatever another migration added stays) ────────────
--- the quoted values of a check constraint
+-- the quoted values of a check constraint: each 'value' of an ARRAY[...] list, or each element of an '{a,b}' array
+-- literal (how a list written with %L::text[] reads back on the next run)
 create or replace function inst.check_values(p_table regclass, p_constraint text) returns text[]
   language sql stable set search_path = pg_catalog as $$
-  select coalesce(array_agg(distinct m[1]), '{}')
-    from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)''', 'g') as m
-   where c.conrelid = p_table and c.conname = p_constraint
+  select coalesce(array_agg(distinct x), '{}')
+    from pg_constraint c,
+         regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)''', 'g') as m,
+         unnest(case when m[1] ~ '^\{.*\}$' then string_to_array(btrim(m[1], '{}'), ',') else array[m[1]] end) as x
+   where c.conrelid = p_table and c.conname = p_constraint and x <> ''
 $$;
 revoke all on function inst.check_values(regclass, text) from public;
 
@@ -379,7 +396,7 @@ do $$ begin
     execute 'grant select, insert, update on inst.announcements, inst.conversations, inst.conversation_reads, inst.messaging_rules, inst.guardian_messaging_rules to noema_app';
     execute 'grant select, insert on inst.announcement_recipients, inst.conversation_messages to noema_app';
     execute 'revoke delete, truncate on inst.announcements, inst.announcement_recipients, inst.conversations, inst.conversation_messages, inst.conversation_reads, inst.messaging_rules, inst.guardian_messaging_rules from noema_app';
-    execute 'grant execute on function inst.person_in_conversation(text, text, boolean), inst.person_announced_to(text, text), inst.comm_pair_facts(text, text, date), inst.comm_audience(text, text, text, text, text[], integer) to noema_app';
+    execute 'grant execute on function inst.person_in_conversation(text, text, boolean), inst.person_announced_to(text, text), inst.person_sends_announcement(text, text), inst.comm_pair_facts(text, text, date), inst.comm_audience(text, text, text, text, text[], integer) to noema_app';
     execute 'grant execute on function inst.comm_due_announcements(bigint, integer), inst.comm_announcement_failed(text, text, bigint) to noema_app';
   end if;
 end $$;

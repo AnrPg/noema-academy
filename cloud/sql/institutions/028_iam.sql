@@ -283,7 +283,11 @@ begin
     ('class_predictions',     'select to_jsonb(t) from inst.class_predictions t where t.tenant_id = $1 and t.made_by = $2'),
     ('unit_roles',            'select to_jsonb(t) from inst.unit_roles t where t.tenant_id = $1 and t.person_id = $2'),
     ('class_staff',           'select to_jsonb(t) from inst.class_staff t where t.tenant_id = $1 and t.person_id = $2'),
-    ('reservations',          'select to_jsonb(t) from inst.reservations t where t.tenant_id = $1 and t.reserved_by = $2')
+    ('reservations',          'select to_jsonb(t) from inst.reservations t where t.tenant_id = $1 and t.reserved_by = $2'),
+    ('conversations',         'select to_jsonb(t) from inst.conversations t where t.tenant_id = $1 and (t.party_a = $2 or t.party_b = $2)'),
+    ('conversation_messages', 'select to_jsonb(t) from inst.conversation_messages t where t.tenant_id = $1 and t.author_id = $2'),
+    ('announcement_recipients', 'select to_jsonb(t) from inst.announcement_recipients t where t.tenant_id = $1 and t.person_id = $2'),
+    ('guardian_messaging_rules', 'select to_jsonb(t) from inst.guardian_messaging_rules t where t.tenant_id = $1 and (t.guardian_id = $2 or t.ward_id = $2)')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

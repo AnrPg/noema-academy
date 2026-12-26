@@ -356,7 +356,8 @@ export function pgMessagingStore(tx: SqlClient): MessagingStore {
       if (expected === 0) {
         const rows = await tx.query<{ t: string }>(
           `insert into inst.messaging_rules (tenant_id, learners_may_message_learners, learners_may_start, minor_contact, updated_by, updated_at, revision)
-           values ($1, $2, $3, $4, $5, $6, $7) on conflict (tenant_id) do nothing returning tenant_id as t`,
+           select $1, $2, $3, $4, $5, $6, $7 where inst.person_holds($1, array['owner', 'admin'])
+           on conflict (tenant_id) do nothing returning tenant_id as t`,
           [r.tenantId, r.learnersMayMessageLearners, r.learnersMayStart, r.minorContact, r.updatedBy, r.updatedAt, r.revision],
         );
         return rows.length === 1;

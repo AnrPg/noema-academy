@@ -1,6 +1,7 @@
 /**
  * MessagingStore in memory, as cloud/sql/institutions/048_messaging.sql: the generated row rules (policyOf, with
- * inConversation and announcedTo answered below as inst.person_in_conversation and inst.person_announced_to do), the
+ * inConversation, announcedTo and sendsAnnouncement answered below as inst.person_in_conversation,
+ * inst.person_announced_to and inst.person_sends_announcement do), the
  * unique pair of a conversation, the forward-only read mark, and the security-definer answers inst.comm_audience and
  * inst.comm_pair_facts worked out from the tables. Its tables live in the memory tenancy's
  * (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
@@ -111,6 +112,21 @@ export function announcedToFor(db: { t: World }, person: string): NonNullable<Ro
   return (tenant, id) =>
     !!active(db.t, tenant, person) &&
     db.t.announcementRecipients.some(r => r.tenantId === tenant && r.announcementId === id && r.personId === person);
+}
+
+/**
+ * inst.person_sends_announcement: the announcement is scheduled or going now, and the person (an active member) made it,
+ * manages the tenant, may announce in its unit or teaches its class
+ */
+export function sendsAnnouncementIn(w: World, tenant: string, id: string, f: RowFacts): boolean {
+  const a = w.announcements.get(id);
+  if (!a || a.tenantId !== tenant || (a.status !== 'scheduled' && a.status !== 'published') || !f.holds(tenant)) return false;
+  return (
+    a.createdBy === f.person ||
+    f.holds(tenant, ['owner', 'admin']) ||
+    (a.unitId !== null && f.mayInUnit(tenant, a.unitId, 'announcement.publish')) ||
+    (a.classId !== null && f.inClass(tenant, a.classId, true))
+  );
 }
 
 /** the classes a learner is in now, and the people who teach each class (inst.comm_* in 048) */
@@ -285,7 +301,7 @@ export function messagingFor(db: { t: World }, f: RowFacts): MessagingStore {
       return Promise.resolve(audienceIn(db.t, target, max));
     },
     addRecipients(tenantId, announcementId, personIds, publishedBy) {
-      if (!rowAllowed(P.rcp.insert, { tenant_id: tenantId, published_by: publishedBy }, f)) return refused('recipients');
+      if (!rowAllowed(P.rcp.insert, { tenant_id: tenantId, announcement_id: announcementId, published_by: publishedBy }, f)) return refused('recipients');
       const had = new Set(
         db.t.announcementRecipients.filter(r => r.announcementId === announcementId).map(r => r.personId),
       );

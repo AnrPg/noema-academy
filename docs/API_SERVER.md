@@ -223,6 +223,12 @@ The operator switches a feature of the institutions' area off for every tenant a
 <epoch ms>) on conflict (key) do update set value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at;`
 (the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
 setting it to `true`, gives the tenants' own switches back.
+`048_messaging.sql` (a school's announcements and conversations, docs/adr/082: announcements with who they reached,
+one conversation per pair and its messages, the school's rules for conversations and each guardian's, the feature
+`comm`, the notification kinds `comm.announcement` and `comm.message`) runs after `042_school.sql` and before
+`090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the `comm.*` operations of
+announcements and conversations are the person's own, and the worker sends the scheduled announcements that are due every
+minute, each as its author (`noema.worker.announcements`).
 
 ### Applying migrations (staging and production)
 

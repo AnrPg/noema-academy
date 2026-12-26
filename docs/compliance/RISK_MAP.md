@@ -58,6 +58,7 @@ tasks here in the same way before it closes.
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
 | S1-HIER | no AI system | yes | low | P19 |
+| TH1-COMM | no AI system | yes | low | P20 |
 
 ## Tasks
 
@@ -348,3 +349,17 @@ tasks here in the same way before it closes.
   only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
   and `iam.explain_access` says why in plain words.
 - **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.
+
+### TH1-COMM
+
+- **AI Act:** no AI system. A school's announcements and one-to-one conversations between staff, learners and guardians
+  (ADR 082): fixed rules decide who may write to whom; nothing is drafted, ranked or inferred about anyone, and none of it
+  is offered to agents.
+- **Personal data:** yes. What people write to each other and the announcements that reached them, including learners
+  under 18; a guardian's choices for a ward.
+- **Risk:** low. A message reaching a child against the family's or the school's wish: the strictest of the school's and
+  every guardian's rules decides, the guardians read a ward's conversations with staff unless they opted out, the rule in
+  force is shown with the conversation, and row-level security keeps every conversation to its two people (and those
+  guardians).
+- **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
+  log.

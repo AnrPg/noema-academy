@@ -817,7 +817,7 @@ drop policy if exists announcement_recipients_change on inst.announcement_recipi
 drop policy if exists announcement_recipients_remove on inst.announcement_recipients;
 drop policy if exists announcement_recipients_own on inst.announcement_recipients;
 create policy announcement_recipients_read on inst.announcement_recipients for select using (person_id = inst.current_person() or published_by = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy announcement_recipients_create on inst.announcement_recipients for insert with check (published_by = inst.current_person() and inst.person_holds(tenant_id));
+create policy announcement_recipients_create on inst.announcement_recipients for insert with check (published_by = inst.current_person() and inst.person_holds(tenant_id) and inst.person_sends_announcement(tenant_id, announcement_id));
 
 -- conversations
 alter table inst.conversations enable row level security;

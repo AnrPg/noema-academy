@@ -338,6 +338,33 @@ begin
       execute 'update inst.reservations set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('reservations_cancelled_by', n);
     end if;
+    -- a school's announcements and conversations (048_messaging.sql): the messages the person wrote, their read marks,
+    -- the announcements that reached them and their rules as a guardian (or a guardian's for them) go; the conversations
+    -- they were in, the announcements they made and the school's rules they set stay, anonymised
+    if to_regclass('inst.conversations') is not null then
+      execute 'delete from inst.conversation_messages where tenant_id = $1 and author_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('conversation_messages', n);
+      execute 'delete from inst.conversation_reads where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('conversation_reads', n);
+      execute 'delete from inst.announcement_recipients where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('announcement_recipients', n);
+      execute 'delete from inst.guardian_messaging_rules where tenant_id = $1 and (guardian_id = $2 or ward_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('guardian_messaging_rules', n);
+      execute 'update inst.conversations set party_a = case when party_a = $2 then $3 else party_a end, party_b = case when party_b = $2 then $3 else party_b end where tenant_id = $1 and (party_a = $2 or party_b = $2)' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('conversations_party', n);
+      execute 'update inst.conversations set minor_id = null where tenant_id = $1 and minor_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('conversations_minor_id', n);
+      execute 'update inst.conversations set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('conversations_created_by', n);
+      execute 'update inst.announcements set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('announcements_created_by', n);
+      execute 'update inst.announcements set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('announcements_updated_by', n);
+      execute 'update inst.announcement_recipients set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('announcement_recipients_published_by', n);
+      execute 'update inst.messaging_rules set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('messaging_rules_updated_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

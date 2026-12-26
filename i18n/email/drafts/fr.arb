@@ -45,6 +45,10 @@
   "email.notify.tutor.report.body": "Ton professeur a envoyé un bilan des cours. Ouvre l’application pour le lire.",
   "email.notify.tutor.reminder.subject": "Un cours approche",
   "email.notify.tutor.reminder.body": "Un cours est réservé dans les prochaines 24 heures. Ouvre l’application pour voir l’heure.",
+  "email.notify.comm.announcement.subject": "Une nouvelle annonce de ton école",
+  "email.notify.comm.announcement.body": "Ton école a publié une annonce pour toi. Ouvre l’application pour la lire.",
+  "email.notify.comm.message.subject": "Un nouveau message",
+  "email.notify.comm.message.body": "Quelqu’un de ton école t’a écrit. Ouvre l’application pour lire et répondre.",
   "email.notify.common.open": "Ouvrir Noema Academy",
   "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications."
 }

@@ -154,7 +154,11 @@ export interface GuardianRules {
   readonly updatedAt: number;
 }
 
-export const DEFAULT_GUARDIAN_RULES = Object.freeze({ staffContact: 'school' as GuardianContact, peers: true, sees: true });
+export const DEFAULT_GUARDIAN_RULES: Readonly<{ staffContact: GuardianContact; peers: boolean; sees: boolean }> = Object.freeze({
+  staffContact: 'school',
+  peers: true,
+  sees: true,
+});
 
 /** What a person is in a tenant, for the rules of conversations: staff (owner, admin, staff, teacher), a guardian, a learner. */
 export const PARTY_KINDS = ['staff', 'guardian', 'learner'] as const;

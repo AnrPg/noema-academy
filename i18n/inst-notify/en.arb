@@ -136,6 +136,22 @@
   "@inst.notify.kind.tutor.reminder.name": {
     "description": "The kind tutor.reminder as a row of the settings (a short name of what is told)."
   },
+  "inst.notify.kind.comm.announcement.title": "A new announcement",
+  "@inst.notify.kind.comm.announcement.title": {
+    "description": "A notification of kind comm.announcement in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.comm.announcement.name": "Announcements",
+  "@inst.notify.kind.comm.announcement.name": {
+    "description": "The kind comm.announcement as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.comm.message.title": "A new message",
+  "@inst.notify.kind.comm.message.title": {
+    "description": "A notification of kind comm.message in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.comm.message.name": "Messages",
+  "@inst.notify.kind.comm.message.name": {
+    "description": "The kind comm.message as a row of the settings (a short name of what is told)."
+  },
   "inst.notify.delivery.email.pending": "E-mail: on its way",
   "@inst.notify.delivery.email.pending": {
     "description": "Short line on a notification: what became of its email (pending)."

@@ -4071,7 +4071,8 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "announcement.publish"
                 ]
               }
             },
@@ -4352,11 +4353,12 @@
               "resource.reserve",
               "class.staff",
               "learner.view",
-              "learner.assess"
+              "learner.assess",
+              "announcement.publish"
             ]
           },
           "minItems": 1,
-          "maxItems": 8
+          "maxItems": 9
         }
       },
       "required": [
@@ -4402,7 +4404,8 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "announcement.publish"
                 ]
               }
             },
@@ -4669,7 +4672,8 @@
             "calendar.manage",
             "resource.manage",
             "resource.reserve",
-            "class.staff"
+            "class.staff",
+            "announcement.publish"
           ]
         },
         "personId": {
@@ -4743,7 +4747,8 @@
                 "calendar.manage",
                 "resource.manage",
                 "resource.reserve",
-                "class.staff"
+                "class.staff",
+                "announcement.publish"
               ]
             },
             "reasons": {
@@ -5399,11 +5404,12 @@
               "calendar.manage",
               "resource.manage",
               "resource.reserve",
-              "class.staff"
+              "class.staff",
+              "announcement.publish"
             ]
           },
           "minItems": 1,
-          "maxItems": 23
+          "maxItems": 24
         },
         "expiresAt": {
           "type": "string",
@@ -5464,7 +5470,8 @@
                   "calendar.manage",
                   "resource.manage",
                   "resource.reserve",
-                  "class.staff"
+                  "class.staff",
+                  "announcement.publish"
                 ]
               }
             },
@@ -6110,7 +6117,8 @@
                             "calendar.manage",
                             "resource.manage",
                             "resource.reserve",
-                            "class.staff"
+                            "class.staff",
+                            "announcement.publish"
                           ]
                         },
                         "via": {
@@ -6165,7 +6173,8 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "announcement.publish"
                       ]
                     }
                   },
@@ -6595,7 +6604,8 @@
                   "calendar.manage",
                   "resource.manage",
                   "resource.reserve",
-                  "class.staff"
+                  "class.staff",
+                  "announcement.publish"
                 ]
               }
             },
@@ -6756,7 +6766,8 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "announcement.publish"
                 ]
               }
             },
@@ -10491,7 +10502,8 @@
                       "tdev",
                       "plan",
                       "pedagogy",
-                      "school"
+                      "school",
+                      "comm"
                     ]
                   },
                   "enabled": {
@@ -11556,7 +11568,8 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "announcement.publish"
                       ]
                     }
                   },
@@ -11626,7 +11639,8 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "announcement.publish"
                       ]
                     }
                   },
