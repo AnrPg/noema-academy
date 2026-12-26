@@ -1565,7 +1565,8 @@ Output:
               "library",
               "sso",
               "schedule",
-              "lessons"
+              "lessons",
+              "comm"
             ]
           },
           "enabled": {
@@ -2398,7 +2399,8 @@ Output:
                 "learner.assess",
                 "enrolment.manage",
                 "record.support",
-                "library.approve"
+                "library.approve",
+                "announcement.publish"
               ]
             }
           },
@@ -2471,7 +2473,8 @@ Output:
                 "learner.assess",
                 "enrolment.manage",
                 "record.support",
-                "library.approve"
+                "library.approve",
+                "announcement.publish"
               ]
             }
           },
@@ -3257,7 +3260,8 @@ Input:
         "library",
         "sso",
         "schedule",
-        "lessons"
+        "lessons",
+        "comm"
       ]
     },
     "enabled": {
@@ -3293,7 +3297,8 @@ Output:
         "library",
         "sso",
         "schedule",
-        "lessons"
+        "lessons",
+        "comm"
       ]
     },
     "enabled": {

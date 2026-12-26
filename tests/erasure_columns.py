@@ -123,6 +123,9 @@ NOT_EXPORTED = {
     'live_questions': "asked as staff",
     'live_participants': "a device that joined a live session: the live_answers part holds what the learner sent",
     'attendance_lessons': "opened as staff",
+    'announcements': "made as staff (a school's announcements, docs/adr/082); the ones that reached the person are the announcement_recipients part",
+    'conversation_reads': "when the person last read a conversation, a mark the screen needs, not data about them; erased with them",
+    'messaging_rules': "a manager's setting (the school's rules for conversations)",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

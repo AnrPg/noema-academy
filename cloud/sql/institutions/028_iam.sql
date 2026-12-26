@@ -295,7 +295,11 @@ begin
     ('class_groups',          'select to_jsonb(t) from inst.class_groups t where t.tenant_id = $1 and $2 = any(t.members)'),
     ('live_answers',          'select to_jsonb(t) from inst.live_answers t where t.tenant_id = $1 and t.learner_id = $2'),
     ('attendance_records',    'select to_jsonb(t) from inst.attendance_records t where t.tenant_id = $1 and t.learner_id = $2'),
-    ('absence_excuses',       'select to_jsonb(t) from inst.absence_excuses t where t.tenant_id = $1 and (t.learner_id = $2 or t.given_by = $2)')
+    ('absence_excuses',       'select to_jsonb(t) from inst.absence_excuses t where t.tenant_id = $1 and (t.learner_id = $2 or t.given_by = $2)'),
+    ('conversations',         'select to_jsonb(t) from inst.conversations t where t.tenant_id = $1 and (t.party_a = $2 or t.party_b = $2)'),
+    ('conversation_messages', 'select to_jsonb(t) from inst.conversation_messages t where t.tenant_id = $1 and t.author_id = $2'),
+    ('announcement_recipients', 'select to_jsonb(t) from inst.announcement_recipients t where t.tenant_id = $1 and t.person_id = $2'),
+    ('guardian_messaging_rules', 'select to_jsonb(t) from inst.guardian_messaging_rules t where t.tenant_id = $1 and (t.guardian_id = $2 or t.ward_id = $2)')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

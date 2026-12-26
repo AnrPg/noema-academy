@@ -241,5 +241,11 @@ export const EXPORT_PARTS = [
   'live_answers',
   'attendance_records',
   'absence_excuses',
+  // C11 a school's conversations and announcements (TH1-COMM): the conversations the person is in, the messages they
+  // wrote, the announcements that reached them, their rules as a guardian or a guardian's for them
+  'conversations',
+  'conversation_messages',
+  'announcement_recipients',
+  'guardian_messaging_rules',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

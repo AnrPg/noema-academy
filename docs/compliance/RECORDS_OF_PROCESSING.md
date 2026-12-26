@@ -258,3 +258,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the class; on a learner's erasure their answers, devices, attendance and excuses are deleted, they
   leave every group (a group of only them goes), and the names of staff on the rest are anonymised; their groups,
   answers, attendance and excuses are part of their export.
+
+### P24 · A school's announcements and conversations
+
+- **Tasks:** TH1-COMM.
+- **Subjects and data:** members: the announcements they made or that reached them (who it reached when it went), the
+  messages they wrote in a conversation with another member and when they last read it; for a learner under 18, that a
+  conversation with staff is theirs (so their guardians may read it); a guardian's choices for a ward (who on the staff may
+  write to them, messages with other learners, whether the guardian reads them); the school's rules for conversations.
+- **Retention:** with the tenant; on a person's erasure their messages, read marks, received announcements and the
+  guardian choices by or about them are deleted, and their name on the conversations and announcements that stay is
+  anonymised; their conversations, messages, received announcements and guardian choices are part of their export.

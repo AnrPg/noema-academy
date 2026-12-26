@@ -61,6 +61,7 @@ tasks here in the same way before it closes.
 | S1-ENR | no AI system | yes | medium | P20 |
 | S1-LIB | no AI system | yes | low | P21 |
 | S1-SSO | no AI system | yes | medium | P22 |
+| TH1-COMM | no AI system | yes | low | P24 |
 
 ## Tasks
 
@@ -389,3 +390,17 @@ tasks here in the same way before it closes.
   pauses after thirty wrong tries; secrets are sealed or kept as hashes; events carry ids and counts only.
 - **Oversight:** a manager previews and applies every import, and decides on every sync that waits; teachers print and
   rotate their class's cards; every change, every print of cards and every refusal is in the audit log.
+
+### TH1-COMM
+
+- **AI Act:** no AI system. A school's announcements and one-to-one conversations between staff, learners and guardians
+  (ADR 082): fixed rules decide who may write to whom; nothing is drafted, ranked or inferred about anyone, and none of it
+  is offered to agents.
+- **Personal data:** yes. What people write to each other and the announcements that reached them, including learners
+  under 18; a guardian's choices for a ward.
+- **Risk:** low. A message reaching a child against the family's or the school's wish: the strictest of the school's and
+  every guardian's rules decides, the guardians read a ward's conversations with staff unless they opted out, the rule in
+  force is shown with the conversation, and row-level security keeps every conversation to its two people (and those
+  guardians).
+- **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
+  log.

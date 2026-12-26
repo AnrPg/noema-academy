@@ -42,6 +42,8 @@ export const ACTIONS = [
   'record.support',
   // the institution's library (S1-LIB, docs/adr/078): approve or return a version of an item shared in a unit
   'library.approve',
+  // a school's announcements (TH1-COMM, docs/adr/082): to the school, a unit (and every unit below it) or a class
+  'announcement.publish',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -61,6 +63,7 @@ export const UNIT_ACTIONS = [
   'enrolment.manage',
   'record.support',
   'library.approve',
+  'announcement.publish',
 ] as const satisfies readonly Action[];
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
@@ -73,7 +76,7 @@ export type UnitAction = (typeof UNIT_ACTIONS)[number];
 export const UNIT_BUILTIN_ROLES: Readonly<Record<'admin' | 'teacher' | 'staff', readonly UnitAction[]>> = Object.freeze({
   admin: UNIT_ACTIONS,
   teacher: ['resource.reserve', 'learner.view', 'learner.assess'],
-  staff: ['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage'],
+  staff: ['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage', 'announcement.publish'],
 });
 export type UnitBuiltinRole = keyof typeof UNIT_BUILTIN_ROLES;
 export const UNIT_BUILTIN_ROLE_NAMES = Object.freeze(Object.keys(UNIT_BUILTIN_ROLES)) as readonly UnitBuiltinRole[];
@@ -121,6 +124,19 @@ export type RowRule =
    * docs/adr/081). It lets them read, never teach.
    */
   | { readonly oversees: { readonly tenant: string; readonly class: string } }
+  /**
+   * the person reads the conversation named by column `conversation` of that tenant: one of its two people, or (not
+   * `party`) a guardian of the learner under 18 of a conversation between staff and them who did not opt out
+   * (inst.person_in_conversation, docs/adr/082)
+   */
+  | { readonly inConversation: { readonly tenant: string; readonly conversation: string; readonly party?: boolean } }
+  /** the announcement named by column `announcement` of that tenant reached the person (inst.person_announced_to, docs/adr/082) */
+  | { readonly announcedTo: { readonly tenant: string; readonly announcement: string } }
+  /**
+   * the person may send the announcement named by column `announcement` of that tenant: it is scheduled or going now, and
+   * they made it, manage the tenant, may announce in its unit or teach its class (inst.person_sends_announcement, docs/adr/082)
+   */
+  | { readonly sendsAnnouncement: { readonly tenant: string; readonly announcement: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -687,7 +703,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       all: [
         { self: 'created_by' },
         { member: { tenant: 'tenant_id' } },
-        { any: [{ member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'kind', value: 'enrol.joined' } }] },
+        {
+          any: [
+            { member: { tenant: 'tenant_id', roles: TUTORS } },
+            { is: { column: 'kind', value: 'enrol.joined' } },
+            // a school's conversations (docs/adr/082): any member tells the other person of a conversation of a new
+            // message (it names only the conversation, which the recipient reads only if it is theirs); an announcement
+            // is told by staff, the only ones who may make one (a unit role given to a staff member)
+            { is: { column: 'kind', value: 'comm.message' } },
+            { all: [{ is: { column: 'kind', value: 'comm.announcement' } }, { member: { tenant: 'tenant_id', roles: ['staff'] } }] },
+          ],
+        },
       ],
     },
     update: { self: 'person_id' },
@@ -1769,6 +1795,123 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
   },
+  // a school's announcements (TH1-COMM, docs/adr/082): read by whoever made one, the managers, whoever may announce in
+  // its unit (inherited down the tree), its class's teachers and the people it reached; made and changed in one's own
+  // name by one of those who may announce there. A school-wide one in a tenant with units names the root unit.
+  {
+    table: 'announcements',
+    select: {
+      any: [
+        { self: 'created_by' },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        { announcedTo: { tenant: 'tenant_id', announcement: 'id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { self: 'updated_by' },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { self: 'created_by' },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            { self: 'created_by' },
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+          ],
+        },
+      ],
+    },
+  },
+  // who an announcement reached (kept when it goes): each reads their own, the one who sent it and the managers all;
+  // written by whoever sends it, of an announcement they may send
+  {
+    table: 'announcement_recipients',
+    select: { any: [{ self: 'person_id' }, { self: 'published_by' }, manager('tenant_id')] },
+    insert: {
+      all: [
+        { self: 'published_by' },
+        { member: { tenant: 'tenant_id' } },
+        { sendsAnnouncement: { tenant: 'tenant_id', announcement: 'announcement_id' } },
+      ],
+    },
+  },
+  // conversations (docs/adr/082, docs/SOCIAL.md): one per pair; read by its two people and, between staff and a learner
+  // under 18, by that learner's guardians who did not opt out; started by one of the two, in their own name
+  {
+    table: 'conversations',
+    select: {
+      any: [{ self: 'party_a' }, { self: 'party_b' }, { inConversation: { tenant: 'tenant_id', conversation: 'id' } }],
+    },
+    insert: {
+      all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id' } }, { any: [{ self: 'party_a' }, { self: 'party_b' }] }],
+    },
+    update: { all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'party_a' }, { self: 'party_b' }] }] },
+  },
+  // its messages: read as the conversation is; written only by its two people, in their own name; never changed
+  {
+    table: 'conversation_messages',
+    select: { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id' } },
+    insert: {
+      all: [
+        { self: 'author_id' },
+        { member: { tenant: 'tenant_id' } },
+        { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id', party: true } },
+      ],
+    },
+  },
+  // how far each reader has read: their own mark, of a conversation they read
+  {
+    table: 'conversation_reads',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id' } }] },
+    update: { self: 'person_id' },
+    updateCheck: { all: [{ self: 'person_id' }, { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id' } }] },
+  },
+  // the school's rules for conversations: every member reads them (the screens show the rule in force), a manager sets them
+  {
+    table: 'messaging_rules',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+  },
+  // a guardian's rules for a ward: theirs to set while they are its guardian; the ward and the managers read them too
+  {
+    table: 'guardian_messaging_rules',
+    select: {
+      any: [
+        { all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'guardian_id' }, { self: 'ward_id' }] }] },
+        manager('tenant_id'),
+      ],
+    },
+    insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+    update: { self: 'guardian_id' },
+    updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -1795,6 +1938,11 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('unitMay' in r) return `inst.person_may_in_unit(${ident(r.unitMay.tenant)}, ${ident(r.unitMay.unit)}, ${literal(r.unitMay.action)})`;
   if ('learnerMay' in r)
     return `inst.person_may_for_learner(${ident(r.learnerMay.tenant)}, ${ident(r.learnerMay.person)}, ${literal(r.learnerMay.action)}, ${r.learnerMay.teachers ? 'true' : 'false'})`;
+  if ('inConversation' in r)
+    return `inst.person_in_conversation(${ident(r.inConversation.tenant)}, ${ident(r.inConversation.conversation)}, ${r.inConversation.party ? 'true' : 'false'})`;
+  if ('announcedTo' in r) return `inst.person_announced_to(${ident(r.announcedTo.tenant)}, ${ident(r.announcedTo.announcement)})`;
+  if ('sendsAnnouncement' in r)
+    return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1833,6 +1981,9 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'security_events_sweep',
   'audit_unanchored',
   'audit_anchor_put',
+  // a school's scheduled announcements (docs/adr/082)
+  'comm_due_announcements',
+  'comm_announcement_failed',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
@@ -1925,6 +2076,12 @@ export interface RowFacts {
   mayForLearner(tenant: string, learner: string, action: UnitAction, teachers: boolean): boolean;
   /** the person oversees the class in the tenant (inst.person_oversees_class) */
   oversees(tenant: string, classId: string): boolean;
+  /** the person reads (`party`: is one of the two of) the conversation (inst.person_in_conversation); absent: never */
+  inConversation?(tenant: string, conversation: string, party: boolean): boolean;
+  /** the announcement reached the person (inst.person_announced_to); absent: never */
+  announcedTo?(tenant: string, announcement: string): boolean;
+  /** the person may send the announcement (inst.person_sends_announcement); absent: never */
+  sendsAnnouncement?(tenant: string, announcement: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -1971,6 +2128,21 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.learnerMay.tenant);
     const p = text(r.learnerMay.person);
     return t !== null && p !== null && f.mayForLearner(t, p, r.learnerMay.action, r.learnerMay.teachers ?? false);
+  }
+  if ('inConversation' in r) {
+    const t = text(r.inConversation.tenant);
+    const c = text(r.inConversation.conversation);
+    return t !== null && c !== null && (f.inConversation?.(t, c, r.inConversation.party ?? false) ?? false);
+  }
+  if ('announcedTo' in r) {
+    const t = text(r.announcedTo.tenant);
+    const a = text(r.announcedTo.announcement);
+    return t !== null && a !== null && (f.announcedTo?.(t, a) ?? false);
+  }
+  if ('sendsAnnouncement' in r) {
+    const t = text(r.sendsAnnouncement.tenant);
+    const a = text(r.sendsAnnouncement.announcement);
+    return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

@@ -72,6 +72,17 @@ import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } fro
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
+import {
+  announcedToFor,
+  sendsAnnouncementIn,
+  copyMessagingTables,
+  emptyMessagingTables,
+  inConversationFor,
+  memoryDueAnnouncementsOver,
+  messagingFor,
+  type MessagingTables,
+} from './messaging.ts';
+import type { DueAnnouncements } from '../../ports/messaging.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -136,7 +147,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables extends SsoTables, RosterTables {
+interface Tables extends SsoTables, RosterTables, MessagingTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -338,6 +349,7 @@ const copy = (t: Tables): Tables => ({
   ...copyRosterTables(t),
   ...copyScheduleTables(t),
   ...copyLessonTables(t),
+  ...copyMessagingTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -369,7 +381,7 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
       )
     );
   };
-  return {
+  const facts: RowFacts = {
     person,
     holds: (tenant: string, roles?: readonly Role[]) => {
       const m = active(tenant);
@@ -394,7 +406,12 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
         db.t.platformSettings.get('school.enabled') !== false && db.t.featureSwitches.get(featureKey(tenant, 'school'))?.enabled !== false;
       return on && mayInUnitFor(db, person)(tenant, u.id, 'learner.view');
     },
+    // a school's conversations and announcements (048_messaging.sql)
+    inConversation: inConversationFor(db, person),
+    announcedTo: announcedToFor(db, person),
+    sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
   };
+  return facts;
 }
 
 const relationRow = (r: RelationTuple) => ({
@@ -1600,6 +1617,61 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           }
           Object.assign(anonymised, n);
         }
+        // a school's announcements and conversations (048_messaging.sql): the messages the person wrote, their read marks,
+        // the announcements that reached them and their rules as a guardian (or a guardian's for them) go; the
+        // conversations they were in, the announcements they made and the school's rules they set stay, anonymised
+        [db.t.conversationMessages, erased['conversation_messages']] = count(db.t.conversationMessages, x => x.tenantId === t && x.authorId === who);
+        const reads = [...db.t.conversationReads].filter(([, x]) => x.tenantId === t && x.personId === who);
+        for (const [k] of reads) db.t.conversationReads.delete(k);
+        erased['conversation_reads'] = reads.length;
+        [db.t.announcementRecipients, erased['announcement_recipients']] = count(
+          db.t.announcementRecipients,
+          x => x.tenantId === t && x.personId === who,
+        );
+        const guards = [...db.t.guardianRules].filter(([, x]) => x.tenantId === t && (x.guardianId === who || x.wardId === who));
+        for (const [k] of guards) db.t.guardianRules.delete(k);
+        erased['guardian_messaging_rules'] = guards.length;
+        const comm = { party: 0, minor: 0, created: 0, annCreated: 0, annUpdated: 0, published: 0, rules: 0 };
+        for (const [k, c] of db.t.conversations) {
+          if (c.tenantId !== t || (c.partyA !== who && c.partyB !== who && c.minorId !== who && c.createdBy !== who)) continue;
+          if (c.partyA === who || c.partyB === who) comm.party++;
+          if (c.minorId === who) comm.minor++;
+          if (c.createdBy === who) comm.created++;
+          db.t.conversations.set(k, {
+            ...c,
+            partyA: c.partyA === who ? anon : c.partyA,
+            partyB: c.partyB === who ? anon : c.partyB,
+            minorId: c.minorId === who ? null : c.minorId,
+            createdBy: c.createdBy === who ? anon : c.createdBy,
+          });
+        }
+        for (const [k, x] of db.t.announcements) {
+          if (x.tenantId !== t || (x.createdBy !== who && x.updatedBy !== who)) continue;
+          if (x.createdBy === who) comm.annCreated++;
+          if (x.updatedBy === who) comm.annUpdated++;
+          db.t.announcements.set(k, {
+            ...x,
+            createdBy: x.createdBy === who ? anon : x.createdBy,
+            updatedBy: x.updatedBy === who ? anon : x.updatedBy,
+          });
+        }
+        db.t.announcementRecipients = db.t.announcementRecipients.map(x =>
+          x.tenantId === t && x.publishedBy === who ? (comm.published++, { ...x, publishedBy: anon }) : x,
+        );
+        const rules = db.t.messagingRules.get(t);
+        if (rules && rules.updatedBy === who) {
+          db.t.messagingRules.set(t, { ...rules, updatedBy: anon });
+          comm.rules++;
+        }
+        Object.assign(anonymised, {
+          conversations_party: comm.party,
+          conversations_minor_id: comm.minor,
+          conversations_created_by: comm.created,
+          announcements_created_by: comm.annCreated,
+          announcements_updated_by: comm.annUpdated,
+          announcement_recipients_published_by: comm.published,
+          messaging_rules_updated_by: comm.rules,
+        });
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -1949,6 +2021,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         live_answers: rows(t.liveAnswers, x => inT(x) && x.learnerId === s),
         attendance_records: rows(t.attendanceRecords, x => inT(x) && x.learnerId === s),
         absence_excuses: rows(t.absenceExcuses, x => inT(x) && (x.learnerId === s || x.givenBy === s)),
+        conversations: rows(t.conversations.values(), x => inT(x) && (x.partyA === s || x.partyB === s)),
+        conversation_messages: rows(t.conversationMessages, x => inT(x) && x.authorId === s),
+        announcement_recipients: rows(t.announcementRecipients, x => inT(x) && x.personId === s),
+        guardian_messaging_rules: rows(t.guardianRules.values(), x => inT(x) && (x.guardianId === s || x.wardId === s)),
       };
       return Promise.resolve(out);
     },
@@ -2946,6 +3022,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyRosterTables(),
     ...emptyScheduleTables(),
     ...emptyLessonTables(),
+    ...emptyMessagingTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2997,6 +3074,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             roster: rosterFor(db, factsFor(db, person)),
             schedule: scheduleFor(db, factsFor(db, person)),
             lessons: lessonsFor(db, factsFor(db, person)),
+            messaging: messagingFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
@@ -3061,3 +3139,6 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
  *  commit together (in a unit of work run as the worker). */
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
+
+/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
+export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

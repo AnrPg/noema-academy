@@ -6135,7 +6135,8 @@
                   "learner.assess",
                   "enrolment.manage",
                   "record.support",
-                  "library.approve"
+                  "library.approve",
+                  "announcement.publish"
                 ]
               }
             },
@@ -6872,11 +6873,12 @@
               "learner.assess",
               "enrolment.manage",
               "record.support",
-              "library.approve"
+              "library.approve",
+              "announcement.publish"
             ]
           },
           "minItems": 1,
-          "maxItems": 11
+          "maxItems": 12
         }
       },
       "required": [
@@ -6925,7 +6927,8 @@
                   "learner.assess",
                   "enrolment.manage",
                   "record.support",
-                  "library.approve"
+                  "library.approve",
+                  "announcement.publish"
                 ]
               }
             },
@@ -7195,7 +7198,8 @@
             "class.staff",
             "enrolment.manage",
             "record.support",
-            "library.approve"
+            "library.approve",
+            "announcement.publish"
           ]
         },
         "personId": {
@@ -7272,7 +7276,8 @@
                 "class.staff",
                 "enrolment.manage",
                 "record.support",
-                "library.approve"
+                "library.approve",
+                "announcement.publish"
               ]
             },
             "reasons": {
@@ -8519,11 +8524,12 @@
               "class.staff",
               "enrolment.manage",
               "record.support",
-              "library.approve"
+              "library.approve",
+              "announcement.publish"
             ]
           },
           "minItems": 1,
-          "maxItems": 26
+          "maxItems": 27
         },
         "expiresAt": {
           "type": "string",
@@ -8587,7 +8593,8 @@
                   "class.staff",
                   "enrolment.manage",
                   "record.support",
-                  "library.approve"
+                  "library.approve",
+                  "announcement.publish"
                 ]
               }
             },
@@ -9236,7 +9243,8 @@
                             "class.staff",
                             "enrolment.manage",
                             "record.support",
-                            "library.approve"
+                            "library.approve",
+                            "announcement.publish"
                           ]
                         },
                         "via": {
@@ -9294,7 +9302,8 @@
                         "learner.assess",
                         "enrolment.manage",
                         "record.support",
-                        "library.approve"
+                        "library.approve",
+                        "announcement.publish"
                       ]
                     }
                   },
@@ -10094,7 +10103,8 @@
                   "class.staff",
                   "enrolment.manage",
                   "record.support",
-                  "library.approve"
+                  "library.approve",
+                  "announcement.publish"
                 ]
               }
             },
@@ -10258,7 +10268,8 @@
                   "learner.assess",
                   "enrolment.manage",
                   "record.support",
-                  "library.approve"
+                  "library.approve",
+                  "announcement.publish"
                 ]
               }
             },
@@ -17670,7 +17681,8 @@
                       "library",
                       "sso",
                       "schedule",
-                      "lessons"
+                      "lessons",
+                      "comm"
                     ]
                   },
                   "enabled": {
@@ -18738,7 +18750,8 @@
                         "learner.assess",
                         "enrolment.manage",
                         "record.support",
-                        "library.approve"
+                        "library.approve",
+                        "announcement.publish"
                       ]
                     }
                   },
@@ -18811,7 +18824,8 @@
                         "learner.assess",
                         "enrolment.manage",
                         "record.support",
-                        "library.approve"
+                        "library.approve",
+                        "announcement.publish"
                       ]
                     }
                   },

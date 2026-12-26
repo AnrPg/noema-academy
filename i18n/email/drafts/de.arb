@@ -45,6 +45,10 @@
   "email.notify.tutor.report.body": "Deine Lehrkraft hat einen Fortschrittsbericht zu den Stunden geschickt. Öffne die App, um ihn zu lesen.",
   "email.notify.tutor.reminder.subject": "Bald ist Unterricht",
   "email.notify.tutor.reminder.body": "Innerhalb des nächsten Tages ist eine Stunde gebucht. Öffne die App, um zu sehen, wann.",
+  "email.notify.comm.announcement.subject": "Eine neue Ankündigung deiner Schule",
+  "email.notify.comm.announcement.body": "Deine Schule hat eine Ankündigung für dich veröffentlicht. Öffne die App, um sie zu lesen.",
+  "email.notify.comm.message.subject": "Eine neue Nachricht",
+  "email.notify.comm.message.body": "Jemand an deiner Schule hat dir geschrieben. Öffne die App, um zu lesen und zu antworten.",
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
 }

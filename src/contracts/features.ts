@@ -8,7 +8,8 @@
  * institution's library with its course templates and course copies (`library`, docs/adr/078), and a
  * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
  * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
- * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081).
+ * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
+ * a school's announcements and conversations (`comm`, docs/adr/082).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -18,7 +19,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -197,6 +198,22 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.check_in_qr',
     'class.excuse_absence',
     'class.get_attendance',
+  ],
+  // a school's announcements and conversations (docs/adr/082); off, a scheduled announcement waits (it goes when the
+  // switch is on again, if it is still due within its year) and the notifications of TH1-NOT are not governed
+  comm: [
+    'comm.announce',
+    'comm.schedule_announcement',
+    'comm.cancel_announcement',
+    'comm.list_announcements',
+    'comm.get_announcement',
+    'comm.send_message',
+    'comm.list_conversations',
+    'comm.get_conversation',
+    'comm.mark_conversation_read',
+    'comm.get_messaging_rules',
+    'comm.set_messaging_rules',
+    'comm.set_guardian_rules',
   ],
 };
 

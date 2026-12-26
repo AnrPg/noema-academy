@@ -25928,6 +25928,1535 @@
         }
       }
     },
+    "/v1/comm/announce": {
+      "post": {
+        "operationId": "comm.announce",
+        "summary": "Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours).",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "AnnouncementPublished"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "scope": {
+                    "enum": [
+                      "school",
+                      "unit",
+                      "class"
+                    ]
+                  },
+                  "unitId": {
+                    "type": "string",
+                    "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "audience": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "staff",
+                        "learners",
+                        "guardians"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 3
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "scope",
+                  "audience",
+                  "title",
+                  "body"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scope": {
+                          "enum": [
+                            "school",
+                            "unit",
+                            "class"
+                          ]
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "audience": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "staff",
+                              "learners",
+                              "guardians"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "published",
+                            "cancelled",
+                            "failed"
+                          ]
+                        },
+                        "sendAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "cancelledAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "recipients": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "editable": {
+                          "type": "boolean"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scope",
+                        "audience",
+                        "title",
+                        "body",
+                        "status",
+                        "sendAt",
+                        "recipients",
+                        "createdBy",
+                        "createdAt",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/cancel-announcement": {
+      "post": {
+        "operationId": "comm.cancel_announcement",
+        "summary": "Cancel a scheduled announcement before it goes. Cancelling twice changes nothing.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "AnnouncementCancelled"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "announcementId": {
+                    "type": "string",
+                    "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "announcementId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scope": {
+                          "enum": [
+                            "school",
+                            "unit",
+                            "class"
+                          ]
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "audience": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "staff",
+                              "learners",
+                              "guardians"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "published",
+                            "cancelled",
+                            "failed"
+                          ]
+                        },
+                        "sendAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "cancelledAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "recipients": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "editable": {
+                          "type": "boolean"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scope",
+                        "audience",
+                        "title",
+                        "body",
+                        "status",
+                        "sendAt",
+                        "recipients",
+                        "createdBy",
+                        "createdAt",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/get-announcement": {
+      "get": {
+        "operationId": "comm.get_announcement",
+        "summary": "One announcement you may read (one that reached you, or one you may manage).",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "comm:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "announcementId": {
+                      "type": "string",
+                      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "announcementId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scope": {
+                          "enum": [
+                            "school",
+                            "unit",
+                            "class"
+                          ]
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "audience": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "staff",
+                              "learners",
+                              "guardians"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "published",
+                            "cancelled",
+                            "failed"
+                          ]
+                        },
+                        "sendAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "cancelledAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "recipients": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "editable": {
+                          "type": "boolean"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scope",
+                        "audience",
+                        "title",
+                        "body",
+                        "status",
+                        "sendAt",
+                        "recipients",
+                        "createdBy",
+                        "createdAt",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/get-conversation": {
+      "get": {
+        "operationId": "comm.get_conversation",
+        "summary": "One conversation: its rule in force, and its messages newest first, in pages. To see whether you may write to someone before you do, give `with` (a person) instead: the rule in force between you, and the conversation if there is one.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "comm:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "conversationId": {
+                      "type": "string",
+                      "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "with": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversation": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "tenantId": {
+                              "type": "string",
+                              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "with": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "parties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "watching": {
+                              "type": "boolean"
+                            },
+                            "classId": {
+                              "type": "string",
+                              "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "lastMessageAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "unread": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "rule": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "staff",
+                                    "adult",
+                                    "minor",
+                                    "guardian",
+                                    "peers",
+                                    "none"
+                                  ]
+                                },
+                                "allowed": {
+                                  "type": "boolean"
+                                },
+                                "rule": {
+                                  "enum": [
+                                    "self",
+                                    "not_member",
+                                    "no_relation",
+                                    "learners_may_not_start",
+                                    "peers_off",
+                                    "minor_peers_off",
+                                    "minor_teachers_only",
+                                    "minor_no_staff",
+                                    "rate",
+                                    "empty",
+                                    "observer",
+                                    "scope_unit",
+                                    "scope_class",
+                                    "unit_unknown",
+                                    "class_unknown",
+                                    "no_audience",
+                                    "no_recipients",
+                                    "too_many_recipients",
+                                    "send_at_past",
+                                    "send_at_far",
+                                    "not_scheduled",
+                                    "erasing"
+                                  ]
+                                },
+                                "contact": {
+                                  "enum": [
+                                    "teachers",
+                                    "staff",
+                                    "none"
+                                  ]
+                                },
+                                "by": {
+                                  "enum": [
+                                    "school",
+                                    "guardian"
+                                  ]
+                                },
+                                "guardianSees": {
+                                  "type": "boolean"
+                                },
+                                "observers": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  }
+                                },
+                                "outsideSchoolHours": {
+                                  "enum": [
+                                    "allowed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "allowed",
+                                "guardianSees",
+                                "observers",
+                                "outsideSchoolHours"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "tenantId",
+                            "with",
+                            "parties",
+                            "watching",
+                            "lastMessageAt",
+                            "unread",
+                            "rule"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "rule": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "enum": [
+                                "staff",
+                                "adult",
+                                "minor",
+                                "guardian",
+                                "peers",
+                                "none"
+                              ]
+                            },
+                            "allowed": {
+                              "type": "boolean"
+                            },
+                            "rule": {
+                              "enum": [
+                                "self",
+                                "not_member",
+                                "no_relation",
+                                "learners_may_not_start",
+                                "peers_off",
+                                "minor_peers_off",
+                                "minor_teachers_only",
+                                "minor_no_staff",
+                                "rate",
+                                "empty",
+                                "observer",
+                                "scope_unit",
+                                "scope_class",
+                                "unit_unknown",
+                                "class_unknown",
+                                "no_audience",
+                                "no_recipients",
+                                "too_many_recipients",
+                                "send_at_past",
+                                "send_at_far",
+                                "not_scheduled",
+                                "erasing"
+                              ]
+                            },
+                            "contact": {
+                              "enum": [
+                                "teachers",
+                                "staff",
+                                "none"
+                              ]
+                            },
+                            "by": {
+                              "enum": [
+                                "school",
+                                "guardian"
+                              ]
+                            },
+                            "guardianSees": {
+                              "type": "boolean"
+                            },
+                            "observers": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "outsideSchoolHours": {
+                              "enum": [
+                                "allowed"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "allowed",
+                            "guardianSees",
+                            "observers",
+                            "outsideSchoolHours"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^ms_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "conversationId": {
+                                "type": "string",
+                                "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "authorId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "conversationId",
+                              "authorId",
+                              "body",
+                              "createdAt",
+                              "mine"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "rule",
+                        "messages"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/get-messaging-rules": {
+      "get": {
+        "operationId": "comm.get_messaging_rules",
+        "summary": "The school’s rules for conversations (every member reads them) and, for a guardian, their own rules for each ward of theirs (the defaults where they set none).",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "comm:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "school": {
+                          "type": "object",
+                          "properties": {
+                            "tenantId": {
+                              "type": "string",
+                              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "learnersMayMessageLearners": {
+                              "type": "boolean"
+                            },
+                            "learnersMayStart": {
+                              "type": "boolean"
+                            },
+                            "minorContact": {
+                              "enum": [
+                                "teachers",
+                                "staff"
+                              ]
+                            },
+                            "outsideSchoolHours": {
+                              "enum": [
+                                "allowed"
+                              ]
+                            },
+                            "revision": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "tenantId",
+                            "learnersMayMessageLearners",
+                            "learnersMayStart",
+                            "minorContact",
+                            "outsideSchoolHours",
+                            "revision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "wards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "wardId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "staffContact": {
+                                "enum": [
+                                  "school",
+                                  "teachers",
+                                  "none"
+                                ]
+                              },
+                              "peers": {
+                                "type": "boolean"
+                              },
+                              "sees": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "wardId",
+                              "staffContact",
+                              "peers",
+                              "sees"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "school",
+                        "wards"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/comm/get-notifications": {
       "get": {
         "operationId": "comm.get_notifications",
@@ -26017,7 +27546,9 @@
                                   "assign.resubmit",
                                   "assign.peer_review",
                                   "tutor.report",
-                                  "tutor.reminder"
+                                  "tutor.reminder",
+                                  "comm.announcement",
+                                  "comm.message"
                                 ]
                               },
                               "params": {
@@ -26334,6 +27865,26 @@
                               "maxItems": 2
                             },
                             "tutor.reminder": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.announcement": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.message": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -26771,6 +28322,786 @@
         }
       }
     },
+    "/v1/comm/list-announcements": {
+      "get": {
+        "operationId": "comm.list_announcements",
+        "summary": "Announcements, newest first, in pages: those that reached you (received), and those you may manage — yours, your unit’s, your class’s, all of them for a manager — in every state (managed). Without a choice, both.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "comm:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "received": {
+                      "type": "boolean"
+                    },
+                    "managed": {
+                      "type": "boolean"
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "announcements": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tenantId": {
+                                "type": "string",
+                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "scope": {
+                                "enum": [
+                                  "school",
+                                  "unit",
+                                  "class"
+                                ]
+                              },
+                              "unitId": {
+                                "type": "string",
+                                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "classId": {
+                                "type": "string",
+                                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "audience": {
+                                "type": "array",
+                                "items": {
+                                  "enum": [
+                                    "staff",
+                                    "learners",
+                                    "guardians"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 3
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "scheduled",
+                                  "published",
+                                  "cancelled",
+                                  "failed"
+                                ]
+                              },
+                              "sendAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "publishedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "cancelledAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "recipients": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "createdBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "editable": {
+                                "type": "boolean"
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "tenantId",
+                              "scope",
+                              "audience",
+                              "title",
+                              "body",
+                              "status",
+                              "sendAt",
+                              "recipients",
+                              "createdBy",
+                              "createdAt",
+                              "revision"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "announcements"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/list-conversations": {
+      "get": {
+        "operationId": "comm.list_conversations",
+        "summary": "Your conversations in the school, newest message first, in pages: each with the other person, how many messages you have not read and the rule in force (shown on top of it). A guardian also sees their ward’s conversations with staff (watching), unless they opted out.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "comm:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tenantId": {
+                                "type": "string",
+                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "with": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "parties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
+                              },
+                              "watching": {
+                                "type": "boolean"
+                              },
+                              "classId": {
+                                "type": "string",
+                                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "lastMessageAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "unread": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "rule": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "enum": [
+                                      "staff",
+                                      "adult",
+                                      "minor",
+                                      "guardian",
+                                      "peers",
+                                      "none"
+                                    ]
+                                  },
+                                  "allowed": {
+                                    "type": "boolean"
+                                  },
+                                  "rule": {
+                                    "enum": [
+                                      "self",
+                                      "not_member",
+                                      "no_relation",
+                                      "learners_may_not_start",
+                                      "peers_off",
+                                      "minor_peers_off",
+                                      "minor_teachers_only",
+                                      "minor_no_staff",
+                                      "rate",
+                                      "empty",
+                                      "observer",
+                                      "scope_unit",
+                                      "scope_class",
+                                      "unit_unknown",
+                                      "class_unknown",
+                                      "no_audience",
+                                      "no_recipients",
+                                      "too_many_recipients",
+                                      "send_at_past",
+                                      "send_at_far",
+                                      "not_scheduled",
+                                      "erasing"
+                                    ]
+                                  },
+                                  "contact": {
+                                    "enum": [
+                                      "teachers",
+                                      "staff",
+                                      "none"
+                                    ]
+                                  },
+                                  "by": {
+                                    "enum": [
+                                      "school",
+                                      "guardian"
+                                    ]
+                                  },
+                                  "guardianSees": {
+                                    "type": "boolean"
+                                  },
+                                  "observers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    }
+                                  },
+                                  "outsideSchoolHours": {
+                                    "enum": [
+                                      "allowed"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "allowed",
+                                  "guardianSees",
+                                  "observers",
+                                  "outsideSchoolHours"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "tenantId",
+                              "with",
+                              "parties",
+                              "watching",
+                              "lastMessageAt",
+                              "unread",
+                              "rule"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "conversations"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/mark-conversation-read": {
+      "post": {
+        "operationId": "comm.mark_conversation_read",
+        "summary": "Mark a conversation read up to now (a mark only moves forward).",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "ConversationRead"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "conversationId": {
+                    "type": "string",
+                    "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "conversationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "readAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "readAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/comm/mark-read": {
       "post": {
         "operationId": "comm.mark_read",
@@ -26943,6 +29274,1169 @@
         }
       }
     },
+    "/v1/comm/schedule-announcement": {
+      "post": {
+        "operationId": "comm.schedule_announcement",
+        "summary": "Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "AnnouncementScheduled"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "scope": {
+                    "enum": [
+                      "school",
+                      "unit",
+                      "class"
+                    ]
+                  },
+                  "unitId": {
+                    "type": "string",
+                    "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "audience": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "staff",
+                        "learners",
+                        "guardians"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 3
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "\\S"
+                  },
+                  "announcementId": {
+                    "type": "string",
+                    "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sendAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "sendAt"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scope": {
+                          "enum": [
+                            "school",
+                            "unit",
+                            "class"
+                          ]
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "audience": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "staff",
+                              "learners",
+                              "guardians"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "published",
+                            "cancelled",
+                            "failed"
+                          ]
+                        },
+                        "sendAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "cancelledAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "recipients": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "editable": {
+                          "type": "boolean"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scope",
+                        "audience",
+                        "title",
+                        "body",
+                        "status",
+                        "sendAt",
+                        "recipients",
+                        "createdBy",
+                        "createdAt",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/send-message": {
+      "post": {
+        "operationId": "comm.send_message",
+        "summary": "Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "MessageSent"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "conversationId": {
+                    "type": "string",
+                    "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "body"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversation": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "tenantId": {
+                              "type": "string",
+                              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "with": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "parties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "watching": {
+                              "type": "boolean"
+                            },
+                            "classId": {
+                              "type": "string",
+                              "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "lastMessageAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "unread": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "rule": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "staff",
+                                    "adult",
+                                    "minor",
+                                    "guardian",
+                                    "peers",
+                                    "none"
+                                  ]
+                                },
+                                "allowed": {
+                                  "type": "boolean"
+                                },
+                                "rule": {
+                                  "enum": [
+                                    "self",
+                                    "not_member",
+                                    "no_relation",
+                                    "learners_may_not_start",
+                                    "peers_off",
+                                    "minor_peers_off",
+                                    "minor_teachers_only",
+                                    "minor_no_staff",
+                                    "rate",
+                                    "empty",
+                                    "observer",
+                                    "scope_unit",
+                                    "scope_class",
+                                    "unit_unknown",
+                                    "class_unknown",
+                                    "no_audience",
+                                    "no_recipients",
+                                    "too_many_recipients",
+                                    "send_at_past",
+                                    "send_at_far",
+                                    "not_scheduled",
+                                    "erasing"
+                                  ]
+                                },
+                                "contact": {
+                                  "enum": [
+                                    "teachers",
+                                    "staff",
+                                    "none"
+                                  ]
+                                },
+                                "by": {
+                                  "enum": [
+                                    "school",
+                                    "guardian"
+                                  ]
+                                },
+                                "guardianSees": {
+                                  "type": "boolean"
+                                },
+                                "observers": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  }
+                                },
+                                "outsideSchoolHours": {
+                                  "enum": [
+                                    "allowed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "allowed",
+                                "guardianSees",
+                                "observers",
+                                "outsideSchoolHours"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "tenantId",
+                            "with",
+                            "parties",
+                            "watching",
+                            "lastMessageAt",
+                            "unread",
+                            "rule"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "message": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^ms_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "conversationId": {
+                              "type": "string",
+                              "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "authorId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "mine": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "conversationId",
+                            "authorId",
+                            "body",
+                            "createdAt",
+                            "mine"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "started": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "conversation",
+                        "message",
+                        "started"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/set-guardian-rules": {
+      "post": {
+        "operationId": "comm.set_guardian_rules",
+        "summary": "As a guardian, set your rules for a ward under 18: who on the staff may converse with them (as the school says, their teachers only, or nobody — then staff write to you), whether they may converse with other learners, and whether you see their conversations with staff (on by default). They only ever narrow the school’s rules. What you leave out stays as it was.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "GuardianMessagingRulesSet"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "wardId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "staffContact": {
+                    "enum": [
+                      "school",
+                      "teachers",
+                      "none"
+                    ]
+                  },
+                  "peers": {
+                    "type": "boolean"
+                  },
+                  "sees": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "wardId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "wardId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "staffContact": {
+                          "enum": [
+                            "school",
+                            "teachers",
+                            "none"
+                          ]
+                        },
+                        "peers": {
+                          "type": "boolean"
+                        },
+                        "sees": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "wardId",
+                        "staffContact",
+                        "peers",
+                        "sees"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/set-messaging-rules": {
+      "post": {
+        "operationId": "comm.set_messaging_rules",
+        "summary": "Set the school’s rules for conversations (a manager): whether learners may write to other learners of their classes, whether learners may start a conversation with staff (they may always answer), and who on the staff may converse with a learner under 18 (their teachers, or any staff; a guardian may narrow it). What you leave out stays as it was.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "MessagingRulesSet"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "comm:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "learnersMayMessageLearners": {
+                    "type": "boolean"
+                  },
+                  "learnersMayStart": {
+                    "type": "boolean"
+                  },
+                  "minorContact": {
+                    "enum": [
+                      "teachers",
+                      "staff"
+                    ]
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "tenantId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "learnersMayMessageLearners": {
+                          "type": "boolean"
+                        },
+                        "learnersMayStart": {
+                          "type": "boolean"
+                        },
+                        "minorContact": {
+                          "enum": [
+                            "teachers",
+                            "staff"
+                          ]
+                        },
+                        "outsideSchoolHours": {
+                          "enum": [
+                            "allowed"
+                          ]
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "learnersMayMessageLearners",
+                        "learnersMayStart",
+                        "minorContact",
+                        "outsideSchoolHours",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/comm/set-preferences": {
       "post": {
         "operationId": "comm.set_preferences",
@@ -27074,6 +30568,26 @@
                         "maxItems": 2
                       },
                       "tutor.reminder": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
+                      },
+                      "comm.announcement": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
+                      },
+                      "comm.message": {
                         "type": "array",
                         "items": {
                           "enum": [
@@ -27235,6 +30749,26 @@
                               "maxItems": 2
                             },
                             "tutor.reminder": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.announcement": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.message": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -39465,6 +42999,7 @@
                         "ActionApplied",
                         "AgentDecisionOverridden",
                         "AlternativeChosen",
+                        "AnnouncementCancelled",
                         "AnnouncementPublished",
                         "AnnouncementScheduled",
                         "AppealFiled",
@@ -39500,6 +43035,7 @@
                         "ContentReleaseScheduled",
                         "ContentReleased",
                         "ContentVisibleToStudents",
+                        "ConversationRead",
                         "CorrectionProposed",
                         "CoteacherAdded",
                         "CourseCopied",
@@ -39585,6 +43121,7 @@
                         "MarkersAssigned",
                         "MarksReconciled",
                         "MembershipChanged",
+                        "MessagingRulesSet",
                         "MicroCredentialDefined",
                         "NormalisationApplied",
                         "NormalisationReverted",
@@ -39681,7 +43218,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 218
+                    "maxItems": 221
                   },
                   "description": {
                     "type": "string",
@@ -40469,7 +44006,8 @@
                               "learner.assess",
                               "enrolment.manage",
                               "record.support",
-                              "library.approve"
+                              "library.approve",
+                              "announcement.publish"
                             ]
                           }
                         },
@@ -41880,11 +45418,12 @@
                         "learner.assess",
                         "enrolment.manage",
                         "record.support",
-                        "library.approve"
+                        "library.approve",
+                        "announcement.publish"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 11
+                    "maxItems": 12
                   }
                 },
                 "required": [
@@ -41941,7 +45480,8 @@
                               "learner.assess",
                               "enrolment.manage",
                               "record.support",
-                              "library.approve"
+                              "library.approve",
+                              "announcement.publish"
                             ]
                           }
                         },
@@ -42358,7 +45898,8 @@
                         "class.staff",
                         "enrolment.manage",
                         "record.support",
-                        "library.approve"
+                        "library.approve",
+                        "announcement.publish"
                       ]
                     },
                     "personId": {
@@ -42444,7 +45985,8 @@
                             "class.staff",
                             "enrolment.manage",
                             "record.support",
-                            "library.approve"
+                            "library.approve",
+                            "announcement.publish"
                           ]
                         },
                         "reasons": {
@@ -44170,11 +47712,12 @@
                         "class.staff",
                         "enrolment.manage",
                         "record.support",
-                        "library.approve"
+                        "library.approve",
+                        "announcement.publish"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 26
+                    "maxItems": 27
                   },
                   "expiresAt": {
                     "type": "string",
@@ -44246,7 +47789,8 @@
                               "class.staff",
                               "enrolment.manage",
                               "record.support",
-                              "library.approve"
+                              "library.approve",
+                              "announcement.publish"
                             ]
                           }
                         },
@@ -45121,7 +48665,8 @@
                                         "class.staff",
                                         "enrolment.manage",
                                         "record.support",
-                                        "library.approve"
+                                        "library.approve",
+                                        "announcement.publish"
                                       ]
                                     },
                                     "via": {
@@ -45179,7 +48724,8 @@
                                     "learner.assess",
                                     "enrolment.manage",
                                     "record.support",
-                                    "library.approve"
+                                    "library.approve",
+                                    "announcement.publish"
                                   ]
                                 }
                               },
@@ -46793,7 +50339,8 @@
                               "class.staff",
                               "enrolment.manage",
                               "record.support",
-                              "library.approve"
+                              "library.approve",
+                              "announcement.publish"
                             ]
                           }
                         },
@@ -47028,7 +50575,8 @@
                               "learner.assess",
                               "enrolment.manage",
                               "record.support",
-                              "library.approve"
+                              "library.approve",
+                              "announcement.publish"
                             ]
                           }
                         },
@@ -66301,7 +69849,8 @@
                                   "library",
                                   "sso",
                                   "schedule",
-                                  "lessons"
+                                  "lessons",
+                                  "comm"
                                 ]
                               },
                               "enabled": {
@@ -67664,7 +71213,8 @@
                                     "learner.assess",
                                     "enrolment.manage",
                                     "record.support",
-                                    "library.approve"
+                                    "library.approve",
+                                    "announcement.publish"
                                   ]
                                 }
                               },
@@ -67737,7 +71287,8 @@
                                     "learner.assess",
                                     "enrolment.manage",
                                     "record.support",
-                                    "library.approve"
+                                    "library.approve",
+                                    "announcement.publish"
                                   ]
                                 }
                               },
@@ -69227,7 +72778,8 @@
                       "library",
                       "sso",
                       "schedule",
-                      "lessons"
+                      "lessons",
+                      "comm"
                     ]
                   },
                   "enabled": {
@@ -69277,7 +72829,8 @@
                             "library",
                             "sso",
                             "schedule",
-                            "lessons"
+                            "lessons",
+                            "comm"
                           ]
                         },
                         "enabled": {

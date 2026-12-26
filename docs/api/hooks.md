@@ -331,6 +331,7 @@ Input:
           "ActionApplied",
           "AgentDecisionOverridden",
           "AlternativeChosen",
+          "AnnouncementCancelled",
           "AnnouncementPublished",
           "AnnouncementScheduled",
           "AppealFiled",
@@ -366,6 +367,7 @@ Input:
           "ContentReleaseScheduled",
           "ContentReleased",
           "ContentVisibleToStudents",
+          "ConversationRead",
           "CorrectionProposed",
           "CoteacherAdded",
           "CourseCopied",
@@ -451,6 +453,7 @@ Input:
           "MarkersAssigned",
           "MarksReconciled",
           "MembershipChanged",
+          "MessagingRulesSet",
           "MicroCredentialDefined",
           "NormalisationApplied",
           "NormalisationReverted",
@@ -547,7 +550,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 218
+      "maxItems": 221
     },
     "description": {
       "type": "string",
