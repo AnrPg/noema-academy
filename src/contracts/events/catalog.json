@@ -1043,12 +1043,35 @@
       "name": "CredentialIssued",
       "type": "noema.cred.CredentialIssued.v1",
       "context": "C10",
-      "from": ["cred.issue_certificate", "cred.issue_vc", "cred.award_micro"],
+      "from": [
+        "cred.issue_certificate",
+        "cred.issue_vc",
+        "cred.award_micro",
+        "tdev.record_study",
+        "tdev.complete_episode",
+        "tdev.submit_diagnosis"
+      ],
       "process": false,
       "codes": ["Η4", "Η5", "Η6", "Τ5"],
       "privacy": "personal",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "required": ["tenantId", "credentialId"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "credentialId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
       }
     },
     {
@@ -2507,7 +2530,49 @@
       "codes": ["Τ5"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "required": ["tenantId", "observationId", "kind"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "observationId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["peer", "mentor"]
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ObservationDeclined",
+      "type": "noema.tdev.ObservationDeclined.v1",
+      "context": "C18",
+      "from": ["tdev.submit_observation"],
+      "process": false,
+      "codes": ["Τ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["tenantId", "observationId"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "observationId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -2520,7 +2585,17 @@
       "codes": ["Τ5"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "required": ["tenantId", "observationId"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "observationId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -3034,7 +3109,42 @@
       "codes": ["Τ5"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "required": ["tenantId", "groupId", "created"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "created": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "PracticeGroupLeft",
+      "type": "noema.tdev.PracticeGroupLeft.v1",
+      "context": "C18",
+      "from": ["tdev.leave_practice_group"],
+      "process": false,
+      "codes": ["Τ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["tenantId", "groupId"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -3275,7 +3385,30 @@
       "codes": ["Τ4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "required": ["tenantId", "reflectionId", "revision"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "reflectionId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -3873,6 +4006,35 @@
           },
           "same": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "TrainingUnitStudied",
+      "type": "noema.tdev.TrainingUnitStudied.v1",
+      "context": "C18",
+      "from": ["tdev.record_study"],
+      "process": false,
+      "codes": ["Τ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["tenantId", "studyId", "unit", "kind"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "studyId": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["learned", "reviewed"]
           }
         },
         "additionalProperties": false

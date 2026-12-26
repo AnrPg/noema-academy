@@ -241,6 +241,14 @@ export const EXPORT_PARTS = [
   // C18 teacher development: the person's own rehearsals and runs
   'tdev_rehearsals',
   'tdev_simulations',
+  // C18/C10 the teacher's progress and community (TD1-SIM, docs/adr/100): their study entries, progress records (with their
+  // history) and head, badges, the observations they asked for or made, their memberships of practice groups
+  'tdev_studies',
+  'tdev_progress',
+  'tdev_progress_heads',
+  'tdev_badges',
+  'tdev_observations',
+  'tdev_group_members',
   // C5 a teacher's predictions (LX-PED)
   'class_predictions',
   // C1, C2 a school's structure (S1-HIER): the roles given to the person in units, their places in classes' staff, the
@@ -306,5 +314,9 @@ export const EXPORT_PARTS = [
   // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',
   'report_exports',
+  // C18 reflection and the advisor (TD1-SIM, docs/adr/099): the teacher's reflections with their notes and their
+  // advisor's suggestions
+  'tdev_reflections',
+  'tdev_advisor_suggestions',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

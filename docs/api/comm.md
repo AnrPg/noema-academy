@@ -1602,6 +1602,7 @@ Output:
               "office.cancelled",
               "office.reminder",
               "grades.report",
+              "tdev.observation",
               "wellbeing.escalated",
               "wellbeing.contact"
             ]
@@ -2073,6 +2074,16 @@ Output:
           "maxItems": 2
         },
         "grades.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tdev.observation": {
           "type": "array",
           "items": {
             "enum": [
@@ -4452,6 +4463,16 @@ Input:
           },
           "maxItems": 2
         },
+        "tdev.observation": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
         "wellbeing.escalated": {
           "type": "array",
           "items": {
@@ -4670,6 +4691,16 @@ Output:
           "maxItems": 2
         },
         "grades.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tdev.observation": {
           "type": "array",
           "items": {
             "enum": [

@@ -60,6 +60,12 @@ can point the teacher to training, but nobody else may learn from it what a teac
   the scenarios that practise them (those not yet done first) and the catalogue terms; the profile adds
   `diagnostic_<criterion>` for a criterion whose mean is under 7 000; a teacher who has not trained gets `first_steps`.
   A suggestion names no learner, no exercise, no subject and no class.
+  Changed 2026-12-26 (ADR 099, plan TD1-SIM): the rules live in one place (`suggestions.ts`) with the design doc's
+  patterns of the teacher's own work (D §7.7: a misconception still there after a reteaching lesson, plans without
+  retrieval, unused distractors, feedback at the self level only, predictions off, lessons off plan); every suggestion
+  also names its technique (a catalogue term), the technique's unit (the term's catalogue axis) and its evidence (how
+  much shows it); the list read here is still worked out when asked and never stored, while the weekly advisor of
+  ADR 099 keeps the one suggestion it proposes each week as the teacher's own derived record.
 - **No third person**: no operation takes another person (`personId` is refused by the schema); the head teacher and the
   admins get their own suggestions only (from the classes they themselves teach); reading suggestions is not audited and
   no event carries one, so neither the audit log nor its export carries anything of them; the person's data export
@@ -112,5 +118,7 @@ can point the teacher to training, but nobody else may learn from it what a teac
   both get full credit.
 - **Store suggestions to show a history.** Rejected: a stored suggestion is a record about a teacher's weaknesses that
   others could reach; working them out when asked keeps them the teacher's alone.
+  Revisited 2026-12-26 (ADR 099): the advisor's one suggestion a week is kept (the plan's derived records, Τ5), under
+  row-level security that gives it to the teacher alone, with no manager rule; the full list here stays unstored.
 - **Let a head teacher see aggregated suggestions of their staff.** Rejected by the plan: no suggestion reaches a third
   person, aggregated or not.

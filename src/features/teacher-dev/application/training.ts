@@ -32,12 +32,15 @@ import {
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { featureOn } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
-import { mayTrain, type TrainingRefusal } from '../domain/access.ts';
+import { trainingGate } from './gate.ts';
 import { chooseScenarios, libraryOf, scenarioOf, SCENARIOS } from '../domain/scenarios.ts';
-import { diagnosticProfileOf, progressOf } from '../domain/profile.ts';
-import { trainingSuggestions, type ClassPattern } from '../domain/suggestions.ts';
-import { MAX_INSIGHT_EVENTS } from '../../../contracts/insight.ts';
+import { diagnosticProfileOf } from '../domain/profile.ts';
+import { trainingSuggestions } from '../domain/suggestions.ts';
+import { gatherPatterns, RUNS_READ } from './patterns.ts';
+import { afterTraining, newestCatalogue, overallView, refreshProgress } from './progress.ts';
+import { catalogReader, type CatalogReader } from '../../pedagogy/application/catalog.ts';
+import type { CatalogIndex } from '../../pedagogy/domain/catalog.ts';
+import type { PedagogyUnitOfWork } from '../../../ports/pedagogy.ts';
 
 export interface TrainingDeps {
   readonly transact: TenancyUnitOfWork;
@@ -45,15 +48,14 @@ export interface TrainingDeps {
   readonly newId: () => string;
   /** the simulation engines by id (src/engines/teaching) */
   readonly engines: ReadonlyMap<string, SimulationEngine>;
+  /** the pedagogy catalogue (docs/adr/055): the names of the badges a completed run may issue (docs/adr/100) */
+  readonly catalog?: PedagogyUnitOfWork;
+  readonly reader?: CatalogReader;
+  /** the progress engine's version (docs/adr/100; default PROGRESS_ENGINE) */
+  readonly progressEngine?: string;
 }
 
-/** the most runs one read folds (progress, profile) */
-const RUNS_READ = 2000;
-/**
- * the classes' answers training suggestions look at: the last eight weeks (a teacher's recent classes, not all time;
- * review S2-09: each open of the screen read every class's whole history)
- */
-export const SUGGESTION_WINDOW_MS = 8 * 7 * 24 * 3_600_000;
+export { SUGGESTION_WINDOW_MS } from './patterns.ts';
 const REHEARSALS_SHOWN = 10;
 /** the runs not yet over that a read lists, the latest first */
 const UNFINISHED_SHOWN = 5;
@@ -69,38 +71,13 @@ const sameResult = (a: SimulationResult | null, b: SimulationResult | null): boo
   JSON.stringify(a ? publicResult(a) : null) === JSON.stringify(b ? publicResult(b) : null);
 
 export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): void {
-  const noTenant = (): NoemaError => new NoemaError('state.not_found', 'no tenant', { params: { entity: 'tenant' } });
+  const reader = d.reader ?? catalogReader();
   const notFound = (entity: string, id: string): NoemaError =>
     new NoemaError('state.not_found', `no ${entity} ${id}`, { params: { entity } });
   const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
-  const refusal = (action: string, no: TrainingRefusal): NoemaError =>
-    no === 'not_member' ? noTenant() : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
 
-  /** whether the person may train here (`write`: start or change a run), audited when refused */
-  const gate = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, write: boolean) => {
-    const [tenant, m, on] = await Promise.all([
-      tx.tenancy.getTenant(tenantId),
-      tx.tenancy.myMembership(tenantId),
-      featureOn(tx, tenantId, 'tdev'),
-    ]);
-    // the effective setting tdev.enabled: the tenant's feature switch, else the platform's level (S1-12, S2-10)
-    const no = mayTrain(ctx.principal.id, tenant, m, on, write);
-    // a write while the person's data in the tenant is being erased would outlive the erasure (phase-3 review S1-05)
-    if (!no && write && !(await tx.classroom.writable(tenantId))) {
-      await tx.audit.append(
-        { tenantId, action, target: null, outcome: 'denied', reasons: ['erasing'], correlationId: ctx.correlationId ?? null },
-        now,
-      );
-      return rule('erasing', 'your data in this tenant is being erased');
-    }
-    if (!no) return null;
-    if (no !== 'not_member')
-      await tx.audit.append(
-        { tenantId, action, target: null, outcome: 'denied', reasons: [no], correlationId: ctx.correlationId ?? null },
-        now,
-      );
-    return refusal(action, no);
-  };
+  const gate = (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, write: boolean) =>
+    trainingGate(tx, ctx, now, action, tenantId, write);
 
   const event = (
     ctx: CallContext,
@@ -206,6 +183,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     result: SimulationResult,
     name: 'SimulationCompleted' | 'DiagnosisSubmitted',
     locale: TdevLocale,
+    index: CatalogIndex | null,
   ) => {
     const next: Simulation = { ...sim, status: 'completed', result, completedAt: now, updatedAt: now, revision: sim.revision + 1 };
     if (!(await tx.tdev.saveSimulation(next, sim.revision)))
@@ -213,6 +191,17 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     const events = [
       event(ctx, now, name, sim.id, sim.tenantId, { tenantId: sim.tenantId, simulationId: sim.id, scenarioId: sim.scenarioId }),
       ...(await rehearsalDone(tx, ctx, now, next)),
+      // a run that completes a unit's badge criteria issues its badge (docs/adr/100)
+      ...(
+        await afterTraining(tx, {
+          ctx,
+          tenantId: sim.tenantId,
+          now,
+          newId: d.newId,
+          index,
+          ...(d.progressEngine ? { engine: d.progressEngine } : {}),
+        })
+      ).events,
     ];
     await tx.outbox.append(events);
     return ok({ data: simView(next, locale), events: events.map(e => e.id) });
@@ -274,7 +263,19 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         tx.tdev.simulations(input.tenantId, { limit: RUNS_READ }),
         tx.tdev.rehearsals(input.tenantId, RUNS_READ),
       ]);
-      const progress = progressOf(sims, SCENARIOS);
+      // the phase-3 progress is the overall derived record (docs/adr/100), folded again when its sources changed
+      const progress = overallView(
+        (
+          await refreshProgress(tx, {
+            tenantId: input.tenantId,
+            personId: ctx.principal.id,
+            now,
+            newId: d.newId,
+            write: await tx.classroom.writable(input.tenantId),
+            ...(d.progressEngine ? { engine: d.progressEngine } : {}),
+          })
+        ).records.find(r => r.unit === ''),
+      );
       const unfinished = sims
         .filter(x => x.status === 'running')
         .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? 1 : -1))
@@ -299,18 +300,14 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         summary: textIn(s.summary, locale),
         terms: s.terms,
         minutes: s.minutes,
+        audience: s.audience,
       }));
       const progressOut = {
-        ...progress,
+        completed: progress['completed'],
         rehearsals: all.length,
-        scenarios: progress.scenarios.map(p => ({
-          scenarioId: p.scenarioId,
-          runs: p.runs,
-          completed: p.completed,
-          ...(p.best !== null ? { best: p.best } : {}),
-          ...(p.last !== null ? { last: p.last } : {}),
-          ...(p.lastAt !== null ? { lastAt: iso(p.lastAt) } : {}),
-        })),
+        minutes: progress['minutes'],
+        terms: progress['terms'],
+        scenarios: progress.scenarios,
       };
       if (input.rehearsalId !== undefined) {
         const r = await tx.tdev.rehearsal(input.rehearsalId);
@@ -424,6 +421,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
   bus.handle('tdev.complete_episode', async (input: { tenantId: string; simulationId: string; locale?: string }, ctx) => {
     const now = d.now();
     const locale = localeOf(input.locale);
+    const index = await newestCatalogue(d.catalog, reader);
     return d.transact(ctx.principal.id, async tx => {
       const no = await gate(tx, ctx, now, 'tdev.complete_episode', input.tenantId, true);
       if (no) return err(no);
@@ -437,9 +435,9 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       if (!s || !e) return err(notFound('scenario', sim.scenarioId));
       if (s.version !== sim.scenarioVersion) return err(rule('scenario_changed', 'the scenario changed since this run began'));
       const result = e.result(s, libraryOf(s), sim.seed, sim.actions, null);
-      if (result === null) return err(rule('not_finished', 'the run has beats left to play'));
+      if (result === null) return err(rule('not_finished', 'the run has steps left to play'));
       if ('rule' in result) return err(rule(result.rule, `the run cannot end (${result.rule})`));
-      return finish(tx, ctx, now, sim, result, 'SimulationCompleted', locale);
+      return finish(tx, ctx, now, sim, result, 'SimulationCompleted', locale, index);
     });
   });
 
@@ -462,6 +460,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       const failure: string | undefined = input.failure;
       if (failure !== undefined && !isFailureSubtype(input.failure))
         return err(rule('failure', `${failure} is not a failure subtype of the error ontology`));
+      const index = await newestCatalogue(d.catalog, reader);
       return d.transact(ctx.principal.id, async tx => {
         const no = await gate(tx, ctx, now, 'tdev.submit_diagnosis', input.tenantId, true);
         if (no) return err(no);
@@ -483,7 +482,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         const result = e.result(s, libraryOf(s), sim.seed, sim.actions, answer);
         if (result === null) return err(rule('answer', 'the diagnosis is incomplete'));
         if ('rule' in result) return err(rule(result.rule, `the diagnosis is refused (${result.rule})`));
-        return finish(tx, ctx, now, sim, result, 'DiagnosisSubmitted', locale);
+        return finish(tx, ctx, now, sim, result, 'DiagnosisSubmitted', locale, index);
       });
     },
   );
@@ -547,30 +546,9 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     return d.transact(ctx.principal.id, async tx => {
       const no = await gate(tx, ctx, now, 'tdev.get_training_suggestions', input.tenantId, false);
       if (no) return err(no);
-      // the classes the person teaches, each pictured as they may read it (docs/adr/047: cells under 5 learners held back)
-      const standings = await tx.classroom.standings(input.tenantId);
-      const taught = [...standings]
-        .filter(([, st]) => st.teacher)
-        .map(([id]) => id)
-        .sort();
-      const patterns: ClassPattern[] = [];
-      for (const classId of taught) {
-        const [members, events, voided] = await Promise.all([
-          tx.classroom.members(classId),
-          tx.insight.answers(input.tenantId, classId, { subject: null, from: now - SUGGESTION_WINDOW_MS, limit: MAX_INSIGHT_EVENTS }),
-          tx.quality.voided(input.tenantId, classId, null),
-        ]);
-        const learners = [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort();
-        const pic = classInsight(events, learners, { voided: new Set(voided.map(v => voidedKey(v.subject, v.item))) });
-        patterns.push({
-          stuck: pic.stuck.length,
-          commonWrong: pic.stuck.filter(x => x.commonWrong !== undefined).length,
-          reteach: pic.reteach.length,
-          needHelp: pic.needHelp.length,
-        });
-      }
-      const sims = await tx.tdev.simulations(input.tenantId, { limit: RUNS_READ });
-      const out = trainingSuggestions(patterns, progressOf(sims, SCENARIOS), diagnosticProfileOf(sims), SCENARIOS);
+      // up to and including this moment (the advisor reads up to its week's start instead)
+      const p = await gatherPatterns(tx, input.tenantId, ctx.principal.id, now + 1);
+      const out = trainingSuggestions(p.classes, p.progress, p.profile, SCENARIOS, p.teacher, p.diagnoses);
       return ok({
         data: {
           suggestions: out.map(x => ({
@@ -580,10 +558,12 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
               return { id, title: s ? textIn(s.title, locale) : id };
             }),
             terms: x.terms,
+            ...(x.technique !== null && x.axis !== null ? { technique: { term: x.technique, unit: { axis: x.axis, term: x.technique } } } : {}),
             classes: x.classes,
             cells: x.cells,
+            evidence: x.evidence,
           })),
-          classes: taught.length,
+          classes: p.taught.length,
         },
       });
     });

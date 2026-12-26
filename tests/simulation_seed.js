@@ -3,7 +3,9 @@
 // from its seed: the same seed and the same actions give the same views and the same result, run after run, and
 // tdev.replay says so; another seed gives another run. The engines (src/engines/teaching, plugins of kind `simulation`)
 // draw on no clock and no random source but the seed. The scenarios are sound in the five languages and name terms of
-// the pedagogy release. Training is the teacher's own: nobody else, a manager neither, reads a run; the tenant's switch
+// the pedagogy release. The advanced simulations of docs/adr/098 too: a lesson with a virtual class (classroom@1) and 12
+// virtual weeks with three learners (practicum@1) replay from their seed, show no hidden trait before the debrief, and
+// end with criteria scored against the engine's reference plays. Training is the teacher's own: nobody else, a manager neither, reads a run; the tenant's switch
 // off refuses it and keeps the data; events carry ids only. (The same refusals by the database: tests/rls_isolation.py.)
 'use strict';
 const fs = require('fs');
@@ -51,7 +53,7 @@ const ok = (cond, what) => {
   const why = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
 
   // 1 · the scenarios and the engines
-  const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.0.0.json'), 'utf8'));
+  const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.3.0.json'), 'utf8'));
   const problems = scenarioProblems(SCENARIO_FILE, new Set(release.terms.map(t => t.id)));
   ok(problems.length === 0, `the scenarios are sound in en, el, ru, de, fr, with terms of the release (${problems.join('; ')})`);
   ok(SCENARIOS.length >= 5, `a few short scenarios (${SCENARIOS.length})`);
@@ -62,10 +64,22 @@ const ok = (cond, what) => {
     'the engines are plugins of kind simulation, with valid manifests',
   );
   const dir = path.join(ROOT, 'src/engines/teaching');
-  const sources = fs.readdirSync(dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+  // the engines' sources, and the kernel's memory model the practicum's learners remember with (src/kernel/memory.ts)
+  const sources = [
+    ...fs.readdirSync(dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts')).map(f => path.join(dir, f)),
+    path.join(ROOT, 'src/kernel/memory.ts'),
+  ];
   ok(
-    sources.every(f => !/Math\.random|Date\.now|new Date\b|performance\.now|crypto\./.test(fs.readFileSync(path.join(dir, f), 'utf8'))),
-    'no clock and no random source but the seed in the engines',
+    ['classroom.ts', 'practicum.ts', 'reference.ts'].every(f => sources.includes(path.join(dir, f))) &&
+      sources.every(f => !/Math\.random|Date\.now|new Date\b|performance\.now|crypto\./.test(fs.readFileSync(f, 'utf8'))),
+    `no clock and no random source but the seed in the engines (${sources.length} sources, classroom@1 and practicum@1 among them)`,
+  );
+  ok(
+    ['dialogue@1', 'diagnosis@1', 'classroom@1', 'practicum@1'].every(e => teachingEngines().has(e)) &&
+      SCENARIOS.filter(x => x.engine === 'classroom@1' && x.audience === 'class').length >= 3 &&
+      SCENARIOS.filter(x => x.engine === 'practicum@1' && x.audience === 'tutor').length >= 2 &&
+      ['upset-parent-grade', 'discouraged-learner', 'colleague-disagrees'].every(id => SCENARIOS.some(x => x.id === id && x.engine === 'dialogue@1')),
+    'four engines; virtual classes for class teachers, practicums for tutors, difficult conversations',
   );
 
   // a school: owner o (a manager), teachers t and u, learner l
@@ -131,6 +145,73 @@ const ok = (cond, what) => {
   ok(rp.value.receipt.events.length === 1, 'SimulationReplayed');
   const el = await call('tdev.replay', { tenantId, simulationId: a.id, locale: 'el' }, 't');
   ok(el.value.data.same && el.value.data.steps[0].title !== rp.value.data.steps[0].title, 'replayed in Greek, the same run');
+
+  // 2b · a lesson with a virtual class and a practicum (docs/adr/098), over the same operations
+  const playAll = async (scenarioId, seed, choose, locale = 'en') => {
+    const start = await call('tdev.start_simulation', { tenantId, scenarioId, seed, locale }, 't');
+    if (!start.ok) return { start, views: [] };
+    let sim = start.value.data;
+    const views = [sim.view];
+    while (!sim.view.finished) {
+      const r = await call('tdev.act', { tenantId, simulationId: sim.id, choice: choose(sim.view), locale }, 't');
+      if (!r.ok) return { start, views, failed: r };
+      sim = r.value.data;
+      views.push(sim.view);
+    }
+    const done = await call('tdev.complete_episode', { tenantId, simulationId: sim.id, locale }, 't');
+    return { start, views, done, id: sim.id };
+  };
+  // a teacher who checks, acts on what the boards show, and settles the room when it gets loud
+  const teach = v => {
+    const has = k => v.moves.find(m => m.kind === k)?.id;
+    const off = v.room.seats.filter(x => !x.onTask);
+    const wrong = v.room.seats.filter(x => x.answer?.kind === 'wrong').length;
+    if (v.noise.band === 'loud' && has('reset')) return has('reset');
+    if (off.length > 4 && has('nonverbal')) return `${has('nonverbal')}--${off[0].id}`;
+    if (wrong > 1 && has('reteach')) return has('reteach');
+    return v.step % 2 ? (has('whiteboards') ?? has('explain')) : (has('think-pair-share') ?? has('explain'));
+  };
+  for (const scenarioId of ['class-after-break', 'mixed-class-fractions', 'group-work-noise']) {
+    const x = await playAll(scenarioId, 21, teach);
+    const y = await playAll(scenarioId, 21, teach);
+    const z = await playAll(scenarioId, 22, teach);
+    ok(code(x.start) === 'ok' && !x.failed && code(x.done) === 'ok' && x.done.value.data.status === 'completed', `${scenarioId}: a lesson with a virtual class runs to its end (${x.views.length - 1} segments)`);
+    ok(JSON.stringify(x.views) === JSON.stringify(y.views) && JSON.stringify(x.done.value.data.debrief) === JSON.stringify(y.done.value.data.debrief), `${scenarioId}: seed 21, the same moves: the same class, views and debrief`);
+    ok(JSON.stringify(x.views[0].room) !== JSON.stringify(z.views[0].room), `${scenarioId}: another seed, another class`);
+    const said = JSON.stringify(x.views);
+    ok(!/"(prior|pace|attention|misconception|buddy|knowledge|need)"/.test(said), `${scenarioId}: the view shows no hidden trait`);
+    const crit = x.done.value.data.result.criteria;
+    ok(Object.keys(crit).sort().join() === 'climate,learning,participation,time_on_task' && Object.values(crit).every(v => v >= 0 && v <= 10_000), `${scenarioId}: learning, time on task, participation, climate, each 0 … 10 000 (${JSON.stringify(crit)})`);
+    const db = x.done.value.data.debrief;
+    ok(db.learners.length === x.views[0].room.seats.length && db.segments.every(g => g.move.terms.length > 0) && db.references.length === 3, `${scenarioId}: the debrief reveals every learner and explains each segment with catalogue terms`);
+    const rpx = await call('tdev.replay', { tenantId, simulationId: x.id }, 't');
+    ok(code(rpx) === 'ok' && rpx.value.data.same && JSON.stringify(rpx.value.data.steps) === JSON.stringify(x.views), `${scenarioId}: tdev.replay folds the same run`);
+  }
+  const lect = await playAll('class-after-break', 21, v => v.moves.find(m => m.kind === 'explain').id);
+  const good = await playAll('class-after-break', 21, teach);
+  ok(good.done.value.data.result.total > lect.done.value.data.result.total, `a lesson that checks and manages beats a lecture with the same class (${good.done.value.data.result.total} > ${lect.done.value.data.result.total})`);
+  const vc = (await call('tdev.start_simulation', { tenantId, scenarioId: 'class-after-break', seed: 3 }, 't')).value.data;
+  ok(why(await call('tdev.act', { tenantId, simulationId: vc.id, choice: 'cold' }, 't')) === 'target', 'a cold call names its learner');
+  ok(why(await call('tdev.act', { tenantId, simulationId: vc.id, choice: 'cold--s99' }, 't')) === 'target', '… one who is in this class');
+  ok(code(await call('tdev.act', { tenantId, simulationId: vc.id, choice: 'cold--s01' }, 't')) === 'ok', 'cold-call--s01 is taken');
+  ok(why(await call('tdev.complete_episode', { tenantId, simulationId: vc.id }, 't')) === 'not_finished', 'a lesson with segments left does not end');
+
+  const tutor = v => v.learners.map(() => `${['n', 'r', 'n', 's'][(v.week - 1) % 4]}e${v.week <= v.questions.length ? v.week : 0}`).join('-');
+  for (const scenarioId of ['adult-learners-term', 'maths-tutoring-term']) {
+    const x = await playAll(scenarioId, 8, tutor);
+    const y = await playAll(scenarioId, 8, tutor);
+    ok(code(x.start) === 'ok' && !x.failed && code(x.done) === 'ok' && x.views.length === 13, `${scenarioId}: 12 weeks, one plan a week (${x.views.length - 1} actions of 40)`);
+    ok(JSON.stringify(x.views) === JSON.stringify(y.views) && JSON.stringify(x.done.value.data.result) === JSON.stringify(y.done.value.data.result), `${scenarioId}: the same seed and plans, the same term`);
+    const crit = x.done.value.data.result.criteria;
+    ok(['retention', 'progress', 'workload'].every(k => crit[k] >= 0 && crit[k] <= 10_000), `${scenarioId}: retention, progress, hidden information, workload (${JSON.stringify(crit)})`);
+    ok(x.views[0].learners.every(l => l.found.length === 0) && !/shiftWeeks|difficulty|"pace"/.test(JSON.stringify(x.views)), `${scenarioId}: nothing hidden is shown before it is asked`);
+    const db = x.done.value.data.debrief;
+    ok(db.learners.length === 3 && db.learners.every(l => l.weeks.length === 12 && Array.isArray(l.hidden)), `${scenarioId}: the debrief: each learner's model, hidden information and weeks`);
+    ok(x.views[3].learners.every(l => l.log[2].check !== null || l.log[0].plan.content !== 'new'), `${scenarioId}: the retention check of week 3 asks about week 1`);
+  }
+  const pr = (await call('tdev.start_simulation', { tenantId, scenarioId: 'adult-learners-term', seed: 1 }, 't')).value.data;
+  ok(why(await call('tdev.act', { tenantId, simulationId: pr.id, choice: 'ne1-ne1' }, 't')) === 'plan', 'a week plans for all three learners');
+  ok(why(await call('tdev.act', { tenantId, simulationId: pr.id, choice: 'xe0-ne1-ne1' }, 't')) === 'plan', 'a week of rest has no feedback');
 
   // refusals of a run
   const r1 = (await call('tdev.start_simulation', { tenantId, scenarioId: 'retrieval-warm-up', seed: 3 }, 't')).value.data;
@@ -204,7 +285,7 @@ const ok = (cond, what) => {
   const d1 = (await call('tdev.start_simulation', { tenantId, scenarioId: diagId, rehearsalId: rd?.id }, 't')).value?.data;
   const d2 = (await call('tdev.start_simulation', { tenantId, scenarioId: diagId, rehearsalId: rd?.id }, 't')).value?.data;
   ok(diagId && d1 && d2 && d1.seed !== d2.seed, `a second diagnosis of ${diagId} in the rehearsal: another seed (${d1?.seed}, ${d2?.seed})`);
-  ok(got.scenarios.length === SCENARIOS.length, 'with the scenarios there are');
+  ok(got.scenarios.length === SCENARIOS.length && got.scenarios.every(x => ['class', 'tutor', 'any'].includes(x.audience)), 'with the scenarios there are, each saying whom it fits');
   ok(got.progress.rehearsals === 1 && Array.isArray(got.unfinished), 'progress counts the rehearsals; the runs not yet over are listed');
   ok(
     got.unfinished.some(x => x.simulationId === sA.value.data.id && x.step === 0) &&
@@ -319,6 +400,7 @@ const ok = (cond, what) => {
   const tdevEvents = events.filter(e => /^noema\.tdev\./.test(e.type));
   ok(tdevEvents.length > 0, `tdev events in the outbox (${tdevEvents.length})`);
   const KEYS = new Set(['tenantId', 'simulationId', 'scenarioId', 'scenarioVersion', 'rehearsalId', 'planId', 'scenarios', 'step', 'same']);
+  ok(!/cold--s|ne1-|"learning"|"retention"/.test(JSON.stringify(tdevEvents)), 'no move of a virtual class, no week’s plan and no criterion of the new engines in the events');
   ok(
     tdevEvents.every(e => Object.keys(e.data).every(k => KEYS.has(k))),
     'events carry ids (and a step number) only: no moves, no scores, no texts',

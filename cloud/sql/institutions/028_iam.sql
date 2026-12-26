@@ -280,6 +280,12 @@ begin
     ('class_reteach',         'select to_jsonb(t) || jsonb_build_object(''learners'', jsonb_build_array($2)) from inst.class_reteach t where t.tenant_id = $1 and $2 = any(t.learners)'),
     ('tdev_rehearsals',       'select to_jsonb(t) from inst.tdev_rehearsals t where t.tenant_id = $1 and t.person_id = $2'),
     ('tdev_simulations',      'select to_jsonb(t) from inst.tdev_simulations t where t.tenant_id = $1 and t.person_id = $2'),
+    ('tdev_studies',          'select to_jsonb(t) from inst.tdev_studies t where t.tenant_id = $1 and t.person_id = $2'),
+    ('tdev_progress',         'select to_jsonb(t) from inst.tdev_progress t where t.tenant_id = $1 and t.person_id = $2'),
+    ('tdev_progress_heads',   'select to_jsonb(t) from inst.tdev_progress_heads t where t.tenant_id = $1 and t.person_id = $2'),
+    ('tdev_badges',           'select to_jsonb(t) from inst.tdev_badges t where t.tenant_id = $1 and t.person_id = $2'),
+    ('tdev_observations',     'select to_jsonb(t) from inst.tdev_observations t where t.tenant_id = $1 and (t.person_id = $2 or t.observer_id = $2)'),
+    ('tdev_group_members',    'select to_jsonb(t) from inst.tdev_group_members t where t.tenant_id = $1 and t.person_id = $2'),
     ('class_predictions',     'select to_jsonb(t) from inst.class_predictions t where t.tenant_id = $1 and t.made_by = $2'),
     ('unit_roles',            'select to_jsonb(t) from inst.unit_roles t where t.tenant_id = $1 and t.person_id = $2'),
     ('class_staff',           'select to_jsonb(t) from inst.class_staff t where t.tenant_id = $1 and t.person_id = $2'),
@@ -318,7 +324,9 @@ begin
     ('lti_accounts',          'select jsonb_build_object(''platform_id'', t.platform_id, ''sub'', t.sub, ''created_at'', t.created_at, ''last_launch_at'', t.last_launch_at) from inst.lti_users t where t.tenant_id = $1 and t.person_id = $2'),
     ('programme_members',     'select to_jsonb(t) from inst.programme_members t where t.tenant_id = $1 and t.person_id = $2'),
     ('evaluation_ledger',     'select to_jsonb(t) from inst.evaluation_ledger t where t.tenant_id = $1 and t.person_id = $2'),
-    ('report_exports',        'select to_jsonb(t) from inst.report_exports t where t.tenant_id = $1 and t.requested_by = $2')
+    ('report_exports',        'select to_jsonb(t) from inst.report_exports t where t.tenant_id = $1 and t.requested_by = $2'),
+    ('tdev_reflections',      'select to_jsonb(t) from inst.tdev_reflections t where t.tenant_id = $1 and t.person_id = $2'),
+    ('tdev_advisor_suggestions', 'select to_jsonb(t) from inst.tdev_advisor_suggestions t where t.tenant_id = $1 and t.person_id = $2')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

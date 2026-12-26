@@ -3,10 +3,12 @@
  * schemas (src/contracts/operations/catalog/tdev.ts), the TrainingStore port and its adapters, the simulation engines
  * (src/engines/teaching, plugins of kind `simulation`) and the teacher-dev feature.
  *
- *  · A **scenario** is data: a short situation of teaching, its texts in the five languages of the app, the pedagogy
- *    catalogue's terms it practises, and what its engine needs. Two engines: `dialogue@1` (a few beats; each offers
- *    teaching moves) and `diagnosis@1` (a virtual learner with a hidden misconception from the misconception library;
- *    the teacher probes, then diagnoses).
+ *  · A **scenario** is data: a situation of teaching, its texts in the five languages of the app, the pedagogy
+ *    catalogue's terms it practises, who it fits (`audience`) and what its engine needs. Four engines: `dialogue@1` (a
+ *    few beats; each offers teaching moves; also the difficult conversations), `diagnosis@1` (a virtual learner with a
+ *    hidden misconception from the misconception library; the teacher probes, then diagnoses), `classroom@1` (a virtual
+ *    class of 20–25 learners, one teaching move per segment of a lesson) and `practicum@1` (12 virtual weeks with three
+ *    virtual learners, one plan a week) — docs/adr/098.
  *  · A **simulation** is one run of a scenario: the scenario and its version, a seed and the teacher's actions. Its state
  *    is never stored: the engine folds the actions over the state the seed starts, so the same seed and the same actions
  *    give the same run, byte for byte (replay).
@@ -27,11 +29,18 @@ export const SIMULATION_ID_PATTERN = '^sim_[A-Za-z0-9_-]{6,64}$';
 export const REHEARSAL_ID_PATTERN = '^rh_[A-Za-z0-9_-]{6,64}$';
 /** a beat, an option, an item or a misconception of a scenario */
 export const PART_ID_PATTERN = '^[a-z0-9][a-z0-9-]{0,40}$';
-export const ENGINE_IDS = ['dialogue@1', 'diagnosis@1'] as const;
+export const ENGINE_IDS = ['dialogue@1', 'diagnosis@1', 'classroom@1', 'practicum@1'] as const;
 export type EngineId = (typeof ENGINE_IDS)[number];
+/** the engines of the short scenarios a rehearsal chooses from (a lesson of a virtual class or 12 virtual weeks is
+ *  played on its own, not as a part of a rehearsal before a lesson; docs/adr/098) */
+export const REHEARSAL_ENGINES: readonly EngineId[] = ['dialogue@1', 'diagnosis@1'];
+/** whom a scenario fits: a class teacher (a school class), a tutor (one learner or a few), anyone (docs/adr/098) */
+export const AUDIENCES = ['class', 'tutor', 'any'] as const;
+export type Audience = (typeof AUDIENCES)[number];
 /** a seed: an unsigned 32-bit integer */
 export const MAX_SEED = 4_294_967_295;
-/** the most actions one simulation takes */
+/** the most actions one simulation takes (a beat's move, a probe, a segment's move of a virtual class, a week's plan of
+ *  a practicum: one action each) */
 export const MAX_ACTIONS = 40;
 export const MAX_REHEARSAL_TITLE = 120;
 export const MAX_REHEARSAL_TERMS = 20;
@@ -59,6 +68,8 @@ interface ScenarioBase {
   readonly terms: readonly string[];
   /** about how long one run takes */
   readonly minutes: number;
+  /** whom it fits, so that screens offer a class simulation to class teachers and the practicum to tutors */
+  readonly audience: Audience;
 }
 
 export interface DialogueOption {
@@ -123,7 +134,135 @@ export interface DiagnosisScenario extends ScenarioBase {
   /** the most probes one run may ask */
   readonly maxProbes: number;
 }
-export type Scenario = DialogueScenario | DiagnosisScenario;
+/* ── classroom@1: a virtual class (docs/adr/098) ─────────────────────────────────────────────────────────────────── */
+
+/** What a teaching move of a virtual class does; the engine knows each kind's effects, the scenario names and words them. */
+export const CLASSROOM_MOVE_KINDS = [
+  'explain',
+  'think-pair-share',
+  'cold-call',
+  'whiteboards',
+  'groups',
+  'group-roles',
+  'tiered',
+  'individual',
+  'extension',
+  'reteach',
+  'proximity',
+  'nonverbal',
+  'reprimand',
+  'reset',
+] as const;
+export type ClassroomMoveKind = (typeof CLASSROOM_MOVE_KINDS)[number];
+/** whom a move of each kind is aimed at: a learner (a seat), a table, or the whole class (no target) */
+export const CLASSROOM_TARGETS: Readonly<Record<ClassroomMoveKind, 'learner' | 'table' | 'none'>> = {
+  explain: 'none',
+  'think-pair-share': 'none',
+  'cold-call': 'learner',
+  whiteboards: 'none',
+  groups: 'none',
+  'group-roles': 'none',
+  tiered: 'none',
+  individual: 'none',
+  extension: 'none',
+  reteach: 'none',
+  proximity: 'table',
+  nonverbal: 'learner',
+  reprimand: 'learner',
+  reset: 'none',
+};
+/** an action of a virtual class: the move's id, then (for a targeted move) `--` and the seat (`s07`) or table (`t3`) */
+export const TARGET_SEPARATOR = '--';
+export const SEAT_PATTERN = '^s[0-9]{2}$';
+export const TABLE_PATTERN = '^t[0-9]$';
+/** the four criteria of a lesson with a virtual class */
+export const CLASSROOM_CRITERIA = ['learning', 'time_on_task', 'participation', 'climate'] as const;
+export type ClassroomCriterion = (typeof CLASSROOM_CRITERIA)[number];
+/** the kinds of need a virtual learner may have */
+export const CLASSROOM_NEEDS = ['reading', 'focus'] as const;
+
+export interface ClassroomMove {
+  readonly id: string;
+  readonly kind: ClassroomMoveKind;
+  readonly text: Text;
+  readonly terms: readonly string[];
+  /** what the move is for and when it helps (shown in the debrief) */
+  readonly why: Text;
+}
+export interface ClassroomSegment {
+  readonly id: string;
+  /** what the lesson is at now */
+  readonly text: Text;
+  /** how hard its task is, 1 (easy) … 3 (hard) */
+  readonly demand: number;
+  /** its task needs reading (a learner who needs reading support struggles without it) */
+  readonly reading: boolean;
+  /** noise from outside at its start (a door, a late learner), 0 … 30 */
+  readonly disturbance: number;
+}
+export interface ClassroomScenario extends ScenarioBase {
+  readonly engine: 'classroom@1';
+  /** the size of the class: the seed picks one, 20 … 25 */
+  readonly size: { readonly min: number; readonly max: number };
+  /** how far apart the learners' prior knowledge is: `even` or `mixed` (a mixed-ability class) */
+  readonly spread: 'even' | 'mixed';
+  /** how many seat neighbours chat (percent of pairs who sit together and talk), 0 … 100 */
+  readonly chatty: number;
+  readonly segments: readonly ClassroomSegment[];
+  /** what a learner with the right idea writes on a mini-whiteboard */
+  readonly right: Text;
+  /** the misconceptions a learner may hold (the seed gives each learner one or none) and what it makes them write */
+  readonly misconceptions: readonly { readonly id: string; readonly share: number; readonly text: Text; readonly answer: Text }[];
+  /** the needs a learner may have (percent of the class each) */
+  readonly needs: readonly {
+    readonly id: string;
+    readonly kind: (typeof CLASSROOM_NEEDS)[number];
+    readonly share: number;
+    readonly text: Text;
+  }[];
+  /** the menu of moves */
+  readonly moves: readonly ClassroomMove[];
+}
+
+/* ── practicum@1: 12 virtual weeks with three virtual learners (docs/adr/098) ───────────────────────────────────── */
+
+/** a week's plan for one learner: what they work on, the kind of feedback, and the check-in question asked (0: none) */
+export const PRACTICUM_CONTENT = { n: 'new', r: 'retrieval', s: 'spaced-review', x: 'rest' } as const;
+export const PRACTICUM_FEEDBACK = { e: 'elaborated', c: 'corrective', v: 'verification', o: 'none' } as const;
+/** the hidden kinds of information a virtual learner may hold, found only by asking */
+export const PRACTICUM_HIDDEN = ['shifts', 'anxiety', 'misconception'] as const;
+export type PracticumHiddenKind = (typeof PRACTICUM_HIDDEN)[number];
+/** the four criteria of a practicum */
+export const PRACTICUM_CRITERIA = ['retention', 'progress', 'hidden', 'workload'] as const;
+export type PracticumCriterion = (typeof PRACTICUM_CRITERIA)[number];
+/** one week is one action: a plan per learner, in the scenario's order, joined by `-`; a plan is three letters —
+ *  content (n r s x), feedback (e c v o; `o` with `x` only) and the question (0: none, 1 … 9 the scenario's) —
+ *  e.g. `ne1-rc0-xo0` */
+export const PRACTICUM_PLAN_PATTERN = '^[nrsx][ecvo][0-9]$';
+
+export interface PracticumLearner {
+  readonly id: string;
+  readonly name: Text;
+  /** the previous lessons, as the teacher knows them */
+  readonly history: Text;
+  /** minutes a week the learner usually has for homework */
+  readonly capacity: number;
+  /** FSRS-6 difficulty of the material for them (1 … 10): the seed moves it by up to one either way */
+  readonly difficulty: number;
+  /** what they may keep to themselves; the seed decides, with `chance` percent, whether a run's learner holds it */
+  readonly hidden: readonly { readonly kind: PracticumHiddenKind; readonly chance: number; readonly text: Text }[];
+}
+export interface PracticumScenario extends ScenarioBase {
+  readonly engine: 'practicum@1';
+  /** the course's units the 12 weeks are meant to cover */
+  readonly units: number;
+  readonly learners: readonly PracticumLearner[];
+  /** the check-in questions (by number from 1), each finding one kind of hidden information; `reply`: the answer of a
+   *  learner who has nothing of that kind to tell */
+  readonly questions: readonly { readonly id: string; readonly kind: PracticumHiddenKind; readonly text: Text; readonly reply: Text }[];
+}
+
+export type Scenario = DialogueScenario | DiagnosisScenario | ClassroomScenario | PracticumScenario;
 
 /** The library of a diagnosis as the engine reads it: per misconception, exercise → the option it predicts. */
 export interface CompiledLibrary {
@@ -149,7 +288,8 @@ export interface DiagnosisAnswer {
   readonly judgements: readonly boolean[];
 }
 
-/** A finished run's result: each criterion 0 … 10 000, and their mean. */
+/** A finished run's result: each criterion 0 … 10 000, and their mean (classroom@1 and practicum@1 score each criterion
+ *  between the worst and the best of the engine's reference plays of the same seed; docs/adr/098). */
 export interface SimulationResult {
   readonly criteria: Readonly<Record<string, number>>;
   readonly total: number;
@@ -167,7 +307,8 @@ export interface Simulation {
   readonly scenarioVersion: string;
   readonly engine: EngineId;
   readonly seed: number;
-  /** the teacher's actions, in order (an option id, or the exercise asked as a probe) */
+  /** the teacher's actions, in order (an option id, an exercise asked as a probe, a move of a virtual class with its
+   *  target, or a week's plan of a practicum) */
   readonly actions: readonly string[];
   readonly status: 'running' | 'completed';
   readonly result: SimulationResult | null;

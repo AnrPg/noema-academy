@@ -24,6 +24,8 @@ export const NOTIFY_KINDS = [
   'office.reminder',
   // a progress report sent to a learner and their guardians (S1-GRD, docs/adr/091)
   'grades.report',
+  // a peer observation asked of the person, or answered for them (TD1-SIM, docs/adr/100)
+  'tdev.observation',
   // wellbeing alerts (S1-LRS, docs/adr/097): an alert handed to the counsellors; a counsellor's invitation to talk (no signal,
   // no note: only who would like to talk, and about whom)
   'wellbeing.escalated',
@@ -54,6 +56,7 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'office.cancelled': ['email'],
   'office.reminder': ['email'],
   'grades.report': ['email'],
+  'tdev.observation': ['email'],
   'wellbeing.escalated': ['email'],
   'wellbeing.contact': ['email'],
 });

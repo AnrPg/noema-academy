@@ -101,6 +101,7 @@ NOT_EXPORTED = {
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
     'org_units': "made as staff (the school's structure, docs/adr/075)",
+    'tdev_practice_groups': "a subject's practice group, shared by its members; the person's own membership is exported (tdev_group_members), the creator anonymised on erasure (docs/adr/100)",
     'role_definitions': "defined as staff",
     'calendars': "kept as staff",
     'branding': "set as staff",

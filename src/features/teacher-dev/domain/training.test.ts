@@ -3,19 +3,56 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DialogueScenario, Simulation } from '../../../contracts/tdev.ts';
+import type { ClassroomScenario, DialogueScenario, PracticumScenario, Simulation } from '../../../contracts/tdev.ts';
 import { chooseScenarios, compileLibrary, scenarioOf, scenarioProblems, SCENARIO_FILE, SCENARIOS } from './scenarios.ts';
 import { diagnosticProfileOf, progressOf } from './profile.ts';
 import { trainingSuggestions } from './suggestions.ts';
 import { mayTrain } from './access.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.0.0.json'), 'utf8')) as { terms: { id: string }[] };
+const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.3.0.json'), 'utf8')) as { terms: { id: string }[] };
 
 test('the scenarios are sound: five languages, catalogue terms, libraries checked by the error-tags code', () => {
   assert.deepEqual(scenarioProblems(SCENARIO_FILE, new Set(release.terms.map(t => t.id))), []);
   assert.ok(SCENARIOS.filter(s => s.engine === 'dialogue@1').length >= 3);
   assert.ok(SCENARIOS.filter(s => s.engine === 'diagnosis@1').length >= 2);
+  // phase 6 (docs/adr/098): a virtual class for class teachers, a practicum for tutors, and difficult conversations
+  assert.ok(SCENARIOS.filter(s => s.engine === 'classroom@1' && s.audience === 'class').length >= 3);
+  assert.ok(SCENARIOS.filter(s => s.engine === 'practicum@1' && s.audience === 'tutor').length >= 2);
+  for (const id of ['upset-parent-grade', 'discouraged-learner', 'colleague-disagrees'])
+    assert.equal(scenarioOf(id)?.engine, 'dialogue@1', id);
+});
+
+test('a broken virtual class or practicum is caught (docs/adr/098)', () => {
+  const terms = new Set(release.terms.map(t => t.id));
+  const c = SCENARIOS.find((s): s is ClassroomScenario => s.engine === 'classroom@1');
+  const p = SCENARIOS.find((s): s is PracticumScenario => s.engine === 'practicum@1');
+  assert.ok(c && p);
+  const badClass = {
+    ...c,
+    size: { min: 12, max: 30 },
+    segments: c.segments.slice(0, 3),
+    moves: c.moves.map(m => ({ ...m, terms: ['no-such-term'] })),
+  };
+  const out = scenarioProblems({ format: SCENARIO_FILE.format, scenarios: [badClass] }, terms);
+  assert.ok(
+    out.some(x => x.includes('size')) && out.some(x => x.includes('segments')) && out.some(x => x.includes('no-such-term')),
+    out.join('; '),
+  );
+  const l0 = p.learners[0];
+  assert.ok(l0);
+  const badTerm = {
+    ...p,
+    learners: [{ ...l0, hidden: [{ kind: 'shifts' as const, chance: 50, text: { ...l0.name } }] }],
+    questions: p.questions.filter(q => q.kind !== 'shifts'),
+    audience: 'everyone' as unknown as 'any',
+  };
+  const out2 = scenarioProblems({ format: SCENARIO_FILE.format, scenarios: [badTerm] }, terms);
+  for (const want of ['learners: three', 'no {weeks}', 'no question finds it', 'audience'])
+    assert.ok(
+      out2.some(x => x.includes(want)),
+      want + ': ' + out2.join('; '),
+    );
 });
 
 test('a broken scenario is caught', () => {
@@ -49,12 +86,18 @@ test('the library compiles to what each misconception predicts (from the tagged 
   assert.deepEqual(ll.failures, ['proactive_interference']);
 });
 
-test('a rehearsal chooses the scenarios sharing most terms; without any, one of each kind', () => {
+test('a rehearsal chooses the short scenarios sharing most terms; without any, one of each short kind', () => {
   assert.equal(chooseScenarios(['predict-observe-explain', 'cognitive-conflict'])[0], 'heavy-falls-faster');
   const none = chooseScenarios([]);
   assert.deepEqual(
     none.map(id => scenarioOf(id)?.engine),
     ['dialogue@1', 'diagnosis@1'],
+  );
+  // a virtual class's lesson and a practicum are played on their own, never chosen for a rehearsal (docs/adr/098)
+  assert.ok(
+    chooseScenarios(['spacing-effect', 'differentiated-instruction', 'group-work']).every(id =>
+      ['dialogue@1', 'diagnosis@1'].includes(scenarioOf(id)?.engine ?? ''),
+    ),
   );
 });
 
@@ -138,10 +181,14 @@ test('suggestions from class patterns count classes and cells, never name anyone
     code: 'misconceptions_in_class',
     scenarios: ['decimals-larger', 'fractions-compare-add'],
     terms: ['error-analysis', 'diagnostic-test'],
+    technique: 'error-analysis',
+    axis: 'learning-theory',
     classes: 1,
     cells: 1,
+    evidence: 1,
+    evidenceIds: [],
   });
-  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['cells', 'classes', 'code', 'scenarios', 'terms']);
+  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['axis', 'cells', 'classes', 'code', 'evidence', 'evidenceIds', 'scenarios', 'technique', 'terms']);
 });
 
 test('who trains: an active owner, admin or teacher; the switch off refuses', () => {
@@ -185,5 +232,6 @@ test('“learners need help” sends the teacher to a scenario that trains scaff
   const help = out.find(s => s.code === 'learners_need_help');
   assert.ok(help && help.scenarios.length > 0);
   for (const id of help.scenarios) assert.ok(SCENARIOS.find(s => s.id === id)?.terms.includes('scaffolding'), id);
-  assert.deepEqual(help.scenarios, ['graded-help']);
+  // graded help for one learner, and differentiation with support in a mixed class (docs/adr/098)
+  assert.deepEqual(help.scenarios, ['graded-help', 'mixed-class-fractions']);
 });

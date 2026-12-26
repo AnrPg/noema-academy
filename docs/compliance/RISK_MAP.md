@@ -76,6 +76,7 @@ tasks here in the same way before it closes.
 | S1-REP | no AI system | yes | medium | P34 |
 | LX-INST | no AI system | yes | medium | P35 |
 | S1-LRS | high-risk | yes | high | P36 |
+| TD1-SIM | not high-risk | yes | medium | P17 |
 
 ## Tasks
 
@@ -653,3 +654,20 @@ tasks here in the same way before it closes.
   LRS, and stop at once when paused or removed.
 - **Oversight:** people review, dismiss, escalate and route every alert, and configure, pause and remove the LRS; agents
   only raise drafts; every change and refusal is in the audit log.
+
+### TD1-SIM
+
+- **AI Act:** not high-risk. Reflection, insights and the teacher's advisor (ADR 099, code Τ4): the advisor is an agent of
+  the L2 framework (fixed rules over counts, governed, its decisions recorded, observe_only) that proposes one technique a
+  week to the teacher. It steers the teacher's own training, not a learner's learning: it evaluates no learning outcome,
+  assesses no level and decides nothing about a learner, so it is none of Annex III point 3's functions. No emotion is
+  inferred; no camera or voice.
+- **Personal data:** yes. A teacher's reflections (two taps, the plan's terms, a private note), the insights worked out
+  from the class's shared answers (k-anonymous, not stored) and the advisor's weekly records about the teacher.
+- **Risk:** medium. Reflections, insights or the advisor's records read by a head teacher would become an appraisal, and an
+  indication read as a cause would mislead. They are the teacher's alone (row-level security without a manager rule, no
+  operation that names another person, events with ids only, reading not audited); every indication carries its sample,
+  its interval and "an indication, not a cause", and small samples are held back; nothing is a score, grade or rank of the
+  teacher (`tests/advisor_proposals.js`).
+- **Oversight:** the teacher decides whether to follow a suggestion; the advisor only informs; a manager switches the
+  feature off per tenant (`tdev.enabled`), which keeps the data; erasure deletes it.

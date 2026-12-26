@@ -310,6 +310,36 @@ begin
       execute 'delete from inst.tdev_rehearsals where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('tdev_rehearsals', n);
     end if;
+    -- reflections and the advisor's suggestions (061_tdev_reflection.sql, docs/adr/099): the person's own go, notes too
+    if to_regclass('inst.tdev_reflections') is not null then
+      execute 'delete from inst.tdev_reflections where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_reflections', n);
+      execute 'delete from inst.tdev_advisor_suggestions where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_advisor_suggestions', n);
+    end if;
+    -- the teacher's progress and community (062_tdev_community.sql, docs/adr/100): the person's study entries, progress
+    -- records and head, badges and memberships of groups go, and the observations of their own lessons; an observation
+    -- asked of them and not answered goes, one they answered stays for the teacher observed with the observer anonymised;
+    -- a group they created stays, anonymised
+    if to_regclass('inst.tdev_studies') is not null then
+      execute 'delete from inst.tdev_studies where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_studies', n);
+      execute 'delete from inst.tdev_progress where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_progress', n);
+      execute 'delete from inst.tdev_progress_heads where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_progress_heads', n);
+      execute 'delete from inst.tdev_badges where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_badges', n);
+      execute 'delete from inst.tdev_group_members where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_group_members', n);
+      execute 'delete from inst.tdev_observations where tenant_id = $1 and (person_id = $2 or (observer_id = $2 and status = ''requested''))'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_observations', n);
+      execute 'update inst.tdev_observations set observer_id = $3 where tenant_id = $1 and observer_id = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('tdev_observations_observer_id', n);
+      execute 'update inst.tdev_practice_groups set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('tdev_practice_groups_created_by', n);
+    end if;
     -- the tenant's feature switches (039_feature_switches.sql): a switch the person set stays, anonymised
     if to_regclass('inst.feature_switches') is not null then
       execute 'update inst.feature_switches set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;

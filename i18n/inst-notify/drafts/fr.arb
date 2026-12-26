@@ -143,6 +143,8 @@
   "inst.notify.inbox.showAll": "Tout afficher",
   "inst.notify.kind.grades.report.title": "Un bilan de progrès t’a été envoyé",
   "inst.notify.kind.grades.report.name": "Bilans de progrès",
+  "inst.notify.kind.tdev.observation.title": "On t’a demandé une observation, ou elle a reçu une réponse",
+  "inst.notify.kind.tdev.observation.name": "Observations entre pairs",
   "inst.notify.kind.wellbeing.escalated.title": "Une alerte de bien-être t’a été transmise",
   "inst.notify.kind.wellbeing.escalated.name": "Alertes de bien-être qui te sont transmises",
   "inst.notify.kind.wellbeing.contact.title": "Un conseiller aimerait te parler",

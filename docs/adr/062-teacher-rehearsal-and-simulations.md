@@ -2,7 +2,9 @@
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan TD0-BASE (context C18).
 * **See:** ADR 020 (plugin kinds), 055 (the pedagogy catalogue), 016 (settings and per-tenant switches), 013 (the
-  outbox), 011 (the operation registry), 063 (diagnostic competence and training suggestions, built on this one)
+  outbox), 011 (the operation registry), 063 (diagnostic competence and training suggestions, built on this one),
+  098 (two more engines on the same contract and operations: `classroom@1`, a virtual class, and `practicum@1`, 12
+  virtual weeks; difficult conversations as dialogues; a scenario's `audience`)
 
 ## Context
 
@@ -47,6 +49,9 @@ nothing produced by AI reaching a learner.
   still counts every run started. A seed may be asked for (`tdev.start_simulation`'s `seed`, to replay or study a run);
   with the public scenarios a teacher could work out a run's hidden model from it, which misleads only their own,
   private practice, and the count by (scenario, seed) keeps it from inflating the profile by repetition.
+- **Progress is a derived record** (since ADR 100, phase 6): the progress `tdev.get_rehearsal` answers (completed,
+  minutes, terms, scenarios) is the teacher's overall progress record, folded by a versioned engine from the runs and kept
+  with its history (`tdev.get_progress`), no longer computed apart on every read.
 - **Operations** (`src/contracts/operations/catalog/tdev.ts`, on noema-api, scopes `tdev:read` / `tdev:write`, audiences
   teacher and admin): `tdev.start_rehearsal`, `tdev.get_rehearsal` (a rehearsal, or the latest ones, with the progress
   and the scenarios there are), `tdev.start_simulation`, `tdev.act`, `tdev.get_simulation_view`, `tdev.complete_episode`

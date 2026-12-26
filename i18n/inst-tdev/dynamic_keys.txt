@@ -1,4 +1,4 @@
-inst.tdev.criterion.*    # inst.tdev.criterion.<criterion>: the four criteria of diagnostic competence (src/contracts/tdev.ts DIAGNOSTIC_CRITERIA)
+inst.tdev.criterion.*    # inst.tdev.criterion.<criterion>: the criteria of diagnostic competence, of a virtual class and of a practicum (src/contracts/tdev.ts DIAGNOSTIC_CRITERIA, CLASSROOM_CRITERIA, PRACTICUM_CRITERIA)
 inst.tdev.engine.*       # inst.tdev.engine.<engine id>: the kinds of simulation (src/engines/teaching)
 inst.tdev.suggestion.*   # inst.tdev.suggestion.<code>: the training suggestions (src/features/teacher-dev/domain/suggestions.ts SUGGESTION_CODES)
 inst.tdev.profile.tip.*  # inst.tdev.profile.tip.<criterion>: what a criterion measures and what raises it (the profile's ⓘ)
@@ -6,3 +6,20 @@ inst.tdev.profile.line.* # inst.tdev.profile.line.<criterion>: the line under a 
 inst.tdev.rh.status.*    # inst.tdev.rh.status.<open|running|completed>: a rehearsal's simulation
 inst.tdev.sim.tone.*     # inst.tdev.sim.tone.<best|good|weak>: a branch of the simulation's map (dialogue@1 debrief)
 inst.tdev.failure.*      # inst.tdev.failure.<subtype>: the failure subtypes the diagnoses' libraries are tagged with
+inst.tdev.audience.*     # inst.tdev.audience.<class|tutor|any>: whom a scenario fits (src/contracts/tdev.ts AUDIENCES)
+inst.tdev.classroom.*    # inst.tdev.classroom.effect.<code> and .noise.<band>: a virtual class's effects and noise (src/engines/teaching/classroom.ts)
+inst.tdev.practicum.*    # inst.tdev.practicum.<content|feedback|hidden|homework|note>.<code>: a practicum's plans and weeks (src/engines/teaching/practicum.ts)
+inst.tdev.reference.*    # inst.tdev.reference.<id>: the reference plays a virtual class or a practicum is scored against (docs/adr/098)
+inst.tdev.advisor.reason.*     # inst.tdev.advisor.reason.<pattern>: why the advisor proposes the week's technique (src/contracts/tdev-reflection.ts TRAINING_PATTERNS; docs/adr/099)
+inst.tdev.advisor.none.*       # inst.tdev.advisor.none.<reason>: the week without a suggestion (tdev.get_weekly_suggestion's `none`)
+inst.tdev.advisor.*            # inst.tdev.advisor.<title|evidence|observeOnly>: the advisor's card (UI-6)
+inst.tdev.reflection.*         # inst.tdev.reflection.<went|next>.<tap> and ask.<went|next>, note: the quick reflection after a lesson (REFLECTION_WENT, REFLECTION_NEXT)
+inst.tdev.insight.*            # inst.tdev.insight.measure.<measure>, held.<reason>, comparison.<comparison>, not_a_cause, sample, range: the insights (INSIGHT_MEASURES, HELD_BACK_REASONS)
+inst.tdev.study.kind.*   # inst.tdev.study.kind.<learned|reviewed>: tdev.record_study's kinds (docs/adr/100)
+inst.tdev.obs.kind.*     # inst.tdev.obs.kind.<peer|mentor>: an observation's kind
+inst.tdev.obs.status.*   # inst.tdev.obs.status.<requested|declined|submitted>: an observation's state
+inst.tdev.problem.*      # inst.tdev.problem.<rule>: why a request of the progress or community is refused
+inst.tdev.progress.*     # the progress screen of UI-6 (docs/adr/100)
+inst.tdev.badge.*        # the badges of UI-6
+inst.tdev.obs.*          # the observation screens of UI-6
+inst.tdev.group.*        # the practice groups of UI-6

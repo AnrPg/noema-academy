@@ -654,3 +654,17 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   part has its tenant's switch.
 - **Residual:** medium (a reviewer may still over-read a pattern; the instructions for use say what a signal does not
   know). **Decision:** go.
+
+### TD1-SIM
+
+- **Processing:** a teacher's reflections after their lessons (two taps, the plan's terms, a private note), insights that
+  set the plans' pedagogy terms against the class's shared answers afterwards, and the advisor's one suggestion a week,
+  kept with its evidence ids, version, decision and outcome (ADR 099).
+- **Risks:** a teacher's reflections, notes or weaknesses reaching a head teacher; an indication read as proof; a learner
+  read off a small class; the advisor turning into a grade of the teacher. **Measures:** row-level security gives both
+  tables to the teacher alone, with no manager rule; no operation takes another person; the note reaches no event, audit
+  entry or log; insights are worked out when asked, never stored, with no cell under five learners, each with its sample,
+  its 95 % interval and "an indication, not a cause", held back with the reason when too small; the advisor's records keep
+  the teacher's own record ids, never a learner's, and no score, grade or rank; erasure deletes and the export carries
+  both tables; the tenant's switch keeps the data (`tests/advisor_proposals.js`).
+- **Residual:** low. **Decision:** go.

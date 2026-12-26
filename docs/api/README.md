@@ -25,5 +25,5 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [plan](plan.md) | 35 |
 | [Platform](platform.md) | 8 |
 | [report](report.md) | 24 |
-| [tdev](tdev.md) | 10 |
+| [tdev](tdev.md) | 21 |
 | [tutor](tutor.md) | 21 |
