@@ -20,11 +20,11 @@
    the session's shared words are terminal@1's engine.act.tool.term.*). */
 import type { NoemaError } from '../../kernel/errors.ts';
 import { STREAM_LIM, signalBars, type StreamKind, type StreamMode } from '../../contracts/streams.ts';
-import type { Assertion } from '../../contracts/tool-task.ts';
+import type { Assertion, SavedProblem } from '../../contracts/tool-task.ts';
 import type { OpenedDesktop, StreamClient, StreamGateway, StreamIce, StreamSession, StreamStats } from '../../ports/stream.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
-import { TOOL_NAMES, btn, chip, info, spinner, tile, type T } from './kit.ts';
+import { TOOL_NAMES, btn, chip, dayAndTime, info, spinner, tile, type T } from './kit.ts';
 import { resultList, scoreWords, verdictWords } from './result.ts';
 import { gradedChecks, type TaskModel, type TaskSession } from './session.ts';
 import { ICE_RENEW_MIN_MS, connectStream, iceRenewInMs, type PolicyTimers, type Run, type Outcome } from './stream-policy.ts';
@@ -829,35 +829,44 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
       show(false);
     });
     const res = h('div', { class: 'tt-live' + (checking || error ? ' stale' : '') });
-    // Q2 A of phase 5: which saved file the check read, and when it was saved (shaded when that save is old); a main file
-    // that is not saved yet, or cannot be read, says so instead (review P13)
+    // Q2 A of phase 5: which saved file the check read (the learner's work among the targets: review 2 Q1), and when it
+    // was saved; a file that is not saved yet, or cannot be read, says so instead, and so do the task's other targets that
+    // could not be read (review P13). An old save is told by its icon and its words, not by the colour alone (review 2 Q7)
     const saved = st.last?.saved;
     if (saved) {
       const savedMs = saved.at ? Date.parse(saved.at) : NaN;
+      const problemLine = (file: string, p: SavedProblem): string =>
+        t(
+          p === 'missing'
+            ? 'engine.act.tool.desk.notSaved'
+            : p === 'too-big'
+              ? 'engine.act.tool.desk.fileTooBig'
+              : p === 'not-read'
+                ? 'engine.act.tool.desk.notRead'
+                : 'engine.act.tool.desk.fileUnreadable',
+          { file },
+        );
+      const when = Number.isFinite(savedMs) ? dayAndTime(savedMs, d.now()) : null;
       const line = saved.problem
-        ? t(
-            saved.problem === 'missing'
-              ? 'engine.act.tool.desk.notSaved'
-              : saved.problem === 'too-big'
-                ? 'engine.act.tool.desk.probeTooBig'
-                : 'engine.act.tool.desk.fileBroken',
-            { file: saved.file },
-          )
-        : Number.isFinite(savedMs)
-          ? t('engine.act.tool.desk.savedAt', { file: saved.file, time: d.at(savedMs) })
+        ? problemLine(saved.file, saved.problem)
+        : when
+          ? when.today
+            ? t('engine.act.tool.desk.savedAt', { file: saved.file, time: when.time })
+            : t('engine.act.tool.desk.savedAtOn', { file: saved.file, date: when.date, time: when.time })
           : '';
-      if (line) {
-        const old = !!saved.problem || st.last.at - savedMs > SAVED_OLD_MS;
+      const lines: { text: string; problem: boolean; old: boolean }[] = [];
+      if (line) lines.push({ text: line, problem: !!saved.problem, old: !saved.problem && st.last.at - savedMs > SAVED_OLD_MS });
+      for (const o of saved.others ?? []) lines.push({ text: problemLine(o.file, o.problem), problem: true, old: false });
+      for (const [i, l] of lines.entries())
         res.append(
           h(
             'p',
-            { class: 'tt-saved' + (old ? ' old' : ''), 'data-k': 'saved' },
-            icon(doc, saved.problem ? 'alert' : 'clock'),
-            h('span', {}, line),
-            info(t('engine.act.tool.desk.savedTip')),
+            { class: 'tt-saved' + (l.problem || l.old ? ' old' : ''), 'data-k': i ? 'saved-other' : 'saved' },
+            icon(doc, l.problem || l.old ? 'alert' : 'clock'),
+            h('span', {}, l.text, l.old ? ' ' + t('engine.act.tool.desk.savedOld') : ''),
+            i ? '' : info(t('engine.act.tool.desk.savedTip')),
           ),
         );
-      }
     }
     if (st.last)
       res.append(
@@ -906,8 +915,12 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
               : // phase 5: an image's probe that did not finish in time, or whose reading of the saved file is refused
                 // (review P13: an output cut at its cap is a file too large to check; no line, two or a wrong shape is the
                 // probe's own failure, which saving again does not mend)
+                // (review 2 P13: the probes running out of their time in the sandbox, reason probe, is the learner's work
+                // taking long to read; any other timeout is the server's)
                 r.error.code === 'dependency.timeout'
-                ? 'engine.act.tool.desk.probeSlow'
+                ? r.error.params['reason'] === 'probe'
+                  ? 'engine.act.tool.desk.probeSlow'
+                  : 'engine.act.tool.desk.serverSlow'
                 : r.error.code === 'workspace.probe'
                   ? r.error.params['reason'] === 'truncated'
                     ? 'engine.act.tool.desk.probeTooBig'

@@ -234,6 +234,18 @@ export const IMAGE_PROBE_PARTS: Readonly<Record<WorkspaceImageProbe['kind'], rea
   blender: Object.freeze(['blender']),
   wireshark: Object.freeze(['wireshark', 'captures']),
 });
+/** the probe target the check's saved line names (review 2 Q1): the first target that is not a starting file (blobs or
+    text files: the learner's own work, such as a Wireshark export), else the first target (Blender's .blend, opened and
+    saved by the learner); undefined without targets */
+export function savedTargetOf(w: {
+  readonly blobs?: Readonly<Record<string, unknown>>;
+  readonly files?: Readonly<Record<string, unknown>>;
+  readonly probe?: { readonly targets: readonly string[] };
+}): string | undefined {
+  const targets = w.probe?.targets ?? [];
+  const starting = (p: string): boolean => Object.hasOwn(w.blobs ?? {}, p) || Object.hasOwn(w.files ?? {}, p);
+  return targets.find(p => !starting(p)) ?? targets[0];
+}
 /** an image's own probe runs for these parts (none named: all of them, as before) */
 export const needsImageProbe = (kind: WorkspaceImageProbe['kind'], parts: readonly string[] | undefined): boolean =>
   !parts?.length || IMAGE_PROBE_PARTS[kind].some(p => parts.includes(p));

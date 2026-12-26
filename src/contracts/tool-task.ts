@@ -313,16 +313,46 @@ export interface ToolSnapshot {
   readonly data: { readonly [k: string]: Json };
   /** a part the tool could not read (a service the credential may not list): its key and why; the rest is still exact */
   readonly partial?: readonly { readonly key: string; readonly code: string }[];
-  /** a program's task (blender@1, wireshark@1): the saved file its probe read, the task's main target (Q2 A of phase 5) */
+  /** a program's task (blender@1, wireshark@1): the saved file its probe read, the learner's work among the task's targets
+      (Q2 A of phase 5; review 2 Q1) */
   readonly saved?: SavedFile;
 }
 
+/** why a saved file could not be read: missing (not saved yet), unreadable (not a file of the program, or one that crashed
+    the probe's program), too-big (over what the probe opens), not-read (the probe ran out of its time or bytes before it:
+    review 2 P13, a check again reads it, as the captures read already are kept) */
+export type SavedProblem = 'missing' | 'unreadable' | 'too-big' | 'not-read';
+export const SAVED_PROBLEMS: readonly SavedProblem[] = ['missing', 'unreadable', 'too-big', 'not-read'];
 /** the saved file a check read (ToolSnapshot.saved, learn.check_tool_task's `saved`): its home-relative path, when it was
-    saved (ISO 8601), or why it could not be read (missing: not saved yet; unreadable: not a file of the program; too-big) */
+    saved (ISO 8601), or why it could not be read; `others`, the task's other probe targets that could not be read (review 2
+    P13), at most 7 */
 export interface SavedFile {
   readonly file: string;
   readonly at?: string;
-  readonly problem?: 'missing' | 'unreadable' | 'too-big';
+  readonly problem?: SavedProblem;
+  readonly others?: readonly { readonly file: string; readonly problem: SavedProblem }[];
+}
+
+/** a SavedFile from an answer (learn.check_tool_task's `saved`, read by the device and the page), or undefined when it is not
+    one: a file of at most 256 characters, a time that parses, known problems only, at most 7 others */
+export function readSavedFile(v: unknown): SavedFile | undefined {
+  const o = (x: unknown): x is Readonly<Record<string, unknown>> => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const fileOk = (f: unknown): f is string => typeof f === 'string' && f.length > 0 && f.length <= 256;
+  const problemOk = (p: unknown): p is SavedProblem => typeof p === 'string' && (SAVED_PROBLEMS as readonly string[]).includes(p);
+  if (!o(v) || !fileOk(v['file'])) return undefined;
+  const at = typeof v['at'] === 'string' && Number.isFinite(Date.parse(v['at'])) ? v['at'] : undefined;
+  const others = Array.isArray(v['others'])
+    ? (v['others'] as unknown[])
+        .filter((x): x is { file: string; problem: SavedProblem } => o(x) && fileOk(x['file']) && problemOk(x['problem']))
+        .slice(0, 7)
+        .map(x => ({ file: x.file, problem: x.problem }))
+    : [];
+  return {
+    file: v['file'],
+    ...(at ? { at } : {}),
+    ...(problemOk(v['problem']) ? { problem: v['problem'] } : {}),
+    ...(others.length ? { others } : {}),
+  };
 }
 
 /* ---------- assertions ---------- */

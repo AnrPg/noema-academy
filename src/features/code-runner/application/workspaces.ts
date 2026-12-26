@@ -573,8 +573,15 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         }
       }
       if (!r.ok) return r;
+      // the probes ran out of their time in the learner's sandbox: reading their saved work took long (review 2 P13: told
+      // apart from a server that did not answer, which has no reason)
       if (r.value.timedOut || (x?.ok === true && x.value.timedOut))
-        return err(new NoemaError('dependency.timeout', 'the workspace did not answer the check in time', { retryable: true }));
+        return err(
+          new NoemaError('dependency.timeout', 'the workspace did not answer the check in time', {
+            retryable: true,
+            params: { reason: 'probe' },
+          }),
+        );
       const snap = parseProbe(r.value.stdout, nonce);
       if (!own || !x?.ok) return ok(snap);
       if (x.value.truncated) return err(probeRefused('truncated', `its output passed ${String(own.bytes)} bytes`));

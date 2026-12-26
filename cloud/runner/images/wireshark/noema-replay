@@ -18,7 +18,8 @@ Capture filters are not supported (the replay has no BPF): a capture with one fa
 display filter. The pcap reader is the probe's (/opt/noema/probe/wireshark_probe.py), stdlib only.
 
 The replay never floods Wireshark, which keeps every packet in memory (review P14): at most MAX_PPS packets a second,
-whatever the speed and the longest pause, and a loop waits at least LOOP_PAUSE_S before it starts again.
+whatever the speed and the longest pause, and a loop waits at least LOOP_PAUSE_S before it starts again; one capture
+stops after MAX_REPLAY_PACKETS packets or MAX_REPLAY_BYTES bytes of packets (review 2 P14), and the learner starts it again.
 """
 import argparse
 import os
@@ -50,6 +51,12 @@ ERR_ARG, ERR_IFACE, ERR_FIFO, ERR_FILTER, ERR_FILE = 1, 2, 3, 4, 5
 # the replay's floor (review P14): at most this many packets a second, and this pause between two rounds of a loop
 MAX_PPS = 2000
 LOOP_PAUSE_S = 0.1
+# and its total (review 2 P14): one capture of Lesson traffic stops after this many packets or bytes, so a loop left running
+# never fills the desktop's memory (Wireshark keeps every packet, and its temporary file is on the desktop's tmpfs)
+MAX_REPLAY_PACKETS = 100_000
+MAX_REPLAY_BYTES = 64 * 1024 * 1024
+STOPPED = ('Lesson traffic stopped after %d packets, its limit for one capture: start the capture again to replay '
+           'more')
 NO_FILTERS = 'Capture filters are not supported by Lesson traffic: leave it empty and use a display filter'
 
 
@@ -155,7 +162,7 @@ def capture(iface, fifo, speed, loop, max_gap, cfilter, count=None):
     except OSError as e:
         print('noema-replay: cannot open the fifo: %s' % e, file=sys.stderr)
         return ERR_FIFO
-    sent = 0
+    sent = size = 0
     try:
         out.write(pcap_header(lt))
         while True:
@@ -167,8 +174,12 @@ def capture(iface, fifo, speed, loop, max_gap, cfilter, count=None):
                     gap = max(min(gap, max_gap) / speed, 1.0 / MAX_PPS)
                     time.sleep(gap)
                 prev = ts
+                if sent >= MAX_REPLAY_PACKETS or size + len(data) > MAX_REPLAY_BYTES:
+                    print(STOPPED % sent, file=sys.stderr)
+                    return 0
                 out.write(record(time.time_ns(), data))
                 sent += 1
+                size += len(data)
                 if count is not None and sent >= count:
                     return 0
             if not loop:

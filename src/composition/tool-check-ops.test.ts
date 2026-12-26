@@ -532,6 +532,7 @@ test('phase 5 review: the check asks only for its parts, hashes its checked file
   const { wiresharkTool } = await import('../adapters/wireshark/tool.ts');
   const { ownerKey } = await import('../contracts/workspaces.ts');
   let saved: 'yes' | 'no' | 'broken' = 'yes';
+  let exported = false;
   const runner = memoryWorkspaceRunner({
     now: () => T0,
     imageProbe: (image, t) =>
@@ -546,19 +547,26 @@ test('phase 5 review: the check asks only for its parts, hashes its checked file
               ],
             },
           }
-        : { wireshark: {}, captures: [{ path: 'dns.pcapng', ok: true, savedAt: 1766570400.5, frames: 3 }] },
+        : {
+            wireshark: {},
+            captures: (t?.targets ?? []).map(p =>
+              p === 'exports/logins.pcapng' && !exported
+                ? { path: p, ok: false, error: 'missing' }
+                : { path: p, ok: true, savedAt: p === 'exports/logins.pcapng' ? 1766570700 : 1766570400.5, frames: 3 },
+            ),
+          },
   });
   const me0 = ownerKey('maria');
   const blend = await runner.open({ owner: me0, activity: 'mug', image: 'blender' });
   assert.ok(blend.ok);
-  const item = (id: string, tool: string, image: string, checks: unknown[], targets: string[]) => ({
+  const item = (id: string, tool: string, image: string, checks: unknown[], targets: string[], blobs?: Record<string, unknown>) => ({
     id,
     runtime: 'tool-task@1',
     tool,
     environments: ['workspace'],
     steps: [{ id: 's', text: 't', hints: [], checks: [(checks[0] as { id: string }).id] }],
     checks,
-    workspace: { image, probe: { targets } },
+    workspace: { image, probe: { targets }, ...(blobs ? { blobs } : {}) },
   });
   const packs = {
     [`${PUBLISHER}/three-d`]: {
@@ -586,6 +594,15 @@ test('phase 5 review: the check asks only for its parts, hashes its checked file
             'wireshark',
             [{ id: 'cap', path: 'captures[path=dns.pcapng].frames', op: 'equals', value: 3 }],
             ['dns.pcapng'],
+          ),
+          // the shipped example's shape (review 2 Q1): the starting capture is a blob, the learner's export is not
+          item(
+            'login',
+            'wireshark@1',
+            'wireshark',
+            [{ id: 'exp', path: 'captures[path=exports/logins.pcapng].frames', op: 'equals', value: 3 }],
+            ['captures/login.pcapng', 'exports/logins.pcapng'],
+            { 'captures/login.pcapng': { sha256: 'b'.repeat(64), bytes: 1000 } },
           ),
         ],
       },
@@ -642,4 +659,14 @@ test('phase 5 review: the check asks only for its parts, hashes its checked file
   const w = await check('dns', 'wireshark@1', shark.value.id);
   assert.ok(w.ok, w.ok ? '' : w.error.message);
   assert.deepEqual(w.value.data.saved, { file: 'dns.pcapng', at: '2025-12-24T10:00:00.500Z' }, 'a capture’s savedAt (seconds) as ISO');
+  // review 2 Q1: the line names the export the learner makes, never the starting capture: missing before it, then its time
+  const login = await runner.open({ owner: me0, activity: 'login', image: 'wireshark' });
+  assert.ok(login.ok);
+  const l1 = await check('login', 'wireshark@1', login.value.id);
+  assert.ok(l1.ok, l1.ok ? '' : l1.error.message);
+  assert.deepEqual(l1.value.data.saved, { file: 'exports/logins.pcapng', problem: 'missing' }, 'We found no saved exports/…');
+  exported = true;
+  const l2 = await check('login', 'wireshark@1', login.value.id);
+  assert.ok(l2.ok);
+  assert.deepEqual(l2.value.data.saved, { file: 'exports/logins.pcapng', at: '2025-12-24T10:05:00.000Z' });
 });

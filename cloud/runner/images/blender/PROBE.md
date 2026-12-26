@@ -16,6 +16,14 @@ What a `blender@1` check reads from the learner's desktop (plan phase 5 §2c). T
 - Phase 5, review 1: no target at all is allowed (the probe prints `main: null` and no files, and still lists the renders);
   a .blend over 128 MB is an entry with `error: "too-big"` without being opened; Blender runs under `ulimit -v 2097152` and
   `nice -n 10`, so one large scene cannot take the desktop's memory or CPU from the learner's session.
+- Phase 5, review 2 (Q4): a small compressed .blend can expand past the 2 GB (`tests/fixtures/blender/expands.blend`: about
+  190 KB on disk, 150 million vertices, 1.8 GB open) and stop the probe's Blender. When Blender fails with files named, the
+  probe opens each file alone (while it is within 20 s of its start), then runs once more with the ones that failed alone
+  left out (`NOEMA_PROBE_SKIP=<index>=<error>,…`): each of those is an entry with `error: "too-big"` (Blender ran out of
+  memory: "Malloc returns null" and the like in its log), `"unreadable"` (it failed otherwise) or `"noTime"` (no time was
+  left to try it alone), with its `savedAt` and `size`; the other files are read as usual and the exit is 0. Measured
+  under gVisor beside the learner's live Blender: `done-mug.blend expands.blend` answers in about 4.3 s, and the live
+  Blender keeps running.
 - It runs `/opt/blender/blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 --python
   /opt/noema/probe/blender_probe.py -- <nonce> <file.blend>...` with a HOME of its own under /tmp (deleted after), so the
   learner's home is left as it was (the image test mounts it read-only). Each file is opened with

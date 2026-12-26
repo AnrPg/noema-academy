@@ -11,7 +11,8 @@
    • learn.check_tool_task with the PUBLISHED checks: the starter fails; the learner (uid 65532, in the workspace) exports
      the POST requests (`tshark -Y 'http.request.method == "POST"' -w exports/posts.pcapng`, what File ▸ Export Specified
      Packets writes) and adds an http.host column to the profile: the check passes (the export's digest is the one
-     tools/tool_capture_digest.py computes); a broken export is read as not a capture (fileBroken), never graded;
+     tools/tool_capture_digest.py computes); a broken export is read as not a capture (fileUnreadable), never graded;
+     the answer's saved line names the export (missing before it is made, then its time: review 2 Q1), never the capture;
    • the seals: gVisor, uid 65532, a read-only root, no capabilities, no network;
    • timings (from the start of the open): the open (with the upload), Wireshark's window, the first frame; each probe
      and check.
@@ -120,6 +121,10 @@ const COLUMNS = 'gui.column.format: "No.", "%m", "Time", "%t", "Source", "%s", "
     const first = await check('starter');
     ok(first.ok && first.value.data.passed === false && first.value.data.assertionsFrom === 'published',
       `the starter: not passed (${L.told(first)}; ${timings.check_starterMs} ms)`);
+    // review 2 Q1: the saved line names the learner's export, never the starting capture: missing before it is made
+    const sv1 = first.ok ? first.value.data.saved : null;
+    ok(sv1 && sv1.file === EXPORT && sv1.problem === 'missing' && !sv1.others,
+      `before the export the saved line is “We found no saved ${EXPORT}”: ${JSON.stringify(sv1)}`);
 
     // the learner: the POST requests exported, an http.host column in the profile
     t0 = Date.now();
@@ -130,6 +135,10 @@ const COLUMNS = 'gui.column.format: "No.", "%m", "Time", "%t", "Source", "%s", "
     const second = await check('done');
     ok(second.ok && second.value.data.passed === true && second.value.data.score === 1, `the export and the column: passed (${L.told(second)}; ${timings.check_doneMs} ms)`);
     ok(second.ok && second.value.data.pack && second.value.data.pack.differs === false, 'graded with the published pack’s checks (pack.differs false)');
+    const sv2 = second.ok ? second.value.data.saved : null;
+    const exportedAt = Number(L.asLearner(box, `stat -c %Y ${EXPORT}`).stdout.trim()) * 1000;
+    ok(sv2 && sv2.file === EXPORT && !sv2.problem && Math.abs(Date.parse(sv2.at) - exportedAt) < 2000,
+      `after it, “Checked ${EXPORT} as saved at …” with the export's own time: ${JSON.stringify(sv2)}`);
 
     // a broken export: the probe says it is not a capture, and the check does not pass on it
     L.asLearner(box, `head -c 4096 /dev/urandom > ${EXPORT}`);
