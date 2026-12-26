@@ -1,0 +1,367 @@
+{
+  "@@locale": "en",
+  "inst.sso.problem.domain_public": "That’s a public mail service, not your school’s domain.",
+  "@inst.sso.problem.domain_public": {
+    "description": "Refusal: a public mail service named as the school’s domain"
+  },
+  "inst.sso.problem.domain_invalid": "Write a domain like school.example.org.",
+  "@inst.sso.problem.domain_invalid": {
+    "description": "Refusal: not a host name"
+  },
+  "inst.sso.problem.domain_taken": "Another school already signs in with this domain.",
+  "@inst.sso.problem.domain_taken": {
+    "description": "Refusal: another school proved this domain first"
+  },
+  "inst.sso.problem.too_many_connections": "You have as many sign-in connections as a school can keep ({max}).",
+  "@inst.sso.problem.too_many_connections": {
+    "description": "Refusal: the most sign-in connections a school keeps"
+  },
+  "inst.sso.problem.too_many_domains": "One connection takes at most {max} domains.",
+  "@inst.sso.problem.too_many_domains": {
+    "description": "Refusal: the most domains of one connection"
+  },
+  "inst.sso.problem.kind_changed": "A connection keeps its kind: add a new one instead.",
+  "@inst.sso.problem.kind_changed": {
+    "description": "Refusal: a connection’s kind cannot change"
+  },
+  "inst.sso.problem.metadata_missing": "SAML needs your identity provider’s metadata: its address or the document.",
+  "@inst.sso.problem.metadata_missing": {
+    "description": "Refusal: SAML without metadata"
+  },
+  "inst.sso.problem.secret_unsealable": "This server can’t keep secrets yet. Ask your IT or the Noema Academy team.",
+  "@inst.sso.problem.secret_unsealable": {
+    "description": "Refusal: the server keeps no secrets (no key)"
+  },
+  "inst.sso.problem.scim_needs_active": "Turn the connection on before you give a SCIM token.",
+  "@inst.sso.problem.scim_needs_active": {
+    "description": "Refusal: SCIM token for a disabled connection"
+  },
+  "inst.sso.problem.scim_tokens_full": "This connection has as many SCIM tokens as it can keep: revoke them first.",
+  "@inst.sso.problem.scim_tokens_full": {
+    "description": "Refusal: the most live SCIM tokens of a connection"
+  },
+  "inst.sso.problem.not_in_class": "Cards are only for the learners of this {classWord}.",
+  "@inst.sso.problem.not_in_class": {
+    "description": "Refusal: a card for someone who does not learn in the class"
+  },
+  "inst.sso.problem.card_name": "We don’t know a name for this card: write the first name and an initial.",
+  "@inst.sso.problem.card_name": {
+    "description": "Refusal: no name for a child’s card"
+  },
+  "inst.sso.problem.too_many_cards": "At most {max} cards at once.",
+  "@inst.sso.problem.too_many_cards": {
+    "description": "Refusal: too many cards at once"
+  },
+  "inst.sso.problem.locked": "This card is resting for a little while. Ask your teacher, or try again later.",
+  "@inst.sso.problem.locked": {
+    "description": "Child sign-in: the card is locked for a while after wrong codes"
+  },
+  "inst.sso.problem.paused": "Too many tries: this page is resting for a few minutes.",
+  "@inst.sso.problem.paused": {
+    "description": "Child sign-in: the page is paused after many wrong tries"
+  },
+  "inst.sso.problem.wrong_code": "Not quite! Look at your card and try again.",
+  "@inst.sso.problem.wrong_code": {
+    "description": "Child sign-in: the pictures are not the card’s"
+  },
+  "inst.sso.problem.erasing": "Your data in this school is being erased: nothing new can be added.",
+  "@inst.sso.problem.erasing": {
+    "description": "Refusal: the tenant’s data is being erased"
+  },
+  "inst.sso.problem.plan_changed": "Things changed since you looked: preview the import again.",
+  "@inst.sso.problem.plan_changed": {
+    "description": "Refusal: the roster changed since the preview"
+  },
+  "inst.sso.problem.run_closed": "This import is done already.",
+  "@inst.sso.problem.run_closed": {
+    "description": "Refusal: the import was applied or discarded already"
+  },
+  "inst.sso.problem.run_expired": "This preview is too old: preview the import again.",
+  "@inst.sso.problem.run_expired": {
+    "description": "Refusal: a preview older than its time"
+  },
+  "inst.sso.problem.too_large": "That’s more than one import takes: split it into smaller files.",
+  "@inst.sso.problem.too_large": {
+    "description": "Refusal: a roster larger than one import takes"
+  },
+  "inst.sso.problem.too_many_members": "This would bring more people than your school’s plan takes ({max}).",
+  "@inst.sso.problem.too_many_members": {
+    "description": "Refusal: the import would pass the school’s members"
+  },
+  "inst.sso.problem.too_many_sources": "You have as many sources as a school can keep ({max}).",
+  "@inst.sso.problem.too_many_sources": {
+    "description": "Refusal: the most roster sources"
+  },
+  "inst.sso.problem.no_dpa": "Sign the data processing agreement first; then you can import people.",
+  "@inst.sso.problem.no_dpa": {
+    "description": "Refusal: no import before the data processing agreement"
+  },
+  "inst.sso.problem.source_paused": "This source is paused: turn it on first.",
+  "@inst.sso.problem.source_paused": {
+    "description": "Refusal: the source is paused"
+  },
+  "inst.sso.problem.source_kind": "That doesn’t fit this kind of source.",
+  "@inst.sso.problem.source_kind": {
+    "description": "Refusal: what was sent does not fit the kind of source"
+  },
+  "inst.sso.problem.source_unreachable": "The source didn’t answer. We’ll try again at the next sync.",
+  "@inst.sso.problem.source_unreachable": {
+    "description": "Sync: the source does not answer"
+  },
+  "inst.sso.problem.source_refused": "The source refused the credentials: check them with your IT.",
+  "@inst.sso.problem.source_refused": {
+    "description": "Sync: the source refused the credentials"
+  },
+  "inst.sso.problem.secret_missing": "This source needs its secret (the client secret or the key).",
+  "@inst.sso.problem.secret_missing": {
+    "description": "Refusal: a remote source without its secret"
+  },
+  "inst.sso.problem.unit_unknown": "That {unitWord} isn’t in your school’s tree.",
+  "@inst.sso.problem.unit_unknown": {
+    "description": "Refusal: new classes under a unit that is not there"
+  },
+  "inst.sso.problem.membership_ended": "Someone in this import couldn’t be brought back: preview it again.",
+  "@inst.sso.problem.membership_ended": {
+    "description": "Refusal: a person could not be brought back"
+  },
+  "inst.sso.roster.problem.bad_id": "The id is empty, too long or has spaces.",
+  "@inst.sso.roster.problem.bad_id": {
+    "description": "A record’s id is empty, too long or has spaces"
+  },
+  "inst.sso.roster.problem.duplicate_id": "The same id appears twice.",
+  "@inst.sso.roster.problem.duplicate_id": {
+    "description": "The same id twice"
+  },
+  "inst.sso.roster.problem.missing_field": "“{field}” is missing.",
+  "@inst.sso.roster.problem.missing_field": {
+    "description": "A field is missing"
+  },
+  "inst.sso.roster.problem.bad_email": "That isn’t an e-mail address.",
+  "@inst.sso.roster.problem.bad_email": {
+    "description": "Not an e-mail address"
+  },
+  "inst.sso.roster.problem.unknown_class": "This names a {classWord} that isn’t in the file.",
+  "@inst.sso.roster.problem.unknown_class": {
+    "description": "An enrolment in a class not in the file"
+  },
+  "inst.sso.roster.problem.unknown_person": "This names a person who isn’t in the file.",
+  "@inst.sso.roster.problem.unknown_person": {
+    "description": "A link to a person not in the file"
+  },
+  "inst.sso.roster.problem.bad_role": "We don’t know this role.",
+  "@inst.sso.roster.problem.bad_role": {
+    "description": "A role we do not know"
+  },
+  "inst.sso.roster.problem.missing_file": "A file is missing (users.csv or classes.csv).",
+  "@inst.sso.roster.problem.missing_file": {
+    "description": "A needed OneRoster file is missing"
+  },
+  "inst.sso.check.provider_on": "The sign-in service has this provider switched on.",
+  "@inst.sso.check.provider_on": {
+    "description": "Test: the provider is switched on in the sign-in service"
+  },
+  "inst.sso.check.metadata_reachable": "We could read the provider’s metadata.",
+  "@inst.sso.check.metadata_reachable": {
+    "description": "Test: the metadata could be read"
+  },
+  "inst.sso.check.entity_id": "The provider names itself.",
+  "@inst.sso.check.entity_id": {
+    "description": "Test: the SAML entity id"
+  },
+  "inst.sso.check.sso_url_https": "Its sign-in address is secure (https).",
+  "@inst.sso.check.sso_url_https": {
+    "description": "Test: the sign-in address is https"
+  },
+  "inst.sso.check.certificate": "Its signing certificate is valid.",
+  "@inst.sso.check.certificate": {
+    "description": "Test: the signing certificate and its end"
+  },
+  "inst.sso.check.oidc_issuer": "The issuer matches.",
+  "@inst.sso.check.oidc_issuer": {
+    "description": "Test: the OIDC issuer matches"
+  },
+  "inst.sso.check.oidc_endpoints": "Its endpoints are secure (https).",
+  "@inst.sso.check.oidc_endpoints": {
+    "description": "Test: the OIDC endpoints are https"
+  },
+  "inst.sso.check.oidc_secret": "A client secret is kept.",
+  "@inst.sso.check.oidc_secret": {
+    "description": "Test: a client secret is kept"
+  },
+  "inst.sso.check.domain": "{domain}: the DNS record proves it’s yours.",
+  "@inst.sso.check.domain": {
+    "description": "Test: a domain’s DNS record"
+  },
+  "inst.sso.check.no_verified_domain": "No domain is proved yet: add the DNS record your IT can set.",
+  "@inst.sso.check.no_verified_domain": {
+    "description": "Test: no domain proved yet"
+  },
+  "inst.sso.check.provider_registered": "The provider is registered with the sign-in service.",
+  "@inst.sso.check.provider_registered": {
+    "description": "Test: the SAML provider registered"
+  },
+  "inst.sso.kind.google": "Google",
+  "@inst.sso.kind.google": {
+    "description": "A kind of sign-in connection (SSO_KINDS)"
+  },
+  "inst.sso.kind.microsoft": "Microsoft (Entra ID)",
+  "@inst.sso.kind.microsoft": {
+    "description": "A kind of sign-in connection (SSO_KINDS)"
+  },
+  "inst.sso.kind.saml": "SAML 2.0",
+  "@inst.sso.kind.saml": {
+    "description": "A kind of sign-in connection (SSO_KINDS)"
+  },
+  "inst.sso.kind.oidc": "OpenID Connect",
+  "@inst.sso.kind.oidc": {
+    "description": "A kind of sign-in connection (SSO_KINDS)"
+  },
+  "inst.sso.source.csv": "Your own CSV",
+  "@inst.sso.source.csv": {
+    "description": "A kind of roster source (ROSTER_KINDS)"
+  },
+  "inst.sso.source.oneroster_csv": "OneRoster files",
+  "@inst.sso.source.oneroster_csv": {
+    "description": "A kind of roster source (ROSTER_KINDS)"
+  },
+  "inst.sso.source.oneroster_rest": "OneRoster (connected)",
+  "@inst.sso.source.oneroster_rest": {
+    "description": "A kind of roster source (ROSTER_KINDS)"
+  },
+  "inst.sso.source.google_classroom": "Google Classroom",
+  "@inst.sso.source.google_classroom": {
+    "description": "A kind of roster source (ROSTER_KINDS)"
+  },
+  "inst.sso.source.ms_sds": "Microsoft School Data Sync",
+  "@inst.sso.source.ms_sds": {
+    "description": "A kind of roster source (ROSTER_KINDS)"
+  },
+  "inst.sso.source.scim": "SCIM from your sign-in",
+  "@inst.sso.source.scim": {
+    "description": "A kind of roster source (ROSTER_KINDS)"
+  },
+  "inst.sso.run.previewed": "Ready to check",
+  "@inst.sso.run.previewed": {
+    "description": "An import’s state (RUN_STATUSES)"
+  },
+  "inst.sso.run.held": "Waiting for you",
+  "@inst.sso.run.held": {
+    "description": "An import’s state (RUN_STATUSES)"
+  },
+  "inst.sso.run.applied": "Done",
+  "@inst.sso.run.applied": {
+    "description": "An import’s state (RUN_STATUSES)"
+  },
+  "inst.sso.run.discarded": "Left aside",
+  "@inst.sso.run.discarded": {
+    "description": "An import’s state (RUN_STATUSES)"
+  },
+  "inst.sso.run.failed": "Didn’t work",
+  "@inst.sso.run.failed": {
+    "description": "An import’s state (RUN_STATUSES)"
+  },
+  "inst.sso.change.add": "New",
+  "@inst.sso.change.add": {
+    "description": "A change an import makes (CHANGE_ACTIONS)"
+  },
+  "inst.sso.change.update": "Changed",
+  "@inst.sso.change.update": {
+    "description": "A change an import makes (CHANGE_ACTIONS)"
+  },
+  "inst.sso.change.remove": "Leaves",
+  "@inst.sso.change.remove": {
+    "description": "A change an import makes (CHANGE_ACTIONS)"
+  },
+  "inst.sso.change.restore": "Back again",
+  "@inst.sso.change.restore": {
+    "description": "A change an import makes (CHANGE_ACTIONS)"
+  },
+  "inst.sso.held.removes_too_much": "This sync would remove many people at once, so it waits for you to check.",
+  "@inst.sso.held.removes_too_much": {
+    "description": "Why a sync waits: it would remove too many"
+  },
+  "inst.sso.picture.apple": "apple",
+  "@inst.sso.picture.apple": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.ball": "ball",
+  "@inst.sso.picture.ball": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.bird": "bird",
+  "@inst.sso.picture.bird": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.boat": "boat",
+  "@inst.sso.picture.boat": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.car": "car",
+  "@inst.sso.picture.car": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.cat": "cat",
+  "@inst.sso.picture.cat": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.dog": "dog",
+  "@inst.sso.picture.dog": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.fish": "fish",
+  "@inst.sso.picture.fish": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.flower": "flower",
+  "@inst.sso.picture.flower": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.hat": "hat",
+  "@inst.sso.picture.hat": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.house": "house",
+  "@inst.sso.picture.house": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.kite": "kite",
+  "@inst.sso.picture.kite": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.moon": "moon",
+  "@inst.sso.picture.moon": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.star": "star",
+  "@inst.sso.picture.star": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.sun": "sun",
+  "@inst.sso.picture.sun": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.picture.tree": "tree",
+  "@inst.sso.picture.tree": {
+    "description": "A picture of a child’s sign-in code (PICTURES), its spoken name"
+  },
+  "inst.sso.card.title": "My sign-in card",
+  "@inst.sso.card.title": {
+    "description": "A child’s sign-in card: its heading"
+  },
+  "inst.sso.card.howto": "Find your name, then tap your pictures in order. Or show this QR code to the camera.",
+  "@inst.sso.card.howto": {
+    "description": "A child’s sign-in card: how to use it"
+  },
+  "inst.sso.page.title": "Who are you?",
+  "@inst.sso.page.title": {
+    "description": "The class’s sign-in page: its heading"
+  },
+  "inst.sso.domain.ask_it": "Optional: your IT, or the Noema Academy team, can add this DNS record for you.",
+  "@inst.sso.domain.ask_it": {
+    "description": "Domain step: who sets the DNS record (optional step)"
+  },
+  "inst.sso.scim.token_once": "Copy this token now: it won’t be shown again.",
+  "@inst.sso.scim.token_once": {
+    "description": "SCIM token: shown once"
+  }
+}

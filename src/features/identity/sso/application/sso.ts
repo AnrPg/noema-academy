@@ -525,7 +525,7 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         const now = d.now();
         const learners = await learnersOf(tx, input.classId);
         const wanted = input.personIds ?? [...learners].sort();
-        if (wanted.length > CHILD_LIMITS.maxChildren) return refuse(tx, ctx, input.tenantId, op, input.classId, 'card_name', { max: CHILD_LIMITS.maxChildren });
+        if (wanted.length > CHILD_LIMITS.maxChildren) return refuse(tx, ctx, input.tenantId, op, input.classId, 'too_many_cards', { max: CHILD_LIMITS.maxChildren });
         for (const p of wanted) if (!learners.has(p)) return refuse(tx, ctx, input.tenantId, op, input.classId, 'not_in_class', { personId: p });
         // the class's page: its code (a new one again when another class drew the same)
         let page = await tx.sso.classSignIn(input.tenantId, input.classId);
@@ -539,12 +539,13 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         const given = new Map((input.names ?? []).map(n => [n.personId, n.cardName]));
         const fresh = wanted.filter(p => !have.has(p));
         const names = new Map((await tx.tenancy.people(input.tenantId, fresh)).map(p => [p.personId, p.displayName]));
+        const rostered = fresh.length ? await tx.roster.cardNames(input.tenantId, input.classId) : new Map<string, { givenName: string; familyName: string }>();
         const issued: ChildCredential[] = [];
         for (const p of fresh) {
           let cardName: string | null = given.has(p) ? cleanCardName(given.get(p) ?? '') : null;
           if (!cardName && !given.has(p)) {
-            const e = await tx.roster.entryOfPerson(input.tenantId, p);
-            cardName = e ? cardNameOf(e.values['givenName'] ?? '', e.values['familyName'] ?? '') : null;
+            const e = rostered.get(p);
+            cardName = e ? cardNameOf(e.givenName, e.familyName) : null;
             if (!cardName) {
               const dn = names.get(p) ?? '';
               const parts = dn.trim().split(/\s+/);

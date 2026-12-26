@@ -212,3 +212,16 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   role, a calendar, the branding or a room.
 - **Retention:** with the tenant; on a person's erasure their unit roles and class places are deleted and their name on
   the rest is anonymised; their roles, reservations and class places are part of their export.
+
+### P20 · A school's sign-in and rosters
+
+- **Tasks:** S1-SSO.
+- **Subjects and data:** members, children included: the records a school's sources give (the source's id, given and
+  family name, school e-mail address, grade, role, classes, guardians), kept in the ExternalIdMap with the values last
+  applied; each import's planned changes; a child's sign-in card (a picture code, a QR secret, its version, wrong tries
+  and lock); a class's sign-in page; who configured a sign-in connection, issued a SCIM token, connected a source, ran or
+  applied an import, or issued and printed cards.
+- **Retention:** with the tenant; an import's whole roster only until it is applied or discarded (a week at most); on a
+  person's erasure their cards, map entries and the planned changes about them are deleted, open previews are discarded
+  and their name on the rest is anonymised; their cards (without the code or the secret) and map entries are part of
+  their export.

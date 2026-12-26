@@ -272,7 +272,6 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.equal(map.length, 2);
       assert.equal(map.find(e => e.kind === 'person')?.state, 'removed');
       assert.equal(map.find(e => e.kind === 'person')?.values['grade'], '5');
-      assert.equal((await run_('o', tx => tx.roster.entryOfPerson(TN, 'l')))?.externalId, 's1');
       assert.deepEqual(await run_('t', tx => tx.roster.map(TN, 'rsrc_csv0001')), []);
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
     });
@@ -283,6 +282,19 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run_('t', tx => tx.roster.enrol({ ...e, id: 'en_roster02' })), 'a teacher enrols nobody this way');
       await run_('o', tx => tx.roster.enrol(e));
       assert.ok((await run_('t', tx => tx.classroom.members('cl_sso0001'))).some(x => x.id === 'en_roster01'));
+      // the names on the learners' cards: the class's teacher and a manager, nobody else; the newest entry's
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 's9', 'k', { values: { role: 'learner', givenName: 'Kora', familyName: 'Lin' }, updatedAt: T0 + 1 }),
+          entry('person', 's8', 'k', { values: { role: 'learner', givenName: 'Old', familyName: 'Name' }, updatedAt: T0 }),
+          entry('person', 's7', 'l', { values: { role: 'learner', givenName: 'Not', familyName: 'Enrolled' } }),
+        ]),
+      );
+      assert.deepEqual([...(await run_('t', tx => tx.roster.cardNames(TN, 'cl_sso0001')))], [['k', { givenName: 'Kora', familyName: 'Lin' }]]);
+      assert.equal((await run_('o', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 1);
+      assert.equal((await run_('u', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 0, 'a teacher of another class reads none');
+      assert.equal((await run_('k', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 0, 'a learner reads none');
       assert.equal(await run_('t', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1)), false);
       assert.equal(await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1)), true);
       assert.equal(await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 2)), false, 'ended already');

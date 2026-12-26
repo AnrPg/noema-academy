@@ -3559,7 +3559,8 @@
     "C3"
    ],
    "adrs": [
-    "021"
+    "021",
+    "079"
    ],
    "patterns": [
     "Adapter",
@@ -3577,13 +3578,17 @@
     "CSV preview → apply, OneRoster 1.2, Google/MS"
    ],
    "operations": [
+    "iam.child_sign_in",
+    "iam.child_sign_in_page",
     "iam.configure_sso",
+    "iam.find_sso",
     "iam.get_sso_status",
     "iam.issue_child_credentials",
     "iam.print_login_cards",
     "iam.reset_child_credential",
     "iam.test_sso",
     "integ.apply_roster_import",
+    "integ.connect_roster_source",
     "integ.get_import_report",
     "integ.get_sync_status",
     "integ.preview_roster_import",
@@ -3593,8 +3598,11 @@
    "events": [
     "ChildCredentialReset",
     "ChildCredentialsIssued",
+    "ChildSignedIn",
     "OneRosterSynced",
     "RosterImported",
+    "RosterPreviewed",
+    "RosterSourceConnected",
     "RosterSynced",
     "SsoConfigured",
     "SsoTested"
@@ -3603,7 +3611,7 @@
    "gate_fixture": "tests/roster_import.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "D1-SYL",

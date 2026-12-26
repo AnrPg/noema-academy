@@ -283,7 +283,9 @@ begin
     ('class_predictions',     'select to_jsonb(t) from inst.class_predictions t where t.tenant_id = $1 and t.made_by = $2'),
     ('unit_roles',            'select to_jsonb(t) from inst.unit_roles t where t.tenant_id = $1 and t.person_id = $2'),
     ('class_staff',           'select to_jsonb(t) from inst.class_staff t where t.tenant_id = $1 and t.person_id = $2'),
-    ('reservations',          'select to_jsonb(t) from inst.reservations t where t.tenant_id = $1 and t.reserved_by = $2')
+    ('reservations',          'select to_jsonb(t) from inst.reservations t where t.tenant_id = $1 and t.reserved_by = $2'),
+    ('child_credentials',     'select to_jsonb(t) - ''qr_secret'' - ''pictures'' from inst.child_credentials t where t.tenant_id = $1 and t.person_id = $2'),
+    ('external_ids',          'select to_jsonb(t) from inst.external_ids t where t.tenant_id = $1 and t.person_id = $2')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

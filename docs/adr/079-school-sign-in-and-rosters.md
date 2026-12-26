@@ -1,0 +1,118 @@
+# ADR 079 · A school's single sign-on, children's cards and rosters that keep in sync
+
+* **Status:** accepted (2026-12-26); plan task S1-SSO of phase 4 (docs/plan/INSTITUTIONS_PLAN.md).
+* **See:** ADR 006 (Supabase behind ports), 014 (tenants and row-level security), 015 (authorisation), 016 and 039 (feature
+  switches per tenant), 021 (an anti-corruption layer per outside standard), 023 (the audit log), 031 (sign in with
+  Google), 075 (a school's units: new classes go into its tree), 076 (an own domain proved by a DNS record).
+* **The owner's decisions (2026-12-25):** every sign-in kind and every roster source now — Google, Microsoft (Entra ID),
+  SAML 2.0, OpenID Connect, SCIM 2.0 provisioning; a picture code and a printable QR card per child; a school's own CSV,
+  OneRoster 1.2 as CSV files and over REST, Google Classroom, Microsoft School Data Sync, as sources that keep in sync.
+  The screens come with UI-4.
+
+## Context
+
+A school does not type its learners in one by one, and its staff sign in with the school's own accounts. Young children
+have no e-mail address and cannot keep a password. Phase 2 gave a tenant memberships, invitations and Supabase Auth
+(GoTrue) for every sign-in, with Google as its one outside provider (ADR 031). An import must be safe to run again and
+again: a school exports its roster every night, and the same file must change nothing the second time.
+
+## Decision
+
+### Sign-in connections (C1)
+
+- A school keeps up to 10 **connections** (`iam.configure_sso`): `google`, `microsoft`, `saml` (its metadata address or
+  document) or `oidc` (issuer, client id, and a client secret **sealed** with AES-GCM under `NOEMA_SECRETS_KEY`, never
+  shown again). Each names up to 20 **e-mail domains** the school owns — never a public mail service — and the role a
+  person it brings gets (learner, teacher or staff; never owner or admin).
+- A domain is the school's once it is **proved**: the connection shows a DNS TXT record (`_noema-verify.<domain>`,
+  `noema-verify=<token>`, as ADR 076's own domain), and `iam.test_sso` finds it. A proved domain belongs to one connection
+  of all tenants (`inst.sso_domains`); another school that adds the same domain cannot prove it (rule `domain_taken`).
+- `iam.test_sso` also checks that Supabase Auth has the provider switched on (`/settings`), reads SAML metadata (entity,
+  an https sign-in address, the signing certificate and when it ends) or the OIDC discovery document (issuer, https
+  endpoints), and registers a passed SAML connection with Supabase Auth's SSO admin API. Its checks are kept on the
+  connection and named in the screens (`inst.sso.check.<code>`).
+- **Before anyone signs in** the app asks `iam.find_sso` with the address typed: a proved domain of an active connection
+  of a tenant whose switch `sso` is on names the provider (`google`, `azure`, `sso`, `oidc`); the app then goes to Supabase
+  Auth as for Google (ADR 031). The sign-in itself is Supabase Auth's; Noema never sees a password or a provider's token.
+- Supabase Auth's providers are the **operator's** to switch on (docs/API_SERVER.md): Google and Azure as external
+  providers, SAML with `GOTRUE_SAML_ENABLED`, OpenID Connect as a custom provider named `oidc`. Until then `iam.test_sso`
+  fails its check `provider_on` and says so; the school asks its IT or the Noema Academy team.
+
+### SCIM 2.0 provisioning
+
+- `iam.configure_sso` with `scim: issue` gives a **token once** (`nscim_…`; only its SHA-256 is kept, at most 2 live per
+  connection) and makes the connection's roster source of kind `scim`; `scim: revoke` ends them.
+- The identity provider calls `/scim/v2` (Users, Groups, ServiceProviderConfig, ResourceTypes, Schemas; filters
+  `attribute eq "value"`; RFC 7643/7644) with the token. It is a **transport of its own**, not an operation of the
+  registry: each change becomes a run of the source, planned and applied at once like any import (below) by the manager
+  who issued the token; `active: false` or DELETE removes the person. A Group is a class.
+
+### Children's cards
+
+- `iam.issue_child_credentials` gives the learners of a class (a teacher of the class or a manager) a **picture code** (4
+  of 16 pictures in order by default, 3 to 6) and a **QR card** (a 128-bit secret) each, and the class a **sign-in page**
+  with an 8-character code for its poster. Learners who have a card keep it. The name on a card is a first name and an
+  initial: given, from the roster's names (`inst.roster_card_names`, the class's teacher or a manager), or the member's
+  name. `iam.print_login_cards` gives them to print (the read is audited); `iam.reset_child_credential` rotates the
+  pictures, the QR card or both (the version grows by one, the lock is lifted).
+- The class's page (`iam.child_sign_in_page`, before anyone signs in) shows the names on the cards with a reference that
+  changes with the version — never a person's id. `iam.child_sign_in` takes the card and the pictures, or the QR secret.
+- **Rate limits:** five wrong codes in a row lock a card for 15 minutes, doubling each time up to a day; thirty wrong
+  tries on a class's page within ten minutes pause the page for ten minutes. The check, the lock and the pause are one
+  statement of the database (`inst.child_sign_in`), so no race lets a guess through.
+- A sign-in that passes is answered with a **Supabase Auth session** for the child, made with the admin API (a one-time
+  link redeemed at once): the session GoTrue itself issues and refreshes. A child without an address has an account
+  under `<hash>@no-mail.noema.invalid` (a reserved name that receives no mail).
+
+### Rosters (C20)
+
+- A **source** (`integ.connect_roster_source`, up to 20): a school's own CSV, OneRoster 1.2 CSV files, OneRoster 1.2 REST
+  (OAuth 2 client credentials), Google Classroom (a service account's key with domain-wide delegation), Microsoft School
+  Data Sync (read through Microsoft Graph's education API with an Entra app). A remote source's secret is sealed; it may
+  keep in sync every 1 to 168 hours, and apply by itself (`autoApply`). New classes go under a unit of the school's tree
+  (ADR 075). Each standard has its **anti-corruption layer** in `src/adapters/roster/` (ADR 021): nothing of a format
+  passes it; every source becomes the same canonical `Roster` (people, classes, enrolments, guardians, problems).
+- **Preview → apply.** `integ.preview_roster_import` cleans the roster (one record per id, links only between records it
+  has; a bad address, an unknown role, a dangling link are problems, not changes) and plans it against the
+  **ExternalIdMap** (`inst.external_ids`: per source, kind and external id, our id and the values last applied). The plan
+  — add, update (fields from → to), remove, restore — is kept as a **run** with its digest, and shown before anything
+  changes. `integ.apply_roster_import` applies exactly the plan seen: it plans again and refuses when the digest differs
+  (`plan_changed`), when the run is closed or older than a week, before the school signed its DPA (`no_dpa`), or past the
+  tenant's members.
+- **Idempotent.** Applying writes the map; the same roster planned again plans nothing, so a second import of the same
+  data changes nothing (the gate `tests/roster_import.js`). A person is matched by the source's id, never by name;
+  accounts are made (or found by address) through Supabase Auth's admin API before the unit of work, the memberships,
+  classes, enrolments (with no invitation) and guardian relations in one unit of work with the map. A removal ends only
+  what the source made (a membership it created, never the owner's), and a person back is restored.
+- **Sync.** `integ.sync_roster` (and the worker every quarter of an hour for the sources due, as the manager who
+  connected each) reads a remote source and plans it; a plan that would remove more than a tenth of what the source
+  brought (or more than 50) is **held** for a person (`heldFor: removes_too_much`), whatever `autoApply` says.
+  `integ.sync_oneroster` does the same with OneRoster CSV files uploaded. A source that does not answer keeps its last
+  error; `integ.get_sync_status` shows each source, its last run, what waits and the next sync; `integ.get_import_report`
+  a run's changes a page at a time.
+
+### Everywhere
+
+- The tenant's switch **`sso`** (default on; `sso.enabled` per platform and tenant, off only) governs all of it: off, the
+  operations are refused with `switched_off`, a domain routes nowhere, a class's page is not found, SCIM answers 401; the
+  data stays.
+- Every command emits its event (`SsoConfigured`, `SsoTested`, `ChildCredentialsIssued`, `ChildCredentialReset`,
+  `ChildSignedIn`, `RosterSourceConnected`, `RosterPreviewed`, `RosterImported`, `RosterSynced`, `OneRosterSynced`) with
+  ids and counts only — never a name, an address or a secret — and is audited.
+- Row-level security from `TABLE_POLICIES`: connections, tokens, sources, runs, changes and the map are the managers'; a
+  class's cards its teachers' and the managers'; the questions asked before anyone signs in are `security definer`
+  functions that answer only what the page needs.
+- **Erasure and export:** a person's cards, the map's entries and planned changes about them go, open previews of the
+  tenant are discarded (they hold a whole roster); what they made stays, anonymised. Their cards (without the code or the
+  secret) and what the sources said about them are part of their export. A source that still lists an erased person
+  brings them back as new at its next import: the school removes them at the source.
+
+## Consequences
+
+- No screen yet: UI-4 draws the setup (two tabs, with the children's cards as a class's grid), the import with its preview
+  and sources that keep in sync, from these operations.
+- A roster-imported person's display name stays theirs to set (028's rule): the names a source gives live in the map, for
+  the cards and the reports.
+- A class's title is not renamed when its source renames it (the map records the new title).
+- The SCIM endpoint and the children's sign-in are open to callers with no token; the token, the page's limits and the
+  card's lock guard them, and the server's anonymous body limit applies.

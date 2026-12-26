@@ -39,6 +39,10 @@ curl localhost:8787/healthz
 | `NOEMA_AUDIT_ANCHORED_SINCE` | the time (ISO 8601, e.g. `2026-12-24T00:00:00Z`) since when every audit entry must be anchored; `audit.verify_chain` reports a later entry without an anchor (docs/adr/023) |
 | `NOEMA_SERVICE_KEY_SHA256` | comma-separated SHA-256 digests (hex) of the project's opaque secret keys (`sb_secret_…`): such a key is the platform's service |
 | `NOEMA_PACKS_URL` | the public bucket of published packs (`https://<supabase>/storage/v1/object/public/noema-public`): `learn.check_tool_task` grades a published tool task with its pack's checks, not the device's (docs/adr/057); unset: the device's list, marked `assertionsFrom: "device"` |
+| `NOEMA_AUTH_URL` | Supabase Auth's address for its admin API (`http://supabase-auth:9999` in the cluster, or `https://<supabase>/auth/v1`): accounts for the people a roster brings, children's sessions, SAML providers (docs/adr/079); unset: a development server keeps them in memory |
+| `NOEMA_AUTH_SERVICE_KEY` | the `service_role` key Supabase Auth's admin API takes (a secret; noema-api and noema-worker alone hold it) |
+| `NOEMA_SECRETS_KEY` | 32 bytes in base64: seals an OIDC client secret and a roster source's secret (AES-GCM); unset, no such secret is kept and those connections are refused (`secret_unsealable`) |
+| `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
@@ -303,3 +307,25 @@ settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseU
 PKCE challenge and comes back to the address it was opened from with `?code=…`, which `src/features/cloud` exchanges for a
 session. Google's OAuth client has one redirect URI, `https://auth.noema-academy.com/auth/v1/callback`; every address the app is
 served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).
+
+### A school's sign-in, SCIM and children's cards
+
+A school's single sign-on, SCIM provisioning, children's cards and rosters (docs/adr/079) need Supabase Auth's admin API
+(`NOEMA_AUTH_URL`, `NOEMA_AUTH_SERVICE_KEY`) and `NOEMA_SECRETS_KEY` on noema-api and noema-worker. The providers are the
+operator's to switch on in Supabase Auth, once for every school:
+
+- **Google:** as above (`GOTRUE_EXTERNAL_GOOGLE_ENABLED`); a school names its Workspace domains.
+- **Microsoft (Entra ID):** the `azure` provider (`GOTRUE_EXTERNAL_AZURE_ENABLED`, `…_CLIENT_ID`, `…_SECRET`, and
+  `GOTRUE_EXTERNAL_AZURE_URL` `https://login.microsoftonline.com/common` so that any school's directory may sign in);
+  the redirect URI is the same callback as Google's.
+- **SAML 2.0:** `GOTRUE_SAML_ENABLED=true` and `GOTRUE_SAML_PRIVATE_KEY` (an RSA key in base64 DER); `iam.test_sso`
+  registers each school's identity provider through the admin API once its checks pass and a domain is proved. The
+  school's identity provider takes Supabase Auth's SAML metadata from `<supabase>/auth/v1/sso/saml/metadata`.
+- **OpenID Connect:** a custom provider of Supabase Auth named `oidc`; until it is there, `iam.test_sso` fails its check
+  `provider_on`, and a school is better served by its provider's SAML.
+
+A domain is a school's once the DNS TXT record the connection shows is found (`_noema-verify.<domain>`); its IT sets it,
+or the Noema Academy team does with them. The SCIM base URL is `<NOEMA_API_PUBLIC_URL>/scim/v2`, with the token
+`iam.configure_sso` showed once. The children's sign-in page of a class is `/#/kids?c=<code>` in the app. noema-worker
+syncs the roster sources that are due every quarter of an hour (`noema.worker.rosters`), and skips them with a warning
+(`roster_settings_incomplete`) while any of the three settings is missing.

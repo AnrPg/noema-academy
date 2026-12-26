@@ -224,12 +224,12 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         ],
       );
     },
-    async entryOfPerson(tenantId, personId) {
-      const rows = await tx.query<EntryRow>(
-        `select ${ENTRY} from inst.external_ids where tenant_id = $1 and kind = 'person' and internal_id = $2 order by updated_at desc limit 1`,
-        [tenantId, personId],
+    async cardNames(tenantId, classId) {
+      const rows = await tx.query<{ person_id: string; given_name: string | null; family_name: string | null }>(
+        'select person_id, given_name, family_name from inst.roster_card_names($1, $2)',
+        [tenantId, classId],
       );
-      return rows[0] ? entryOf(rows[0]) : null;
+      return new Map(rows.map(r => [r.person_id, { givenName: r.given_name ?? '', familyName: r.family_name ?? '' }]));
     },
     async saveRun(r, changes) {
       await tx.query(

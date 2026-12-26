@@ -58,6 +58,7 @@ tasks here in the same way before it closes.
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
 | S1-HIER | no AI system | yes | low | P19 |
+| S1-SSO | no AI system | yes | medium | P20 |
 
 ## Tasks
 
@@ -348,3 +349,18 @@ tasks here in the same way before it closes.
   only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
   and `iam.explain_access` says why in plain words.
 - **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.
+
+### S1-SSO
+
+- **AI Act:** no AI system. A school's single sign-on connections, SCIM provisioning, children's picture codes and QR
+  cards, and rosters imported from its CSV, OneRoster, Google Classroom or School Data Sync (ADR 079): fixed rules; a
+  plan is the difference between two lists; nothing is inferred about anyone.
+- **Personal data:** yes. Names, school addresses, grades, classes and guardians of whole schools, children included, as
+  their sources give them; children's sign-in cards (a picture code and a QR secret); who configured, imported or
+  printed what.
+- **Risk:** medium. A wrong import would add or remove many people at once, and a guessed card would let someone in as
+  a child: every import is shown before it changes anything and applies only the plan seen; a sync that removes much
+  waits for a person; a domain signs in only once proved by DNS; cards lock after five wrong codes and a class's page
+  pauses after thirty wrong tries; secrets are sealed or kept as hashes; events carry ids and counts only.
+- **Oversight:** a manager previews and applies every import, and decides on every sync that waits; teachers print and
+  rotate their class's cards; every change, every print of cards and every refusal is in the audit log.

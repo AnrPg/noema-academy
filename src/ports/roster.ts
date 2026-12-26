@@ -27,8 +27,11 @@ export interface RosterStore {
   map(tenantId: string, sourceId: string): Promise<readonly ExternalIdEntry[]>;
   /** Add or replace entries of the map (by tenant, source, kind and external id). */
   saveEntries(entries: readonly ExternalIdEntry[]): Promise<void>;
-  /** A person the map of any source of the tenant names, by our id (null: none). */
-  entryOfPerson(tenantId: string, personId: string): Promise<ExternalIdEntry | null>;
+  /**
+   * The names the tenant's sources give the current learners of a class, for their sign-in cards: a teacher of the class
+   * or a manager (no one else: an empty map). Only the given and family name, never the rest of a map entry.
+   */
+  cardNames(tenantId: string, classId: string): Promise<ReadonlyMap<string, { readonly givenName: string; readonly familyName: string }>>;
 
   /** Keep a run (a new one, or its new state); with `changes`, its planned changes replace those kept. */
   saveRun(r: RosterRun, changes?: readonly PlannedChange[]): Promise<void>;

@@ -127,7 +127,7 @@ export function readOneRosterRest(
         givenName: s(u['preferredFirstName']) || s(u['givenName']),
         familyName: s(u['preferredLastName']) || s(u['familyName']),
         email: s(u['email']) || null,
-        grade: s(arr(u['grades'])[0] ?? (Array.isArray(u['grades']) ? (u['grades'] as unknown[])[0] : '')) || null,
+        grade: s(Array.isArray(u['grades']) ? (u['grades'] as unknown[])[0] : u['grades']) || null,
       });
       if (role === 'guardian') for (const a of arr(u['agents'])) guardians.push({ guardianExternalId: id, learnerExternalId: s(a['sourcedId']) });
     }

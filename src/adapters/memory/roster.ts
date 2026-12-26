@@ -75,11 +75,16 @@ export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[]; mem
       for (const e of entries) db.t.externalIds.set(mapKey(e), e);
       return Promise.resolve();
     },
-    entryOfPerson(tenantId, personId) {
-      if (!may(P.map.select, tenantId)) return Promise.resolve(null);
-      return Promise.resolve(
-        [...db.t.externalIds.values()].find(e => e.tenantId === tenantId && e.kind === 'person' && e.internalId === personId) ?? null,
-      );
+    cardNames(tenantId, classId) {
+      const out = new Map<string, { givenName: string; familyName: string }>();
+      if (!f.inClass(tenantId, classId, true) && !may(P.map.select, tenantId)) return Promise.resolve(out);
+      const learners = new Set(db.t.enrolments.filter(e => e.tenantId === tenantId && e.classId === classId && e.role === 'learner' && e.until === null).map(e => e.personId));
+      const entries = [...db.t.externalIds.values()]
+        .filter(e => e.tenantId === tenantId && e.kind === 'person' && learners.has(e.internalId))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+      for (const e of entries)
+        if (!out.has(e.internalId)) out.set(e.internalId, { givenName: e.values['givenName'] ?? '', familyName: e.values['familyName'] ?? '' });
+      return Promise.resolve(out);
     },
     saveRun(r, changes) {
       const was = db.t.rosterRuns.get(r.id);

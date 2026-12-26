@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 373 λειτουργίες API/MCP, 222 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1392,10 +1392,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `identity`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`.
-- Contexts: C1, C20, C3. ADR: 021. Μοτίβα: Adapter, ACL.
+- Contexts: C1, C20, C3. ADR: 021, 079. Μοτίβα: Adapter, ACL.
 - Αρχεία: `src/features/identity/sso`, `src/features/integrations/roster`.
-- Λειτουργίες (12): `iam.configure_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
-- Γεγονότα (7): `ChildCredentialReset`, `ChildCredentialsIssued`, `OneRosterSynced`, `RosterImported`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
+- Λειτουργίες (16): `iam.child_sign_in`, `iam.child_sign_in_page`, `iam.configure_sso`, `iam.find_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.connect_roster_source`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
+- Γεγονότα (10): `ChildCredentialReset`, `ChildCredentialsIssued`, `ChildSignedIn`, `OneRosterSynced`, `RosterImported`, `RosterPreviewed`, `RosterSourceConnected`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
 - Παραδοτέα: SAML/OIDC, SCIM; Κωδικός εικόνας, κάρτα QR; CSV preview → apply, OneRoster 1.2, Google/MS.
 - Αποδοχή: Η εισαγωγή είναι ταυτοδύναμη με ExternalIdMap.
 - Πύλη: tests/roster_import.js

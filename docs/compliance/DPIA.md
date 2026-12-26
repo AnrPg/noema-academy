@@ -362,3 +362,18 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   erasure a person's roles and class places are deleted and their name on everything else anonymised; the roles,
   bookings and class places are part of their export; the tenant's switch `school` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-SSO
+
+- **Processing:** whole rosters from a school's sources (names, school addresses, grades, classes, guardians), children
+  included; accounts in Supabase Auth for the people they bring; children's sign-in cards; the school's sign-in
+  connections and SCIM tokens (ADR 079).
+- **Risks:** a wrong or hostile import adding or removing many people; a child's card guessed or seen; a school claiming
+  another's domain; roster data leaking through events, logs or a teacher's screen.
+  **Measures:** a preview before every change and an apply of exactly the plan seen; a sync that removes more than a
+  tenth waits for a person; no import before the DPA is signed; a domain proved by DNS, one school's of all; five wrong
+  codes lock a card, thirty wrong tries pause the class's page, a card is rotated in one step; QR secrets of 128 bits,
+  SCIM tokens kept as hashes, outside secrets sealed; the map and the runs are the managers' alone, a teacher reads only
+  the names on their own class's cards; events carry ids and counts; on erasure the person's cards and map entries go
+  and open previews are discarded; the tenant's switch `sso` hides it all.
+- **Residual:** low. **Decision:** go.

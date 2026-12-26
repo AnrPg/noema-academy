@@ -319,7 +319,21 @@ begin
      limit greatest(1, least(p_limit, 100));
 end $$;
 
-revoke all on function inst.sso_on(text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
+-- the names the sources give a class's current learners, for their cards: a teacher of the class or a manager (the map
+-- itself stays the managers'); only the given and family name of the newest entry
+create or replace function inst.roster_card_names(p_tenant text, p_class text)
+  returns table (person_id text, given_name text, family_name text)
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select distinct on (x.internal_id) x.internal_id, x."values"->>'givenName', x."values"->>'familyName'
+    from inst.external_ids x
+    join inst.enrolments e on e.tenant_id = x.tenant_id and e.person_id = x.internal_id
+   where x.tenant_id = p_tenant and x.kind = 'person'
+     and e.class_id = p_class and e.role = 'learner' and e.until_ms is null
+     and (inst.person_in_class(p_tenant, p_class, true) or inst.person_holds(p_tenant, array['owner', 'admin']))
+   order by x.internal_id, x.updated_at desc
+$$;
+
+revoke all on function inst.sso_on(text), inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
   inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint),
   inst.roster_due(bigint, integer) from public;
 
@@ -340,7 +354,7 @@ do $$ begin
     execute 'grant select, insert on inst.class_sign_ins to noema_app';
     execute 'grant insert, update on inst.enrolments to noema_app';
     execute 'revoke delete, truncate on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.class_sign_ins, inst.roster_sources, inst.roster_runs, inst.external_ids from noema_app';
-    execute 'grant execute on function inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint) to noema_app';
+    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint) to noema_app';
   end if;
 end $$;
 
