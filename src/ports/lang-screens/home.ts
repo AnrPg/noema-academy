@@ -97,9 +97,9 @@ export interface FrameHomeModel {
 export interface HomePort {
   /** the language the page is about (#/lang/<code>), null: the combined course */
   scope(): string | null;
-  /** the course is inside the app's frame (false: the whole page of shell: false, which keeps the classic home) */
-  framed(): boolean;
   home(): FrameHomeModel;
+  /** today's languages, each on or left out today (the sheet of ⋮; null: fewer than two active ones) */
+  today(): readonly FrameHomeToday[] | null;
   /** the big card: today's session, or the next lesson's next step */
   start(): void;
   /** today's languages: one in or out (today only; one stays) */
@@ -114,6 +114,7 @@ export interface HomePort {
   icon(key: string): Node;
   /** a sheet of the frame (build fills its body; close closes it) */
   sheet(title: string, build: (body: HTMLElement, close: () => void) => void): void;
-  /** keeps what the Languages tab and Today's card show without loading the course: the next lesson (device-local) */
+  /** keeps what the Languages tab and Today's card show without loading the course: the next lesson (device-local; the one
+      writer of that summary, called as the home is drawn) */
   remember(): void;
 }

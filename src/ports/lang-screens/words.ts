@@ -211,7 +211,6 @@ export interface NodePage {
   readonly title: string;
   readonly lang: { readonly code: string; readonly name: string };
   /** D21: the languages to pick from (null: the strip of the frame picks, or one language) */
-  readonly rail: RailLangs | null;
   /** ▶ learn / review this node (null: locked here) */
   readonly learn: boolean;
   /** 🧺 the field map, ⏱️ name them all (field nodes), 🏋️ deepen */
@@ -224,18 +223,6 @@ export interface NodePage {
   readonly tutor: readonly ViewAct[];
 }
 
-/** The rail of a page's languages (outside the frame: the frame's strip picks there). */
-export interface RailLangs {
-  readonly label: string;
-  readonly langs: readonly {
-    readonly code: string;
-    readonly flag: string;
-    readonly title: string;
-    readonly on: boolean;
-    readonly state: string | null;
-  }[];
-}
-
 /** A concept's flag card (one language at a time). */
 export interface ConceptPage {
   readonly concept: string;
@@ -245,7 +232,6 @@ export interface ConceptPage {
   readonly node: { readonly id: string; readonly title: string } | null;
   readonly wikidata: string | null;
   readonly code: string;
-  readonly rail: RailLangs | null;
   /** the language has no word for it: why, and what it uses instead */
   readonly absent: { readonly flag: string; readonly lang: string; readonly reason: string; readonly use: string | null } | null;
   /** the words of the node are not written yet in this language */
@@ -278,7 +264,6 @@ export interface FieldPage {
   readonly id: string;
   readonly title: string;
   readonly code: string;
-  readonly rail: RailLangs | null;
   readonly tier: number;
   readonly total: number;
   readonly peek: boolean;
@@ -360,7 +345,6 @@ export interface KnowsModel {
 /** The peculiarities of a language (D18): a free library. */
 export interface PeculiarPage {
   readonly lang: { readonly code: string; readonly flag: string; readonly label: string; readonly name: string };
-  readonly rail: RailLangs | null;
   /** the course has a catalogue of phenomena */
   readonly catalogue: boolean;
   readonly nNew: number;
@@ -483,7 +467,6 @@ export interface DeepPage {
   readonly lang: { readonly flag: string; readonly label: string; readonly name: string };
   readonly title:
     { readonly word: string; readonly lex: string; readonly gloss: string } | { readonly node: string; readonly href: string };
-  readonly rail: RailLangs | null;
   /** the word profiles are still loading */
   readonly loading: boolean;
   /** the types its data allows (a word) */

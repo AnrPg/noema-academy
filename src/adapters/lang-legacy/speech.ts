@@ -153,7 +153,7 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
     lane(code, aspect): ListenLane | null {
       const c = rt.UI.C?.lang[code] ? code : rt.UI.lang;
       if (!c || !rt.UI.C?.lang[c]) return null;
-      const rail = rt.railModel(null, c, x => {
+      rt.stripPick(c, x => {
         setLang(x);
       });
       const k = rt.N.known(C(), L(), c),
@@ -177,7 +177,6 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
       return {
         lang: lang(c),
         aspect: aspect === 'listening' || aspect === 'speaking' ? aspect : null,
-        rail,
         voice: v0 ? { name: v0.name, tag: v0.lang } : null,
         recognize: can().recognize,
         record: can().record,

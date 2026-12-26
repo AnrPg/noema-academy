@@ -8,17 +8,14 @@
  *   <noema-lang-prodrun .port .course .model=${ProdRunModel}></noema-lang-prodrun>
  *      a run of production items (a writing set, the questions on a text, a set of the speech lane)
  *   <noema-lang-tutor .port .course></noema-lang-tutor>
- *      🎓 the tutor's drawer, one on the page (tutorDrawer): over the page, Esc closes it
- *   <noema-lang-tutorrow .port .course .ctx=${{ lang, node }} .intents=${['quiz', 'chat']}></noema-lang-tutorrow>
- *      the tutor's intents for a page as a row of buttons (outside the frame: under a lesson's head)
+ *      🎓 the tutor's drawer, one on the page (tutorDrawer: the port's openTutor asks for it): over the page, Esc closes it
  *
  * Every AI answer is the learner's own key's (the key help says how to add one); its text is checked against the course.
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import type { CoursePort, RailModel } from './course-port.ts';
+import type { CoursePort } from './course-port.ts';
 import type { MessageParams } from '../../../ports/i18n.ts';
 import type { SpeechPort } from '../../../ports/lang-screens/speech.ts';
-import { rail } from './lang-drills.ts';
 import { longHint, mixedTpl, PolyScreen, RunScreen, sentenceTpl, tidyNewWords, wordsNoteTpl } from './lang-poly.ts';
 import type {
   AiReadText,
@@ -26,14 +23,9 @@ import type {
   PolyProdPort,
   ProdRunModel,
   ReadText,
-  TutorCtx,
   TutorModel,
   TutorMsg,
 } from '../../../ports/lang-screens/polyprod.ts';
-
-/** The rail of the page's languages; in the frame (the strip picks) the row stays, empty. */
-const railOrRow = (r: RailModel | null, pick: (code: string) => void): TemplateResult =>
-  r ? html`${rail(r, pick)}` : html`<div class="row"></div>`;
 
 const KEY_URL = 'https://aistudio.google.com/apikey';
 const INTENT_SIGN: Readonly<Record<string, string>> = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
@@ -50,12 +42,6 @@ export function tutorDrawer(doc: Document, port: PolyProdPort, course: CoursePor
   el.port = port;
   el.course = course;
   return el;
-}
-
-/** Opens the tutor (its drawer on the page first). */
-export function openTutor(doc: Document, port: PolyProdPort, course: CoursePort, ctx: TutorCtx): void {
-  tutorDrawer(doc, port, course);
-  port.openTutor(ctx);
 }
 
 /** 🔑 how to add a key, where an AI button cannot work yet (the Gemini key stays on this device). */
@@ -122,13 +108,12 @@ export class NoemaLangWrite extends PolyScreen {
     const m = P.writeLane(this.code),
       c = m.lang.code,
       help = this.t('lang.write.help', { n: m.known });
+    P.laneStrip(c, '#/write/'); // the frame's strip follows the lane's language
     return html`<h1>
         ${this.t('lang.view.write')}<span class="tiny"> · ${m.lang.flag} ${m.lang.label}</span
         >${longHint(help) ? html` ${C.hint(help)}` : nothing}
       </h1>
-      ${railOrRow(P.laneRail(c, '#/write/'), x => {
-        P.pickLang(x, '#/write/');
-      })}
+      <div class="row"></div>
       ${longHint(help) ? nothing : html`<p class="tiny">${help}</p>`}
       ${
         P.aiReady() && !this.#key.saved
@@ -163,7 +148,7 @@ export class NoemaLangWrite extends PolyScreen {
           class="btn small"
           type="button"
           @click=${() => {
-            openTutor(this.ownerDocument, P, C, { lang: c, intent: 'chat' });
+            P.openTutor({ lang: c, intent: 'chat' });
           }}
         >
           ${this.t('lang.tutor.intent.chat')}
@@ -350,13 +335,12 @@ export class NoemaLangRead extends PolyScreen {
     }
     const m = P.readLane(c),
       help = this.t('lang.read.help');
+    P.laneStrip(c, '#/read/'); // the frame's strip follows the lane's language
     return html`<h1>
         ${this.t('lang.view.read')}<span class="tiny"> · ${m.lang.flag} ${m.lang.label}</span
         >${longHint(help) ? html` ${C.hint(help)}` : nothing}
       </h1>
-      ${railOrRow(P.laneRail(c, '#/read/'), x => {
-        P.pickLang(x, '#/read/');
-      })}
+      <div class="row"></div>
       ${longHint(help) ? nothing : html`<p class="tiny">${help}</p>`}
       <div class="row">
         ${
@@ -442,7 +426,7 @@ export class NoemaLangRead extends PolyScreen {
           class="btn small"
           type="button"
           @click=${() => {
-            openTutor(this.ownerDocument, P, C, { lang: c, intent: 'chat' });
+            P.openTutor({ lang: c, intent: 'chat' });
           }}
         >
           ${this.t('lang.read.talkTutor')}
@@ -696,46 +680,5 @@ export class NoemaLangTutor extends PolyScreen {
         </button>
       </div>
     </aside>`;
-  }
-}
-
-/** The language tutor's intents for a page as a row of buttons (formerly engine/lang/85_prod.js tutorRow). No box of its own. */
-export class NoemaLangTutorRow extends PolyScreen {
-  static override properties = { ...PolyScreen.properties, ctx: { attribute: false }, intents: { attribute: false } };
-  declare ctx: Omit<TutorCtx, 'intent'> | null;
-  declare intents: readonly string[];
-
-  constructor() {
-    super();
-    this.ctx = null;
-    this.intents = [];
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.style.display = 'contents';
-  }
-
-  override render(): unknown {
-    const P = this.port,
-      C = this.course,
-      ctx = this.ctx;
-    if (!P || !C || !ctx) return nothing;
-    return html`<div class="row lx-tutorrow">
-      <span class="tiny">🎓 ${this.t('lang.tutor.rowLabel')} </span>
-      ${this.intents.map(
-        x =>
-          html`<button
-            class="btn ghost small"
-            type="button"
-            data-intent=${x}
-            @click=${() => {
-              openTutor(this.ownerDocument, P, C, { ...ctx, intent: x });
-            }}
-          >
-            ${INTENT_SIGN[x] ?? ''} ${this.t('lang.tutor.intent.' + x)}
-          </button>`,
-      )}
-    </div>`;
   }
 }

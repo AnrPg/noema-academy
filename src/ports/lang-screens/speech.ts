@@ -4,7 +4,7 @@
  * (src/ports/speech.ts) do the speaking and hearing; the course says what is said, in which voice, and checks what was heard
  * against the stored forms (langcore checkDictation / checkSpoken — never an AI).
  */
-import type { CourseLang, RailModel, WordPort } from './course.ts';
+import type { CourseLang, WordPort } from './course.ts';
 import type { ScriptItem, TypedCheck, TypingPort } from './script.ts';
 
 /** A set of the 🎧 lane: its exercises ready now. */
@@ -22,8 +22,6 @@ export interface ListenSet {
 export interface ListenLane {
   readonly lang: CourseLang;
   readonly aspect: 'listening' | 'speaking' | null;
-  /** the rail of the languages (null: one language, or the frame's strip picks) */
-  readonly rail: RailModel | null;
   readonly voice: { readonly name: string; readonly tag: string } | null;
   readonly recognize: boolean;
   readonly record: boolean;
@@ -85,7 +83,7 @@ export interface SpeechPort extends WordPort, TypingPort {
   /** waits for the device's voices (some engines list them late) */
   ready(): Promise<void>;
   lane(code: string, aspect: string | null): ListenLane | null;
-  /** the learner picks another language on the lane's rail */
+  /** the learner picks another language on the frame's strip */
   setLang(code: string): void;
   go(hash: string): void;
   /** runs a set of the lane (its exercises one after the other: the production group's runner, until its port) */

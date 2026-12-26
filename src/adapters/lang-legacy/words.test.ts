@@ -186,10 +186,7 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     LLIST: (a: readonly string[]) => a.join(' & '),
     toHash: (h: string) => '#/lang/poly' + h.slice(1),
     needTranslit: () => false,
-    railModel: (_cid: string | null, current: string) => ({
-      label: 'Languages',
-      langs: [{ code: current, flag: '', title: '', on: true, state: null }],
-    }),
+    stripPick: () => undefined,
     activeLangs: () => ['de'],
     today: () => 100,
     save: (now?: boolean) => log.push('save' + (now ? ' now' : '')),
@@ -227,7 +224,7 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     script: {},
     polyprod: { wordBridges: (_c: string, lex: string) => (lex === 'de.apfel' ? { bridges: [] } : null) },
   } as unknown as LangScreenPorts;
-  return { rt, W: legacyWords(rt, () => ports), log, UI, L, acc };
+  return { rt, W: legacyWords(rt, () => ports, document), log, UI, L, acc };
 }
 
 describe('the notes (formerly 46_notes.js)', () => {

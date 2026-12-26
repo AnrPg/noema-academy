@@ -8,7 +8,6 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { WordsElement } from './lang-card.ts';
-import { rail } from './lang-drills.ts';
 import { MoreList, notes, plain, rich } from './lang-notes.ts';
 
 const FILTERS = ['all', 'new', 'familiar'] as const;
@@ -34,10 +33,7 @@ export class NoemaLangPeculiar extends WordsElement {
       m = W?.peculiar(this.code);
     if (!P || !W || !m) return html``;
     const counts = this.t('lang.pec.counts', { nNew: m.nNew, nFam: m.nFam, from: m.from || '—' });
-    const head = html`<h1>${this.t('lang.pec.title', { lang: m.lang.name })}${m.catalogue ? html` ${P.hint(counts)}` : nothing}</h1>
-      ${rail(m.rail, x => {
-        P.go('#/peculiar/' + x);
-      })}`;
+    const head = html`<h1>${this.t('lang.pec.title', { lang: m.lang.name })}${m.catalogue ? html` ${P.hint(counts)}` : nothing}</h1>`;
     if (!m.catalogue)
       return html`${head}
         <p class="lx-note">${this.t('lang.pec.noCatalogue')}</p>`;

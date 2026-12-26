@@ -9,7 +9,6 @@
  *
  * Parts that are not pages (mountArea5Part):
  *   lang-strip      the strip of the learner's languages on every language page (languages/lang-strip.ts)
- *   lang-topbar     the top bar of a course that takes the whole page, shell: false (languages/lang-topbar.ts)
  *   study-chooser   "Which languages do you want to study?" (languages/study-chooser.ts); options { course, none, onDone }
  *   lang-courses    the courses as rows (Choose another course); options { onPick }
  *   lang-today      Today's card of a course (languages/lang-today.ts); options { course }
@@ -37,10 +36,8 @@
  *   noema-lang-cmp       ⇄ the compare lane, #/cmp[/fn|frame|c/<id>]; noema-lang-polystrip a concept's bridges; noema-lang-polyrun
  *                        the polyglot drills, #/poly/<type> (languages/lang-poly.ts)
  *   noema-lang-write     ✍️ #/write/<code>[/<set>]; noema-lang-read 📖 #/read/<code>[/<text>]; noema-lang-prodrun a run of their
- *                        items; noema-lang-tutor 🎓 the language tutor's drawer, noema-lang-tutorrow its intents as buttons
+ *                        items; noema-lang-tutor 🎓 the language tutor's drawer
  *                        (languages/lang-prod.ts)
- *   noema-lang-polyhome  today's languages and the polyglot drills on the course's home; noema-lang-prodlanes ✍️ 📖 🎓,
- *                        noema-lang-speechlanes 🎧, noema-lang-scriptbtns 🔤 the home's ways to the lanes (languages/lang-homeparts.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
  *   noema-lang-claude    ✨ the course's Claude task queue, #/claude (languages/lang-claude.ts; .port = the Claude port)
  *   noema-lang-refill    ⇄ Claude's comparison and ✨ the refill card under a grammar page (languages/lang-claude.ts)
@@ -55,8 +52,7 @@
  *   noema-lang-ex        an exercise of the course: its model, the answer reported (languages/lang-ex.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-result the end of its run (languages/lang-lesson.ts)
  *   noema-lang-session   a run: today's session, a lesson's step, grammar practice (languages/lang-run.ts)
- *   noema-lang-gram, -typology, -fn, -grammar, -glane   a grammar card, the four types, #/fn, #/grammar, the home's
- *                        📐 lane (languages/lang-gram.ts)
+ *   noema-lang-gram, -typology, -fn, -grammar   a grammar card, the four types, #/fn, #/grammar (languages/lang-gram.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
 import type { CoursePort } from './languages/course-port.ts';
@@ -64,8 +60,6 @@ import { NoemaLangHome } from './languages/lang-home.ts';
 import { NoemaLangLanes } from './languages/lang-lanes.ts';
 import { NoemaLangLessonHead } from './languages/lang-lesson-head.ts';
 import { NoemaLangStrip } from './languages/lang-strip.ts';
-import { NoemaLangTopbar } from './languages/lang-topbar.ts';
-import type { CourseShellPort } from '../../ports/lang-screens/shell.ts';
 import { NoemaLangToday } from './languages/lang-today.ts';
 import { NoemaLangCourses, NoemaLanguagesPage } from './languages/languages-page.ts';
 import type { LanguagesPort } from './languages/languages-port.ts';
@@ -80,8 +74,7 @@ import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } 
 import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
 import { NoemaLangCmp, NoemaLangFnStrip, NoemaLangPolyRun, NoemaLangPolystrip, NoemaLangPolyWords } from './languages/lang-poly.ts';
 import { NoemaLangPolyEx } from './languages/lang-polyex.ts';
-import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangTutorRow, NoemaLangWrite } from './languages/lang-prod.ts';
-import { NoemaLangPolyHome, NoemaLangProdLanes, NoemaLangScriptBtns, NoemaLangSpeechLanes } from './languages/lang-homeparts.ts';
+import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangWrite } from './languages/lang-prod.ts';
 import { NoemaLangGlyphIntro, NoemaLangMarkLevels, NoemaLangScript, NoemaLangScriptRun } from './languages/lang-script.ts';
 import { NoemaLangScriptEx } from './languages/lang-script-ex.ts';
 import { NoemaLangTypein } from './languages/lang-typein.ts';
@@ -100,7 +93,7 @@ import { NoemaLangDeep, NoemaLangDeepItem } from './languages/lang-deep.ts';
 import { NoemaLangNative, NoemaLangNativeAsk, NoemaLangRecall, NoemaLangSettings } from './languages/lang-vocab.ts';
 import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './languages/lang-words.ts';
 import { NoemaLangEx } from './languages/lang-ex.ts';
-import { NoemaLangFn, NoemaLangGlane, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
+import { NoemaLangFn, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
 import { NoemaLangFrameHome } from './languages/lang-frame-home.ts';
 import { NoemaLangSession } from './languages/lang-run.ts';
 
@@ -119,13 +112,10 @@ export interface Area5Ports {
   languages(): LanguagesPort;
   /** ✨ a new language course (the course runtime is loaded, no course needs to be open); a root without it has no dialog */
   newCourse?(): NewCoursePort;
-  /** the page around the open course's views (the top bar of the whole page); null when no course is open */
-  shell?(): CourseShellPort | null;
 }
 
 export const AREA5_PARTS = [
   'lang-strip',
-  'lang-topbar',
   'study-chooser',
   'lang-courses',
   'lang-today',
@@ -170,7 +160,6 @@ export const AREA5_ELEMENTS = {
   'noema-lang-home': NoemaLangHome,
   'noema-lang-frame-home': NoemaLangFrameHome,
   'noema-lang-strip': NoemaLangStrip,
-  'noema-lang-topbar': NoemaLangTopbar,
   'noema-lang-lanes': NoemaLangLanes,
   'noema-lang-lesson-head': NoemaLangLessonHead,
   'noema-lang-word': NoemaLangWord,
@@ -197,11 +186,6 @@ export const AREA5_ELEMENTS = {
   'noema-lang-read': NoemaLangRead,
   'noema-lang-prodrun': NoemaLangProdRun,
   'noema-lang-tutor': NoemaLangTutor,
-  'noema-lang-tutorrow': NoemaLangTutorRow,
-  'noema-lang-polyhome': NoemaLangPolyHome,
-  'noema-lang-prodlanes': NoemaLangProdLanes,
-  'noema-lang-speechlanes': NoemaLangSpeechLanes,
-  'noema-lang-scriptbtns': NoemaLangScriptBtns,
   'noema-lang-script': NoemaLangScript,
   'noema-lang-script-run': NoemaLangScriptRun,
   'noema-lang-glyph-intro': NoemaLangGlyphIntro,
@@ -235,7 +219,6 @@ export const AREA5_ELEMENTS = {
   'noema-lang-typology': NoemaLangTypology,
   'noema-lang-fn': NoemaLangFn,
   'noema-lang-grammar': NoemaLangGrammar,
-  'noema-lang-glane': NoemaLangGlane,
   'noema-lang-session': NoemaLangSession,
 } as const;
 
@@ -248,7 +231,6 @@ declare global {
     'noema-lang-home': NoemaLangHome;
     'noema-lang-frame-home': NoemaLangFrameHome;
     'noema-lang-strip': NoemaLangStrip;
-    'noema-lang-topbar': NoemaLangTopbar;
     'noema-lang-lanes': NoemaLangLanes;
     'noema-lang-lesson-head': NoemaLangLessonHead;
     'noema-lang-word': NoemaLangWord;
@@ -275,11 +257,6 @@ declare global {
     'noema-lang-read': NoemaLangRead;
     'noema-lang-prodrun': NoemaLangProdRun;
     'noema-lang-tutor': NoemaLangTutor;
-    'noema-lang-tutorrow': NoemaLangTutorRow;
-    'noema-lang-polyhome': NoemaLangPolyHome;
-    'noema-lang-prodlanes': NoemaLangProdLanes;
-    'noema-lang-speechlanes': NoemaLangSpeechLanes;
-    'noema-lang-scriptbtns': NoemaLangScriptBtns;
     'noema-lang-script': NoemaLangScript;
     'noema-lang-script-run': NoemaLangScriptRun;
     'noema-lang-glyph-intro': NoemaLangGlyphIntro;
@@ -313,7 +290,6 @@ declare global {
     'noema-lang-typology': NoemaLangTypology;
     'noema-lang-fn': NoemaLangFn;
     'noema-lang-grammar': NoemaLangGrammar;
-    'noema-lang-glane': NoemaLangGlane;
     'noema-lang-session': NoemaLangSession;
   }
 }
@@ -355,12 +331,6 @@ export function mountArea5Part(part: Area5Part, host: HTMLElement, ports: Area5P
     case 'lang-strip': {
       const s = make(doc, 'noema-lang-strip');
       s.port = ports.course();
-      el = s;
-      break;
-    }
-    case 'lang-topbar': {
-      const s = make(doc, 'noema-lang-topbar');
-      s.port = ports.shell?.() ?? null;
       el = s;
       break;
     }

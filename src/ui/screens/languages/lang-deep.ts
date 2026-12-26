@@ -14,7 +14,6 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { CoursePort } from '../../../ports/lang-screens/course.ts';
 import type { DeepCard, DeepItem, DeepOption, DeepPage, DeepSentence, DeepSet, DeepView } from '../../../ports/lang-screens/words.ts';
 import { WordsElement } from './lang-card.ts';
-import { rail } from './lang-drills.ts';
 import { plain, rich } from './lang-notes.ts';
 
 const word = (P: CoursePort, code: string, text: string, lex = '', sub = false): TemplateResult =>
@@ -564,10 +563,7 @@ export class NoemaLangDeep extends WordsElement {
     const head =
       'lex' in p.title
         ? html`<h1>${word(P, p.code, p.title.word, p.title.lex, true)}${sub(p.title.gloss)}</h1>`
-        : html`<h1>${this.t('lang.view.deepen')}${sub(p.title.node)}</h1>
-            ${rail(p.rail, x => {
-              P.setLang(x);
-            })}`;
+        : html`<h1>${this.t('lang.view.deepen')}${sub(p.title.node)}</h1>`;
     if (p.loading)
       return html`${head}
         <p class="lx-note lx-wait">${this.t('lang.deep.loading')}</p>`;

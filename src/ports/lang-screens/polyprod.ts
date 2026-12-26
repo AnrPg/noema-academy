@@ -5,7 +5,7 @@
  * runs of a script (Mixed) the screens draw with noema-lang-word. A port returns a Node only for a part another group still
  * draws (the words met before they were taught, a concept's picture: each says so).
  */
-import type { CourseLang, RailModel } from './course.ts';
+import type { CourseLang } from './course.ts';
 import type { ExercisePort, ExModel, ExOwn } from './exercises.ts';
 import type { ViewAct } from './views.ts';
 
@@ -59,18 +59,6 @@ export interface PolyDrillTile {
   readonly type: string;
   readonly label: string;
   readonly icon: string;
-}
-
-/** The polyglot part of the course's home: today's languages and the polyglot drills. */
-export interface PolyHome {
-  /** today's languages (§9.6), chosen among the studied ones for today only; null: fewer than two studied */
-  readonly today: {
-    readonly langs: readonly (LangChip & { readonly name: string })[];
-    /** some are left out today (tomorrow all again) */
-    readonly partial: boolean;
-  } | null;
-  /** the compare lane's way and the polyglot drills with their sign; null: one language studied */
-  readonly drills: readonly (PolyDrillTile & { readonly sign: string })[] | null;
 }
 
 /** A word of a bridge. */
@@ -531,10 +519,6 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   /** null: no such concept */
   cmpConcept(cid: string): { readonly gloss: string; readonly pic: Node } | null;
   conceptBridges(cid: string): ConceptBridges;
-  /** the polyglot part of the course's home */
-  polyHome(): PolyHome;
-  /** today's languages: one more, or one fewer (never none); the course's page is drawn again */
-  toggleToday(code: string): void;
   /** the languages compared: two at least */
   toggleCmpLang(code: string): void;
   comparedLangs(): readonly string[];
@@ -570,8 +554,8 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   readQuestions(code: string, id: string): ProdRunModel | null;
   /** the language a lane shows (the strip picks it in the frame) */
   pickLang(code: string, then: string): void;
-  /** the rail of a lane's language (null: the frame's strip picks, or one language) */
-  laneRail(code: string, then: string): RailModel | null;
+  /** the frame's strip follows a lane's language; a pick there shows the lane in another (then: the lane's address) */
+  laneStrip(code: string, then: string): void;
   /** a button of the frame with ▾ that opens these actions (the frame's menu button, a Node of the frame's own toolkit) */
   dropdown(items: readonly ViewAct[], label: string): Node;
   /** the language of an address that may name none */

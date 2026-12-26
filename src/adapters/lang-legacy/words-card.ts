@@ -108,7 +108,15 @@ const DEEP_DATA = (x: Record<string, unknown>): boolean =>
   !!(x['profile'] || x['root'] || x['compound'] || ((x['contrasts'] as unknown[] | undefined) ?? []).length);
 export const hasDepthData = DEEP_DATA;
 
-export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow): CardTools {
+/** The page's own the card reads: its i18n catalogs (NoemaI18n) and its error reports (NoemaCore.errors). */
+interface CardPage {
+  readonly NoemaI18n?: { has(k: string): boolean };
+  readonly NoemaCore?: { readonly errors: { report(e: unknown, o: object): void } };
+}
+
+/** doc: the page the course is drawn on. */
+export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow, doc: Document): CardTools {
+  const page = (): CardPage => (doc.defaultView ?? {}) as CardPage;
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -119,8 +127,7 @@ export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow): Ca
   };
   const concepts = (): Readonly<Record<string, Concept>> => C().concepts;
   const has = (prefix: string, v: string): boolean => {
-    const I = (globalThis as { NoemaI18n?: { has(k: string): boolean } }).NoemaI18n;
-    return !!I?.has(prefix + v);
+    return !!page().NoemaI18n?.has(prefix + v);
   };
   const codeWord = (prefix: string, v: string | null | undefined): string =>
     v != null && v !== '' && has(prefix, v) ? rt.LE(prefix + v) : (v ?? '');
@@ -129,7 +136,7 @@ export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow): Ca
       .concat((rs ?? []) as string[])
       .map(r => codeWord('lc.expl.reg.', r))
       .join(', ');
-  const inSession = (): boolean => !!document.querySelector('.lx-session');
+  const inSession = (): boolean => !!doc.querySelector('.lx-session');
   const gloss = (code: string, lex: string): string => rt.gloss(code, lex);
 
   const paramForm = (code: string, f: RawParam['values'][number]['forms'][number]): ParamForm => {
@@ -168,7 +175,7 @@ export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow): Ca
     try {
       ps = rt.N.wordParams(C(), lex, code, rt.UI.L);
     } catch (e) {
-      (globalThis as { NoemaCore?: { errors: { report(e: unknown, o: object): void } } }).NoemaCore?.errors.report(e, {
+      page().NoemaCore?.errors.report(e, {
         where: 'lang.words.paramLine',
         severity: 'warning',
       });
@@ -343,7 +350,7 @@ export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow): Ca
         .map(s => section(code, s))
         .filter((s): s is CardSection => !!s),
       notes: T.notes(profile?.notes, code),
-      extras: polyWordExtras(document, P(), code, lex), // P6: bridges and false friends across the learner's languages
+      extras: polyWordExtras(doc, P(), code, lex), // P6: bridges and false friends across the learner's languages
       synonymsNone: c.synonymsNone,
       little: c.hasProfile ? null : gloss(code, lex),
     };

@@ -83,24 +83,40 @@ export interface AspectTools {
   fold(text: string): string;
 }
 
-/** Folds a text as the search does (NoemaCore.search.fold), or by its marks alone without it. */
-export function searchFold(x: unknown): string {
-  const S = (globalThis as { NoemaCore?: { search?: { fold(s: unknown): string } } }).NoemaCore?.search;
-  return S ? S.fold(x) : String(x).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+/** Where a grammar point's aspect stands among the aspects (a lesson's cards follow it). */
+export function aspectRank(rt: LegacyLangRuntime, fid: string): number {
+  const i = ASPECT_ORDER.indexOf(rt.aspectOf(fid) ?? '');
+  return i < 0 ? ASPECT_ORDER.length : i;
+}
+/** The label of a grammar card: its aspect, and for grammar whether it is about the forms of words or about sentences. */
+export function aspectText(rt: LegacyLangRuntime, fid: string): string {
+  const a = rt.aspectOf(fid),
+    cat = (rt.UI.C?.functions[fid] as Fn | undefined)?.category;
+  return a
+    ? rt.LT('lang.aspect.' + a) + (a === 'grammar' ? ' · ' + rt.LT('lang.aspect.' + (cat === 'syntax' ? 'syntax' : 'morphology')) : '')
+    : '';
+}
+
+/** What the aspect pages use of the page: the document the notes are drawn for, the search's folding of a text. */
+export interface AspectPageDeps {
+  readonly doc: Document;
+  fold(text: string): string;
 }
 
 /** md: a note in the Markdown subset (parts.ts mdView; a fake in the tests). */
 export function aspectTools(
   rt: LegacyLangRuntime,
   P: PortsNow,
-  md: (text: unknown, o: { forLang: string; inline: boolean }) => Node = (text, o) => mdView(document, P(), text, o),
+  page: AspectPageDeps,
+  md: (text: unknown, o: { forLang: string; inline: boolean }) => Node = (text, o) => mdView(page.doc, P(), text, o),
 ): AspectTools {
+  const doc = page.doc,
+    fold = (t: string): string => page.fold(t);
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
   };
-  const fnOf = (fid: string): Fn | undefined => C().functions[fid];
-  const K = cardTools(rt, notesTools(rt), P);
+  const K = cardTools(rt, notesTools(rt), P, doc);
   const facetLabel = (f: string, v: string): string =>
     f === 'reg'
       ? K.regWords(v)
@@ -118,7 +134,7 @@ export function aspectTools(
       lex: id,
       lemma: lx.lemma,
       href: rt.toHash('#/w/' + c + '/' + encodeURIComponent(id)),
-      hay: searchFold(lx.lemma + ' ' + str('translit') + ' ' + str('pinyin') + ' ' + JSON.stringify(it)),
+      hay: fold(lx.lemma + ' ' + str('translit') + ' ' + str('pinyin') + ' ' + JSON.stringify(it)),
     };
     if (key === 'use') {
       const regs = it['regs'] as string[],
@@ -205,20 +221,10 @@ export function aspectTools(
     });
   }
 
-  const aspectRank = (fid: string): number => {
-    const i = ASPECT_ORDER.indexOf(rt.aspectOf(fid) ?? '');
-    return i < 0 ? ASPECT_ORDER.length : i;
-  };
   return {
-    aspectRank,
-    aspectText(fid) {
-      const a = rt.aspectOf(fid),
-        cat = fnOf(fid)?.category;
-      return a
-        ? rt.LT('lang.aspect.' + a) + (a === 'grammar' ? ' · ' + rt.LT('lang.aspect.' + (cat === 'syntax' ? 'syntax' : 'morphology')) : '')
-        : '';
-    },
-    fold: searchFold,
+    aspectRank: fid => aspectRank(rt, fid),
+    aspectText: fid => aspectText(rt, fid),
+    fold,
     aspectPage(code, a) {
       const c = C().lang[code] ? code : (rt.UI.lang ?? '');
       if (!C().lang[c] || !ASPECT_PAGES.includes(a)) return null;

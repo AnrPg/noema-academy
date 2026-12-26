@@ -2,7 +2,7 @@
  * The small pieces the adapter's models hand the screens, which the older files of engine/lang made by name until their
  * ports (formerly engine/lang/20_cards.js wordsEl, conceptTile, paramsBlock, mdView, scriptRuns, contrastView, contrastL,
  * notesSections; 45_grammar.js wordsIn, WIDGETS, exItem; 70_grammar2.js toast; 80_poly.js polyEl, polyWordExtras,
- * polyFnStrip; 85_prod.js tutorRow, INTENT_LABEL; 90_script.js scriptInput; 98_speech.js the data-inline of wordsIn).
+ * polyFnStrip; 85_prod.js INTENT_LABEL; 90_script.js scriptInput; 98_speech.js the data-inline of wordsIn).
  *
  * Each makes a screen element of src/ui/screens/languages (registered by src/ui/screens/languages-activities.ts) with the
  * ports of the open course, which the adapter's index hands over late (`PortsNow`: they are made after the modules that
@@ -120,10 +120,6 @@ export interface TutorPlace {
   readonly fn?: string;
   readonly node?: string;
 }
-/** The language tutor's intents for a page as a row of buttons (outside the frame: under a lesson's head). */
-export const tutorRow = (doc: Document, P: LangScreenPorts, ctx: TutorPlace, intents: readonly string[]): HTMLElement =>
-  polyEl(doc, P, 'noema-lang-tutorrow', { ctx, intents });
-
 const INTENT_SIGN: Readonly<Record<string, string>> = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
 /** The language tutor's intents for a page as the frame's ⋮ actions: each opens the tutor's drawer with its intent. */
 export const tutorActs = (rt: Pick<LegacyLangRuntime, 'LT'>, P: PortsNow, ctx: TutorPlace, intents: readonly string[]): ViewAct[] =>
@@ -135,7 +131,6 @@ export const tutorActs = (rt: Pick<LegacyLangRuntime, 'LT'>, P: PortsNow, ctx: T
     icon: 'chat',
     sub: rt.LT('lang.frame.tutor'),
     run: () => {
-      tutorDrawer(document, P());
       P().polyprod.openTutor({ ...ctx, intent: x });
     },
   }));
@@ -212,14 +207,4 @@ export function registerDeepWidgets(widgets: ItemWidgets, doc: Document, P: Port
         },
       });
     };
-}
-
-/** The tutor's drawer on the page (one, made the first time the tutor opens: noema-lang-tutor) with the open course's ports. */
-export function tutorDrawer(doc: Document, P: LangScreenPorts): void {
-  let el = doc.querySelector('noema-lang-tutor');
-  if (!el) {
-    el = doc.createElement('noema-lang-tutor');
-    doc.body.append(el);
-  }
-  Object.assign(el, { port: P.polyprod, course: P.course });
 }

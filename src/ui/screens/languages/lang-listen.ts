@@ -15,7 +15,6 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
-import { rail } from './lang-drills.ts';
 import type { ListenLane, SpeechPort, SpeechSettings } from '../../../ports/lang-screens/speech.ts';
 
 /** 🎧 the lane of a language. */
@@ -64,11 +63,8 @@ export class NoemaLangListen extends NoemaScreen {
     if (!P || !m) return html``;
     const c = m.lang.code;
     const head = html`<h1>
-        ${this.t(m.aspect ? 'lang.aspect.' + m.aspect : 'lang.view.listen')}<span class="tiny"> · ${m.lang.flag} ${m.lang.label}</span>
-      </h1>
-      ${rail(m.rail, x => {
-        P.setLang(x);
-      })}`;
+      ${this.t(m.aspect ? 'lang.aspect.' + m.aspect : 'lang.view.listen')}<span class="tiny"> · ${m.lang.flag} ${m.lang.label}</span>
+    </h1>`;
     if (!this.#ready)
       return html`${head}
         <p class="tiny lx-loading">… ${this.t('lang.listen.looking')}</p>`;

@@ -4,7 +4,7 @@
  * course's script module and the learner's script stage answer them (langcore: scriptModule, scriptState, scriptItems,
  * checkTyped, strokeMatch, pinyinCandidates …); every answer comes from the course files, never from the screen.
  */
-import type { CourseLang, RailModel, WordPort } from './course.ts';
+import type { CourseLang, WordPort } from './course.ts';
 import type { ViewAct } from './views.ts';
 
 /** A letter, a vowel mark or a character as a tile of the lane. */
@@ -46,8 +46,6 @@ export interface ScriptDrillButton {
 export interface ScriptLane {
   readonly lang: CourseLang;
   readonly dir: string;
-  /** the rail of the languages (null: one language, or the frame's strip picks) */
-  readonly rail: RailModel | null;
   /** what the lane is about: letters, characters, or spelling (a language in the Latin script) */
   readonly about: 'letters' | 'chars' | 'spelling';
   readonly drills: readonly ScriptDrillButton[];
@@ -189,8 +187,6 @@ export interface TypingPort {
 
 export interface ScriptPort extends WordPort, TypingPort {
   lane(code: string): ScriptLane | null;
-  /** what a language's 🔤 lane is about (the button on the course's home names it) */
-  about(code: string): ScriptLane['about'];
   language(code: string): CourseLang;
   card(code: string, key: string): GlyphCard | null;
   intro(code: string, key: string): GlyphIntro | null;

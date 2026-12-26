@@ -4,22 +4,14 @@
  * the screens name it, the home of one language (D29), the strip of languages, the commands its pages start. The groups'
  * modules lay their own members over it (index.ts legacyLangPorts).
  */
-import type { AspectPage, CourseLang, CoursePort, LaneInfo, LanesModel, LanesView, WordView } from '../../ports/lang-screens/course.ts';
+import type { CourseLang, CoursePort, LanesView, WordView } from '../../ports/lang-screens/course.ts';
 import { lessonBasics, stepLabel, type Plan } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
-/** What the course port uses of the runtime besides runtime.ts's names (the older files of other groups, until their ports). */
+/** What the course port uses of the runtime besides runtime.ts's names (base.ts, base-words.ts). */
 export interface CourseRuntime extends LegacyLangRuntime {
   /** the grammar aspect of a function (13_aspects.js) */
   aspectOf(fn: string): string | null;
-  /** the page of one aspect of a language (13_aspects.js) */
-  aspectPage(code: string, aspect: string): AspectPage | null;
-  /** folds a text as the search does (13_aspects.js) */
-  searchFold(text: string): string;
-  /** ⫴ the lanes (base.ts) */
-  lanesModel(): LanesModel;
-  laneInfo(code: string, node: string): LaneInfo;
-  laneOpen(code: string, node: string): void;
   /** "In other languages" under a word (base.ts) */
   polyConceptStrip(concept: string): Node | null;
   /** a foreign word as the element draws it (base.ts) */
@@ -75,6 +67,15 @@ export function planFor(rt: LegacyLangRuntime, langs: readonly string[]): Plan {
   return rt.N.planSession(C, L, { day: rt.today(), minutes: Number(L.settings['minutes']) || 20, languages: langs });
 }
 
+/** What a plan holds: the words to review and the new words (a word per language). */
+export function dueCounts(p: Plan): { readonly reviews: number; readonly newWords: number } {
+  const learn = p.steps.find(s => s.kind === 'learn');
+  return {
+    reviews: p.steps.filter(s => s.kind === 'review').reduce((a, s) => a + (s.items?.length ?? 0), 0),
+    newWords: learn ? (learn.concepts ?? []).reduce((a, x) => a + x.langs.length, 0) : 0,
+  };
+}
+
 /** The aspects of one language the home offers: [aspect, address, how many grammar points]. A grammar aspect only when the
     language has points in it; the ones read from the word profiles always. */
 export function langAspects(rt: CourseRuntime, c: string): [string, string, number][] {
@@ -107,7 +108,7 @@ export function langTools(rt: LegacyLangRuntime, c: string): [string, string][] 
   return t;
 }
 
-/** The members of the course port this module answers (the groups' modules answer the rest). */
+/** The members of the course port this module answers (the groups' modules answer the rest: index.ts legacyLangPorts). */
 export type CourseBase = Pick<
   CoursePort,
   | 'home'
@@ -116,22 +117,16 @@ export type CourseBase = Pick<
   | 'pick'
   | 'continueLesson'
   | 'session'
-  | 'lanes'
   | 'setLanesView'
-  | 'laneInfo'
-  | 'openStep'
   | 'setTranslit'
   | 'translit'
   | 'word'
-  | 'aspect'
   | 'others'
   | 'setOthersOpen'
   | 'stopRun'
   | 'back'
-  | 'inFrame'
   | 'hint'
   | 'setLang'
-  | 'fold'
   | 'openWord'
 >;
 
@@ -150,9 +145,6 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
       const X = rt.LX(c),
         lang = courseLang(rt, c),
         plan = planFor(rt, [c]);
-      const reviews = plan.steps.filter(s => s.kind === 'review').reduce((a, s) => a + (s.items?.length ?? 0), 0);
-      const learn = plan.steps.find(s => s.kind === 'learn'),
-        newWords = learn ? (learn.concepts ?? []).reduce((a, x) => a + x.langs.length, 0) : 0;
       const nid = plan.steps.find(s => s.kind === 'lesson')?.node,
         n = nid ? B.node(nid) : undefined;
       const C = B.C();
@@ -161,7 +153,7 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
         lang,
         nativeName,
         next: n && nid ? { id: nid, step: stepLabel(n), title: n.title, ladderStep: B.ladderOf(nid, [c]).next } : null,
-        due: { reviews, newWords },
+        due: dueCounts(plan),
         lanes: C.languages.length > 1,
         path: C.order
           .filter(id => C.nodes[id]?.kind === 'lesson' && X.applies[id])
@@ -195,21 +187,15 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
     session: c => {
       sh.runSession(planFor(rt, [c]));
     },
-    lanes: () => rt.lanesModel(),
     setLanesView(k: LanesView) {
       prefs()['lanesView'] = k || undefined;
       rt.save();
-    },
-    laneInfo: (c, nid) => rt.laneInfo(c, nid),
-    openStep: (c, nid) => {
-      rt.laneOpen(c, nid);
     },
     setTranslit: on => {
       rt.setTranslit(on);
     },
     translit: () => ({ has: !!UI.C && rt.hasTranslit(), on: prefs()['translit'] !== false }),
     word: (code, text, o) => rt.wordView(code, text, o),
-    aspect: (c, a) => rt.aspectPage(c, a),
     others: cid =>
       B.C().languages.length > 1
         ? { open: !!prefs()['compare'], bridges: rt.polyConceptStrip(cid), fullHref: rt.toHash('#/cmp/c/' + cid) }
@@ -227,7 +213,6 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
       if (win.history.length > 1) win.history.back();
       else sh.go('#/');
     },
-    inFrame: () => FR.on,
     hint: t => {
       const S = (win as Window & HintPage).NoemaShell;
       if (S?.hint) return S.hint(t);
@@ -237,16 +222,11 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
       return s;
     },
     setLang: c => {
-      const pick = (UI as typeof UI & { railPick?: (code: string) => void }).railPick;
-      if (pick) pick(c);
-      else {
-        UI.lang = c;
-        prefs()['lang'] = c;
-        rt.save();
-        sh.render();
-      }
+      UI.lang = c;
+      prefs()['lang'] = c;
+      rt.save();
+      sh.render();
     },
-    fold: x => rt.searchFold(x),
     openWord: (code, lex) => {
       if (UI.C?.lang[code]?.lex[lex]) rt.wordPopup(code, lex);
     },

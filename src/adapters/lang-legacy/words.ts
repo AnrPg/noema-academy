@@ -24,9 +24,9 @@ interface FrameShell {
   sheet?(title: string, build: (body: HTMLElement, close: () => void) => void): () => void;
 }
 
-export function legacyWords(rt: LegacyLangRuntime, P: PortsNow): WordsPort {
+export function legacyWords(rt: LegacyLangRuntime, P: PortsNow, doc: Document): WordsPort {
   const T = notesTools(rt),
-    K = cardTools(rt, T, P),
+    K = cardTools(rt, T, P, doc),
     V = vocabTools(rt, K, T, P),
     D = deepTools(rt, K, T);
   const settings = (): Record<string, unknown> => {

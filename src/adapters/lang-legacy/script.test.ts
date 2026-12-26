@@ -95,9 +95,8 @@ function fake(): Fake {
     LX: (c: string) => (C.lang as Record<string, unknown>)[c],
     info: (c: string) => ({ flag: c === 'ar' ? '🇸🇦' : '🏳️', label: c.toUpperCase(), name: c === 'ar' ? 'Arabic' : c }),
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 0, total: 0 }),
-    railModel: (_cid: string | null, current: string, onPick: (c: string) => void) => {
+    stripPick: (_current: string, onPick: (c: string) => void) => {
       onPick('he');
-      return { label: 'Languages', langs: [{ code: current, flag: '', title: '', on: true, state: null }] };
     },
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
     LE: (k: string, p?: Record<string, unknown>) => 'expl:' + k + (p ? JSON.stringify(p) : ''),
@@ -186,13 +185,7 @@ describe('legacyScript', () => {
     assert.equal(f.saves(), 1);
   });
 
-  test('what a lane is about, for its button on the home (no side effect)', () => {
-    const f = fake();
-    assert.deepEqual([port(f).about('de'), port(f).about('ar')], ['spelling', 'letters']);
-    assert.equal(f.saves(), 0);
-  });
-
-  test('the Arabic lane: stage, groups, tiles and the rail', () => {
+  test('the Arabic lane: stage, groups, tiles and the strip’s pick', () => {
     const f = fake();
     const m = port(f).lane('ar');
     assert.ok(m?.stage);
@@ -208,7 +201,7 @@ describe('legacyScript', () => {
     );
     assert.equal(m.groups[1]?.tiles[0]?.shown, '◌َ');
     assert.equal(m.groups[0]?.tiles[0]?.stateLabel, 'known for reading');
-    assert.deepEqual(f.went, ['#/script/he']); // the rail's pick
+    assert.deepEqual(f.went, ['#/script/he']); // the strip's pick
   });
 
   test('the card of a letter: its facts, forms, the words that have it', () => {

@@ -41,8 +41,11 @@ function fake(o: { steps: Step[]; script?: number; answer?: string[] | null; non
   const states: Record<string, string> = { l0: 'passed', l1: 'learning', l2: 'open', f1: 'locked' };
   const UI = { acc: 'anr', id: 'poly', C, L: { settings: {} }, lang: 'de', scope: null, prefs: {} as Record<string, unknown> };
   const kv = new Map<string, string>();
-  (globalThis as { NoemaCore?: unknown }).NoemaCore = {
-    storage: { kv: { get: (k: string) => kv.get(k) ?? null, set: (k: string, v: string) => kv.set(k, v) } },
+  const reported: string[] = [];
+  const deps = {
+    frame: { sheet: () => undefined, icon: () => ({}) as Node },
+    kv: { get: (k: string) => kv.get(k) ?? null, set: (k: string, v: string) => void kv.set(k, v) },
+    report: (_e: unknown, where: string) => void reported.push(where),
   };
   const rt = {
     UI,
@@ -73,7 +76,7 @@ function fake(o: { steps: Step[]; script?: number; answer?: string[] | null; non
   } as unknown as RunsPort;
   const words = { askNative: () => true, studyAll: () => ran.push('study') } as unknown as WordsPort;
   const claude = { removeAdded: (c: string) => ran.push('remove ' + c) } as unknown as ClaudePort;
-  return { home: legacyHome(rt, { runs, words, claude }), ran, saved, kv, UI };
+  return { home: legacyHome(rt, { runs, words, claude, ...deps }), ran, saved, kv, UI, reported };
 }
 
 describe('legacy adapter · the home of a combined course', () => {
@@ -179,6 +182,21 @@ describe('legacy adapter · the home of a combined course', () => {
     const sum = JSON.parse(kv.get('noema1:anr:meta:langsum') ?? '{}') as Record<string, { next: unknown; title: string }>;
     assert.deepEqual(sum['poly']?.next, { node: 'l2', step: 'S02', title: 'Lesson l2 — more' });
     assert.equal(sum['poly'].title, 'German · Hebrew');
+  });
+
+  test('the summary: a one-language page leaves it to the whole course; a full store is reported, not thrown', () => {
+    const one = fake({ steps: [{ kind: 'lesson', node: 'l2', langs: ['de'] }] });
+    (one.UI as { scope: string | null }).scope = 'de';
+    one.home.remember();
+    assert.equal(one.kv.get('noema1:anr:meta:langsum'), undefined);
+    const full = fake({ steps: [{ kind: 'lesson', node: 'l2', langs: ['de'] }] });
+    full.kv.set = () => {
+      throw new Error('QuotaExceededError');
+    };
+    assert.doesNotThrow(() => {
+      full.home.remember();
+    });
+    assert.deepEqual(full.reported, ['lang.home.summary']);
   });
 
   test("the frame's icon of an action the course names", () => {

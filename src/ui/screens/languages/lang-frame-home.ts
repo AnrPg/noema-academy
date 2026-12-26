@@ -21,7 +21,7 @@ interface Row {
   readonly ico: TemplateResult;
   readonly badge?: string;
   readonly node?: string;
-  /** what the row does, for the tests and the page's own scripts (99z_frame.js's key: remove-<language> …) */
+  /** what the row does, for the tests and the page's own scripts (remove-<language> …) */
   readonly act?: string;
   run(): void;
 }
@@ -62,8 +62,8 @@ export class NoemaLangFrameHome extends NoemaScreen {
     if (!P || !m) return;
     const box = this.querySelector<HTMLElement>(':scope > .lx-study-ask');
     if (box && m.study) P.studyChooser(box, m.study.none);
-    if (!m.card) return;
     P.remember();
+    if (!m.card) return;
     this.course?.menu(this.#acts(P, m));
   }
 
@@ -115,7 +115,7 @@ export class NoemaLangFrameHome extends NoemaScreen {
   #todaySheet(P: HomePort): void {
     P.sheet(this.t('lang.frame.todaysLangs'), body => {
       const draw = (): void => {
-        const today = P.home().today ?? [];
+        const today = P.today() ?? [];
         render(
           html`<p class="ns-muted">${this.t('lang.frame.todaysLangsSub')}</p>
             ${this.#list(
@@ -196,15 +196,16 @@ export class NoemaLangFrameHome extends NoemaScreen {
           this.#sheet(this.t('lang.frame.drills'), () => this.#links(m.drills));
         },
       });
-    acts.push({
-      label: this.t('lang.frame.signs'),
-      icon: 'info',
-      run: () => {
-        P.sheet(this.t('lang.frame.signs'), body => {
-          render(html`<p>${m.legend}</p>`, body);
-        });
-      },
-    });
+    if (m.legend)
+      acts.push({
+        label: this.t('lang.frame.signs'),
+        icon: 'info',
+        run: () => {
+          P.sheet(this.t('lang.frame.signs'), body => {
+            render(html`<p>${m.legend}</p>`, body);
+          });
+        },
+      });
     return acts;
   }
 

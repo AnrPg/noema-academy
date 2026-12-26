@@ -12,7 +12,6 @@ import type { ViewAct } from '../../../ports/lang-screens/views.ts';
 import type { CoursePort } from '../../../ports/lang-screens/course.ts';
 import type { ConceptPage, FieldPage, NodePage, TileModel, WordCardModel } from '../../../ports/lang-screens/words.ts';
 import { WordsElement, tile } from './lang-card.ts';
-import { rail } from './lang-drills.ts';
 import { MoreList, plain } from './lang-notes.ts';
 
 /** A screen of the words with tiles: which ones the learner has revealed, the More of its grids. */
@@ -91,9 +90,6 @@ export class NoemaLangNode extends TilesScreen {
     const keep = m.learn ? null : (acts.shift() ?? null);
     this.menu([...m.tutor, ...acts]);
     return html`<h1>${m.title}</h1>
-      ${rail(m.rail, x => {
-        P.setLang(x);
-      })}
       <div class="row lx-actions">
         ${
           m.learn
@@ -170,9 +166,6 @@ export class NoemaLangConcept extends TilesScreen {
           <div class="tiny">${sub}</div>
         </div>
       </div>
-      ${rail(m.rail, x => {
-        P.setLang(x);
-      })}
       ${
         m.absent
           ? html`<div class="lx-absent">
@@ -264,9 +257,6 @@ export class NoemaLangField extends TilesScreen {
     const id = encodeURIComponent(m.id);
     return html`<h1>${m.title}</h1>
       <div class="row">
-        ${rail(m.rail, x => {
-          P.setLang(x);
-        })}
         <div class="lx-seg">
           ${[0, 1, 2, 3].map(
             t =>

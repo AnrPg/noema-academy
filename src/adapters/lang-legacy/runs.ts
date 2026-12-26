@@ -143,20 +143,18 @@ export interface RunsOf {
   nextLesson(nid: string | null, ran: readonly string[]): RunAction | null;
 }
 
-/** The page's view "run" (NoemaShell.area5, src/composition/area5.ts): the run drawn as a course view into a host. */
-interface RunPage {
-  readonly NoemaShell?: {
-    readonly area5?: { now(): { view(r: { name: string; arg: null; arg2: null }, host: HTMLElement): boolean } | null };
-  };
-}
-/** The run on screen (formerly 50_session.js showRun): the course's main area shows the view "run" (lang-run.ts); without
-    a run to show, the course's home. */
-export function showRunOn(win: Window, rt: Pick<LegacyLangRuntime, 'go'>): void {
+/** The run on screen (formerly 50_session.js showRun): the course's main area shows the view "run" (lang-run.ts, drawn by
+    `view`: the page's screens); without a run to show, the course's home. */
+export function showRunOn(
+  win: Pick<Window, 'document' | 'scrollTo'>,
+  rt: Pick<LegacyLangRuntime, 'go'>,
+  view: (r: { name: string; arg: null; arg2: null }, host: HTMLElement) => boolean,
+): void {
   const m = win.document.querySelector<HTMLElement>('.lx-main');
   if (!m) throw new Error('the course page has no main area (.lx-main)');
   m.replaceChildren();
   win.scrollTo(0, 0);
-  if (!(win as Window & RunPage).NoemaShell?.area5?.now()?.view({ name: 'run', arg: null, arg2: null }, m)) rt.go('#/');
+  if (!view({ name: 'run', arg: null, arg2: null }, m)) rt.go('#/');
 }
 
 /** What the session takes of the page and of the script and speech groups (script.ts, speech.ts; their ports are made

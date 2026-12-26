@@ -79,7 +79,6 @@ describe('legacy adapter · parts', () => {
     );
     acts[1]?.run();
     assert.deepEqual(log, ['tutor de quiz']);
-    assert.ok(document.querySelector('noema-lang-tutor'));
   });
 
   test('the answer field of a language: the script port, its options', () => {

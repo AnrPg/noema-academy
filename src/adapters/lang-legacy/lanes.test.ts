@@ -101,6 +101,7 @@ function fake(profiles = true) {
     aspects: aspectTools(
       rt,
       () => ({}) as never,
+      { doc: {} as Document, fold: t => t.toLowerCase() },
       (t: unknown) => ({ md: t }) as unknown as Node,
     ),
     went,

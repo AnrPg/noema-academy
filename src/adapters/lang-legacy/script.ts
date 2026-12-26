@@ -4,7 +4,7 @@
  * vowel-mark levels (ScriptPort, src/ports/lang-screens/script.ts). The models are what engine/lang/90_script.js built; the
  * rules stay in langcore (scriptModule, scriptState, scriptItems, checkTyped, strokeMatch, pinyinCandidates …).
  */
-import type { CourseLang, RailModel, WordPort } from '../../ports/lang-screens/course.ts';
+import type { CourseLang, WordPort } from '../../ports/lang-screens/course.ts';
 import type {
   GlyphCard,
   GlyphIntro,
@@ -199,7 +199,6 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
   const port: ScriptPort = {
     ...words,
     ...typing,
-    about: code => rt.N.scriptModule(C(), code)?.kind ?? 'spelling',
     lane(code): ScriptLane | null {
       const c0 = rt.UI.C?.lang[code] ? code : rt.UI.lang;
       if (!c0 || !rt.UI.C?.lang[c0]) return null;
@@ -211,7 +210,7 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
         rt.UI.prefs['lang'] = c;
         rt.save();
       }
-      const rail: RailModel | null = rt.railModel(null, c, x => {
+      rt.stripPick(c, x => {
         rt.go('#/script/' + x);
       });
       const types = rt.N.scriptTypes(C(), c);
@@ -223,7 +222,6 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
         return {
           lang: lang(c),
           dir: dirOf(c),
-          rail,
           about,
           drills,
           explanation: rt.LE(key, { lang: rt.explName(c), script }),
@@ -268,7 +266,6 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
       return {
         lang: lang(c),
         dir: dirOf(c),
-        rail,
         about,
         drills,
         explanation: null,

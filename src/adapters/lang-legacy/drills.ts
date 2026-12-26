@@ -97,14 +97,14 @@ export function legacyDrills(rt: LegacyLangRuntime): DrillsPort {
       const c = shownLang(),
         X = rt.LX(c),
         pool = sortPool(c, fid);
+      rt.stripPick(c, x => {
+        setLang(x, () => {
+          rt.render();
+        });
+      });
       return {
         field: { id: fid, title: field.title },
         lang: rt.courseLang(c),
-        rail: rt.railModel(null, c, x => {
-          setLang(x, () => {
-            rt.render();
-          });
-        }),
         pool: pool.map(p => ({
           id: p.id,
           cid: p.cid,
@@ -158,13 +158,13 @@ export function legacyDrills(rt: LegacyLangRuntime): DrillsPort {
             : null,
         };
       });
+      rt.stripPick(c, x => {
+        setLang(x, () => {
+          rt.go('#/parts/' + x);
+        });
+      });
       return {
         lang: rt.courseLang(c),
-        rail: rt.railModel(null, c, x => {
-          setLang(x, () => {
-            rt.go('#/parts/' + x);
-          });
-        }),
         items,
       };
     },

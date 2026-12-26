@@ -45,7 +45,7 @@ export interface ClaudeUiState extends LegacyUiState {
 }
 export interface ClaudeCore extends LangCore {
   addProfiles(C: LegacyCourse, prof: unknown): void;
-  toKV(C: LegacyCourse, L: LegacyLearner): unknown;
+  toKV(C: LegacyCourse, L: LegacyLearner): Record<string, unknown>;
   fromKV(C: LegacyCourse, kv: unknown): LegacyLearner;
   langNeeds(
     rec: LangRecord,

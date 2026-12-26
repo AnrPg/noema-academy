@@ -19,8 +19,7 @@
  * A name that more than one group reads is declared once, here (below "read by more than one group"), with its most precise
  * type; a group's module declares only the names that are its own.
  */
-import type { CourseLang, RailModel } from '../../ports/lang-screens/course.ts';
-import type { CourseRoute } from '../../ports/lang-screens/views.ts';
+import type { CourseLang } from '../../ports/lang-screens/course.ts';
 import type { DeepItem } from '../../ports/lang-screens/words.ts';
 import type { LegacyItem } from './exercises.ts';
 import type { Plan } from './runs.ts';
@@ -156,9 +155,6 @@ export interface LegacyFeasibility {
 /** A word's card as langcore makes it (wordCard). */
 export type LegacyWordCard = RawCard & { readonly examples: readonly { readonly text: string; readonly tr?: string }[] };
 
-/** A view function of the older runtime (VIEWS[name]: base.ts; shell.ts render). */
-export type LegacyView = (v: HTMLElement, r: CourseRoute) => void;
-
 /** What the adapter uses of engine/langcore.js (window.NoemaLang); groups augment it. */
 export interface LangCore {
   known(C: LegacyCourse, L: LegacyLearner, code: string): { readonly state: Readonly<Record<string, string>> };
@@ -259,10 +255,8 @@ export interface LegacyLangRuntime {
   langName(code: string): string;
   courseTitle(): string;
   courseLang(code: string): CourseLang;
-  /** the flags of a page's languages: the one shown, each a pick */
-  railModel(concept: string | null, current: string, onPick: (code: string) => void): RailModel | null;
-  /** the old views by name; a Lit view is served before them */
-  readonly VIEWS: Record<string, LegacyView | undefined>;
+  /** the frame's strip of languages follows the language a page of all languages shows; a pick there shows another */
+  stripPick(current: string, onPick: (code: string) => void): void;
   /** today's languages (§9.6): chosen on the home among the active ones, for today only */
   todayLangs(): readonly string[];
   /** a word of a language as the course draws it (its reading, its 🔊, its card on tap) */

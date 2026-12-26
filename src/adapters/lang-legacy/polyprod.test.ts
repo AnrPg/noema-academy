@@ -207,7 +207,7 @@ function fake(o: { ai?: FakeAi } = {}) {
     romanTok: () => null,
     shownMarks: (_c: string, t: string) => t,
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 1, total: 2 }),
-    railModel: () => null,
+    stripPick: () => undefined,
   };
   const ai = o.ai;
   const check = (text: string) => rt.N.checkText(null, 'de', text);
@@ -253,7 +253,9 @@ function fake(o: { ai?: FakeAi } = {}) {
     return m as PolyExModel;
   };
   return {
-    P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort),
+    P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort, {
+      tutorDrawer: () => void log.push('drawer'),
+    }),
     ex,
     exOf,
     built,
@@ -407,6 +409,7 @@ describe('legacy adapter · polyglot and production', () => {
   test('the tutor: no key — nothing is sent; with one — the conversation goes on with its history', async () => {
     const none = fake();
     none.P.openTutor({ lang: 'de', fn: 'fn.plural', intent: 'explain' });
+    assert.ok(none.log.includes('drawer'), 'the screens open the tutor’s drawer (the adapter never makes it)');
     assert.deepEqual(none.P.tutor()?.msgs, []);
     assert.deepEqual(none.P.tutor()?.intents, ['explain', 'compare', 'quiz', 'chat']);
     const histories: string[] = [];
@@ -692,34 +695,5 @@ describe('legacy adapter · polyglot and production', () => {
     assert.deepEqual(k.options[0]?.label, [{ clock: { h: 3, m: 15 }, digits: '3:15' }]);
     const q = ex({ type: 'readq', lang: 'de', prompt: 'Where?', text: ['s1'], options: ['a'], answer: 'a' });
     assert.ok(q.w === 'choice' && q.reader?.rows.length === 1 && q.ask?.[0] === 'Where?');
-  });
-
-  test('the home: today’s languages as switches (never none), the compare lane’s way and the polyglot drills with their sign', () => {
-    const { P, rt, log } = fake();
-    const h = P.polyHome();
-    assert.deepEqual(
-      h.today?.langs.map(l => [l.code, l.name, l.on]),
-      [
-        ['de', 'German', true],
-        ['he', 'Hebrew', true],
-      ],
-    );
-    assert.equal(h.today.partial, false);
-    assert.deepEqual(
-      h.drills?.map(d => [d.type, d.sign, d.icon]),
-      [
-        ['which_language', '🔤', 'globe'],
-        ['cognate_bridge', '🌉', 'globe'],
-        ['parallel_translate', '🔀', 'edit'],
-        ['parallel_align', '🧷', 'globe'],
-        ['compare_rule', '⚖️', 'globe'],
-      ],
-    );
-    P.toggleToday('he');
-    assert.deepEqual(rt.UI.prefs['today'], { day: 100, langs: ['de'] });
-    assert.equal(P.polyHome().today?.partial, true);
-    P.toggleToday('de');
-    assert.deepEqual(rt.UI.prefs['today'], { day: 100, langs: ['de'] }, 'never none');
-    assert.equal(log.filter(x => x === 'render').length, 1, 'the page drawn again once');
   });
 });

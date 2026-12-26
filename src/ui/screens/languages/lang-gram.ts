@@ -9,7 +9,6 @@
  *   <noema-lang-typology .port=${grammarPort}></noema-lang-typology>   the four types of languages (lesson S00)
  *   <noema-lang-fn .port=${grammarPort} fn="fn.case" code="de"></noema-lang-fn>   the page #/fn/<id>/<code>
  *   <noema-lang-grammar .port=${grammarPort} code="de"></noema-lang-grammar>   the 📐 lane of a language, #/grammar/<code>
- *   <noema-lang-glane .port=${grammarPort}></noema-lang-glane>   the 📐 lane of every language on the course's home
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
@@ -26,7 +25,6 @@ import type {
   TypologyCard,
 } from '../../../ports/lang-screens/grammar.ts';
 import { exText } from './lang-ex.ts';
-import { rail } from './lang-drills.ts';
 
 /** The sections a tidy card folds its parts into, in this order (titles: lang.frame.gram.<group>). */
 const GROUPS = ['from', 'ask', 'traps', 'more', 'examples', 'also', 'other'] as const;
@@ -545,10 +543,7 @@ export class NoemaLangFn extends NoemaScreen {
       m = P?.fnPage(this.fn, this.code || null) ?? null;
     if (!P || !m) return nothing;
     P.menu(m.acts); // the tutor's intents wait in the frame's ⋮
-    return html`${rail(m.rail, x => {
-        P.go(`#/fn/${encodeURIComponent(this.fn)}/${x}`);
-      })}
-      ${this.fn === 'fn.overview' ? html`<noema-lang-typology .port=${P} tidy></noema-lang-typology>` : nothing}
+    return html`${this.fn === 'fn.overview' ? html`<noema-lang-typology .port=${P} tidy></noema-lang-typology>` : nothing}
       <noema-lang-gram .port=${P} code=${m.lang} fn=${this.fn} tidy></noema-lang-gram>${
         this.claude?.refill(this.fn, this.code || null)
           ? html`<noema-lang-refill .port=${this.claude} fn=${this.fn} code=${this.code}></noema-lang-refill>`
@@ -613,9 +608,6 @@ export class NoemaLangGrammar extends NoemaScreen {
     let firstCan = !m.mixed;
     return html`<h1>📐 ${this.t('lang.view.grammar')}<span class="tiny"> · ${m.label}</span> ${P.hint(this.t('lang.glane.help'))}</h1>
       <div class="row">
-        ${rail(m.rail, x => {
-          P.go('#/grammar/' + x);
-        })}
         ${
           m.mixed
             ? html`<button
@@ -641,62 +633,5 @@ export class NoemaLangGrammar extends NoemaScreen {
             </div>`
           : html`<p class="lx-note">${this.t('lang.glane.noLesson', { lang: m.name })}</p>`
       }`;
-  }
-}
-
-/** On the course's home: per language, what the open lessons teach, how far each point is and what can be practised now. */
-export class NoemaLangGlane extends NoemaScreen {
-  static override properties = { port: { attribute: false } };
-  declare port: GrammarPort | null;
-
-  constructor() {
-    super();
-    this.port = null;
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.classList.add('lx-glane');
-    this.style.display = 'block';
-  }
-
-  override render(): unknown {
-    const P = this.port;
-    if (!P) return nothing;
-    const langs = P.laneHome(),
-      t = (k: string): string => this.t(k);
-    return html`<h2 class="lx-h2">📐 ${this.t('lang.glane.title')}</h2>
-      ${langs.map(
-        l =>
-          html`<div class="lx-card lx-laneh" data-lang=${l.lang}>
-            <div class="row">
-              <b>${l.name}</b><span class="tiny">${l.counts}</span><span class="spacer"></span>
-              ${
-                l.mixed
-                  ? html`<button
-                      class="btn small primary lx-mixed"
-                      type="button"
-                      @click=${() => {
-                        P.practiseMixed(l.lang);
-                      }}
-                    >
-                      ▶ ${this.t('lang.glane.mixed')}
-                    </button>`
-                  : nothing
-              }
-              <button
-                class="btn small ghost"
-                type="button"
-                @click=${() => {
-                  P.go('#/grammar/' + l.lang);
-                }}
-              >
-                ${this.t('lang.glane.all')} ${this.uiDir === 'rtl' ? '←' : '→'}
-              </button>
-            </div>
-            ${l.rows.map(x => laneRow(P, l.lang, x, t, true))}
-          </div>`,
-      )}
-      ${langs.length ? nothing : html`<p class="tiny">${this.t('lang.glane.empty')}</p>`}`;
   }
 }

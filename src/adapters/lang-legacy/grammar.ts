@@ -2,7 +2,7 @@
  * The grammar of the course (src/ports/lang-screens/grammar.ts) over the older course runtime: the card of a function in
  * one language with its blocks, notes, sentences and the same point in the other languages (formerly engine/lang/45_grammar.js
  * grammarCard, blocks, notesView, aiNotes, acrossLanguages, typologyCard, overviewCard, learnerView), the feasibility light
- * and the 📐 lane (70_grammar2.js feasText, feasibilityBar, kindsOf, laneRow, grammarLaneHome, VIEWS.grammar).
+ * and the 📐 lane (70_grammar2.js feasText, feasibilityBar, kindsOf, laneRow, VIEWS.grammar).
  */
 import type { ExPiece, ExText } from '../../ports/lang-screens/exercises.ts';
 import type {
@@ -11,14 +11,13 @@ import type {
   GramBlock,
   GramCard,
   GrammarPort,
-  LaneHome,
   LaneRowModel,
   LearnerView,
   TypologyCard,
 } from '../../ports/lang-screens/grammar.ts';
 import { richIn } from './exercises.ts';
 import type { Feasibility, LaneEntry, RunsOf } from './runs.ts';
-import { aspectTools } from './aspects.ts';
+import { aspectText } from './aspects.ts';
 import { stepLabel } from './runs.ts';
 import { pageLessonAi } from './lesson-ai.ts';
 import { contrastL, contrastView, mdView, notesSections, polyFnStrip, scriptRuns, tutorActs, type PortsNow } from './parts.ts';
@@ -99,7 +98,6 @@ export function legacyGrammar(
   runs: RunsOf['port'],
   P: PortsNow,
 ): Omit<GrammarPort, 'word' | 'openWord' | 'translit' | 'setTranslit' | 'hint'> {
-  const aspects = aspectTools(rt, P);
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -350,7 +348,7 @@ export function legacyGrammar(
       flag: rt.info(c).flag,
       title: fn.title,
       aspect: asp,
-      aspectLabel: asp ? aspects.aspectText(fid) : '',
+      aspectLabel: asp ? aspectText(rt, fid) : '',
       status: g.status !== 'realized' ? statusLabel(g.status) : null,
       familiar: from.length ? '✓ ' + rt.LT('lang.gram.worksAsIn', { from: rt.LLIST([...from]) }) : '',
       feas: feasBar(c, fid, compact),
@@ -454,53 +452,27 @@ export function legacyGrammar(
       if (!C().functions[fid]) return null;
       const c = shown(code);
       const acts = fid === 'fn.overview' ? [] : tutorActs(rt, P, { lang: c, fn: fid }, ['explain', 'compare', 'quiz']);
-      return {
-        lang: c,
-        rail: rt.railModel(
-          null,
-          c,
-          pick(x => `#/fn/${encodeURIComponent(fid)}/${x}`),
-        ),
-        acts,
-      };
+      rt.stripPick(
+        c,
+        pick(x => `#/fn/${encodeURIComponent(fid)}/${x}`),
+      );
+      return { lang: c, acts };
     },
     lane(code) {
       const c = shown(code),
         lane = rt.N.grammarLane(C(), L(), c),
         inf = rt.info(c);
+      rt.stripPick(
+        c,
+        pick(x => '#/grammar/' + x),
+      );
       return {
         lang: c,
         label: `${inf.flag} ${inf.label}`,
         name: inf.name,
-        rail: rt.railModel(
-          null,
-          c,
-          pick(x => '#/grammar/' + x),
-        ),
         rows: lane.map(x => laneRow(c, x)),
         mixed: toPractise(lane).length > 0,
       };
-    },
-    laneHome(): LaneHome[] {
-      const out: LaneHome[] = [];
-      for (const c of rt.activeLangs()) {
-        const lane = rt.N.grammarLane(C(), L(), c);
-        if (!lane.length) continue;
-        const n = (s: string): number => lane.filter(x => x.state === s).length,
-          ready = toPractise(lane),
-          inf = rt.info(c);
-        out.push({
-          lang: c,
-          name: `${inf.flag} ${inf.label}`,
-          counts: [
-            rt.LT('lang.glane.points', { n: lane.length }),
-            ...['new', 'practicing', 'solid', 'mastered'].map(s => `${fnState(s)} ${rt.LNUM(n(s))}`),
-          ].join(' · '),
-          mixed: ready.length > 0,
-          rows: ready.slice(0, 3).map(x => laneRow(c, x)),
-        });
-      }
-      return out;
     },
     practiseFn: (c, fid) => {
       runs.practiseFn(c, fid);
@@ -509,7 +481,9 @@ export function legacyGrammar(
       runs.practiseMixed(c);
     },
     explainLang: () => C().explainLang,
-    rail: (current, onPick) => rt.railModel(null, current, onPick),
+    stripPick: (current, onPick) => {
+      rt.stripPick(current, onPick);
+    },
     go: h => {
       rt.go(h);
     },

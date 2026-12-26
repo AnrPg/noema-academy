@@ -11,7 +11,8 @@ import { describe, test } from 'node:test';
 import { Window as HappyWindow } from 'happy-dom';
 import ts from 'typescript';
 import { sameWord } from './base-words.ts';
-import { courseRuntime, innerHashIn, langUiGlobal, legacyRuntime, shuffle, toHashIn, uniq, type BaseWin } from './base.ts';
+import { courseRuntime, innerHashIn, langUiGlobal, shuffle, toHashIn, uniq, type BaseWin, type RuntimeDoors } from './base.ts';
+import type { LegacyShell } from './shell.ts';
 
 const ADAPTER = import.meta.dirname;
 
@@ -116,10 +117,20 @@ function page(o: { log?: boolean } = {}) {
   return { win, kv, reported, events, C, N };
 }
 
+/** The page shell and the ports are not part of these tests: asking for them is an error. */
+const doors: RuntimeDoors = {
+  shell: () => {
+    throw new Error('no page shell in this test');
+  },
+  ports: () => {
+    throw new Error('no ports in this test');
+  },
+};
+
 describe('the course runtime of the page', () => {
   test('every name the adapter reads of the runtime is built (base.ts)', () => {
     const { win } = page(),
-      rt = courseRuntime(win) as unknown as Record<string, unknown>;
+      rt = courseRuntime(win, doors) as unknown as Record<string, unknown>;
     const names = read();
     assert.ok(names.size > 50, 'the adapter is read');
     const missing = [...names].filter(([n]) => !(n in rt)).map(([n, fs]) => `${n} (${[...fs].join(', ')})`);
@@ -127,14 +138,14 @@ describe('the course runtime of the page', () => {
   });
 
   test('a course address inside the frame and back', () => {
-    const FR = { on: true, base: '#/lang/c1' };
+    const FR = { base: '#/lang/c1' };
     assert.equal(toHashIn(FR, '#/c/apple'), '#/lang/c1/c/apple');
     assert.equal(toHashIn(FR, '#/'), '#/lang/c1');
-    assert.equal(toHashIn({ on: false, base: '' }, ''), '#/');
+    assert.equal(toHashIn(FR, ''), '#/lang/c1');
     assert.equal(innerHashIn(FR, '#/lang/c1/fn/past/de'), '#/fn/past/de');
     assert.equal(innerHashIn(FR, '#/lang/c1/'), '#/');
     assert.equal(innerHashIn(FR, '#/library'), null, 'the frame shows another page');
-    assert.equal(innerHashIn({ on: false, base: '' }, '#/c/x'), '#/c/x');
+    assert.equal(innerHashIn({ base: '' }, '#/c/x'), null, 'no course open');
   });
 
   test('the small helpers', () => {
@@ -151,7 +162,7 @@ describe('the course runtime of the page', () => {
 
   test('the learner: stored and read under the same keys, the settings at once on the learning log', () => {
     const { win, kv, C, events } = page(),
-      rt = courseRuntime(win);
+      rt = courseRuntime(win, doors);
     assert.deepEqual(events, ['live', 'onChange'], 'the runtime listens to the log once');
     Object.assign(rt.UI, { acc: 'anr', id: 'c1', C, data: C.data });
     kv.set('noema1:anr:s:lang:c1:prefs', JSON.stringify({ lang: 'he' }));
@@ -180,7 +191,7 @@ describe('the course runtime of the page', () => {
 
   test('on the learning log the settings are recorded at once', () => {
     const { win, C, events } = page({ log: true }),
-      rt = courseRuntime(win);
+      rt = courseRuntime(win, doors);
     Object.assign(rt.UI, { acc: 'anr', id: 'c1', C, data: C.data });
     rt.UI.L = rt.loadLearner();
     rt.save();
@@ -189,7 +200,7 @@ describe('the course runtime of the page', () => {
 
   test('the languages to study: the answer of the whole app', () => {
     const { win, kv, C, events } = page(),
-      rt = courseRuntime(win);
+      rt = courseRuntime(win, doors);
     Object.assign(rt.UI, { acc: 'anr', id: 'c1', C, data: C.data });
     assert.equal(rt.studyAnswer(), null);
     assert.deepEqual(rt.offeredLangs(), ['de', 'he', 'fr']);
@@ -204,7 +215,7 @@ describe('the course runtime of the page', () => {
 
   test('the languages and the words', () => {
     const { win, C } = page(),
-      rt = courseRuntime(win);
+      rt = courseRuntime(win, doors);
     Object.assign(rt.UI, { acc: 'anr', id: 'c1', C, data: C.data });
     assert.equal(rt.info('de').flag, '🇩🇪');
     assert.equal(rt.info('xx').flag, '🏳️');
@@ -216,7 +227,6 @@ describe('the course runtime of the page', () => {
     const e = rt.h('a', { href: '#/c/x', class: 'k', hidden: false }, 'go', null, [' ', 'on']);
     assert.equal(e.getAttribute('href'), '#/c/x');
     assert.equal(e.textContent, 'go on');
-    rt.FR.on = true;
     rt.FR.base = '#/lang/c1';
     assert.equal(rt.h('a', { href: '#/c/x' }).getAttribute('href'), '#/lang/c1/c/x', 'links inside the course keep working in the frame');
     rt.noteNew('de', ['w1']);
@@ -225,9 +235,14 @@ describe('the course runtime of the page', () => {
 
   test("the page's public surface: window.NoemaLangUI, set once", () => {
     const { win } = page();
-    const g = langUiGlobal(win);
+    const rt = courseRuntime(win, doors),
+      shell = {} as LegacyShell;
+    const g = langUiGlobal(win, rt, shell, () => doors.ports());
     assert.equal((win as unknown as { NoemaLangUI: unknown }).NoemaLangUI, g);
-    assert.equal(langUiGlobal(win), g);
+    assert.equal(
+      langUiGlobal(win, rt, shell, () => doors.ports()),
+      g,
+    );
     for (const k of [
       'titleOf',
       'start',
@@ -244,7 +259,7 @@ describe('the course runtime of the page', () => {
       'prod',
     ])
       assert.ok(k in g, k);
-    assert.equal(g.UI, legacyRuntime(win).UI, 'the same state the adapter reads');
+    assert.equal(g.UI, rt.UI, 'the same state the adapter reads');
     assert.equal(g.titleOf('c1'), null, 'no course open');
     assert.deepEqual(Object.keys(g.poly).sort(), ['cmpLangs', 'runSession', 'todayLangs']);
     assert.deepEqual(Object.keys(g.prod).sort(), ['closeLangTutor', 'openLangTutor', 'runProd', 'sendTutor']);

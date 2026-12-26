@@ -1,12 +1,12 @@
 /* The page shell of an open course over a small fake of the older course runtime, in a DOM (happy-dom): the router (an
    address parsed, the language of a page of one language, the same page for another language), opening a course inside the
-   frame (its strip, the view drawn, the frame told where the learner is, its ⋮), the crumb of each view, the rail, the
-   classic home's model (today's session, the lessons with their ladder, the map) and the course port's base. */
+   frame (its strip, the view drawn, the frame told where the learner is, its ⋮), a part of a page that cannot be drawn,
+   the crumb of each view, the strip that follows the language a page shows, and the course port's base. */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import type { CourseRoute, LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
-import { inScopeOf, legacyShell, parseRoute, type ShellRuntime } from './shell.ts';
+import { inScopeOf, legacyShell, parseRoute, type CourseScreens, type ShellRuntime } from './shell.ts';
 
 if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register({ url: 'http://localhost/' });
 
@@ -21,10 +21,12 @@ interface Fake {
   routes: { view: string; label: string | null; home: boolean; acts: ViewAct[] }[];
   ran: string[];
   saves: number;
+  plain: (HTMLElement | null)[];
+  reported: string[];
 }
 
-function fake(o: { lit?: (r: CourseRoute, host: HTMLElement) => boolean } = {}): Fake & { shell: ReturnType<typeof legacyShell> } {
-  const f: Fake = { rt: null as unknown as ShellRuntime, views: [], routes: [], ran: [], saves: 0 };
+function fake(o: { part?: CourseScreens['part'] } = {}): Fake & { shell: ReturnType<typeof legacyShell> } {
+  const f: Fake = { rt: null as unknown as ShellRuntime, views: [], routes: [], ran: [], saves: 0, plain: [], reported: [] };
   const nodes = {
     s01: { id: 's01', kind: 'lesson', title: 'Greetings', step: 1, concepts: ['hi', 'bye'] },
     s02: { id: 's02', kind: 'lesson', title: 'Family — people', step: 2, concepts: ['mum'], prereqs: ['s01'] },
@@ -70,7 +72,7 @@ function fake(o: { lit?: (r: CourseRoute, host: HTMLElement) => boolean } = {}):
     profiles: false,
     day: 0,
   };
-  const FR = { on: false, base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null, tidied: [] };
+  const FR = { on: false, base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null };
   const plan = {
     steps: [
       {
@@ -128,45 +130,45 @@ function fake(o: { lit?: (r: CourseRoute, host: HTMLElement) => boolean } = {}):
       if (full === FR.base || full === FR.base + '/') return '#/';
       return full.startsWith(FR.base + '/') ? '#/' + full.slice(FR.base.length + 1) : null;
     },
-    VIEWS: {},
-    frameTidy: (v: HTMLElement) => (v.querySelector('.lx-hero') ? [{ label: 'tidied', run: () => undefined }] : []),
-    frameWatch: () => undefined,
-    studyAsk: () => null,
-    nativeAsk: () => null,
-    polyHome: () => el('lx-polyhome'),
-    scriptHomeButtons: () => [],
-    scriptSessionSteps: () => [{}, {}],
-    grammarLaneHome: () => el('lx-glane'),
     scopeLangs: () => ['de', 'he'],
   } as unknown as ShellRuntime;
   f.rt = rt;
   const ports = {
+    claude: { activateAdded: () => f.ran.push('activate added') },
+    polyprod: { openTutor: () => undefined },
     runs: {
       session: (p: { steps: unknown[] }) => f.ran.push('session ' + String(p.steps.length)),
       lesson: (nid: string, langs: string[]) => f.ran.push(`lesson ${nid} ${langs.join()}`),
     },
   } as unknown as LangScreenPorts;
-  (window as unknown as { NoemaShell: unknown }).NoemaShell = {
-    area5: {
-      now: () => ({
-        view: (r: CourseRoute, host: HTMLElement) => {
-          f.views.push(r);
-          return o.lit ? o.lit(r, host) : false;
-        },
-        courseHome: (host: HTMLElement) => {
-          host.append(el('lx-hero'));
-          return true;
-        },
-      }),
-      mount: () => Promise.resolve(null),
-      part: (_n: string, host: HTMLElement) => {
+  (window as unknown as { NoemaCore: unknown }).NoemaCore = {
+    errors: { report: (_e: unknown, x: { where: string }) => f.reported.push(x.where) },
+  };
+  const screens: CourseScreens = {
+    view: (r, host) => {
+      f.views.push(r);
+      host.append(el(r.name === 'home' ? 'lx-fhome' : 'lx-' + r.name));
+      return true;
+    },
+    part:
+      o.part ??
+      ((_n, host) => {
         host.append(document.createElement('noema-lang-strip'));
-        return Promise.resolve(true);
-      },
+      }),
+    framePlain: host => {
+      f.plain.push(host);
     },
   };
-  return { ...f, shell: legacyShell(rt, window, () => ports) };
+  return { ...f, shell: legacyShell(rt, window, () => ports, screens) };
 }
+
+const open = (f: ReturnType<typeof fake>, onRoute?: (r: Fake['routes'][number]) => void): HTMLElement => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  location.hash = '#/lang/c1';
+  f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} }, host, onRoute: onRoute ?? null });
+  return host;
+};
 
 describe('legacy adapter · the page shell of a course', () => {
   test('an address parsed; on a page of one language the language in it is that one', () => {
@@ -183,50 +185,68 @@ describe('legacy adapter · the page shell of a course', () => {
 
   test('a course opened inside the frame: its strip, the home drawn, the frame told where the learner is and given its ⋮', () => {
     const f = fake();
-    const host = document.createElement('div');
-    document.body.append(host);
-    const routes: unknown[] = [];
-    location.hash = '#/lang/c1';
-    f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} }, host, onRoute: r => routes.push(r) });
+    const routes: Fake['routes'] = [];
+    const host = open(f, r => routes.push(r));
     assert.equal(f.rt.FR.on, true);
     assert.equal(f.rt.FR.base, '#/lang/c1');
-    assert.ok(host.querySelector('nav.lx-top.lx-subbar .lx-strip noema-lang-strip'), 'the strip of languages in the frame’s sub-bar');
-    assert.ok(host.querySelector('.lx-main > .view.lx-view > .lx-hero'), 'the home of all the languages');
-    assert.deepEqual(f.views[0], { name: 'home', arg: null, arg2: null }, 'a Lit view is asked first');
+    assert.equal(f.rt.FR.host, host);
+    assert.deepEqual(f.plain, [host], 'the course drawn into the frame stays plain');
+    assert.ok(f.ran.includes('activate added'), 'a language a package added is active');
+    const bar = host.querySelector<HTMLElement>(':scope > nav.lx-top.lx-subbar');
+    assert.ok(bar?.querySelector('.lx-strip noema-lang-strip'), 'the strip of languages in the frame’s sub-bar');
+    assert.equal(bar?.hidden, false, 'two languages studied: the strip shows');
+    assert.ok(host.querySelector(':scope > .lx-main > .view.lx-view > .lx-fhome'), 'the home drawn by the Lit view');
+    assert.deepEqual(f.views[0], { name: 'home', arg: null, arg2: null });
     assert.equal(f.rt.UI.lang, 'de');
-    const first = routes[0] as { view: string; label: string | null; home: boolean; acts: ViewAct[] };
-    assert.deepEqual([first.view, first.label, first.home, first.acts.map(a => a.label)], ['home', null, true, ['tidied']]);
-    // a Lit view's own ⋮: after the frame's tidying
+    const first = routes[0];
+    assert.deepEqual([first?.view, first?.label, first?.home, first?.acts], ['home', null, true, []]);
+    // a Lit view's own ⋮ (it draws after render() told the frame)
     f.shell.frameMenu([{ label: 'mine', run: () => undefined }]);
     assert.deepEqual(
-      (routes[1] as { acts: ViewAct[] }).acts.map(a => a.label),
-      ['tidied', 'mine'],
+      routes[1]?.acts.map(a => a.label),
+      ['mine'],
     );
-    // another view: an old one by name, else the home
-    (f.rt.VIEWS as Record<string, (v: HTMLElement) => void>)['old'] = v => {
-      v.append('old view');
-    };
-    location.hash = '#/lang/c1/old/x';
+    // another address of the course: its view, its crumb
+    location.hash = '#/lang/c1/lesson/s02';
     f.shell.render();
-    assert.equal(host.querySelector('.lx-view')?.textContent, 'old view');
-    assert.equal(f.rt.UI.view, 'old');
+    assert.ok(host.querySelector('.lx-view > .lx-lesson'));
+    assert.equal(f.rt.UI.view, 'lesson');
+    assert.deepEqual([routes.at(-1)?.view, routes.at(-1)?.label, routes.at(-1)?.home], ['lesson', 'S02 Family — people', false]);
+    // the frame shows another page: nothing is drawn
+    const n = f.views.length;
+    location.hash = '#/today';
+    assert.equal(f.shell.shown(), false);
+    f.shell.render();
+    assert.equal(f.views.length, n);
   });
 
-  test('the whole page (shell: false): its own top bar and main; go() changes the address or draws again', () => {
+  test('go(): the course address inside the frame, or the same page drawn again', () => {
     const f = fake();
-    f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} } });
-    assert.ok(document.body.querySelector(':scope > header.topbar.lx-top > .lx-topbar'), 'the course’s top bar (lang-topbar)');
-    assert.ok(document.body.querySelector(':scope > main.lx-main .lx-hero'));
+    open(f);
     f.shell.go('#/c/dog');
-    assert.equal(location.hash, '#/c/dog');
+    assert.equal(location.hash, '#/lang/c1/c/dog');
+    f.shell.render();
     const n = f.views.length;
     f.shell.go('#/c/dog');
     assert.equal(f.views.length, n + 1, 'the same address: drawn again');
+    assert.deepEqual(f.views.at(-1), { name: 'c', arg: 'dog', arg2: null });
+  });
+
+  test('a part of a page that cannot be drawn: reported, a note in its place', () => {
+    const f = fake({
+      part: () => {
+        throw new Error('no screens');
+      },
+    });
+    const host = open(f);
+    assert.equal(host.querySelector('.lx-strip > p.lx-note')?.textContent, 'lang.screen.failed');
+    assert.ok(f.reported.includes('lang.screens'));
+    assert.ok(host.querySelector('.lx-main .lx-fhome'), 'the page is drawn all the same');
   });
 
   test('the crumb of each view', () => {
     const f = fake();
-    f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} } });
+    open(f);
     const L = (name: string, arg: string | null = null, arg2: string | null = null): string | null =>
       f.shell.viewLabel({ name, arg, arg2 });
     assert.equal(L('home'), null);
@@ -241,67 +261,33 @@ describe('legacy adapter · the page shell of a course', () => {
     assert.equal(L('xyz'), 'xyz');
   });
 
-  test('the rail: none in the frame (the strip picks), the flags outside it', () => {
+  test('the strip follows the language a page of all languages shows; its pick shows another', () => {
     const f = fake();
-    f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} } });
+    open(f);
     const picked: string[] = [];
-    const r = f.shell.railModel('dog', 'he', c => picked.push(c));
-    assert.deepEqual(
-      r?.langs.map(l => [l.code, l.on, l.state]),
-      [
-        ['de', false, 'learning'],
-        ['he', true, 'learning'],
-      ],
-    );
-    f.rt.FR.on = true;
-    assert.equal(
-      f.shell.railModel('dog', 'he', c => picked.push(c)),
-      null,
-    );
-    assert.equal((f.rt.FR as { pick: { cur: string } | null }).pick?.cur, 'he', 'the strip shows the language the page picks');
-  });
-
-  test('the classic home: today’s session, the lessons and their ladder, the map with each language’s state', () => {
-    const f = fake();
-    f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} } });
-    const m = f.shell.page.courseHome();
-    assert.ok(m);
-    assert.deepEqual(m.due, { reviews: 2, newWords: 1, script: 2 });
-    assert.equal(m.newFrom, 'Family — people');
-    assert.deepEqual(
-      m.lessons.map(l => [l.id, l.step, l.ladderStep, l.langs.map(x => x.code).join()]),
-      [['s01', 'S01', 'wp', 'de,he']],
-    );
-    assert.equal(m.coreLesson, false);
-    assert.deepEqual(m.sortFields, [{ field: 'food', title: 'Food' }]);
-    assert.equal(m.libraries, null, 'no typology: no peculiarities');
-    assert.deepEqual(
-      m.nodes.map(n => [n.id, n.lesson, n.after, n.states.map(s => s.stateLabel).join('|')]),
-      [
-        ['s01', true, null, '✔ passed|✔ passed'],
-        ['s02', true, 'Greetings', '○ open|locked'],
-        ['f1', false, 'Family', 'locked|locked'],
-      ],
-    );
-    f.shell.page.homeSession();
-    f.shell.page.continueLesson('s01', ['de', 'he']);
-    assert.deepEqual(f.ran.slice(-2), ['session 3', 'lesson s01 de,he']);
-    f.rt.UI.scope = 'he';
-    assert.equal(f.shell.page.courseHome(), null, 'a page of one language has its own home');
-  });
-
-  test('the top bar of the whole page and the course port’s base: a language as the screens name it, the strip, the home of one language', () => {
-    const f = fake();
-    f.shell.start({ acc: 'anr', id: 'c1', data: { course: {} } });
-    assert.deepEqual(f.shell.page.topbar().chips, [
-      { code: 'de', flag: '🇩🇪', name: 'German', known: 1, total: 2, on: true },
-      { code: 'he', flag: '🇮🇱', name: 'Hebrew', known: 0, total: 1, on: false },
-    ]);
-    f.shell.page.pickLang('he');
-    assert.equal(f.rt.UI.lang, 'he');
-    assert.equal(f.rt.UI.prefs['lang'], 'he');
+    f.shell.stripPick('he', c => picked.push(c));
     const P = f.shell.course;
-    assert.deepEqual(P.strip().current, null);
+    assert.equal(P.strip().current, 'he', 'the strip shows the language the page picks');
+    P.pick('de');
+    assert.deepEqual(picked, ['de']);
+    f.rt.UI.scope = 'he';
+    f.rt.FR.pick = null;
+    f.shell.stripPick('de', c => picked.push(c));
+    assert.equal(f.rt.FR.pick, null, 'a page of one language: the address carries the language');
+  });
+
+  test('the course port’s base: the strip of languages, the home of one language, its session', () => {
+    const f = fake();
+    open(f);
+    const P = f.shell.course;
+    assert.deepEqual(
+      P.strip().langs.map(l => [l.code, l.known, l.total]),
+      [
+        ['de', 1, 2],
+        ['he', 0, 1],
+      ],
+    );
+    assert.equal(P.strip().current, null);
     const h = P.home('de');
     assert.deepEqual(
       [h.next?.id, h.next?.ladderStep, h.due, h.path.map(s => [s.id, s.done])],
@@ -321,5 +307,8 @@ describe('legacy adapter · the page shell of a course', () => {
     );
     P.session('de');
     assert.equal(f.ran.at(-1), 'session 3');
+    P.setLang('he');
+    assert.equal(f.rt.UI.lang, 'he');
+    assert.equal(f.rt.UI.prefs['lang'], 'he');
   });
 });

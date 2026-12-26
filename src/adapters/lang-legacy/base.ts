@@ -2,15 +2,16 @@
  * THE COURSE RUNTIME OF THE PAGE (formerly engine/lang/00_base.js and the bridge 99zz_rt.js, built into engine/langui.js;
  * docs/TECH_DEBT.md TD-12): the state of the open course (UI, the frame's FR), the base helpers every group of the legacy
  * adapter reads as `rt.<name>` (the catalog's messages, the languages' names and flags, the tiny DOM helper, the words:
- * base-words.ts, the learner: base-learner.ts), and the doors into the page shell (shell.ts: router, start, home) and the
- * course's ports, which the page reaches through NoemaShell.area5 as before. LegacyLangRuntime (runtime.ts) stays the one
- * typed seam: this module builds the object behind it.
+ * base-words.ts, the learner: base-learner.ts), and the page shell's names (shell.ts: router, start) and the course's ports,
+ * which the wiring hands it (RuntimeDoors: index.ts legacyCourseOf). LegacyLangRuntime (runtime.ts) stays the one typed
+ * seam: this module builds the object behind it.
  *
  * The page's public surface is window.NoemaLangUI (the frame opens a course with start; the shell, the tests and the
  * Languages tab read titleOf, render, go, UI, FR, save, foldRemote, addProfiles, poly, prod …): langUiGlobal sets it.
  */
 import type { CoursePort } from '../../ports/lang-screens/course.ts';
-import type { CourseRoute, LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
+import type { TutorCtx } from '../../ports/lang-screens/polyprod.ts';
+import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { learnerTools, type LangProgress } from './base-learner.ts';
 import { wordTools } from './base-words.ts';
 import type { ClaudeRuntime } from './claude.ts';
@@ -29,7 +30,12 @@ export interface BaseNames {
   /** an element of the words with the ports of the open course */
   wordsEl(tag: string, props?: Record<string, unknown>): HTMLElement;
   foldRemote(courses: readonly string[]): void;
-  openLangTutor(ctx?: Record<string, unknown>): void;
+}
+
+/** What the course runtime is handed (index.ts legacyCourseOf wires them): the page shell and the course's ports. */
+export interface RuntimeDoors {
+  shell(): LegacyShell;
+  ports(): LangScreenPorts;
 }
 
 /** The i18n runtime of the page (src/composition/browser.ts: NoemaI18n) as the runtime uses it. */
@@ -46,17 +52,11 @@ interface I18n {
     upper(s: string): string;
   };
 }
-/** The page's screens (src/composition/area5.ts) as the runtime's doors use them. */
-interface Area5Now {
-  langShell(): LegacyShell;
-  langPorts(): LangScreenPorts;
-  framePlain(host: HTMLElement): void;
-}
 /** The page as the runtime uses it. */
 export type BaseWin = Window & {
+  readonly Node: typeof Node;
   readonly NoemaLang?: unknown;
   readonly NoemaI18n?: I18n;
-  readonly NoemaShell?: { readonly area5?: { now(): Area5Now | null } };
   readonly NoemaCore: {
     readonly errors: { report(e: unknown, o: { where: string; severity: string }): void };
     readonly storage: {
@@ -76,6 +76,10 @@ export type BaseWin = Window & {
   readonly NoemaThemes?: { putSettings?(patch: Record<string, unknown>, acc: string | null): void };
   readonly NoemaCloud?: { mergeValue?(key: string, mine: string, theirs: string, both: boolean): { readonly value: string } };
 };
+
+/** The names the runtime's parts add to it (base-words.ts, base-learner.ts). */
+type WordNames = ReturnType<typeof wordTools>;
+type LearnerNames = Omit<ReturnType<typeof learnerTools>, 'listen'>;
 
 /** The page's public course runtime (window.NoemaLangUI). */
 export interface LangUiGlobal {
@@ -99,7 +103,7 @@ export interface LangUiGlobal {
   };
   readonly prod: {
     runProd(items: readonly unknown[], o: { title: string; back?: string; lang?: string }): void;
-    openLangTutor(ctx?: Record<string, unknown>): void;
+    openLangTutor(ctx?: TutorCtx): void;
     closeLangTutor(): void;
     sendTutor(text: string): unknown;
   };
@@ -191,21 +195,21 @@ export function shuffle<T>(a: readonly T[]): T[] {
 }
 export const uniq = <T>(a: readonly T[]): T[] => [...new Set(a)];
 
-/** A course address (#/c/<id>) as the address bar holds it: #/lang/<course>/c/<id> inside the frame, unchanged without it. */
-export function toHashIn(FR: Pick<ShellFrame, 'on' | 'base'>, inner: string): string {
-  if (!FR.on) return inner || '#/';
+/** A course address (#/c/<id>) as the address bar holds it: #/lang/<course>/c/<id> (the course is in the frame). */
+export function toHashIn(FR: Pick<ShellFrame, 'base'>, inner: string): string {
+  if (!FR.base) return inner; // no course open yet
   const rest = (inner || '#/').replace(/^#\/?/, '');
   return FR.base + (rest ? '/' + rest : '');
 }
 /** The course address of the address bar (#/c/<id>), or null when the frame shows something else. */
-export function innerHashIn(FR: Pick<ShellFrame, 'on' | 'base'>, full: string): string | null {
-  if (!FR.on) return full || '#/';
+export function innerHashIn(FR: Pick<ShellFrame, 'base'>, full: string): string | null {
+  if (!FR.base) return null; // no course open
   if (full === FR.base || full === FR.base + '/') return '#/';
   return full.startsWith(FR.base + '/') ? '#/' + full.slice(FR.base.length + 1) : null;
 }
 
-/** The course runtime over a page (made once per page by legacyRuntime: it holds the open course's state). */
-export function courseRuntime(win: BaseWin): PageRuntime {
+/** The course runtime over a page (made once per page by index.ts legacyCourseOf: it holds the open course's state). */
+export function courseRuntime(win: BaseWin, doors: RuntimeDoors): PageRuntime {
   const doc = win.document;
   const I = (): I18n | undefined => win.NoemaI18n;
   const UI = {
@@ -226,7 +230,7 @@ export function courseRuntime(win: BaseWin): PageRuntime {
   } as ShellUiState & ClaudeRuntime['UI'];
   /* inside the frame (docs/LANGUAGES.md §8, docs/NEW_FRAME_AND_LANGUAGES.md): the course is drawn into a host element and its
      addresses live under #/lang/<course>/… — every view keeps writing the course's own addresses (#/c/…, #/fn/…), mapped both ways */
-  const FR: ShellFrame = { on: false, base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null, tidied: [] };
+  const FR: ShellFrame = { on: false, base: '', host: null, onRoute: null, viewActs: [], pick: null, routeInfo: null };
   const toHash = (inner: string): string => toHashIn(FR, inner);
   const innerHash = (full: string = win.location.hash): string | null => innerHashIn(FR, full);
 
@@ -241,8 +245,7 @@ export function courseRuntime(win: BaseWin): PageRuntime {
       else if (k === 'href' && typeof v === 'string' && v.startsWith('#/')) e.setAttribute(k, toHash(v));
       else e.setAttribute(k, v === true ? '' : asText(v));
     }
-    const NodeC = (win as unknown as { Node: typeof Node }).Node;
-    for (const k of kids.flat(9)) if (k != null && k !== false) e.append(k instanceof NodeC ? k : doc.createTextNode(asText(k)));
+    for (const k of kids.flat(9)) if (k != null && k !== false) e.append(k instanceof win.Node ? k : doc.createTextNode(asText(k)));
     return e;
   }
 
@@ -336,14 +339,9 @@ export function courseRuntime(win: BaseWin): PageRuntime {
     return ((!i || i.locale === 'en' || ui === code) && profileOf(code)?.name) || ui || code; // Intl without a name: the profile's
   }
 
-  /* ---------- the doors: the page shell (shell.ts) and the course's ports, through the page's screens (NoemaShell.area5) ---------- */
-  const area5 = (): Area5Now => {
-    const a = win.NoemaShell?.area5?.now();
-    if (!a) throw new Error('the screens of the course are not loaded (NoemaShell.area5)');
-    return a;
-  };
-  const SH = (): LegacyShell => area5().langShell();
-  const ports = (): LangScreenPorts => area5().langPorts();
+  /* ---------- the page shell (shell.ts) and the course's ports, as the wiring hands them (index.ts) ---------- */
+  const SH = (): LegacyShell => doors.shell();
+  const ports = (): LangScreenPorts => doors.ports();
   /** An element of the words with the ports of the open course (the words' and the course's). */
   function wordsEl(tag: string, props: Record<string, unknown> = {}): HTMLElement {
     const P = ports(),
@@ -351,19 +349,15 @@ export function courseRuntime(win: BaseWin): PageRuntime {
     Object.assign(e, { words: P.words, port: P.course, ...props });
     return e;
   }
-  /** A part of the home (src/ui/screens/languages/lang-homeparts.ts, lang-gram.ts): drawn as it joins the page. */
-  const homePart = (tag: string, props: Record<string, unknown> = {}): HTMLElement =>
-    Object.assign(doc.createElement(tag), { course: ports().course, ...props });
-  /** The ports of the polyglot and production screens (polyprod.ts), null before a course opened. */
-  const polyPort = (): LangScreenPorts['polyprod'] | null => win.NoemaShell?.area5?.now()?.langPorts().polyprod ?? null;
   function polyEl(tag: string, props: Record<string, unknown> = {}): HTMLElement {
-    const e = doc.createElement(tag);
-    Object.assign(e, { port: polyPort(), course: ports().course, ...props });
+    const P = ports(),
+      e = doc.createElement(tag);
+    Object.assign(e, { port: P.polyprod, course: P.course, ...props });
     return e;
   }
   /** A run of production items in place of the page (the 🎧 lane's sets, speech.ts; the tests). */
   function runProd(items: readonly unknown[], { title, back = '#/', lang }: { title: string; back?: string; lang?: string }): void {
-    const m = doc.querySelector('.lx-main');
+    const m = FR.host?.querySelector('.lx-main');
     if (!m) throw new Error('the course page has no main area (.lx-main)');
     const v = m.querySelector(':scope > .lx-view') ?? m.appendChild(h('div', { class: 'view lx-view' }));
     const el = polyEl('noema-lang-prodrun', { model: { title, back, lang: lang || '', items } }) as HTMLElement & { drawNow?(): void };
@@ -371,26 +365,10 @@ export function courseRuntime(win: BaseWin): PageRuntime {
     v.replaceChildren(el);
     el.drawNow?.();
   }
-  /** Opens the tutor's drawer (src/ui/screens/languages/lang-prod.ts NoemaLangTutor, one on the page). */
-  function openLangTutor(ctx: Record<string, unknown> = {}): void {
-    const P = polyPort();
-    if (!P) return;
-    let el = doc.querySelector('noema-lang-tutor');
-    if (!el) {
-      el = doc.createElement('noema-lang-tutor');
-      doc.body.append(el);
-    }
-    Object.assign(el, { port: P, course: ports().course });
-    P.openTutor(ctx);
-  }
 
-  let built: PageRuntime | null = null;
-  /** the whole runtime (its parts are laid over `self` below) */
-  const R = (): PageRuntime => {
-    if (!built) throw new Error('the course runtime is being built');
-    return built;
-  };
-  const self = {
+  let built = false;
+  /** the runtime's own names: everything but its parts' (they are laid over it below) */
+  const self: Omit<PageRuntime, keyof WordNames | keyof LearnerNames> = {
     get N(): PageRuntime['N'] {
       const n = win.NoemaLang;
       if (!n) throw new Error('the language runtime is not loaded (NoemaCore.languages.runtime)');
@@ -418,12 +396,7 @@ export function courseRuntime(win: BaseWin): PageRuntime {
     profileOf,
     langName,
     wordsEl,
-    /* the shell's names (shell.ts), each a door */
-    VIEWS: {
-      home: (v: HTMLElement, r: CourseRoute) => {
-        SH().home(v, r);
-      },
-    } as Record<string, ((v: HTMLElement, r: CourseRoute) => void) | undefined>,
+    /* the page shell's names (shell.ts) */
     go: (hash: string) => {
       SH().go(hash);
     },
@@ -440,101 +413,49 @@ export function courseRuntime(win: BaseWin): PageRuntime {
     frameMenu: (acts: readonly ViewAct[]) => {
       SH().frameMenu(acts);
     },
-    railModel: (cid: string | null, current: string, onPick: (code: string) => void) => SH().railModel(cid, current, onPick),
+    stripPick: (current: string, onPick: (code: string) => void) => {
+      SH().stripPick(current, onPick);
+    },
     courseLang: (c: string) => SH().courseLang(c),
     planFor: (langs: readonly string[]) => SH().planFor(langs),
     scopeLangs: () => SH().scopeLangs(),
     screenPart: (v: HTMLElement, name: string, cls: string, options?: object) => SH().screenPart(v, name, cls, options),
-    coursePort: () => SH().coursePort(),
+    coursePort: () => ports().course,
     runSession: (plan: unknown, o?: { readonly only?: string | null }) => {
       SH().runSession(plan as Plan, o);
     },
-    /* the aspects and the lanes: the course's port answers them itself (aspects.ts, lanes.ts) */
+    /** the grammar aspect of a function (13_aspects.js) */
     aspectOf: (fid: string): string | null => ASPECT_OF_CAT[(UI.C?.functions[fid]?.['category'] as string | undefined) ?? ''] ?? null,
-    searchFold: (x: string) => ports().course.fold(x),
-    aspectPage: (c: string, a: string) => ports().course.aspect(c, a),
-    lanesModel: () => ports().course.lanes(),
-    laneInfo: (c: string, nid: string) => ports().course.laneInfo(c, nid),
-    laneOpen: (c: string, nid: string) => {
-      ports().course.openStep(c, nid);
-    },
-    /** render() asks the frame to tidy a view: every view is a Lit screen that draws the frame's look itself and hands its ⋮
-        through frameMenu; what is left is the strip of languages, hidden with one language studied. → no actions of its own */
-    frameTidy: (): ViewAct[] => {
-      const sub = FR.host?.querySelector<HTMLElement>('.lx-subbar');
-      if (sub) sub.hidden = R().activeLangs().length < 2;
-      return [];
-    },
-    /** start(): the course drawn into the frame keeps its chrome plain (frame-plain.ts). */
-    frameWatch: (host: HTMLElement | null) => {
-      if (host) area5().framePlain(host);
-    },
-    /* the course's home */
-    /** D19: asked once in a language course while the native language is not known (until then: no comparisons, general texts only). */
-    nativeAsk: (): HTMLElement | null => (ports().words.askNative() ? wordsEl('noema-lang-native-ask') : null),
-    /** D21: “Which languages do you want to study?” (every language the app offers, one, several or all). On the home until the
-        learner answers; none: the learner chose languages this course does not have — it asks for its own and shows nothing else. */
-    studyAsk: (none = false): HTMLElement | null => {
-      if (!none && (R().studyAnswer() || R().offeredLangs().length < 2)) return null;
-      const box = h('div', { class: 'lx-card lx-study-ask', 'data-ask': 'study' });
-      R().screenPart(box, 'study-chooser', 'lx-studypart', {
-        course: UI.id,
-        none,
-        onDone: () => {
-          R().restudy();
-        },
-      });
-      return box;
-    },
-    /** The home's polyglot part: today's languages, the compare lane and the polyglot drills. */
-    polyHome: () => homePart('noema-lang-polyhome', { port: ports().polyprod }),
-    /** The 🔤 buttons among the home's drills, one per language. */
-    scriptHomeButtons: () => [homePart('noema-lang-scriptbtns', { port: ports().script })],
-    /** The lanes after the home's drills, before its map: 📐 grammar, ✍️ 📖 🎓 writing, reading and the tutor, 🎧 listening. */
-    grammarLaneHome: (): HTMLElement => {
-      const P = ports(),
-        f = doc.createDocumentFragment(),
-        g = doc.createElement('noema-lang-glane');
-      Object.assign(g, { port: P.grammar });
-      f.append(g, homePart('noema-lang-prodlanes', { port: P.polyprod }), homePart('noema-lang-speechlanes'));
-      return f as unknown as HTMLElement;
-    },
     /** The bridges among the words of one concept (under the flag card's ⇄ table) and the way to the compare lane. */
     polyConceptStrip: (cid: string) => polyEl('noema-lang-polystrip', { concept: cid }),
     runProd,
-    openLangTutor,
   };
-  const words = wordTools(self as unknown as PageRuntime, win),
-    learner = learnerTools(self as unknown as PageRuntime, win);
+  /** the whole runtime for its parts (base-words.ts, base-learner.ts): `self`, which their names are laid over below; a name
+      of a part read while the parts are being made is an error that says so */
+  const whole = new Proxy(self, {
+    get: (o, k) => {
+      if (!built && !(k in o)) throw new Error(`the course runtime is being built: ${String(k)}`);
+      return Reflect.get(o, k) as unknown;
+    },
+  }) as PageRuntime;
+  const words = wordTools(whole, win),
+    learner = learnerTools(whole, win);
   const { listen, ...learnerNames } = learner;
-  built = Object.assign(self, words, learnerNames);
+  const rt: PageRuntime = Object.assign(self, words, learnerNames);
+  built = true;
   listen();
-  return built;
-}
-
-const made = new WeakMap<Window, PageRuntime>();
-/** The course runtime of a page (made once: the open course's state lives in it). */
-export function legacyRuntime(win: Window): PageRuntime {
-  let rt = made.get(win);
-  if (!rt) made.set(win, (rt = courseRuntime(win as BaseWin)));
   return rt;
 }
 
-/** The page's public course runtime (window.NoemaLangUI) over the runtime of the page, set once. */
-export function langUiGlobal(win: Window): LangUiGlobal {
+/** The page's public course runtime (window.NoemaLangUI) over the course of the page (index.ts legacyCourseOf), set once. */
+export function langUiGlobal(win: Window, rt: PageRuntime, shell: LegacyShell, ports: () => LangScreenPorts): LangUiGlobal {
   const W = win as Window & { NoemaLangUI?: LangUiGlobal };
   if (W.NoemaLangUI) return W.NoemaLangUI;
-  const rt = legacyRuntime(win),
-    shell = (): LegacyShell => (win as BaseWin).NoemaShell?.area5?.now()?.langShell() ?? fail();
-  const fail = (): never => {
-    throw new Error('the screens of the course are not loaded (NoemaShell.area5)');
-  };
-  const polyPort = (): LangScreenPorts['polyprod'] | null => (win as BaseWin).NoemaShell?.area5?.now()?.langPorts().polyprod ?? null;
-  const ports = (): LangScreenPorts => (win as BaseWin).NoemaShell?.area5?.now()?.langPorts() ?? fail();
+  const polyPort = (): LangScreenPorts['polyprod'] => ports().polyprod;
   const g: LangUiGlobal = {
     titleOf: id => (rt.UI.id === id && rt.UI.C ? rt.courseTitle() : null),
     start: o => {
-      shell().start(o);
+      shell.start(o);
     },
     render: () => {
       rt.render();
@@ -546,7 +467,7 @@ export function langUiGlobal(win: Window): LangUiGlobal {
     innerHash: full => rt.innerHash(full),
     FR: rt.FR,
     UI: rt.UI,
-    addProfiles: map => shell().addProfiles(map),
+    addProfiles: map => shell.addProfiles(map),
     save: now => {
       rt.save(now);
     },
@@ -559,19 +480,19 @@ export function langUiGlobal(win: Window): LangUiGlobal {
         ports().runs.session(plan, o);
       },
       todayLangs: () => rt.todayLangs(),
-      cmpLangs: () => polyPort()?.comparedLangs() ?? rt.activeLangs(),
+      cmpLangs: () => polyPort().comparedLangs(),
     },
     prod: {
       runProd: (items, o) => {
         rt.runProd(items, { title: o.title, back: o.back ?? '#/', lang: o.lang ?? '' });
       },
       openLangTutor: ctx => {
-        rt.openLangTutor(ctx);
+        polyPort().openTutor(ctx ?? {});
       },
       closeLangTutor: () => {
-        polyPort()?.closeTutor();
+        polyPort().closeTutor();
       },
-      sendTutor: text => polyPort()?.sendTutor(text),
+      sendTutor: text => polyPort().sendTutor(text),
     },
   };
   W.NoemaLangUI = g;

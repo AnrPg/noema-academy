@@ -6,8 +6,8 @@
  */
 import type { CoursePort, LessonHead, LessonPage } from '../../ports/lang-screens/course.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
-import { conceptTile, tutorActs, tutorRow, type PortsNow } from './parts.ts';
-import { aspectTools } from './aspects.ts';
+import { conceptTile, tutorActs, type PortsNow } from './parts.ts';
+import { aspectRank } from './aspects.ts';
 import { lessonBasics, stepLabel, type RunsOf } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
@@ -25,8 +25,7 @@ export type LessonsPort = Pick<CoursePort, 'lessonHead' | 'lessonPage' | 'contin
 
 export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: PortsNow): LessonsPort {
   const B = lessonBasics(rt),
-    { C, L } = B,
-    aspects = aspectTools(rt, P);
+    { C, L } = B;
   const lessonOf = (nid: string): { n: NonNullable<ReturnType<typeof B.node>>; langs: string[]; c: string } | null => {
     const n = B.node(nid);
     if (n?.kind !== 'lesson') return null;
@@ -34,38 +33,20 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: Po
     if (!langs.length) return null;
     return { n, langs, c: rt.UI.lang && langs.includes(rt.UI.lang) ? rt.UI.lang : (langs[0] ?? '') };
   };
-  const checks = (c: string, nid: string): { best: number } | undefined =>
-    (L()['langs'] as Record<string, { checks?: Record<string, { best: number }> }> | undefined)?.[c]?.checks?.[nid];
 
   return {
     /** The head of a lesson's page as the screen draws it. */
     lessonHead(nid): LessonHead | null {
       const x = lessonOf(nid);
       if (!x) return null;
-      const { n, langs, c } = x;
-      const st = Object.fromEntries(langs.map(y => [y, rt.N.nodeStates(C(), L(), y)[nid] ?? '']));
-      const can = langs.filter(y => CAN.includes(st[y] ?? ''));
-      const lad = can.length ? B.ladderOf(nid, can) : null,
-        dn = P().words.deepenCount(nid, c);
+      const { n, langs } = x;
+      const can = langs.filter(y => CAN.includes(rt.N.nodeStates(C(), L(), y)[nid] ?? ''));
+      const lad = can.length ? B.ladderOf(nid, can) : null;
       return {
         step: stepLabel(n),
         title: n.title,
         can,
-        langs: langs.map(y => {
-          const ch = checks(y, nid),
-            s = st[y] ?? '';
-          return {
-            code: y,
-            flag: rt.info(y).flag,
-            state: s,
-            stateLabel: rt.STATE_LABEL[s] ?? s,
-            pct: ch ? Math.round(ch.best * 100) : null,
-          };
-        }),
         ladder: lad ? { steps: lad.steps.map(s => ({ id: s.id, done: s.done, open: s.open })), next: lad.next } : null,
-        deepen: dn ? { n: dn, href: `#/deepen/${encodeURIComponent(nid)}/${c}` } : null,
-        translit: rt.hasTranslit() ? { on: rt.UI.prefs['translit'] !== false } : null,
-        frame: rt.FR.on,
       };
     },
     /** A lesson's page below its head. */
@@ -87,7 +68,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: Po
       const theory = theoryOpen
         ? {
             overview: fns.includes('fn.overview') && !!C().data['typology'],
-            cards: [...fns].sort((p, q) => aspects.aspectRank(p) - aspects.aspectRank(q)).map(fid => ({ id: fid, title: title(fid) })),
+            cards: [...fns].sort((p, q) => aspectRank(rt, p) - aspectRank(rt, q)).map(fid => ({ id: fid, title: title(fid) })),
           }
         : null;
       // the same step in the other languages: their own extra points (D10)
@@ -107,8 +88,8 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: Po
               ],
             }
           : null;
-      // the frame: one primary action on the page; the tutor's questions, Deepen and Aa· wait in its ⋮ (99z_frame.js frameTidy)
-      const acts: ViewAct[] = rt.FR.on ? tutorActs(rt, P, { lang: c, node: nid }, ['quiz', 'chat']) : [];
+      // the frame's calm style: one primary action on the page; the tutor's questions, Deepen and Aa· wait in its ⋮
+      const acts: ViewAct[] = tutorActs(rt, P, { lang: c, node: nid }, ['quiz', 'chat']);
       const dn = P().words.deepenCount(nid, c);
       if (dn)
         acts.push({
@@ -127,13 +108,12 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: Po
           },
         });
       }
+      rt.stripPick(c, pick);
       return {
         lang: rt.courseLang(c),
-        rail: rt.railModel(null, c, pick),
         theory,
         extra,
         words,
-        tutor: rt.FR.on ? null : tutorRow(document, P(), { lang: c, node: nid }, ['quiz', 'chat']), // outside the frame: the tutor under the lesson's head
         acts,
       };
     },

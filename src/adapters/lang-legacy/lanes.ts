@@ -72,7 +72,7 @@ export function lanesTools(rt: LegacyLangRuntime): LanesTools {
     ['foundations', 'core', 'advanced'].includes(s)
       ? rt.LT('lang.lanes.sec.' + s)
       : s.startsWith('field:')
-        ? (fieldOf(s.slice(6))?.title ?? rt.LT('lang.lanes.sec.words'))
+        ? fieldOf(s.slice(6))?.title || rt.LT('lang.lanes.sec.words') // a field without a title: Words
         : '';
   const stateText = (s: string | undefined): string => String((s && rt.STATE_LABEL[s]) || s).replace(/^\S+\s/, '');
   const stateOf = (c: string, nid: string): string | undefined => rt.N.nodeStates(C(), L(), c)[nid];
@@ -116,7 +116,7 @@ export function lanesTools(rt: LegacyLangRuntime): LanesTools {
         langs: langs.map(c => rt.courseLang(c)),
         view: (rt.UI.prefs['lanesView'] as LanesModel['view'] | undefined) ?? '',
         rows,
-        width: () => (rt.FR.on && rt.FR.host ? rt.FR.host.clientWidth : document.documentElement.clientWidth),
+        width: () => rt.FR.host?.clientWidth ?? 0, // the course's host in the frame
       };
     },
     laneInfo(c, nid) {

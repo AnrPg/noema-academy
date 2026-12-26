@@ -25,6 +25,7 @@
   "loader.edit.share": "Partager ou rendre publique",
   "loader.cancel": "Annuler",
   "loader.err.loadScript": "Impossible de charger {file}",
+  "loader.err.langScreens": "Le cours de langue n’a pas pu s’ouvrir. Vérifiez votre connexion et rechargez l’application.",
   "loader.pack.gettingNew": "Téléchargement de la nouvelle version de « {title} »…",
   "loader.pack.upToDate": "« {title} » est à jour",
   "loader.pack.network": "réseau",

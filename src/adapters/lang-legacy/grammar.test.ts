@@ -71,7 +71,7 @@ function fake() {
     sentenceView: (_c: string, s: { text: string }) => el('span', s.text),
     gloss: () => 'dog',
     word: (_c: string, t: string) => el('span', t),
-    railModel: () => null,
+    stripPick: () => undefined,
     h: (tag: string) => document.createElement(tag),
     activeLangs: () => ['de'],
     uniq: <T>(a: readonly T[]) => [...new Set(a)],
@@ -144,13 +144,6 @@ describe('legacy adapter · grammar', () => {
         ],
       ],
     );
-    const home = g.laneHome();
-    assert.equal(home.length, 1);
-    assert.deepEqual(
-      home[0]?.rows.map(r => r.fn),
-      ['fn.art'],
-      'the home shows what can be practised now',
-    );
     g.practiseFn('de', 'fn.art');
     g.practiseMixed('de');
     assert.deepEqual(ran, ['practise de fn.art', 'mixed de']);
@@ -167,7 +160,6 @@ describe('legacy adapter · grammar', () => {
     );
     page.acts[0]?.run();
     assert.deepEqual(ran, ['tutor explain']);
-    assert.ok(document.querySelector('noema-lang-tutor'), 'the tutor’s drawer is on the page');
     assert.equal(g.fnPage('fn.nothing', 'de'), null);
   });
 });

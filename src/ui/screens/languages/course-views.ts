@@ -1,10 +1,13 @@
 /**
- * THE VIEWS OF AN OPEN COURSE that are Lit screens (P2 of the redesign): its own addresses (#/sort/<field>, #/parts/<code>
- * …, parsed into a CourseRoute) → the screen each one mounts in the course's page. The course's router asks here first
- * (src/adapters/lang-legacy/shell.ts render, through NoemaShell.area5's view()); a view not listed here is still drawn by the older
- * runtime. Each group of views adds its table below (one line) as it moves.
+ * THE VIEWS OF AN OPEN COURSE, each a Lit screen: its own addresses (#/sort/<field>, #/parts/<code> …, parsed into a
+ * CourseRoute) → the screen each one mounts in the course's page. The course's router draws every view here
+ * (src/adapters/lang-legacy/shell.ts render, through the screens the composition root hands it:
+ * src/composition/lang-activities-root.ts); an address with nothing to show draws the course's home. Their names are
+ * COURSE_VIEW_NAMES (src/ports/lang-screens/views.ts), which the start reads to open a course address in the frame.
  */
-import type { CourseRoute, LangScreenPorts } from '../../../ports/lang-screens/views.ts';
+import type { COURSE_VIEW_NAMES, CourseRoute, LangScreenPorts } from '../../../ports/lang-screens/views.ts';
+
+type CourseViewName = (typeof COURSE_VIEW_NAMES)[number];
 import { NoemaLangClaude } from './lang-claude.ts';
 import { NoemaLangParts, NoemaLangSort } from './lang-drills.ts';
 import { NoemaLangCmp, NoemaLangPolyRun } from './lang-poly.ts';
@@ -33,7 +36,7 @@ const make = <T extends HTMLElement>(doc: Document, tag: string, ctor: new () =>
 };
 
 /** 🧩 sorting a field's words, 🔁 the principal parts (lang-drills.ts). */
-const DRILL_VIEWS: Readonly<Record<string, CourseView>> = {
+const DRILL_VIEWS = {
   sort: (r, P, doc) => {
     if (!r.arg || !P.course.sortDrill(r.arg)) return null;
     const el = make(doc, 'noema-lang-sort', NoemaLangSort);
@@ -47,7 +50,7 @@ const DRILL_VIEWS: Readonly<Record<string, CourseView>> = {
     el.code = r.arg ?? '';
     return el;
   },
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
 /** ✨ the course's Claude task queue, #/claude — also the home of an account course while its core is not written
     (lang-claude.ts; HOME_VIEWS). */
@@ -56,12 +59,12 @@ const claudeView: CourseView = (_r, P, doc) => {
   el.port = P.claude;
   return el;
 };
-const CLAUDE_VIEWS: Readonly<Record<string, CourseView>> = {
+const CLAUDE_VIEWS = {
   claude: claudeView,
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
 /** ⇄ the compare lane, 🏋️ the polyglot drills, ✍️ writing, 📖 reading (lang-poly.ts, lang-prod.ts). */
-const POLYPROD_VIEWS: Readonly<Record<string, CourseView>> = {
+const POLYPROD_VIEWS = {
   cmp: (r, P, doc) => {
     const el = make(doc, 'noema-lang-cmp', NoemaLangCmp);
     Object.assign(el, { port: P.polyprod, course: P.course, words: P.words, mode: r.arg ?? '', arg: r.arg2 ?? '' });
@@ -84,10 +87,10 @@ const POLYPROD_VIEWS: Readonly<Record<string, CourseView>> = {
     Object.assign(el, { port: P.polyprod, course: P.course, speech: P.speech, code: P.polyprod.laneLang(r.arg), text: r.arg2 ?? '' });
     return el;
   },
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
 /** 🔤 the script lane, #/script/<code> (lang-script.ts); 🎧 listening and speaking, #/listen/<code>[/<aspect or set>] (lang-listen.ts). */
-const SCRIPT_SPEECH_VIEWS: Readonly<Record<string, CourseView>> = {
+const SCRIPT_SPEECH_VIEWS = {
   script: (r, P, doc) => {
     const el = make(doc, 'noema-lang-script', NoemaLangScript);
     el.port = P.script;
@@ -101,12 +104,12 @@ const SCRIPT_SPEECH_VIEWS: Readonly<Record<string, CourseView>> = {
     el.aspect = r.arg2 ?? '';
     return el;
   },
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
 /** #/fn/<id>/<code> a function's page, #/grammar/<code> the 📐 lane, #/lesson/<id> a lesson's page, and the run on screen
     (a session, a lesson's step, practice: no address of its own, the course shows it as the view "run") — lang-gram.ts,
     lang-lesson.ts, lang-run.ts. */
-const LESSON_VIEWS: Readonly<Record<string, CourseView>> = {
+const LESSON_VIEWS = {
   fn: (r, P, doc) => {
     if (!r.arg || !P.grammar.fnPage(r.arg, r.arg2)) return null;
     const el = make(doc, 'noema-lang-fn', NoemaLangFn);
@@ -136,15 +139,15 @@ const LESSON_VIEWS: Readonly<Record<string, CourseView>> = {
     Object.assign(el, { ex: P.exercises, gram: P.grammar, course: P.course, runs: P.runs });
     return el;
   },
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
 /** The words (group "words"): a node, a concept, a word, the field map, name them all, settings, peculiarities, depth. */
-const WORD_VIEWS: Readonly<Record<string, CourseView>> = {
+const WORD_VIEWS = {
   /** a node that is a lesson is drawn by its own page */
   node: (r, P, doc) =>
     r.arg && P.words.node(r.arg)
       ? Object.assign(make(doc, 'noema-lang-node', NoemaLangNode), { words: P.words, port: P.course, node: r.arg })
-      : (LESSON_VIEWS['lesson']?.(r, P, doc) ?? null),
+      : LESSON_VIEWS.lesson(r, P, doc),
   c: (r, P, doc) =>
     r.arg && P.words.concept(r.arg)
       ? Object.assign(make(doc, 'noema-lang-concept', NoemaLangConcept), { words: P.words, port: P.course, concept: r.arg })
@@ -197,7 +200,7 @@ const WORD_VIEWS: Readonly<Record<string, CourseView>> = {
           target: r.arg,
         })
       : null,
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
 /** The study areas a language's page has (D29: #/aspects/<code>/<aspect>). */
 const ASPECT_PAGES = ['sounds', 'writing', 'grammar', 'meaning', 'use', 'etymology', 'culture'];
@@ -212,12 +215,11 @@ const inScreen = (doc: Document, el: HTMLElement): HTMLElement => {
 /** The home — of an account course still waiting for its core: its Claude page; of one language (#/lang/<code>): that
     language's home (lang-home.ts); of the combined course: lang-frame-home.ts — the aspects of a language
     (#/aspects/<code>/<aspect>, lang-aspect.ts) and ⫴ the parallel lanes (#/lanes, lang-lanes.ts). */
-const HOME_VIEWS: Readonly<Record<string, CourseView>> = {
+const HOME_VIEWS = {
   home: (r, P, doc) => {
     if (P.claude.waitsForCore()) return claudeView(r, P, doc);
     const scope = P.home.scope();
     if (scope) return inScreen(doc, Object.assign(make(doc, 'noema-lang-home', NoemaLangHome), { port: P.course, code: scope }));
-    if (!P.home.framed()) return null; // the whole page (shell: false): the classic home (adapters/lang-legacy/classic-home.ts)
     return Object.assign(make(doc, 'noema-lang-frame-home', NoemaLangFrameHome), { port: P.home, course: P.course, words: P.words });
   },
   aspects: (r, P, doc) =>
@@ -225,9 +227,9 @@ const HOME_VIEWS: Readonly<Record<string, CourseView>> = {
       ? Object.assign(make(doc, 'noema-lang-aspect', NoemaLangAspect), { port: P.course, code: r.arg ?? '', aspect: r.arg2 })
       : null,
   lanes: (_r, P, doc) => inScreen(doc, Object.assign(make(doc, 'noema-lang-lanes', NoemaLangLanes), { port: P.course })),
-};
+} satisfies Partial<Record<CourseViewName, CourseView>>;
 
-export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
+export const COURSE_VIEWS: Readonly<Record<CourseViewName, CourseView>> = {
   ...DRILL_VIEWS,
   ...CLAUDE_VIEWS,
   ...POLYPROD_VIEWS,
@@ -240,9 +242,9 @@ export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
 /** Puts the screen of a course view into `host`: an address with nothing to show (an unknown view, a step that is not
     there) draws the course's home. */
 export function mountCourseView(r: CourseRoute, host: HTMLElement, ports: LangScreenPorts): boolean {
-  const view = Object.hasOwn(COURSE_VIEWS, r.name) ? COURSE_VIEWS[r.name] : undefined,
+  const view = Object.hasOwn(COURSE_VIEWS, r.name) ? COURSE_VIEWS[r.name as CourseViewName] : undefined,
     doc = host.ownerDocument;
-  const el = view?.(r, ports, doc) ?? HOME_VIEWS['home']?.({ name: 'home', arg: null, arg2: null }, ports, doc);
+  const el = view?.(r, ports, doc) ?? COURSE_VIEWS.home({ name: 'home', arg: null, arg2: null }, ports, doc);
   if (!el) return false;
   host.append(el);
   return true;

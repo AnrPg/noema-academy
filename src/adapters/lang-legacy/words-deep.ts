@@ -129,13 +129,12 @@ export function deepTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): D
     lang: lang ?? null,
     text: lang ? [] : T.rich(o),
   });
-  const page = (kind: DeepPage['kind'], target: string, c: string, title: DeepPage['title'], rail: DeepPage['rail']): DeepPage => ({
+  const page = (kind: DeepPage['kind'], target: string, c: string, title: DeepPage['title']): DeepPage => ({
     kind,
     target,
     code: c,
     lang: langOf(c),
     title,
-    rail,
     loading: !profilesReady(c),
     types: [],
     empty: null,
@@ -152,7 +151,7 @@ export function deepTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): D
     deepWord(c, lex) {
       const x = C().lang[c]?.lex[lex];
       if (!x) return null;
-      const p = page('word', lex, c, { word: x.lemma, lex, gloss: K.gloss(c, lex) }, null);
+      const p = page('word', lex, c, { word: x.lemma, lex, gloss: K.gloss(c, lex) });
       if (p.loading) return p;
       const types = rt.N.deepTypes(C(), L(), c, lex);
       return { ...p, types: types.map(t => ({ type: t, label: label(t) })), empty: types.length ? null : rt.LT('lang.deep.noneForWord') };
@@ -161,13 +160,13 @@ export function deepTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): D
       const n = C().nodes[nid];
       if (!n) return null;
       const c = code && C().lang[code] ? code : (rt.UI.lang ?? rt.activeLangs()[0] ?? '');
-      const rail = rt.railModel(null, c, x => {
+      rt.stripPick(c, x => {
         rt.UI.lang = x;
         rt.UI.prefs['lang'] = x;
         rt.save();
         rt.go(`#/deepen/${encodeURIComponent(nid)}/${x}`);
       });
-      const p = page('node', nid, c, { node: n.title, href: (n.kind === 'lesson' ? '#/lesson/' : '#/node/') + nid }, rail);
+      const p = page('node', nid, c, { node: n.title, href: (n.kind === 'lesson' ? '#/lesson/' : '#/node/') + nid });
       if (p.loading) return p;
       const k = rt.N.known(C(), L(), c),
         ids = ((rt.LX(c)['byNode'] as Record<string, string[]> | undefined)?.[nid] ?? []).filter(id => MET.includes(k.state[id] ?? ''));

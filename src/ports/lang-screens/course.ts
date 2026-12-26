@@ -106,20 +106,11 @@ export interface LaneInfo {
   readonly others: readonly { readonly code: string; readonly label: string; readonly state: string }[];
 }
 
-/** The head of a lesson's page: its step and title, each language's state, the ladder, what the buttons do. */
+/** The head of a lesson's page: its step and title, the ladder, its one primary action (Deepen and Aa· wait in the frame's
+    ⋮: LessonPage.acts). */
 export interface LessonHead {
   readonly step: string;
   readonly title: string;
-  readonly langs: readonly {
-    readonly code: string;
-    readonly flag: string;
-    /** the node state (open, learning, passed …): the pill's tint */
-    readonly state: string;
-    /** that state in words (with its sign) */
-    readonly stateLabel: string;
-    /** the best lesson check, percent (null: not taken) */
-    readonly pct: number | null;
-  }[];
   /** D22: the four steps over the languages that can learn it now (null: none can) */
   readonly ladder: {
     readonly steps: readonly { readonly id: string; readonly done: boolean; readonly open: boolean }[];
@@ -127,12 +118,6 @@ export interface LessonHead {
   } | null;
   /** the languages that can learn it now (Continue runs the ladder for them) */
   readonly can: readonly string[];
-  /** words met with more to learn about them: Deepen */
-  readonly deepen: { readonly n: number; readonly href: string } | null;
-  /** D23: the line under foreign words, where a studied language has one (null: none has) */
-  readonly translit: { readonly on: boolean } | null;
-  /** inside the app's frame: one primary action and no pictographs; the states, Deepen and Aa· are in the frame's ⋮ */
-  readonly frame: boolean;
 }
 
 /** One piece of a run of foreign text (lang-word.ts): plain text, a word of the course (it opens its card), or a word read by rule. */
@@ -237,18 +222,6 @@ export interface AspectPage {
   readonly views: readonly string[];
 }
 
-/** The rail of a page's languages outside the app's frame. */
-export interface RailModel {
-  readonly label: string;
-  readonly langs: readonly {
-    readonly code: string;
-    readonly flag: string;
-    readonly title: string;
-    readonly on: boolean;
-    readonly state: string | null;
-  }[];
-}
-
 export interface SortWord {
   readonly id: string;
   readonly cid: string;
@@ -260,7 +233,6 @@ export interface SortWord {
 export interface SortDrill {
   readonly field: { readonly id: string; readonly title: string };
   readonly lang: CourseLang;
-  readonly rail: RailModel | null;
   readonly pool: readonly SortWord[];
   readonly groups: readonly { readonly id: string; readonly title: string; readonly emoji: string }[];
 }
@@ -285,21 +257,17 @@ export interface PartsItem {
 /** 🔁 the principal parts of the words met. */
 export interface PartsDrill {
   readonly lang: CourseLang;
-  readonly rail: RailModel | null;
   readonly items: readonly PartsItem[];
 }
 
-/** A lesson's page below its head; the tiles of its words and the tutor's row are the course's own parts, handed over as nodes. */
+/** A lesson's page below its head; the tiles of its words are the course's own parts, handed over as nodes. */
 export interface LessonPage {
   readonly lang: CourseLang;
-  readonly rail: RailModel | null;
   /** D22: the theory, once the words are done (null: not yet): the four types first (S00), then its points with their titles */
   readonly theory: { readonly overview: boolean; readonly cards: readonly PointTile[] } | null;
   /** the points the other languages learn at the same step (D10) */
   readonly extra: readonly { readonly code: string; readonly flag: string; readonly fns: readonly PointTile[] }[];
   readonly words: { readonly n: string; readonly tiles: readonly Node[] } | null;
-  /** the tutor's buttons for the lesson (noema-lang-tutorrow), under its head */
-  readonly tutor?: Node | null;
   /** what waits in the frame's ⋮: Deepen, the line under foreign words */
   readonly acts: readonly ViewAct[];
 }
@@ -338,8 +306,6 @@ export interface CoursePort extends WordPort {
   stopRun(node: string): void;
   /** back where the learner came from (else the course's home) */
   back(): void;
-  /** the course is drawn inside the app's frame (its ← and crumbs are the frame's) */
-  inFrame(): boolean;
   /** an ⓘ hint of the frame with this text */
   hint(text: string): Node;
   /** 🧩 the field's sorting drill in the language shown (null: no such field) */
@@ -349,7 +315,7 @@ export interface CoursePort extends WordPort {
   /** 🔁 the principal parts drill of a language */
   partsDrill(code: string): PartsDrill | null;
   partsRecord(code: string, lex: string, ok: boolean): void;
-  /** the page shows another language (the rail) */
+  /** the page shows another language (a pick of the frame's strip) */
   setLang(code: string): void;
   /** the page of one study area of a language (null: no such aspect) */
   aspect(code: string, aspect: string): AspectPage | null;

@@ -25,6 +25,7 @@
   "loader.edit.share": "Поделиться или открыть всем",
   "loader.cancel": "Отмена",
   "loader.err.loadScript": "Не удалось загрузить {file}",
+  "loader.err.langScreens": "Не удалось открыть языковой курс. Проверьте соединение и перезагрузите приложение.",
   "loader.pack.gettingNew": "Загружаю новую версию «{title}»…",
   "loader.pack.upToDate": "«{title}» — последняя версия",
   "loader.pack.network": "сеть",

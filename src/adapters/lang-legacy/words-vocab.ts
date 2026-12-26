@@ -10,12 +10,10 @@ import type {
   NativeModel,
   NodePage,
   PeculiarPage,
-  RailLangs,
   RecallModel,
   SettingsModel,
   TileModel,
 } from '../../ports/lang-screens/words.ts';
-import type { RailModel } from '../../ports/lang-screens/course.ts';
 import { scriptInput, tutorActs, type PortsNow } from './parts.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme, LegacyNode } from './runtime.ts';
 import type { CardTools, Known } from './words-card.ts';
@@ -133,14 +131,13 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
   const known = (c: string): KnownFull => rt.N.known(C(), L(), c) as KnownFull;
   const shown = (): string => rt.UI.lang ?? rt.activeLangs()[0] ?? '';
   const world = (): World | undefined => C().data.world as World | undefined;
-  /** the page's language picked on the rail (or the frame's strip): stored, the page drawn again */
+  /** the page's language picked on the frame's strip: stored, the page drawn again */
   const pickLang = (x: string): void => {
     rt.UI.lang = x;
     rt.UI.prefs['lang'] = x;
     rt.save();
     rt.render();
   };
-  const railOf = (r: RailModel | null): RailLangs | null => r;
   const node = (id: string): LegacyNode | undefined => C().nodes[id];
   const lexOf = (c: string, id: string): LegacyLexeme | undefined => rt.LX(c).lex[id];
   const deepenCount = (nid: string, c: string): number => {
@@ -193,11 +190,11 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
         ...((n['concepts'] as string[] | undefined) ?? []).map(cid => K.tile(c, { cid }, k)),
         ...lex.map(l => K.tile(c, { lex: l }, k)),
       ].filter((t): t is TileModel => !!t);
+      rt.stripPick(c, pickLang);
       return {
         id: n.id,
         title: n.title,
         lang: { code: c, name: rt.info(c).name },
-        rail: railOf(rt.railModel(null, c, pickLang)),
         learn: ['open', ...LEARNT].includes(ns),
         fieldMap: n.kind === 'field' && field ? `#/field/${encodeURIComponent(field)}/${String(n['tier'])}` : null,
         recall: n.kind === 'field' && field && LEARNT.includes(ns) ? '#/recall/' + encodeURIComponent(field) : null,
@@ -222,6 +219,7 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
       const order = (n?.['concepts'] as string[] | undefined) ?? [],
         at = order.indexOf(cid),
         nx = at >= 0 ? order[at + 1] : undefined;
+      rt.stripPick(c, pickLang);
       return {
         concept: cid,
         gloss: con.gloss,
@@ -229,7 +227,6 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
         node: n ? { id: n.id, title: n.title } : null,
         wikidata: (con['wikidata'] as string | undefined) ?? null,
         code: c,
-        rail: railOf(rt.railModel(cid, c, pickLang)),
         absent: absent ? { flag: rt.info(c).flag, lang: rt.info(c).name, reason: absent.reason, use: absent.use ?? null } : null,
         unwritten: !absent && n && !(X['prepared'] as Record<string, unknown>)[n.id] ? rt.info(c).name : null,
         words: X.byConcept[cid] ?? [],
@@ -264,11 +261,11 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
           tiles: items.map(x => K.tile(c, { cid: x.id }, k)).flatMap((t, i) => (t ? [{ ...t, tier: items[i]?.tier ?? null }] : [])),
         };
       });
+      rt.stripPick(c, pickLang);
       return {
         id: fid,
         title: field.title,
         code: c,
-        rail: railOf(rt.railModel(null, c, pickLang)),
         tier,
         total: all.length,
         peek: !!rt.UI.prefs['peek'],
@@ -398,13 +395,11 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P
         W = world(),
         inf = rt.info(c);
       const filter = ((rt.UI.prefs['pecFilter'] as string | undefined) ?? 'all') as PeculiarPage['filter'];
+      rt.stripPick(c, x => {
+        rt.go('#/peculiar/' + x);
+      });
       const base = {
         lang: { code: c, flag: inf.flag, label: inf.label, name: inf.name },
-        rail: railOf(
-          rt.railModel(null, c, x => {
-            rt.go('#/peculiar/' + x);
-          }),
-        ),
         catalogue: !!W,
         nNew: 0,
         nFam: 0,

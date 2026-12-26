@@ -5,7 +5,7 @@
  * feasibility light with ▶ practise. Texts with foreign runs are ExText; the parts other groups' older code still draws
  * (the comparison notes, a note's markdown, the side-by-side strip, the example sentences word by word) come as nodes.
  */
-import type { RailModel, WordPort } from './course.ts';
+import type { WordPort } from './course.ts';
 import type { ExText } from './exercises.ts';
 import type { ViewAct } from './views.ts';
 
@@ -157,44 +157,32 @@ export interface LaneRowModel {
   readonly light: string;
   readonly can: boolean;
 }
-/** The 📐 lane of one language on the home. */
-export interface LaneHome {
-  readonly lang: string;
-  readonly name: string;
-  readonly counts: string;
-  readonly mixed: boolean;
-  readonly rows: readonly LaneRowModel[];
-}
 
 export interface GrammarPort extends WordPort {
   /** a function's card in one language (compact: in a lesson) */
   card(code: string, fn: string, o?: { readonly compact?: boolean }): GramCard;
   /** the four types of languages (null: the course has no typology) */
   typology(): TypologyCard | null;
-  /** #/fn: the language shown (null: no such function), its rail outside the frame, the tutor's intents for ⋮ */
+  /** #/fn: the language shown (null: no such function; the frame's strip follows it), the tutor's intents for ⋮ */
   fnPage(
     fn: string,
     code: string | null,
   ): {
     readonly lang: string;
-    readonly rail: RailModel | null;
     readonly acts: readonly ViewAct[];
   } | null;
-  /** #/grammar: the language shown, its rail, the functions of its open lessons */
+  /** #/grammar: the language shown (the frame's strip follows it), the functions of its open lessons */
   lane(code: string | null): {
     readonly lang: string;
     readonly label: string;
     readonly name: string;
-    readonly rail: RailModel | null;
     readonly rows: readonly LaneRowModel[];
     readonly mixed: boolean;
   };
-  /** the 📐 lane of every language studied, on the course's home */
-  laneHome(): readonly LaneHome[];
   practiseFn(code: string, fn: string): void;
   practiseMixed(code: string): void;
-  /** the rail of a run's theory card (outside the frame; null in the frame: the strip picks) */
-  rail(current: string, onPick: (code: string) => void): RailModel | null;
+  /** the frame's strip follows the language of a run's theory card; a pick there shows another */
+  stripPick(current: string, onPick: (code: string) => void): void;
   /** the language the course explains in (D19): the lang of its texts */
   explainLang(): string;
   /** an ⓘ hint of the frame with this text */

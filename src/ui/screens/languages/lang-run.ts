@@ -14,7 +14,6 @@ import type { CoursePort } from './course-port.ts';
 import type { ExDone, ExercisePort } from '../../../ports/lang-screens/exercises.ts';
 import type { GrammarPort } from '../../../ports/lang-screens/grammar.ts';
 import type { LangRun, RunStep, RunSummary, RunsPort } from '../../../ports/lang-screens/runs.ts';
-import { rail } from './lang-drills.ts';
 
 export class NoemaLangSession extends NoemaScreen {
   static override properties = {
@@ -168,12 +167,12 @@ export class NoemaLangSession extends NoemaScreen {
           this.#readLang = x;
           this.requestUpdate();
         };
+        if (s.fn && s.langs.length > 1) G?.stripPick(this.#readLang, pick); // the frame's strip follows the card's language
         const card = !s.fn
           ? html`<noema-lang-typology .port=${G}></noema-lang-typology>`
-          : html`${s.langs.length > 1 && G ? rail(G.rail(this.#readLang, pick), pick) : nothing}
-              <div>
-                ${this.#keyed(html`<noema-lang-gram .port=${G} code=${this.#readLang} fn=${s.fn} compact .pick=${pick}></noema-lang-gram>`)}
-              </div>`;
+          : html`<div>
+              ${this.#keyed(html`<noema-lang-gram .port=${G} code=${this.#readLang} fn=${s.fn} compact .pick=${pick}></noema-lang-gram>`)}
+            </div>`;
         return html`${card} ${this.#nextRow(this.t('lang.ex.gotIt') + ' ' + this.#arrow())}`;
       }
       case 'note':

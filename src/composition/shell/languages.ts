@@ -8,15 +8,14 @@
  * subject picker.
  *
  * What other areas use of it: Noema.app.langAccount · pickLanguage · langCtx (engine/app/library.js),
- * Noema.langCourses() · langData(meta) (the search, src/composition/community-host.ts), Noema.boot.wanted · langBoot ·
- * startLanguage (the start, ui-root.ts), NoemaShell.WORLDS.lang (Today, Me › Me), and window.NoemaLangUI.claude /
- * newCourse once the course runtime is loaded (the page shell's start: src/adapters/lang-legacy/shell.ts activateAdded,
- * the home's removeAdded, the browser suites).
+ * Noema.langCourses() · langData(meta) (the search, src/composition/community-host.ts), Noema.boot.wanted · langBoot (the
+ * start, ui-root.ts: a course always opens inside the frame), NoemaShell.WORLDS.lang (Today, Me › Me), and
+ * window.NoemaLangUI.claude / newCourse once the course runtime is loaded (the browser suites).
  */
 import type { CourseJobs } from '../../features/languages/application/course-jobs.ts';
 import type { CoursesService } from '../../features/languages/application/courses.ts';
 import type { CourseInfo } from '../../features/languages/domain/courses.ts';
-import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
+import { COURSE_VIEW_NAMES, type LangScreenPorts } from '../../ports/lang-screens/views.ts';
 import type { Area5Door } from '../area5.ts';
 import type { ScreenContext, ScreensApi } from '../lang-activities-root.ts';
 import type { Chrome, Host, World } from './host.ts';
@@ -102,6 +101,12 @@ const LANG_FLAGS: Readonly<Record<string, string>> = {
   it: '🇮🇹',
   ja: '🇯🇵',
 };
+/** A course's own address (#/grammar/de, #/lesson/s01 …: COURSE_VIEW_NAMES) without its #/, or null: another address. */
+export function courseAddress(hash: string): string | null {
+  const rest = hash.replace(/^#\/?/, ''),
+    name = rest.split(/[/?]/)[0] ?? '';
+  return (COURSE_VIEW_NAMES as readonly string[]).includes(name) ? (name === 'home' ? '' : rest) : null;
+}
 /** views of a course where the learner reads (the frame's reading width) */
 const READING = ['lesson', 'node', 'c', 'w', 'fn', 'read', 'peculiar', 'field', 'cmp'];
 
@@ -125,7 +130,6 @@ export function registerLanguages(shell: Host, N0: unknown): void {
   const CFG = N.config,
     h = shell.h,
     L = shell.L;
-  const SHELL = (): boolean => CFG['shell'] !== false;
   const LS = (): CoursesService => W().NoemaCore.languages;
   const jobs = (): CourseJobs => W().NoemaCore.languages.courseJobs;
   const area5 = (): Area5Door => {
@@ -196,6 +200,8 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     if (!W().NoemaLang) await W().NoemaCore.languages.runtime(); // the runtime: build/langcore.js (NoemaCore.languages.runtime)
     await area5().load().catch(N.caught('loader.screens')); // the course's screens and its runtime (build/lang-activities.js)
     area5().now()?.langUI(); // the course's sheet and window.NoemaLangUI, once
+    // the screens could not be loaded (the failure is reported above): the course's page says so, not an empty page
+    if (!W().NoemaLangUI) throw new Error(N.tr('loader.err.langScreens'));
     exposeLegacy();
   }
   /** A course's content: an account course from the device / the cloud; a library course with the learner's packages and refills. */
@@ -332,40 +338,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     );
   }
 
-  /* ---------------- a course: the whole page (shell: false) or inside the frame ---------------- */
-  async function startLanguage(acc: Account, meta: LangMeta): Promise<void> {
-    N.kv.subj = meta.id;
-    N.setCurrent(acc.id, meta.id);
-    N.subject = { id: meta.id, title: meta.title, kind: 'language', tutor: {}, hero: {}, features: {} };
-    const data = await langData(acc.id, meta).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
-    document.body.classList.remove('noema-booting');
-    document.getElementById('noema-splash')?.remove();
-    if (data instanceof Error) {
-      document.body.append(
-        h(
-          'div',
-          { class: 'empty' },
-          h('div', { class: 'e' }, '⚠️'),
-          h('p', {}, N.errMsg(data)),
-          h(
-            'button',
-            {
-              class: 'btn',
-              onclick: () => {
-                N.switchTo(acc.id, null);
-              },
-            },
-            N.tr('loader.chooseAnother'),
-          ),
-        ),
-      );
-      return;
-    }
-    W().NoemaLangUI?.start({ acc: acc.id, id: meta.courseId, data });
-    jobs().startPolling(acc.id);
-    langProfiles(meta);
-    N.autoBackup.start(acc.id).catch(N.caught('loader.autobackup'));
-  }
+  /* ---------------- a course inside the frame ---------------- */
   const langHash = (id: string): string => '#/lang/' + encodeURIComponent(id);
   /** What the Languages screens get from the page: the profile, the frame's navigation, a new course. */
   const langCtx = (): ScreenContext => ({
@@ -540,12 +513,16 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     box.append(langPart('lang-today', { course: m.courseId }));
     return true;
   }
-  /** Boot in the frame with a course (?subject=lang:<id>, or the course the learner was in): open it at #/lang/<id>. */
+  /** Boot in the frame with a course (?subject=lang:<id>, or the course the learner was in): open it at #/lang/<id>. A course
+      always opens in the frame: an address of the course's own given with it (?subject=lang:<id>#/grammar/de, a link of
+      the older whole page) opens there too (#/lang/<id>/grammar/de). */
   function langBoot(acc: Account, meta: SubjectMeta, asked: boolean): void {
     const h0 = location.hash,
       want = langHash(meta.courseId ?? meta.id.replace(/^lang:/, ''));
     if (h0.startsWith(want + '/') || h0 === want) return;
-    if (!h0 || h0 === '#' || (asked && h0 === '#/')) history.replaceState(null, '', location.pathname + location.search + want);
+    const own = asked ? courseAddress(h0) : null;
+    if (own !== null) history.replaceState(null, '', location.pathname + location.search + want + (own ? '/' + own : ''));
+    else if (!h0 || h0 === '#' || (asked && h0 === '#/')) history.replaceState(null, '', location.pathname + location.search + want);
     const T = W().NoemaThemes;
     if (T?.world(acc.id) === 'know' && location.hash.startsWith('#/lang/')) T.putSettings({ world: 'both' }, acc.id); // a course is open: the Languages tab shows
   }
@@ -557,9 +534,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     wanted: (acc: Account, subs: readonly SubjectMeta[], w: string | null): SubjectMeta | null =>
       subs.find(s => s.id === w) ?? (w?.startsWith('lang:') ? langMeta(w, acc.id) : null),
     langBoot,
-    startLanguage: (acc: Account, meta: SubjectMeta) => startLanguage(acc, meta as LangMeta),
   } satisfies Partial<AreaBoot>);
-  if (!SHELL()) return;
 
   const world: World & Record<string, unknown> = {
     route: (args: readonly string[]) => langRoute(args),

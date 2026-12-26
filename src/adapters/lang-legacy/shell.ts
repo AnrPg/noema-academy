@@ -1,16 +1,17 @@
 /**
  * THE PAGE SHELL OF AN OPEN LANGUAGE COURSE over the older course runtime (formerly engine/lang/10_shell.js, 14_screens.js,
- * 50_session.js and the runs' doors of 55_lesson.js): opening a course (start), the learner's languages (D21) and the
- * explanation locale with its facade (D19), the course's router (its own addresses #/c/…, #/fn/…, mapped into the frame's
- * #/lang/<course>/…), the page it draws each view into, the frame's ⋮ and crumbs, the hosts of the Lit screens, the classic
- * home and top bar (src/ports/lang-screens/shell.ts) and the doors into the runs.
+ * 50_session.js and the runs' doors of 55_lesson.js): opening a course inside the app's frame (start: a course always opens
+ * there, docs/LANGUAGES.md §8), the learner's languages (D21) and the explanation locale with its facade (D19), the course's
+ * router (its own addresses #/c/…, #/fn/…, mapped into the frame's #/lang/<course>/…), the page it draws each view into, the
+ * frame's ⋮ and crumbs, the hosts of the Lit screens and the doors into the runs.
  *
- * The adapter's other modules read these as `rt.<name>` (runtime.ts): the course runtime's doors into the shell (base.ts).
+ * The page's screens reach it as `screens` (CourseScreens: the composition root, src/composition/lang-activities-root.ts);
+ * the adapter's other modules read its names as `rt.<name>` (runtime.ts) through the course runtime (base.ts).
  */
-import type { CoursePort, RailModel } from '../../ports/lang-screens/course.ts';
-import type { CourseHomeModel, CourseShellPort, HomeLang, TopbarModel } from '../../ports/lang-screens/shell.ts';
+import type { CoursePort } from '../../ports/lang-screens/course.ts';
 import type { CourseRoute, LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { courseLang, legacyCourse, planFor, scopeLangs, type CourseBase, type CourseRuntime } from './course.ts';
+import { watchExerciseAsk } from './exercise-ask.ts';
 import { lessonBasics, stepLabel, type Plan } from './runs.ts';
 import type { LangCore, LegacyCourse, LegacyLearner, LegacyUiState } from './runtime.ts';
 
@@ -33,12 +34,11 @@ export interface ShellUiState extends LegacyUiState {
   profMap: unknown;
   profiles: boolean;
   day: number;
-  /** the rail's pick of a page outside the frame */
-  railPick?: ((code: string) => void) | undefined;
 }
 
 /** The frame's state as the shell keeps it (FR of base.ts). */
 export interface ShellFrame {
+  /** a course is open in the frame (its host is set) */
   on: boolean;
   base: string;
   host: HTMLElement | null;
@@ -47,7 +47,6 @@ export interface ShellFrame {
   /** the strip's pick of a page of all languages */
   pick: { cur: string; fn(code: string): void } | null;
   routeInfo: RouteInfo | null;
-  tidied: ViewAct[];
 }
 interface RouteInfo {
   readonly view: string;
@@ -63,7 +62,7 @@ export interface ShellCore extends LangCore {
   setExplainLocale(loc: string): void;
   addProfiles(C: LegacyCourse, map: unknown): number;
   facadeProfiles(map: unknown, facade: Facade): unknown;
-  toKV(C: LegacyCourse, L: LegacyLearner): unknown;
+  toKV(C: LegacyCourse, L: LegacyLearner): Record<string, unknown>;
   fromKV(C: LegacyCourse, kv: unknown): LegacyLearner;
   nodeStates(C: LegacyCourse, L: LegacyLearner, code: string): Readonly<Record<string, string>>;
   conceptState(C: LegacyCourse, L: LegacyLearner, code: string, cid: string): string;
@@ -78,20 +77,6 @@ export interface ShellRuntime extends CourseRuntime {
   /** D21: the languages studied of this course's (none: none of them is in it) */
   studyChoice(data?: unknown): { readonly langs: readonly string[]; readonly none?: boolean };
   innerHash(full?: string): string | null;
-  /** the frame keeps the course plain while it redraws (base.ts) */
-  frameWatch(host: HTMLElement | null): void;
-  /** tidies a view in the frame's style → the actions for its ⋮ (base.ts) */
-  frameTidy(v: HTMLElement, r: CourseRoute): ViewAct[];
-  /** D21: "Which languages do you want to study?" (base.ts) */
-  studyAsk(none?: boolean): HTMLElement | null;
-  /** D19: "Your native language?" (base.ts) */
-  nativeAsk(): HTMLElement | null;
-  /** P6: today's languages and the polyglot drills on the home (base.ts) */
-  polyHome(): HTMLElement;
-  /** the script drills on the home (base.ts) */
-  scriptHomeButtons(): HTMLElement[];
-  /** P5: the 📐 grammar lane on the home (base.ts) */
-  grammarLaneHome(): HTMLElement;
 }
 type LegacyLangRuntimeFrame = ShellFrame;
 
@@ -100,28 +85,33 @@ export interface StartOptions {
   readonly acc: string;
   readonly id: string;
   readonly data: ShellUiState['data'];
-  /** an element inside the frame: the course is drawn there (else the course takes the whole page) */
-  readonly host?: HTMLElement | null;
+  /** the element inside the frame the course is drawn into */
+  readonly host: HTMLElement;
   readonly onRoute?: ShellFrame['onRoute'];
   readonly base?: string | null;
   /** #/lang/<code>: the page is about one language */
   readonly scope?: string | null;
 }
 
-/** The page's screens (NoemaShell.area5, src/composition/area5.ts) as the shell uses them. */
-interface Area5 {
-  now(): {
-    view(r: CourseRoute, host: HTMLElement): boolean;
-    courseHome(host: HTMLElement): boolean;
-  } | null;
-  mount(hash: string, host: HTMLElement, ctx: object): Promise<unknown>;
-  part(name: string, host: HTMLElement, ctx: object, options?: object): Promise<unknown>;
+/** What a part of a page is told of the page: the profile, a course is open. */
+export interface ScreenCtx {
+  readonly account: { readonly id: string | null };
+  readonly course: true;
 }
+
+/** What the page's screens do for the course (the composition root hands them: src/composition/lang-activities-root.ts). */
+export interface CourseScreens {
+  /** the view of a course address as a Lit screen into host (src/ui/screens/languages/course-views.ts) */
+  view(r: CourseRoute, host: HTMLElement): boolean;
+  /** a part of a page into host (the strip of languages, the study chooser …; throws: it could not be drawn) */
+  part(name: string, host: HTMLElement, ctx: ScreenCtx, options?: object): void;
+  /** keeps the course drawn into host plain while it redraws (null: watches nothing) */
+  framePlain(host: HTMLElement | null): void;
+}
+
 interface ShellPage {
-  readonly NoemaShell?: { readonly area5?: Area5 };
   readonly NoemaCore?: {
     readonly errors: { report(e: unknown, o: { where: string; severity: string }): void };
-    readonly storage: { readonly kv: { get(k: string): string | null; set(k: string, v: string): void } };
   };
   readonly NoemaI18n?: {
     readonly locale: string;
@@ -134,8 +124,6 @@ interface ShellPage {
     readonly languages?: readonly { readonly id: string; readonly expl?: Readonly<Record<string, FacadeStatus>> }[];
   };
   readonly NOEMA_LANGEXPL?: Readonly<Record<string, Readonly<Record<string, Facade>> | undefined>>;
-  readonly NoemaLangUI?: { readonly claude?: { activateAdded?(): void } };
-  readonly Noema?: { openSubjectPicker?(): void };
 }
 
 /** Views that take the language as their first argument (#/listen/he), and the ones that take it as their second (#/fn/<fid>/he, #/w/he/<word>). */
@@ -207,12 +195,9 @@ export interface LegacyShell {
   explanationLocales(): string[];
   addProfiles(map: unknown): number;
   frameMenu(acts: readonly ViewAct[]): void;
-  railModel(cid: string | null, current: string, onPick: (code: string) => void): RailModel | null;
+  /** the strip of languages follows the language a page of all languages shows; a pick of the strip shows another */
+  stripPick(current: string, onPick: (code: string) => void): void;
   viewLabel(r: CourseRoute): string | null;
-  /** VIEWS.home: the course's home (of one language: lang-home.ts; of all: the classic home) */
-  home(v: HTMLElement, r: CourseRoute): void;
-  screenHost(v: HTMLElement, hash?: string, cls?: string): HTMLElement;
-  screenEl(tag: string, props?: Record<string, unknown>): HTMLElement;
   screenPart(v: HTMLElement, name: string, cls: string, options?: object): HTMLElement;
   coursePort(): CoursePort;
   langPorts(): LangScreenPorts;
@@ -223,16 +208,15 @@ export interface LegacyShell {
   scopeLangs(): string[];
   stepLabel: typeof stepLabel;
   lessonLangs(nid: string): string[];
-  /** the classic page's port (the home of all languages, the top bar) */
-  readonly page: CourseShellPort;
   /** the course port's base (index.ts lays the groups' members over it) */
   readonly course: CourseBase;
 }
 
 const made = new WeakMap<object, LegacyShell>();
 
-/** The shell over the runtime of a page (made once per runtime: it reads its state live); `ports` are the course's ports. */
-export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScreenPorts): LegacyShell {
+/** The shell over the runtime of a page (made once per runtime: it reads its state live); `ports` are the course's ports,
+    `screens` what the page's screens do for it. */
+export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScreenPorts, screens: CourseScreens): LegacyShell {
   const have = made.get(rt);
   if (have) return have;
   const W = win as Window & ShellPage,
@@ -244,18 +228,9 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     if (!UI.C) throw new Error('no course is open');
     return UI.C;
   };
-  const L = (): LegacyLearner => {
-    if (!UI.L) throw new Error('no course is open');
-    return UI.L;
-  };
   const B = lessonBasics(rt);
   const report = (where: string) => (e: unknown) => {
     W.NoemaCore?.errors.report(e, { where, severity: 'warning' });
-  };
-  const area5 = (): Area5 => {
-    const a = W.NoemaShell?.area5;
-    if (!a) throw new Error('this page has no NoemaShell.area5');
-    return a;
   };
   const inSession = (): boolean => !!doc.querySelector('.lx-session');
   const el = (tag: string, cls: string, attrs: Record<string, string> = {}): HTMLElement => {
@@ -375,8 +350,8 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     return C().explainLang;
   }
 
-  /* ---------- the router ---------- */
-  const shown = (): boolean => !FR.on || (!!FR.host?.isConnected && innerHash() != null);
+  /* ---------- the router (the frame's: it calls render() on every address of the course) ---------- */
+  const shown = (): boolean => !!FR.host?.isConnected && innerHash() != null;
   const innerHash = (): string | null => rt.innerHash(win.location.hash); // null: the frame shows another page
   function go(hash: string): void {
     const full = rt.toHash(hash);
@@ -389,15 +364,15 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
   const syncStrip = (): void => {
     (doc.querySelector('noema-lang-strip') as (HTMLElement & { requestUpdate?(): void }) | null)?.requestUpdate?.();
   };
-  /** The top bar: inside the frame the strip of your languages (lang-strip.ts; the frame has the title, ⚙️ and the other courses);
-      the whole page: the course's own bar (lang-topbar.ts). */
-  function topbar(): void {
-    const t = doc.querySelector<HTMLElement>('.lx-top');
+  /** The sub-bar: the strip of your languages (lang-strip.ts; the frame has the title, ⚙️ and the other courses), hidden
+      with one language studied. */
+  function subbar(): void {
+    const t = FR.host?.querySelector<HTMLElement>('.lx-top');
     if (!t) return;
-    const [cls, tag] = FR.on ? ['lx-strip', 'noema-lang-strip'] : ['lx-topbar', 'noema-lang-topbar'];
-    const have = t.querySelector<HTMLElement & { requestUpdate?(): void }>(tag);
+    const have = t.querySelector<HTMLElement & { requestUpdate?(): void }>('noema-lang-strip');
     if (have) have.requestUpdate?.();
-    else if (!t.querySelector('.' + cls)) screenPart(t, FR.on ? 'lang-strip' : 'lang-topbar', cls);
+    else if (!t.querySelector('.lx-strip')) screenPart(t, 'lang-strip', 'lx-strip');
+    t.hidden = rt.activeLangs().length < 2;
   }
   /** Where the learner is, in words: the last crumb of the frame. */
   function viewLabel(r: CourseRoute): string | null {
@@ -431,123 +406,56 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
       return;
     }
     if (!inSession()) applyExplanationLocale(); // D19: the native language may have changed (Me › Language and appearance, another device)
-    if (FR.on) doc.documentElement.lang = C().explainLang;
-    topbar();
-    const m = doc.querySelector('.lx-main');
+    doc.documentElement.lang = C().explainLang;
+    subbar();
+    const m = FR.host?.querySelector('.lx-main');
     if (!m) throw new Error('the course page has no main area (.lx-main)');
     m.replaceChildren();
     win.scrollTo(0, 0);
     const v = el('div', 'view lx-view');
     m.append(v);
-    FR.viewActs = []; // actions a view hands the frame's ⋮ itself (a screen's buttons are drawn later than frameTidy looks)
-    const views = rt.VIEWS;
-    if (!area5().now()?.view(r, v)) (views[r.name] ?? views['home'] ?? home)(v, r); // a view ported to Lit (course-views.ts) first
-    if (!FR.on) return;
-    if (r.name === 'home') frameSummary(v);
-    let acts: ViewAct[] = [];
-    try {
-      acts = [...rt.frameTidy(v, r), ...FR.viewActs]; // main's calm style: one primary action, the rest in ⋮ (99z_frame.js)
-    } catch (e) {
-      report('lang.frame')(e);
-    }
-    FR.tidied = acts.slice(0, acts.length - FR.viewActs.length);
+    FR.viewActs = []; // the actions the view hands the frame's ⋮ (frameMenu, as it draws)
+    screens.view(r, v); // every view is a Lit screen (course-views.ts); an address with nothing to show draws the home
     FR.routeInfo = { view: r.name, label: viewLabel(r), home: r.name === 'home' && !r.arg };
+    tellFrame();
+  }
+  /** Tells the frame where the learner is and what its ⋮ holds. */
+  function tellFrame(): void {
+    if (!FR.routeInfo) return;
     try {
-      FR.onRoute?.({ ...FR.routeInfo, acts });
+      FR.onRoute?.({ ...FR.routeInfo, acts: [...FR.viewActs] });
     } catch (e) {
       report('lang.frame')(e);
     }
   }
-  /** A Lit view's actions for the frame's ⋮ (it draws after render() asked the frame): they replace the view's own and the frame is told again. */
+  /** A Lit view's actions for the frame's ⋮ (it draws after render() told the frame): they replace the view's own and the frame is told again. */
   function frameMenu(acts: readonly ViewAct[]): void {
     FR.viewActs = [...acts];
-    if (!FR.on || !FR.routeInfo) return;
-    try {
-      FR.onRoute?.({ ...FR.routeInfo, acts: [...FR.tidied, ...FR.viewActs] });
-    } catch (e) {
-      report('lang.frame')(e);
-    }
+    tellFrame();
   }
-  /** What the frame's Languages tab and Today card show without loading the course: the next lesson (device-local, docs/LANGUAGES.md §8). */
-  function frameSummary(v: HTMLElement): void {
-    const kvs = W.NoemaCore?.storage.kv;
-    if (!kvs) return;
-    const nid = v.querySelector<HTMLElement>('.lx-lessonbtn')?.dataset['node'],
-      n = nid ? B.node(nid) : undefined;
-    const k = `noema1:${UI.acc ?? ''}:meta:langsum`;
-    let all: Record<string, unknown> = {};
-    try {
-      all = (JSON.parse(kvs.get(k) ?? '{}') as Record<string, unknown> | null) ?? {};
-    } catch (e) {
-      report('lang.shell.summary')(e); // a damaged summary: written again
-    }
-    all[UI.id ?? ''] = {
-      at: Date.now(),
-      title: rt.courseTitle(),
-      next: n && nid ? { node: nid, step: stepLabel(n), title: n.title } : null,
-      lang: UI.lang,
-    };
-    kvs.set(k, JSON.stringify(all));
-  }
-  /** The flags of a page's languages for the screens (lang-drills.ts rail): null in the frame (the strip picks) or with one language. */
-  function railModel(cid: string | null, current: string, onPick: (code: string) => void): RailModel | null {
-    if (C().languages.length < 2) return null;
-    if (FR.on) {
-      if (!UI.scope) {
-        FR.pick = { cur: current, fn: onPick };
-        syncStrip();
-      }
-      return null;
-    }
-    UI.railPick = onPick;
-    return {
-      label: rt.LT('lang.shell.languages'),
-      langs: C().languages.map(c => {
-        const st = cid ? N.conceptState(C(), L(), c, cid) : null;
-        return {
-          code: c,
-          flag: rt.info(c).flag,
-          title: `${rt.info(c).label} — ${(st && rt.STATE_LABEL[st]) || ''}`,
-          on: c === current,
-          state: st,
-        };
-      }),
-    };
+  /** The strip of languages follows the language a page of all languages shows; a pick of the strip shows another. */
+  function stripPick(current: string, onPick: (code: string) => void): void {
+    if (UI.scope || C().languages.length < 2) return;
+    FR.pick = { cur: current, fn: onPick };
+    syncStrip();
   }
 
   /* ---------- the hosts of the new screens (src/ui/screens/languages, languages-activities.ts) ---------- */
-  /** The address the new screens know a course page by: #/lang/<code or course>/<the course's own address>. */
-  function screenHash(): string {
-    const inner = (innerHash() ?? '#/').replace(/^#\/?/, '');
-    return '#/lang/' + encodeURIComponent(UI.scope ?? UI.id ?? '') + (inner ? '/' + inner : '');
-  }
-  const screenFailed = (host: HTMLElement) => (e: unknown) => {
-    report('lang.screens')(e);
-    const p = el('p', 'lx-note');
-    p.textContent = rt.LT('lang.screen.failed');
-    host.replaceChildren(p);
-  };
-  const ctx = (): object => ({ account: { id: UI.acc }, course: true });
-  /** A host for a new screen inside a view; NoemaShell.area5 mounts the screen of the address into it. */
-  function screenHost(v: HTMLElement, hash = screenHash(), cls = 'lx-screen'): HTMLElement {
-    const host = el('div', cls);
-    v.append(host);
-    area5().mount(hash, host, ctx()).catch(screenFailed(host));
-    return host;
-  }
+  const ctx = (): ScreenCtx => ({ account: { id: UI.acc }, course: true });
   const langPorts = (): LangScreenPorts => ports();
   const coursePort = (): CoursePort => ports().course;
-  /** A screen element the course's view makes itself: the course's port and its properties. */
-  function screenEl(tag: string, props: Record<string, unknown> = {}): HTMLElement {
-    const e = doc.createElement(tag);
-    Object.assign(e, { port: coursePort(), ...props });
-    return e;
-  }
   /** A host for a part of a page (the strip of languages, the chooser of languages …: languages-activities.ts). */
   function screenPart(v: HTMLElement, name: string, cls: string, options?: object): HTMLElement {
     const host = el('div', cls);
     v.append(host);
-    area5().part(name, host, ctx(), options).catch(screenFailed(host));
+    try {
+      screens.part(name, host, ctx(), options);
+    } catch (e) {
+      report('lang.screens')(e);
+      const p = el('p', 'lx-note');
+      p.textContent = rt.LT('lang.screen.failed');
+      host.replaceChildren(p);
+    }
     return host;
   }
 
@@ -573,129 +481,12 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     return n;
   }
 
-  /* ---------- the home ---------- */
-  /** The course's home: of one language, its own (lang-home.ts); of all, the classic home (lang-course-home.ts) that the
-      frame tidies. */
-  function home(v: HTMLElement): void {
-    if (UI.scope) screenHost(v);
-    else area5().now()?.courseHome(v);
-  }
-  const homeLang = (c: string): HomeLang => ({ code: c, flag: rt.info(c).flag, label: rt.info(c).label });
-  let lastPlan: Plan | null = null;
-  const page: CourseShellPort = {
-    courseHome(): CourseHomeModel | null {
-      if (UI.scope) return null;
-      const c = C(),
-        title = rt.courseTitle(),
-        langs = c.languages.map(homeLang),
-        explainName = rt.info(c.explainLang).name;
-      const none = rt.studyChoice().none ? rt.studyAsk(true) : null;
-      const base = { title, langs, explainName, lang: UI.lang ?? '', lanes: c.languages.length > 1 };
-      if (none)
-        return {
-          ...base,
-          ask: none,
-          none: true,
-          due: { reviews: 0, newWords: 0, script: 0 },
-          newFrom: null,
-          nativeAsk: null,
-          poly: null,
-          lessons: [],
-          coreLesson: false,
-          scriptButtons: [],
-          sortFields: [],
-          libraries: null,
-          grammarLane: null,
-          nodes: [],
-        };
-      const plan = N.planSession(c, L(), { day: rt.today(), minutes: Number(L().settings['minutes']) || 20, languages: rt.todayLangs() }); // today's languages (P6, §9.6)
-      lastPlan = plan;
-      const reviews = plan.steps.filter(s => s.kind === 'review').reduce((a, s) => a + (s.items?.length ?? 0), 0);
-      const learn = plan.steps.find(s => s.kind === 'learn'),
-        lessons = plan.steps.filter(s => s.kind === 'lesson');
-      const newWords = learn ? (learn.concepts ?? []).reduce((a, x) => a + x.langs.length, 0) : 0;
-      const ask = rt.studyAsk(); // D21: until the learner answers
-      const nativeAsk = rt.nativeAsk(),
-        poly = rt.polyHome(); // in this order, as the older home made them
-      const st = Object.fromEntries(c.languages.map(x => [x, N.nodeStates(c, L(), x)]));
-      const nodes = c.order
-        .filter(nid => c.nodes[nid]?.kind !== 'lesson' || rt.activeLangs().some(x => rt.LX(x).applies[nid]))
-        .map(nid => {
-          const n = B.node(nid) as NonNullable<ReturnType<typeof B.node>> & { prereqs?: readonly string[] };
-          const pre = n.prereqs ?? [];
-          return {
-            id: nid,
-            lesson: n.kind === 'lesson',
-            step: stepLabel(n),
-            title: n.title,
-            ideas: n.concepts.length,
-            after: pre.length ? rt.LLIST(pre.map(p => (c.nodes[p]?.title ?? p).split(' — ')[0] ?? '')) : null,
-            states: c.languages.map(x => {
-              const s = st[x]?.[nid] ?? '';
-              return { ...homeLang(x), state: s, stateLabel: rt.STATE_LABEL[s] ?? s };
-            }),
-          };
-        });
-      return {
-        ...base,
-        ask,
-        none: false,
-        due: { reviews, newWords, script: rt.scriptSessionSteps().length }, // letters / characters in the first weeks (P4)
-        newFrom: learn?.node ? (c.nodes[learn.node]?.title ?? null) : null,
-        nativeAsk,
-        poly,
-        lessons: lessons.map(s => {
-          const nid = s.node ?? '',
-            ls = s.langs ?? [];
-          return {
-            id: nid,
-            step: stepLabel(B.node(nid)),
-            title: c.nodes[nid]?.title ?? nid,
-            langs: ls.map(homeLang),
-            ladderStep: B.ladderOf(nid, ls).next,
-          };
-        }),
-        coreLesson: lessons.some(s => (s.node ? c.nodes[s.node]?.['stage'] : null) === 'core'),
-        scriptButtons: rt.scriptHomeButtons(),
-        sortFields: c.data.fields.filter(f => (f.subgroups ?? []).length > 1).map(f => ({ field: f.field, title: f.title })),
-        libraries: c.data.world ? rt.activeLangs().map(homeLang) : null,
-        grammarLane: rt.grammarLaneHome(),
-        nodes,
-      };
-    },
-    homeSession: () => {
-      runSession(lastPlan ?? planFor(rt, rt.todayLangs()));
-    },
-    topbar(): TopbarModel {
-      return {
-        title: rt.courseTitle(),
-        explainName: rt.info(C().explainLang).name,
-        chips: rt.activeLangs().map(c => {
-          const l = courseLang(rt, c);
-          return { code: c, flag: l.flag, name: l.name, known: l.known, total: l.total, on: c === UI.lang };
-        }),
-      };
-    },
-    pickLang: c => {
-      UI.lang = c;
-      UI.prefs['lang'] = c;
-      rt.save();
-      render();
-    },
-    openSubjects: () => {
-      W.Noema?.openSubjectPicker?.();
-    },
-    go,
-    continueLesson: (nid, langs) => {
-      runLesson(nid, langs);
-    },
-  };
-
   /* ---------- opening a course ---------- */
-  let wired = false;
-  /** Opens a course. host: an element inside the frame (the course is drawn there, its addresses live under
-      #/lang/<course>/…, onRoute tells the frame where the learner is); without it the course takes the whole page. */
-  function start({ acc, id, data, host = null, onRoute = null, base = null, scope = null }: StartOptions): void {
+  let wired = false,
+    unwatchAsk: (() => void) | null = null;
+  /** Opens a course into host, an element inside the frame: its addresses live under #/lang/<course>/… (base), onRoute
+      tells the frame where the learner is. */
+  function start({ acc, id, data, host, onRoute = null, base = null, scope = null }: StartOptions): void {
     if (UI.C && UI.acc) rt.save(true); // another course was open in this page (the frame opens one after the other)
     UI.acc = acc;
     UI.id = id;
@@ -707,7 +498,7 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     UI.L = rt.loadLearner();
     UI.day = rt.today();
     UI.profiles = false;
-    W.NoemaLangUI?.claude?.activateAdded?.(); // a language a package added (docs/LANGUAGES.md §10.2) is active once
+    ports().claude.activateAdded(); // a language a package added (docs/LANGUAGES.md §10.2) is active once
     if (rt.studyChoice().langs.join() !== UI.C.languages.join()) {
       rt.save(true); // D21: … and studied
       UI.C = buildCourse(data);
@@ -717,24 +508,21 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     UI.lang = firstLang();
     UI.scope = scope && C().lang[scope] ? scope : null;
     if (UI.scope) UI.lang = UI.scope; // #/lang/<code>: the page is about one language
-    FR.on = !!host;
+    FR.on = true;
     FR.host = host;
     FR.onRoute = onRoute;
-    FR.base = host ? base || '#/lang/' + encodeURIComponent(id) : '';
+    FR.base = base || '#/lang/' + encodeURIComponent(id);
     doc.title = `${rt.courseTitle()} · Noema Academy`; // i18n-ignore (the course title and the app name)
     doc.documentElement.lang = C().explainLang;
     doc.body.classList.add('lx');
     doc.body.classList.toggle('lx-nohelp', UI.prefs['translit'] === false);
-    if (host) {
-      // inside the frame: its top bar and tabs stay
-      host.replaceChildren(el('nav', 'lx-top lx-subbar', { 'aria-label': rt.LT('lang.shell.yourLanguages') }), el('div', 'lx-main'));
-      rt.frameWatch(host);
-    } else doc.body.append(el('header', 'topbar lx-top'), el('main', 'lx-main'));
+    // the frame's top bar and tabs stay; the course has its sub-bar (the strip of languages) and its main area
+    host.replaceChildren(el('nav', 'lx-top lx-subbar', { 'aria-label': rt.LT('lang.shell.yourLanguages') }), el('div', 'lx-main'));
+    screens.framePlain(host);
+    unwatchAsk?.();
+    unwatchAsk = watchExerciseAsk(host, rt, ports().polyprod); // "Ask <character>" on every exercise of a run
     if (!wired) {
       wired = true;
-      win.addEventListener('hashchange', () => {
-        if (!FR.on) render(); // inside the frame its router calls render()
-      });
       doc.addEventListener('visibilitychange', () => {
         if (doc.visibilityState === 'hidden' && UI.C) rt.save(true);
       });
@@ -755,11 +543,8 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     explanationLocales,
     addProfiles,
     frameMenu,
-    railModel,
+    stripPick,
     viewLabel,
-    home,
-    screenHost,
-    screenEl,
     screenPart,
     coursePort,
     langPorts,
@@ -770,7 +555,6 @@ export function legacyShell(rt: ShellRuntime, win: Window, ports: () => LangScre
     scopeLangs: () => scopeLangs(rt),
     stepLabel,
     lessonLangs: nid => B.lessonLangs(nid),
-    page,
     course: legacyCourse(rt, { go, render, syncStrip, inScope, runSession, runLesson, innerHash }, win),
   };
   made.set(rt, shell);

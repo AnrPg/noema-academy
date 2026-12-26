@@ -72,10 +72,7 @@ function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
     LX: (c: string) => (C.lang as Record<string, unknown>)[c],
     info: (c: string) => ({ flag: '', label: c.toUpperCase(), name: c === 'he' ? 'Hebrew' : 'German' }),
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 0, total: 0 }),
-    railModel: (_cid: string | null, current: string) => ({
-      label: 'Languages',
-      langs: [{ code: current, flag: '', title: '', on: true, state: null }],
-    }),
+    stripPick: () => undefined,
     langName: (c: string) => c,
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
     today: () => 100,

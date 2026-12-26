@@ -17,11 +17,13 @@ interface Tok {
   readonly parts?: readonly { readonly t: string; readonly matches?: readonly { readonly l: string }[] }[];
 }
 /** What this part uses of engine/langcore.js. */
-export interface WordsCore {
-  nfc(s: string): string;
-  stripMarks(code: string, s: string): string;
-  romanize(code: string, text: string): string | null | undefined;
-  tokenize(C: unknown, code: string, text: string): readonly Tok[] | null | undefined;
+declare module './runtime.ts' {
+  interface LangCore {
+    nfc(s: string): string;
+    stripMarks(code: string, s: string): string;
+    romanize(code: string, text: string): string | null | undefined;
+    tokenize(C: unknown, code: string, text: string): readonly Tok[] | null | undefined;
+  }
 }
 /** A lexeme with the members this part reads. */
 type Lex = LegacyLexeme & {
@@ -85,7 +87,7 @@ export function sameWord(strip: (t: string) => string, nfc: (t: string) => strin
 /** The words' part of the runtime. */
 export function wordTools(rt: PageRuntime, win: BaseWin) {
   const doc = win.document;
-  const N = (): WordsCore => rt.N as unknown as WordsCore;
+  const N = (): PageRuntime['N'] => rt.N;
   const X = (code: string): LangX => rt.LX(code) as LangX;
   const concepts = (): Readonly<Record<string, Concept | undefined>> => rt.UI.C?.concepts ?? {};
   const prefs = (): Record<string, unknown> => rt.UI.prefs;

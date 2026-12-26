@@ -175,31 +175,24 @@ describe('legacy adapter · runs', () => {
   test('the run on screen: the main area emptied and given the view "run"; no run to show: the home', () => {
     const calls: string[] = [];
     const main = { replaceChildren: () => calls.push('emptied') };
-    const page = (shows: boolean) =>
-      ({
-        document: { querySelector: (sel: string) => (sel === '.lx-main' ? main : null) },
-        scrollTo: () => calls.push('top'),
-        NoemaShell: {
-          area5: {
-            now: () => ({
-              view: (r: { name: string }, host: unknown) => {
-                calls.push(`view ${r.name} ${host === main ? 'main' : '?'}`);
-                return shows;
-              },
-            }),
-          },
-        },
-      }) as unknown as Window;
+    const page = {
+      document: { querySelector: (sel: string) => (sel === '.lx-main' ? main : null) },
+      scrollTo: () => calls.push('top'),
+    } as unknown as Window;
+    const view = (shows: boolean) => (r: { name: string }, host: unknown) => {
+      calls.push(`view ${r.name} ${host === main ? 'main' : '?'}`);
+      return shows;
+    };
     const went: string[] = [];
     const rt = { go: (h: string) => went.push(h) };
-    showRunOn(page(true), rt);
+    showRunOn(page, rt, view(true));
     assert.deepEqual(calls, ['emptied', 'top', 'view run main']);
     assert.deepEqual(went, []);
-    showRunOn(page(false), rt);
+    showRunOn(page, rt, view(false));
     assert.deepEqual(went, ['#/'], "nothing to show: the course's home");
     const bare = { document: { querySelector: () => null } } as unknown as Window;
     assert.throws(() => {
-      showRunOn(bare, rt);
+      showRunOn(bare, rt, view(true));
     }, /main area/);
   });
 

@@ -5,9 +5,18 @@
  * Every change goes through the runtime's own calls (save, the runs, the study chooser, the Claude port).
  */
 import type { ClaudePort } from '../../ports/lang-screens/claude.ts';
-import type { FrameHomeCard, FrameHomeLink, FrameHomeModel, FrameHomeNode, HomePort } from '../../ports/lang-screens/home.ts';
+import type {
+  FrameHomeCard,
+  FrameHomeLink,
+  FrameHomeModel,
+  FrameHomeNode,
+  FrameHomeToday,
+  HomePort,
+} from '../../ports/lang-screens/home.ts';
 import type { RunsPort } from '../../ports/lang-screens/runs.ts';
 import type { WordsPort } from '../../ports/lang-screens/words.ts';
+import { dueCounts, planFor } from './course.ts';
+import { POLY_DRILLS, polyDrillIcon } from './polyprod.ts';
 import { stepLabel, type Plan } from './runs.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
 
@@ -22,9 +31,6 @@ declare module './runtime.ts' {
   }
 }
 
-/** The polyglot drills (§9): their type and the frame's line icon (the others: globe). */
-const POLY_DRILLS = ['which_language', 'cognate_bridge', 'parallel_translate', 'parallel_align', 'compare_rule'];
-const POLY_ICON: Readonly<Record<string, string>> = { parallel_translate: 'edit' };
 /** The states that lie far ahead on the map (folded after the steps near you). */
 const FAR = new Set(['locked', 'unprepared']);
 /** The frame's line icon of an action the course names itself, guessed from its English words. */
@@ -47,21 +53,20 @@ const FRAME_ICON: readonly (readonly [RegExp, string])[] = [
 ];
 export const frameIcon = (label: string): string => FRAME_ICON.find(([re]) => re.test(label))?.[1] ?? 'dots';
 
-/** What the home uses of the frame: a sheet over the page. */
-interface FrameShell {
-  sheet?(title: string, build: (body: HTMLElement, close: () => void) => void): () => void;
-  svg?(key: string): HTMLElement;
+/** What the home uses of the frame around the course: a sheet over the page, its line icons. */
+export interface HomeFrame {
+  sheet(title: string, build: (body: HTMLElement, close: () => void) => void): void;
+  icon(key: string): Node;
 }
-const frameShell = (): FrameShell => {
-  const S = (globalThis as { NoemaShell?: FrameShell }).NoemaShell;
-  if (!S?.sheet || !S.svg) throw new Error('no frame on this page (NoemaShell)'); // a course always opens inside the frame
-  return S;
-};
 
 export interface HomeDeps {
   readonly runs: RunsPort;
   readonly words: WordsPort;
   readonly claude: ClaudePort;
+  readonly frame: HomeFrame;
+  /** the device's key-value store (the summary of the courses: meta:langsum) */
+  readonly kv: { get(k: string): string | null; set(k: string, v: string): void };
+  report(e: unknown, where: string): void;
 }
 
 export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
@@ -73,19 +78,15 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
     if (!rt.UI.L) throw new Error('no course is open');
     return rt.UI.L;
   };
-  const plan = (): Plan =>
-    rt.N.planSession(C(), L(), {
-      day: rt.today(),
-      minutes: (L().settings['minutes'] as number | undefined) || 20,
-      languages: rt.todayLangs(),
-    });
+  /** today's plan (§7.5) in today's languages: made once per drawing of the home (home()), which the big card and the
+      summary then use — the costliest call of the course runtime */
+  let drawn: Plan | null = null;
+  const plan = (): Plan => (drawn ??= planFor(rt, rt.todayLangs()));
   const flagName = (c: string): string => rt.info(c).flag + ' ' + rt.info(c).label;
 
   /** The big card: today's session; nothing due but a lesson waits (a new learner): that lesson; else nothing today. */
   function card(p: Plan): FrameHomeCard {
-    const nRev = p.steps.filter(s => s.kind === 'review').reduce((a, s) => a + (s.items ?? []).length, 0);
-    const learn = p.steps.find(s => s.kind === 'learn');
-    const nNew = learn ? (learn.concepts ?? []).reduce((a, x) => a + x.langs.length, 0) : 0,
+    const { reviews: nRev, newWords: nNew } = dueCounts(p),
       nScript = rt.scriptSessionSteps().length; // letters / characters in the first weeks (P4)
     const todays = rt.todayLangs(),
       flags = todays.length > 1 || C().languages.length > 1 ? todays.map(c => rt.info(c).flag).join(' ') : null;
@@ -132,29 +133,40 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
       });
   }
 
+  /** Today's languages (two or more active ones), each on or left out today; else null. */
+  function today(): FrameHomeToday[] | null {
+    const act = rt.activeLangs(),
+      todays = rt.todayLangs();
+    return act.length >= 2 ? act.map(c => ({ code: c, flag: rt.info(c).flag, label: rt.info(c).label, on: todays.includes(c) })) : null;
+  }
+
+  /** The map's first steps up to a few after the last one near the learner (null: all of them), and its signs in words. */
+  function near(map: readonly FrameHomeNode[]): { readonly near: number | null; readonly legend: string } {
+    let lastNear = -1;
+    map.forEach((n, i) => {
+      if (n.states.some(s => s.state && !FAR.has(s.state) && s.state !== 'na')) lastNear = i;
+    });
+    const cut = lastNear + 4;
+    const seen: string[] = [];
+    for (const n of map) for (const s of n.states) if (s.state && !seen.includes(s.state)) seen.push(s.state);
+    const legend = seen
+      .map(s => {
+        const [sign = '', ...words] = (rt.STATE_LABEL[s] ?? s).split(' ');
+        return `${sign} ${words.join(' ')}`;
+      })
+      .join(' · ');
+    return { near: map.length - cut > 2 ? cut : null, legend };
+  }
+
   return {
     scope: () => rt.UI.scope,
-    framed: () => rt.FR.on,
     home(): FrameHomeModel {
+      drawn = null; // a new drawing: today's plan once more
       const names = C().languages.map(c => rt.info(c).label),
         title = rt.courseTitle(),
         explain = rt.info(C().explainLang).name;
       const choice = rt.studyChoice(),
         asks = !!choice.none || (!rt.studyAnswer() && rt.offeredLangs().length >= 2);
-      const map = nodes();
-      let lastNear = -1;
-      map.forEach((n, i) => {
-        if (n.states.some(s => s.state && !FAR.has(s.state) && s.state !== 'na')) lastNear = i;
-      });
-      const cut = lastNear + 4;
-      const seen: string[] = [];
-      for (const n of map) for (const s of n.states) if (s.state && !seen.includes(s.state)) seen.push(s.state);
-      const legend = seen
-        .map(s => {
-          const [sign = '', ...words] = (rt.STATE_LABEL[s] ?? s).split(' ');
-          return `${sign} ${words.join(' ')}`;
-        })
-        .join(' · ');
       const base = {
         title,
         sub: names.every(n => title.includes(n))
@@ -178,10 +190,10 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
           across: [],
           drills: [],
         };
-      const p = plan(),
+      const map = nodes(),
+        p = plan(),
         c1 = card(p),
-        act = rt.activeLangs(),
-        todays = rt.todayLangs();
+        act = rt.activeLangs();
       const lessons = p.steps
         .filter(s => s.kind === 'lesson' && s.node)
         .filter((_s, i) => c1.kind === 'session' || i > 0 || c1.kind !== 'start')
@@ -199,7 +211,7 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
         act.length > 1
           ? [
               { label: rt.LT('lang.view.cmp'), icon: 'globe', href: '#/cmp' },
-              ...POLY_DRILLS.map(t => ({ label: rt.LT('lang.poly.drill.' + t), icon: POLY_ICON[t] ?? 'globe', href: '#/poly/' + t })),
+              ...POLY_DRILLS.map(t => ({ label: rt.LT('lang.poly.drill.' + t), icon: polyDrillIcon(t), href: '#/poly/' + t })),
             ]
           : [];
       const added = Object.keys((C().data['course'] as { added?: Record<string, unknown> } | undefined)?.added ?? {})
@@ -212,14 +224,14 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
         lessons,
         lanes: C().languages.length > 1,
         nodes: map,
-        near: map.length - cut > 2 ? cut : null,
-        legend,
-        today: act.length >= 2 ? act.map(c => ({ code: c, flag: rt.info(c).flag, label: rt.info(c).label, on: todays.includes(c) })) : null,
+        ...near(map),
+        today: today(),
         added,
         across,
         drills,
       };
     },
+    today,
     start() {
       const p = plan(),
         c1 = card(p);
@@ -255,28 +267,24 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
     removeAdded: c => {
       void d.claude.removeAdded(c);
     },
-    icon: key => frameShell().svg?.(key) ?? document.createTextNode(''),
+    icon: key => d.frame.icon(key),
     sheet(title, build) {
-      frameShell().sheet?.(title, build);
+      d.frame.sheet(title, build);
     },
+    /** The one writer of the summary (meta:langsum): the combined home, as it is drawn. A page of one language leaves it as
+        it is (the summary is the course's: its next lesson in today's languages). */
     remember() {
       const acc = rt.UI.acc,
         id = rt.UI.id;
-      if (!rt.FR.on || !acc || !id || !rt.UI.C || rt.UI.scope) return;
+      if (!acc || !id || !rt.UI.C || rt.UI.scope) return;
       const next = plan().steps.find(s => s.kind === 'lesson')?.node ?? null;
-      const kv = (globalThis as { NoemaCore?: { storage?: { kv?: { get(k: string): string | null; set(k: string, v: string): void } } } })
-        .NoemaCore?.storage?.kv;
-      if (!kv) return;
       const k = `noema1:${acc}:meta:langsum`,
         n = next ? C().nodes[next] : undefined;
       let all: Record<string, unknown> = {};
       try {
-        all = (JSON.parse(kv.get(k) ?? '{}') as Record<string, unknown> | null) ?? {};
+        all = (JSON.parse(d.kv.get(k) ?? '{}') as Record<string, unknown> | null) ?? {};
       } catch (e) {
-        (globalThis as { NoemaCore?: { errors?: { report(e: unknown, o: object): void } } }).NoemaCore?.errors?.report(e, {
-          where: 'lang.home.summary',
-          severity: 'warning',
-        });
+        d.report(e, 'lang.home.summary'); // a damaged summary: written again
       }
       all[id] = {
         at: Date.now(),
@@ -284,7 +292,11 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
         next: n && next ? { node: next, step: stepLabel(n), title: n.title } : null,
         lang: rt.UI.lang,
       };
-      kv.set(k, JSON.stringify(all));
+      try {
+        d.kv.set(k, JSON.stringify(all));
+      } catch (e) {
+        d.report(e, 'lang.home.summary'); // the device's storage is full: the Languages tab shows the summary it had
+      }
     },
   };
 }

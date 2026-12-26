@@ -1133,19 +1133,15 @@ export function createApp(win: Window = window): App {
     // the frame opens on Today and needs no subject; the picker at start stays for whoever asked for it (Me › Profile)
     const picked = (!meta && !SHELL()) || (ask && !cur.skipPicker && !url.get('subject')) ? ((await N.pickSubject?.(a.id)) ?? null) : null;
     meta = picked ?? meta;
-    // a language course (docs/LANGUAGES.md §8): with shell: false it takes the whole page; in the frame it opens at #/lang/<course>
-    if (meta?.kind === 'language' && !SHELL()) {
-      await contractsIn();
-      await boot.startLanguage?.(a, meta);
-      return;
-    }
+    // a language course (docs/LANGUAGES.md §8) always opens inside the frame, at #/lang/<course>
     const course = meta?.kind === 'language' ? meta : null;
-    if (course && SHELL()) {
+    if (course) {
       await contractsIn();
       boot.langBoot?.(a, course, url.get('subject') === course.id);
     }
-    // a subject's pages are the frame's whatever the config says (shell: false keeps only a language course's own page)
-    if (SHELL() || (meta && !course)) {
+    // a subject's pages and a language course are the frame's whatever the config says (shell: false keeps the classic
+    // screens only for a start with no subject)
+    if (SHELL() || meta) {
       // a subject chosen at the start (or any subject with shell: false, which has no Today) opens on its home, not on Today
       if (meta && !course && (picked || !SHELL()) && /^#?\/?$/.test(location.hash))
         history.replaceState(history.state, '', location.pathname + location.search + '#/subject');
@@ -1153,8 +1149,7 @@ export function createApp(win: Window = window): App {
       offSplash();
     }
     if (!meta || course) {
-      if (SHELL()) {
-        offSplash();
+      if (SHELL() || course) {
         void contractsIn();
         react.dayStart(a.id);
         N.autoBackup.start(a.id).catch(core.errors.catcher('loader.autobackup', { severity: 'warning' }));

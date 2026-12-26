@@ -13,29 +13,32 @@
  * records it on top of the log (P1-R2-01) — the s:lang: rows are never written over, so a stale copy never wins there.
  */
 import type { BaseWin, PageRuntime } from './base.ts';
+import type { LegacyItem } from './exercises.ts';
 import type { KnownLang, LegacyLearner } from './runtime.ts';
 import type { RunItem } from './runs.ts';
 
 /** What this part uses of engine/langcore.js. */
-export interface LearnerCore {
-  nativeOf(C: unknown, native: unknown, knows: unknown): KnownLang | null;
-  nativeKnows(native: KnownLang | null): readonly KnownLang[];
-  speaksOf(knows: unknown, native: unknown): readonly KnownLang[];
-  fromKV(C: unknown, kv: unknown): LegacyLearner;
-  toKV(C: unknown, L: LegacyLearner): Record<string, unknown>;
-  studyLangs(
-    all: readonly string[],
-    answer: readonly string[] | null,
-    before: unknown,
-  ): { langs: string[]; chosen: boolean; none: boolean };
-  dayNumber(): number;
-  scriptSession(
-    C: unknown,
-    L: LegacyLearner,
-    code: string,
-    day: number,
-    o: { n: number },
-  ): readonly { readonly item?: unknown; readonly intro?: unknown }[];
+declare module './runtime.ts' {
+  interface LangCore {
+    nativeOf(C: unknown, native: unknown, knows: unknown): KnownLang | null;
+    nativeKnows(native: KnownLang | null): readonly KnownLang[];
+    speaksOf(knows: unknown, native: unknown): readonly KnownLang[];
+    fromKV(C: unknown, kv: unknown): LegacyLearner;
+    toKV(C: unknown, L: LegacyLearner): Record<string, unknown>;
+    studyLangs(
+      all: readonly string[],
+      answer: readonly string[] | null,
+      before: unknown,
+    ): { langs: string[]; chosen: boolean; none: boolean };
+    dayNumber(): number;
+    scriptSession(
+      C: unknown,
+      L: LegacyLearner,
+      code: string,
+      day: number,
+      o: { n: number },
+    ): readonly { readonly item?: LegacyItem; readonly intro?: unknown }[];
+  }
 }
 /** The learning log's progress of the languages (src/features/languages/application/progress.ts) as the runtime calls it. */
 export interface LangProgress {
@@ -54,7 +57,7 @@ type Settings = Record<string, unknown>;
 export function learnerTools(rt: PageRuntime, win: BaseWin) {
   const doc = win.document,
     UI = rt.UI;
-  const N = (): LearnerCore => rt.N as unknown as LearnerCore;
+  const N = (): PageRuntime['N'] => rt.N;
   const kvs = () => win.NoemaCore.storage.kv;
   const report = (where: string) => (e: unknown) => {
     win.NoemaCore.errors.report(e, { where, severity: 'warning' });
@@ -337,7 +340,7 @@ export function learnerTools(rt: PageRuntime, win: BaseWin) {
         .filter((x): x is number => x != null);
       if (!seen.length || Math.min(...seen) >= day) continue;
       for (const x of N().scriptSession(C(), L(), c, day, { n: 3 }))
-        out.push({ kind: 'script', lang: c, lex: null, it: x.item ?? null, intro: x.intro ?? null } as unknown as RunItem);
+        out.push({ kind: 'script', lang: c, lex: null, it: x.item ?? null, intro: x.intro ?? null } satisfies RunItem);
     }
     return out;
   }
