@@ -73,7 +73,22 @@ export interface SectionDef {
    * key, a word of the full name, which stays the link's accessible name), by screen id; absent: the row wraps
    */
   readonly tabs?: Readonly<Record<string, { readonly icon: IconName; readonly short?: string }>>;
+  /**
+   * its sub-tabs in groups (phase 4, the mockup's Organisation: Setup · People): a picker of the group, then the group's
+   * sub-tabs only; a sub-tab no group names belongs to the first group
+   */
+  readonly groups?: readonly SubGroup[];
 }
+
+/** a group of a section's sub-tabs: its name (an i18n key) and its screens by id */
+export interface SubGroup {
+  readonly key: string;
+  readonly label: string;
+  readonly ids: readonly string[];
+}
+
+/** the group a sub-tab belongs to (the first when no group names it) */
+export const groupOf = (groups: readonly SubGroup[], id: string): SubGroup | undefined => groups.find(g => g.ids.includes(id)) ?? groups[0];
 
 const today = (label = 'inst.space.sec.today'): SectionDef => ({
   key: 'today',
@@ -111,6 +126,21 @@ const lessons: SectionDef = {
 };
 const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
+/** phase 4 (UI-4): the school's setup and its people, in the mockup's two groups of the Organisation section */
+const ORG_SETUP = ['admin.setup', 'admin.settings', 'school.tree', 'school.calendar', 'school.brand', 'school.rooms', 'school.signin'];
+const ORG_PEOPLE = ['admin.members', 'enrol.apps', 'enrol.learners', 'school.roster'];
+const org: SectionDef = {
+  key: 'org',
+  icon: 'gear',
+  label: { key: 'inst.space.sec.org' },
+  ids: ORG_IDS,
+  areas: ['admin', 'school', 'enrol'],
+  // no list of sub-tabs: they come in the order of the nav, so "Get started" still leaves it once the setup is done
+  groups: [
+    { key: 'setup', label: 'inst.space.group.setup', ids: ORG_SETUP },
+    { key: 'people', label: 'inst.space.group.people', ids: ORG_PEOPLE },
+  ],
+};
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
 /** the sections of each kind of space, in the frame's order (docs/adr/073 §Sections) */
@@ -123,7 +153,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     grades,
     teaching,
     messages,
-    { key: 'org', icon: 'gear', label: { key: 'inst.space.sec.org' }, ids: ORG_IDS, areas: ['admin'] },
+    org,
     { key: 'compliance', icon: 'lock', label: { key: 'inst.space.sec.compliance' }, ids: COMPLIANCE_IDS },
   ],
   tutor: [

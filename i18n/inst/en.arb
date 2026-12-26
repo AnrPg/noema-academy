@@ -647,5 +647,25 @@
   "inst.err.auth.forbidden.ai_draft_author": "Only the person who asked Claude for this draft, or a teacher of its class, can publish it.",
   "@inst.err.auth.forbidden.ai_draft_author": {
     "description": "Server refusal auth.forbidden, reason ai_draft_author: a manager tried to publish another teacher's draft by Claude (ADR 061)."
+  },
+  "inst.area.school": "School setup",
+  "@inst.area.school": {
+    "description": "Name of the institutions area of a school’s setup (phase 4): structure, calendar, branding, rooms, sign-in, import."
+  },
+  "inst.area.enrol": "Enrolment and records",
+  "@inst.area.enrol": {
+    "description": "Name of the institutions area of applications, student records and enrolment changes (phase 4)."
+  },
+  "inst.space.group.setup": "Setup",
+  "@inst.space.group.setup": {
+    "description": "A group of the Organisation section’s sub-tabs: setting the institution up (structure, calendar, branding, rooms, sign-in)."
+  },
+  "inst.space.group.people": "People",
+  "@inst.space.group.people": {
+    "description": "A group of the Organisation section’s sub-tabs: members, applications, learners and import."
+  },
+  "inst.space.group.pick": "Group of pages",
+  "@inst.space.group.pick": {
+    "description": "Hidden label of the picker of a section’s group of sub-tabs (Setup or People)."
   }
 }
