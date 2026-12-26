@@ -16,14 +16,14 @@ test('the scenarios are sound: five languages, catalogue terms, libraries checke
   assert.deepEqual(scenarioProblems(SCENARIO_FILE, new Set(release.terms.map(t => t.id))), []);
   assert.ok(SCENARIOS.filter(s => s.engine === 'dialogue@1').length >= 3);
   assert.ok(SCENARIOS.filter(s => s.engine === 'diagnosis@1').length >= 2);
-  // phase 6 (docs/adr/092): a virtual class for class teachers, a practicum for tutors, and difficult conversations
+  // phase 6 (docs/adr/098): a virtual class for class teachers, a practicum for tutors, and difficult conversations
   assert.ok(SCENARIOS.filter(s => s.engine === 'classroom@1' && s.audience === 'class').length >= 3);
   assert.ok(SCENARIOS.filter(s => s.engine === 'practicum@1' && s.audience === 'tutor').length >= 2);
   for (const id of ['upset-parent-grade', 'discouraged-learner', 'colleague-disagrees'])
     assert.equal(scenarioOf(id)?.engine, 'dialogue@1', id);
 });
 
-test('a broken virtual class or practicum is caught (docs/adr/092)', () => {
+test('a broken virtual class or practicum is caught (docs/adr/098)', () => {
   const terms = new Set(release.terms.map(t => t.id));
   const c = SCENARIOS.find((s): s is ClassroomScenario => s.engine === 'classroom@1');
   const p = SCENARIOS.find((s): s is PracticumScenario => s.engine === 'practicum@1');
@@ -93,7 +93,7 @@ test('a rehearsal chooses the short scenarios sharing most terms; without any, o
     none.map(id => scenarioOf(id)?.engine),
     ['dialogue@1', 'diagnosis@1'],
   );
-  // a virtual class's lesson and a practicum are played on their own, never chosen for a rehearsal (docs/adr/092)
+  // a virtual class's lesson and a practicum are played on their own, never chosen for a rehearsal (docs/adr/098)
   assert.ok(
     chooseScenarios(['spacing-effect', 'differentiated-instruction', 'group-work']).every(id =>
       ['dialogue@1', 'diagnosis@1'].includes(scenarioOf(id)?.engine ?? ''),
@@ -232,6 +232,6 @@ test('“learners need help” sends the teacher to a scenario that trains scaff
   const help = out.find(s => s.code === 'learners_need_help');
   assert.ok(help && help.scenarios.length > 0);
   for (const id of help.scenarios) assert.ok(SCENARIOS.find(s => s.id === id)?.terms.includes('scaffolding'), id);
-  // graded help for one learner, and differentiation with support in a mixed class (docs/adr/092)
+  // graded help for one learner, and differentiation with support in a mixed class (docs/adr/098)
   assert.deepEqual(help.scenarios, ['graded-help', 'mixed-class-fractions']);
 });

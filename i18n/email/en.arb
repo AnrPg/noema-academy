@@ -272,10 +272,26 @@
   },
   "email.notify.tdev.observation.subject": "A peer observation",
   "@email.notify.tdev.observation.subject": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind tdev.observation (peer observation, docs/adr/094). Short."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind tdev.observation (peer observation, docs/adr/100). Short."
   },
   "email.notify.tdev.observation.body": "A colleague asked you to observe a lesson, or an observation of yours has news. Open the app to see it.",
   "@email.notify.tdev.observation.body": {
-    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind tdev.observation (peer observation, docs/adr/094). No names or notes: the app shows them."
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind tdev.observation (peer observation, docs/adr/100). No names or notes: the app shows them."
+  },
+  "email.notify.wellbeing.escalated.subject": "A wellbeing alert for you",
+  "@email.notify.wellbeing.escalated.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind wellbeing.escalated (wellbeing alerts, docs/adr/097), to a counsellor. Short."
+  },
+  "email.notify.wellbeing.escalated.body": "A wellbeing alert was handed to you for review. Open the app to see it.",
+  "@email.notify.wellbeing.escalated.body": {
+    "description": "E-mail body of a notification of kind wellbeing.escalated (docs/adr/097). No names, signals or notes: the app shows them to the counsellor only."
+  },
+  "email.notify.wellbeing.contact.subject": "An invitation to talk",
+  "@email.notify.wellbeing.contact.subject": {
+    "description": "Subject of a notification of kind wellbeing.contact (docs/adr/097): a counsellor invites the reader to talk. Short; never names an alert."
+  },
+  "email.notify.wellbeing.contact.body": "A counsellor at the school would like to talk with you. Open the app to see who.",
+  "@email.notify.wellbeing.contact.body": {
+    "description": "E-mail body of a notification of kind wellbeing.contact (docs/adr/097). No names, signals or notes."
   }
 }

@@ -1,8 +1,8 @@
 /**
- * CommunityStore (plan TD1-SIM, code Τ5, docs/adr/094): a teacher's study entries, progress records (derived, with their
+ * CommunityStore (plan TD1-SIM, code Τ5, docs/adr/100): a teacher's study entries, progress records (derived, with their
  * history) and badges; peer observations; practice groups. It runs inside a tenancy unit of work (src/ports/tenancy.ts),
  * as the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts,
- * cloud/sql/institutions/071_tdev_community.sql) decides:
+ * cloud/sql/institutions/062_tdev_community.sql) decides:
  *  · study entries, progress records, the progress head and badges are the person's alone (no manager, nobody else);
  *  · an observation is read only by the person observed and the observer; the observed asks, the observer answers once;
  *  · practice groups and their members are read by the tenant's teaching staff (owner, admin, teacher); a person joins and

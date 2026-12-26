@@ -1,4 +1,4 @@
-# ADR 092 · Teacher training: a virtual class, a virtual practicum and difficult conversations
+# ADR 098 · Teacher training: a virtual class, a virtual practicum and difficult conversations
 
 * **Status:** accepted (2026-12-26); plan task TD1-SIM of phase 6 (docs/plan/INSTITUTIONS_PLAN.md, code Τ2; context C18;
   pattern Simulation), part 1: the advanced simulations. The locked text of Τ2: a virtual practicum of 12 virtual weeks
@@ -24,7 +24,7 @@ teacher's own; events carry ids only.
   like the others in `index.ts`), behind the same `SimulationEngine` contract and the same operations
   (`tdev.start_simulation`, `tdev.act`, `tdev.get_simulation_view`, `tdev.complete_episode`, `tdev.replay`). No new
   operation, event, table or port method. `ENGINE_IDS` (`src/contracts/tdev.ts`) has four engines; the table's list of
-  engines grows by `cloud/sql/institutions/072_tdev_sim.sql` (the union of what is there and the new ids, so it runs in
+  engines grows by `cloud/sql/institutions/063_tdev_sim.sql` (the union of what is there and the new ids, so it runs in
   any order and again; `tests/rls_isolation.py` checks the table accepts every id of `ENGINE_IDS`). Every draw comes from
   a mulberry32 stream of the seed named by its part (`streamOf(seed, "<purpose>:<segment or week>:<seat or learner>")`),
   so a draw never depends on the order others are made in; no clock, no `Math.random` (`tests/simulation_seed.js` checks

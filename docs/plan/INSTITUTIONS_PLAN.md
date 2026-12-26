@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 440 λειτουργίες API/MCP, 263 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 458 λειτουργίες API/MCP, 274 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -543,9 +543,9 @@ flowchart TB
 | **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/exam_diagnosis.js | M, M |
 | **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/marking_appeals.js | L, H |
 | **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/grades_reports.js | L, M |
-| **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
-| **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
-| **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
+| **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS) | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/school_reports.js | M, M |
+| **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/school_learning.js | M, M |
+| **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/lrs_wellbeing.js | M, H |
 | **UI-4** Οθόνες φάσης 4 | S1-REP, S1-LRS, S1-OFF, S1-LIB, S1-SSO, L4-ICS, TH1-COMM, LX-INST, LX-EXAM | Μ4 | Οθόνες σχολείου | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 4 | XL, M |
 
 ### Φάση 5: Πανεπιστήμιο
@@ -1546,13 +1546,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-GRD`.
-- Contexts: C19, C20. ADR: 010. Μοτίβα: Read model, k-anonymity.
-- Αρχεία: `src/features/analytics`, `src/features/integrations/export`.
-- Λειτουργίες (9): `integ.export_csv`, `integ.export_xapi`, `integ.get_export`, `report.get_evaluation_results`, `report.get_institution_report`, `report.get_teacher_workload`, `report.open_evaluation`, `report.refresh`, `report.submit_evaluation`.
-- Γεγονότα (5): `CsvExportRequested`, `EvaluationOpened`, `EvaluationSubmitted`, `ReportRefreshed`, `XapiExportRequested`.
-- Παραδοτέα: InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI.
+- Contexts: C19, C20. ADR: 010, 095. Μοτίβα: Read model, k-anonymity.
+- Αρχεία: `src/features/analytics`, `src/features/integrations/application/exports.ts`, `src/features/integrations/domain/export-formats.ts`.
+- Λειτουργίες (17): `integ.export_oneroster_results`, `integ.export_report`, `integ.get_export`, `integ.list_exports`, `report.close_evaluation`, `report.get_evaluation`, `report.get_evaluation_results`, `report.get_institution_report`, `report.get_teacher_workload`, `report.list_evaluation_comments`, `report.list_evaluation_forms`, `report.list_evaluations`, `report.moderate_evaluation_comment`, `report.open_evaluation`, `report.refresh`, `report.save_evaluation_form`, `report.submit_evaluation`.
+- Γεγονότα (8): `EvaluationClosed`, `EvaluationCommentModerated`, `EvaluationFormSaved`, `EvaluationOpened`, `EvaluationSubmitted`, `OneRosterExportRequested`, `ReportExportRequested`, `ReportRefreshed`.
+- Παραδοτέα: InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS).
 - Αποδοχή: Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις.
-- Πύλη: tests/anon_eval.js
+- Πύλη: tests/school_reports.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1560,12 +1560,13 @@ flowchart TB
 
 - Φάση 4, πακέτο LX, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-REP`, `LX-CLASS`.
-- Contexts: C19. ADR: 018, 023. Μοτίβα: Read model, k-anonymity.
-- Αρχεία: `src/features/analytics/programme`.
+- Contexts: C19. ADR: 018, 023, 096. Μοτίβα: Read model, k-anonymity.
+- Αρχεία: `src/features/analytics/application/programme.ts`, `src/features/analytics/domain/programme.ts`, `src/features/analytics/domain/programme.test.ts`.
 - Λειτουργίες (1): `report.get_programme_learning`.
+- Γεγονότα (1): `ProgrammeLearningRefreshed`.
 - Παραδοτέα: Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών.
 - Αποδοχή: Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.
-- Πύλη: tests/programme_learning.js
+- Πύλη: tests/school_learning.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1573,13 +1574,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `integrations`, μέγεθος M, κίνδυνος H.
 - Προαπαιτεί: `S1-REP`, `L2-AGT`.
-- Contexts: C20, C16, C11. ADR: 021, 024. Μοτίβα: Adapter, Escalation.
+- Contexts: C20, C16, C11. ADR: 021, 024, 097. Μοτίβα: Adapter, Escalation.
 - Αρχεία: `src/features/integrations/lrs`, `src/features/agents/wellbeing`.
-- Λειτουργίες (4): `agents.list_wellbeing_alerts`, `agents.route_wellbeing_alert`, `integ.configure_lrs`, `integ.get_lrs_status`.
-- Γεγονότα (2): `LrsConfigured`, `WellbeingAlertRouted`.
+- Λειτουργίες (14): `agents.get_wellbeing_alert`, `agents.get_wellbeing_rules`, `agents.list_wellbeing_alerts`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`, `agents.scan_wellbeing`, `agents.set_wellbeing_rules`, `integ.configure_lrs`, `integ.export_xapi`, `integ.get_lrs_status`, `integ.list_lrs_statements`, `integ.remove_lrs`, `integ.retry_lrs_statements`, `integ.set_lrs_sending`.
+- Γεγονότα (9): `LrsConfigured`, `LrsRemoved`, `LrsSendingSet`, `LrsStatementsRetried`, `WellbeingAlertReviewed`, `WellbeingAlertRouted`, `WellbeingRulesSet`, `WellbeingScanned`, `XapiExportRequested`.
 - Παραδοτέα: xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review).
 - Αποδοχή: Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.
-- Πύλη: tests/wellbeing_route.js
+- Πύλη: tests/lrs_wellbeing.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1599,8 +1600,8 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `integrations`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `P0-API`, `S1-SSO`.
-- Contexts: C20. ADR: 021. Μοτίβα: Adapter, ACL.
-- Αρχεία: `src/features/integrations/lti`.
+- Contexts: C20. ADR: 021, 092. Μοτίβα: Adapter, ACL.
+- Αρχεία: `src/features/integrations/application/lti`, `src/features/integrations/domain/lti`, `src/adapters/lti`.
 - Λειτουργίες (5): `integ.lti_deep_link`, `integ.lti_launch`, `integ.lti_members`, `integ.lti_post_score`, `integ.register_lti_platform`.
 - Γεγονότα (4): `LtiDeepLinkCreated`, `LtiLaunched`, `LtiPlatformRegistered`, `ScorePosted`.
 - Παραδοτέα: Launch, Deep Linking, AGS, NRPS.
@@ -1613,7 +1614,7 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `enrolment`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `S1-ENR`, `PD2-PLAN`.
-- Contexts: C3, C5. ADR: 021. Μοτίβα: Window, Framework mapping.
+- Contexts: C3, C5. ADR: 021, 093, 094. Μοτίβα: Window, Framework mapping.
 - Αρχεία: `src/features/enrolment`, `src/features/planning/outcomes`.
 - Λειτουργίες (3): `enrol.check_eligibility`, `enrol.drop_section`, `enrol.enrol_in_section`.
 - Γεγονότα (2): `EnrolmentActivated`, `EnrolmentDropped`.

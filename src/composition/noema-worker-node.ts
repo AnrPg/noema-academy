@@ -13,6 +13,8 @@ import { pgOfficeReminders } from '../adapters/postgres/office.ts';
 import { pgItemStatsWork } from '../adapters/postgres/quality.ts';
 import { collectFiles } from '../features/assignments/application/file-garbage.ts';
 import { refreshItemStats } from '../features/content/application/quality.ts';
+import { pgProgrammeWork } from '../adapters/postgres/programme.ts';
+import { refreshProgrammeLearning } from '../features/analytics/application/programme.ts';
 import { createWorker } from './noema-worker.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
@@ -30,7 +32,14 @@ import { anchorChains } from '../features/compliance/application/audit.ts';
 import { httpWebhookSender } from '../adapters/webhooks/http.ts';
 import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
 import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
+import { pgLrsQueue } from '../adapters/postgres/lrs.ts';
+import { httpLrsSender } from '../adapters/lrs/http.ts';
+import { deliverLrs, LRS_SUBSCRIBER, lrsConsumer } from '../features/integrations/application/lrs/deliver.ts';
 import { pgRosterDue } from '../adapters/postgres/roster.ts';
+import { pgLtiScoreQueue } from '../adapters/postgres/lti.ts';
+import { ltiAdvantage } from '../adapters/lti/advantage.ts';
+import { lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
+import { deliverLtiScores, type ScoreDeliveryDeps } from '../features/integrations/application/lti/scores.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
 import { aesGcmCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
@@ -44,6 +53,12 @@ const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
   return buf;
 };
+
+/** HMAC-SHA-256 of a message under a key given as hex, as hex (a learner's pseudonym in a school's LRS, docs/adr/097) */
+export async function hmacHex(keyHex: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', Buffer.from(keyHex, 'hex'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))).toString('hex');
+}
 
 export function runWorker(env: NodeJS.ProcessEnv): void {
   const url = env['NOEMA_DATABASE_URL'];
@@ -97,6 +112,10 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: WEBHOOK_SUBSCRIBER, kind: 'webhook', events: WEBHOOK_EVENTS },
     webhookConsumer({ queue: hooks.queue, now: Date.now }),
   );
+  // S1-LRS: the learning events become the statements of the schools whose learning record store is active (docs/adr/097);
+  // subscribed before the erasure saga, as the webhooks are
+  const lrsQueue = pgLrsQueue(sql);
+  worker.subscribe(LRS_SUBSCRIBER, lrsConsumer({ queue: lrsQueue, now: Date.now }));
   // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
   // the person's own proposals to the pedagogy catalogue are part of their export (phase-3 review S1-16)
@@ -156,6 +175,24 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       if (!r || r.sent + r.retried + r.failed === 0) if (!stopped()) await sleep(1000);
     }
   })();
+  // S1-LRS: the statements due go to each school's LRS, in their own loop (a slow LRS holds up nothing else); the schools'
+  // credentials and pseudonym keys are opened with NOEMA_SECRETS_KEY (without it nothing is sent, and what waits waits)
+  const lrsSecrets = secretBoxFrom(env['NOEMA_SECRETS_KEY']);
+  if (!lrsSecrets) tracer.log('warn', 'worker.lrs', { 'error.type': 'secrets_key_missing' });
+  const lrs = (async () => {
+    while (!stopped()) {
+      const r = lrsSecrets
+        ? await deliverLrs(
+            { queue: lrsQueue, sender: httpLrsSender({ fetch: pinnedFetch() }), secrets: lrsSecrets, hmac: hmacHex, now: Date.now },
+            200,
+          ).catch((e: unknown) => {
+            failed('noema.worker.lrs')(e);
+            return null;
+          })
+        : null;
+      if (!r || r.sent + r.retried + r.failed === 0) for (let i = 0; i < 5 && !stopped(); i++) await sleep(1000);
+    }
+  })();
   // job lanes (NOEMA_WORKER_JOBS, default 2): each runs one job at a time, apart from the events
   const lanes = Array.from(
     {
@@ -182,6 +219,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const reminders = pgLessonReminders(sql);
   const officeReminders = pgOfficeReminders(sql);
   const stats = { work: pgItemStatsWork(sql), now: Date.now, newId };
+  const programme = { work: pgProgrammeWork(sql), now: Date.now, newId };
   // The periodic tasks (S1-19): each runs at start and then once per period across all replicas (a lease in the
   // database decides which replica, and a rollout does not postpone it); a run never overlaps the one before.
   const lease = pgTaskLease(sql);
@@ -211,9 +249,29 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       : null;
   if (!rosters) tracer.log('warn', 'worker.rosters', { 'error.type': 'roster_settings_incomplete' });
   const rosterDue = pgRosterDue(sql);
+  // U1-LTI: the scores queued for learning platforms go out (AGS 2.0, docs/adr/092), the client assertions signed with the
+  // tool's keys (NOEMA_LTI_KEYS, the API's ring); without them nothing is sent and the scores wait
+  const ltiKeysText = env['NOEMA_LTI_KEYS'] ?? '';
+  if (!ltiKeysText) tracer.log('warn', 'worker.lti', { 'error.type': 'lti_keys_unset' });
+  const ltiScores: ScoreDeliveryDeps | null = ltiKeysText
+    ? (() => {
+        const ring = (): ReturnType<typeof parseLtiKeys> =>
+          parseLtiKeys(ltiKeysText).catch((e: unknown) => {
+            tracer.log('warn', 'worker.lti', { 'error.type': 'lti_keys_invalid' });
+            throw e;
+          });
+        return {
+          queue: pgLtiScoreQueue(sql),
+          advantage: ltiAdvantage({ fetch: pinnedFetch(), keys: lazyLtiToolKeys(ring), now: Date.now, newId }),
+          now: Date.now,
+        };
+      })()
+    : null;
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // S1-SSO: the roster sources due a sync, every quarter of an hour (each keeps its own every N hours)
     { id: 'noema.worker.rosters', every: 900_000, run: () => (rosters ? syncDue(rosters, rosterDue, Date.now()) : Promise.resolve()) },
+    // U1-LTI: the scores due for learning platforms, every minute (each tried again later when the platform does not answer)
+    { id: 'noema.worker.lti_scores', every: 60_000, run: () => (ltiScores ? deliverLtiScores(ltiScores, 100) : Promise.resolve()) },
     // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
@@ -228,6 +286,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       run: () => publishDueAnnouncements({ transact: tenancy, now: Date.now, newId, due: pgDueAnnouncements(sql) }),
     },
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
+    // LX-INST: the school's learning aggregates, once a day per tenant or within the hour of a refresh asked for (docs/adr/096)
+    { id: 'noema.worker.programme', every: 900_000, run: () => refreshProgrammeLearning(programme) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },
     // S1-09: each chain's head is signed hourly with a key the database never sees (NOEMA_AUDIT_ANCHOR_KEY)
@@ -266,7 +326,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const stop = async (): Promise<void> => {
     run.stopping = true;
     clearInterval(flush);
-    await Promise.all([events, webhooks, periodic, ...lanes]);
+    await Promise.all([events, webhooks, lrs, periodic, ...lanes]);
     await tracer.flush();
     await sql.end();
     process.exit(0);

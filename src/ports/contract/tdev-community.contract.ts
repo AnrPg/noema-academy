@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The CommunityStore contract (plan TD1-SIM, docs/adr/094): every adapter passes it, with the same answers as
- * cloud/sql/institutions/071_tdev_community.sql and the generated policies. Study entries, progress records, the head and
+ * The CommunityStore contract (plan TD1-SIM, docs/adr/100): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/062_tdev_community.sql and the generated policies. Study entries, progress records, the head and
  * badges are the person's alone; an observation is read only by the pair and answered once by its observer; practice
  * groups are open to the teaching staff, one per subject. `make()` gives a fresh, empty unit of work.
  */

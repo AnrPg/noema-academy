@@ -15,7 +15,7 @@ export type Measure =
   | 'hypothesis_closed'
   | 'session_completed'
   | 'calibration_improves'
-  // the teacher's advisor (docs/adr/093): did the teacher practise or plan with the suggested term afterwards?
+  // the teacher's advisor (docs/adr/099): did the teacher practise or plan with the suggested term afterwards?
   | 'technique_taken_up'
   | 'none';
 
@@ -47,7 +47,7 @@ export const ACTIONS = Object.freeze({
   self_explain: { power: 'suggest', measure: 'next_independent_ok', term: 'self_explanation' },
   independent_followup: { power: 'suggest', measure: 'next_independent_ok', term: 'retrieval' },
   review_item: { power: 'inform', measure: 'none', term: 'quality' },
-  // the teacher's advisor (docs/adr/093): one technique a week, read by the teacher on request; it never acts
+  // the teacher's advisor (docs/adr/099): one technique a week, read by the teacher on request; it never acts
   suggest_technique: { power: 'inform', measure: 'technique_taken_up', term: 'teacher_development' },
 } satisfies Record<string, ActionInfo>);
 

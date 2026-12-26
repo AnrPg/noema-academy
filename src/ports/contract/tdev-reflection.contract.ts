@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The TeacherReflectionStore contract (plan TD1-SIM, docs/adr/093): every adapter passes it, with the same answers as
- * cloud/sql/institutions/070_tdev_reflection.sql and the generated policies. A teacher's reflections and their advisor's
+ * The TeacherReflectionStore contract (plan TD1-SIM, docs/adr/099): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/061_tdev_reflection.sql and the generated policies. A teacher's reflections and their advisor's
  * suggestions are theirs alone (no other teacher, no manager, not the owner reads them); one reflection per lesson per
  * teacher, recorded again with its revision; one suggestion per week, its outcome written once. `make()` gives a fresh,
  * empty unit of work.

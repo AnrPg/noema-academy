@@ -1,0 +1,215 @@
+{
+  "@@locale": "en",
+  "inst.lti.page.refused_title": "This launch didn’t work",
+  "@inst.lti.page.refused_title": {
+    "description": "The title of the page a refused LTI launch shows."
+  },
+  "inst.lti.page.try_again": "Go back to your learning platform and open the link again. If it keeps happening, tell the person who set up Noema Academy there.",
+  "@inst.lti.page.try_again": {
+    "description": "Under the reason on a refused LTI launch page."
+  },
+  "inst.lti.deeplink.title": "Sending your choice",
+  "@inst.lti.deeplink.title": {
+    "description": "The title of the page that sends a teacher’s choice of content back to the learning platform (LTI Deep Linking)."
+  },
+  "inst.lti.deeplink.sending": "Sending your choice back to your learning platform…",
+  "@inst.lti.deeplink.sending": {
+    "description": "The text of the page that sends a choice of content back to the learning platform."
+  },
+  "inst.lti.deeplink.continue": "Continue",
+  "@inst.lti.deeplink.continue": {
+    "description": "The button that sends the choice when the browser runs no scripts."
+  },
+  "inst.lti.launch.no_platform": "Noema Academy doesn’t know this learning platform, or LTI is switched off for it.",
+  "@inst.lti.launch.no_platform": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.switched_off": "LTI is switched off here.",
+  "@inst.lti.launch.switched_off": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.state": "The launch came back without a valid sign-in step.",
+  "@inst.lti.launch.state": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.state_expired": "The launch took too long. Open the link again.",
+  "@inst.lti.launch.state_expired": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.browser": "The launch ended in another browser, or your browser blocked its cookie. Try opening the link in a new window.",
+  "@inst.lti.launch.browser": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.not_jwt": "The learning platform sent no readable launch.",
+  "@inst.lti.launch.not_jwt": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.no_kid": "The launch names no key of the learning platform.",
+  "@inst.lti.launch.no_kid": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.unknown_kid": "The launch is signed with a key the learning platform doesn’t publish.",
+  "@inst.lti.launch.unknown_kid": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.algorithm": "The launch is signed in a way Noema Academy doesn’t accept.",
+  "@inst.lti.launch.algorithm": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.signature": "The launch’s signature is wrong.",
+  "@inst.lti.launch.signature": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.issuer": "The launch comes from another learning platform than the one it started at.",
+  "@inst.lti.launch.issuer": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.audience": "The launch is meant for another tool.",
+  "@inst.lti.launch.audience": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.azp": "The launch names another tool as its receiver.",
+  "@inst.lti.launch.azp": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.expired": "The launch has expired. Open the link again.",
+  "@inst.lti.launch.expired": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.issued_at": "The launch’s time is wrong: check the learning platform’s clock.",
+  "@inst.lti.launch.issued_at": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.nonce": "The launch doesn’t belong to this sign-in step.",
+  "@inst.lti.launch.nonce": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.replayed": "This launch was used already. Open the link again.",
+  "@inst.lti.launch.replayed": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.deployment": "Noema Academy isn’t set up for this deployment of the learning platform.",
+  "@inst.lti.launch.deployment": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.message_type": "The launch is of a kind Noema Academy doesn’t handle.",
+  "@inst.lti.launch.message_type": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.version": "The launch isn’t LTI 1.3.",
+  "@inst.lti.launch.version": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.resource_link": "The launch doesn’t say which link was opened.",
+  "@inst.lti.launch.resource_link": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.roles": "The launch’s roles can’t be read.",
+  "@inst.lti.launch.roles": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.user": "The launch doesn’t say who you are.",
+  "@inst.lti.launch.user": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.target_link_uri": "The launch leads to an address that isn’t Noema Academy’s.",
+  "@inst.lti.launch.target_link_uri": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.deep_linking_settings": "The request to choose content doesn’t say where to send the choice.",
+  "@inst.lti.launch.deep_linking_settings": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.registrar_gone": "The person who connected this learning platform can’t manage here any more. Someone who manages here has to connect it again.",
+  "@inst.lti.launch.registrar_gone": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.too_many_members": "There’s no room for more members here.",
+  "@inst.lti.launch.too_many_members": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.unavailable": "Noema Academy can’t take launches right now. Try again in a moment.",
+  "@inst.lti.launch.unavailable": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.problem.erasing": "This place is being erased: nothing can change now.",
+  "@inst.lti.problem.erasing": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.not_a_person": "Only a person can do this, not an agent or a service.",
+  "@inst.lti.problem.not_a_person": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.url": "The learning platform’s addresses must start with https://.",
+  "@inst.lti.problem.url": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.issuer_taken": "This learning platform and client ID are already connected elsewhere.",
+  "@inst.lti.problem.issuer_taken": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_deployments": "Add at least one deployment ID of the learning platform.",
+  "@inst.lti.problem.no_deployments": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.launch_used": "This launch was opened already. Open the link in your learning platform again.",
+  "@inst.lti.problem.launch_used": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.launch_expired": "This launch has expired. Open the link in your learning platform again.",
+  "@inst.lti.problem.launch_expired": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.not_deep_linking": "This launch doesn’t ask to choose content.",
+  "@inst.lti.problem.not_deep_linking": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.not_instructor": "Only someone who teaches in the learning platform can choose content.",
+  "@inst.lti.problem.not_instructor": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.already_answered": "The content for this request was chosen already.",
+  "@inst.lti.problem.already_answered": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_items": "Choose at least one item the learning platform accepts.",
+  "@inst.lti.problem.no_items": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.not_in_class": "Only published work of the place this launch opened can be chosen.",
+  "@inst.lti.problem.not_in_class": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_line_item_service": "The learning platform offers no gradebook service here.",
+  "@inst.lti.problem.no_line_item_service": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_members_service": "The learning platform doesn’t share its member list here.",
+  "@inst.lti.problem.no_members_service": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.not_linked": "This isn’t linked to a learning platform yet: open it once from there.",
+  "@inst.lti.problem.not_linked": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_grades": "There are no grades yet for anyone who came from the learning platform.",
+  "@inst.lti.problem.no_grades": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.keys_unset": "LTI isn’t set up on this server yet (its keys are missing).",
+  "@inst.lti.problem.keys_unset": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.registrar_gone": "The person who connected this learning platform can’t manage here any more: connect it again.",
+  "@inst.lti.problem.registrar_gone": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.platform_refused": "The learning platform refused the request.",
+  "@inst.lti.problem.platform_refused": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.platform_unreachable": "The learning platform isn’t answering. Try again later.",
+  "@inst.lti.problem.platform_unreachable": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  }
+}

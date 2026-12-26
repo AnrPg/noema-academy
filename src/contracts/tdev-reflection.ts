@@ -1,5 +1,5 @@
 /**
- * Reflection with data and the teacher's advisor (context C18; plan TD1-SIM, code Τ4, docs/adr/093), shared by the
+ * Reflection with data and the teacher's advisor (context C18; plan TD1-SIM, code Τ4, docs/adr/099), shared by the
  * operations' schemas (src/contracts/operations/catalog/tdev.ts), the TeacherReflectionStore port and its adapters and the
  * teacher-dev feature.
  *
@@ -83,7 +83,7 @@ export const NOT_A_CAUSE_KEY = 'inst.tdev.insight.not_a_cause';
 
 /**
  * The patterns the training rules know (one place: src/features/teacher-dev/domain/suggestions.ts), those of phase 3
- * (docs/adr/063) and those of the design doc D §7.7 (docs/adr/093).
+ * (docs/adr/063) and those of the design doc D §7.7 (docs/adr/099).
  */
 export const TRAINING_PATTERNS = [
   'misconceptions_in_class',

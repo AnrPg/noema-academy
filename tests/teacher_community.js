@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan TD1-SIM, code Τ5 (docs/adr/094): the teacher's progress and community over the operation bus, in memory.
+// Gate of plan TD1-SIM, code Τ5 (docs/adr/100): the teacher's progress and community over the operation bus, in memory.
 // Progress is derived records: each says the engine version that computed it, when, and the runs, plans and study
 // entries it came from; a new engine version recomputes them and keeps the older ones as history; a scenario and a seed
 // count once; the spaced review falls 1, 3, 7, 16 and 35 days after learning. A badge (an unsigned Open Badges 3.0

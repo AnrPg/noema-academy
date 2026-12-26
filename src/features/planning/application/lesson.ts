@@ -64,6 +64,8 @@ import {
   type PlanRefusal,
 } from '../domain/lesson/plan.ts';
 import { suggestFromInsight } from '../domain/lesson/suggest.ts';
+import { ALIGNING_TYPES, parentsOf, readCasePackage } from '../domain/outcomes/case.ts';
+import type { CaseLink } from '../../../ports/case-links.ts';
 import { applyTemplate, setAxis, templateOf, templatesOf } from '../domain/lesson/templates.ts';
 
 /** the releases of the catalogue a call on one plan reads: the plan's own and the newest (or why they are not there) */
@@ -573,6 +575,156 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await tx.outbox.append([e]);
       return ok({
         data: { framework: frameworkView(f), status: 'created', outcomes: outcomes.length },
+        events: [e.id],
+      });
+    });
+  });
+
+  // a CASE 1.1 package (docs/adr/094): read by the anti-corruption layer (domain/outcomes/case.ts) into a framework,
+  // imported as plan.import_framework imports one, its CASE identifiers kept (CaseLinkStore) and its aligning
+  // associations made outcome maps; the same package again (its identifiers and content) changes nothing
+  bus.handle('plan.import_case_framework', async (input: { tenantId: string; package: unknown }, ctx) => {
+    const now = d.now();
+    const op = 'plan.import_case_framework';
+    const read = readCasePackage(input.package);
+    if (!read.ok) return err(rule('case_invalid', read.message, { path: read.path }));
+    const c = read.value;
+    const content = c.framework;
+    return d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, now, op, input.tenantId, mayImportFramework);
+      if ('error' in g) return err(g.error);
+      // the frameworks this CASE document became before, by its identifier
+      const before = new Set(
+        (await tx.caseLinks.caseLinks(input.tenantId, { caseIds: [c.document.identifier] }))
+          .filter(l => l.kind === 'document')
+          .map(l => l.frameworkId),
+      );
+      const kept = (await tx.plans.frameworks(input.tenantId)).filter(f => before.has(f.id));
+      const same = kept.find(f => f.hash === c.hash);
+      if (same)
+        return ok({
+          data: { framework: frameworkView(same), status: 'unchanged', outcomes: same.outcomes, associations: c.associations.length },
+          events: [`ev_framework_${same.id}`],
+        });
+      if (kept.some(f => f.version === content.version) || (await tx.plans.framework(input.tenantId, content.name, content.version)))
+        return err(
+          rule('version_taken', `${content.name} ${content.version} is kept with other content: give the CASE document a new version`),
+        );
+      const busy = await writable(tx, ctx, now, op, input.tenantId, null);
+      if (busy) return err(busy);
+      const f: OutcomeFramework = {
+        id: safeId('fw_', d.newId()),
+        tenantId: input.tenantId,
+        name: content.name,
+        version: content.version,
+        source: content.source ?? null,
+        hash: c.hash,
+        outcomes: content.outcomes.length,
+        importedBy: ctx.principal.id,
+        importedAt: now,
+      };
+      const outcomes: LearningOutcome[] = content.outcomes.map(o => ({
+        id: safeId('lo_', d.newId()),
+        tenantId: input.tenantId,
+        frameworkId: f.id,
+        code: o.code,
+        text: o.text.trim(),
+        lang: (o.lang ?? null) as LearningOutcome['lang'],
+        subject: null,
+        taxonomy: null,
+        levels: [],
+        release: null,
+        madeBy: ctx.principal.id,
+        madeAt: now,
+      }));
+      await tx.plans.addFramework(f, outcomes);
+      // the CASE identifiers: the document, each item with its outcome and parent, each association
+      const outcomeOf = new Map(c.items.map((it, i) => [it.identifier, outcomes[i]?.id ?? '']));
+      const parents = parentsOf(c);
+      const links: CaseLink[] = [
+        {
+          tenantId: f.tenantId,
+          frameworkId: f.id,
+          caseId: c.document.identifier,
+          kind: 'document',
+          outcomeId: null,
+          parentCaseId: null,
+          type: null,
+          originCaseId: null,
+          destinationCaseId: null,
+          changedAt: c.document.lastChangeDateTime,
+        },
+        ...c.items.map(it => ({
+          tenantId: f.tenantId,
+          frameworkId: f.id,
+          caseId: it.identifier,
+          kind: 'item' as const,
+          outcomeId: outcomeOf.get(it.identifier) ?? null,
+          parentCaseId: parents.get(it.identifier) ?? null,
+          type: it.type,
+          originCaseId: null,
+          destinationCaseId: null,
+          changedAt: it.lastChangeDateTime,
+        })),
+        ...c.associations.map(a => ({
+          tenantId: f.tenantId,
+          frameworkId: f.id,
+          caseId: a.identifier,
+          kind: 'association' as const,
+          outcomeId: null,
+          parentCaseId: null,
+          type: a.type,
+          originCaseId: a.origin,
+          destinationCaseId: a.destination,
+          changedAt: a.lastChangeDateTime,
+        })),
+      ];
+      await tx.caseLinks.addCaseLinks(links);
+      // aligning associations become outcome maps where both ends are outcomes of the tenant: this package's, else the
+      // newest framework's item with that identifier
+      const aligning = c.associations.filter(a => ALIGNING_TYPES.includes(a.type));
+      const outside = [...new Set(aligning.flatMap(a => [a.origin, a.destination]).filter(x => !outcomeOf.has(x)))];
+      const elsewhere = new Map<string, string>();
+      if (outside.length) {
+        const order = new Map((await tx.plans.frameworks(input.tenantId)).map((x, i) => [x.id, i]));
+        const found = (await tx.caseLinks.caseLinks(input.tenantId, { caseIds: outside }))
+          .filter(l => l.kind === 'item' && l.outcomeId !== null && l.frameworkId !== f.id)
+          .sort((a, b) => (order.get(a.frameworkId) ?? 1e9) - (order.get(b.frameworkId) ?? 1e9));
+        for (const l of found) if (!elsewhere.has(l.caseId)) elsewhere.set(l.caseId, l.outcomeId as string);
+      }
+      const endOf = (id: string): string | undefined => outcomeOf.get(id) ?? elsewhere.get(id);
+      let mapped = 0;
+      const pairs = new Set<string>();
+      for (const a of aligning) {
+        const from = endOf(a.origin);
+        const to = endOf(a.destination);
+        if (!from || !to || from === to || pairs.has(`${from}|${to}`)) continue;
+        pairs.add(`${from}|${to}`);
+        await tx.plans.addMap({
+          id: safeId('om_', d.newId()),
+          tenantId: f.tenantId,
+          outcomeId: from,
+          kind: 'outcome',
+          subject: null,
+          item: null,
+          target: to,
+          madeBy: ctx.principal.id,
+          madeAt: now,
+        });
+        mapped++;
+      }
+      await audited(tx, ctx, now, f.tenantId, op, f.id, [String(outcomes.length), String(mapped)]);
+      const e = event(
+        ctx,
+        'FrameworkImported',
+        f.id,
+        f.tenantId,
+        { frameworkId: f.id, outcomes: outcomes.length, standard: 'case-1.1' },
+        `ev_framework_${f.id}`,
+      );
+      await tx.outbox.append([e]);
+      return ok({
+        data: { framework: frameworkView(f), status: 'created', outcomes: outcomes.length, associations: c.associations.length, mapped },
         events: [e.id],
       });
     });

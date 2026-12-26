@@ -1,5 +1,5 @@
 /**
- * The scenarios of teacher development (docs/adr/062, 063, 092) as data, format noema.tdev-scenarios/1: the short ones
+ * The scenarios of teacher development (docs/adr/062, 063, 098) as data, format noema.tdev-scenarios/1: the short ones
  * (scenarios.json: dialogues, the difficult conversations among them, and diagnoses), the lessons with a virtual class
  * (classroom.json) and the practicums of 12 virtual weeks (practicum.json); each grounded in the pedagogy catalogue's
  * terms, written in the five languages of the app and saying whom it fits (`audience`). A

@@ -24,8 +24,12 @@ export const NOTIFY_KINDS = [
   'office.reminder',
   // a progress report sent to a learner and their guardians (S1-GRD, docs/adr/091)
   'grades.report',
-  // a peer observation asked of the person, or answered for them (TD1-SIM, docs/adr/094)
+  // a peer observation asked of the person, or answered for them (TD1-SIM, docs/adr/100)
   'tdev.observation',
+  // wellbeing alerts (S1-LRS, docs/adr/097): an alert handed to the counsellors; a counsellor's invitation to talk (no signal,
+  // no note: only who would like to talk, and about whom)
+  'wellbeing.escalated',
+  'wellbeing.contact',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
@@ -53,6 +57,8 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'office.reminder': ['email'],
   'grades.report': ['email'],
   'tdev.observation': ['email'],
+  'wellbeing.escalated': ['email'],
+  'wellbeing.contact': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

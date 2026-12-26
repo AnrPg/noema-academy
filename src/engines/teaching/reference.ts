@@ -1,5 +1,5 @@
 /**
- * Scoring against the scenario's own references (docs/adr/092), shared by `classroom@1` and `practicum@1`: the engine
+ * Scoring against the scenario's own references (docs/adr/098), shared by `classroom@1` and `practicum@1`: the engine
  * plays the same scenario with the same seed (the same learners, the same draws) by a few fixed reference plays, and a
  * criterion's score is where the teacher's raw value lies between the worst and the best of them: 0 at or below the
  * worst, 10 000 at or above the best. So a seed that makes a hard class makes hard references too, and the score says

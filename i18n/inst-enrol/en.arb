@@ -339,5 +339,109 @@
   "inst.enrol.history.reason.roster_sync": "Ended by a sync of the school’s roster",
   "@inst.enrol.history.reason.roster_sync": {
     "description": "The reason in an enrolment’s history when a roster source (SIS, OneRoster, SCIM…) ended it (src/contracts/enrolment.ts ROSTER_END_REASON)"
+  },
+  "inst.enrol.problem.not_a_section": "This {classWord} is not offered as a section of a {courseWord}.",
+  "@inst.enrol.problem.not_a_section": {
+    "description": "Refusal: the class is not a section of a course (U1-PROG)"
+  },
+  "inst.enrol.problem.course_retired": "This {courseWord} is retired: it takes no registrations.",
+  "@inst.enrol.problem.course_retired": {
+    "description": "Refusal: the course is retired"
+  },
+  "inst.enrol.problem.window_unset": "Registration has no window yet: the office sets one.",
+  "@inst.enrol.problem.window_unset": {
+    "description": "Refusal: the office set no registration window yet"
+  },
+  "inst.enrol.problem.window_not_open": "Registration opens on {opens}; come back then.",
+  "@inst.enrol.problem.window_not_open": {
+    "description": "Refusal: registration opens later; {opens} and {closes} are dates"
+  },
+  "inst.enrol.problem.window_closed": "Registration closed on {closes}; ask the office if you still need this {courseWord}.",
+  "@inst.enrol.problem.window_closed": {
+    "description": "Refusal: registration has closed; {closes} is a date"
+  },
+  "inst.enrol.problem.drop_closed": "The drop period is over: ask the office to withdraw you instead.",
+  "@inst.enrol.problem.drop_closed": {
+    "description": "Refusal: the drop period is over; {dropUntil} is a date"
+  },
+  "inst.enrol.problem.already_registered": "You are registered for this {courseWord} already.",
+  "@inst.enrol.problem.already_registered": {
+    "description": "Refusal: registered in the course (or on its waitlist) already"
+  },
+  "inst.enrol.problem.already_completed": "You completed this {courseWord} already.",
+  "@inst.enrol.problem.already_completed": {
+    "description": "Refusal: the course is completed already"
+  },
+  "inst.enrol.problem.prerequisite_missing": "Complete {courses} first: this {courseWord} builds on them.",
+  "@inst.enrol.problem.prerequisite_missing": {
+    "description": "Refusal: prerequisites missing; {courses} is a list of course codes"
+  },
+  "inst.enrol.problem.ects_over_limit": "This would take you to {ects} ECTS this term; the most is {limit}.",
+  "@inst.enrol.problem.ects_over_limit": {
+    "description": "Refusal: the term load would pass the limit; {ects} and {limit} are ECTS credits"
+  },
+  "inst.enrol.problem.section_full": "This {classWord} is full: choose another one, or ask the office.",
+  "@inst.enrol.problem.section_full": {
+    "description": "Refusal: the section has no free place"
+  },
+  "inst.enrol.problem.not_registered": "This registration has ended already: there is nothing to drop.",
+  "@inst.enrol.problem.not_registered": {
+    "description": "Refusal: nothing to drop"
+  },
+  "inst.enrol.problem.code_taken": "The code {code} is taken already: choose another.",
+  "@inst.enrol.problem.code_taken": {
+    "description": "Refusal: the code is used by another course or programme; {code}"
+  },
+  "inst.enrol.problem.course_unknown": "There is no such {courseWord} here: {courses}.",
+  "@inst.enrol.problem.course_unknown": {
+    "description": "Refusal: unknown course codes or ids; {courses}"
+  },
+  "inst.enrol.problem.prerequisite_cycle": "These prerequisites would make a circle: a {courseWord} would need itself.",
+  "@inst.enrol.problem.prerequisite_cycle": {
+    "description": "Refusal: prerequisites would form a circle"
+  },
+  "inst.enrol.problem.prerequisite_self": "A {courseWord} is not its own prerequisite.",
+  "@inst.enrol.problem.prerequisite_self": {
+    "description": "Refusal: a course is not its own prerequisite"
+  },
+  "inst.enrol.problem.ects_invalid": "Give from {min} to {max} ECTS, in halves.",
+  "@inst.enrol.problem.ects_invalid": {
+    "description": "Refusal: the ECTS credits are out of range or not in halves; {min} and {max}"
+  },
+  "inst.enrol.problem.programme_unknown": "There is no such {programmeWord} here.",
+  "@inst.enrol.problem.programme_unknown": {
+    "description": "Refusal: no such programme"
+  },
+  "inst.enrol.problem.course_twice": "A {courseWord} is in a {programmeWord} once: {courses}.",
+  "@inst.enrol.problem.course_twice": {
+    "description": "Refusal: a course is listed twice in a programme; {courses}"
+  },
+  "inst.enrol.problem.term_unknown": "There is no such term in the calendar.",
+  "@inst.enrol.problem.term_unknown": {
+    "description": "Refusal: no such term in the calendar"
+  },
+  "inst.enrol.problem.setting_invalid": "This setting can’t take that value here.",
+  "@inst.enrol.problem.setting_invalid": {
+    "description": "Refusal: a registration setting is not valid at that level; {key} {level}"
+  },
+  "inst.enrol.state.dropped": "Dropped",
+  "@inst.enrol.state.dropped": {
+    "description": "An enrolment's state: the learner dropped the section in the drop period"
+  },
+  "inst.enrol.action.drop": "Dropped",
+  "@inst.enrol.action.drop": {
+    "description": "A change of an enrolment: dropped in the drop period"
+  },
+  "inst.enrol.history.reason.section_dropped": "Dropped by the learner in the drop period",
+  "@inst.enrol.history.reason.section_dropped": {
+    "description": "The reason in an enrolment's history when the learner dropped without saying why (src/contracts/programmes.ts DROP_REASON)"
+  },
+  "inst.enrol.kind.admission": "Admission",
+  "@inst.enrol.kind.admission": {
+    "description": "An application's kind: admission to the school (APPLICATION_KINDS)"
+  },
+  "inst.enrol.kind.registration": "Course registration",
+  "@inst.enrol.kind.registration": {
+    "description": "An application's kind: a place on a section's waitlist (APPLICATION_KINDS)"
   }
 }

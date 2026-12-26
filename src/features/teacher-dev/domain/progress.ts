@@ -1,5 +1,5 @@
 /**
- * The teacher's progress as derived records (docs/adr/094): a pure fold of the raw rows — their runs (docs/adr/062), their
+ * The teacher's progress as derived records (docs/adr/100): a pure fold of the raw rows — their runs (docs/adr/062), their
  * study entries and their own published lesson plans — into one record per training unit (a catalogue term) and one
  * overall record (the phase-3 progress: runs completed, minutes, per scenario). The same sources and the same engine
  * version give the same records, byte for byte; `changed` tells which ones differ from the current ones, so only those

@@ -1,4 +1,4 @@
--- noema-api: reflection with data and the teacher's advisor (plan TD1-SIM, code Τ4, docs/adr/093). A teacher's
+-- noema-api: reflection with data and the teacher's advisor (plan TD1-SIM, code Τ4, docs/adr/099). A teacher's
 -- reflections after their lessons (two taps and an optional private note, on a lesson of a class and/or a lesson plan)
 -- and their advisor's weekly suggestions (one technique per ISO week: a derived record with its rules' version, the
 -- teacher's own records it rests on and, once due, its measured outcome). Both are their teacher's alone: no manager, no

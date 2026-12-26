@@ -674,35 +674,35 @@
   },
   "inst.tdev.criterion.learning": "Learning",
   "@inst.tdev.criterion.learning": {
-    "description": "A criterion of a simulation run (docs/adr/092): what the class understood at the exit ticket. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): what the class understood at the exit ticket. One to three words."
   },
   "inst.tdev.criterion.time_on_task": "Time on task",
   "@inst.tdev.criterion.time_on_task": {
-    "description": "A criterion of a simulation run (docs/adr/092): the share of the class on task, segment by segment. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): the share of the class on task, segment by segment. One to three words."
   },
   "inst.tdev.criterion.participation": "Fair participation",
   "@inst.tdev.criterion.participation": {
-    "description": "A criterion of a simulation run (docs/adr/092): how evenly the class took part (a spread, not a ranking of learners). One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): how evenly the class took part (a spread, not a ranking of learners). One to three words."
   },
   "inst.tdev.criterion.climate": "Climate",
   "@inst.tdev.criterion.climate": {
-    "description": "A criterion of a simulation run (docs/adr/092): the climate of the class. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): the climate of the class. One to three words."
   },
   "inst.tdev.criterion.retention": "Retention",
   "@inst.tdev.criterion.retention": {
-    "description": "A criterion of a simulation run (docs/adr/092): what the learners remember two weeks after the last lesson. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): what the learners remember two weeks after the last lesson. One to three words."
   },
   "inst.tdev.criterion.progress": "Progress",
   "@inst.tdev.criterion.progress": {
-    "description": "A criterion of a simulation run (docs/adr/092): the share of the course the learners got through. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): the share of the course the learners got through. One to three words."
   },
   "inst.tdev.criterion.hidden": "Found and used",
   "@inst.tdev.criterion.hidden": {
-    "description": "A criterion of a simulation run (docs/adr/092): the learners’ hidden information found by asking and acted on. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): the learners’ hidden information found by asking and acted on. One to three words."
   },
   "inst.tdev.criterion.workload": "Workload balance",
   "@inst.tdev.criterion.workload": {
-    "description": "A criterion of a simulation run (docs/adr/092): each learner’s weekly work fitting the time they had. One to three words."
+    "description": "A criterion of a simulation run (docs/adr/098): each learner’s weekly work fitting the time they had. One to three words."
   },
   "inst.tdev.audience.class": "For class teachers",
   "@inst.tdev.audience.class": {
@@ -894,99 +894,99 @@
   },
   "inst.tdev.reference.lecture": "A lecture",
   "@inst.tdev.reference.lecture": {
-    "description": "A reference play a run is scored against (docs/adr/092): a lesson of whole-class explanation only."
+    "description": "A reference play a run is scored against (docs/adr/098): a lesson of whole-class explanation only."
   },
   "inst.tdev.reference.groups": "Group work only",
   "@inst.tdev.reference.groups": {
-    "description": "A reference play a run is scored against (docs/adr/092): free group work every segment."
+    "description": "A reference play a run is scored against (docs/adr/098): free group work every segment."
   },
   "inst.tdev.reference.reference": "The reference teacher",
   "@inst.tdev.reference.reference": {
-    "description": "A reference play a run is scored against (docs/adr/092): the engine’s reference teacher."
+    "description": "A reference play a run is scored against (docs/adr/098): the engine’s reference teacher."
   },
   "inst.tdev.reference.new-only": "Only new material",
   "@inst.tdev.reference.new-only": {
-    "description": "A reference play a run is scored against (docs/adr/092): new material every week with bare marks."
+    "description": "A reference play a run is scored against (docs/adr/098): new material every week with bare marks."
   },
   "inst.tdev.reference.retrieval-only": "Only retrieval",
   "@inst.tdev.reference.retrieval-only": {
-    "description": "A reference play a run is scored against (docs/adr/092): retrieval every week."
+    "description": "A reference play a run is scored against (docs/adr/098): retrieval every week."
   },
   "inst.tdev.suggestion.misconception_after_reteach": "A wrong answer is still there after you taught it again: practise a cognitive conflict",
   "@inst.tdev.suggestion.misconception_after_reteach": {
-    "description": "A private training suggestion, seen only by the teacher (docs/adr/093)."
+    "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
   },
   "inst.tdev.suggestion.plans_without_retrieval": "Most of your lesson plans have no retrieval practice: practise bringing it in",
   "@inst.tdev.suggestion.plans_without_retrieval": {
-    "description": "A private training suggestion, seen only by the teacher (docs/adr/093)."
+    "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
   },
   "inst.tdev.suggestion.unused_distractors": "Some wrong options in your exercises are never chosen: practise writing questions that tell ideas apart",
   "@inst.tdev.suggestion.unused_distractors": {
-    "description": "A private training suggestion, seen only by the teacher (docs/adr/093)."
+    "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
   },
   "inst.tdev.suggestion.feedback_self_level": "Your plans give praise as their only feedback: practise feedback on the task and the process",
   "@inst.tdev.suggestion.feedback_self_level": {
-    "description": "A private training suggestion, seen only by the teacher (docs/adr/093)."
+    "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
   },
   "inst.tdev.suggestion.predictions_off": "Your predictions of your classes are often off: practise checking understanding during the lesson",
   "@inst.tdev.suggestion.predictions_off": {
-    "description": "A private training suggestion, seen only by the teacher (docs/adr/093)."
+    "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
   },
   "inst.tdev.suggestion.lessons_off_plan": "Many of your lessons did not go as planned: practise a quick check at the end of the lesson",
   "@inst.tdev.suggestion.lessons_off_plan": {
-    "description": "A private training suggestion, seen only by the teacher (docs/adr/093)."
+    "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
   },
   "inst.tdev.advisor.reason.misconception_after_reteach": "A wrong answer stayed after a lesson that taught it again",
   "@inst.tdev.advisor.reason.misconception_after_reteach": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.plans_without_retrieval": "Most of your recent lesson plans have no retrieval or spacing",
   "@inst.tdev.advisor.reason.plans_without_retrieval": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.unused_distractors": "Wrong options in your classes’ exercises that nobody picks",
   "@inst.tdev.advisor.reason.unused_distractors": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.feedback_self_level": "Plans whose only feedback is praise",
   "@inst.tdev.advisor.reason.feedback_self_level": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.predictions_off": "Your predictions and your classes’ results keep differing in the same direction",
   "@inst.tdev.advisor.reason.predictions_off": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.lessons_off_plan": "In your reflections, half of your lessons or more did not go as planned",
   "@inst.tdev.advisor.reason.lessons_off_plan": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.misconceptions_in_class": "A wrong answer recurs in your classes",
   "@inst.tdev.advisor.reason.misconceptions_in_class": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.stuck_items": "Your classes get stuck on several exercises",
   "@inst.tdev.advisor.reason.stuck_items": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.learners_need_help": "Some learners in your classes need help",
   "@inst.tdev.advisor.reason.learners_need_help": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.diagnostic_accuracy": "Your diagnoses often miss the hidden idea",
   "@inst.tdev.advisor.reason.diagnostic_accuracy": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.diagnostic_probing": "Your questions in diagnoses rarely tell the ideas apart",
   "@inst.tdev.advisor.reason.diagnostic_probing": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.diagnostic_reconstruction": "Your predictions of a learner’s next answers are often off",
   "@inst.tdev.advisor.reason.diagnostic_reconstruction": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.reason.diagnostic_assessment": "Judging which questions tell two ideas apart is your weakest criterion",
   "@inst.tdev.advisor.reason.diagnostic_assessment": {
-    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/093). Shown with the evidence size."
+    "description": "Why the advisor proposes this week’s technique (a pattern in the teacher’s own data, seen only by them; docs/adr/099). Shown with the evidence size."
   },
   "inst.tdev.advisor.evidence": "{size, plural, one {Seen in # of your records} other {Seen in # of your records}}",
   "@inst.tdev.advisor.evidence": {
@@ -1006,27 +1006,27 @@
   },
   "inst.tdev.reflection.went.as_planned": "As planned",
   "@inst.tdev.reflection.went.as_planned": {
-    "description": "A tap of the quick reflection after a lesson (docs/adr/093). A few words. How the lesson went against its plan."
+    "description": "A tap of the quick reflection after a lesson (docs/adr/099). A few words. How the lesson went against its plan."
   },
   "inst.tdev.reflection.went.partly": "Partly",
   "@inst.tdev.reflection.went.partly": {
-    "description": "A tap of the quick reflection after a lesson (docs/adr/093). A few words. How the lesson went against its plan."
+    "description": "A tap of the quick reflection after a lesson (docs/adr/099). A few words. How the lesson went against its plan."
   },
   "inst.tdev.reflection.went.not_as_planned": "Not as planned",
   "@inst.tdev.reflection.went.not_as_planned": {
-    "description": "A tap of the quick reflection after a lesson (docs/adr/093). A few words. How the lesson went against its plan."
+    "description": "A tap of the quick reflection after a lesson (docs/adr/099). A few words. How the lesson went against its plan."
   },
   "inst.tdev.reflection.next.keep": "Keep it",
   "@inst.tdev.reflection.next.keep": {
-    "description": "A tap of the quick reflection after a lesson (docs/adr/093). A few words. What the teacher will do with the lesson next time."
+    "description": "A tap of the quick reflection after a lesson (docs/adr/099). A few words. What the teacher will do with the lesson next time."
   },
   "inst.tdev.reflection.next.adjust": "Adjust it",
   "@inst.tdev.reflection.next.adjust": {
-    "description": "A tap of the quick reflection after a lesson (docs/adr/093). A few words. What the teacher will do with the lesson next time."
+    "description": "A tap of the quick reflection after a lesson (docs/adr/099). A few words. What the teacher will do with the lesson next time."
   },
   "inst.tdev.reflection.next.change": "Change it",
   "@inst.tdev.reflection.next.change": {
-    "description": "A tap of the quick reflection after a lesson (docs/adr/093). A few words. What the teacher will do with the lesson next time."
+    "description": "A tap of the quick reflection after a lesson (docs/adr/099). A few words. What the teacher will do with the lesson next time."
   },
   "inst.tdev.reflection.ask.went": "How did the lesson go?",
   "@inst.tdev.reflection.ask.went": {
@@ -1042,15 +1042,15 @@
   },
   "inst.tdev.insight.measure.retention_7d": "Remembered a week later",
   "@inst.tdev.insight.measure.retention_7d": {
-    "description": "What an indication measures in the class after a lesson (docs/adr/093). A few words."
+    "description": "What an indication measures in the class after a lesson (docs/adr/099). A few words."
   },
   "inst.tdev.insight.measure.errors": "Errors on the day",
   "@inst.tdev.insight.measure.errors": {
-    "description": "What an indication measures in the class after a lesson (docs/adr/093). A few words."
+    "description": "What an indication measures in the class after a lesson (docs/adr/099). A few words."
   },
   "inst.tdev.insight.measure.engagement": "Active in the week after",
   "@inst.tdev.insight.measure.engagement": {
-    "description": "What an indication measures in the class after a lesson (docs/adr/093). A few words."
+    "description": "What an indication measures in the class after a lesson (docs/adr/099). A few words."
   },
   "inst.tdev.insight.not_a_cause": "An indication, not a cause: other things change between lessons too",
   "@inst.tdev.insight.not_a_cause": {
@@ -1070,19 +1070,19 @@
   },
   "inst.tdev.insight.held.no_comparison": "Nothing to compare yet: every lesson has this choice, or none has",
   "@inst.tdev.insight.held.no_comparison": {
-    "description": "Why an indication is held back, shown instead of its numbers (docs/adr/093)."
+    "description": "Why an indication is held back, shown instead of its numbers (docs/adr/099)."
   },
   "inst.tdev.insight.held.too_few_lessons": "Too few lessons on one side to show anything",
   "@inst.tdev.insight.held.too_few_lessons": {
-    "description": "Why an indication is held back, shown instead of its numbers (docs/adr/093)."
+    "description": "Why an indication is held back, shown instead of its numbers (docs/adr/099)."
   },
   "inst.tdev.insight.held.too_few_learners": "Too few learners answered to show anything (at least 5 per lesson)",
   "@inst.tdev.insight.held.too_few_learners": {
-    "description": "Why an indication is held back, shown instead of its numbers (docs/adr/093)."
+    "description": "Why an indication is held back, shown instead of its numbers (docs/adr/099)."
   },
   "inst.tdev.progress.title": "My progress",
   "@inst.tdev.progress.title": {
-    "description": "The title of the teacher’s own progress in training (docs/adr/094). Two or three words."
+    "description": "The title of the teacher’s own progress in training (docs/adr/100). Two or three words."
   },
   "inst.tdev.progress.learned": "Learned",
   "@inst.tdev.progress.learned": {

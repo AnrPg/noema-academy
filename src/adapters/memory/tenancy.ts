@@ -97,7 +97,36 @@ import {
   type ExamDiagnosisTables,
 } from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
+import {
+  caseLinksFor,
+  copyProgrammeTables,
+  emptyProgrammeTables,
+  eraseProgrammes,
+  exportProgrammes,
+  programmesFor,
+  type ProgrammeTables,
+} from './programmes.ts';
+import {
+  copySchoolReportsTables,
+  emptySchoolReportsTables,
+  eraseSchoolReports,
+  exportSchoolReports,
+  schoolReportsFor,
+  type SchoolReportsTables,
+} from './school-reports.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
+import { copyLtiTables, emptyLtiTables, eraseLti, exportLti, ltiFor, type LtiTables } from './lti.ts';
+import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
+import {
+  copyWellbeingTables,
+  emptyWellbeingTables,
+  eraseWellbeing,
+  sweepWellbeing,
+  wellbeingFor,
+  wellbeingForFor,
+  type WellbeingTables,
+} from './wellbeing.ts';
+import type { LrsQueue } from '../../ports/lrs.ts';
 import type { OfficeReminders } from '../../ports/office.ts';
 import type {
   Branding,
@@ -141,6 +170,14 @@ import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
+import {
+  copyProgrammeLearningTables,
+  emptyProgrammeLearningTables,
+  programmeFor,
+  programmeWorkOver,
+  type ProgrammeLearningTables,
+} from './programme.ts';
+import type { ProgrammeWork } from '../../ports/programme.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
 import type { ItemStatsWork } from '../../ports/quality.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
@@ -181,10 +218,16 @@ interface Tables
     ExamTables,
     MarkingTables,
     ExamDiagnosisTables,
+    ProgrammeLearningTables,
     OfficeTables,
     GradesTables,
     ReflectionTables,
-    CommunityTables {
+    CommunityTables,
+    LtiTables,
+    ProgrammeTables,
+    SchoolReportsTables,
+    LrsTables,
+    WellbeingTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -396,10 +439,16 @@ const copy = (t: Tables): Tables => ({
   ...copyExamTables(t),
   ...copyMarkingTables(t),
   ...copyExamDiagnosisTables(t),
+  ...copyProgrammeLearningTables(t),
   ...copyOfficeTables(t),
   ...copyCommunityTables(t),
   ...copyGradesTables(t),
   ...copyReflectionTables(t),
+  ...copyLtiTables(t),
+  ...copyProgrammeTables(t),
+  ...copySchoolReportsTables(t),
+  ...copyLrsTables(t),
+  ...copyWellbeingTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -458,6 +507,8 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
     // office hours (052_office_hours.sql)
     guardianSees: guardianSeesFor(db, person),
+    // wellbeing alerts (060_lrs_wellbeing.sql)
+    wellbeingFor: wellbeingForFor(db, person),
   };
   return facts;
 }
@@ -1282,6 +1333,15 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         let recounted = 0;
         db.t.itemStatsScopes = db.t.itemStatsScopes.map(x => (x.tenantId === t ? (recounted++, { ...x, through: -1 }) : x));
         anonymised['item_stats_recounted'] = recounted;
+        // the school's learning aggregates (docs/adr/096) hold no learner, only counts: a refresh is asked for, so the next
+        // run (within the hour) leaves the person's evidence out
+        let reruns = 0;
+        const run = db.t.programmeRuns.get(t);
+        if (run) {
+          db.t.programmeRuns.set(t, { ...run, requestedAt: run.requestedAt ?? run.computedAt });
+          reruns++;
+        }
+        anonymised['programme_recounted'] = reruns;
         // notifications: the person's own go (with their deliveries); those they sent stay, anonymised
         [db.t.notifications, erased['notifications']] = count(db.t.notifications, x => x.tenantId === t && x.personId === who);
         db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
@@ -1395,9 +1455,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // and the predictions': phase-3 review S1-23); a feature switch they set stays, anonymised (as 006)
         [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
         [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
-        // reflections and the advisor's suggestions (070_tdev_reflection.sql, docs/adr/093): the person's own go
+        // reflections and the advisor's suggestions (061_tdev_reflection.sql, docs/adr/099): the person's own go
         Object.assign(erased, eraseReflections(db, t, who));
-        // the teacher's progress and community (071_tdev_community.sql, docs/adr/094)
+        // the teacher's progress and community (062_tdev_community.sql, docs/adr/100)
         {
           const x = eraseTdevCommunity(db.t, t, who, anon);
           Object.assign(erased, x.erased);
@@ -1974,6 +2034,23 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grades = eraseGrades(db, t, who, anon);
           Object.assign(erased, grades.erased);
           Object.assign(anonymised, grades.anonymised);
+          // LTI 1.3 Advantage (056_lti.sql)
+          const lti = eraseLti(db, t, who, anon);
+          Object.assign(erased, lti.erased);
+          Object.assign(anonymised, lti.anonymised);
+          // programmes and course registration (057_programmes.sql)
+          const progs = eraseProgrammes(db, t, who, anon);
+          Object.assign(erased, progs.erased);
+          Object.assign(anonymised, progs.anonymised);
+          // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
+          const reports = eraseSchoolReports(db, t, who, anon);
+          Object.assign(erased, reports.erased);
+          Object.assign(anonymised, reports.anonymised);
+          // the learning record store and wellbeing alerts (060_lrs_wellbeing.sql)
+          for (const part of [eraseLrs(db, t, who, anon), eraseWellbeing(db, t, who, anon)]) {
+            Object.assign(erased, part.erased);
+            Object.assign(anonymised, part.anonymised);
+          }
         }
         let made = 0;
         let revoked = 0;
@@ -2116,6 +2193,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
         ...exportEnrolmentLife(db, tenantId, s),
         ...exportGrades(db, tenantId, s),
+        ...exportLti(db, tenantId, s),
+        ...exportSchoolReports(db, tenantId, s),
         // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
         child_credentials: t.childCredentials
           .filter(x => inT(x) && x.personId === s)
@@ -2148,6 +2227,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         office_bookings: rows(t.officeBookings.values(), x => inT(x) && (x.staffId === s || x.attendeeId === s || x.bookedBy === s)),
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
         ...exportExamDiagnoses(t, tenantId, s),
+        ...exportProgrammes(db, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -2225,6 +2305,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       [db.t.posts, out['class_posts']] = count(db.t.posts, p => old(p.tenantId, 'class_posts', p.createdAt));
       cascadeWorkload(db.t);
       out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
+      out['wellbeing_alerts'] = sweepWellbeing(db.t, (tenantId, at) => old(tenantId, 'wellbeing_alerts', at));
+      out['lrs_statements'] = sweepLrs(db.t, (tenantId, at) => old(tenantId, 'lrs_statements', at));
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]
@@ -3156,10 +3238,16 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamTables(),
     ...emptyMarkingTables(),
     ...emptyExamDiagnosisTables(),
+    ...emptyProgrammeLearningTables(),
     ...emptyOfficeTables(),
     ...emptyCommunityTables(),
     ...emptyGradesTables(),
     ...emptyReflectionTables(),
+    ...emptyLtiTables(),
+    ...emptyProgrammeTables(),
+    ...emptySchoolReportsTables(),
+    ...emptyLrsTables(),
+    ...emptyWellbeingTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3217,9 +3305,16 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             exams: examsFor(db, factsFor(db, person)),
             marking: markingFor(db, factsFor(db, person)),
             examDiagnosis: examDiagnosisFor(db, factsFor(db, person)),
+            programme: programmeFor(db, factsFor(db, person)),
             office: officeFor(db, factsFor(db, person)),
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
+            lti: ltiFor(db, factsFor(db, person)),
+            programmes: programmesFor(db, factsFor(db, person)),
+            caseLinks: caseLinksFor(db, factsFor(db, person)),
+            schoolReports: schoolReportsFor(db, factsFor(db, person)),
+            lrs: lrsFor(db, factsFor(db, person)),
+            wellbeing: wellbeingFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             reflect: reflectionFor(db, factsFor(db, person)),
             tdevCommunity: communityFor(db, factsFor(db, person)),
@@ -3287,9 +3382,16 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
 
+/** The worker's learning aggregates over a memory tenancy, as the functions of 059_programme_learning.sql: a save and
+ *  its event commit together (in a unit of work run as the worker). */
+export const memoryProgrammeWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ProgrammeWork =>
+  programmeWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
+
 /** The worker's reminders of office hours over a memory tenancy (inst.office_remind, docs/adr/088). */
 export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =>
   memoryOfficeRemindersOver(tenancy.db, (staffId, ns) => tenancy.transact(staffId, tx => tx.notify.tell(ns)));
 
 /** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
+/** the worker's LRS send queue over the memory tenancy's tables (inst.lrs_enqueue, lrs_claim, lrs_finish) */
+export const memoryLrsQueue = (tenancy: MemoryTenancy): LrsQueue => memoryLrsQueueOver(tenancy.db);
 export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan TD1-SIM, part 2 (code Τ4, docs/adr/093): reflection with data and the teacher's advisor, over the operation
+// Gate of plan TD1-SIM, part 2 (code Τ4, docs/adr/099): reflection with data and the teacher's advisor, over the operation
 // bus, in memory. A teacher taps how a lesson went and what they will do next (a private note at most); their insights set
 // the pedagogy terms of the plans they taught against what happened in the class afterwards — k-anonymous, every
 // indication with its sample and its interval, "an indication, not a cause", held back with its reason when the sample is

@@ -1,5 +1,5 @@
 /**
- * CommunityStore in memory, as cloud/sql/institutions/071_tdev_community.sql: the generated row rules (policyOf), the
+ * CommunityStore in memory, as cloud/sql/institutions/062_tdev_community.sql: the generated row rules (policyOf), the
  * triggers (a record, an entry and a badge never change; an observation keeps who and what it is about and is answered
  * once; one group per subject; one badge per unit and criteria) and the security-definer answer inst.tdev_colleagues.
  * Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them; the
@@ -171,7 +171,7 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
       if (!new RegExp(OBSERVATION_ID_PATTERN).test(o.id)) return fails(`bad observation id ${o.id}`);
       if (!rowAllowed(P.obs.insert, obsRow(o), f)) return refused('this observation');
       if (db.t.tdevObservations.has(o.id)) return fails(`observation ${o.id} exists`);
-      // a request starts open, unanswered, at revision 1, and nobody observes themselves (071's trigger)
+      // a request starts open, unanswered, at revision 1, and nobody observes themselves (062's trigger)
       if (o.revision !== 1 || o.notes.length || o.comment !== null || o.answeredAt !== null || o.observerId === o.personId)
         return fails('an observation starts as an open request of someone else');
       db.t.tdevObservations.set(o.id, Object.freeze(structuredClone(o)));

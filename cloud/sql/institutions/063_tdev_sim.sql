@@ -1,4 +1,4 @@
--- noema-api: the advanced simulations of teacher training (plan TD1-SIM, docs/adr/092): a lesson with a virtual class
+-- noema-api: the advanced simulations of teacher training (plan TD1-SIM, docs/adr/098): a lesson with a virtual class
 -- (engine classroom@1) and a practicum of 12 virtual weeks (engine practicum@1). A run of either is a row of
 -- inst.tdev_simulations (034_teacher_dev.sql) like any other — its scenario, seed and actions; nothing of an engine's
 -- state is stored — so this file only widens the list of engines the table accepts. The list is the union of what is

@@ -312,7 +312,7 @@ declare
   n   bigint;
   run text[] := coalesce(p_categories, array['oversight_items', 'withdrawn_consents', 'guardian_requests', 'erasure_receipts',
                   'shared_learning', 'notifications', 'webhook_deliveries', 'submissions', 'grades', 'class_posts', 'tutor_ledger',
-                  'oral_checks', 'security_events']);
+                  'oral_checks', 'wellbeing_alerts', 'lrs_statements', 'security_events']);
   lim integer := greatest(1, least(coalesce(p_limit, 5000), 50000));
   floor_ms bigint;
 begin
@@ -448,6 +448,25 @@ begin
                                                    where p.tenant_id = x.tenant_id and p.category = ''oral_checks''), 365)
        limit $2)' using p_now, lim;
     get diagnostics n = row_count; out := out || jsonb_build_object('oral_checks', n);
+  end if;
+  -- wellbeing alerts (060_lrs_wellbeing.sql), with their history, counted from their last change (dynamic: later table)
+  if 'wellbeing_alerts' = any (run) and to_regclass('inst.wellbeing_alerts') is not null then
+    execute 'delete from inst.wellbeing_alerts d where d.ctid in (
+      select x.ctid from inst.wellbeing_alerts x
+       where x.updated_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                   where p.tenant_id = x.tenant_id and p.category = ''wellbeing_alerts''), 90)
+       limit $2)' using p_now, lim;
+    get diagnostics n = row_count; out := out || jsonb_build_object('wellbeing_alerts', n);
+  end if;
+  -- the record of the learning record store (060_lrs_wellbeing.sql), what no longer waits, from its making
+  if 'lrs_statements' = any (run) and to_regclass('inst.lrs_statements') is not null then
+    execute 'delete from inst.lrs_statements d where d.ctid in (
+      select x.ctid from inst.lrs_statements x
+       where x.status in (''sent'', ''failed'', ''cancelled'')
+         and x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                   where p.tenant_id = x.tenant_id and p.category = ''lrs_statements''), 30)
+       limit $2)' using p_now, lim;
+    get diagnostics n = row_count; out := out || jsonb_build_object('lrs_statements', n);
   end if;
   -- the outsiders' refusals (028), after 90 days (R2-S1-06: ADR 023 promised it, nothing called it)
   if 'security_events' = any (run) then

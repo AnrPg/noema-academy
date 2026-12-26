@@ -1,5 +1,5 @@
 /**
- * Insights from a teacher's reflections (plan TD1-SIM, code Τ4, docs/adr/093): the pedagogy choices of the lessons they
+ * Insights from a teacher's reflections (plan TD1-SIM, code Τ4, docs/adr/099): the pedagogy choices of the lessons they
  * reflected on (the terms of the plans taught) set against what happened afterwards in the class, from the answers the
  * class's learners share with it (docs/adr/018, 047). Worked out every time the teacher asks, for them alone; nothing of
  * it is stored. Pure and deterministic.

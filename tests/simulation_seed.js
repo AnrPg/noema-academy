@@ -3,7 +3,7 @@
 // from its seed: the same seed and the same actions give the same views and the same result, run after run, and
 // tdev.replay says so; another seed gives another run. The engines (src/engines/teaching, plugins of kind `simulation`)
 // draw on no clock and no random source but the seed. The scenarios are sound in the five languages and name terms of
-// the pedagogy release. The advanced simulations of docs/adr/092 too: a lesson with a virtual class (classroom@1) and 12
+// the pedagogy release. The advanced simulations of docs/adr/098 too: a lesson with a virtual class (classroom@1) and 12
 // virtual weeks with three learners (practicum@1) replay from their seed, show no hidden trait before the debrief, and
 // end with criteria scored against the engine's reference plays. Training is the teacher's own: nobody else, a manager neither, reads a run; the tenant's switch
 // off refuses it and keeps the data; events carry ids only. (The same refusals by the database: tests/rls_isolation.py.)
@@ -146,7 +146,7 @@ const ok = (cond, what) => {
   const el = await call('tdev.replay', { tenantId, simulationId: a.id, locale: 'el' }, 't');
   ok(el.value.data.same && el.value.data.steps[0].title !== rp.value.data.steps[0].title, 'replayed in Greek, the same run');
 
-  // 2b · a lesson with a virtual class and a practicum (docs/adr/092), over the same operations
+  // 2b · a lesson with a virtual class and a practicum (docs/adr/098), over the same operations
   const playAll = async (scenarioId, seed, choose, locale = 'en') => {
     const start = await call('tdev.start_simulation', { tenantId, scenarioId, seed, locale }, 't');
     if (!start.ok) return { start, views: [] };

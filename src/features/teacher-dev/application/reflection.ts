@@ -1,5 +1,5 @@
 /**
- * Reflection with data and the teacher's advisor on the operation bus (plan TD1-SIM, code Τ4, docs/adr/093), in the
+ * Reflection with data and the teacher's advisor on the operation bus (plan TD1-SIM, code Τ4, docs/adr/099), in the
  * caller's unit of work: tdev.record_reflection, tdev.get_insights and tdev.get_weekly_suggestion.
  *
  *  · A reflection is the teacher's own (row-level security): on a lesson of a class they teach, or a plan they made or

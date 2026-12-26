@@ -1,5 +1,5 @@
 /**
- * Peer observation on the operation bus (plan TD1-SIM, code Τ5, docs/adr/094), in the caller's unit of work:
+ * Peer observation on the operation bus (plan TD1-SIM, code Τ5, docs/adr/100), in the caller's unit of work:
  * tdev.request_observation, tdev.submit_observation (or decline) and tdev.list_observations.
  *
  *  · A teacher asks a colleague of the tenant's teaching staff (an owner, admin or teacher; `peer`) or a mentor (`mentor`:

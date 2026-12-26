@@ -1,4 +1,4 @@
--- noema-api: the teacher's progress and community (plan TD1-SIM, code Τ5, docs/adr/094). A teacher's study entries of
+-- noema-api: the teacher's progress and community (plan TD1-SIM, code Τ5, docs/adr/100). A teacher's study entries of
 -- the pedagogy catalogue's units (raw data, with their runs of 034 and their published plans of 033), the progress records
 -- folded from them (derived: the engine version, when, through when and from which rows; never changed, the latest per
 -- unit is current and the older ones its history), the head that says where the fold stands, and the training badges

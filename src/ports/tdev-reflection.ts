@@ -1,7 +1,7 @@
 /**
- * TeacherReflectionStore (plan TD1-SIM, code Τ4, docs/adr/093): a teacher's reflections after their lessons and their
+ * TeacherReflectionStore (plan TD1-SIM, code Τ4, docs/adr/099): a teacher's reflections after their lessons and their
  * advisor's weekly suggestions. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there;
- * row-level security (TABLE_POLICIES in src/contracts/authz.ts, cloud/sql/institutions/070_tdev_reflection.sql) decides:
+ * row-level security (TABLE_POLICIES in src/contracts/authz.ts, cloud/sql/institutions/061_tdev_reflection.sql) decides:
  * a person reads and writes only their own rows (no manager, no head teacher, nobody else). Nothing is deleted but by
  * erasure. Memory: src/adapters/memory/tdev-reflection.ts; Postgres: src/adapters/postgres/tdev-reflection.ts. Contract:
  * src/ports/contract/tdev-reflection.contract.ts.

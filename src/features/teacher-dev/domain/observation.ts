@@ -1,5 +1,5 @@
 /**
- * Peer observation (docs/adr/094): the common rubric as data (observation-rubric.json, format noema.tdev-rubric/1,
+ * Peer observation (docs/adr/100): the common rubric as data (observation-rubric.json, format noema.tdev-rubric/1,
  * versioned like the scenarios), its checks, and the rules of a request and of an observer's answer. Pure.
  *
  * The rubric describes what was seen, in four descriptive levels per criterion; it never adds them up: an observation has

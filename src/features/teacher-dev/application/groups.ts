@@ -1,5 +1,5 @@
 /**
- * Practice groups on the operation bus (plan TD1-SIM, code Τ5, docs/adr/094), in the caller's unit of work:
+ * Practice groups on the operation bus (plan TD1-SIM, code Τ5, docs/adr/100), in the caller's unit of work:
  * tdev.join_practice_group, tdev.leave_practice_group and tdev.list_practice_groups.
  *
  *  · One group per subject in a tenant, made by its first member (the subject folded: domain/groups.ts); the tenant's

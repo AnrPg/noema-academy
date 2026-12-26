@@ -187,7 +187,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 
 ### P17 · Teacher training
 
-- **Tasks:** TD0-BASE, LX-TDX, TD1-SIM (reflection and the advisor, ADR 093).
+- **Tasks:** TD0-BASE, LX-TDX, TD1-SIM (reflection and the advisor, ADR 099).
 - **Purpose:** let a teacher rehearse lessons and practise teaching and diagnosis in simulations, privately (ADR 062,
   063). **Basis:** the institution's legitimate interest in its staff's training, offered and not required.
 - **Subjects and data:** the institution's teachers, owners and admins who train; their rehearsals (a title, catalogue
@@ -366,3 +366,69 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   comments on them are deleted, and a person's name as the one who set, reviewed, wrote, approved, sent, applied or
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
+
+### P33 · Learning platforms (LTI 1.3)
+
+- **Tasks:** U1-LTI.
+- **Subjects and data:** members of a school who come from its learning platform: the platform's user id and the person it
+  is linked to, when they last launched; for 10 minutes after a launch its facts as the platform sent them (name,
+  address, locale, roles, course, resource link, service addresses); the course linked to a class; for learners, the
+  grades queued for and sent to the platform's gradebook (P10), with when and what the platform answered; managers: who
+  registered a platform; teachers: who queued scores. The course roster read from the platform is shown and not kept.
+- **Recipients:** the school's learning platform (its gradebook receives the scores a teacher sends; the school is its
+  controller).
+- **Retention:** with the tenant; a launch is deleted a day after it was made; on a person's erasure their links,
+  launches and queued scores are deleted and their name as the one who registered a platform or queued scores is
+  anonymised; their links are part of their export (`lti_accounts`).
+
+### P34 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
+
+- **Tasks:** S1-REP.
+- **Subjects and data:** learners: aggregates of their attendance (P24), grades (P10), work (P9) and exams (P27) past the
+  minimum group of 5, kept as snapshots with who refreshed them; whether they answered an evaluation (a ledger: evaluation
+  and person only), their answers (no person, no time) and free text with its review; staff: the workload sheet (classes,
+  minutes taught and to teach, marking waiting, office hours and bookings), the questionnaires they wrote, the evaluations
+  they opened and closed, the texts they reviewed, the exports they made (receipt: kind, parameters, rows, sha-256, who and
+  when; never the content); learners' grades leave in a OneRoster export as ids, scores and dates.
+- **Retention:** with the tenant; on a person's erasure their lines in the evaluation ledger are deleted and their name as
+  the one who refreshed, wrote, opened, closed, reviewed or exported something is anonymised (a teacher's id leaves the
+  evaluations of their course); the answers and the approved free text hold no name and stay; their ledger lines and
+  export receipts are part of their export.
+
+### P35 · The school's learning aggregates
+
+- **Tasks:** LX-INST.
+- **Subjects and data:** learners: their shared answers on items mapped to outcomes (P11) and their approved exam
+  diagnoses (P31) are read by the worker and not kept; what is kept is counts per unit, outcome and week over at least
+  five learners, and why a cell is held back, with no person in it; staff: which teacher teaches which class is read to
+  hold back a unit of one teacher, and not kept.
+- **Retention:** with the tenant; replaced whole by each run (daily); on a learner's erasure the next run is asked for at
+  once and drops them; nothing here is part of an export (it holds no person).
+
+### P36 · A school's learning record store and its wellbeing alerts
+
+- **Tasks:** S1-LRS.
+- **Subjects and data:** learners: statements about their hand-ins (P9), attendance (P24) and grades (P10) — ids, a
+  pseudonym of the school or the roster's id, the verb, the time, a scaled score — sent to the school's learning record
+  store, and the record of each sending (status, attempts, the last HTTP status), retention category `lrs_statements`;
+  the signals of a wellbeing alert worked out from the times of their hand-ins and the marks of their attendance, the
+  alerts, their reviews, notes and the invitations to talk, retention category `wellbeing_alerts`; guardians and teachers:
+  an invitation to talk; staff: the LRS's configuration (address, sealed key and secret, sealed key of the pseudonyms) and
+  the school's thresholds they set, the reviews they wrote.
+- **Recipients:** the school's own learning record store (its controller's), for the statements only.
+- **Retention:** statements no longer waiting 30 days by default (7–365); alerts with their history 90 days from the last
+  change by default (14–365); a removed configuration is deleted with its secrets at once; on a learner's erasure their
+  statements, alerts and reviews are deleted and a person's name on a configuration, rules, alerts and reviews is
+  anonymised; alerts and reviews are not part of the export (the staff's working record, given on an access request by the
+  school as controller).
+
+### P37 · Programmes, ECTS and course registration
+
+- **Tasks:** U1-PROG.
+- **Subjects and data:** learners: their admissions to programmes (programme, who admitted them, when); their
+  registrations in sections, which are enrolments with their history (P20); the courses completed and the ECTS earned,
+  read from those enrolments and not kept apart; staff: who wrote a course, a programme, a section or a setting of
+  registration. The CASE identifiers of an imported outcome framework hold no person.
+- **Retention:** with the tenant; on a person's erasure their admissions are deleted and their name on the courses,
+  programmes, sections, settings and admissions they wrote is anonymised; their admissions are part of their export
+  (`programme_members`), their registrations with their enrolments.

@@ -60,5 +60,9 @@
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern.",
   "email.notify.tdev.observation.subject": "Eine kollegiale Hospitation",
-  "email.notify.tdev.observation.body": "Eine Kollegin oder ein Kollege bittet dich, eine Stunde zu beobachten, oder es gibt Neues zu einer deiner Hospitationen. Öffne die App, um es zu sehen."
+  "email.notify.tdev.observation.body": "Eine Kollegin oder ein Kollege bittet dich, eine Stunde zu beobachten, oder es gibt Neues zu einer deiner Hospitationen. Öffne die App, um es zu sehen.",
+  "email.notify.wellbeing.escalated.subject": "Ein Wohlbefindens-Hinweis für dich",
+  "email.notify.wellbeing.escalated.body": "Dir wurde ein Wohlbefindens-Hinweis zur Prüfung übergeben. Öffne die App, um ihn zu sehen.",
+  "email.notify.wellbeing.contact.subject": "Eine Einladung zum Gespräch",
+  "email.notify.wellbeing.contact.body": "Die Schulberatung möchte mit dir sprechen. Öffne die App, um zu sehen, wer."
 }

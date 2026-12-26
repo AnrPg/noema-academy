@@ -267,5 +267,17 @@
   "inst.school.branding.own_theme": "Your logo and accent sit beside each person’s own character and theme; they never replace them.",
   "@inst.school.branding.own_theme": {
     "description": "Note on the branding: it never replaces a person's own look"
+  },
+  "inst.school.problem.wellbeing_roles": "Wellbeing alerts are read only by the counsellor and the wellbeing alert reviewer: give one of those roles instead.",
+  "@inst.school.problem.wellbeing_roles": {
+    "description": "Refusal: a role the tenant defines may not allow reading wellbeing alerts (only the built-in counsellor and wellbeing alert reviewer roles do)"
+  },
+  "inst.school.role.counsellor": "School counsellor",
+  "@inst.school.role.counsellor": {
+    "description": "A built-in unit role: the school counsellor, who reviews wellbeing alerts about the unit's learners and decides whether to invite someone to talk"
+  },
+  "inst.school.role.wellbeing_reviewer": "Wellbeing alert reviewer",
+  "@inst.school.role.wellbeing_reviewer": {
+    "description": "A built-in unit role: only reviews wellbeing alerts about the unit's learners and hands them to a counsellor"
   }
 }

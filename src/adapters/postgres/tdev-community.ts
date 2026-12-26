@@ -1,5 +1,5 @@
 /**
- * CommunityStore over cloud/sql/institutions/071_tdev_community.sql (plan TD1-SIM, docs/adr/094), in the tenancy
+ * CommunityStore over cloud/sql/institutions/062_tdev_community.sql (plan TD1-SIM, docs/adr/100), in the tenancy
  * transaction: row-level security names the person (their own entries, records, head and badges; the observations they
  * are in; the tenant's groups for its teaching staff); the triggers keep an observation's facts and answer it once;
  * inst.tdev_colleagues answers the teaching staff's names. Statements are parameterised.

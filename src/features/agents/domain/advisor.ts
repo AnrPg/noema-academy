@@ -1,5 +1,5 @@
 /**
- * The teacher's advisor (plan TD1-SIM, code Τ4, docs/adr/093): an agent of this framework that works for a teacher, not
+ * The teacher's advisor (plan TD1-SIM, code Τ4, docs/adr/099): an agent of this framework that works for a teacher, not
  * a learner. Its manifest and its policy are here, next to the learning agents', so the governor decides its proposals
  * the same way (manifest, power, policy, rollout) and writes the same decision record; the outcome loop (outcomes.ts)
  * measures it with `technique_taken_up`. Its proposals are made from the teacher's own data by the teacher-dev feature

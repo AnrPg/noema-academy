@@ -1,5 +1,5 @@
 /**
- * Practice groups per subject (docs/adr/094). A subject is a label: one of the tenant's subjects (its settings', docs/adr/049)
+ * Practice groups per subject (docs/adr/100). A subject is a label: one of the tenant's subjects (its settings', docs/adr/049)
  * or one the first member writes; the same subject written another way (case, accents, spaces) is the same group. Pure.
  */
 import { MAX_SUBJECT } from '../../../contracts/tdev-community.ts';

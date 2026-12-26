@@ -1,5 +1,5 @@
 /**
- * The training rules — one place for them (docs/adr/063, 093): patterns in the teacher's own classes (the class picture
+ * The training rules — one place for them (docs/adr/063, 099): patterns in the teacher's own classes (the class picture
  * of docs/adr/047, worked out as they may read it, with its k-anonymity), in their own work (their lesson plans, their
  * predictions, their reflections, the reteaching lessons of their classes, the distractors of their classes' exercises)
  * and in their own training, each turned into a suggestion: the pattern's code, the technique to learn (a catalogue
@@ -26,7 +26,7 @@ export interface ClassPattern {
   readonly classId?: string;
 }
 
-/** What the teacher's own work shows (docs/adr/093; D §7.7): ids of the teacher's own records, never a learner's. */
+/** What the teacher's own work shows (docs/adr/099; D §7.7): ids of the teacher's own records, never a learner's. */
 export interface TeacherPatterns {
   /** wrong answers a reteaching lesson was planned for that at least K_MIN learners still give since: the lessons */
   readonly afterReteach: { readonly reteaches: readonly string[]; readonly classes: number };
@@ -199,7 +199,7 @@ export function trainingSuggestions(
     add('first_steps', null, [], first, 0, 0, 0, []);
   }
 
-  // the design doc's patterns (D §7.7, docs/adr/093)
+  // the design doc's patterns (D §7.7, docs/adr/099)
   const t = teacher;
   if (t.afterReteach.reteaches.length) {
     // taught again the same way and still there: a cognitive conflict, and a diagnosis of a virtual learner who holds it

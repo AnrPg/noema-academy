@@ -30,7 +30,7 @@ import {
   type Rating,
 } from '../../../kernel/memory.ts';
 
-// the memory formulas live in the kernel (src/kernel/memory.ts), shared with the teaching simulations (docs/adr/092)
+// the memory formulas live in the kernel (src/kernel/memory.ts), shared with the teaching simulations (docs/adr/098)
 export {
   AGAIN,
   EASY,

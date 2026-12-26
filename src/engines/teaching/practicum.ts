@@ -1,5 +1,5 @@
 /**
- * The engine `practicum@1` (docs/adr/092): 12 virtual weeks with three virtual learners. Each learner has a history
+ * The engine `practicum@1` (docs/adr/098): 12 virtual weeks with three virtual learners. Each learner has a history
  * (the previous lessons, told in the scenario), a memory, hidden information and a cognitive model of their own:
  *  · memory: every unit they learn is a memory of the FSRS-6 model the app's own scheduler uses (src/kernel/memory.ts):
  *    stability and difficulty, recall falling with the days between weeks as FSRS's power curve says, and moved by each
@@ -278,7 +278,7 @@ function fold(s: PracticumScenario, seed: number, actions: readonly string[]): R
 
 /* ── the criteria and the reference plays ────────────────────────────────────────────────────────────────────────── */
 
-/** whether a hidden fact found was acted on (docs/adr/092): the weeks after it fitted it */
+/** whether a hidden fact found was acted on (docs/adr/098): the weeks after it fitted it */
 function usedOf(x: LState, kind: PracticumHiddenKind): boolean {
   const at = x.found.get(kind);
   if (at === undefined) return false;

@@ -1,5 +1,5 @@
 /**
- * TeacherReflectionStore over cloud/sql/institutions/070_tdev_reflection.sql (plan TD1-SIM, docs/adr/093), in the tenancy
+ * TeacherReflectionStore over cloud/sql/institutions/061_tdev_reflection.sql (plan TD1-SIM, docs/adr/099), in the tenancy
  * transaction (row-level security names the person: their own reflections and suggestions only; the triggers keep a
  * reflection's teacher, lesson and plan and a suggestion's proposal). Statements are parameterised.
  */
@@ -118,7 +118,7 @@ export function pgReflectionStore(tx: SqlClient): TeacherReflectionStore {
         );
         return rows.length === 1;
       }
-      // every kept column is written, so the trigger (070) refuses a reflection that would change its teacher or lesson
+      // every kept column is written, so the trigger (061) refuses a reflection that would change its teacher or lesson
       const rows = await tx.query<{ id: string }>(
         `update inst.tdev_reflections
             set taught_at = $2, subject = $3, terms = $4::text[], went = $5, next_time = $6, note = $7, updated_at = $8,

@@ -1,5 +1,5 @@
 /**
- * The engine `classroom@1` (docs/adr/092): a virtual class of 20–25 learners at tables of four. The seed picks the
+ * The engine `classroom@1` (docs/adr/098): a virtual class of 20–25 learners at tables of four. The seed picks the
  * class's size and each learner's hidden traits — prior knowledge, pace, attention, shyness, a misconception of the
  * scenario's library or none, a need (reading support, focus) and whether they chat with the neighbour they sit with.
  * A lesson is played in segments (6–10); at each the teacher picks one move of the scenario's menu, some aimed at a

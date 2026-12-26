@@ -628,6 +628,18 @@
       }
     },
     {
+      "name": "CourseDefined",
+      "type": "noema.enrol.CourseDefined.v1",
+      "context": "C3",
+      "from": ["enrol.define_course"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "GroupChanged",
       "type": "noema.class.GroupChanged.v1",
       "context": "C4",
@@ -688,6 +700,79 @@
       }
     },
     {
+      "name": "ProgrammeAdmitted",
+      "type": "noema.enrol.ProgrammeAdmitted.v1",
+      "context": "C3",
+      "from": ["enrol.admit_to_programme"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgrammeDefined",
+      "type": "noema.enrol.ProgrammeDefined.v1",
+      "context": "C3",
+      "from": ["enrol.define_programme"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgrammeLearningRefreshed",
+      "type": "noema.report.ProgrammeLearningRefreshed.v1",
+      "context": "C19",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ29"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": { "type": "string" },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "weeks": { "type": "integer", "minimum": 1 },
+          "units": { "type": "integer", "minimum": 0 },
+          "outcomes": { "type": "integer", "minimum": 0 },
+          "shown": { "type": "integer", "minimum": 0 },
+          "hidden": { "type": "integer", "minimum": 0 },
+          "cut": { "type": "boolean" }
+        },
+        "required": ["tenantId", "from", "to", "weeks", "units", "outcomes", "shown", "hidden", "cut"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "RegistrationSettingSet",
+      "type": "noema.enrol.RegistrationSettingSet.v1",
+      "context": "C3",
+      "from": ["enrol.set_registration_setting"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RegistrationWaitlisted",
+      "type": "noema.enrol.RegistrationWaitlisted.v1",
+      "context": "C3",
+      "from": ["enrol.enrol_in_section"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ResponsesRecorded",
       "type": "noema.assess.ResponsesRecorded.v1",
       "context": "C8",
@@ -706,6 +791,18 @@
       "from": ["assess.release_results"],
       "process": false,
       "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SectionOffered",
+      "type": "noema.enrol.SectionOffered.v1",
+      "context": "C3",
+      "from": ["enrol.offer_section"],
+      "process": false,
+      "codes": ["Β7"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -1026,10 +1123,10 @@
       }
     },
     {
-      "name": "CsvExportRequested",
-      "type": "noema.integ.CsvExportRequested.v1",
+      "name": "ReportExportRequested",
+      "type": "noema.integ.ReportExportRequested.v1",
       "context": "C20",
-      "from": ["integ.export_csv"],
+      "from": ["integ.export_report"],
       "process": false,
       "codes": ["Κ5"],
       "privacy": "ids_only",
@@ -1319,8 +1416,32 @@
       "name": "EvaluationClosed",
       "type": "noema.report.EvaluationClosed.v1",
       "context": "C19",
-      "from": [],
-      "process": true,
+      "from": ["report.close_evaluation"],
+      "process": false,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationCommentModerated",
+      "type": "noema.report.EvaluationCommentModerated.v1",
+      "context": "C19",
+      "from": ["report.moderate_evaluation_comment"],
+      "process": false,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationFormSaved",
+      "type": "noema.report.EvaluationFormSaved.v1",
+      "context": "C19",
+      "from": ["report.save_evaluation_form"],
+      "process": false,
       "codes": ["Κ3"],
       "privacy": "ids_only",
       "schema": {
@@ -1427,7 +1548,7 @@
       "name": "FrameworkImported",
       "type": "noema.plan.FrameworkImported.v1",
       "context": "C5",
-      "from": ["plan.import_framework"],
+      "from": ["plan.import_framework", "plan.import_case_framework"],
       "process": false,
       "codes": ["Δ2"],
       "privacy": "ids_only",
@@ -2080,7 +2201,21 @@
       "codes": ["Λ3"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rotated": {
+            "type": "boolean"
+          }
+        },
+        "required": ["tenantId", "revision", "rotated"],
+        "additionalProperties": false
       }
     },
     {
@@ -2092,7 +2227,30 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "launchId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lineItems": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "platformId", "launchId", "items", "lineItems"]
       }
     },
     {
@@ -2104,7 +2262,37 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "launchId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "messageType": {
+            "type": "string",
+            "enum": ["LtiResourceLinkRequest", "LtiDeepLinkingRequest"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["teacher", "learner"]
+          },
+          "classId": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": ["class", "assignment", "home"]
+          }
+        },
+        "required": ["tenantId", "platformId", "launchId", "personId", "messageType", "role", "target"]
       }
     },
     {
@@ -2116,7 +2304,28 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "disabled"]
+          },
+          "deployments": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "platformId", "revision", "status", "deployments"]
       }
     },
     {
@@ -2396,6 +2605,18 @@
       "from": ["comm.publish_office_hours"],
       "process": false,
       "codes": ["Θ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OneRosterExportRequested",
+      "type": "noema.integ.OneRosterExportRequested.v1",
+      "context": "C20",
+      "from": ["integ.export_oneroster_results"],
+      "process": false,
+      "codes": ["Κ5"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -3297,7 +3518,7 @@
       "context": "C19",
       "from": ["report.refresh"],
       "process": false,
-      "codes": ["Κ1"],
+      "codes": ["Κ1", "Κ2"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -3589,7 +3810,33 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "lineItemId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "queued": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "classId", "assignmentId", "lineItemId", "platformId", "queued", "skipped"]
       }
     },
     {
@@ -4312,9 +4559,26 @@
       "from": ["agents.route_wellbeing_alert"],
       "process": false,
       "codes": ["Μ5"],
-      "privacy": "sensitive",
+      "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "alertId": {
+            "type": "string"
+          },
+          "to": {
+            "enum": ["counsellor", "learner", "guardians", "teachers"]
+          },
+          "recipients": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "alertId", "to", "recipients"],
+        "additionalProperties": false
       }
     },
     {
@@ -4526,6 +4790,160 @@
           }
         },
         "required": ["tenantId", "examId", "round", "learnerIds"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "LrsSendingSet",
+      "type": "noema.integ.LrsSendingSet.v1",
+      "context": "C20",
+      "from": ["integ.set_lrs_sending"],
+      "process": false,
+      "codes": ["Λ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sending": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["tenantId", "sending", "revision"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "LrsRemoved",
+      "type": "noema.integ.LrsRemoved.v1",
+      "context": "C20",
+      "from": ["integ.remove_lrs"],
+      "process": false,
+      "codes": ["Λ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "cancelled": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "cancelled"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "LrsStatementsRetried",
+      "type": "noema.integ.LrsStatementsRetried.v1",
+      "context": "C20",
+      "from": ["integ.retry_lrs_statements"],
+      "process": false,
+      "codes": ["Λ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "retried": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "retried"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "WellbeingRulesSet",
+      "type": "noema.agents.WellbeingRulesSet.v1",
+      "context": "C16",
+      "from": ["agents.set_wellbeing_rules"],
+      "process": false,
+      "codes": ["Μ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["tenantId", "revision"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "WellbeingScanned",
+      "type": "noema.agents.WellbeingScanned.v1",
+      "context": "C16",
+      "from": ["agents.scan_wellbeing"],
+      "process": false,
+      "codes": ["Μ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": ["scan", "agent"]
+          },
+          "learners": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "raised": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "origin", "learners", "raised", "updated"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "WellbeingAlertReviewed",
+      "type": "noema.agents.WellbeingAlertReviewed.v1",
+      "context": "C16",
+      "from": ["agents.review_wellbeing_alert"],
+      "process": false,
+      "codes": ["Μ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "alertId": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": ["acknowledge", "dismiss", "note"]
+          }
+        },
+        "required": ["tenantId", "alertId", "decision"],
         "additionalProperties": false
       }
     }

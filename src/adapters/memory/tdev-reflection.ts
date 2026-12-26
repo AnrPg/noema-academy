@@ -1,5 +1,5 @@
 /**
- * TeacherReflectionStore in memory, as cloud/sql/institutions/070_tdev_reflection.sql: the generated row rules (policyOf:
+ * TeacherReflectionStore in memory, as cloud/sql/institutions/061_tdev_reflection.sql: the generated row rules (policyOf:
  * a person's reflections and suggestions are theirs alone) and the triggers (a reflection keeps its teacher, class,
  * lesson, plan and creation and moves its revision on by one; a suggestion changes only by its outcome, once). Its tables
  * live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.

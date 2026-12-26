@@ -1,5 +1,5 @@
 /**
- * The teacher's progress on the operation bus (plan TD1-SIM, code Τ5, docs/adr/094), in the caller's unit of work:
+ * The teacher's progress on the operation bus (plan TD1-SIM, code Τ5, docs/adr/100), in the caller's unit of work:
  * tdev.get_progress and tdev.record_study; the refresh of the derived records and the issue of training badges, which
  * the runs' completion (training.ts) shares; and the gate and event every teacher-development operation uses.
  *

@@ -1,5 +1,5 @@
 /**
- * The teaching simulation engines (docs/adr/062, 063, 092): plugins of kind `simulation` (docs/adr/020). Each has a manifest
+ * The teaching simulation engines (docs/adr/062, 063, 098): plugins of kind `simulation` (docs/adr/020). Each has a manifest
  * (data) and an engine (pure code, src/contracts/tdev.ts SimulationEngine). The composition root hands them to the
  * teacher-dev feature (src/features/teacher-dev/application/training.ts); a scenario names the engine it runs on.
  */

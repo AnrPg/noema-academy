@@ -1,4 +1,4 @@
-# ADR 094 · Teacher progress as derived records, peer observation, practice groups and training badges
+# ADR 100 · Teacher progress as derived records, peer observation, practice groups and training badges
 
 * **Status:** accepted (2026-12-26); plan task TD1-SIM of phase 6 (docs/plan/INSTITUTIONS_PLAN.md, code Τ5), part 3: the
   teacher's progress and community. The owner's rules for phase 6 hold: training is the teacher's own (no manager reads a
@@ -103,7 +103,7 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   and admin): `tdev.get_progress`, `tdev.record_study`, `tdev.request_observation`, `tdev.submit_observation`,
   `tdev.list_observations`, `tdev.join_practice_group`, `tdev.leave_practice_group`, `tdev.list_practice_groups`.
 - The port `CommunityStore` (`src/ports/tdev-community.ts`, `TenancyTx.tdevCommunity`), memory and PostgreSQL adapters,
-  contract tests; tables in `cloud/sql/institutions/071_tdev_community.sql` with their policies in `TABLE_POLICIES`.
+  contract tests; tables in `cloud/sql/institutions/062_tdev_community.sql` with their policies in `TABLE_POLICIES`.
 - The gate is `tests/teacher_community.js`.
 
 ## Consequences

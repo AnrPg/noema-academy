@@ -1,5 +1,5 @@
 /**
- * The teacher's advisor (plan TD1-SIM, code Τ4, docs/adr/093): an agent of the L2 framework (src/features/agents, its
+ * The teacher's advisor (plan TD1-SIM, code Τ4, docs/adr/099): an agent of the L2 framework (src/features/agents, its
  * manifest `advisor`) that proposes ONE technique a week from the training rules (suggestions.ts: one place for the
  * rules). Pure and deterministic: the same week and the same data give the same proposal, the same decision record and
  * the same suggestion.

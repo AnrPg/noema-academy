@@ -8,7 +8,7 @@
  *    few beats; each offers teaching moves; also the difficult conversations), `diagnosis@1` (a virtual learner with a
  *    hidden misconception from the misconception library; the teacher probes, then diagnoses), `classroom@1` (a virtual
  *    class of 20–25 learners, one teaching move per segment of a lesson) and `practicum@1` (12 virtual weeks with three
- *    virtual learners, one plan a week) — docs/adr/092.
+ *    virtual learners, one plan a week) — docs/adr/098.
  *  · A **simulation** is one run of a scenario: the scenario and its version, a seed and the teacher's actions. Its state
  *    is never stored: the engine folds the actions over the state the seed starts, so the same seed and the same actions
  *    give the same run, byte for byte (replay).
@@ -32,9 +32,9 @@ export const PART_ID_PATTERN = '^[a-z0-9][a-z0-9-]{0,40}$';
 export const ENGINE_IDS = ['dialogue@1', 'diagnosis@1', 'classroom@1', 'practicum@1'] as const;
 export type EngineId = (typeof ENGINE_IDS)[number];
 /** the engines of the short scenarios a rehearsal chooses from (a lesson of a virtual class or 12 virtual weeks is
- *  played on its own, not as a part of a rehearsal before a lesson; docs/adr/092) */
+ *  played on its own, not as a part of a rehearsal before a lesson; docs/adr/098) */
 export const REHEARSAL_ENGINES: readonly EngineId[] = ['dialogue@1', 'diagnosis@1'];
-/** whom a scenario fits: a class teacher (a school class), a tutor (one learner or a few), anyone (docs/adr/092) */
+/** whom a scenario fits: a class teacher (a school class), a tutor (one learner or a few), anyone (docs/adr/098) */
 export const AUDIENCES = ['class', 'tutor', 'any'] as const;
 export type Audience = (typeof AUDIENCES)[number];
 /** a seed: an unsigned 32-bit integer */
@@ -134,7 +134,7 @@ export interface DiagnosisScenario extends ScenarioBase {
   /** the most probes one run may ask */
   readonly maxProbes: number;
 }
-/* ── classroom@1: a virtual class (docs/adr/092) ─────────────────────────────────────────────────────────────────── */
+/* ── classroom@1: a virtual class (docs/adr/098) ─────────────────────────────────────────────────────────────────── */
 
 /** What a teaching move of a virtual class does; the engine knows each kind's effects, the scenario names and words them. */
 export const CLASSROOM_MOVE_KINDS = [
@@ -224,7 +224,7 @@ export interface ClassroomScenario extends ScenarioBase {
   readonly moves: readonly ClassroomMove[];
 }
 
-/* ── practicum@1: 12 virtual weeks with three virtual learners (docs/adr/092) ───────────────────────────────────── */
+/* ── practicum@1: 12 virtual weeks with three virtual learners (docs/adr/098) ───────────────────────────────────── */
 
 /** a week's plan for one learner: what they work on, the kind of feedback, and the check-in question asked (0: none) */
 export const PRACTICUM_CONTENT = { n: 'new', r: 'retrieval', s: 'spaced-review', x: 'rest' } as const;
@@ -289,7 +289,7 @@ export interface DiagnosisAnswer {
 }
 
 /** A finished run's result: each criterion 0 … 10 000, and their mean (classroom@1 and practicum@1 score each criterion
- *  between the worst and the best of the engine's reference plays of the same seed; docs/adr/092). */
+ *  between the worst and the best of the engine's reference plays of the same seed; docs/adr/098). */
 export interface SimulationResult {
   readonly criteria: Readonly<Record<string, number>>;
   readonly total: number;

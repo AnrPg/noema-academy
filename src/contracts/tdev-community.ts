@@ -1,5 +1,5 @@
 /**
- * The teacher's progress and community (context C18 with C10; plan TD1-SIM, code Τ5, docs/adr/094), shared by the
+ * The teacher's progress and community (context C18 with C10; plan TD1-SIM, code Τ5, docs/adr/100), shared by the
  * operations' schemas (src/contracts/operations/catalog/tdev.ts), the CommunityStore port and its adapters and the
  * teacher-dev feature.
  *
@@ -26,7 +26,7 @@ export const BADGE_ID_PATTERN = '^tbg_[A-Za-z0-9_-]{6,64}$';
 export const OBSERVATION_ID_PATTERN = '^tob_[A-Za-z0-9_-]{6,64}$';
 export const PRACTICE_GROUP_ID_PATTERN = '^tpg_[A-Za-z0-9_-]{6,64}$';
 
-/** The engine that folds the sources into progress records; a new version recomputes every record (docs/adr/094). */
+/** The engine that folds the sources into progress records; a new version recomputes every record (docs/adr/100). */
 export const PROGRESS_ENGINE = 'tdev-progress@1';
 /** The days after learning a unit when it is due for review (each next one kept at its gap from the last done). */
 export const REVIEW_DAYS = [1, 3, 7, 16, 35] as const;

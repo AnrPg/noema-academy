@@ -4,7 +4,7 @@
  * (1 + factor·t/S)^decay, and a review with a rating (1 again · 2 hard · 3 good · 4 easy) moves S and D. Pure maths,
  * in the kernel so that every layer can use the same learner model: the card scheduler of self-study
  * (src/features/study/domain/fsrs.ts) and the virtual learners of the teaching simulations (src/engines/teaching,
- * docs/adr/092) both compute with it.
+ * docs/adr/098) both compute with it.
  */
 
 export type Rating = 1 | 2 | 3 | 4;

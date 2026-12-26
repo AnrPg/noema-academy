@@ -1,4 +1,4 @@
-# ADR 093 · Teacher reflection, indications from the class and the weekly advisor
+# ADR 099 · Teacher reflection, indications from the class and the weekly advisor
 
 * **Status:** accepted (2026-12-26); part of plan task TD1-SIM of phase 6 (docs/plan/INSTITUTIONS_PLAN.md, code Τ4;
   contexts C18, C10; patterns Simulation, Advisor as proposal; gate `tests/advisor_proposals.js`; acceptance: "the
@@ -125,7 +125,7 @@ and nothing in it may become a grade, score or rank of the teacher.
 - The tenant's switch `tdev` off refuses all three with `switched_off`; the data stay.
 - Every write checks the erasure lock (`inst.tdev_write_allowed`, ADR 063's round 1); erasure (006) deletes both tables'
   rows of the person; the person's export carries both (`tdev_reflections`, `tdev_advisor_suggestions`).
-- Migration `070_tdev_reflection.sql` (after 034–038, before 090). The lesson, class and plan ids carry no foreign key:
+- Migration `061_tdev_reflection.sql` (after 034–038, before 090). The lesson, class and plan ids carry no foreign key:
   a reflection outlives a deleted plan as the teacher's own record.
 - **AI Act:** the advisor is fixed rules over counts, governed and logged like the agents, and it steers the teacher's
   own training, not a learner's learning: it evaluates no learning outcome, assesses no level and decides nothing about

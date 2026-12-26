@@ -1,5 +1,5 @@
 /**
- * Training badges (docs/adr/094): one per training unit whose criteria (BADGE_CRITERIA) are met, its body shaped as an
+ * Training badges (docs/adr/100): one per training unit whose criteria (BADGE_CRITERIA) are met, its body shaped as an
  * Open Badges 3.0 AchievementCredential (1EdTech OB 3.0, on the W3C Verifiable Credentials 2.0 data model): the
  * achievement (its id names the unit and the criteria's version), its name, description and criteria in English with
  * the five languages in the `noema:texts` extension, the issuer (the tenant), the recipient (the person) and the day it

@@ -110,6 +110,165 @@ Example (learner): My bridge model
 {"tenantId":"tn_abc123","kind":"project","title":"Bridge model","url":"https://example.org/bridge","outcomes":["design"],"visibility":"school"}
 ```
 
+## `report.close_evaluation`
+
+Close an evaluation before its window ends; its results are shown from then on, if at least five learners answered.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/close-evaluation` |
+| MCP | — |
+| Scopes | `report:write` |
+| Emits | `EvaluationClosed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "evaluationId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "closesAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "state": {
+      "enum": [
+        "scheduled",
+        "open",
+        "closed"
+      ]
+    },
+    "answered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "teacherIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 10
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "multiple",
+          "required"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "formId",
+    "title",
+    "classId",
+    "opensAt",
+    "closesAt",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Close it now
+
+```json
+{"tenantId":"tn_abc123","evaluationId":"ev_abc12345"}
+```
+
 ## `report.comment_portfolio_piece`
 
 Comment on a piece of a learner’s portfolio shown to the school (a person who may see the learner: a teacher of a class they are in, a role allowing it, a manager). Comments are never changed; the learner reads them.
@@ -1468,6 +1627,665 @@ Example (teacher): One class
 {"tenantId":"tn_abc123","classId":"cl_abc123"}
 ```
 
+## `report.get_evaluation`
+
+An evaluation with its questions (the learner’s form to answer).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-evaluation` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "evaluationId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "closesAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "state": {
+      "enum": [
+        "scheduled",
+        "open",
+        "closed"
+      ]
+    },
+    "answered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "teacherIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 10
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "multiple",
+          "required"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "formId",
+    "title",
+    "classId",
+    "opensAt",
+    "closesAt",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): The form
+
+```json
+{"tenantId":"tn_abc123","evaluationId":"ev_abc12345"}
+```
+
+## `report.get_evaluation_results`
+
+Results of an evaluation (evaluationId) for its course’s teachers, a manager or whoever may manage its unit: shown once it is closed and at least five learners answered (else shown: false with the reason), per question the spread and the Likert mean; a question fewer than five answered shows no numbers; free text only as approved by a person, and never to an agent. Or the pooled results of a questionnaire (formId) over a unit’s subtree (absent: the whole school), for whoever runs evaluations there: only evaluations shown on their own count; no free text; never course beside course.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-evaluation-results` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "evaluations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "answered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "minGroup": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "shown": {
+      "type": "boolean"
+    },
+    "reason": {
+      "enum": [
+        "not_closed",
+        "too_few_answers"
+      ]
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 10
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "multiple",
+          "required"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "mean": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 500
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        },
+        "required": [
+          "questionId",
+          "kind",
+          "answered",
+          "suppressed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "textsWithheld": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "answered",
+    "shown"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My course’s results
+
+```json
+{"tenantId":"tn_abc123","evaluationId":"ev_abc12345"}
+```
+
+Example (admin): The school in all
+
+```json
+{"tenantId":"tn_abc123","formId":"evf_abc12345"}
+```
+
+## `report.get_institution_report`
+
+A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-institution-report` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "attendance",
+        "results",
+        "homework",
+        "exams"
+      ]
+    },
+    "fresh": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "kind",
+    "termId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "report": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "attendance",
+            "results",
+            "homework",
+            "exams",
+            "workload",
+            "programme_learning"
+          ]
+        },
+        "unitId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termId": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "minGroup": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "unit": {
+                "enum": [
+                  "count",
+                  "bp",
+                  "minutes",
+                  "day"
+                ]
+              },
+              "learners": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "unit",
+              "learners"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "enum": [
+                  "school",
+                  "unit",
+                  "class",
+                  "staff"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "parentId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "learners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cells": {
+                "type": "object",
+                "additionalProperties": {
+                  "description": "an integer, a day (YYYY-MM-DD) or null"
+                }
+              },
+              "suppressed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "distribution": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "level",
+              "id",
+              "parentId",
+              "label",
+              "learners",
+              "cells",
+              "suppressed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "unitId",
+        "termId",
+        "from",
+        "to",
+        "minGroup",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "refreshedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "refreshedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "refreshedBy",
+        "refreshedAt"
+      ],
+      "additionalProperties": false
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "report",
+    "snapshot"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Attendance this term
+
+```json
+{"tenantId":"tn_abc123","kind":"attendance","termId":"cp_term0001"}
+```
+
+Example (admin): Results of year 7
+
+```json
+{"tenantId":"tn_abc123","kind":"results","unitId":"ou_year0007","termId":"cp_term0001"}
+```
+
 ## `report.get_outcome_progress`
 
 Progress on the learning outcomes the grades of a class are tagged with: per learner and outcome, how many entries, their mean in basis points, and whether it is mastered (at or above the class’s threshold). Read as the gradebook is.
@@ -2263,6 +3081,2291 @@ Example (teacher): By goal
 
 ```json
 {"tenantId":"tn_abc123","learnerId":"p_learner1","view":"goals"}
+```
+
+## `report.get_programme_learning`
+
+The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-programme-learning` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "view": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "heatmap",
+        "trend"
+      ]
+    },
+    "frameworkId": {
+      "type": "string",
+      "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+    },
+    "outcomeId": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "view": {
+      "type": "string",
+      "enum": [
+        "coverage",
+        "heatmap",
+        "trend"
+      ]
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "school",
+            "section",
+            "department",
+            "other",
+            "class"
+          ]
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weeks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "term": {
+          "type": "boolean"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "computedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "cut": {
+          "type": "boolean"
+        },
+        "refreshAsked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "weeks",
+        "term",
+        "timeZone",
+        "computedAt",
+        "stale",
+        "cut",
+        "refreshAsked"
+      ],
+      "additionalProperties": false
+    },
+    "pending": {
+      "type": "boolean"
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,63}$"
+              },
+              "frameworkId": {
+                "type": "string",
+                "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            },
+            "required": [
+              "id",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "syllabus": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taught": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "examined": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "result": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "counted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mastered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "developing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notYet": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shares": {
+                "type": "object",
+                "properties": {
+                  "mastered": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "developing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "notYet": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "mastered",
+                  "developing",
+                  "notYet"
+                ],
+                "additionalProperties": false
+              },
+              "fromExams": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fromPractice": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hidden": {
+                "type": "string",
+                "enum": [
+                  "few_learners",
+                  "one_teacher",
+                  "differencing"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "not_taught",
+                "not_assessed",
+                "no_evidence",
+                "low_mastery"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outcome",
+          "classes",
+          "syllabus",
+          "planned",
+          "taught",
+          "assigned",
+          "examined",
+          "gaps"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "byClass": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "school",
+                  "section",
+                  "department",
+                  "other",
+                  "class"
+                ]
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "syllabus": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taught": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "examined": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "unit",
+          "classes",
+          "syllabus",
+          "planned",
+          "taught",
+          "assigned",
+          "examined"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "all": {
+      "type": "object",
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mastered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "developing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notYet": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shares": {
+          "type": "object",
+          "properties": {
+            "mastered": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "developing": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "notYet": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "mastered",
+            "developing",
+            "notYet"
+          ],
+          "additionalProperties": false
+        },
+        "fromExams": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromPractice": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hidden": {
+          "type": "string",
+          "enum": [
+            "few_learners",
+            "one_teacher",
+            "differencing"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "school",
+              "section",
+              "department",
+              "other",
+              "class"
+            ]
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,63}$"
+          },
+          "frameworkId": {
+            "type": "string",
+            "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "outcomeId": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taught": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "mastered": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "string",
+            "enum": [
+              "few_learners",
+              "one_teacher",
+              "differencing"
+            ]
+          }
+        },
+        "required": [
+          "unitId",
+          "outcomeId",
+          "classes",
+          "taught"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcomeId": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "counted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "string",
+            "enum": [
+              "few_learners",
+              "one_teacher",
+              "differencing"
+            ]
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "week": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "mastered": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "developing": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notYet": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "none": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "week",
+                "from",
+                "mastered",
+                "developing",
+                "notYet",
+                "none"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "outcomeId",
+          "weeks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "view",
+    "unit",
+    "pending"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The school’s goal coverage table
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+Example (admin): A department’s heat map
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_maths01","view":"heatmap"}
+```
+
+Example (admin): One outcome over the term
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_maths01","view":"trend","outcomeId":"lo_fracs001"}
+```
+
+## `report.get_teacher_workload`
+
+The staff’s workload as a fact sheet for a unit’s subtree (absent: the whole school) and a term: per person, the classes they teach there, minutes taught and still to teach (the timetable’s meetings), exam responses waiting for their mark, office hours a week and their bookings — listed by person, never ranked, never beside their learners’ results. A manager, or a role allowing unit.manage in the unit or above; a member of the staff reads their own row (personId: themselves).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-teacher-workload` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "fresh": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "termId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "report": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "attendance",
+            "results",
+            "homework",
+            "exams",
+            "workload",
+            "programme_learning"
+          ]
+        },
+        "unitId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termId": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "minGroup": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "unit": {
+                "enum": [
+                  "count",
+                  "bp",
+                  "minutes",
+                  "day"
+                ]
+              },
+              "learners": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "unit",
+              "learners"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "enum": [
+                  "school",
+                  "unit",
+                  "class",
+                  "staff"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "parentId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "learners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cells": {
+                "type": "object",
+                "additionalProperties": {
+                  "description": "an integer, a day (YYYY-MM-DD) or null"
+                }
+              },
+              "suppressed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "distribution": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "level",
+              "id",
+              "parentId",
+              "label",
+              "learners",
+              "cells",
+              "suppressed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "unitId",
+        "termId",
+        "from",
+        "to",
+        "minGroup",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "refreshedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "refreshedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "refreshedBy",
+        "refreshedAt"
+      ],
+      "additionalProperties": false
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "report",
+    "snapshot"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The staff this term
+
+```json
+{"tenantId":"tn_abc123","termId":"cp_term0001"}
+```
+
+Example (teacher): My own sheet
+
+```json
+{"tenantId":"tn_abc123","termId":"cp_term0001","personId":"u_me"}
+```
+
+## `report.list_evaluation_comments`
+
+Free text waiting for review, for a manager or whoever may manage the class’s unit — never a teacher of that course. A person reads them (never an agent).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/list-evaluation-comments` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^evc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "evaluationId": {
+            "type": "string",
+            "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "questionId": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "evaluationId",
+          "classId",
+          "questionId",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "comments"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): To review
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `report.list_evaluation_forms`
+
+The school’s questionnaires, for its staff.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/list-evaluation-forms` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "forms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+          },
+          "unitId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^q[0-9]{1,3}$"
+                },
+                "kind": {
+                  "enum": [
+                    "likert",
+                    "choice",
+                    "text"
+                  ]
+                },
+                "prompt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "maxItems": 10
+                },
+                "multiple": {
+                  "type": "boolean"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "prompt",
+                "options",
+                "multiple",
+                "required"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "unitId",
+          "title",
+          "questions",
+          "status",
+          "updatedAt",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "forms"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our questionnaires
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `report.list_evaluations`
+
+Evaluations: for a learner, those of their classes that opened, with whether they answered (done); for the staff, those of the classes they teach, oversee or run, with how many answered — never who.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/list-evaluations` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "toAnswer": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+          },
+          "formId": {
+            "type": "string",
+            "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "closesAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "state": {
+            "enum": [
+              "scheduled",
+              "open",
+              "closed"
+            ]
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "teacherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^q[0-9]{1,3}$"
+                },
+                "kind": {
+                  "enum": [
+                    "likert",
+                    "choice",
+                    "text"
+                  ]
+                },
+                "prompt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "maxItems": 10
+                },
+                "multiple": {
+                  "type": "boolean"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "prompt",
+                "options",
+                "multiple",
+                "required"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "formId",
+          "title",
+          "classId",
+          "opensAt",
+          "closesAt",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+          },
+          "formId": {
+            "type": "string",
+            "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "closesAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "state": {
+            "enum": [
+              "scheduled",
+              "open",
+              "closed"
+            ]
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "teacherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^q[0-9]{1,3}$"
+                },
+                "kind": {
+                  "enum": [
+                    "likert",
+                    "choice",
+                    "text"
+                  ]
+                },
+                "prompt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "maxItems": 10
+                },
+                "multiple": {
+                  "type": "boolean"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "prompt",
+                "options",
+                "multiple",
+                "required"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "formId",
+          "title",
+          "classId",
+          "opensAt",
+          "closesAt",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "toAnswer",
+    "staff",
+    "at"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What I can answer
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `report.moderate_evaluation_comment`
+
+Approve a free-text answer (the course’s teachers then read it with the results) or reject it (nobody else reads it). Once; a person, never a teacher of that course.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/moderate-evaluation-comment` |
+| MCP | — |
+| Scopes | `report:write` |
+| Emits | `EvaluationCommentModerated` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "commentId": {
+      "type": "string",
+      "pattern": "^evc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "reject"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "commentId",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "approved",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Approve
+
+```json
+{"tenantId":"tn_abc123","commentId":"evc_abc12345","decision":"approve"}
+```
+
+## `report.open_evaluation`
+
+Open a questionnaire for a class for a window (from opensAt, default now, to closesAt; at most 60 days): its learners answer it anonymously; the class’s teachers then are whose course it evaluates. A manager, or whoever may manage the class’s unit.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/open-evaluation` |
+| MCP | — |
+| Scopes | `report:write` |
+| Emits | `EvaluationOpened` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "closesAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "formId",
+    "classId",
+    "closesAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "closesAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "state": {
+      "enum": [
+        "scheduled",
+        "open",
+        "closed"
+      ]
+    },
+    "answered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "teacherIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 10
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "multiple",
+          "required"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "formId",
+    "title",
+    "classId",
+    "opensAt",
+    "closesAt",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Open for two weeks
+
+```json
+{"tenantId":"tn_abc123","formId":"evf_abc12345","classId":"cl_abc123","closesAt":"2027-02-15T18:00:00Z"}
+```
+
+## `report.refresh`
+
+Work a report out again and keep it (the read model), replacing the last of its kind, unit and term; the tabs and the exports then read it, so an export can be made again the same. Who may read the report.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/refresh` |
+| MCP | — |
+| Scopes | `report:write` |
+| Emits | `ReportRefreshed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "attendance",
+        "results",
+        "homework",
+        "exams",
+        "workload",
+        "programme_learning"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "kind",
+    "termId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "report": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "attendance",
+            "results",
+            "homework",
+            "exams",
+            "workload",
+            "programme_learning"
+          ]
+        },
+        "unitId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termId": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "minGroup": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "unit": {
+                "enum": [
+                  "count",
+                  "bp",
+                  "minutes",
+                  "day"
+                ]
+              },
+              "learners": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "unit",
+              "learners"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "enum": [
+                  "school",
+                  "unit",
+                  "class",
+                  "staff"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "parentId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "learners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cells": {
+                "type": "object",
+                "additionalProperties": {
+                  "description": "an integer, a day (YYYY-MM-DD) or null"
+                }
+              },
+              "suppressed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "distribution": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "level",
+              "id",
+              "parentId",
+              "label",
+              "learners",
+              "cells",
+              "suppressed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "unitId",
+        "termId",
+        "from",
+        "to",
+        "minGroup",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "refreshedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "refreshedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "refreshedBy",
+        "refreshedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "report",
+    "snapshot"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Refresh attendance
+
+```json
+{"tenantId":"tn_abc123","kind":"attendance","termId":"cp_term0001"}
+```
+
+## `report.save_evaluation_form`
+
+Write a questionnaire of the school (a manager) or of a unit (also whoever may manage it): Likert (1–5), choice (2–10 options, one or several) and free-text questions, 1 to 30. Without formId a new one (revision 0); with it, a change at its revision, or retire it. An evaluation already opened keeps the questions it opened with.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/save-evaluation-form` |
+| MCP | — |
+| Scopes | `report:write` |
+| Emits | `EvaluationFormSaved` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "formId": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 10
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "multiple",
+          "required"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "title",
+    "questions",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,3}$"
+          },
+          "kind": {
+            "enum": [
+              "likert",
+              "choice",
+              "text"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 10
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "multiple",
+          "required"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired"
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "unitId",
+    "title",
+    "questions",
+    "status",
+    "updatedAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): End of term
+
+```json
+{"tenantId":"tn_abc123","title":"End of term","questions":[{"id":"q1","kind":"likert","prompt":"The lessons were clear","options":[],"multiple":false,"required":true},{"id":"q2","kind":"text","prompt":"What would you change?","options":[],"multiple":false,"required":false}],"revision":0}
+```
+
+## `report.submit_evaluation`
+
+Answer an open evaluation of one’s class, once, anonymously: the answer keeps no name, time or link to who answered (a separate ledger keeps only that one answered); free text goes to a person to review before the teacher reads it. A Likert answer is 1–5, a choice the index of an option (several: a list), free text up to 2000 characters. A learner themselves, never an agent.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/submit-evaluation` |
+| MCP | — |
+| Scopes | `report:write` |
+| Emits | `EvaluationSubmitted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "answers": {
+      "type": "object",
+      "additionalProperties": {
+        "description": "a Likert point (1–5), an option’s index (0–9), a list of indexes or a text"
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "evaluationId",
+    "answers"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "evaluationId": {
+      "type": "string",
+      "pattern": "^ev_[A-Za-z0-9_-]{6,64}$"
+    },
+    "done": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "evaluationId",
+    "done"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My answers
+
+```json
+{"tenantId":"tn_abc123","evaluationId":"ev_abc12345","answers":{"q1":4,"q2":"More worked examples, please."}}
 ```
 
 ## `report.update_portfolio_piece`

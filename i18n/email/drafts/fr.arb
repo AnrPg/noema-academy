@@ -60,5 +60,9 @@
   "email.notify.common.open": "Ouvrir Noema Academy",
   "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications.",
   "email.notify.tdev.observation.subject": "Une observation entre pairs",
-  "email.notify.tdev.observation.body": "Un collègue t’a demandé d’observer une séance, ou l’une de tes observations a du nouveau. Ouvre l’application pour la voir."
+  "email.notify.tdev.observation.body": "Un collègue t’a demandé d’observer une séance, ou l’une de tes observations a du nouveau. Ouvre l’application pour la voir.",
+  "email.notify.wellbeing.escalated.subject": "Une alerte de bien-être pour toi",
+  "email.notify.wellbeing.escalated.body": "Une alerte de bien-être t’a été transmise pour examen. Ouvre l’application pour la voir.",
+  "email.notify.wellbeing.contact.subject": "Une invitation à parler",
+  "email.notify.wellbeing.contact.body": "Un conseiller de l’école aimerait te parler. Ouvre l’application pour voir qui."
 }

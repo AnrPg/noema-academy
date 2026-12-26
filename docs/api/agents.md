@@ -993,6 +993,465 @@ Example (learner): What today’s session looks like
 {}
 ```
 
+## `agents.get_wellbeing_alert`
+
+One wellbeing alert explained (a counsellor or a wellbeing alert reviewer whose role reaches the learner): each signal with what was measured, the school’s threshold and the hand-ins or lessons it rests on; what it does not say (nothing about feelings, nothing read of what the learner wrote); its history of reviews and notes; and what you may do next.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/agents/get-wellbeing-alert` |
+| MCP | — |
+| Scopes | `agents:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "alertId": {
+      "type": "string",
+      "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "alertId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "alert": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "new",
+            "acknowledged",
+            "escalated",
+            "contacted",
+            "dismissed"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "scan",
+            "agent"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "activity_drop",
+                  "attendance_drop",
+                  "late_nights"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "params",
+              "refs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "raisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reviewed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "learnerId",
+        "status",
+        "origin",
+        "signals",
+        "raisedAt",
+        "updatedAt",
+        "revision",
+        "reviewed"
+      ],
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^wv_[A-Za-z0-9_-]{6,64}$"
+          },
+          "action": {
+            "enum": [
+              "acknowledge",
+              "dismiss",
+              "note",
+              "escalate",
+              "contact"
+            ]
+          },
+          "routedTo": {
+            "enum": [
+              "counsellor",
+              "learner",
+              "guardians",
+              "teachers"
+            ]
+          },
+          "recipients": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reviewedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reviewedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "recipients",
+          "note",
+          "reviewedBy",
+          "reviewedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "windowDays": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 90
+        },
+        "activityDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minActivity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "attendanceDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minLessons": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lateNights": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        },
+        "nightFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "nightTo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "minSignals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "windowDays",
+        "activityDrop",
+        "minActivity",
+        "attendanceDrop",
+        "minLessons",
+        "lateNights",
+        "nightFrom",
+        "nightTo",
+        "minSignals"
+      ],
+      "additionalProperties": false
+    },
+    "explanation": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "not": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "not"
+      ],
+      "additionalProperties": false
+    },
+    "youMay": {
+      "type": "object",
+      "properties": {
+        "review": {
+          "type": "boolean"
+        },
+        "escalate": {
+          "type": "boolean"
+        },
+        "contact": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "review",
+        "escalate",
+        "contact"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "alert",
+    "history",
+    "thresholds",
+    "explanation",
+    "youMay"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Why this alert
+
+```json
+{"tenantId":"tn_abc123","alertId":"wa_abc12345"}
+```
+
+## `agents.get_wellbeing_rules`
+
+The school’s wellbeing thresholds (any member: they say nothing about anyone): the days looked back on, the drop of handed-in work and of attendance between the earlier and the recent half that counts, how many hand-ins at night (and when the night is, in the school’s time), and how many signals make an alert. Defaults until someone sets them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/agents/get-wellbeing-rules` |
+| MCP | — |
+| Scopes | `agents:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "windowDays": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 90
+        },
+        "activityDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minActivity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "attendanceDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minLessons": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lateNights": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        },
+        "nightFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "nightTo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "minSignals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "windowDays",
+        "activityDrop",
+        "minActivity",
+        "attendanceDrop",
+        "minLessons",
+        "lateNights",
+        "nightFrom",
+        "nightTo",
+        "minSignals"
+      ],
+      "additionalProperties": false
+    },
+    "setBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "thresholds",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The thresholds in force
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `agents.list_proposals`
 
 The agents’ decisions on the device, newest first: what each proposed, what the governor did with it, and why.
@@ -1477,6 +1936,197 @@ Example (admin): This week’s digest
 {"tenantId":"tn_abc123"}
 ```
 
+## `agents.list_wellbeing_alerts`
+
+The wellbeing alerts of the learners your role reaches, newest change first (a counsellor or a wellbeing alert reviewer only; open ones unless statuses or open: false say otherwise), each with its signals and status, and the counts per status. Nobody else sees them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/agents/list-wellbeing-alerts` |
+| MCP | — |
+| Scopes | `agents:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "new",
+          "acknowledged",
+          "escalated",
+          "contacted",
+          "dismissed"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "enum": [
+              "new",
+              "acknowledged",
+              "escalated",
+              "contacted",
+              "dismissed"
+            ]
+          },
+          "origin": {
+            "enum": [
+              "scan",
+              "agent"
+            ]
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "activity_drop",
+                    "attendance_drop",
+                    "late_nights"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "maxItems": 50
+                }
+              },
+              "required": [
+                "kind",
+                "key",
+                "params",
+                "refs"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "raisedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reviewed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "learnerId",
+          "status",
+          "origin",
+          "signals",
+          "raisedAt",
+          "updatedAt",
+          "revision",
+          "reviewed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "alerts",
+    "counts",
+    "at"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The review cards
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `agents.override`
 
 A person changes an agent’s decision (another action, or none); the record keeps the decision and the override (AI Act art. 14).
@@ -1642,6 +2292,528 @@ Example (learner): A 15-minute session
 {"minutes":15}
 ```
 
+## `agents.review_wellbeing_alert`
+
+Review a wellbeing alert (a counsellor or a wellbeing alert reviewer, a person): acknowledge it (seen; watch), dismiss it (not a concern), or add a note. The review and the note stay in the alert’s history, seen only by the two roles; nothing is sent.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/agents/review-wellbeing-alert` |
+| MCP | — |
+| Scopes | `agents:write` |
+| Emits | `WellbeingAlertReviewed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "alertId": {
+      "type": "string",
+      "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+    },
+    "decision": {
+      "enum": [
+        "acknowledge",
+        "dismiss",
+        "note"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "alertId",
+    "decision",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "alert": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "new",
+            "acknowledged",
+            "escalated",
+            "contacted",
+            "dismissed"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "scan",
+            "agent"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "activity_drop",
+                  "attendance_drop",
+                  "late_nights"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "params",
+              "refs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "raisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reviewed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "learnerId",
+        "status",
+        "origin",
+        "signals",
+        "raisedAt",
+        "updatedAt",
+        "revision",
+        "reviewed"
+      ],
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^wv_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "acknowledge",
+            "dismiss",
+            "note",
+            "escalate",
+            "contact"
+          ]
+        },
+        "routedTo": {
+          "enum": [
+            "counsellor",
+            "learner",
+            "guardians",
+            "teachers"
+          ]
+        },
+        "recipients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reviewedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "recipients",
+        "note",
+        "reviewedBy",
+        "reviewedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "alert",
+    "review"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Seen; I’ll keep an eye on it
+
+```json
+{"tenantId":"tn_abc123","alertId":"wa_abc12345","decision":"acknowledge","note":"Exams week.","revision":1}
+```
+
+## `agents.route_wellbeing_alert`
+
+Take a wellbeing alert further (a person): to the counsellors whose role reaches the learner (escalate: they are told and see the alert), or — a counsellor only, after the alert was reviewed, with the reason written down — invite the learner, their guardians or their teachers to talk. The invitation says only who would like to talk and about whom: never a signal, a note or that there was an alert.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/agents/route-wellbeing-alert` |
+| MCP | — |
+| Scopes | `agents:write` |
+| Emits | `WellbeingAlertRouted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "alertId": {
+      "type": "string",
+      "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+    },
+    "to": {
+      "enum": [
+        "counsellor",
+        "learner",
+        "guardians",
+        "teachers"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "alertId",
+    "to",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "alert": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^wa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "new",
+            "acknowledged",
+            "escalated",
+            "contacted",
+            "dismissed"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "scan",
+            "agent"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "activity_drop",
+                  "attendance_drop",
+                  "late_nights"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "params",
+              "refs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "raisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reviewed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "learnerId",
+        "status",
+        "origin",
+        "signals",
+        "raisedAt",
+        "updatedAt",
+        "revision",
+        "reviewed"
+      ],
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^wv_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "acknowledge",
+            "dismiss",
+            "note",
+            "escalate",
+            "contact"
+          ]
+        },
+        "routedTo": {
+          "enum": [
+            "counsellor",
+            "learner",
+            "guardians",
+            "teachers"
+          ]
+        },
+        "recipients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reviewedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "recipients",
+        "note",
+        "reviewedBy",
+        "reviewedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "alert",
+    "review"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Hand it to the counsellor
+
+```json
+{"tenantId":"tn_abc123","alertId":"wa_abc12345","to":"counsellor","revision":2}
+```
+
+## `agents.scan_wellbeing`
+
+Look for wellbeing signals among the learners your wellbeing role reaches (a counsellor or a wellbeing alert reviewer, or an agent for them): from the times of hand-ins and the marks of attendance only, against the school’s thresholds. A learner with signals gets a new alert — a draft until a person reviews it, marked as an agent’s when an agent scanned — or their open alert is updated. Answers counts only. No emotion, camera, voice or text is read.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/agents/scan-wellbeing` |
+| MCP | `noema_agents_scan_wellbeing` |
+| Scopes | `agents:write` |
+| Emits | `WellbeingScanned` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "learners": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "raised": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "learners",
+    "raised",
+    "updated",
+    "at"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (agent): This week’s scan
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `agents.set_rollout_mode`
 
 The rollout mode of one learning agent for this learner: off, only watching, or suggesting (soft or hard).
@@ -1729,4 +2901,209 @@ Example (learner): Let the memory helper suggest
 
 ```json
 {"agent":"memory","mode":"soft_block"}
+```
+
+## `agents.set_wellbeing_rules`
+
+Set the school’s wellbeing thresholds (the counsellor of the whole school, or a manager): what is not given keeps its value; null switches a signal off.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/agents/set-wellbeing-rules` |
+| MCP | — |
+| Scopes | `agents:write` |
+| Emits | `WellbeingRulesSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "windowDays": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 90
+        },
+        "activityDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minActivity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "attendanceDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minLessons": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lateNights": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        },
+        "nightFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "nightTo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "minSignals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "thresholds",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "windowDays": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 90
+        },
+        "activityDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minActivity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "attendanceDrop": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minLessons": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lateNights": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        },
+        "nightFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "nightTo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "minSignals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "windowDays",
+        "activityDrop",
+        "minActivity",
+        "attendanceDrop",
+        "minLessons",
+        "lateNights",
+        "nightFrom",
+        "nightTo",
+        "minSignals"
+      ],
+      "additionalProperties": false
+    },
+    "setBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "thresholds",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Three late nights are enough
+
+```json
+{"tenantId":"tn_abc123","thresholds":{"lateNights":3},"revision":0}
 ```

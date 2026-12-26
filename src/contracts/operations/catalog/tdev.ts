@@ -176,7 +176,7 @@ const scenarioCard = obj(
   ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes', 'audience'],
 );
 
-/* ── the teacher's progress and community (TD1-SIM, docs/adr/094) ─────────────────────────────────────────────────── */
+/* ── the teacher's progress and community (TD1-SIM, docs/adr/100) ─────────────────────────────────────────────────── */
 const PERSON = str({ minLength: 1, maxLength: 200 });
 const OBS_ID = str({ pattern: OBSERVATION_ID_PATTERN });
 const GROUP_ID = str({ pattern: PRACTICE_GROUP_ID_PATTERN });
@@ -313,7 +313,7 @@ const groupOut = obj(
 );
 const ids = { tenantId: TENANT_ID, simulationId: SIM_ID };
 
-/* ── reflection with data and the teacher's advisor (TD1-SIM, docs/adr/093) ── */
+/* ── reflection with data and the teacher's advisor (TD1-SIM, docs/adr/099) ── */
 const REFLECTION_ID = str({ pattern: REFLECTION_ID_PATTERN });
 const BP_SIGNED = int({ minimum: -10_000, maximum: 10_000 });
 const RANGE = arr(BP, { minItems: 2, maxItems: 2, description: '95 % interval, basis points' });

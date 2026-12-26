@@ -12,7 +12,7 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { UNIT_ACTIONS, UNIT_BUILTIN_ROLE_NAMES, type UnitAction } from '../../../contracts/authz.ts';
+import { isWellbeingAction, UNIT_ACTIONS, UNIT_BUILTIN_ROLE_NAMES, type UnitAction } from '../../../contracts/authz.ts';
 import { MANAGERS } from '../../../contracts/tenancy.ts';
 import type { CustomRole, SchoolRule, UnitRole } from '../../../contracts/school.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -55,11 +55,21 @@ const givenView = (r: UnitRole, custom: ReadonlyMap<string, CustomRole>): Record
   ...(r.revokedAt !== null ? { revokedAt: iso(r.revokedAt) } : {}),
 });
 
-/** The unit actions someone may do in a unit: all of them for a manager of the tenant, else those of the roles holding there. */
+/**
+ * The unit actions someone may do in a unit: for a manager of the tenant all of them but the wellbeing actions (held only by
+ * the counsellor and the wellbeing alert reviewer, docs/adr/097), else those of the roles holding there.
+ */
 export function heldUnitActions(facts: AccessFacts): ReadonlySet<UnitAction> {
-  const m = facts.membership;
-  if (m?.status === 'active' && m.roles.some(r => MANAGERS.includes(r))) return new Set(UNIT_ACTIONS);
+  if (isManagerOf(facts)) return new Set(UNIT_ACTIONS.filter(a => !isWellbeingAction(a)));
   return new Set((facts.unit?.grants ?? []).flatMap(g => g.actions));
+}
+
+const isManagerOf = (facts: AccessFacts): boolean =>
+  facts.membership?.status === 'active' && facts.membership.roles.some(r => MANAGERS.includes(r));
+
+/** The unit actions someone may give in a unit: what they hold there; a manager also gives the two wellbeing roles. */
+function givableUnitActions(facts: AccessFacts): ReadonlySet<UnitAction> {
+  return isManagerOf(facts) ? new Set(UNIT_ACTIONS) : heldUnitActions(facts);
 }
 
 export function handleUnitRoleOperations(bus: OperationBus, d: UnitRoleDeps): void {
@@ -109,6 +119,11 @@ export function handleUnitRoleOperations(bus: OperationBus, d: UnitRoleDeps): vo
         const name = input.name.trim().replace(/\s+/g, ' ');
         const actions = UNIT_ACTIONS.filter(a => input.actions.includes(a));
         if (!actions.length) return err(rule('role_actions'));
+        // wellbeing alerts are read only through the two built-in roles (docs/adr/097): a tenant's own role never allows them
+        if (actions.some(isWellbeingAction)) {
+          await denied(tx, ctx, input.tenantId, op, input.roleId ?? null, 'wellbeing_roles');
+          return err(rule('wellbeing_roles'));
+        }
         const all = await tx.school.roles(input.tenantId);
         const clash = all.find(r => r.name.toLowerCase() === name.toLowerCase() && r.id !== input.roleId);
         if (clash || (UNIT_BUILTIN_ROLE_NAMES as readonly string[]).includes(name.toLowerCase())) {
@@ -174,7 +189,7 @@ export function handleUnitRoleOperations(bus: OperationBus, d: UnitRoleDeps): vo
         return err(rule('role_unknown'));
       }
       // nobody gives more than they may do there themselves
-      const held = heldUnitActions(may.value);
+      const held = givableUnitActions(may.value);
       const beyond = unitRoleActions(input.role, custom).filter(a => !held.has(a));
       if (beyond.length) {
         await denied(tx, ctx, input.tenantId, op, unit.id, 'role_actions');

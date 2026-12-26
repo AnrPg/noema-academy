@@ -1,5 +1,5 @@
 /**
- * The gate of every teacher-development operation (docs/adr/062, 063, 093): whether the person may train here (`write`:
+ * The gate of every teacher-development operation (docs/adr/062, 063, 099): whether the person may train here (`write`:
  * start or change something of theirs). The tenant's switch (setting tdev.enabled, docs/adr/016) off refuses with
  * switched_off and keeps the data; a write while the person's data in the tenant is being erased is refused (rule
  * `erasing`, phase-3 review S1-05). A refusal is audited (not a non-member's); practice never is.

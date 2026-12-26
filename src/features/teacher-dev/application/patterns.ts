@@ -1,5 +1,5 @@
 /**
- * What the training rules read (docs/adr/063, 093), gathered in the caller's unit of work as they may read it, for
+ * What the training rules read (docs/adr/063, 099), gathered in the caller's unit of work as they may read it, for
  * tdev.get_training_suggestions and the teacher's advisor alike (one place): the classes they teach, each pictured from
  * the answers its learners share with it (docs/adr/047, cells under 5 learners held back), the reteaching lessons
  * planned there, the distractors nobody picks (docs/adr/048), their own lesson plans, predictions and reflections, and

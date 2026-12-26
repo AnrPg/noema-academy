@@ -185,3 +185,18 @@ It is no AI system and takes no decision about a person.
   change and the adjusted ones are shown beside them; every run is recorded with its method, settings and statistics and
   can be undone; groups under 5 learners are never compared; no teacher is ranked. Tests: tests/grades_reports.js,
   src/features/gradebook/domain/irt.test.ts, normalise.test.ts.
+
+### Μ5
+
+- **Status:** built (S1-LRS, phase 4, ADR 097). Wellbeing alerts (`agents.scan_wellbeing`, `agents.list_wellbeing_alerts`,
+  `agents.get_wellbeing_alert`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`): a sudden drop of
+  hand-ins, a sudden drop of attendance and many hand-ins late at night, over the school's window and against its
+  thresholds (`src/features/agents/domain/wellbeing/signals.ts`). Counts and shares with fixed thresholds, no model; each
+  signal names what was measured, the threshold and the records it rests on. Only the times of hand-ins and the marks of
+  attendance are read: no emotion inference, no camera or voice, no piece of work and no message.
+- **Oversight:** read only by the counsellor and the wellbeing alert reviewer of the learner's units (no owner, admin or
+  defined role holds their actions); an alert is a draft until a person reviews it, an agent only raises drafts and never
+  reviews or routes; a dismissed alert is not raised again within the window; the alert never leaves the two roles: an
+  escalation tells the counsellors, an invitation to talk (a counsellor's alone, after review, with the reason written)
+  names no signal and no alert; reviews are kept and audited; alerts are deleted 90 days after their last change by
+  default. Tests: tests/lrs_wellbeing.js, src/features/agents/domain/wellbeing/signals.test.ts.

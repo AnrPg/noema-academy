@@ -48,10 +48,10 @@ export interface TrainingDeps {
   readonly newId: () => string;
   /** the simulation engines by id (src/engines/teaching) */
   readonly engines: ReadonlyMap<string, SimulationEngine>;
-  /** the pedagogy catalogue (docs/adr/055): the names of the badges a completed run may issue (docs/adr/094) */
+  /** the pedagogy catalogue (docs/adr/055): the names of the badges a completed run may issue (docs/adr/100) */
   readonly catalog?: PedagogyUnitOfWork;
   readonly reader?: CatalogReader;
-  /** the progress engine's version (docs/adr/094; default PROGRESS_ENGINE) */
+  /** the progress engine's version (docs/adr/100; default PROGRESS_ENGINE) */
   readonly progressEngine?: string;
 }
 
@@ -191,7 +191,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     const events = [
       event(ctx, now, name, sim.id, sim.tenantId, { tenantId: sim.tenantId, simulationId: sim.id, scenarioId: sim.scenarioId }),
       ...(await rehearsalDone(tx, ctx, now, next)),
-      // a run that completes a unit's badge criteria issues its badge (docs/adr/094)
+      // a run that completes a unit's badge criteria issues its badge (docs/adr/100)
       ...(
         await afterTraining(tx, {
           ctx,
@@ -263,7 +263,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         tx.tdev.simulations(input.tenantId, { limit: RUNS_READ }),
         tx.tdev.rehearsals(input.tenantId, RUNS_READ),
       ]);
-      // the phase-3 progress is the overall derived record (docs/adr/094), folded again when its sources changed
+      // the phase-3 progress is the overall derived record (docs/adr/100), folded again when its sources changed
       const progress = overallView(
         (
           await refreshProgress(tx, {

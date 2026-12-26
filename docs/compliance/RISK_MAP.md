@@ -71,6 +71,11 @@ tasks here in the same way before it closes.
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
 | S1-GRD | high-risk | yes | high | P32 |
+| U1-LTI | no AI system | yes | medium | P33, P10 |
+| U1-PROG | no AI system | yes | low | P37, P20 |
+| S1-REP | no AI system | yes | medium | P34 |
+| LX-INST | no AI system | yes | medium | P35 |
+| S1-LRS | high-risk | yes | high | P36 |
 | TD1-SIM | not high-risk | yes | medium | P17 |
 
 ## Tasks
@@ -557,9 +562,102 @@ tasks here in the same way before it closes.
   normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
   audit log.
 
+### U1-LTI
+
+- **AI Act:** no AI system. LTI 1.3 Advantage (ADR 092): a school's learning platform launches the app, a teacher places
+  classes and assignments in it by deep linking, released grades go to its gradebook when a teacher asks, and its course
+  roster is read; by fixed rules, nothing is inferred about anyone, and none of it is offered to agents.
+- **Personal data:** yes. The platform's user id of each person who came from it and the person it is linked to; the
+  launch's facts (name, address, roles, course) for 10 minutes; the course's link to a class; queued and sent scores
+  (learner, grade, when, the platform's answer); the course roster read from the platform on request and not kept.
+- **Risk:** medium. A forged or replayed launch signing someone in, or making them a manager; a platform naming someone
+  else's address to take over their account; grades leaving to the wrong course or person. Every launch's signature,
+  issuer, audience, deployment, nonce and time are checked, a nonce is used once, the state is bound to the browser; an
+  address is trusted only on a domain the school proved, otherwise the account is the platform's own; nobody becomes a
+  manager through LTI; scores leave only when a teacher asks, only for learners linked to that course's platform.
+- **Oversight:** a manager registers each platform and its deployments and can switch LTI off; teachers decide what is
+  deep-linked and when grades are sent; every change and refusal is in the audit log.
+
+### U1-PROG
+
+- **AI Act:** no AI system. Programmes, courses with their ECTS credits and course registration in a window, and the
+  CASE 1.1 import of outcome frameworks (ADR 093, 094; code Β7) follow fixed rules: prerequisites, the window, the term's
+  ECTS limit and the seats are checked as written; nothing is predicted, ranked or inferred, and an imported framework
+  becomes learning outcomes a manager keeps.
+- **Personal data:** yes. A learner's admissions to programmes (who admitted them, when); their registrations in
+  sections, which are their enrolments with their history (P20); the courses they completed and the ECTS earned, read
+  from those enrolments and not kept apart; staff: who wrote a course, a programme, a section or a setting.
+- **Risk:** low. A learner refused or waitlisted wrongly, or two learners given the last seat; a registration made for
+  someone without their say. Every reason of a refusal is told with its rule; the last seat is taken under the section's
+  row lock; a learner registers themself, the office or a role allowing `enrolment.manage` in the unit registers others,
+  a teacher registers no one; registration is closed while no window is set.
+- **Oversight:** the office keeps the catalogue, the programmes, the sections and the window, and can switch
+  `programmes` off with the data kept; every change and refusal is in the audit log.
+
+### S1-REP
+
+- **AI Act:** no AI system. The school's reports, the staff's workload, the anonymous course evaluation and the exports
+  (ADR 095; codes Κ1, Κ2, Κ3, Κ5) are counts, shares, means and binned distributions worked out by fixed rules; nothing is
+  generated, predicted or inferred by a model, and no AI summarises the free text of an evaluation (an agent never receives
+  it). Should a later task let a model read evaluations or rank anything, that task is classed again.
+- **Personal data:** yes. Reports aggregate learners' attendance (P24), grades (P10) and work (P9) and the exams' calendar
+  (P27) and keep only numbers past the minimum group; the workload sheet names members of the staff with their classes,
+  minutes taught and to teach, marking waiting and office hours; an evaluation keeps who answered (a ledger), and apart, the
+  answers with no person and no time, and free text that may identify its writer or the teacher; export receipts name who
+  exported what.
+- **Risk:** medium. A learner recognised in a small group or by difference, an evaluation's answers linked back to the
+  learner who gave them, free text that hurts or names someone reaching a teacher unchecked, teachers ranked or judged by
+  their learners' results, a data export leaving the school with more than it needs. Every number about learners stands on
+  at least 5 (smaller cells suppressed, with a second cell beside a lone one; small bins merged); answers carry a random id
+  and no person or time, the ledger cannot be joined to them, and results show only once the evaluation is closed with at
+  least 5 answers (pools count only evaluations shown on their own); free text reaches the course's teachers only once a
+  person who does not teach it approved it; the workload is listed by person, never sorted by a number and never beside
+  results; exports carry aggregates or ids only, are audited and keep a receipt (hash, rows) and never their content.
+- **Oversight:** a person who does not teach the course reviews every free-text answer; managers and the unit roles the
+  school gives decide who reads reports, runs evaluations and exports; every change, export and refusal is in the audit log.
+
+### LX-INST
+
+- **AI Act:** no AI system. The school's learning aggregates (ADR 096): fixed rules count, per unit of the school and
+  learning outcome, how many classes plan, teach, assign and examine it and how many learners reached each state (from a
+  person-approved exam diagnosis, else from their shared practice); nothing is generated, predicted or inferred by a model,
+  nobody is ranked, and nothing reaches anyone as a conclusion. Should a later task let a model read the aggregates or
+  write about them, that task is classed again.
+- **Personal data:** yes, read and never shown. The worker reads learners' shared answers on mapped items and their
+  approved exam diagnoses (P11, P31) and the classes' teachers; what it keeps and shows are counts over at least five
+  learners per unit, outcome and week, with no person's id.
+- **Risk:** medium. A small group re-identified (a cell of a few learners, two overlapping units subtracted), a teacher
+  judged by their classes' results, a class's results read on their own, an old aggregate read as current. Every cell
+  shown counts at least five learners (the database refuses fewer); a unit whose learners all have one teacher is held
+  back; a unit that differs from a unit shown by one to four learners is held back (differencing, iterated, the smaller
+  hidden first); the trend keeps one fixed cohort; a class unit carries coverage only; no view names or orders teachers;
+  each run is dated and stale after three days.
+- **Oversight:** read only by the managers and by whom a role allowing `learning.overview` was given in a unit (there and
+  below); written only by the worker's functions, which refuse a person; every refusal is audited; the tenant's switch
+  `programme_learning` hides it all.
+- **Residual:** low (a determined reader comparing runs across days could still learn of a learner who left or joined: the
+  run is replaced whole and ADR 096 records the residual). **Decision:** go.
+
+### S1-LRS
+
+- **AI Act:** high-risk (Annex III point 3(b); code Μ5). Wellbeing alerts compare patterns of a learner's hand-ins and
+  attendance with the school's thresholds and suggest that a counsellor act; an agent may compute them, its output always
+  a draft (ADR 097). No model, no emotion inference. The learning record store (Λ3) uses no AI.
+- **Personal data:** yes. The times of hand-ins and the marks of attendance read for signals; alerts, their reviews and
+  notes, invitations to talk; statements about learning events sent to the school's LRS (pseudonymous by default) and the
+  record of what was sent; the LRS's sealed key and secret.
+- **Risk:** high. A minor labelled by a pattern, an alert reaching the learner, the family or the teachers unchecked,
+  staff reading alerts they have no business with, learning data leaving for a third party with names or without a
+  basis. Alerts are read only by the counsellor and the wellbeing alert reviewer of the learner's units, each with its
+  signals and thresholds; nothing leaves without a person's review, and an invitation to talk says nothing of the alert;
+  statements carry ids and pseudonyms, never a name, a piece of work or a note, only from a school that configured its own
+  LRS, and stop at once when paused or removed.
+- **Oversight:** people review, dismiss, escalate and route every alert, and configure, pause and remove the LRS; agents
+  only raise drafts; every change and refusal is in the audit log.
+
 ### TD1-SIM
 
-- **AI Act:** not high-risk. Reflection, insights and the teacher's advisor (ADR 093, code Τ4): the advisor is an agent of
+- **AI Act:** not high-risk. Reflection, insights and the teacher's advisor (ADR 099, code Τ4): the advisor is an agent of
   the L2 framework (fixed rules over counts, governed, its decisions recorded, observe_only) that proposes one technique a
   week to the teacher. It steers the teacher's own training, not a learner's learning: it evaluates no learning outcome,
   assesses no level and decides nothing about a learner, so it is none of Annex III point 3's functions. No emotion is

@@ -48,6 +48,9 @@ curl localhost:8787/healthz
 | `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
 | `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/085); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
 | `NOEMA_CALENDAR_I18N_DIR` | where the reviewed words of the calendar feeds are (default `i18n/inst-calendar` beside `src/`, as in the image) |
+| `NOEMA_LTI_KEYS` | the LTI tool's private keys (a secret, on noema-api and noema-worker): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits, made by `node tools/lti-key.mjs [kid]` (docs/adr/092). The first signs (the login's state, deep-linking responses, client assertions); every one is published at `/lti/v1/jwks`. Rotation: add the new key second, wait a day, move it first, drop the old one later. Unset: a production API takes no LTI launch (`lti_keys_unset`), a development one makes a key for the process (`lti_keys_ephemeral`), the worker sends no score |
+| `NOEMA_SITE_URL` | the app's address on noema-api (default `https://noema-academy.com`): an LTI launch goes on there signed in (`/#/lti?…`) |
+| `NOEMA_LTI_I18N_DIR` | where the reviewed words of the LTI launch pages are (default `i18n/inst-lti` beside `src/`, as in the image) |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
@@ -276,6 +279,29 @@ learner's diagnosis, a draft for its staff until a person approves it; the featu
 `051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
 `assess.*` operations of the diagnosis are the person's own (an agent's change is refused) and read an exam's final results
 through the narrow port `FinalResultsSource` (S1-MARK's release plugs in there).
+`056_lti.sql` (LTI 1.3 Advantage, docs/adr/092: a tenant's learning platforms and their deployments, the links of the
+platforms' users to people and of their courses to classes, line items, the launches waiting to be taken, and the outbox
+of scores; the feature `lti`; `inst.lti_platform_find` for a login, and `inst.lti_score_claim` / `inst.lti_score_finish`
+for the worker alone) runs after `055_grades_reports.sql` and before `090_policies.sql`, with `006_retention.sql` and
+`028_iam.sql` again (erasure and export).
+`058_school_reports.sql` (the school's reports, the staff's workload, the anonymous course evaluation and the exports,
+docs/adr/095: kept report snapshots, questionnaires, evaluations, the ledger of who answered apart from the answers and the
+free text, which are read only through security-definer functions once an evaluation is closed with at least five answers,
+and the receipts of exports; the features `school_reports`, `course_evaluation` and `report_exports`) runs after
+`057_programmes.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and
+export); answering an evaluation and reviewing its free text are a person's own (an agent's call is refused).
+`059_programme_learning.sql` (the school's learning aggregates, docs/adr/096: coverage of learning outcomes and results per
+unit, at least five learners in every cell shown; the feature `programme_learning` and the unit action `learning.overview`)
+runs after `058_school_reports.sql` and before `090_policies.sql`, with `006_retention.sql` again (a learner's erasure asks
+for the next run); only the worker writes it, through functions that refuse a person, every quarter of an hour for the
+schools that are due (a day after the last run, or an hour after a refresh was asked for: `noema.worker.programme`).
+`060_lrs_wellbeing.sql` (a school's learning record store and its wellbeing alerts, docs/adr/097: the LRS configuration with
+its sealed credentials and pseudonym key, which the API's role writes and never reads, the send queue and record of
+statements, the worker's queue `integrations_lrs`, the wellbeing thresholds, alerts and their history, the unit roles
+`counsellor` and `wellbeing_reviewer`, the features `lrs` and `wellbeing_alerts`, the notification kinds
+`wellbeing.escalated` and `wellbeing.contact`) runs after `059_programme_learning.sql` and before `090_policies.sql`, with
+`006_retention.sql`, `031_platform_r2.sql` (the retention categories `wellbeing_alerts` and `lrs_statements`) and
+`028_iam.sql` again; `integ.configure_lrs` needs `NOEMA_SECRETS_KEY` on noema-api (without it: `no_secrets`).
 
 ### Applying migrations (staging and production)
 
@@ -316,6 +342,9 @@ Every quarter of an hour it syncs the roster sources that are due (docs/adr/079)
 `NOEMA_AUTH_SERVICE_KEY` and `NOEMA_SECRETS_KEY`, and needs `NOEMA_RECORD_KEYS` (the same key ring as the API's): an
 enrolment a source ends keeps its line of history, its reason sealed with it, and without it a sync that would end one is
 refused (`no_key`).
+It also sends the statements due to each school's learning record store (docs/adr/097), in its own loop, opening the
+schools' credentials and pseudonym keys with `NOEMA_SECRETS_KEY` (the same key as the API's; without it nothing is sent
+and what waits stays waiting); it calls no LRS whose name resolves to a private or cluster address.
 
 ## Image and deploy
 
@@ -385,3 +414,15 @@ syncs the roster sources that are due every quarter of an hour (`noema.worker.ro
 
 A person's calendar feed (docs/adr/085) is served at `<NOEMA_API_PUBLIC_URL>/calendar/v1/<token>.ics` (GET or HEAD,
 no sign-in: the token is the secret); `integ.get_feed_url` gives the person their address.
+
+### LTI 1.3 (learning platforms)
+
+A learning platform (Moodle, Canvas, Blackboard, Brightspace…) launches Noema Academy as an LTI 1.3 tool (docs/adr/092).
+noema-api serves, beside HTTP and MCP: `<NOEMA_API_PUBLIC_URL>/lti/v1/login` (the OIDC login initiation URL, GET or
+POST), `/lti/v1/launch` (the redirect URI, the target link URI and the deep-linking URL), `/lti/v1/jwks` (the tool's
+public keys) and `/lti/v1/deep-link-return` (the page that posts a teacher's deep-linking response on to the platform).
+`integ.register_lti_platform` answers with these addresses for the platform's administrator. The tool's keys are
+`NOEMA_LTI_KEYS` on noema-api and noema-worker; accounts for the platforms' users go through Supabase Auth's admin API
+(`NOEMA_AUTH_URL`, `NOEMA_AUTH_SERVICE_KEY`, as for rosters). noema-worker sends the queued scores every minute
+(`noema.worker.lti_scores`) and tries again when a platform does not answer. The platforms' JWKS, token, AGS and NRPS
+endpoints are reached through the pinned fetch (public addresses only).

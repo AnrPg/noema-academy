@@ -563,11 +563,103 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
   what each does not know). **Decision:** go.
 
+### U1-LTI
+
+- **Processing:** LTI 1.3 launches from a school's learning platform (the platform's user id linked to a person, the
+  launch's name, address, roles and course kept for 10 minutes, the course linked to a class, enrolment with the mapped
+  role); deep-linking responses; the outbox of scores sent to the platform's gradebook; the course roster read on request
+  (ADR 092).
+- **Risks:** a forged, altered or replayed launch signing someone in; login CSRF; a platform taking over an account by
+  naming its address; a role raised to manager; grades sent to the wrong person or course, or without the teacher's say;
+  tokens or keys leaking.
+  **Measures:** the id_token's RS256 signature is checked against the platform's JWKS and every claim the 1EdTech
+  certification checks (issuer, audience, azp, deployment, nonce, times, message type, version, roles, user, resource
+  link); a nonce is used once; the login's state is signed by the tool's key and bound to the browser by a cookie; an
+  address is trusted only on a domain the school proved, otherwise the account gets an address of its own; launch roles
+  map to teacher or learner only; launches act for the manager who registered the platform, under row-level security;
+  scores leave only on a teacher's request, only for learners linked to that platform, through an outbox that retries;
+  the tool's keys are a secret of the deployment, the session travels in the URL fragment, the launch page sends
+  no-store and no-referrer; events carry ids and counts only, the audit codes only; erasure deletes a person's links,
+  launches and queued scores; their links are part of the export; the switch `lti` turns it all off.
+- **Residual:** low (a browser that blocks third-party cookies cannot launch in an iframe and is told to open a new
+  window). **Decision:** go.
+
+### U1-PROG
+
+- **Processing:** the course catalogue with ECTS credits and prerequisites, programmes of study and a learner's
+  admissions to them, classes offered as sections, registration in a window with a term's ECTS limit, the waitlist of a
+  full section, dropping a section, and a learner's progress (courses completed, ECTS earned) read from their enrolments
+  (ADR 093); the CASE 1.1 import of outcome frameworks, which holds no person (ADR 094).
+- **Risks:** a learner registered by someone without the right, or refused without knowing why; two learners given the
+  last seat; a learner's progress read by staff with no business with it; registration opening by accident.
+  **Measures:** a learner registers themself, the office or a role allowing `enrolment.manage` in the unit registers
+  others, a teacher no one; every failed rule is told; the seat is taken under the section's row lock; progress is read
+  as the row rules of enrolments allow (the learner, their guardians and teachers, the office); no window set means
+  closed; events carry ids only; on erasure a person's admissions go and their name on what they wrote is anonymised,
+  their admissions are part of their export; the switch `programmes` turns it all off.
+- **Residual:** low. **Decision:** go.
+
+### S1-REP
+
+- **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's
+  workload sheet, the anonymous course evaluation (questionnaires, who answered, the answers, the free text and its review)
+  and the exports of reports and of grades as OneRoster results, with their receipts (ADR 095).
+- **Risks:** a learner re-identified from a small cell, by difference between rows or between pools of evaluations; an
+  answer linked to its learner through a key, a time or the order of rows; free text naming or hurting someone reaching the
+  teacher, or summarised by an AI unseen; teachers ranked by their workload or their learners' results; exports carrying
+  more than they need or leaving without trace.
+  **Measures:** every number about learners stands on at least 5 (complementary suppression, merged bins); a learner's
+  answer is kept under a random id with no person or time and returned without ids in a random order, the ledger of who
+  answered is not joinable and is read by the learner alone; results show only once closed with at least 5 answers, and a
+  pool counts only evaluations shown on their own; free text goes to a person who does not teach the course and only what
+  they approve reaches the teachers, never an agent; the workload is a fact sheet by person, never ranked; exports carry
+  aggregates (reports) or ids and scores (OneRoster, no names, e-mails or comments), are audited with a receipt (sha-256,
+  rows) and never keep their content; events carry ids only; on erasure a learner's line in the ledger and a person's name
+  elsewhere go (the answers, holding no name, stay); each part has its tenant's switch.
+- **Residual:** low to medium (free text may still identify its writer to the reviewer; the reviewer is told to reject
+  it). **Decision:** go.
+
+### LX-INST
+
+- **Processing:** the school's learning aggregates per unit and learning outcome: coverage (how many classes have it in
+  their syllabus, plan, teach, assign and examine it) and results (how many learners mastered, are developing or have not
+  yet reached it, week by week), worked out daily by the worker from the learners' shared answers and person-approved exam
+  diagnoses (ADR 096).
+- **Risks:** re-identifying a learner in a small group or by subtracting overlapping units; judging or ranking a teacher by
+  their learners' results; reading a class's results on their own; an aggregate read beyond the consent a learner gave.
+  **Measures:** only answers a learner shares through their own share contract and only diagnoses a person approved are
+  read; at least five learners in every cell shown, enforced by the database too; a unit of one teacher is held back; a
+  unit that differs from a unit shown by one to four learners is held back (differencing) and the trend keeps one fixed
+  cohort; a class unit has coverage only; no learner's or teacher's id is stored or shown; managers and holders of
+  `learning.overview` read it, within their unit; the worker's functions refuse a person; refusals are audited; a
+  learner's erasure asks for the next run, which drops them; the tenant's switch `programme_learning` hides it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-LRS
+
+- **Processing:** statements about a learner's hand-ins, attendance and grades sent to the school's own learning record
+  store and the record of their sending; wellbeing alerts worked out from the times of hand-ins and the marks of
+  attendance, their reviews, notes and invitations to talk (ADR 097).
+- **Risks:** learning data of minors leaving for a third party with names, without a basis or after the school stopped;
+  the LRS's secrets read back; a minor profiled by a pattern; an alert read by staff with no business with it, or reaching
+  the learner, the family or the teachers unchecked; signals that infer emotions or read private messages.
+  **Measures:** the LRS is the school's own, configured by its managers; key and secret sealed and never shown back; a
+  learner is a pseudonym of the school by default (rotatable), the roster's id only when chosen; a basis of consent sends
+  only learners with consent given, an erasure under way stops them; statements carry ids only; pausing stops all
+  sending, removal deletes the secrets; the record keeps no statement and is deleted after 30 days by default. Alerts:
+  explainable signals from times and attendance only, no emotion inference, no camera or voice, no content; read and
+  written only by the counsellor and the wellbeing alert reviewer of the learner's units, enforced by the database; a
+  draft until a person reviews it, agents never review or route; an invitation to talk carries no signal; events carry
+  ids only and the audit codes only; deleted 90 days after the last change by default and on the learner's erasure; each
+  part has its tenant's switch.
+- **Residual:** medium (a reviewer may still over-read a pattern; the instructions for use say what a signal does not
+  know). **Decision:** go.
+
 ### TD1-SIM
 
 - **Processing:** a teacher's reflections after their lessons (two taps, the plan's terms, a private note), insights that
   set the plans' pedagogy terms against the class's shared answers afterwards, and the advisor's one suggestion a week,
-  kept with its evidence ids, version, decision and outcome (ADR 093).
+  kept with its evidence ids, version, decision and outcome (ADR 099).
 - **Risks:** a teacher's reflections, notes or weaknesses reaching a head teacher; an indication read as proof; a learner
   read off a small class; the advisor turning into a grade of the teacher. **Measures:** row-level security gives both
   tables to the teacher alone, with no manager rule; no operation takes another person; the note reaches no event, audit
@@ -576,4 +668,3 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   the teacher's own record ids, never a learner's, and no score, grade or rank; erasure deletes and the export carries
   both tables; the tenant's switch keeps the data (`tests/advisor_proposals.js`).
 - **Residual:** low. **Decision:** go.
-

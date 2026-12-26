@@ -18,7 +18,13 @@ import type { TutoringStore } from './tutoring.ts';
 import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
 import type { GradesStore } from './grades.ts';
+import type { ProgrammeStore } from './programmes.ts';
+import type { CaseLinkStore } from './case-links.ts';
 import type { PortfolioStore } from './portfolio.ts';
+import type { LtiStore } from './lti.ts';
+import type { SchoolReportsStore } from './school-reports.ts';
+import type { LrsStore } from './lrs.ts';
+import type { WellbeingStore } from './wellbeing.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
 import type { LessonPlanStore } from './planning.ts';
@@ -32,6 +38,7 @@ import type { ScheduleStore } from './schedule.ts';
 import type { ExamStore } from './exams.ts';
 import type { MarkingStore } from './marking.ts';
 import type { ExamDiagnosisStore } from './exam-diagnosis.ts';
+import type { ProgrammeLearningStore } from './programme.ts';
 import type { LessonStore } from './lessons.ts';
 import type { MessagingStore } from './messaging.ts';
 import type { CalendarFeedStore } from './calendar.ts';
@@ -188,17 +195,31 @@ export interface TenancyTx {
   readonly marking: MarkingStore;
   /** an exam's diagnosis map and each learner's diagnosis after the score is final (LX-EXAM, docs/adr/090) */
   readonly examDiagnosis: ExamDiagnosisStore;
+  /** the school's learning aggregates, worked out by the worker (LX-INST, docs/adr/096) */
+  readonly programme: ProgrammeLearningStore;
   /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
   readonly office: OfficeStore;
   /** a school's rules for grades, reviews of early warnings, progress reports, normalisation runs (S1-GRD, docs/adr/091) */
   readonly grades: GradesStore;
   /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
   readonly portfolio: PortfolioStore;
+  /** LTI 1.3 Advantage: learning platforms, links, launches, line items and the outbox of scores (U1-LTI, docs/adr/092) */
+  readonly lti: LtiStore;
+  /** the course catalogue, programmes, sections and course registration (U1-PROG, docs/adr/093) */
+  readonly programmes: ProgrammeStore;
+  /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/094) */
+  readonly caseLinks: CaseLinkStore;
+  /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/095) */
+  readonly schoolReports: SchoolReportsStore;
+  /** a school's learning record store: its configuration and the record of what was sent (S1-LRS, docs/adr/097) */
+  readonly lrs: LrsStore;
+  /** wellbeing thresholds, alerts and their history, for the counsellor and the wellbeing alert reviewer (S1-LRS, docs/adr/097) */
+  readonly wellbeing: WellbeingStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
-  /** a teacher's own reflections after their lessons and their advisor's weekly suggestions (TD1-SIM, docs/adr/093) */
+  /** a teacher's own reflections after their lessons and their advisor's weekly suggestions (TD1-SIM, docs/adr/099) */
   readonly reflect: TeacherReflectionStore;
-  /** the teacher's progress (derived records), badges, peer observations and practice groups (TD1-SIM, docs/adr/094) */
+  /** the teacher's progress (derived records), badges, peer observations and practice groups (TD1-SIM, docs/adr/100) */
   readonly tdevCommunity: CommunityStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */
   readonly features: FeatureSwitchStore;

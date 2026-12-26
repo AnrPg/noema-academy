@@ -119,6 +119,22 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'A short talk about a piece of work, with the teacher’s notes and judgement, is kept, counted from the day it was closed, while the grade of that work may be questioned (GDPR art. 5(1)(c), 5(1)(e)).',
   },
+  {
+    id: 'wellbeing_alerts',
+    defaultDays: 90,
+    minDays: 14,
+    maxDays: 365,
+    basis:
+      'A wellbeing alert about a learner, with its reviews and notes, is kept only while the counsellor may still act on it, counted from its last change (GDPR art. 5(1)(c), 5(1)(e); a minor’s data, kept short).',
+  },
+  {
+    id: 'lrs_statements',
+    defaultDays: 30,
+    minDays: 7,
+    maxDays: 365,
+    basis:
+      'The record of what was sent to the school’s learning record store is kept while it may be sent again or looked into (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);
@@ -225,7 +241,7 @@ export const EXPORT_PARTS = [
   // C18 teacher development: the person's own rehearsals and runs
   'tdev_rehearsals',
   'tdev_simulations',
-  // C18/C10 the teacher's progress and community (TD1-SIM, docs/adr/094): their study entries, progress records (with their
+  // C18/C10 the teacher's progress and community (TD1-SIM, docs/adr/100): their study entries, progress records (with their
   // history) and head, badges, the observations they asked for or made, their memberships of practice groups
   'tdev_studies',
   'tdev_progress',
@@ -290,7 +306,15 @@ export const EXPORT_PARTS = [
   'normalised_marks',
   'portfolio_pieces',
   'portfolio_comments',
-  // C18 reflection and the advisor (TD1-SIM, docs/adr/093): the teacher's reflections with their notes and their
+  // C20 LTI 1.3 Advantage (U1-LTI, docs/adr/092): the person's accounts on learning platforms (their ids there)
+  'lti_accounts',
+  // C3 programmes (U1-PROG, docs/adr/093): the person's places in programmes (their sections are their enrolments)
+  'programme_members',
+  // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
+  // answers name no one, docs/adr/095), and the receipts of the exports they made
+  'evaluation_ledger',
+  'report_exports',
+  // C18 reflection and the advisor (TD1-SIM, docs/adr/099): the teacher's reflections with their notes and their
   // advisor's suggestions
   'tdev_reflections',
   'tdev_advisor_suggestions',

@@ -48,7 +48,7 @@ export const DEFAULT_MAX_POWER: Readonly<Record<string, Power>> = Object.freeze(
   quality: 'inform',
   pedagogy: 'suggest',
   outcomes: 'inform',
-  // the teacher's advisor (docs/adr/093): it informs, never more
+  // the teacher's advisor (docs/adr/099): it informs, never more
   advisor: 'inform',
 });
 
@@ -89,7 +89,7 @@ const order = (a: Proposal, b: Proposal): number =>
 
 /**
  * What the governor reads of a board: the moment, the account, the settings and what the run rests on. A learner's
- * blackboard is one; the teacher's advisor (docs/adr/093) passes its own, built from the teacher's data.
+ * blackboard is one; the teacher's advisor (docs/adr/099) passes its own, built from the teacher's data.
  */
 export type GovernorBoard = Pick<Blackboard, 'account' | 'at' | 'now' | 'day' | 'localMinutes' | 'settings' | 'events' | 'versions'>;
 

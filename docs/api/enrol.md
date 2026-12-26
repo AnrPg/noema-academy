@@ -101,6 +101,92 @@ Example (learner): Join a class
 {"code":"K7MX3QPA"}
 ```
 
+## `enrol.admit_to_programme`
+
+Admit a learner of the institution to a programme (its term limit and window then apply to them). Admitting again while they are in it answers already. The office, or a role that manages enrolments in the programme’s unit.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/admit-to-programme` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `ProgrammeAdmitted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "programmeId": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "programmeId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "programmeId": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "enum": [
+        "admitted",
+        "already"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "programmeId",
+    "personId",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Admit a student
+
+```json
+{"tenantId":"tn_abc123","programmeId":"pg_bscmath","personId":"p_42"}
+```
+
 ## `enrol.archive`
 
 Archive an enrolment that has ended (withdrawn, graduated, transferred or moved), with a reason; it is kept for the record and changes no more.
@@ -198,6 +284,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -292,6 +379,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -360,6 +448,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -377,6 +466,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -388,6 +478,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -553,6 +644,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -647,6 +739,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -715,6 +808,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -732,6 +826,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -743,6 +838,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -804,6 +900,195 @@ Example (admin): From 2B to 2C
 
 ```json
 {"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"Timetable clash with music","toClassId":"cl_abc124"}
+```
+
+## `enrol.check_eligibility`
+
+Whether a learner may register in a section now, and why not: every reason (the registration window, a retired course, already registered or completed, a prerequisite not completed, the term’s ECTS over the programme’s limit, a full section), each with its rule and the words’ key; the seats as the capacity policy counts them; and what registering would do (enrol, waitlist or refuse). For oneself; the office for any learner.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/check-eligibility` |
+| MCP | `noema_enrol_check_eligibility` |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "eligible": {
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": [
+        "enrol",
+        "waitlist",
+        "refuse"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "enum": [
+              "not_a_section",
+              "course_retired",
+              "window_unset",
+              "window_not_open",
+              "window_closed",
+              "drop_closed",
+              "already_registered",
+              "already_completed",
+              "prerequisite_missing",
+              "ects_over_limit",
+              "section_full",
+              "not_registered"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "key",
+          "params",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "seats": {
+      "type": "object",
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "taken": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "free": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "capacity",
+        "taken",
+        "free"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "enum": [
+        "hard",
+        "waitlist",
+        "overbook_percent"
+      ]
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "closes": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dropUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "opens",
+        "closes"
+      ],
+      "additionalProperties": false
+    },
+    "termEcts": {
+      "type": "number"
+    },
+    "termLimit": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "classId",
+    "personId",
+    "eligible",
+    "outcome",
+    "reasons",
+    "seats",
+    "policy",
+    "termEcts",
+    "termLimit"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): May I take Linear algebra?
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_la2027a"}
 ```
 
 ## `enrol.create_invitation`
@@ -1027,6 +1312,12 @@ Output:
       "type": "string",
       "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
     },
+    "kind": {
+      "enum": [
+        "admission",
+        "registration"
+      ]
+    },
     "applicantId": {
       "type": "string",
       "minLength": 1,
@@ -1193,6 +1484,695 @@ Example (admin): Offer Maria a place
 
 ```json
 {"tenantId":"tn_abc123","applicationId":"ap_abc123","decision":"offer","reason":"Sibling already at the school","revision":1}
+```
+
+## `enrol.define_course`
+
+Add a course to the institution's catalogue, or change one from the revision read: its code (once in the catalogue), title, ECTS credits (0.5 to 60, in halves) and the courses a learner must have completed first (never in a circle). A retired course takes no new sections or registrations. The office, or a role that manages enrolments in the unit that keeps it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/define-course` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `CourseDefined` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "ects": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 60
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+      },
+      "maxItems": 20
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "code",
+    "title",
+    "ects"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "ects": {
+      "type": "number"
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired"
+      ]
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "code",
+    "title",
+    "ects",
+    "prerequisites",
+    "status",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Linear algebra, 6 ECTS, after Calculus I
+
+```json
+{"tenantId":"tn_abc123","code":"MATH201","title":"Linear algebra","ects":6,"prerequisites":["co_calc101"]}
+```
+
+## `enrol.define_programme`
+
+Define a programme of study, or change one from the revision read: its code, name, the ECTS it asks for in all (up to 720), the most a learner registers for in one term (default 30, up to 90) and its courses, each compulsory or elective, once. The office, or a role that manages enrolments in its unit.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/define-programme` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `ProgrammeDefined` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "programmeId": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "ects": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 720
+    },
+    "maxTermEcts": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 90
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+          },
+          "kind": {
+            "enum": [
+              "compulsory",
+              "elective"
+            ]
+          }
+        },
+        "required": [
+          "courseId",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "code",
+    "name",
+    "ects",
+    "courses"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "ects": {
+      "type": "number"
+    },
+    "maxTermEcts": {
+      "type": "number"
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+          },
+          "kind": {
+            "enum": [
+              "compulsory",
+              "elective"
+            ]
+          }
+        },
+        "required": [
+          "courseId",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "code",
+    "name",
+    "ects",
+    "maxTermEcts",
+    "courses",
+    "status",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): A bachelor in mathematics
+
+```json
+{"tenantId":"tn_abc123","code":"BSc-MATH","name":"BSc Mathematics","ects":240,"courses":[{"courseId":"co_calc101","kind":"compulsory"}]}
+```
+
+## `enrol.drop_section`
+
+Drop a section within the drop period (the window’s last day to drop, else its close): the enrolment ends dropped and never counts as taken; its history keeps the line, the reason sealed. After the drop period the office withdraws the learner instead (enrol.withdraw), which stays on the record. For oneself; the office for any learner.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/drop-section` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentDropped` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "dropped",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "enrolment",
+    "courseId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Drop a course
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1}
+```
+
+## `enrol.enrol_in_section`
+
+Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it. A full section under the policy waitlist puts the learner on its waitlist (they are offered a seat that frees up). A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/enrol-in-section` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentActivated`, `RegistrationWaitlisted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "enrolled",
+        "waitlisted"
+      ]
+    },
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "dropped",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+    },
+    "waitlistPosition": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    },
+    "ects": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "status",
+    "courseId",
+    "ects"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Register in Linear algebra, section A
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_la2027a"}
 ```
 
 ## `enrol.export_my_learning`
@@ -1637,6 +2617,7 @@ Output:
               "graduated",
               "transferred",
               "moved",
+              "dropped",
               "archived"
             ]
           },
@@ -1708,6 +2689,7 @@ Output:
           "action": {
             "enum": [
               "enrol",
+              "drop",
               "suspend",
               "resume",
               "withdraw",
@@ -1725,6 +2707,7 @@ Output:
               "graduated",
               "transferred",
               "moved",
+              "dropped",
               "archived"
             ]
           },
@@ -1736,6 +2719,7 @@ Output:
               "graduated",
               "transferred",
               "moved",
+              "dropped",
               "archived"
             ]
           },
@@ -1967,6 +2951,194 @@ Example (learner): Where does this code lead?
 
 ```json
 {"code":"K7MX-3QPA"}
+```
+
+## `enrol.get_programme_progress`
+
+A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/get-programme-progress` |
+| MCP | `noema_enrol_get_programme_progress` |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "programmes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "type": "string",
+            "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+          },
+          "ects": {
+            "type": "number"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "compulsoryLeft": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+            }
+          }
+        },
+        "required": [
+          "programmeId",
+          "from"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+          },
+          "ects": {
+            "type": "number"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "termId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "state": {
+            "enum": [
+              "active",
+              "suspended",
+              "withdrawn",
+              "graduated",
+              "transferred",
+              "moved",
+              "dropped",
+              "archived"
+            ]
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "courseId",
+          "code",
+          "ects",
+          "classId",
+          "enrolmentId",
+          "state",
+          "completed",
+          "from"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "completed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "ectsEarned": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "programmes",
+    "courses",
+    "completed",
+    "ectsEarned"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): How far am I?
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `enrol.get_record`
@@ -2438,6 +3610,7 @@ Output:
               "graduated",
               "transferred",
               "moved",
+              "dropped",
               "archived"
             ]
           },
@@ -2629,6 +3802,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -2723,6 +3897,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -2791,6 +3966,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -2808,6 +3984,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -2819,6 +3996,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -3163,6 +4341,12 @@ Output:
             "type": "string",
             "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
           },
+          "kind": {
+            "enum": [
+              "admission",
+              "registration"
+            ]
+          },
           "applicantId": {
             "type": "string",
             "minLength": 1,
@@ -3339,6 +4523,125 @@ Example (admin): The waitlist of year 1
 {"tenantId":"tn_abc123","intakeId":"in_abc123","status":"waitlisted"}
 ```
 
+## `enrol.list_courses`
+
+The institution’s course catalogue, by code: each course’s credits, prerequisites and the classes offered as its sections. Any member.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/list-courses` |
+| MCP | `noema_enrol_list_courses` |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "ects": {
+            "type": "number"
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+            }
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ]
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "code",
+          "title",
+          "ects",
+          "prerequisites",
+          "status",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "courses"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): The catalogue
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `enrol.list_intakes`
 
 The intakes of a tenant: every one, with places taken, free and waiting, for its members; the open ones (name and target only) for anyone signed in, so a family can see where to apply.
@@ -3460,6 +4763,251 @@ Example (guardian): Where can we apply?
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `enrol.list_programmes`
+
+The institution’s programmes of study, by code, with their credits, term limit and courses. Any member.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/list-programmes` |
+| MCP | `noema_enrol_list_programmes` |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "programmes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "ects": {
+            "type": "number"
+          },
+          "maxTermEcts": {
+            "type": "number"
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "courseId": {
+                  "type": "string",
+                  "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                },
+                "kind": {
+                  "enum": [
+                    "compulsory",
+                    "elective"
+                  ]
+                }
+              },
+              "required": [
+                "courseId",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "code",
+          "name",
+          "ects",
+          "maxTermEcts",
+          "courses",
+          "status",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "programmes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our programmes
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `enrol.offer_section`
+
+Offer a class as a section of a course, for a term of the calendar, with its places (an intake of the enrolment office: it counts the running enrolments and open offers, and keeps the waitlist), or change the places, term or course from the revision read. The office, or a role that manages enrolments where the class counts.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/offer-section` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `SectionOffered` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    },
+    "places": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "termId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "offerDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "courseId",
+    "places"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "places": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "classId",
+    "courseId",
+    "intakeId",
+    "places",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Section A of Linear algebra, 40 seats
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_la2027a","courseId":"co_math201","places":40}
 ```
 
 ## `enrol.portability_preview`
@@ -3715,6 +5263,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -3809,6 +5358,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -3877,6 +5427,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -3894,6 +5445,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -3905,6 +5457,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -4607,6 +6160,7 @@ Output:
                   "graduated",
                   "transferred",
                   "moved",
+                  "dropped",
                   "archived"
                 ]
               },
@@ -4879,6 +6433,116 @@ Example (admin): Twenty-five places in year 1, open to applications
 {"tenantId":"tn_abc123","name":"Year 1, 2027","unitId":"ou_abc123","places":25,"open":true}
 ```
 
+## `enrol.set_registration_setting`
+
+Set a setting of registration for the institution, a programme or a section: enrolment.window (the days registration is open, both included, in the institution’s time zone, and the last day to drop; none set: registration is closed), enrolment.capacity_policy (a full section refuses: hard; puts the learner on its waitlist: waitlist; or takes more first: overbook_percent) or enrolment.overbook_percent. A value null takes it away; a lock binds the levels below. The narrowest level set wins, as the settings registry resolves it. The office.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/set-registration-setting` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `RegistrationSettingSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "key": {
+      "enum": [
+        "enrolment.window",
+        "enrolment.capacity_policy",
+        "enrolment.overbook_percent"
+      ]
+    },
+    "level": {
+      "enum": [
+        "tenant",
+        "programme",
+        "section"
+      ]
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "value": {
+      "description": "the value, as the setting’s own schema in the settings registry takes it (null: taken away)"
+    },
+    "lock": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "key",
+    "level",
+    "value"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "key": {
+      "enum": [
+        "enrolment.window",
+        "enrolment.capacity_policy",
+        "enrolment.overbook_percent"
+      ]
+    },
+    "level": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "value": {
+      "description": "the value, as the setting’s own schema in the settings registry takes it (null: taken away)"
+    },
+    "lock": {
+      "type": "boolean"
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "key",
+    "level",
+    "target",
+    "value",
+    "lock",
+    "setAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Registration for the autumn term
+
+```json
+{"tenantId":"tn_abc123","key":"enrolment.window","level":"tenant","value":{"opens":"2027-09-01","closes":"2027-09-14","dropUntil":"2027-09-28"}}
+```
+
 ## `enrol.submit_application`
 
 A family applies online for a place in an open intake: the learner (name, date of birth, current school), the guardian (name, relationship, phone or email) and notes. Anyone signed in; they need not belong to the tenant. The details are sealed and read only by the family and the office.
@@ -5007,6 +6671,12 @@ Output:
     "intakeId": {
       "type": "string",
       "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "admission",
+        "registration"
+      ]
     },
     "applicantId": {
       "type": "string",
@@ -5277,6 +6947,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5371,6 +7042,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5439,6 +7111,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -5456,6 +7129,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5467,6 +7141,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5637,6 +7312,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5731,6 +7407,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5799,6 +7476,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -5816,6 +7494,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -5827,6 +7506,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -6601,6 +8281,7 @@ Output:
               "graduated",
               "transferred",
               "moved",
+              "dropped",
               "archived"
             ]
           },
@@ -6792,6 +8473,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -6886,6 +8568,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -6954,6 +8637,7 @@ Output:
         "action": {
           "enum": [
             "enrol",
+            "drop",
             "suspend",
             "resume",
             "withdraw",
@@ -6971,6 +8655,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },
@@ -6982,6 +8667,7 @@ Output:
             "graduated",
             "transferred",
             "moved",
+            "dropped",
             "archived"
           ]
         },

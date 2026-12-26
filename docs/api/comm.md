@@ -1602,7 +1602,9 @@ Output:
               "office.cancelled",
               "office.reminder",
               "grades.report",
-              "tdev.observation"
+              "tdev.observation",
+              "wellbeing.escalated",
+              "wellbeing.contact"
             ]
           },
           "params": {
@@ -2082,6 +2084,26 @@ Output:
           "maxItems": 2
         },
         "tdev.observation": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.escalated": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.contact": {
           "type": "array",
           "items": {
             "enum": [
@@ -4450,6 +4472,26 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "wellbeing.escalated": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.contact": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -4659,6 +4701,26 @@ Output:
           "maxItems": 2
         },
         "tdev.observation": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.escalated": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.contact": {
           "type": "array",
           "items": {
             "enum": [

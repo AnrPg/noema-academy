@@ -1576,7 +1576,15 @@ Output:
               "early_warning",
               "progress_reports",
               "normalisation",
-              "portfolio"
+              "portfolio",
+              "lti",
+              "programmes",
+              "school_reports",
+              "course_evaluation",
+              "report_exports",
+              "programme_learning",
+              "lrs",
+              "wellbeing_alerts"
             ]
           },
           "enabled": {
@@ -1735,7 +1743,11 @@ Output:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
@@ -2390,7 +2402,7 @@ Output:
           },
           "role": {
             "type": "string",
-            "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+            "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
           },
           "roleName": {
             "type": "string"
@@ -2410,7 +2422,10 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview",
+                "wellbeing.review",
+                "wellbeing.counsel"
               ]
             }
           },
@@ -2464,7 +2479,7 @@ Output:
           },
           "role": {
             "type": "string",
-            "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+            "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
           },
           "roleName": {
             "type": "string"
@@ -2484,7 +2499,10 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview",
+                "wellbeing.review",
+                "wellbeing.counsel"
               ]
             }
           },
@@ -3281,7 +3299,15 @@ Input:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "lti",
+        "programmes",
+        "school_reports",
+        "course_evaluation",
+        "report_exports",
+        "programme_learning",
+        "lrs",
+        "wellbeing_alerts"
       ]
     },
     "enabled": {
@@ -3328,7 +3354,15 @@ Output:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "lti",
+        "programmes",
+        "school_reports",
+        "course_evaluation",
+        "report_exports",
+        "programme_learning",
+        "lrs",
+        "wellbeing_alerts"
       ]
     },
     "enabled": {
@@ -3449,7 +3483,11 @@ Input:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
@@ -3560,7 +3598,11 @@ Output:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
