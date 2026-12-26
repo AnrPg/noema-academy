@@ -60,6 +60,47 @@
   `inst.programmes.groups`, `inst.section_offerings`, `inst.lti_contexts.roster_sync` and `roster_log`,
   `inst.lti_roster_due` (a worker function, WORKER_FUNCTIONS).
 
+### The screens
+
+- **Where they sit** (the owner's "Where it sits"): the staff's new pages are inside Organisation, whose sub-tabs come in
+  groups — a `<select>` of Setup (with the learning platforms), People and Academic (the programmes and registration
+  pages), then the group's sub-tabs (`SectionDef.groups`, `groupOf` in src/ui/screens/inst/spaces.ts). Existing
+  sub-tabs keep their order inside their group. A learner finds their degree, registering and the catalogue under
+  Grades (Grades · To do · Course catalogue · Register for courses · My programme). A class linked to a platform has
+  "Class list from the LMS" in its menu (teachers and managers).
+- **Views**: a page with several of the owner's options shows them as toggles (`instViews`); the chosen letter is the
+  default, the last view picked is kept on the device per page (`keptView` / `keepView`, localStorage
+  `noema-inst:view:<screen>`).
+- **Two areas, two lazy pieces**: `lms` (build/inst-lms.js, src/features/integrations/ui) and `prog`
+  (build/inst-prog.js, src/features/enrolment/ui), each 64 KB of budget in tools/esbuild.mjs; their entries (paths,
+  roles, nav) are in build/inst.js.
+- **The LMS**: a card per platform with its four services (launches, class lists, deep linking, grades back), amber or
+  red when one needs a look; connecting one is four steps in the platform's own words (Moodle, Canvas, Blackboard,
+  Brightspace or another LTI 1.3), any step at any time, the usual addresses filled from the issuer, the missing fields
+  named at Save; a class's list compares then applies, follows the platform by itself with its log, or lists the
+  people with where each comes from; the gradebook marks each grade sent, waiting or refused beside the final grade,
+  with Send again.
+- **`#/lti`** (src/composition/inst-door.ts): the launch hands over a session in the address; the page adopts it
+  (`CloudServer.adoptSession`, a refresh-token grant), takes the tokens out of the address at once
+  (`history.replaceState`), remembers the tenant and opens `#/inst/lms/launch`: the welcome the first time, a card to
+  open Noema in a new tab when the teacher asked for a window and Noema runs in a frame, and a teacher's pick with a
+  preview before Add, which posts the signed answer to the platform's form.
+- **Programmes**: outline (the default), semester board and table; a course opens over the page (`noema-dialog`) with
+  its facts, its sections and what it needs upstream and opens downstream, each node opening that course. The
+  catalogue: a searchable list (default), a week of sections and by year and kind, with grouping (semester, kind,
+  department, the learner's standing), sorting (code, title, ECTS, semester, free places) and filters (the learner's
+  standing: passed, taking now, on the waitlist, not passed, not taken; compulsory, elective, outside the programme;
+  offered, free places, can take it, retired, other departments; has or hasn't a part such as a project or an exam).
+  The window: one form (default) and the rules as sentences with the fields inside; exceptions per programme or
+  section as sentences. Registering: a basket whose every section is checked by `enrol.check_eligibility` (the rule's
+  words from i18n/inst-enrol, the course's code and the section's title as `{courseWord}` / `{classWord}`), only what
+  the checks allow is sent; build your week; guided steps. The office: fill per section (default), students with
+  problems (over the limit, waiting, no course, a clash), the requests queue (offer, decline, offer the free places).
+  The CASE 1.1 import: side by side (default) and three steps.
+- **Demo data for the gates**: src/composition/inst-fake-lms.ts (a fake Moodle: token, memberships, a line item, scores,
+  launches) and src/composition/inst-fake-university.ts (the BSc in Physics); tests/inst_phase5_lms.js and
+  tests/inst_phase5_prog.js (320 and 1280 px, axe, five languages) are the areas' gates.
+
 ## Consequences
 
 - The catalogue's filters that need no new data are worked out in the app from what the learner's progress says:
