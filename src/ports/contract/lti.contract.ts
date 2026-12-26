@@ -10,7 +10,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LTI, type LaunchFacts, type LtiLaunch, type LtiLineItem, type LtiPlatform, type LtiScore } from '../../contracts/lti.ts';
-import type { LtiScoreQueue } from '../lti.ts';
+import type { LtiRosterDue, LtiScoreQueue } from '../lti.ts';
 import type { TenancyFactory } from './tenancy.contract.ts';
 import { assignmentSchool, T0, TN } from './assignments.contract.ts';
 
@@ -100,7 +100,7 @@ const score = (id: string, over: Partial<LtiScore> = {}): LtiScore => ({
   ...over,
 });
 
-export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => LtiScoreQueue): void {
+export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => LtiScoreQueue, dueOf?: () => LtiRosterDue): void {
   describe(`LtiStore contract: ${name}`, () => {
     test('a tenant’s managers keep its platforms and deployments; one platform per issuer and client id', async () => {
       const run = await assignmentSchool(make);
@@ -166,6 +166,8 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         membershipsUrl: 'https://lms.example/nrps',
         lineItemsUrl: 'https://lms.example/lineitems',
         agsScopes: [LTI.scope.score],
+        rosterSync: false,
+        rosterLog: [],
         createdAt: T0,
         updatedAt: T0,
       };
@@ -220,6 +222,8 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
           membershipsUrl: null,
           lineItemsUrl: 'https://lms.example/lineitems',
           agsScopes: [],
+          rosterSync: false,
+          rosterLog: [],
           createdAt: T0,
           updatedAt: T0,
         }),
@@ -282,6 +286,64 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       );
       const after = await run('t', tx => tx.lti.scores(TN, 'lli_essay001'));
       assert.equal(after.find(s => s.id === 'lsc_score001')?.status, 'sent');
+    });
+
+    test('a class’s line items and scores; a platform’s health (the managers’)', async () => {
+      const run = await assignmentSchool(make);
+      await run('o', tx => tx.lti.savePlatform(platform(), 0));
+      await run('o', tx =>
+        tx.lti.saveUser({ tenantId: TN, platformId: 'lp_moodle01', sub: 'u-1', personId: 'l', createdAt: T0, lastLaunchAt: T0 + 50 }),
+      );
+      await run('o', tx =>
+        tx.lti.saveContext({
+          tenantId: TN,
+          platformId: 'lp_moodle01',
+          contextId: 'ctx-1',
+          classId: 'cl_tclass1',
+          membershipsUrl: 'https://lms.example/nrps',
+          lineItemsUrl: 'https://lms.example/lineitems',
+          agsScopes: [],
+          rosterSync: true,
+          rosterLog: [{ at: T0 + 40, trigger: 'auto', joined: 2, left: 1, same: 3, waiting: 4, error: null }],
+          createdAt: T0,
+          updatedAt: T0,
+        }),
+      );
+      assert.deepEqual((await run('t', tx => tx.lti.contextOfClass(TN, 'cl_tclass1')))?.rosterLog, [
+        { at: T0 + 40, trigger: 'auto', joined: 2, left: 1, same: 3, waiting: 4, error: null },
+      ]);
+      await run('t', tx => tx.lti.saveLineItem(line()));
+      await run('t', tx => tx.lti.saveLineItem(line({ id: 'lli_essay002', assignmentId: 'as_essay002', createdAt: T0 + 1 })));
+      assert.deepEqual(
+        (await run('t', tx => tx.lti.lineItemsOfClass(TN, 'cl_tclass1'))).map(x => x.id),
+        ['lli_essay001', 'lli_essay002'],
+      );
+      assert.equal((await run('u', tx => tx.lti.lineItemsOfClass(TN, 'cl_tclass1'))).length, 0, 'another class’s teacher');
+      await run('t', tx =>
+        tx.lti.addScores([
+          score('lsc_score001'),
+          score('lsc_score002', { lineItemId: 'lli_essay002', createdAt: T0 + 2, status: 'failed' }),
+        ]),
+      );
+      assert.deepEqual(
+        (await run('t', tx => tx.lti.scoresOfClass(TN, 'cl_tclass1'))).map(x => x.id),
+        ['lsc_score002', 'lsc_score001'],
+      );
+      assert.equal((await run('l', tx => tx.lti.scoresOfClass(TN, 'cl_tclass1'))).length, 0, 'a learner reads none');
+      const h = await run('o', tx => tx.lti.health(TN, 'lp_moodle01', T0 + 10, T0));
+      assert.deepEqual(
+        [h.people, h.lastLaunchAt, h.courses, h.gradeCourses, h.rosterCourses, h.rosterSyncing, h.lastRosterAt, h.lineItems],
+        [1, T0 + 50, 1, 1, 1, 1, T0 + 40, 2],
+      );
+      assert.deepEqual([h.pending, h.failed, h.sent, h.oldestPendingAt, h.lastSentAt], [1, 1, 0, T0, null]);
+      assert.equal((await run('o', tx => tx.lti.health(TN, 'lp_moodle01', T0 + 60, T0))).people, 0, 'nobody since');
+      if (!dueOf) return;
+      const due = dueOf();
+      assert.deepEqual(await due.due(T0 + 1000, 500, 10), [{ tenantId: TN, classId: 'cl_tclass1', registeredBy: 'o' }]);
+      assert.deepEqual(await due.due(T0 + 100, 500, 10), [], 'synced lately');
+      const c = await run('o', tx => tx.lti.contextOfClass(TN, 'cl_tclass1'));
+      if (c) await run('o', tx => tx.lti.saveContext({ ...c, rosterSync: false }));
+      assert.deepEqual(await due.due(T0 + 1000, 500, 10), [], 'not following the platform');
     });
   });
 }

@@ -36,10 +36,11 @@ import { pgLrsQueue } from '../adapters/postgres/lrs.ts';
 import { httpLrsSender } from '../adapters/lrs/http.ts';
 import { deliverLrs, LRS_SUBSCRIBER, lrsConsumer } from '../features/integrations/application/lrs/deliver.ts';
 import { pgRosterDue } from '../adapters/postgres/roster.ts';
-import { pgLtiScoreQueue } from '../adapters/postgres/lti.ts';
+import { pgLtiRosterDue, pgLtiScoreQueue } from '../adapters/postgres/lti.ts';
 import { ltiAdvantage } from '../adapters/lti/advantage.ts';
 import { lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
 import { deliverLtiScores, type ScoreDeliveryDeps } from '../features/integrations/application/lti/scores.ts';
+import { syncDueLtiRosters, type RosterSyncDeps } from '../features/integrations/application/lti/roster.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
 import { aesGcmCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
@@ -267,11 +268,22 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
         };
       })()
     : null;
+  // the linked courses whose class list follows the platform (docs/adr/100): synced once a day, as the platform's manager
+  const ltiRosters: RosterSyncDeps | null = ltiScores
+    ? { transact: tenancy, now: Date.now, newId, advantage: ltiScores.advantage, cipher: rosterCipher }
+    : null;
+  const ltiRosterDue = pgLtiRosterDue(sql);
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // S1-SSO: the roster sources due a sync, every quarter of an hour (each keeps its own every N hours)
     { id: 'noema.worker.rosters', every: 900_000, run: () => (rosters ? syncDue(rosters, rosterDue, Date.now()) : Promise.resolve()) },
     // U1-LTI: the scores due for learning platforms, every minute (each tried again later when the platform does not answer)
     { id: 'noema.worker.lti_scores', every: 60_000, run: () => (ltiScores ? deliverLtiScores(ltiScores, 100) : Promise.resolve()) },
+    // the class lists of linked courses that follow their platform, checked every quarter of an hour (each once a day)
+    {
+      id: 'noema.worker.lti_rosters',
+      every: 900_000,
+      run: () => (ltiRosters ? syncDueLtiRosters(ltiRosters, ltiRosterDue) : Promise.resolve()),
+    },
     // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)

@@ -58,7 +58,9 @@ const ok = (cond, what) => {
   const { deliverLtiScores } = await src('features/integrations/application/lti/scores.ts');
   const { ltiAdvantage } = await src('adapters/lti/advantage.ts');
   const { ltiToolKeys, parseLtiKeys, newLtiKey } = await src('adapters/lti/keys.ts');
-  const { memoryLtiScoreQueue } = await src('adapters/memory/lti.ts');
+  const { memoryLtiScoreQueue, memoryLtiRosterDue } = await src('adapters/memory/lti.ts');
+  const { syncDueLtiRosters } = await src('features/integrations/application/lti/roster.ts');
+  const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { memoryAuthAdmin } = await src('adapters/memory/auth-admin.ts');
   const { aesSecretBox } = await src('adapters/crypto/secret-box.ts');
   const { metadataReader } = await src('adapters/sso/metadata.ts');
@@ -116,12 +118,20 @@ const ok = (cond, what) => {
     const body = b64u(JSON.stringify(claims));
     if (header.alg === 'HS256') return `${head}.${body}.${b64u(crypto.createHmac('sha256', 'secret').update(`${head}.${body}`).digest())}`;
     if (header.alg === 'none') return `${head}.${body}.`;
-    const sig = crypto.createSign('RSA-SHA256').update(`${head}.${body}`).sign((o.key ?? plat).privateKey);
+    const sig = crypto
+      .createSign('RSA-SHA256')
+      .update(`${head}.${body}`)
+      .sign((o.key ?? plat).privateKey);
     return `${head}.${body}.${b64u(sig)}`;
   };
   const parts = jwt => {
     const [h, p, s] = jwt.split('.');
-    return { header: JSON.parse(Buffer.from(h, 'base64url')), claims: JSON.parse(Buffer.from(p, 'base64url')), signed: `${h}.${p}`, sig: s };
+    return {
+      header: JSON.parse(Buffer.from(h, 'base64url')),
+      claims: JSON.parse(Buffer.from(p, 'base64url')),
+      signed: `${h}.${p}`,
+      sig: s,
+    };
   };
   /** the tool's JWT checked as a platform does: the tool's JWKS, fetched from its public endpoint */
   let lti = null;
@@ -172,7 +182,10 @@ const ok = (cond, what) => {
       if (init.method === 'GET') {
         if (init.headers.accept !== LTI.media.lineItems) return answer(406, {});
         const rid = u.searchParams.get('resource_id');
-        return answer(200, lms.lineItems.filter(i => rid === null || i.resourceId === rid));
+        return answer(
+          200,
+          lms.lineItems.filter(i => rid === null || i.resourceId === rid),
+        );
       }
       if (init.headers['content-type'] !== LTI.media.lineItem) return answer(415, {});
       const b = JSON.parse(init.body);
@@ -218,7 +231,7 @@ const ok = (cond, what) => {
     const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/inst-lti', loc === 'en' ? 'en.arb' : `drafts/${loc}.arb`), 'utf8'));
     words[loc] = Object.fromEntries(Object.entries(raw).filter(([k, v]) => !k.startsWith('@') && typeof v === 'string'));
   }
-  const ltiDeps = { ...deps, keys, advantage, auth, apiBase: API, appUrl: 'https://app.example.test' };
+  const ltiDeps = { ...deps, keys, advantage, auth, apiBase: API, appUrl: 'https://app.example.test', cipher: ephemeralCipher() };
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleDpaOperations(bus, deps);
@@ -234,7 +247,12 @@ const ok = (cond, what) => {
   lti = ltiEndpoints({ ...ltiDeps, random, words });
 
   const who = (id, kind = 'learner') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
-  const commands = new Set(defaultRegistry().list().filter(d => d.kind === 'command').map(d => d.name));
+  const commands = new Set(
+    defaultRegistry()
+      .list()
+      .filter(d => d.kind === 'command')
+      .map(d => d.name),
+  );
   const emitted = new Map();
   const run = async (op, input, asker, kind) => {
     const r = await bus.call(op, input, who(asker, kind));
@@ -251,19 +269,45 @@ const ok = (cond, what) => {
   const mkTenant = (id, owner) =>
     store.transact(owner, tx =>
       tx.tenancy.createTenant(
-        { id, kind: 'school', name: 'Lyceum', country: 'GR', status: 'active', enabled: true, maxMembers: 3000, structure: 'units', createdBy: owner, createdAt: now, updatedAt: now, revision: 1 },
+        {
+          id,
+          kind: 'school',
+          name: 'Lyceum',
+          country: 'GR',
+          status: 'active',
+          enabled: true,
+          maxMembers: 3000,
+          structure: 'units',
+          createdBy: owner,
+          createdAt: now,
+          updatedAt: now,
+          revision: 1,
+        },
         { tenantId: id, personId: owner, roles: ['owner', 'admin'], status: 'active', createdAt: now, updatedAt: now },
       ),
     );
   await mkTenant(tenantId, 'o');
-  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 't', roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }));
+  await store.transact('o', tx =>
+    tx.tenancy.addMembership({ tenantId, personId: 't', roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }),
+  );
   await run('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
 
   /* 1 · the platform registered ─────────────────────────────────────────────────────────────────────────────────── */
-  const reg = { tenantId, issuer: ISS, clientId: CLIENT, authLoginUrl: AUTH_URL, authTokenUrl: TOKEN_URL, jwksUrl: JWKS_URL, deploymentIds: ['dep-1', 'dep-2'] };
+  const reg = {
+    tenantId,
+    issuer: ISS,
+    clientId: CLIENT,
+    authLoginUrl: AUTH_URL,
+    authTokenUrl: TOKEN_URL,
+    jwksUrl: JWKS_URL,
+    deploymentIds: ['dep-1', 'dep-2'],
+  };
   ok(code(await run('integ.register_lti_platform', reg, 't')) === 'auth.forbidden', 'a teacher registers no platform');
   ok(why(await run('integ.register_lti_platform', reg, 'o', 'agent')) === 'not_a_person', 'an agent registers none');
-  ok(!(await run('integ.register_lti_platform', { ...reg, jwksUrl: 'http://lms.example.test/certs' }, 'o')).ok, 'the platform’s endpoints are https');
+  ok(
+    !(await run('integ.register_lti_platform', { ...reg, jwksUrl: 'http://lms.example.test/certs' }, 'o')).ok,
+    'the platform’s endpoints are https',
+  );
   ok(!(await run('integ.register_lti_platform', { ...reg, deploymentIds: [] }, 'o')).ok, 'at least one deployment');
   const p1 = await run('integ.register_lti_platform', reg, 'o');
   const platform = data(p1);
@@ -281,30 +325,51 @@ const ok = (cond, what) => {
       platform.tool.keysReady === true,
     'the tool’s addresses for the platform’s administrator',
   );
-  ok(code(await run('integ.register_lti_platform', { ...reg, platformId: platform.platformId, revision: 7 }, 'o')) === 'state.stale_revision', 'a stale revision is refused');
+  ok(
+    code(await run('integ.register_lti_platform', { ...reg, platformId: platform.platformId, revision: 7 }, 'o')) ===
+      'state.stale_revision',
+    'a stale revision is refused',
+  );
   await mkTenant('tn_other1', 'p');
   await run('audit.sign_dpa', { tenantId: 'tn_other1', textVersion: 'dpa@2026-12-23', signerName: 'P', signerRole: 'Owner' }, 'p');
-  ok(why(await run('integ.register_lti_platform', { ...reg, tenantId: 'tn_other1' }, 'p')) === 'issuer_taken', 'one platform per issuer and client id, across tenants');
+  ok(
+    why(await run('integ.register_lti_platform', { ...reg, tenantId: 'tn_other1' }, 'p')) === 'issuer_taken',
+    'one platform per issuer and client id, across tenants',
+  );
   {
     const res = await lti(new Request(API + LTI_PATHS.jwks));
     const body = await res.json();
     ok(
       res.status === 200 &&
         body.keys.length === 1 &&
-        body.keys.every(k => k.kty === 'RSA' && k.alg === 'RS256' && k.use === 'sig' && k.kid === 'tool-1' && k.n && k.e && !('d' in k) && !('p' in k)),
+        body.keys.every(
+          k => k.kty === 'RSA' && k.alg === 'RS256' && k.use === 'sig' && k.kid === 'tool-1' && k.n && k.e && !('d' in k) && !('p' in k),
+        ),
       'the tool’s JWKS: public RSA keys only, each with its kid',
     );
   }
 
   /* 2 · the OIDC login ───────────────────────────────────────────────────────────────────────────────────────────── */
   const loginParams = (o = {}) =>
-    new URLSearchParams({ iss: ISS, login_hint: 'hint-42', target_link_uri: LAUNCH, lti_message_hint: 'msg-7', client_id: CLIENT, lti_deployment_id: 'dep-1', ...o });
+    new URLSearchParams({
+      iss: ISS,
+      login_hint: 'hint-42',
+      target_link_uri: LAUNCH,
+      lti_message_hint: 'msg-7',
+      client_id: CLIENT,
+      lti_deployment_id: 'dep-1',
+      ...o,
+    });
   const login = async (o = {}, method = 'GET') => {
     const q = loginParams(o);
     const req =
       method === 'GET'
         ? new Request(`${API}${LTI_PATHS.login}?${q}`)
-        : new Request(API + LTI_PATHS.login, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: q.toString() });
+        : new Request(API + LTI_PATHS.login, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: q.toString(),
+          });
     const res = await lti(req);
     const loc = res.headers.get('location');
     const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
@@ -314,7 +379,10 @@ const ok = (cond, what) => {
   {
     const g = await login();
     const q = g.u?.searchParams;
-    ok(g.res.status === 302 && g.u && g.u.origin + g.u.pathname === AUTH_URL, 'the login sends the browser to the platform’s authorisation endpoint');
+    ok(
+      g.res.status === 302 && g.u && g.u.origin + g.u.pathname === AUTH_URL,
+      'the login sends the browser to the platform’s authorisation endpoint',
+    );
     ok(
       q &&
         q.get('scope') === 'openid' &&
@@ -331,9 +399,15 @@ const ok = (cond, what) => {
       'the authorisation request: openid, id_token, form_post, prompt none, client_id, redirect_uri, hints echoed, state, nonce',
     );
     const sc = g.res.headers.get('set-cookie') ?? '';
-    ok(/HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=None/.test(sc) && /Max-Age=600/.test(sc), 'the state’s cookie: HttpOnly, Secure, SameSite=None, 10 minutes');
+    ok(
+      /HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=None/.test(sc) && /Max-Age=600/.test(sc),
+      'the state’s cookie: HttpOnly, Secure, SameSite=None, 10 minutes',
+    );
     const p = await login({}, 'POST');
-    ok(p.res.status === 302 && p.state && p.state !== g.state && p.nonce !== g.nonce, 'the login by POST too; a new state and nonce each time');
+    ok(
+      p.res.status === 302 && p.state && p.state !== g.state && p.nonce !== g.nonce,
+      'the login by POST too; a new state and nonce each time',
+    );
     const noClient = await login({ client_id: '' });
     ok(noClient.res.status === 302, 'a login without client_id finds the issuer’s only platform');
   }
@@ -342,7 +416,10 @@ const ok = (cond, what) => {
   ok(rule((await login({ iss: 'https://evil.example.test' })).res) === 'no_platform', 'an unknown issuer is refused');
   ok(rule((await login({ client_id: 'other' })).res) === 'no_platform', 'an unknown client id is refused');
   ok(rule((await login({ lti_deployment_id: 'dep-9' })).res) === 'deployment', 'an unknown deployment is refused at the login');
-  ok(rule((await login({ target_link_uri: 'https://evil.example.test/launch' })).res) === 'target_link_uri', 'the launch must come back to the tool');
+  ok(
+    rule((await login({ target_link_uri: 'https://evil.example.test/launch' })).res) === 'target_link_uri',
+    'the launch must come back to the tool',
+  );
 
   /* 3 · the launch: the certification's bad payloads ───────────────────────────────────────────────────────────── */
   const C = LTI.claim;
@@ -374,7 +451,11 @@ const ok = (cond, what) => {
     lti(
       new Request(LAUNCH, {
         method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded', ...(o.cookie === null ? {} : { cookie: o.cookie ?? g.cookie }), ...(o.lang ? { 'accept-language': o.lang } : {}) },
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          ...(o.cookie === null ? {} : { cookie: o.cookie ?? g.cookie }),
+          ...(o.lang ? { 'accept-language': o.lang } : {}),
+        },
         body: new URLSearchParams(form).toString(),
       }),
     );
@@ -401,7 +482,11 @@ const ok = (cond, what) => {
     ['azp', 'several audiences without azp', c => ({ ...c, aud: [CLIENT, 'other'] })],
     ['azp', 'a wrong azp', c => ({ ...c, azp: 'other' })],
     ['expired', 'Timestamps Incorrect: expired', c => ({ ...c, exp: Math.floor(now / 1000) - 120, iat: Math.floor(now / 1000) - 400 })],
-    ['issued_at', 'Timestamps Incorrect: issued in the future', c => ({ ...c, iat: Math.floor(now / 1000) + 600, exp: Math.floor(now / 1000) + 900 })],
+    [
+      'issued_at',
+      'Timestamps Incorrect: issued in the future',
+      c => ({ ...c, iat: Math.floor(now / 1000) + 600, exp: Math.floor(now / 1000) + 900 }),
+    ],
     ['issued_at', 'issued long ago', c => ({ ...c, iat: Math.floor(now / 1000) - 3600 })],
     ['nonce', 'another nonce', c => ({ ...c, nonce: 'not-the-one' })],
     ['nonce', 'no nonce', without('nonce')],
@@ -421,7 +506,11 @@ const ok = (cond, what) => {
     [
       'deep_linking_settings',
       'deep-linking settings with an http return URL',
-      c => ({ ...c, [C.messageType]: LTI.message.deepLinkingRequest, [C.deepLinkingSettings]: { deep_link_return_url: 'http://lms.example.test/dl', accept_types: ['ltiResourceLink'] } }),
+      c => ({
+        ...c,
+        [C.messageType]: LTI.message.deepLinkingRequest,
+        [C.deepLinkingSettings]: { deep_link_return_url: 'http://lms.example.test/dl', accept_types: ['ltiResourceLink'] },
+      }),
     ],
   ];
   const fetchesBefore = lms.jwksFetches;
@@ -429,7 +518,10 @@ const ok = (cond, what) => {
     const { res } = await launch(edit, o);
     ok(res.status >= 400 && res.status < 500 && rule(res) === want, `refused: ${what} → ${want} (${res.status} ${rule(res)})`);
   }
-  ok(lms.jwksFetches - fetchesBefore <= 2, `the platform’s JWKS is cached (fetched ${lms.jwksFetches - fetchesBefore} times; again only for an unknown kid, at most every 30 s)`);
+  ok(
+    lms.jwksFetches - fetchesBefore <= 2,
+    `the platform’s JWKS is cached (fetched ${lms.jwksFetches - fetchesBefore} times; again only for an unknown kid, at most every 30 s)`,
+  );
   {
     // the state: missing, altered, expired, another browser's
     const g = await login();
@@ -439,10 +531,16 @@ const ok = (cond, what) => {
     const altered = `${h}.${b64u(JSON.stringify({ ...JSON.parse(Buffer.from(p, 'base64url')), pid: 'lp_other0001' }))}.${s}`;
     ok(rule(await post(g, { id_token: t, state: altered })) === 'state', 'an altered state: refused');
     ok(rule(await post(g, { id_token: t, state: g.state }, { cookie: null })) === 'browser', 'no cookie (another browser): refused');
-    ok(rule(await post(g, { id_token: t, state: g.state }, { cookie: g.cookie.replace(/=.*/, '=forged') })) === 'browser', 'a forged cookie: refused');
+    ok(
+      rule(await post(g, { id_token: t, state: g.state }, { cookie: g.cookie.replace(/=.*/, '=forged') })) === 'browser',
+      'a forged cookie: refused',
+    );
     const late = await login();
     now += 11 * 60_000;
-    ok(rule(await post(late, { id_token: sign(claimsFor(late.nonce)), state: late.state })) === 'state_expired', 'a state past 10 minutes: refused');
+    ok(
+      rule(await post(late, { id_token: sign(claimsFor(late.nonce)), state: late.state })) === 'state_expired',
+      'a state past 10 minutes: refused',
+    );
     now += 60_000;
   }
   {
@@ -464,7 +562,14 @@ const ok = (cond, what) => {
     const { res, claims } = await launch(edit, o);
     const loc = res.headers.get('location') ?? '';
     const hash = new URLSearchParams(loc.split('#/lti?')[1] ?? '');
-    return { res, claims, launchId: hash.get('launch'), tenant: hash.get('tenant'), token: hash.get('access_token'), refresh: hash.get('refresh_token') };
+    return {
+      res,
+      claims,
+      launchId: hash.get('launch'),
+      tenant: hash.get('tenant'),
+      token: hash.get('access_token'),
+      refresh: hash.get('refresh_token'),
+    };
   };
   const personOfToken = t => auth.sessions.find(s => s.accessToken === t)?.personId;
   const lena = await accepted(c => c, { sub: 'lena-1' });
@@ -479,7 +584,13 @@ const ok = (cond, what) => {
     'a valid learner launch: signed in, on to the app with the launch (the cookie cleared)',
   );
   const lenaId = personOfToken(lena.token);
-  ok(lenaId && auth.accounts.get(`lti-${crypto.createHash('sha256').update(`${platform.platformId}|lena-1`).digest('hex').slice(0, 32)}@${NO_MAIL_DOMAIN}`) === lenaId, 'an address of a domain the tenant has not proved is not trusted: an account of its own');
+  ok(
+    lenaId &&
+      auth.accounts.get(
+        `lti-${crypto.createHash('sha256').update(`${platform.platformId}|lena-1`).digest('hex').slice(0, 32)}@${NO_MAIL_DOMAIN}`,
+      ) === lenaId,
+    'an address of a domain the tenant has not proved is not trusted: an account of its own',
+  );
   {
     // the same id_token and state again: a replay
     const g = await login();
@@ -492,15 +603,22 @@ const ok = (cond, what) => {
   ok(why(await run('integ.lti_launch', { tenantId, launchId: lena.launchId }, lenaId, 'agent')) === 'not_a_person', 'an agent takes none');
   const ll = await run('integ.lti_launch', { tenantId, launchId: lena.launchId }, lenaId);
   const lv = data(ll);
-  ok(ll.ok && lv.role === 'learner' && lv.messageType === LTI.message.resourceLink && lv.classId && lv.target.kind === 'class', 'the launch taken: the course’s class (LtiLaunched)');
+  ok(
+    ll.ok && lv.role === 'learner' && lv.messageType === LTI.message.resourceLink && lv.classId && lv.target.kind === 'class',
+    'the launch taken: the course’s class (LtiLaunched)',
+  );
   const classId = lv.classId;
+  ok(lv.firstTime === true && lv.presentation === 'iframe', 'the first time in the course (the welcome), inside the platform’s page');
   ok(lv.returnUrl === ISS + '/course/view.php?id=101', 'the platform’s return URL is passed on');
   {
     const space = await store.transact('o', tx => tx.classroom.space(classId));
     const members = await store.transact('o', tx => tx.classroom.members(classId));
     const m = await store.transact('o', tx => tx.tenancy.member(tenantId, lenaId));
     ok(space && space.title === 'Algebra 1', 'the class is made from the course (its title)');
-    ok(members.some(e => e.personId === lenaId && e.role === 'learner' && e.until === null), 'the learner is enrolled');
+    ok(
+      members.some(e => e.personId === lenaId && e.role === 'learner' && e.until === null),
+      'the learner is enrolled',
+    );
     ok(m && m.roles.join() === 'learner' && m.status === 'active', 'a member with the mapped role only');
   }
   ok(why(await run('integ.lti_launch', { tenantId, launchId: lena.launchId }, lenaId)) === 'launch_used', 'a launch is taken once');
@@ -511,7 +629,10 @@ const ok = (cond, what) => {
     ok(r.classId === classId, 'the same course is the same class');
     const late = await accepted(c => c, { sub: 'lena-1' });
     now += 11 * 60_000;
-    ok(why(await run('integ.lti_launch', { tenantId, launchId: late.launchId }, lenaId)) === 'launch_expired', 'a launch not taken within 10 minutes is over');
+    ok(
+      why(await run('integ.lti_launch', { tenantId, launchId: late.launchId }, lenaId)) === 'launch_expired',
+      'a launch not taken within 10 minutes is over',
+    );
   }
   const roleOf = async (edit, sub) => {
     const a = await accepted(edit, { sub });
@@ -519,7 +640,15 @@ const ok = (cond, what) => {
     const r = await run('integ.lti_launch', { tenantId, launchId: a.launchId }, p);
     return { a, p, r, v: data(r) };
   };
-  const tania = await roleOf(c => ({ ...c, name: 'Tania T', email: 'tania@mail.example.test', [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'] }), 'tania-1');
+  const tania = await roleOf(
+    c => ({
+      ...c,
+      name: 'Tania T',
+      email: 'tania@mail.example.test',
+      [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'],
+    }),
+    'tania-1',
+  );
   ok(tania.r.ok && tania.v.role === 'teacher' && tania.v.classId === classId, 'an instructor launch: a teacher of the class');
   const taniaId = tania.p;
   ok(
@@ -527,53 +656,150 @@ const ok = (cond, what) => {
     'the instructor is enrolled as a teacher',
   );
   ok((await roleOf(c => ({ ...c, [C.roles]: ['Instructor'] }), 'short-1')).v.role === 'teacher', 'Valid Instructor Launch with Short Role');
-  ok((await roleOf(c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership/Instructor#TeachingAssistant'] }), 'ta-1')).v.role === 'teacher', 'a teaching assistant teaches');
-  ok((await roleOf(c => ({ ...c, [C.roles]: ['http://example.test/roles#Wizard'] }), 'unknown-1')).v.role === 'learner', 'Valid Learner Launch with Unknown Role');
+  ok(
+    (await roleOf(c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership/Instructor#TeachingAssistant'] }), 'ta-1')).v
+      .role === 'teacher',
+    'a teaching assistant teaches',
+  );
+  ok(
+    (await roleOf(c => ({ ...c, [C.roles]: ['http://example.test/roles#Wizard'] }), 'unknown-1')).v.role === 'learner',
+    'Valid Learner Launch with Unknown Role',
+  );
   ok((await roleOf(c => ({ ...c, [C.roles]: [] }), 'norole-1')).v.role === 'learner', 'Valid Launch with No Role');
-  ok((await roleOf(c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/institution/person#Administrator'] }), 'admin-1')).v.role === 'learner', 'an institution’s administrator is no manager here');
-  ok((await roleOf(c => (delete c.name, delete c.given_name, delete c.family_name, c), 'emailonly-1')).r.ok, 'Valid Launch with Email Only');
+  ok(
+    (await roleOf(c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/institution/person#Administrator'] }), 'admin-1')).v
+      .role === 'learner',
+    'an institution’s administrator is no manager here',
+  );
+  ok(
+    (await roleOf(c => (delete c.name, delete c.given_name, delete c.family_name, c), 'emailonly-1')).r.ok,
+    'Valid Launch with Email Only',
+  );
   ok((await roleOf(c => (delete c.email, c), 'namesonly-1')).r.ok, 'Valid Launch with Names Only');
-  ok((await roleOf(c => (delete c.email, delete c.name, delete c.given_name, delete c.family_name, delete c.locale, c), 'nopii-1')).r.ok, 'Valid Launch with No PII');
+  ok(
+    (await roleOf(c => (delete c.email, delete c.name, delete c.given_name, delete c.family_name, delete c.locale, c), 'nopii-1')).r.ok,
+    'Valid Launch with No PII',
+  );
   {
     const nc = await roleOf(c => (delete c[C.context], delete c[C.agsEndpoint], delete c[C.nrpsService], c), 'nocontext-1');
     ok(nc.r.ok && nc.v.target.kind === 'home' && !nc.v.classId, 'Valid Launch with Email Without Context: no class, the home page');
   }
   {
     // an address on a domain the tenant proved: the account of that address (S1-SSO)
-    const g = data(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['lyceum.example.org'], defaultRole: 'learner' }, 'o'));
+    const g = data(
+      await run(
+        'iam.configure_sso',
+        { tenantId, kind: 'google', name: 'Google', domains: ['lyceum.example.org'], defaultRole: 'learner' },
+        'o',
+      ),
+    );
     dns.records.set(g.domains[0].record.name, [g.domains[0].record.value]);
     await run('iam.test_sso', { tenantId, connectionId: g.id }, 'o');
     const a = await accepted(c => ({ ...c, email: 'Maria@Lyceum.example.org' }), { sub: 'maria-1' });
-    ok(auth.accounts.get('maria@lyceum.example.org') === personOfToken(a.token), 'an address on a proved domain links that address’s account');
+    ok(
+      auth.accounts.get('maria@lyceum.example.org') === personOfToken(a.token),
+      'an address on a proved domain links that address’s account',
+    );
   }
 
   /* 5 · Deep Linking 2.0 ─────────────────────────────────────────────────────────────────────────────────────────── */
   const asgId = data(
-    await run('assign.create_from_bank', { tenantId, classId, title: 'Linear equations', dueAt: new Date(now + 7 * 86_400_000).toISOString(), items: ['q1'], points: 10, latePolicy: { kind: 'accept' } }, taniaId),
+    await run(
+      'assign.create_from_bank',
+      {
+        tenantId,
+        classId,
+        title: 'Linear equations',
+        dueAt: new Date(now + 7 * 86_400_000).toISOString(),
+        items: ['q1'],
+        points: 10,
+        latePolicy: { kind: 'accept' },
+      },
+      taniaId,
+    ),
   ).id;
-  ok(asgId && code(await run('assign.publish', { tenantId, assignmentId: asgId }, taniaId)) === 'ok', 'the launched teacher sets work in the class');
+  ok(
+    asgId && code(await run('assign.publish', { tenantId, assignmentId: asgId }, taniaId)) === 'ok',
+    'the launched teacher sets work in the class',
+  );
   const draftId = data(
-    await run('assign.create_from_bank', { tenantId, classId, title: 'Draft', dueAt: new Date(now + 7 * 86_400_000).toISOString(), items: ['q1'], points: 10, latePolicy: { kind: 'accept' } }, taniaId),
+    await run(
+      'assign.create_from_bank',
+      {
+        tenantId,
+        classId,
+        title: 'Draft',
+        dueAt: new Date(now + 7 * 86_400_000).toISOString(),
+        items: ['q1'],
+        points: 10,
+        latePolicy: { kind: 'accept' },
+      },
+      taniaId,
+    ),
   ).id;
-  const dlSettings = { deep_link_return_url: ISS + '/mod/lti/contentitem_return.php?course=101', accept_types: ['ltiResourceLink'], accept_presentation_document_targets: ['iframe', 'window'], accept_multiple: true, data: 'opaque-123' };
+  const dlSettings = {
+    deep_link_return_url: ISS + '/mod/lti/contentitem_return.php?course=101',
+    accept_types: ['ltiResourceLink'],
+    accept_presentation_document_targets: ['iframe', 'window'],
+    accept_multiple: true,
+    data: 'opaque-123',
+  };
   const dlClaims = c => {
-    const d = { ...c, [C.messageType]: LTI.message.deepLinkingRequest, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'], [C.deepLinkingSettings]: dlSettings };
+    const d = {
+      ...c,
+      [C.messageType]: LTI.message.deepLinkingRequest,
+      [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'],
+      [C.deepLinkingSettings]: dlSettings,
+    };
     delete d[C.resourceLink];
     return d;
   };
   const dl = await accepted(dlClaims, { sub: 'tania-1' });
   const dlv = data(await run('integ.lti_launch', { tenantId, launchId: dl.launchId }, taniaId));
-  ok(dlv.messageType === LTI.message.deepLinkingRequest && dlv.deepLinking && dlv.deepLinking.acceptMultiple && dlv.deepLinking.acceptTypes.join() === 'ltiResourceLink', 'a deep-linking request launches (LtiDeepLinkingRequest)');
-  ok(why(await run('integ.lti_deep_link', { tenantId, launchId: lena.launchId, items: [{ kind: 'class' }] }, lenaId)) === 'not_deep_linking', 'a resource link launch answers no deep-linking request');
-  ok(why(await run('integ.lti_deep_link', { tenantId, launchId: dl.launchId, items: [{ kind: 'assignment', assignmentId: draftId }] }, taniaId)) === 'not_in_class', 'only published work');
+  ok(
+    dlv.messageType === LTI.message.deepLinkingRequest &&
+      dlv.deepLinking &&
+      dlv.deepLinking.acceptMultiple &&
+      dlv.deepLinking.acceptTypes.join() === 'ltiResourceLink',
+    'a deep-linking request launches (LtiDeepLinkingRequest)',
+  );
+  ok(
+    why(await run('integ.lti_deep_link', { tenantId, launchId: lena.launchId, items: [{ kind: 'class' }] }, lenaId)) === 'not_deep_linking',
+    'a resource link launch answers no deep-linking request',
+  );
+  ok(
+    why(
+      await run(
+        'integ.lti_deep_link',
+        { tenantId, launchId: dl.launchId, items: [{ kind: 'assignment', assignmentId: draftId }] },
+        taniaId,
+      ),
+    ) === 'not_in_class',
+    'only published work',
+  );
   {
     const learnerDl = await accepted(c => ({ ...dlClaims(c), [C.roles]: ['Learner'] }), { sub: 'lena-1' });
     await run('integ.lti_launch', { tenantId, launchId: learnerDl.launchId }, lenaId);
-    ok(why(await run('integ.lti_deep_link', { tenantId, launchId: learnerDl.launchId, items: [{ kind: 'class' }] }, lenaId)) === 'not_instructor', 'a learner chooses no content');
+    ok(
+      why(await run('integ.lti_deep_link', { tenantId, launchId: learnerDl.launchId, items: [{ kind: 'class' }] }, lenaId)) ===
+        'not_instructor',
+      'a learner chooses no content',
+    );
   }
-  const dlr = await run('integ.lti_deep_link', { tenantId, launchId: dl.launchId, items: [{ kind: 'class' }, { kind: 'assignment', assignmentId: asgId, lineItem: true }] }, taniaId);
+  const dlr = await run(
+    'integ.lti_deep_link',
+    {
+      tenantId,
+      launchId: dl.launchId,
+      items: [{ kind: 'class' }, { kind: 'assignment', assignmentId: asgId, lineItem: true, newTab: true }],
+    },
+    taniaId,
+  );
   const dlo = data(dlr);
-  ok(dlr.ok && dlo.returnUrl === dlSettings.deep_link_return_url && dlo.formUrl === API + LTI_PATHS.deepLinkReturn && dlo.items === 2, 'the teacher answers with the class and an assignment (LtiDeepLinkCreated)');
+  ok(
+    dlr.ok && dlo.returnUrl === dlSettings.deep_link_return_url && dlo.formUrl === API + LTI_PATHS.deepLinkReturn && dlo.items === 2,
+    'the teacher answers with the class and an assignment (LtiDeepLinkCreated)',
+  );
   {
     const claims = dlo.jwt ? await toolVerify(dlo.jwt) : null;
     const hdr = dlo.jwt ? parts(dlo.jwt).header : {};
@@ -605,8 +831,18 @@ const ok = (cond, what) => {
         !items[0].lineItem,
       'the content items: resource links to the tool, the assignment with its line item',
     );
+    ok(
+      items[1].window?.targetName === 'noema' && items[1].custom.noema_open === 'window' && !items[0].window && !items[0].custom.noema_open,
+      'an item the teacher wants in a new tab asks the platform for a window (Deep Linking window, custom noema_open)',
+    );
     // the page that posts it on: to the return URL the signed response names, nowhere else
-    const res = await lti(new Request(API + LTI_PATHS.deepLinkReturn, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ JWT: dlo.jwt }).toString() }));
+    const res = await lti(
+      new Request(API + LTI_PATHS.deepLinkReturn, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ JWT: dlo.jwt }).toString(),
+      }),
+    );
     const html = await res.text();
     ok(
       res.status === 200 &&
@@ -616,15 +852,31 @@ const ok = (cond, what) => {
       'the response is posted on to the platform’s deep_link_return_url (form_post, JWT)',
     );
     const forged = dlo.jwt.slice(0, -4) + 'AAAA';
-    const no = await lti(new Request(API + LTI_PATHS.deepLinkReturn, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ JWT: forged }).toString() }));
+    const no = await lti(
+      new Request(API + LTI_PATHS.deepLinkReturn, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ JWT: forged }).toString(),
+      }),
+    );
     ok(no.status === 400, 'a response the tool did not sign is posted nowhere');
   }
-  ok(why(await run('integ.lti_deep_link', { tenantId, launchId: dl.launchId, items: [{ kind: 'class' }] }, taniaId)) === 'already_answered', 'a deep-linking request is answered once');
+  ok(
+    why(await run('integ.lti_deep_link', { tenantId, launchId: dl.launchId, items: [{ kind: 'class' }] }, taniaId)) === 'already_answered',
+    'a deep-linking request is answered once',
+  );
 
   /* 6 · the deep-linked assignment launched, AGS 2.0 ─────────────────────────────────────────────────────────────── */
   // the platform made a line item for the deep-linked assignment and launches it with that line item
   lms.lineItems.push({ id: `${LINE_ITEMS}/1`, label: 'Linear equations', scoreMaximum: 10, resourceId: asgId, tag: 'noema' });
-  const lenaAsg = await accepted(c => ({ ...c, [C.custom]: { noema_target: `assignment:${asgId}` }, [C.agsEndpoint]: { ...c[C.agsEndpoint], lineitem: `${LINE_ITEMS}/1` } }), { sub: 'lena-1' });
+  const lenaAsg = await accepted(
+    c => ({
+      ...c,
+      [C.custom]: { noema_target: `assignment:${asgId}` },
+      [C.agsEndpoint]: { ...c[C.agsEndpoint], lineitem: `${LINE_ITEMS}/1` },
+    }),
+    { sub: 'lena-1' },
+  );
   const la = data(await run('integ.lti_launch', { tenantId, launchId: lenaAsg.launchId }, lenaId));
   ok(la.target && la.target.kind === 'assignment' && la.target.assignmentId === asgId, 'the deep-linked assignment opens');
   {
@@ -651,11 +903,17 @@ const ok = (cond, what) => {
         ...extra,
       }),
     );
-  ok(why(await run('integ.lti_post_score', { tenantId, classId, assignmentId: asgId }, taniaId)) === 'no_grades', 'no grade yet: nothing to send');
+  ok(
+    why(await run('integ.lti_post_score', { tenantId, classId, assignmentId: asgId }, taniaId)) === 'no_grades',
+    'no grade yet: nothing to send',
+  );
   await record(lenaId, asgId, 6000);
   now += 1000;
   await record(lenaId, asgId, 8500);
-  ok(code(await run('integ.lti_post_score', { tenantId, classId, assignmentId: asgId }, lenaId)) === 'auth.forbidden', 'a learner sends no scores');
+  ok(
+    code(await run('integ.lti_post_score', { tenantId, classId, assignmentId: asgId }, lenaId)) === 'auth.forbidden',
+    'a learner sends no scores',
+  );
   const ps = await run('integ.lti_post_score', { tenantId, classId, assignmentId: asgId }, taniaId);
   ok(ps.ok && data(ps).queued === 1, 'the teacher queues the released grade (ScorePosted)');
   const queue = memoryLtiScoreQueue(store.db);
@@ -664,12 +922,18 @@ const ok = (cond, what) => {
   ok(r1.sent === 1, `the worker sends it (${JSON.stringify(r1)})`);
   const tc = lms.tokenCalls.at(-1);
   ok(
-    tc && tc.grant_type === 'client_credentials' && tc.client_assertion_type === LTI.assertionType && tc.scope.split(' ').includes(LTI.scope.score),
+    tc &&
+      tc.grant_type === 'client_credentials' &&
+      tc.client_assertion_type === LTI.assertionType &&
+      tc.scope.split(' ').includes(LTI.scope.score),
     'the client-credentials grant with a JWT bearer assertion (RFC 7523), the score scope',
   );
   {
     const a = parts(tc.client_assertion).claims;
-    ok(a.iss === CLIENT && a.sub === CLIENT && a.aud === TOKEN_URL && typeof a.jti === 'string' && a.exp > a.iat, 'the assertion: iss = sub = client id, aud the token endpoint, jti, exp');
+    ok(
+      a.iss === CLIENT && a.sub === CLIENT && a.aud === TOKEN_URL && typeof a.jti === 'string' && a.exp > a.iat,
+      'the assertion: iss = sub = client id, aud the token endpoint, jti, exp',
+    );
   }
   const s1 = lms.scores.at(-1);
   ok(
@@ -685,25 +949,49 @@ const ok = (cond, what) => {
   );
   // a second assignment, never deep-linked: the worker finds or makes its line item through the course's service
   const asg2 = data(
-    await run('assign.create_from_bank', { tenantId, classId, title: 'Quadratics', dueAt: new Date(now + 7 * 86_400_000).toISOString(), items: ['q1'], points: 20, latePolicy: { kind: 'accept' } }, taniaId),
+    await run(
+      'assign.create_from_bank',
+      {
+        tenantId,
+        classId,
+        title: 'Quadratics',
+        dueAt: new Date(now + 7 * 86_400_000).toISOString(),
+        items: ['q1'],
+        points: 20,
+        latePolicy: { kind: 'accept' },
+      },
+      taniaId,
+    ),
   ).id;
   await run('assign.publish', { tenantId, assignmentId: asg2 }, taniaId);
   await record(lenaId, asg2, 5000);
   const tokensBefore = lms.tokenCalls.length;
   lms.scoresDown = 1;
-  ok(code(await run('integ.lti_post_score', { tenantId, classId, assignmentId: asg2 }, taniaId)) === 'ok', 'scores of a work with no line item yet are queued');
+  ok(
+    code(await run('integ.lti_post_score', { tenantId, classId, assignmentId: asg2 }, taniaId)) === 'ok',
+    'scores of a work with no line item yet are queued',
+  );
   const r2 = await deliverLtiScores(worker);
-  ok(r2.retried === 1 && lms.lineItems.length === 2 && lms.lineItems[1].resourceId === asg2 && lms.lineItems[1].scoreMaximum === 20, 'the line item is made on the platform; the score waits when the platform does not answer');
+  ok(
+    r2.retried === 1 && lms.lineItems.length === 2 && lms.lineItems[1].resourceId === asg2 && lms.lineItems[1].scoreMaximum === 20,
+    'the line item is made on the platform; the score waits when the platform does not answer',
+  );
   {
     const line = await store.transact('o', tx => tx.lti.lineItem(tenantId, classId, asg2));
     const sc = await store.transact('o', tx => tx.lti.scores(tenantId, line.id));
     ok(line.lineItemUrl === `${LINE_ITEMS}/2`, 'the line item made is kept');
-    ok(sc[0].status === 'pending' && sc[0].attempts === 1 && sc[0].nextAt === now + 60_000 && sc[0].httpStatus === 503, 'tried again in a minute (503 noted)');
+    ok(
+      sc[0].status === 'pending' && sc[0].attempts === 1 && sc[0].nextAt === now + 60_000 && sc[0].httpStatus === 503,
+      'tried again in a minute (503 noted)',
+    );
   }
   ok((await deliverLtiScores(worker)).sent === 0, 'not before its time');
   now += 61_000;
   const r3 = await deliverLtiScores(worker);
-  ok(r3.sent === 1 && lms.scores.at(-1).scoreGiven === 10 && lms.scores.at(-1).scoreMaximum === 20 && lms.lineItems.length === 2, 'sent on the next try, to the same line item');
+  ok(
+    r3.sent === 1 && lms.scores.at(-1).scoreGiven === 10 && lms.scores.at(-1).scoreMaximum === 20 && lms.lineItems.length === 2,
+    'sent on the next try, to the same line item',
+  );
   ok(lms.tokenCalls.length - tokensBefore <= 2, 'a token is kept while it lasts (one per set of scopes)');
   await record(lenaId, asg2, 9000);
   lms.scoresRefuse = true;
@@ -712,7 +1000,10 @@ const ok = (cond, what) => {
   {
     const line = await store.transact('o', tx => tx.lti.lineItem(tenantId, classId, asg2));
     const sc = await store.transact('o', tx => tx.lti.scores(tenantId, line.id));
-    ok(r4.failed === 1 && sc.some(s => s.status === 'failed' && s.httpStatus === 400), 'a score the platform refuses fails for good, with its status');
+    ok(
+      r4.failed === 1 && sc.some(s => s.status === 'failed' && s.httpStatus === 400),
+      'a score the platform refuses fails for good, with its status',
+    );
   }
   lms.scoresRefuse = false;
 
@@ -729,7 +1020,10 @@ const ok = (cond, what) => {
   ok(code(await run('integ.lti_members', { tenantId, classId }, lenaId)) === 'auth.forbidden', 'a learner reads no roster');
   const mem = await run('integ.lti_members', { tenantId, classId }, taniaId);
   const mv = data(mem);
-  ok(mem.ok && mv.members.length === 7 && mv.complete && mv.contextId === 'c-101' && lms.memberCalls.length === 3, 'the members, page after page (Link rel="next"), with the bearer token’s scope and the media type');
+  ok(
+    mem.ok && mv.members.length === 7 && mv.complete && mv.contextId === 'c-101' && lms.memberCalls.length === 3,
+    'the members, page after page (Link rel="next"), with the bearer token’s scope and the media type',
+  );
   ok(
     mv.members.find(m => m.userId === 'lena-1')?.personId === lenaId &&
       mv.members.find(m => m.userId === 'lena-1')?.enrolled === true &&
@@ -741,6 +1035,76 @@ const ok = (cond, what) => {
     'each member: linked and enrolled or not, the role mapped, the status',
   );
 
+  /* 7b · the class list applied, its log, its sync by itself; the class's and the platform's status (docs/adr/100) ─── */
+  {
+    ok(
+      code(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, lenaId)) === 'auth.forbidden',
+      'a learner applies no class list',
+    );
+    const pre = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
+    const absent = pre.left?.length ?? 0;
+    ok(
+      pre.status === 'preview' &&
+        pre.joined.length === 0 &&
+        pre.same === 2 &&
+        pre.waiting === 3 &&
+        absent > 0 &&
+        !pre.left.some(x => x.personId === lenaId || x.personId === taniaId),
+      'the plan: Lena and Tania the same, three who have not launched wait, the linked people the platform no longer lists leave',
+    );
+    lms.members = lms.members.map(m => (m.user_id === 'lena-1' ? { ...m, status: 'Inactive' } : m));
+    const pre2 = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
+    ok(pre2.left.length === absent + 1 && pre2.left.some(x => x.personId === lenaId), 'inactive on the platform: Lena would leave');
+    ok((await store.transact('o', tx => tx.lti.contextOfClass(tenantId, classId))).rosterLog.length === 0, 'a dry run is not logged');
+    const app = await run('integ.lti_apply_members', { tenantId, classId }, taniaId);
+    ok(app.ok && data(app).status === 'applied' && data(app).left.length === absent + 1, 'applied (LtiRosterSynced)');
+    const members = await store.transact('o', tx => tx.classroom.members(classId));
+    ok(!members.some(e => e.personId === lenaId && e.until === null), 'Lena’s enrolment ended');
+    lms.members = lms.members.map(m => (m.user_id === 'lena-1' ? { ...m, status: 'Active' } : m));
+    const back = data(await run('integ.lti_apply_members', { tenantId, classId }, taniaId));
+    ok(back.joined.length === 1 && back.joined[0].personId === lenaId && back.joined[0].role === 'learner', 'active again: Lena joins');
+    ok(why(await run('integ.set_lti_roster_sync', { tenantId, classId, on: true }, lenaId)) !== 'ok', 'a learner sets nothing');
+    const on = await run('integ.set_lti_roster_sync', { tenantId, classId, on: true }, taniaId);
+    ok(on.ok && data(on).rosterSync === true, 'the class list follows the platform (LtiRosterSyncSet)');
+    const st = data(await run('integ.lti_class_status', { tenantId, classId }, taniaId));
+    ok(
+      st.linked &&
+        st.rosterSync &&
+        st.roster &&
+        st.grades &&
+        st.rosterLog.length === 2 &&
+        st.rosterLog[0].joined === 1 &&
+        st.rosterLog[1].left === absent + 1 &&
+        st.rosterLog[0].trigger === 'manual',
+      'the class’s status: services, the setting, the log newest first',
+    );
+    ok(
+      st.lineItems.length === 2 && st.scores.some(x => x.learnerId === lenaId && x.status === 'failed' && x.httpStatus === 400),
+      'its gradebook columns and the latest grade of each learner (failed with the platform’s answer)',
+    );
+    ok(code(await run('integ.lti_class_status', { tenantId, classId }, lenaId)) === 'auth.forbidden', 'a learner reads no status');
+    const due = memoryLtiRosterDue(store.db);
+    ok((await syncDueLtiRosters({ ...ltiDeps }, due)) === 0, 'synced just now: not due');
+    now += 86_400_000 + 1;
+    ok((await syncDueLtiRosters({ ...ltiDeps }, due)) === 1, 'a day later the worker syncs it');
+    const st2 = data(await run('integ.lti_class_status', { tenantId, classId }, taniaId));
+    ok(st2.rosterLog[0].trigger === 'auto' && st2.rosterLog.length === 3, 'logged as automatic');
+    const pl = await run('integ.list_lti_platforms', { tenantId }, 'o');
+    const h = data(pl).platforms?.[0]?.health;
+    ok(
+      pl.ok &&
+        h &&
+        h.courses === 1 &&
+        h.rosterSyncing === 1 &&
+        h.lineItems === 2 &&
+        h.failed >= 1 &&
+        h.lastRosterAt &&
+        data(pl).platforms[0].registrarActive === true,
+      'the platform’s health: courses, class lists, columns, grades',
+    );
+    ok(code(await run('integ.list_lti_platforms', { tenantId }, taniaId)) === 'auth.forbidden', 'a teacher reads no platform list');
+  }
+
   /* 8 · the switch ───────────────────────────────────────────────────────────────────────────────────────────────── */
   await run('org.set_feature', { tenantId, feature: 'lti', enabled: false }, 'o');
   ok(code(await run('integ.lti_members', { tenantId, classId }, taniaId)) !== 'ok', 'switched off: no LTI operation');
@@ -751,30 +1115,52 @@ const ok = (cond, what) => {
   ok((await login()).res.status === 302, 'on again');
 
   /* 9 · events, audit, words ─────────────────────────────────────────────────────────────────────────────────────── */
-  const ops = ['integ.register_lti_platform', 'integ.lti_launch', 'integ.lti_deep_link', 'integ.lti_post_score'];
-  ok(ops.every(op => emitted.get(op) > 0), 'every command emitted an event: ' + ops.filter(op => !emitted.get(op)).join(', '));
+  const ops = [
+    'integ.register_lti_platform',
+    'integ.lti_launch',
+    'integ.lti_deep_link',
+    'integ.lti_post_score',
+    'integ.lti_apply_members',
+    'integ.set_lti_roster_sync',
+  ];
+  ok(
+    ops.every(op => emitted.get(op) > 0),
+    'every command emitted an event: ' + ops.filter(op => !emitted.get(op)).join(', '),
+  );
   const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/contracts/events/catalog.json'), 'utf8')).events;
-  const named = ops.flatMap(op => catalog.filter(e => e.from.includes(op)).map(e => e.type));
+  const named = [...new Set(ops.flatMap(op => catalog.filter(e => e.from.includes(op)).map(e => e.type)))];
   const evs = await all();
-  ok(named.length === 4 && named.every(type => evs.some(e => e.type === type)), 'each of their events in the catalogue was emitted');
+  ok(named.length === 6 && named.every(type => evs.some(e => e.type === type)), 'each of their events in the catalogue was emitted');
   {
     const Ajv2020 = require(path.join(ROOT, 'node_modules/ajv/dist/2020.js')).default;
     const ajv = new Ajv2020({ strict: true });
     const mine = catalog.filter(e => named.includes(e.type));
-    ok(mine.every(e => e.schema.required?.length && e.privacy === 'ids_only'), 'their schemas name the fields of their data (ids only)');
+    ok(
+      mine.every(e => e.schema.required?.length && e.privacy === 'ids_only'),
+      'their schemas name the fields of their data (ids only)',
+    );
     const checks = new Map(mine.map(e => [e.type, ajv.compile(e.schema)]));
     const badEv = evs.filter(e => checks.has(e.type) && !checks.get(e.type)(e.data));
     ok(!badEv.length, 'every event emitted passes its schema: ' + badEv.map(e => `${e.type} ${JSON.stringify(e.data)}`).join('; '));
   }
   const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 5000 }));
-  ok(ops.every(op => audit.some(r => r.action === op && r.outcome === 'ok')), 'every change is audited');
+  ok(
+    ops.every(op => audit.some(r => r.action === op && r.outcome === 'ok')),
+    'every change is audited',
+  );
   const kept = JSON.stringify([evs, audit]);
   ok(![lena.token, dlo.jwt, 'lena@mail.example.test'].some(x => kept.includes(x)), 'no token, JWT or address in an event or the audit');
   {
     const keysOf = o => Object.keys(o).sort().join();
     const needed = [...LAUNCH_RULES.map(r => `inst.lti.launch.${r}`), ...LTI_RULES.map(r => `inst.lti.problem.${r}`)];
-    ok(needed.every(k => typeof words.en[k] === 'string'), 'every refusal has its words: ' + needed.filter(k => !words.en[k]).join(', '));
-    ok(['el', 'ru', 'de', 'fr'].every(l => keysOf(words[l]) === keysOf(words.en)), 'the same words in all five languages');
+    ok(
+      needed.every(k => typeof words.en[k] === 'string'),
+      'every refusal has its words: ' + needed.filter(k => !words.en[k]).join(', '),
+    );
+    ok(
+      ['el', 'ru', 'de', 'fr'].every(l => keysOf(words[l]) === keysOf(words.en)),
+      'the same words in all five languages',
+    );
   }
 
   console.log(`lti_conformance: ${passes} passed, ${fails} failed`);

@@ -211,5 +211,9 @@
   "inst.lti.problem.platform_unreachable": "The learning platform isn’t answering. Try again later.",
   "@inst.lti.problem.platform_unreachable": {
     "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_key": "The records’ key isn’t set on the server, so nobody can leave the class through the LMS yet. Ask the platform’s operator.",
+  "@inst.lti.problem.no_key": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
   }
 }

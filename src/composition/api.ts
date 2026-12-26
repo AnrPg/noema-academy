@@ -675,6 +675,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       auth: authAdmin,
       apiBase: env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com',
       appUrl: env.NOEMA_SITE_URL ?? 'https://noema-academy.com',
+      cipher: recordCipher,
     };
     handleLtiOperations(own, ltiDeps);
     lti = ltiEndpoints({

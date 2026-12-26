@@ -6,9 +6,20 @@
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import type { LtiContext, LtiDeployment, LtiLaunch, LtiLineItem, LtiPlatform, LtiScore, LtiUser, ScoreWork } from '../../contracts/lti.ts';
+import {
+  LTI_LIMITS,
+  type DueRoster,
+  type LtiContext,
+  type LtiDeployment,
+  type LtiLaunch,
+  type LtiLineItem,
+  type LtiPlatform,
+  type LtiScore,
+  type LtiUser,
+  type ScoreWork,
+} from '../../contracts/lti.ts';
 import type { Membership, Tenant } from '../../contracts/tenancy.ts';
-import type { LtiScoreQueue, LtiStore } from '../../ports/lti.ts';
+import type { LtiRosterDue, LtiScoreQueue, LtiStore } from '../../ports/lti.ts';
 import { featureKey, type FeatureTables } from './features.ts';
 
 export interface LtiTables {
@@ -143,6 +154,38 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
         .sort();
       return Promise.resolve({ platform: p, deploymentIds });
     },
+    health(tenantId, platformId, since, picksSince) {
+      const mine = <T extends { tenantId: string; platformId: string }>(xs: Iterable<T>): T[] =>
+        [...xs].filter(x => x.tenantId === tenantId && x.platformId === platformId);
+      const users = mine(db.t.ltiUsers.values()).filter(u => rowAllowed(P.user.select, personRow(u), f));
+      const contexts = mine(db.t.ltiContexts.values()).filter(c => rowAllowed(P.context.select, classRow(c), f));
+      const lines = mine(db.t.ltiLineItems.values()).filter(l => rowAllowed(P.line.select, classRow(l), f));
+      const launches = mine(db.t.ltiLaunches.values()).filter(l => rowAllowed(P.launch.select, personRow(l), f));
+      const scores = mine(db.t.ltiScores.values()).filter(x => rowAllowed(P.score.select, scoreRow(x), f));
+      const max = (xs: number[]): number | null => (xs.length ? Math.max(...xs) : null);
+      const min = (xs: number[]): number | null => (xs.length ? Math.min(...xs) : null);
+      const lastSyncs = contexts.map(c => c.rosterLog[0]).filter((e): e is NonNullable<typeof e> => e !== undefined);
+      const lastRoster = lastSyncs.sort((a, b) => b.at - a.at)[0];
+      const waiting = scores.filter(x => x.status === 'pending' || x.status === 'sending');
+      const sent = scores.filter(x => x.status === 'sent');
+      return Promise.resolve({
+        people: users.filter(u => u.lastLaunchAt >= since).length,
+        lastLaunchAt: max(users.map(u => u.lastLaunchAt)),
+        courses: contexts.length,
+        gradeCourses: contexts.filter(c => c.lineItemsUrl !== null).length,
+        rosterCourses: contexts.filter(c => c.membershipsUrl !== null).length,
+        rosterSyncing: contexts.filter(c => c.rosterSync).length,
+        lastRosterAt: lastRoster?.at ?? null,
+        lastRosterError: lastRoster?.error ?? null,
+        picks: launches.filter(l => l.answeredAt !== null && l.answeredAt >= picksSince).length,
+        lineItems: lines.length,
+        pending: waiting.length,
+        failed: scores.filter(x => x.status === 'failed').length,
+        sent: sent.length,
+        oldestPendingAt: min(waiting.map(x => x.createdAt)),
+        lastSentAt: max(sent.map(x => x.updatedAt)),
+      });
+    },
 
     user(platformId, sub) {
       const u = db.t.ltiUsers.get(k2(platformId, sub));
@@ -183,7 +226,14 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       const was = db.t.ltiContexts.get(key);
       const rule = was ? P.context.update : P.context.insert;
       if (!rule || !rowAllowed(rule, classRow(c), f) || (was && was.tenantId !== c.tenantId)) return refused('this course link');
-      db.t.ltiContexts.set(key, Object.freeze({ ...c, agsScopes: Object.freeze([...c.agsScopes]) }));
+      db.t.ltiContexts.set(
+        key,
+        Object.freeze({
+          ...c,
+          agsScopes: Object.freeze([...c.agsScopes]),
+          rosterLog: Object.freeze(c.rosterLog.slice(0, LTI_LIMITS.maxRosterLog).map(e => Object.freeze({ ...e }))),
+        }),
+      );
       return Promise.resolve();
     },
 
@@ -192,6 +242,13 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
         x => x.tenantId === tenantId && x.classId === classId && x.assignmentId === assignmentId,
       );
       return Promise.resolve(l && rowAllowed(P.line.select, classRow(l), f) ? l : null);
+    },
+    lineItemsOfClass(tenantId, classId) {
+      return Promise.resolve(
+        [...db.t.ltiLineItems.values()]
+          .filter(x => x.tenantId === tenantId && x.classId === classId && rowAllowed(P.line.select, classRow(x), f))
+          .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)),
+      );
     },
     saveLineItem(l) {
       const was = db.t.ltiLineItems.get(l.id);
@@ -243,6 +300,34 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
         [...db.t.ltiScores.values()]
           .filter(s => s.tenantId === tenantId && s.lineItemId === lineItemId && rowAllowed(P.score.select, scoreRow(s), f))
           .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id)),
+      );
+    },
+    scoresOfClass(tenantId, classId) {
+      return Promise.resolve(
+        [...db.t.ltiScores.values()]
+          .filter(s => s.tenantId === tenantId && s.classId === classId && rowAllowed(P.score.select, scoreRow(s), f))
+          .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id)),
+      );
+    },
+  };
+}
+
+/** The worker's courses due a sync of their class list (inst.lti_roster_due). */
+export function memoryLtiRosterDue(db: Db): LtiRosterDue {
+  return {
+    due(now, every, limit) {
+      const out: (DueRoster & { last: number })[] = [];
+      for (const c of db.t.ltiContexts.values()) {
+        const p = db.t.ltiPlatforms.get(c.platformId);
+        const last = c.rosterLog[0]?.at ?? 0;
+        if (!c.rosterSync || p?.status !== 'active' || !ltiOn(db, c.tenantId) || last > now - every) continue;
+        out.push({ tenantId: c.tenantId, classId: c.classId, registeredBy: p.registeredBy, last });
+      }
+      return Promise.resolve(
+        out
+          .sort((a, b) => a.last - b.last || a.classId.localeCompare(b.classId))
+          .slice(0, Math.max(0, Math.min(limit, 200)))
+          .map(({ tenantId, classId, registeredBy }) => ({ tenantId, classId, registeredBy })),
       );
     },
   };

@@ -27,8 +27,38 @@
   the institution as a whole, for the registration window's form.
 - **`enrol.list_registrations`** (the office): per learner, the sections they are registered in, their ECTS for the
   term and their limit, and the sections they wait for with their place in line (`ProgrammeStore.registrations`).
+- **`plan.import_case_framework` `dryRun`**: the CASE package's preview, item by item against the newest framework
+  imported from the same CASE document — new, changed (with the text before) and the same, and the items gone; the
+  outcome (new, update, unchanged, version_taken). Nothing changes and no event is emitted (`noop`). The import screen
+  shows it side by side and as three steps.
+- **The LMS (LTI) area** (ADR 092 stays the ground truth of the protocol):
+  - **`integ.list_lti_platforms`** (owner, admin): each platform with its deployments and the tool's addresses, whether
+    the manager its launches act for still manages the tenant (`registrarActive`), and its health from what Noema keeps
+    (`LtiStore.health`): people who launched in the last 7 days and the last launch, linked courses and their services,
+    the courses whose class list follows the platform with the last sync and its error, deep-linking requests answered
+    in the last day, gradebook columns, the grades sent, waiting (the oldest) and failed. No call to the platform: a
+    card per LMS reads it at once.
+  - **`integ.lti_class_status`** (a teacher of the class, a manager): whether the class is linked, to which platform and
+    course, its services, whether its class list follows the platform and the log of its syncs, its gradebook columns
+    and the latest grade of each learner for each column (sent, waiting with its next try, failed with the platform's
+    answer). The gradebook marks each cell from it; "Retry" is `integ.lti_post_score` for that learner.
+  - **`integ.lti_apply_members`** (a teacher of the class, a manager; `dryRun` gives the plan): the course's members on
+    the platform (NRPS) against the class — Active members linked to a person join with their role; people linked to the
+    platform whom it lists as Inactive or Deleted, or no more (a complete list only), leave with the enrolment's history
+    (reason `roster_sync`, sealed with the records' key; without it: `no_key`); people added here are never touched;
+    members who have not launched yet wait for their first launch (nobody to enrol; names stay on the platform, ADR 092).
+    It acts as the platform's manager, as a launch does.
+  - **`integ.set_lti_roster_sync`**: the class list follows the platform by itself — the worker syncs it once a day
+    (`noema.worker.lti_rosters`, `inst.lti_roster_due`), and a launch into the course syncs it when the last sync is older
+    than an hour. Each sync (by hand, automatic or at a launch, or why it failed) is kept in the course's log
+    (`inst.lti_contexts.roster_log`, newest first, at most 20) — no table of its own, no person in it. Events
+    `LtiRosterSynced`, `LtiRosterSyncSet`.
+  - **A launch says** `firstTime` (the person's first time in the course's class: the welcome) and `presentation`
+    (window or iframe). A deep-linked item may ask to open in a new tab (`newTab`): the content item carries the Deep
+    Linking `window` property and `custom.noema_open=window`; otherwise the platform's `document_target` decides.
 - Migration `089_phase5_screens.sql` (provisional number, before 090): `inst.courses.components`,
-  `inst.programmes.groups`, `inst.section_offerings`.
+  `inst.programmes.groups`, `inst.section_offerings`, `inst.lti_contexts.roster_sync` and `roster_log`,
+  `inst.lti_roster_due` (a worker function, WORKER_FUNCTIONS).
 
 ## Consequences
 

@@ -41,7 +41,7 @@ import { examFinalResults } from '../exam-results/final-results.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
 import { ltiContract } from '../../ports/contract/lti.contract.ts';
-import { memoryLtiScoreQueue } from './lti.ts';
+import { memoryLtiRosterDue, memoryLtiScoreQueue } from './lti.ts';
 import { schoolReportsContract } from '../../ports/contract/school-reports.contract.ts';
 import { lrsContract } from '../../ports/contract/lrs.contract.ts';
 import { wellbeingContract } from '../../ports/contract/wellbeing.contract.ts';
@@ -167,6 +167,7 @@ gradesContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => 
       return lastLti.transact;
     },
     () => memoryLtiScoreQueue(lastLti.db),
+    () => memoryLtiRosterDue(lastLti.db),
   );
 }
 schoolReportsContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));

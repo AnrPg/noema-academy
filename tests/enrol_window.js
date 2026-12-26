@@ -322,7 +322,7 @@ const ok = (cond, what) => {
       for (const [p, role] of [['s', 'staff'], ['t', 'teacher'], ...Array.from({ length: 8 }, (_, i) => [`r${i}`, 'learner'])])
         await pg('o', tx => tx.tenancy.addMembership({ tenantId: TP, personId: p, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }));
       await pg('t', tx => tx.classroom.createSpace({ id: 'cl_pgrace01', tenantId: TP, title: 'A', unitId: null, createdBy: 't', createdAt: T0 }));
-      await pg('s', tx => tx.programmes.saveCourse({ id: 'co_pgrace01', tenantId: TP, code: 'R1', title: 'R', ects: 5, prerequisites: [], unitId: null, status: 'active', updatedBy: 's', updatedAt: T0, revision: 1 }, 0));
+      await pg('s', tx => tx.programmes.saveCourse({ id: 'co_pgrace01', tenantId: TP, code: 'R1', title: 'R', ects: 5, prerequisites: [], components: [], unitId: null, status: 'active', updatedBy: 's', updatedAt: T0, revision: 1 }, 0));
       await pg('s', tx => tx.enrolment.saveIntake({ id: 'in_pgrace01', tenantId: TP, name: 'R', unitId: null, classId: 'cl_pgrace01', places: 1, open: false, offerDays: 7, updatedBy: 's', updatedAt: T0, revision: 1 }, 0));
       await pg('s', tx => tx.programmes.saveSection({ tenantId: TP, classId: 'cl_pgrace01', courseId: 'co_pgrace01', intakeId: 'in_pgrace01', termId: null, offeredBy: 's', offeredAt: T0, revision: 1 }, 0));
       const e = p => ({ id: `en_pgrace_${p}`, tenantId: TP, personId: p, invitationId: null, role: 'learner', classId: 'cl_pgrace01', from: T0, until: null, state: 'active', unitId: null, applicationId: null, previousId: null, suspendedUntil: null, revision: 1, updatedAt: T0 });

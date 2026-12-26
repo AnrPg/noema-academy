@@ -20,6 +20,8 @@ import {
   LTI_MESSAGE_TYPES,
   LTI_PLATFORM_ID_PATTERN,
   PLATFORM_STATUSES,
+  ROSTER_TRIGGERS,
+  SCORE_STATUSES,
 } from '../../lti.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
@@ -73,9 +75,42 @@ const item = obj(
     /** ask the platform to make a gradebook column for it (assignments only) */
     lineItem: bool(),
     scoreMaximum: int({ minimum: 1, maximum: 100_000 }),
+    /** the platform opens it in a new tab, not inside its page */
+    newTab: bool(),
   },
   ['kind'],
 );
+
+const count = int({ minimum: 0 });
+const tool = obj({ loginUrl: str(), launchUrl: str(), deepLinkUrl: str(), jwksUrl: str(), redirectUris: arr(str()), keysReady: bool() }, [
+  'loginUrl',
+  'launchUrl',
+  'deepLinkUrl',
+  'jwksUrl',
+  'redirectUris',
+  'keysReady',
+]);
+const health = obj(
+  {
+    people: count,
+    lastLaunchAt: WHEN,
+    courses: count,
+    gradeCourses: count,
+    rosterCourses: count,
+    rosterSyncing: count,
+    lastRosterAt: WHEN,
+    lastRosterError: str({ maxLength: 80 }),
+    picks: count,
+    lineItems: count,
+    pending: count,
+    failed: count,
+    sent: count,
+    oldestPendingAt: WHEN,
+    lastSentAt: WHEN,
+  },
+  ['people', 'courses', 'gradeCourses', 'rosterCourses', 'rosterSyncing', 'picks', 'lineItems', 'pending', 'failed', 'sent'],
+);
+const person2 = obj({ personId: PERSON, role: oneOf(['teacher', 'learner']) }, ['personId', 'role']);
 
 export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -138,6 +173,10 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
         role: oneOf(['teacher', 'learner']),
         classId: CLASS_ID,
         target,
+        /** the person's first time in this course (or, with no course, at this platform): the launch page welcomes them */
+        firstTime: bool(),
+        /** where it shows: a new tab (the teacher's choice, or the platform's) or inside the platform's page */
+        presentation: oneOf(['window', 'iframe']),
         deepLinking: obj({ acceptTypes: arr(str()), acceptMultiple: bool(), deadline: WHEN }, [
           'acceptTypes',
           'acceptMultiple',
@@ -145,7 +184,7 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
         ]),
         returnUrl: URL_,
       },
-      ['tenantId', 'launchId', 'messageType', 'role', 'target'],
+      ['tenantId', 'launchId', 'messageType', 'role', 'target', 'firstTime', 'presentation'],
     ),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['LtiLaunched'],
@@ -260,6 +299,155 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint', 'dependency.unavailable'],
     timeoutMs: 30_000,
     examples: [{ title: 'Who is in the Moodle course', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_maths01' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'integ.list_lti_platforms',
+    context: 'C20',
+    summary:
+      'The learning platforms the tenant registered, each with its deployments, what its administrator types in for the tool, and how it is doing: people who launched in the last 7 days and the last launch, linked courses (with a gradebook and with a class-list service, and those whose class list follows the platform, with the last sync and its error), deep-linking requests answered in the last day, gradebook columns, and the grades sent, waiting (the oldest) and failed. A tenant’s owner or admin.',
+    audiences: ['admin'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        keysReady: bool(),
+        tool,
+        platforms: arr(
+          obj(
+            {
+              platformId: PLATFORM_ID,
+              tenantId: TENANT_ID,
+              issuer: str(),
+              clientId: str(),
+              authLoginUrl: str(),
+              authTokenUrl: str(),
+              jwksUrl: str(),
+              tokenAudience: str(),
+              deploymentIds: arr(str()),
+              status: oneOf([...PLATFORM_STATUSES]),
+              revision: int({ minimum: 1 }),
+              createdAt: WHEN,
+              updatedAt: WHEN,
+              tool,
+              registrarActive: bool(),
+              health,
+            },
+            ['platformId', 'tenantId', 'issuer', 'clientId', 'deploymentIds', 'status', 'revision', 'tool', 'registrarActive', 'health'],
+          ),
+        ),
+      },
+      ['tenantId', 'keysReady', 'tool', 'platforms'],
+    ),
+    errors: ['input.constraint'],
+    examples: [{ title: 'Is Moodle working?', audience: 'admin', input: { tenantId: 'tn_abc123' } }],
+    nextActions: ['integ.register_lti_platform'],
+    runs: 'server',
+  }),
+  query({
+    name: 'integ.lti_class_status',
+    context: 'C20',
+    summary:
+      'What a class’s link to a learning platform course carries: whether it is linked (and to which platform and course), its gradebook and class-list services, whether its class list follows the platform and the log of its last syncs, its gradebook columns, and the latest grade sent of each learner for each column (sent, waiting with its next try, or failed with what the platform answered). A teacher of the class or a manager.',
+    audiences: [...STAFF],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID }, ['tenantId', 'classId']),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        linked: bool(),
+        platformId: PLATFORM_ID,
+        issuer: str(),
+        contextId: LTI_ID,
+        grades: bool(),
+        roster: bool(),
+        rosterSync: bool(),
+        rosterLog: arr(
+          obj({ at: WHEN, trigger: oneOf([...ROSTER_TRIGGERS]), joined: count, left: count, same: count, waiting: count, error: str() }, [
+            'at',
+            'trigger',
+            'joined',
+            'left',
+            'same',
+            'waiting',
+          ]),
+        ),
+        lineItems: arr(
+          obj(
+            {
+              lineItemId: str({ pattern: LTI_LINE_ITEM_ID_PATTERN }),
+              assignmentId: ASSIGNMENT_ID,
+              label: str(),
+              scoreMaximum: int({ minimum: 1 }),
+              made: bool(),
+            },
+            ['lineItemId', 'assignmentId', 'label', 'scoreMaximum', 'made'],
+          ),
+        ),
+        scores: arr(
+          obj(
+            {
+              learnerId: PERSON,
+              assignmentId: ASSIGNMENT_ID,
+              status: oneOf([...SCORE_STATUSES]),
+              /** basis points of the column's maximum (0–10 000) */
+              score: int({ minimum: 0, maximum: 10_000 }),
+              attempts: count,
+              nextAt: WHEN,
+              httpStatus: int(),
+              error: str(),
+              updatedAt: WHEN,
+            },
+            ['learnerId', 'assignmentId', 'status', 'score', 'attempts', 'updatedAt'],
+          ),
+        ),
+      },
+      ['tenantId', 'classId', 'linked'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    examples: [{ title: 'Grades on their way to Moodle', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_maths01' } }],
+    nextActions: ['integ.lti_post_score', 'integ.lti_apply_members'],
+    runs: 'server',
+  }),
+  command({
+    name: 'integ.lti_apply_members',
+    context: 'C20',
+    summary:
+      'Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes. Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.',
+    audiences: [...STAFF],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, dryRun: bool() }, ['tenantId', 'classId']),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        status: oneOf(['preview', 'applied']),
+        joined: arr(person2),
+        left: arr(person2),
+        same: count,
+        waiting: count,
+        complete: bool(),
+      },
+      ['tenantId', 'classId', 'status', 'joined', 'left', 'same', 'waiting', 'complete'],
+    ),
+    errors: ['state.not_found', 'input.constraint', 'dependency.unavailable'],
+    emits: ['LtiRosterSynced'],
+    idempotent: false,
+    timeoutMs: 30_000,
+    examples: [{ title: 'What would change', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_maths01', dryRun: true } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'integ.set_lti_roster_sync',
+    context: 'C20',
+    summary:
+      'Let a class’s list follow its learning platform course by itself (on): the worker syncs it each night, and a launch into the course syncs it when its last sync is older than an hour; each sync is kept in the course’s log (integ.lti_class_status). off: only by hand (integ.lti_apply_members). A teacher of the class or a manager.',
+    audiences: [...STAFF],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, on: bool() }, ['tenantId', 'classId', 'on']),
+    output: obj({ tenantId: TENANT_ID, classId: CLASS_ID, rosterSync: bool() }, ['tenantId', 'classId', 'rosterSync']),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['LtiRosterSyncSet'],
+    idempotent: true,
+    examples: [{ title: 'Follow Moodle', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_maths01', on: true } }],
     runs: 'server',
   }),
 ];

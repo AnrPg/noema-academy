@@ -2196,6 +2196,50 @@
       }
     },
     {
+      "name": "LtiRosterSynced",
+      "type": "noema.integ.LtiRosterSynced.v1",
+      "context": "C20",
+      "from": ["integ.lti_apply_members", "integ.lti_launch"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": { "type": "string" },
+          "classId": { "type": "string" },
+          "platformId": { "type": "string" },
+          "trigger": { "type": "string", "enum": ["manual", "auto", "launch"] },
+          "joined": { "type": "integer", "minimum": 0 },
+          "left": { "type": "integer", "minimum": 0 },
+          "same": { "type": "integer", "minimum": 0 },
+          "waiting": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["tenantId", "classId", "platformId", "trigger", "joined", "left", "same", "waiting"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "LtiRosterSyncSet",
+      "type": "noema.integ.LtiRosterSyncSet.v1",
+      "context": "C20",
+      "from": ["integ.set_lti_roster_sync"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": { "type": "string" },
+          "classId": { "type": "string" },
+          "platformId": { "type": "string" },
+          "on": { "type": "boolean" }
+        },
+        "required": ["tenantId", "classId", "platformId", "on"],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "LtiDeepLinkCreated",
       "type": "noema.integ.LtiDeepLinkCreated.v1",
       "context": "C20",

@@ -49,7 +49,7 @@ import { pgDueAnnouncements } from './messaging.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
 import { ltiContract } from '../../ports/contract/lti.contract.ts';
-import { pgLtiScoreQueue } from './lti.ts';
+import { pgLtiRosterDue, pgLtiScoreQueue } from './lti.ts';
 import { schoolReportsContract } from '../../ports/contract/school-reports.contract.ts';
 import { lrsContract } from '../../ports/contract/lrs.contract.ts';
 import { wellbeingContract } from '../../ports/contract/wellbeing.contract.ts';
@@ -116,7 +116,12 @@ if (!url) {
   programmeContract('postgres', async () => ({ transact: await fresh(), work: pgProgrammeWork(db) }));
   officeContract('postgres', async () => ({ transact: await fresh(), reminders: pgOfficeReminders(db) }));
   gradesContract('postgres', fresh);
-  ltiContract('postgres', fresh, () => pgLtiScoreQueue(db));
+  ltiContract(
+    'postgres',
+    fresh,
+    () => pgLtiScoreQueue(db),
+    () => pgLtiRosterDue(db),
+  );
   schoolReportsContract('postgres', fresh);
   lrsContract('postgres', async () => ({ transact: await fresh(), queue: pgLrsQueue(db) }));
   wellbeingContract('postgres', fresh);

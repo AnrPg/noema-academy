@@ -18,12 +18,14 @@
  */
 import type { AsyncResult } from '../kernel/result.ts';
 import type {
+  DueRoster,
   LaunchRule,
   LtiContext,
   LtiDeployment,
   LtiLaunch,
   LtiLineItem,
   LtiPlatform,
+  LtiPlatformHealth,
   LtiScore,
   LtiUser,
   ScoreStatus,
@@ -53,6 +55,11 @@ export interface LtiStore {
    * active platform (null when there are several).
    */
   findPlatform(issuer: string, clientId: string | null): Promise<FoundPlatform | null>;
+  /**
+   * How the platform is doing (the managers'): people who launched since `since`, courses and their services and class
+   * lists, deep-linking requests answered since `picksSince`, line items, and the scores by status.
+   */
+  health(tenantId: string, platformId: string, since: number, picksSince: number): Promise<LtiPlatformHealth>;
 
   /* ── links ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
   user(platformId: string, sub: string): Promise<LtiUser | null>;
@@ -63,11 +70,13 @@ export interface LtiStore {
   context(platformId: string, contextId: string): Promise<LtiContext | null>;
   /** The course a class is linked to (null: none the person may read). */
   contextOfClass(tenantId: string, classId: string): Promise<LtiContext | null>;
-  /** Keep a course's link (a new one, or its services as the last launch gave them). */
+  /** Keep a course's link (a new one, or its services as the last launch gave them, its class list's setting and log). */
   saveContext(c: LtiContext): Promise<void>;
 
   /* ── line items ────────────────────────────────────────────────────────────────────────────────────────────────── */
   lineItem(tenantId: string, classId: string, assignmentId: string): Promise<LtiLineItem | null>;
+  /** A class's line items, oldest first. */
+  lineItemsOfClass(tenantId: string, classId: string): Promise<readonly LtiLineItem[]>;
   /** Keep a line item (by id: new or changed). */
   saveLineItem(l: LtiLineItem): Promise<void>;
 
@@ -82,6 +91,16 @@ export interface LtiStore {
   addScores(s: readonly LtiScore[]): Promise<void>;
   /** A line item's scores, newest first. */
   scores(tenantId: string, lineItemId: string): Promise<readonly LtiScore[]>;
+  /** A class's scores, newest first. */
+  scoresOfClass(tenantId: string, classId: string): Promise<readonly LtiScore[]>;
+}
+
+export interface LtiRosterDue {
+  /**
+   * The worker's (inst.lti_roster_due): the courses whose class list follows the platform and whose last sync is older
+   * than `every` (or none), of active platforms of tenants whose switch `lti` is on, oldest first.
+   */
+  due(now: number, every: number, limit: number): Promise<readonly DueRoster[]>;
 }
 
 export interface ScoreOutcome {
