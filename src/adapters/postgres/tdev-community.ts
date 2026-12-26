@@ -62,9 +62,10 @@ interface ObservationRow {
   observer_id: string;
   kind: ObservationKind;
   class_id: string | null;
-  lesson_id: string | null;
   lesson_at: Num | null;
+  class_title: string | null;
   plan_id: string | null;
+  plan_title: string | null;
   focus: string[];
   rubric: string;
   rubric_version: string;
@@ -86,7 +87,7 @@ interface GroupRow {
 
 const RECORD = 'id, tenant_id, person_id, unit, engine, computed_at, through, state, sources';
 const OBSERVATION =
-  'id, tenant_id, person_id, observer_id, kind, class_id, lesson_id, lesson_at, plan_id, focus, rubric, rubric_version, status, notes, comment, requested_at, answered_at, revision';
+  'id, tenant_id, person_id, observer_id, kind, class_id, lesson_at, class_title, plan_id, plan_title, focus, rubric, rubric_version, status, notes, comment, requested_at, answered_at, revision';
 
 const recordOf = (r: RecordRow): ProgressRecord => ({
   id: r.id,
@@ -106,9 +107,10 @@ const observationOf = (r: ObservationRow): Observation => ({
   observerId: r.observer_id,
   kind: r.kind,
   classId: r.class_id,
-  lessonId: r.lesson_id,
   lessonAt: nn(r.lesson_at),
+  classTitle: r.class_title,
   planId: r.plan_id,
+  planTitle: r.plan_title,
   focus: r.focus,
   rubric: r.rubric,
   rubricVersion: r.rubric_version,
@@ -233,7 +235,7 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
     async addObservation(o) {
       await tx.query(
         `insert into inst.tdev_observations (${OBSERVATION})
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::text[], $11, $12, $13, ($14::text)::jsonb, $15, $16, $17, $18)`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text[], $12, $13, $14, ($15::text)::jsonb, $16, $17, $18, $19)`,
         [
           o.id,
           o.tenantId,
@@ -241,9 +243,10 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
           o.observerId,
           o.kind,
           o.classId,
-          o.lessonId,
           o.lessonAt,
+          o.classTitle,
           o.planId,
+          o.planTitle,
           o.focus,
           o.rubric,
           o.rubricVersion,
@@ -280,6 +283,15 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
       const rows = await tx.query<{ person_id: string; display_name: string | null; roles: string[] }>(
         'select person_id, display_name, roles from inst.tdev_colleagues($1, $2::text[])',
         [tenantId, [...new Set(ids)]],
+      );
+      return rows.map((r): Colleague => ({ personId: r.person_id, displayName: r.display_name, roles: r.roles }));
+    },
+    async findColleagues(tenantId, q, limit) {
+      const want = q.trim();
+      if (!want) return [];
+      const rows = await tx.query<{ person_id: string; display_name: string | null; roles: string[] }>(
+        'select person_id, display_name, roles from inst.tdev_find_colleagues($1, $2, $3)',
+        [tenantId, want, limit],
       );
       return rows.map((r): Colleague => ({ personId: r.person_id, displayName: r.display_name, roles: r.roles }));
     },

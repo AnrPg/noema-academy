@@ -164,6 +164,12 @@ export const RUBRIC_LEVELS = 4;
 export const MAX_EVIDENCE = 1000;
 export const MAX_COMMENT = 2000;
 export const MAX_FOCUS = 6;
+/** the longest class or plan title an observation copies */
+export const MAX_OBSERVED_TITLE = 200;
+/** how far from now an observed lesson may start (days) */
+export const OBSERVED_LESSON_DAYS = 400;
+/** the most colleagues tdev.find_colleagues answers */
+export const MAX_FOUND_COLLEAGUES = 20;
 
 export interface RubricCriterion {
   readonly id: string;
@@ -199,13 +205,18 @@ export interface Observation {
   readonly personId: string;
   readonly observerId: string;
   readonly kind: ObservationKind;
-  /** a lesson of a class (docs/adr/081) */
+  /**
+   * the lesson observed: a class the person teaches and when the lesson starts (a meeting of its timetable, docs/adr/080,
+   * or any time the teacher names); both or neither
+   */
   readonly classId: string | null;
-  readonly lessonId: string | null;
-  /** the lesson's start, copied (the observer may not read the class) */
   readonly lessonAt: number | null;
+  /** the class's title, copied when asked (the observer may not read the class) */
+  readonly classTitle: string | null;
   /** a lesson plan (docs/adr/060) */
   readonly planId: string | null;
+  /** the plan's title, copied when asked (the observer may not read the plan) */
+  readonly planTitle: string | null;
   /** the rubric's criteria to look at (all of them when the request named none) */
   readonly focus: readonly string[];
   readonly rubric: string;

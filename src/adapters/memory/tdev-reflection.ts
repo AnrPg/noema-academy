@@ -79,9 +79,7 @@ export function reflectionFor(db: { t: ReflectionTables }, f: RowFacts): Teacher
     reflectionOn(tenantId, lessonId, planId) {
       const r = db.t.tdevReflections.find(
         x =>
-          x.tenantId === tenantId &&
-          sees(x) &&
-          (lessonId !== null ? x.lessonId === lessonId : x.lessonId === null && x.planId === planId),
+          x.tenantId === tenantId && sees(x) && (lessonId !== null ? x.lessonId === lessonId : x.lessonId === null && x.planId === planId),
       );
       return Promise.resolve(r ?? null);
     },

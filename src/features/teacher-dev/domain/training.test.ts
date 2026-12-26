@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ClassroomScenario, DialogueScenario, PracticumScenario, Simulation } from '../../../contracts/tdev.ts';
+import type { ClassroomScenario, DialogueScenario, PracticumScenario, Scenario, Simulation } from '../../../contracts/tdev.ts';
 import { chooseScenarios, compileLibrary, scenarioOf, scenarioProblems, SCENARIO_FILE, SCENARIOS } from './scenarios.ts';
 import { diagnosticProfileOf, progressOf } from './profile.ts';
 import { trainingSuggestions } from './suggestions.ts';
@@ -19,8 +19,26 @@ test('the scenarios are sound: five languages, catalogue terms, libraries checke
   // phase 6 (docs/adr/098): a virtual class for class teachers, a practicum for tutors, and difficult conversations
   assert.ok(SCENARIOS.filter(s => s.engine === 'classroom@1' && s.audience === 'class').length >= 3);
   assert.ok(SCENARIOS.filter(s => s.engine === 'practicum@1' && s.audience === 'tutor').length >= 2);
-  for (const id of ['upset-parent-grade', 'discouraged-learner', 'colleague-disagrees'])
-    assert.equal(scenarioOf(id)?.engine, 'dialogue@1', id);
+  for (const [id, partner] of [
+    ['upset-parent-grade', 'parent'],
+    ['discouraged-learner', 'learner'],
+    ['colleague-disagrees', 'colleague'],
+  ] as const) {
+    const s = scenarioOf(id);
+    assert.equal(s?.engine, 'dialogue@1', id);
+    // the conversations' screen (UI-6) lists the dialogues that say whom the conversation is with
+    assert.equal(s.partner, partner, id);
+  }
+  assert.deepEqual(
+    SCENARIOS.filter(s => s.engine === 'dialogue@1' && s.partner).map(s => s.id),
+    ['upset-parent-grade', 'discouraged-learner', 'colleague-disagrees'],
+  );
+  // a partner on another engine, or one not in the list, is caught
+  const d = SCENARIOS.find(s => s.engine === 'diagnosis@1');
+  assert.ok(d);
+  assert.ok(
+    scenarioProblems({ ...SCENARIO_FILE, scenarios: [{ ...d, partner: 'parent' } as unknown as Scenario] }).some(x => /partner/.test(x)),
+  );
 });
 
 test('a broken virtual class or practicum is caught (docs/adr/098)', () => {
@@ -188,7 +206,17 @@ test('suggestions from class patterns count classes and cells, never name anyone
     evidence: 1,
     evidenceIds: [],
   });
-  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['axis', 'cells', 'classes', 'code', 'evidence', 'evidenceIds', 'scenarios', 'technique', 'terms']);
+  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), [
+    'axis',
+    'cells',
+    'classes',
+    'code',
+    'evidence',
+    'evidenceIds',
+    'scenarios',
+    'technique',
+    'terms',
+  ]);
 });
 
 test('who trains: an active owner, admin or teacher; the switch off refuses', () => {

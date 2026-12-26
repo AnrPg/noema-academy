@@ -15,11 +15,14 @@ import { LESSON_ID_PATTERN } from '../../lessons.ts';
 import { CHOICE_PATTERN, LOG_KEY_PATTERN, MAX_TAGS, MISCONCEPTION_PATTERN } from '../../insight.ts';
 import {
   ADVICE_ID_PATTERN,
+  ADVISOR_HISTORY,
   HELD_BACK_REASONS,
   INSIGHT_COMPARISONS,
   INSIGHT_MEASURES,
   ISO_WEEK_PATTERN,
   MAX_REFLECTION_NOTE,
+  MAX_TAUGHT_LESSON_DAYS,
+  MAX_TAUGHT_LESSONS,
   REFLECTION_ID_PATTERN,
   REFLECTION_NEXT,
   REFLECTION_WENT,
@@ -27,6 +30,7 @@ import {
 } from '../../tdev-reflection.ts';
 import {
   AUDIENCES,
+  CONVERSATION_PARTNERS,
   DIAGNOSTIC_CRITERIA,
   ENGINE_IDS,
   MAX_ACTIONS,
@@ -45,6 +49,7 @@ import {
   MAX_COMMENT,
   MAX_EVIDENCE,
   MAX_FOCUS,
+  MAX_FOUND_COLLEAGUES,
   MAX_SUBJECT,
   OBSERVATION_ID_PATTERN,
   OBSERVATION_KINDS,
@@ -172,6 +177,10 @@ const scenarioCard = obj(
       enum: [...AUDIENCES],
       description: 'Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any.',
     }),
+    partner: str({
+      enum: [...CONVERSATION_PARTNERS],
+      description: 'A difficult conversation (a dialogue@1 scenario): whom it is with. Absent: not a conversation.',
+    }),
   },
   ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes', 'audience'],
 );
@@ -261,9 +270,10 @@ const observationOut = obj(
     observerName: str(),
     kind: str({ enum: [...OBSERVATION_KINDS] }),
     classId: str({ pattern: CLASS_ID_PATTERN }),
-    lessonId: str({ pattern: LESSON_ID_PATTERN }),
     lessonAt: WHEN,
+    classTitle: str({ description: 'the class’s title, copied when asked' }),
     planId: PLAN_ID,
+    planTitle: str({ description: 'the plan’s title, copied when asked' }),
     focus: arr(obj({ criterion: CRITERION, label: str(), summary: str() }, ['criterion', 'label', 'summary']), { maxItems: MAX_FOCUS }),
     rubric: str(),
     rubricVersion: str(),
@@ -351,7 +361,10 @@ const side = obj(
     range: RANGE,
   },
   ['lessons', 'counted', 'learners', 'n'],
-  { description: 'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.' },
+  {
+    description:
+      'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.',
+  },
 );
 const optionTag = obj(
   {
@@ -620,11 +633,50 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Partly; adjust next time',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', lessonId: 'al_abc123', planId: 'lp_abc123', went: 'partly', next: 'adjust', note: 'The warm-up ran long.' },
+        input: {
+          tenantId: 'tn_abc123',
+          lessonId: 'al_abc123',
+          planId: 'lp_abc123',
+          went: 'partly',
+          next: 'adjust',
+          note: 'The warm-up ran long.',
+        },
       },
     ],
     runs: 'server',
     expectedRevision: true,
+  }),
+  query({
+    name: 'tdev.list_taught_lessons',
+    context: 'C18',
+    summary:
+      'The lessons you taught lately, to reflect on: the lessons of the classes you teach (their attendance lessons) that started in the last days (14 unless given, at most 31) and before now, the newest first, each with its class and, once you reflected on it, your reflection. Only lessons of classes you teach; only you read your reflections.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, days: int({ minimum: 1, maximum: MAX_TAUGHT_LESSON_DAYS }) }, ['tenantId']),
+    output: obj(
+      {
+        from: WHEN,
+        lessons: arr(
+          obj(
+            {
+              lessonId: str({ pattern: LESSON_ID_PATTERN }),
+              classId: str({ pattern: CLASS_ID_PATTERN }),
+              classTitle: str(),
+              title: str(),
+              startsAt: WHEN,
+              reflection,
+            },
+            ['lessonId', 'classId', 'classTitle', 'startsAt'],
+          ),
+          { maxItems: MAX_TAUGHT_LESSONS },
+        ),
+      },
+      ['from', 'lessons'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.record_reflection'],
+    examples: [{ title: 'What can I reflect on?', audience: 'teacher', input: { tenantId: 'tn_abc123', days: 1 } }],
+    runs: 'server',
   }),
   query({
     name: 'tdev.get_insights',
@@ -716,13 +768,34 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
           ['id', 'pattern', 'reason', 'technique', 'scenario', 'evidenceIds', 'engineVersion', 'decision', 'createdAt'],
         ),
         none: str({ enum: ['no_pattern'], description: 'why there is no suggestion this week' }),
+        history: arr(
+          obj(
+            {
+              week: str({ pattern: ISO_WEEK_PATTERN }),
+              weekStart: WHEN,
+              pattern: SUGGESTION,
+              technique,
+              scenario: obj({ id: SCENARIO, title: str(), minutes: COUNT }, ['id', 'title', 'minutes']),
+              outcome: str({
+                enum: ['taken_up', 'not_taken_up', 'open'],
+                description: 'whether the technique was practised or planned within 14 days of its week; open until then',
+              }),
+              due: str({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'the day the outcome is measured' }),
+            },
+            ['week', 'weekStart', 'pattern', 'technique', 'scenario', 'outcome', 'due'],
+          ),
+          { maxItems: ADVISOR_HISTORY, description: 'the earlier weeks’ suggestions, the newest first (this week’s is `suggestion`)' },
+        ),
         advisor: obj(
           { agent: str(), version: str(), rollout: str(), measured: COUNT, followed: COUNT },
           ['agent', 'version', 'rollout', 'measured', 'followed'],
-          { description: 'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.' },
+          {
+            description:
+              'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.',
+          },
         ),
       },
-      ['week', 'timeZone', 'weekStart', 'weekEnd', 'advisor'],
+      ['week', 'timeZone', 'weekStart', 'weekEnd', 'history', 'advisor'],
     ),
     errors: ['state.not_found'],
     nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
@@ -788,14 +861,15 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.request_observation',
     context: 'C18',
     summary:
-      'Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The observer is told. Only the two of you read the observation.',
+      'Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach (`classId` and when it starts, `lessonAt`: a meeting of its timetable, or any time within 400 days) or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The class’s and the plan’s titles are copied for the observer. The observer is told. Only the two of you read the observation.',
     audiences: ['teacher', 'admin'],
     input: obj(
       {
         tenantId: TENANT_ID,
         observerId: PERSON,
         kind: str({ enum: [...OBSERVATION_KINDS] }),
-        lessonId: str({ pattern: LESSON_ID_PATTERN }),
+        classId: str({ pattern: CLASS_ID_PATTERN }),
+        lessonAt: WHEN,
         planId: PLAN_ID,
         focus: arr(CRITERION, { maxItems: MAX_FOCUS }),
         locale: LOCALE,
@@ -879,6 +953,19 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found'],
     nextActions: ['tdev.request_observation', 'tdev.submit_observation'],
     examples: [{ title: 'My observations', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.find_colleagues',
+    context: 'C18',
+    summary:
+      'Colleagues of the tenant’s teaching staff (owners, admins, teachers) whose name holds the text asked, to ask one of them to observe a lesson: their names only, nothing of their training; you are left out.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, q: str({ minLength: 2, maxLength: 80 }) }, ['tenantId', 'q']),
+    output: obj({ colleagues: arr(colleagueOut, { maxItems: MAX_FOUND_COLLEAGUES }) }, ['colleagues']),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.request_observation'],
+    examples: [{ title: 'Find Maria', audience: 'teacher', input: { tenantId: 'tn_abc123', q: 'maria' } }],
     runs: 'server',
   }),
   command({

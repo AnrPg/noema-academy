@@ -21,13 +21,7 @@
         "de": "Eine Klasse von 20–25 kommt nach der Mittagspause laut herein. Unterrichte Prozente einer Größe und halte den Raum bei der Arbeit: Bemerke, wer abschweift, handle früh und leise, prüfe das Verständnis und halte das Klima warm.",
         "fr": "Une classe de 20 à 25 élèves rentre bruyamment après le déjeuner. Enseigne le pourcentage d’une quantité tout en gardant la salle au travail : repère qui décroche, agis tôt et discrètement, vérifie la compréhension et garde un climat chaleureux."
       },
-      "terms": [
-        "controller",
-        "face-saving-correction",
-        "brain-break",
-        "assessment-for-learning",
-        "error-friendly-climate"
-      ],
+      "terms": ["controller", "face-saving-correction", "brain-break", "assessment-for-learning", "error-friendly-climate"],
       "size": {
         "min": 20,
         "max": 25
@@ -222,11 +216,7 @@
             "de": "Du erklärst es der ganzen Klasse an der Tafel, mit einem Beispiel, und nimmst eine Frage von einer gehobenen Hand.",
             "fr": "Tu l’expliques à toute la classe au tableau, avec un exemple, et tu prends une question d’une main levée."
           },
-          "terms": [
-            "teacher-fronted-whole-class",
-            "rule-explanation",
-            "worked-example"
-          ],
+          "terms": ["teacher-fronted-whole-class", "rule-explanation", "worked-example"],
           "why": {
             "en": "A clear explanation with a worked example helps those who listen. But only a raised hand answers, so the same few speak, and a long stretch of teacher talk tires attention.",
             "el": "Μια καθαρή εξήγηση με λυμένο παράδειγμα βοηθά όσους ακούν. Απαντά όμως μόνο ένα σηκωμένο χέρι, άρα μιλούν πάντα οι ίδιοι λίγοι, και πολλή ώρα ομιλίας του εκπαιδευτικού κουράζει την προσοχή.",
@@ -245,10 +235,7 @@
             "de": "Du stellst eine Frage, wartest und rufst dann jemanden auf, den du auswählst (ohne Melden).",
             "fr": "Tu poses une question, tu attends, puis tu interroges un élève que tu choisis (sans mains levées)."
           },
-          "terms": [
-            "elicitation",
-            "concept-checking-questions"
-          ],
+          "terms": ["elicitation", "concept-checking-questions"],
           "why": {
             "en": "Everyone has to be ready, so attention rises, and you hear what one learner really thinks — a hidden misconception may show. Calling on someone who is lost, in a tense room, can embarrass them.",
             "el": "Όλοι πρέπει να είναι έτοιμοι, άρα η προσοχή ανεβαίνει, και ακούς τι σκέφτεται πραγματικά ένας μαθητής — μια κρυφή παρανόηση μπορεί να φανεί. Αν ρωτήσεις κάποιον που έχει χαθεί, σε τεταμένο κλίμα, μπορεί να εκτεθεί.",
@@ -267,10 +254,7 @@
             "de": "Mini-Whiteboards: Alle schreiben eine Antwort auf eine Frage und halten sie gleichzeitig hoch.",
             "fr": "Ardoises : chacun écrit sa réponse à une question et tous la montrent en même temps."
           },
-          "terms": [
-            "assessment-for-learning",
-            "low-stakes-quiz"
-          ],
+          "terms": ["assessment-for-learning", "low-stakes-quiz"],
           "why": {
             "en": "A check of the whole class: in a few seconds you see every answer, and the misconceptions become visible, so you can teach them again and sort tasks by level. Without a check they stay hidden until the exit ticket.",
             "el": "Έλεγχος όλης της τάξης: σε λίγα δευτερόλεπτα βλέπεις κάθε απάντηση και οι παρανοήσεις γίνονται ορατές, ώστε να τις ξαναδιδάξεις και να μοιράσεις εργασίες ανά επίπεδο. Χωρίς έλεγχο μένουν κρυφές ως το εισιτήριο εξόδου.",
@@ -289,10 +273,7 @@
             "de": "Think–Pair–Share: eine Minute allein nachdenken, dann dem Nachbarn die Antwort erklären, dann teilen einige Paare.",
             "fr": "Réfléchir–partager en binôme–mettre en commun : une minute seul, puis on explique sa réponse à son voisin, puis quelques binômes partagent."
           },
-          "terms": [
-            "pair-work",
-            "wait-time"
-          ],
+          "terms": ["pair-work", "wait-time"],
           "why": {
             "en": "Everyone thinks and everyone speaks, so participation spreads and a partner with the right idea may put a wrong one right. Pairs who like to chat drift more easily.",
             "el": "Όλοι σκέφτονται και όλοι μιλούν, άρα η συμμετοχή απλώνεται και ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Τα ζευγάρια που αρέσκονται στην κουβέντα ξεφεύγουν πιο εύκολα.",
@@ -311,10 +292,7 @@
             "de": "Einzelarbeit: Alle bearbeiten still dieselben Übungen.",
             "fr": "Travail individuel : tout le monde fait les mêmes exercices en silence."
           },
-          "terms": [
-            "individual-work",
-            "guided-practice"
-          ],
+          "terms": ["individual-work", "guided-practice"],
           "why": {
             "en": "Quiet practice builds fluency for those it fits. The same task for all is too hard for some (a reading-heavy task for those who need reading support) and too easy for others, who finish early and drift; a misconception is practised, not put right.",
             "el": "Η ήσυχη εξάσκηση χτίζει ευχέρεια σε όσους ταιριάζει. Η ίδια εργασία για όλους είναι πολύ δύσκολη για κάποιους (μια εργασία με πολύ διάβασμα για όσους χρειάζονται στήριξη στην ανάγνωση) και πολύ εύκολη για άλλους, που τελειώνουν νωρίς και ξεφεύγουν· μια παρανόηση εξασκείται, δεν διορθώνεται.",
@@ -333,11 +311,7 @@
             "de": "Einzelarbeit mit einer Zusatzaufgabe für alle, die früh fertig sind.",
             "fr": "Travail individuel avec une tâche d’approfondissement prête pour ceux qui finissent tôt."
           },
-          "terms": [
-            "optimal-challenge",
-            "differentiated-instruction",
-            "individual-work"
-          ],
+          "terms": ["optimal-challenge", "differentiated-instruction", "individual-work"],
           "why": {
             "en": "The quick learners meet a real challenge instead of waiting, so they keep learning and do not pull their neighbours off task.",
             "el": "Οι γρήγοροι μαθητές βρίσκουν μια πραγματική πρόκληση αντί να περιμένουν, άρα συνεχίζουν να μαθαίνουν και δεν παρασύρουν τους διπλανούς τους.",
@@ -356,11 +330,7 @@
             "de": "Du nimmst die falschen Antworten, die du gesehen hast, und erklärst die Idee neu: Du zeigst, warum die falsche Antwort nicht stimmen kann.",
             "fr": "Tu reprends les réponses fausses que tu as vues et tu réexpliques l’idée : tu montres pourquoi la réponse fausse ne peut pas être juste."
           },
-          "terms": [
-            "error-analysis",
-            "feedback-model",
-            "cognitive-conflict"
-          ],
+          "terms": ["error-analysis", "feedback-model", "cognitive-conflict"],
           "why": {
             "en": "Teaching a misconception again works when you know which one it is: after a check it puts most of them right; without one you are guessing and few change.",
             "el": "Η εκ νέου διδασκαλία μιας παρανόησης πιάνει όταν ξέρεις ποια είναι: μετά από έλεγχο διορθώνει τις περισσότερες· χωρίς έλεγχο μαντεύεις και λίγοι αλλάζουν.",
@@ -379,10 +349,7 @@
             "de": "Du gehst hin und unterrichtest eine Weile neben einem Tisch.",
             "fr": "Tu te déplaces et tu enseignes un moment à côté d’une table."
           },
-          "terms": [
-            "controller",
-            "face-saving-correction"
-          ],
+          "terms": ["controller", "face-saving-correction"],
           "why": {
             "en": "Your presence brings a whole table back without a word and without stopping the lesson; the rest of the class goes on with its task.",
             "el": "Η παρουσία σου επαναφέρει ένα ολόκληρο τραπέζι χωρίς λέξη και χωρίς να σταματήσει το μάθημα· η υπόλοιπη τάξη συνεχίζει την εργασία της.",
@@ -401,10 +368,7 @@
             "de": "Ein leises Signal an eine Person: Blickkontakt, ein Nicken zur Aufgabe, ein Tippen auf den Tisch.",
             "fr": "Un signal discret à un élève : un regard, un signe de tête vers la tâche, un petit coup sur la table."
           },
-          "terms": [
-            "mime-and-gesture",
-            "face-saving-correction"
-          ],
+          "terms": ["mime-and-gesture", "face-saving-correction"],
           "why": {
             "en": "The learner is back on task, nobody else notices, and the climate is kept: a correction that saves face.",
             "el": "Ο μαθητής επιστρέφει στην εργασία, κανείς άλλος δεν το προσέχει, και το κλίμα μένει καλό: μια διόρθωση που δεν εκθέτει.",
@@ -423,9 +387,7 @@
             "de": "Du sprichst die Person vor der Klasse mit Namen an und sagst ihr, sie solle weiterarbeiten.",
             "fr": "Tu interpelles l’élève par son nom devant la classe et tu lui dis de se remettre au travail."
           },
-          "terms": [
-            "controller"
-          ],
+          "terms": ["controller"],
           "why": {
             "en": "It works for a moment, but the climate cools for everyone and that learner is less willing to speak for the rest of the lesson.",
             "el": "Πιάνει για λίγο, αλλά το κλίμα παγώνει για όλους και ο μαθητής αυτός θα μιλήσει πιο δύσκολα για το υπόλοιπο μάθημα.",
@@ -444,10 +406,7 @@
             "de": "Eine Reset-Routine: „Stifte ab, Augen zu mir, drei, zwei, eins“ — kurz strecken, dann neu starten.",
             "fr": "Une routine de remise à zéro : « Stylos posés, les yeux vers moi, trois, deux, un » — un court étirement, puis on recommence."
           },
-          "terms": [
-            "brain-break",
-            "organiser"
-          ],
+          "terms": ["brain-break", "organiser"],
           "why": {
             "en": "When the room is loud, a practised routine brings everyone back at once and the noise drops. It costs half a segment, and in a calm room it is time lost.",
             "el": "Όταν η αίθουσα φωνάζει, μια ρουτίνα που έχει εξασκηθεί φέρνει όλους πίσω μονομιάς και ο θόρυβος πέφτει. Κοστίζει μισό τμήμα, και σε ήσυχη αίθουσα είναι χαμένος χρόνος.",
@@ -679,11 +638,7 @@
             "de": "Du erklärst es der ganzen Klasse an der Tafel, mit einem Beispiel, und nimmst eine Frage von einer gehobenen Hand.",
             "fr": "Tu l’expliques à toute la classe au tableau, avec un exemple, et tu prends une question d’une main levée."
           },
-          "terms": [
-            "teacher-fronted-whole-class",
-            "rule-explanation",
-            "worked-example"
-          ],
+          "terms": ["teacher-fronted-whole-class", "rule-explanation", "worked-example"],
           "why": {
             "en": "A clear explanation with a worked example helps those who listen. But only a raised hand answers, so the same few speak, and a long stretch of teacher talk tires attention.",
             "el": "Μια καθαρή εξήγηση με λυμένο παράδειγμα βοηθά όσους ακούν. Απαντά όμως μόνο ένα σηκωμένο χέρι, άρα μιλούν πάντα οι ίδιοι λίγοι, και πολλή ώρα ομιλίας του εκπαιδευτικού κουράζει την προσοχή.",
@@ -702,10 +657,7 @@
             "de": "Mini-Whiteboards: Alle schreiben eine Antwort auf eine Frage und halten sie gleichzeitig hoch.",
             "fr": "Ardoises : chacun écrit sa réponse à une question et tous la montrent en même temps."
           },
-          "terms": [
-            "assessment-for-learning",
-            "low-stakes-quiz"
-          ],
+          "terms": ["assessment-for-learning", "low-stakes-quiz"],
           "why": {
             "en": "A check of the whole class: in a few seconds you see every answer, and the misconceptions become visible, so you can teach them again and sort tasks by level. Without a check they stay hidden until the exit ticket.",
             "el": "Έλεγχος όλης της τάξης: σε λίγα δευτερόλεπτα βλέπεις κάθε απάντηση και οι παρανοήσεις γίνονται ορατές, ώστε να τις ξαναδιδάξεις και να μοιράσεις εργασίες ανά επίπεδο. Χωρίς έλεγχο μένουν κρυφές ως το εισιτήριο εξόδου.",
@@ -724,11 +676,7 @@
             "de": "Gestufte Aufgaben: drei Fassungen — mit Hilfe und gelöstem Anfang, die Kernaufgabe und eine Herausforderung — jede und jeder bekommt die passende.",
             "fr": "Tâches différenciées : trois versions — avec appui et début résolu, la tâche de base, et un défi — chacun reçoit celle qui lui convient."
           },
-          "terms": [
-            "differentiated-instruction",
-            "optimal-challenge",
-            "scaffolding"
-          ],
+          "terms": ["differentiated-instruction", "optimal-challenge", "scaffolding"],
           "why": {
             "en": "When the task fits, everyone learns more: the support helps those who read slowly or are behind, the stretch keeps the quick ones busy. It works when you know who needs which tier — after a check; without one the tiers are guesses.",
             "el": "Όταν η εργασία ταιριάζει, όλοι μαθαίνουν περισσότερο: η στήριξη βοηθά όσους διαβάζουν αργά ή έχουν μείνει πίσω, η δύσκολη εκδοχή κρατά απασχολημένους τους γρήγορους. Πιάνει όταν ξέρεις ποιος χρειάζεται ποιο επίπεδο — μετά από έλεγχο· χωρίς αυτόν τα επίπεδα είναι μαντεψιές.",
@@ -747,10 +695,7 @@
             "de": "Einzelarbeit: Alle bearbeiten still dieselben Übungen.",
             "fr": "Travail individuel : tout le monde fait les mêmes exercices en silence."
           },
-          "terms": [
-            "individual-work",
-            "guided-practice"
-          ],
+          "terms": ["individual-work", "guided-practice"],
           "why": {
             "en": "Quiet practice builds fluency for those it fits. The same task for all is too hard for some (a reading-heavy task for those who need reading support) and too easy for others, who finish early and drift; a misconception is practised, not put right.",
             "el": "Η ήσυχη εξάσκηση χτίζει ευχέρεια σε όσους ταιριάζει. Η ίδια εργασία για όλους είναι πολύ δύσκολη για κάποιους (μια εργασία με πολύ διάβασμα για όσους χρειάζονται στήριξη στην ανάγνωση) και πολύ εύκολη για άλλους, που τελειώνουν νωρίς και ξεφεύγουν· μια παρανόηση εξασκείται, δεν διορθώνεται.",
@@ -769,11 +714,7 @@
             "de": "Einzelarbeit mit einer Zusatzaufgabe für alle, die früh fertig sind.",
             "fr": "Travail individuel avec une tâche d’approfondissement prête pour ceux qui finissent tôt."
           },
-          "terms": [
-            "optimal-challenge",
-            "differentiated-instruction",
-            "individual-work"
-          ],
+          "terms": ["optimal-challenge", "differentiated-instruction", "individual-work"],
           "why": {
             "en": "The quick learners meet a real challenge instead of waiting, so they keep learning and do not pull their neighbours off task.",
             "el": "Οι γρήγοροι μαθητές βρίσκουν μια πραγματική πρόκληση αντί να περιμένουν, άρα συνεχίζουν να μαθαίνουν και δεν παρασύρουν τους διπλανούς τους.",
@@ -792,11 +733,7 @@
             "de": "Du nimmst die falschen Antworten, die du gesehen hast, und erklärst die Idee neu: Du zeigst, warum die falsche Antwort nicht stimmen kann.",
             "fr": "Tu reprends les réponses fausses que tu as vues et tu réexpliques l’idée : tu montres pourquoi la réponse fausse ne peut pas être juste."
           },
-          "terms": [
-            "error-analysis",
-            "feedback-model",
-            "cognitive-conflict"
-          ],
+          "terms": ["error-analysis", "feedback-model", "cognitive-conflict"],
           "why": {
             "en": "Teaching a misconception again works when you know which one it is: after a check it puts most of them right; without one you are guessing and few change.",
             "el": "Η εκ νέου διδασκαλία μιας παρανόησης πιάνει όταν ξέρεις ποια είναι: μετά από έλεγχο διορθώνει τις περισσότερες· χωρίς έλεγχο μαντεύεις και λίγοι αλλάζουν.",
@@ -815,10 +752,7 @@
             "de": "Du stellst eine Frage, wartest und rufst dann jemanden auf, den du auswählst (ohne Melden).",
             "fr": "Tu poses une question, tu attends, puis tu interroges un élève que tu choisis (sans mains levées)."
           },
-          "terms": [
-            "elicitation",
-            "concept-checking-questions"
-          ],
+          "terms": ["elicitation", "concept-checking-questions"],
           "why": {
             "en": "Everyone has to be ready, so attention rises, and you hear what one learner really thinks — a hidden misconception may show. Calling on someone who is lost, in a tense room, can embarrass them.",
             "el": "Όλοι πρέπει να είναι έτοιμοι, άρα η προσοχή ανεβαίνει, και ακούς τι σκέφτεται πραγματικά ένας μαθητής — μια κρυφή παρανόηση μπορεί να φανεί. Αν ρωτήσεις κάποιον που έχει χαθεί, σε τεταμένο κλίμα, μπορεί να εκτεθεί.",
@@ -837,10 +771,7 @@
             "de": "Think–Pair–Share: eine Minute allein nachdenken, dann dem Nachbarn die Antwort erklären, dann teilen einige Paare.",
             "fr": "Réfléchir–partager en binôme–mettre en commun : une minute seul, puis on explique sa réponse à son voisin, puis quelques binômes partagent."
           },
-          "terms": [
-            "pair-work",
-            "wait-time"
-          ],
+          "terms": ["pair-work", "wait-time"],
           "why": {
             "en": "Everyone thinks and everyone speaks, so participation spreads and a partner with the right idea may put a wrong one right. Pairs who like to chat drift more easily.",
             "el": "Όλοι σκέφτονται και όλοι μιλούν, άρα η συμμετοχή απλώνεται και ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Τα ζευγάρια που αρέσκονται στην κουβέντα ξεφεύγουν πιο εύκολα.",
@@ -859,11 +790,7 @@
             "de": "Gruppenarbeit mit Rollen: an jedem Tisch eine Vorleserin, ein Schreiber, eine Prüferin und ein Sprecher, und ein klares Ergebnis in acht Minuten.",
             "fr": "Travail de groupe avec rôles : à chaque table un lecteur, un secrétaire, un vérificateur et un porte-parole, et une production claire en huit minutes."
           },
-          "terms": [
-            "group-work",
-            "collaborative-cooperative-learning",
-            "jigsaw"
-          ],
+          "terms": ["group-work", "collaborative-cooperative-learning", "jigsaw"],
           "why": {
             "en": "Roles give each learner a part, so participation spreads and nobody rides along; a tablemate with the right idea can put a wrong one right. In a room that is already loud nobody hears anyone, and the gain halves.",
             "el": "Οι ρόλοι δίνουν σε κάθε μαθητή ένα κομμάτι, άρα η συμμετοχή απλώνεται και κανείς δεν κάθεται· ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Σε αίθουσα που ήδη φωνάζει κανείς δεν ακούει κανέναν και το όφελος μισεύει.",
@@ -882,10 +809,7 @@
             "de": "Ein leises Signal an eine Person: Blickkontakt, ein Nicken zur Aufgabe, ein Tippen auf den Tisch.",
             "fr": "Un signal discret à un élève : un regard, un signe de tête vers la tâche, un petit coup sur la table."
           },
-          "terms": [
-            "mime-and-gesture",
-            "face-saving-correction"
-          ],
+          "terms": ["mime-and-gesture", "face-saving-correction"],
           "why": {
             "en": "The learner is back on task, nobody else notices, and the climate is kept: a correction that saves face.",
             "el": "Ο μαθητής επιστρέφει στην εργασία, κανείς άλλος δεν το προσέχει, και το κλίμα μένει καλό: μια διόρθωση που δεν εκθέτει.",
@@ -904,10 +828,7 @@
             "de": "Du gehst hin und unterrichtest eine Weile neben einem Tisch.",
             "fr": "Tu te déplaces et tu enseignes un moment à côté d’une table."
           },
-          "terms": [
-            "controller",
-            "face-saving-correction"
-          ],
+          "terms": ["controller", "face-saving-correction"],
           "why": {
             "en": "Your presence brings a whole table back without a word and without stopping the lesson; the rest of the class goes on with its task.",
             "el": "Η παρουσία σου επαναφέρει ένα ολόκληρο τραπέζι χωρίς λέξη και χωρίς να σταματήσει το μάθημα· η υπόλοιπη τάξη συνεχίζει την εργασία της.",
@@ -938,13 +859,7 @@
         "de": "Eine Naturwissenschaftsstunde über Schwimmen und Sinken, an Vierertischen. Gruppenarbeit kann viel lehren oder zu Lärm werden, bei dem wenige alles machen. Richte sie ein, halte sie am Laufen und prüfe, was die Gruppen wirklich verstanden haben.",
         "fr": "Un cours de sciences sur ce qui flotte et ce qui coule, par tables de quatre. Le travail de groupe peut beaucoup apprendre, ou tourner au bruit avec quelques-uns qui font tout. Mets-le en place, fais-le fonctionner et vérifie ce que les groupes ont vraiment compris."
       },
-      "terms": [
-        "group-work",
-        "collaborative-cooperative-learning",
-        "jigsaw",
-        "organiser",
-        "brain-break"
-      ],
+      "terms": ["group-work", "collaborative-cooperative-learning", "jigsaw", "organiser", "brain-break"],
       "size": {
         "min": 20,
         "max": 25
@@ -1139,11 +1054,7 @@
             "de": "Du erklärst es der ganzen Klasse an der Tafel, mit einem Beispiel, und nimmst eine Frage von einer gehobenen Hand.",
             "fr": "Tu l’expliques à toute la classe au tableau, avec un exemple, et tu prends une question d’une main levée."
           },
-          "terms": [
-            "teacher-fronted-whole-class",
-            "rule-explanation",
-            "worked-example"
-          ],
+          "terms": ["teacher-fronted-whole-class", "rule-explanation", "worked-example"],
           "why": {
             "en": "A clear explanation with a worked example helps those who listen. But only a raised hand answers, so the same few speak, and a long stretch of teacher talk tires attention.",
             "el": "Μια καθαρή εξήγηση με λυμένο παράδειγμα βοηθά όσους ακούν. Απαντά όμως μόνο ένα σηκωμένο χέρι, άρα μιλούν πάντα οι ίδιοι λίγοι, και πολλή ώρα ομιλίας του εκπαιδευτικού κουράζει την προσοχή.",
@@ -1162,9 +1073,7 @@
             "de": "Gruppenarbeit an den Tischen, ohne Rollen: Jeder Tisch löst die Aufgabe gemeinsam.",
             "fr": "Travail de groupe aux tables, sans rôles : chaque table résout la tâche ensemble."
           },
-          "terms": [
-            "group-work"
-          ],
+          "terms": ["group-work"],
           "why": {
             "en": "Talk helps learning, but without roles the strongest at each table does the work and speaks for it, others ride along, chatting neighbours drift, and the noise climbs fast.",
             "el": "Η συζήτηση βοηθά τη μάθηση, αλλά χωρίς ρόλους ο πιο δυνατός σε κάθε τραπέζι κάνει τη δουλειά και μιλά για όλους, οι άλλοι απλώς ακολουθούν, οι φλύαροι διπλανοί ξεφεύγουν και ο θόρυβος ανεβαίνει γρήγορα.",
@@ -1183,11 +1092,7 @@
             "de": "Gruppenarbeit mit Rollen: an jedem Tisch eine Vorleserin, ein Schreiber, eine Prüferin und ein Sprecher, und ein klares Ergebnis in acht Minuten.",
             "fr": "Travail de groupe avec rôles : à chaque table un lecteur, un secrétaire, un vérificateur et un porte-parole, et une production claire en huit minutes."
           },
-          "terms": [
-            "group-work",
-            "collaborative-cooperative-learning",
-            "jigsaw"
-          ],
+          "terms": ["group-work", "collaborative-cooperative-learning", "jigsaw"],
           "why": {
             "en": "Roles give each learner a part, so participation spreads and nobody rides along; a tablemate with the right idea can put a wrong one right. In a room that is already loud nobody hears anyone, and the gain halves.",
             "el": "Οι ρόλοι δίνουν σε κάθε μαθητή ένα κομμάτι, άρα η συμμετοχή απλώνεται και κανείς δεν κάθεται· ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Σε αίθουσα που ήδη φωνάζει κανείς δεν ακούει κανέναν και το όφελος μισεύει.",
@@ -1206,10 +1111,7 @@
             "de": "Think–Pair–Share: eine Minute allein nachdenken, dann dem Nachbarn die Antwort erklären, dann teilen einige Paare.",
             "fr": "Réfléchir–partager en binôme–mettre en commun : une minute seul, puis on explique sa réponse à son voisin, puis quelques binômes partagent."
           },
-          "terms": [
-            "pair-work",
-            "wait-time"
-          ],
+          "terms": ["pair-work", "wait-time"],
           "why": {
             "en": "Everyone thinks and everyone speaks, so participation spreads and a partner with the right idea may put a wrong one right. Pairs who like to chat drift more easily.",
             "el": "Όλοι σκέφτονται και όλοι μιλούν, άρα η συμμετοχή απλώνεται και ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Τα ζευγάρια που αρέσκονται στην κουβέντα ξεφεύγουν πιο εύκολα.",
@@ -1228,10 +1130,7 @@
             "de": "Mini-Whiteboards: Alle schreiben eine Antwort auf eine Frage und halten sie gleichzeitig hoch.",
             "fr": "Ardoises : chacun écrit sa réponse à une question et tous la montrent en même temps."
           },
-          "terms": [
-            "assessment-for-learning",
-            "low-stakes-quiz"
-          ],
+          "terms": ["assessment-for-learning", "low-stakes-quiz"],
           "why": {
             "en": "A check of the whole class: in a few seconds you see every answer, and the misconceptions become visible, so you can teach them again and sort tasks by level. Without a check they stay hidden until the exit ticket.",
             "el": "Έλεγχος όλης της τάξης: σε λίγα δευτερόλεπτα βλέπεις κάθε απάντηση και οι παρανοήσεις γίνονται ορατές, ώστε να τις ξαναδιδάξεις και να μοιράσεις εργασίες ανά επίπεδο. Χωρίς έλεγχο μένουν κρυφές ως το εισιτήριο εξόδου.",
@@ -1250,11 +1149,7 @@
             "de": "Du nimmst die falschen Antworten, die du gesehen hast, und erklärst die Idee neu: Du zeigst, warum die falsche Antwort nicht stimmen kann.",
             "fr": "Tu reprends les réponses fausses que tu as vues et tu réexpliques l’idée : tu montres pourquoi la réponse fausse ne peut pas être juste."
           },
-          "terms": [
-            "error-analysis",
-            "feedback-model",
-            "cognitive-conflict"
-          ],
+          "terms": ["error-analysis", "feedback-model", "cognitive-conflict"],
           "why": {
             "en": "Teaching a misconception again works when you know which one it is: after a check it puts most of them right; without one you are guessing and few change.",
             "el": "Η εκ νέου διδασκαλία μιας παρανόησης πιάνει όταν ξέρεις ποια είναι: μετά από έλεγχο διορθώνει τις περισσότερες· χωρίς έλεγχο μαντεύεις και λίγοι αλλάζουν.",
@@ -1273,10 +1168,7 @@
             "de": "Du stellst eine Frage, wartest und rufst dann jemanden auf, den du auswählst (ohne Melden).",
             "fr": "Tu poses une question, tu attends, puis tu interroges un élève que tu choisis (sans mains levées)."
           },
-          "terms": [
-            "elicitation",
-            "concept-checking-questions"
-          ],
+          "terms": ["elicitation", "concept-checking-questions"],
           "why": {
             "en": "Everyone has to be ready, so attention rises, and you hear what one learner really thinks — a hidden misconception may show. Calling on someone who is lost, in a tense room, can embarrass them.",
             "el": "Όλοι πρέπει να είναι έτοιμοι, άρα η προσοχή ανεβαίνει, και ακούς τι σκέφτεται πραγματικά ένας μαθητής — μια κρυφή παρανόηση μπορεί να φανεί. Αν ρωτήσεις κάποιον που έχει χαθεί, σε τεταμένο κλίμα, μπορεί να εκτεθεί.",
@@ -1295,10 +1187,7 @@
             "de": "Du gehst hin und unterrichtest eine Weile neben einem Tisch.",
             "fr": "Tu te déplaces et tu enseignes un moment à côté d’une table."
           },
-          "terms": [
-            "controller",
-            "face-saving-correction"
-          ],
+          "terms": ["controller", "face-saving-correction"],
           "why": {
             "en": "Your presence brings a whole table back without a word and without stopping the lesson; the rest of the class goes on with its task.",
             "el": "Η παρουσία σου επαναφέρει ένα ολόκληρο τραπέζι χωρίς λέξη και χωρίς να σταματήσει το μάθημα· η υπόλοιπη τάξη συνεχίζει την εργασία της.",
@@ -1317,10 +1206,7 @@
             "de": "Ein leises Signal an eine Person: Blickkontakt, ein Nicken zur Aufgabe, ein Tippen auf den Tisch.",
             "fr": "Un signal discret à un élève : un regard, un signe de tête vers la tâche, un petit coup sur la table."
           },
-          "terms": [
-            "mime-and-gesture",
-            "face-saving-correction"
-          ],
+          "terms": ["mime-and-gesture", "face-saving-correction"],
           "why": {
             "en": "The learner is back on task, nobody else notices, and the climate is kept: a correction that saves face.",
             "el": "Ο μαθητής επιστρέφει στην εργασία, κανείς άλλος δεν το προσέχει, και το κλίμα μένει καλό: μια διόρθωση που δεν εκθέτει.",
@@ -1339,9 +1225,7 @@
             "de": "Du sprichst die Person vor der Klasse mit Namen an und sagst ihr, sie solle weiterarbeiten.",
             "fr": "Tu interpelles l’élève par son nom devant la classe et tu lui dis de se remettre au travail."
           },
-          "terms": [
-            "controller"
-          ],
+          "terms": ["controller"],
           "why": {
             "en": "It works for a moment, but the climate cools for everyone and that learner is less willing to speak for the rest of the lesson.",
             "el": "Πιάνει για λίγο, αλλά το κλίμα παγώνει για όλους και ο μαθητής αυτός θα μιλήσει πιο δύσκολα για το υπόλοιπο μάθημα.",
@@ -1360,10 +1244,7 @@
             "de": "Eine Reset-Routine: „Stifte ab, Augen zu mir, drei, zwei, eins“ — kurz strecken, dann neu starten.",
             "fr": "Une routine de remise à zéro : « Stylos posés, les yeux vers moi, trois, deux, un » — un court étirement, puis on recommence."
           },
-          "terms": [
-            "brain-break",
-            "organiser"
-          ],
+          "terms": ["brain-break", "organiser"],
           "why": {
             "en": "When the room is loud, a practised routine brings everyone back at once and the noise drops. It costs half a segment, and in a calm room it is time lost.",
             "el": "Όταν η αίθουσα φωνάζει, μια ρουτίνα που έχει εξασκηθεί φέρνει όλους πίσω μονομιάς και ο θόρυβος πέφτει. Κοστίζει μισό τμήμα, και σε ήσυχη αίθουσα είναι χαμένος χρόνος.",

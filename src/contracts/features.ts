@@ -86,6 +86,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.get_diagnostic_profile',
     'tdev.get_training_suggestions',
     'tdev.record_reflection',
+    'tdev.list_taught_lessons',
     'tdev.get_insights',
     'tdev.get_weekly_suggestion',
     // the teacher's progress and community (docs/adr/100)
@@ -94,6 +95,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.request_observation',
     'tdev.submit_observation',
     'tdev.list_observations',
+    'tdev.find_colleagues',
     'tdev.join_practice_group',
     'tdev.leave_practice_group',
     'tdev.list_practice_groups',

@@ -301,6 +301,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         terms: s.terms,
         minutes: s.minutes,
         audience: s.audience,
+        ...(s.engine === 'dialogue@1' && s.partner ? { partner: s.partner } : {}),
       }));
       const progressOut = {
         completed: progress['completed'],
@@ -558,7 +559,9 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
               return { id, title: s ? textIn(s.title, locale) : id };
             }),
             terms: x.terms,
-            ...(x.technique !== null && x.axis !== null ? { technique: { term: x.technique, unit: { axis: x.axis, term: x.technique } } } : {}),
+            ...(x.technique !== null && x.axis !== null
+              ? { technique: { term: x.technique, unit: { axis: x.axis, term: x.technique } } }
+              : {}),
             classes: x.classes,
             cells: x.cells,
             evidence: x.evidence,

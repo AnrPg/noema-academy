@@ -48,7 +48,6 @@ export function tdevEvent(
   };
 }
 
-
 export async function trainingGate(
   tx: TenancyTx,
   ctx: CallContext,
@@ -57,16 +56,26 @@ export async function trainingGate(
   tenantId: string,
   write: boolean,
 ): Promise<NoemaError | null> {
-  const [tenant, m, on] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId), featureOn(tx, tenantId, 'tdev')]);
+  const [tenant, m, on] = await Promise.all([
+    tx.tenancy.getTenant(tenantId),
+    tx.tenancy.myMembership(tenantId),
+    featureOn(tx, tenantId, 'tdev'),
+  ]);
   // the effective setting tdev.enabled: the tenant's feature switch, else the platform's level (S1-12, S2-10)
   const no = mayTrain(ctx.principal.id, tenant, m, on, write);
   // a write while the person's data in the tenant is being erased would outlive the erasure (phase-3 review S1-05)
   if (!no && write && !(await tx.classroom.writable(tenantId))) {
-    await tx.audit.append({ tenantId, action, target: null, outcome: 'denied', reasons: ['erasing'], correlationId: ctx.correlationId ?? null }, now);
+    await tx.audit.append(
+      { tenantId, action, target: null, outcome: 'denied', reasons: ['erasing'], correlationId: ctx.correlationId ?? null },
+      now,
+    );
     return rule('erasing', 'your data in this tenant is being erased');
   }
   if (!no) return null;
   if (no !== 'not_member')
-    await tx.audit.append({ tenantId, action, target: null, outcome: 'denied', reasons: [no], correlationId: ctx.correlationId ?? null }, now);
+    await tx.audit.append(
+      { tenantId, action, target: null, outcome: 'denied', reasons: [no], correlationId: ctx.correlationId ?? null },
+      now,
+    );
   return refusal(action, no);
 }

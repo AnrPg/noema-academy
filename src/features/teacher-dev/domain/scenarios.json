@@ -2414,6 +2414,7 @@
       "version": "1.0.0",
       "engine": "dialogue@1",
       "audience": "any",
+      "partner": "parent",
       "minutes": 6,
       "title": {
         "en": "An upset parent about a grade",
@@ -2429,13 +2430,7 @@
         "de": "Ein Elternteil kommt verärgert wegen der schlechten Note seines Kindes zu dir. Übe, zuerst zuzuhören, die Note über ihre Kriterien zu erklären und gemeinsam einen nächsten Schritt zu vereinbaren.",
         "fr": "Un parent vient te voir, en colère à cause de la mauvaise note de son enfant. Entraîne-toi à écouter d’abord, à expliquer la note par ses critères et à convenir ensemble de la suite."
       },
-      "terms": [
-        "rapport-building",
-        "counsellor",
-        "rubric",
-        "feed-forward",
-        "assessment-for-learning"
-      ],
+      "terms": ["rapport-building", "counsellor", "rubric", "feed-forward", "assessment-for-learning"],
       "criteria": [
         {
           "id": "listening",
@@ -2503,9 +2498,7 @@
                 "de": "Du sagst sofort, dass die Note stimmt und fair bewertet wurde.",
                 "fr": "Tu dis tout de suite que la note est juste et la correction équitable."
               },
-              "terms": [
-                "assessor"
-              ],
+              "terms": ["assessor"],
               "effects": {
                 "listening": -2,
                 "clarity": 1,
@@ -2528,10 +2521,7 @@
                 "de": "„Ich höre, wie viel sie hineingesteckt hat. Erzähl mir, was dich am meisten beunruhigt.“",
                 "fr": "« J’entends tout ce qu’elle y a mis. Dis-moi ce qui t’inquiète le plus. »"
               },
-              "terms": [
-                "rapport-building",
-                "counsellor"
-              ],
+              "terms": ["rapport-building", "counsellor"],
               "effects": {
                 "listening": 2,
                 "clarity": 0,
@@ -2594,10 +2584,7 @@
                 "de": "Du legst Bewertungsraster und Arbeit nebeneinander: was jedes Kriterium erfüllt hat und was nicht, mit je einem Beispiel.",
                 "fr": "Tu montres la grille et le travail côte à côte : ce qui répond à chaque critère et ce qui n’y répond pas, avec un exemple pour chacun."
               },
-              "terms": [
-                "rubric",
-                "assessment-for-learning"
-              ],
+              "terms": ["rubric", "assessment-for-learning"],
               "effects": {
                 "listening": 1,
                 "clarity": 2,
@@ -2643,9 +2630,7 @@
                 "de": "Du sagst, die Mühe sei deutlich gewesen und der nächste Aufsatz werde bestimmt besser.",
                 "fr": "Tu dis que l’effort se voyait et que la prochaine rédaction sera sûrement meilleure."
               },
-              "terms": [
-                "specific-praise"
-              ],
+              "terms": ["specific-praise"],
               "effects": {
                 "listening": 1,
                 "clarity": -1,
@@ -2685,10 +2670,7 @@
                 "de": "Ihr vereinbart ein Ziel für den nächsten Aufsatz, wie du im Unterricht hilfst und wie sie zu Hause helfen können; du bietest ein kurzes Gespräch in drei Wochen an.",
                 "fr": "Vous fixez un objectif pour la prochaine rédaction, comment tu aideras en classe et comment ils peuvent aider à la maison ; tu proposes un court point dans trois semaines."
               },
-              "terms": [
-                "feed-forward",
-                "goal-setting"
-              ],
+              "terms": ["feed-forward", "goal-setting"],
               "effects": {
                 "listening": 1,
                 "clarity": 1,
@@ -2757,6 +2739,7 @@
       "version": "1.0.0",
       "engine": "dialogue@1",
       "audience": "any",
+      "partner": "learner",
       "minutes": 5,
       "title": {
         "en": "A discouraged learner",
@@ -2772,14 +2755,7 @@
         "de": "Ein Lerner sagt dir, er will aufgeben: „Ich kann das einfach nicht.“ Übe, ehrlich und zuversichtlich zu antworten und einen kleinen nächsten Schritt zu finden, den er schaffen kann.",
         "fr": "Un apprenant te dit qu’il veut abandonner : « Je ne suis pas doué pour ça. » Entraîne-toi à répondre avec honnêteté et confiance, et à trouver une petite étape suivante qu’il peut réussir."
       },
-      "terms": [
-        "growth-mindset",
-        "self-efficacy",
-        "specific-praise",
-        "goal-setting",
-        "visible-progress",
-        "quick-wins"
-      ],
+      "terms": ["growth-mindset", "self-efficacy", "specific-praise", "goal-setting", "visible-progress", "quick-wins"],
       "criteria": [
         {
           "id": "belief",
@@ -2870,11 +2846,7 @@
                 "de": "„Gerade ist es schwer — das stimmt. Aber schau: Im September konntest du diesen Teil nicht, und heute hast du ihn richtig. Das ist Lernen, es ist nur noch nicht fertig.“",
                 "fr": "« C’est dur en ce moment — c’est vrai. Mais regarde : en septembre tu ne savais pas faire cette partie, et aujourd’hui tu l’as réussie. C’est ça apprendre, ce n’est juste pas fini. »"
               },
-              "terms": [
-                "growth-mindset",
-                "specific-praise",
-                "visible-progress"
-              ],
+              "terms": ["growth-mindset", "specific-praise", "visible-progress"],
               "effects": {
                 "belief": 2,
                 "honesty": 2,
@@ -2937,10 +2909,7 @@
                 "de": "Du fragst, wie er gelernt hat; er hat seine Notizen nochmal gelesen. Du erklärst, dass Wiederlesen sich wie Wissen anfühlt, aber Sich-selbst-Abfragen es festigt.",
                 "fr": "Tu demandes comment il a révisé ; il a relu ses notes. Tu expliques que relire donne l’impression de savoir, alors que c’est se tester qui fait retenir."
               },
-              "terms": [
-                "testing-effect-retrieval-practice",
-                "metacognition"
-              ],
+              "terms": ["testing-effect-retrieval-practice", "metacognition"],
               "effects": {
                 "belief": 1,
                 "honesty": 2,
@@ -2963,9 +2932,7 @@
                 "de": "Du gehst jeden Fehler des Tests einzeln durch.",
                 "fr": "Tu passes en revue toutes les erreurs du contrôle, une par une."
               },
-              "terms": [
-                "explicit-correction"
-              ],
+              "terms": ["explicit-correction"],
               "effects": {
                 "belief": -1,
                 "honesty": 1,
@@ -3028,11 +2995,7 @@
                 "de": "Ihr vereinbart ein kleines Ziel: an drei Tagen zehn Minuten Selbstabfrage, und nächste Stunde ein kurzer Check zusammen, um zu sehen, dass es wirkt.",
                 "fr": "Vous fixez un petit objectif : dix minutes d’auto-test trois jours, et une vérification rapide ensemble au prochain cours pour voir que ça marche."
               },
-              "terms": [
-                "goal-setting",
-                "quick-wins",
-                "self-efficacy"
-              ],
+              "terms": ["goal-setting", "quick-wins", "self-efficacy"],
               "effects": {
                 "belief": 2,
                 "honesty": 1,
@@ -3101,6 +3064,7 @@
       "version": "1.0.0",
       "engine": "dialogue@1",
       "audience": "any",
+      "partner": "colleague",
       "minutes": 6,
       "title": {
         "en": "A colleague who disagrees",
@@ -3116,13 +3080,7 @@
         "de": "Du teilst einen Kurs mit einer Kollegin, die die wöchentlichen Quizze ohne Notendruck streichen will, die du eingeführt hast. Übe, respektvoll zu widersprechen, Belege einzubringen und zu einer Entscheidung zu kommen, die ihr beide unterrichten könnt.",
         "fr": "Tu partages un cours avec une collègue qui veut supprimer les quiz hebdomadaires sans enjeu que tu as ajoutés. Entraîne-toi à exprimer un désaccord avec respect, à apporter des éléments probants et à aboutir à une décision que vous pouvez enseigner tous les deux."
       },
-      "terms": [
-        "reflective-practitioner",
-        "low-stakes-quiz",
-        "testing-effect-retrieval-practice",
-        "constructive-alignment",
-        "facilitator"
-      ],
+      "terms": ["reflective-practitioner", "low-stakes-quiz", "testing-effect-retrieval-practice", "constructive-alignment", "facilitator"],
       "criteria": [
         {
           "id": "respect",
@@ -3190,10 +3148,7 @@
                 "de": "„Berechtigter Punkt — die Zeit ist knapp. Was hast du in deinen Klassen beobachtet?“",
                 "fr": "« C’est une inquiétude légitime — le temps est compté. Qu’as-tu remarqué dans tes classes ? »"
               },
-              "terms": [
-                "reflective-practitioner",
-                "facilitator"
-              ],
+              "terms": ["reflective-practitioner", "facilitator"],
               "effects": {
                 "respect": 2,
                 "evidence": 0,
@@ -3279,10 +3234,7 @@
                 "de": "Du bringst mit, was ihr beide prüfen könnt: die Forschung zum Abrufüben und die Ergebnisse deiner Klassen in den Einheitstests vor und nach den Quizzen — und lädst sie ein, Schwächen darin zu suchen.",
                 "fr": "Tu apportes ce que vous pouvez vérifier tous les deux : la recherche sur la pratique de récupération et les résultats de tes classes aux tests d’unité avant et après les quiz — et tu l’invites à y chercher des failles."
               },
-              "terms": [
-                "testing-effect-retrieval-practice",
-                "assessment-for-learning"
-              ],
+              "terms": ["testing-effect-retrieval-practice", "assessment-for-learning"],
               "effects": {
                 "respect": 1,
                 "evidence": 2,
@@ -3368,11 +3320,7 @@
                 "de": "Du schlägst eine kürzere Form vor — fünf Fragen, selbst korrigiert, am Stundenanfang — für sechs Wochen in euren beiden Klassen, und ihr vereinbart jetzt, bei welchem Ergebnis ihr sie behaltet oder streicht.",
                 "fr": "Tu proposes une forme plus courte — cinq questions, auto-corrigées, en début de cours — pendant six semaines dans vos deux classes, et vous convenez dès maintenant du résultat qui vous fera les garder ou les supprimer."
               },
-              "terms": [
-                "reflective-practitioner",
-                "constructive-alignment",
-                "low-stakes-quiz"
-              ],
+              "terms": ["reflective-practitioner", "constructive-alignment", "low-stakes-quiz"],
               "effects": {
                 "respect": 2,
                 "evidence": 1,

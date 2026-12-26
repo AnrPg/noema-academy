@@ -156,7 +156,14 @@ import {
   type OutcomeMap,
 } from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
-import { copyReflectionTables, emptyReflectionTables, eraseReflections, exportReflections, reflectionFor, type ReflectionTables } from './tdev-reflection.ts';
+import {
+  copyReflectionTables,
+  emptyReflectionTables,
+  eraseReflections,
+  exportReflections,
+  reflectionFor,
+  type ReflectionTables,
+} from './tdev-reflection.ts';
 import {
   communityFor,
   copyCommunityTables,

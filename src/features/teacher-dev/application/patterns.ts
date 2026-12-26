@@ -124,12 +124,11 @@ export async function gatherPatterns(tx: TenancyTx, tenantId: string, me: string
   }
 
   // the person's own lesson plans in the window (while lesson planning is on)
-  const plans =
-    (await featureOn(tx, tenantId, 'plan'))
-      ? (await tx.plans.plans(tenantId, { madeBy: me, archived: null, limit: PLANS_READ })).filter(
-          p => p.status !== 'discarded' && p.madeAt >= from && p.madeAt < until,
-        )
-      : [];
+  const plans = (await featureOn(tx, tenantId, 'plan'))
+    ? (await tx.plans.plans(tenantId, { madeBy: me, archived: null, limit: PLANS_READ })).filter(
+        p => p.status !== 'discarded' && p.madeAt >= from && p.madeAt < until,
+      )
+    : [];
   const withoutRetrieval = plans.filter(p => !planTerms(p.pedagogy.terms).some(t => RETRIEVAL_TERMS.includes(t))).map(p => p.id);
   const feedbackSelf = plans
     .filter(p => {
@@ -159,7 +158,13 @@ export async function gatherPatterns(tx: TenancyTx, tenantId: string, me: string
     unusedDistractors: { options: unused, classes: unusedClasses },
     feedbackSelf: feedbackSelf.sort(),
     predictions: { compared: compared.sort(), biasBp: cal?.biasBp ?? 0 },
-    reflections: { total: reflections.length, offPlan: reflections.filter(r => r.went === 'not_as_planned').map(r => r.id).sort() },
+    reflections: {
+      total: reflections.length,
+      offPlan: reflections
+        .filter(r => r.went === 'not_as_planned')
+        .map(r => r.id)
+        .sort(),
+    },
   };
   return {
     taught,
