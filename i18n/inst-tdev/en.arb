@@ -663,5 +663,253 @@
   "inst.tdev.diag.hidden": "The learner’s idea:",
   "@inst.tdev.diag.hidden": {
     "description": "Before the hidden misconception, in the result of a diagnosis."
+  },
+  "inst.tdev.engine.classroom@1": "A virtual class",
+  "@inst.tdev.engine.classroom@1": {
+    "description": "The kind of a teaching simulation: a lesson with a virtual class of 20–25 learners. Two or three words."
+  },
+  "inst.tdev.engine.practicum@1": "A virtual practicum",
+  "@inst.tdev.engine.practicum@1": {
+    "description": "The kind of a teaching simulation: 12 virtual weeks with three virtual learners. Two or three words."
+  },
+  "inst.tdev.criterion.learning": "Learning",
+  "@inst.tdev.criterion.learning": {
+    "description": "A criterion of a simulation run (docs/adr/092): what the class understood at the exit ticket. One to three words."
+  },
+  "inst.tdev.criterion.time_on_task": "Time on task",
+  "@inst.tdev.criterion.time_on_task": {
+    "description": "A criterion of a simulation run (docs/adr/092): the share of the class on task, segment by segment. One to three words."
+  },
+  "inst.tdev.criterion.participation": "Fair participation",
+  "@inst.tdev.criterion.participation": {
+    "description": "A criterion of a simulation run (docs/adr/092): how evenly the class took part (a spread, not a ranking of learners). One to three words."
+  },
+  "inst.tdev.criterion.climate": "Climate",
+  "@inst.tdev.criterion.climate": {
+    "description": "A criterion of a simulation run (docs/adr/092): the climate of the class. One to three words."
+  },
+  "inst.tdev.criterion.retention": "Retention",
+  "@inst.tdev.criterion.retention": {
+    "description": "A criterion of a simulation run (docs/adr/092): what the learners remember two weeks after the last lesson. One to three words."
+  },
+  "inst.tdev.criterion.progress": "Progress",
+  "@inst.tdev.criterion.progress": {
+    "description": "A criterion of a simulation run (docs/adr/092): the share of the course the learners got through. One to three words."
+  },
+  "inst.tdev.criterion.hidden": "Found and used",
+  "@inst.tdev.criterion.hidden": {
+    "description": "A criterion of a simulation run (docs/adr/092): the learners’ hidden information found by asking and acted on. One to three words."
+  },
+  "inst.tdev.criterion.workload": "Workload balance",
+  "@inst.tdev.criterion.workload": {
+    "description": "A criterion of a simulation run (docs/adr/092): each learner’s weekly work fitting the time they had. One to three words."
+  },
+  "inst.tdev.audience.class": "For class teachers",
+  "@inst.tdev.audience.class": {
+    "description": "Whom a scenario fits: for teachers of a school class."
+  },
+  "inst.tdev.audience.tutor": "For tutors",
+  "@inst.tdev.audience.tutor": {
+    "description": "Whom a scenario fits: for tutors of one learner or a few."
+  },
+  "inst.tdev.audience.any": "For every teacher",
+  "@inst.tdev.audience.any": {
+    "description": "Whom a scenario fits: for any teacher."
+  },
+  "inst.tdev.classroom.effect.disturbance": "Noise from outside",
+  "@inst.tdev.classroom.effect.disturbance": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): noise from outside."
+  },
+  "inst.tdev.classroom.effect.back_on_task": "{n, plural, one {# learner back on task} other {# learners back on task}}",
+  "@inst.tdev.classroom.effect.back_on_task": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): learners back on task."
+  },
+  "inst.tdev.classroom.effect.answers_shown": "{n, plural, one {Answers shown · # wrong answer} other {Answers shown · # wrong answers}}",
+  "@inst.tdev.classroom.effect.answers_shown": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): answers made visible by a check."
+  },
+  "inst.tdev.classroom.effect.drifted": "{n, plural, one {# learner drifted off task} other {# learners drifted off task}}",
+  "@inst.tdev.classroom.effect.drifted": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): learners who drifted off task."
+  },
+  "inst.tdev.classroom.effect.spread": "{n, plural, one {# learner pulled off by a neighbour} other {# learners pulled off by a neighbour}}",
+  "@inst.tdev.classroom.effect.spread": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): learners who drifted because a neighbour had."
+  },
+  "inst.tdev.classroom.effect.noise_up": "Noise rising",
+  "@inst.tdev.classroom.effect.noise_up": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): the noise rose."
+  },
+  "inst.tdev.classroom.effect.noise_down": "Noise falling",
+  "@inst.tdev.classroom.effect.noise_down": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): the noise fell."
+  },
+  "inst.tdev.classroom.effect.done_early": "{n, plural, one {# learner done early, waiting} other {# learners done early, waiting}}",
+  "@inst.tdev.classroom.effect.done_early": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): learners who finished early with nothing to do."
+  },
+  "inst.tdev.classroom.effect.too_hard": "{n, plural, one {# learner found it too hard} other {# learners found it too hard}}",
+  "@inst.tdev.classroom.effect.too_hard": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): learners for whom the task was too hard."
+  },
+  "inst.tdev.classroom.effect.levels_unknown": "Tiers without a check",
+  "@inst.tdev.classroom.effect.levels_unknown": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): tiers given without a check."
+  },
+  "inst.tdev.classroom.effect.too_noisy_to_work": "Too loud to work together",
+  "@inst.tdev.classroom.effect.too_noisy_to_work": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): group work in a room too loud."
+  },
+  "inst.tdev.classroom.effect.same_voices": "The same voices again",
+  "@inst.tdev.classroom.effect.same_voices": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): the same few answered."
+  },
+  "inst.tdev.classroom.effect.fatigue": "Attention tiring",
+  "@inst.tdev.classroom.effect.fatigue": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): attention tired by long teacher talk."
+  },
+  "inst.tdev.classroom.effect.climate_down": "Climate cooling",
+  "@inst.tdev.classroom.effect.climate_down": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): the climate cooled."
+  },
+  "inst.tdev.classroom.effect.surfaced": "{n, plural, one {# misconception surfaced} other {# misconceptions surfaced}}",
+  "@inst.tdev.classroom.effect.surfaced": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): misconceptions made visible."
+  },
+  "inst.tdev.classroom.effect.fixed": "{n, plural, one {# misconception put right} other {# misconceptions put right}}",
+  "@inst.tdev.classroom.effect.fixed": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): misconceptions put right."
+  },
+  "inst.tdev.classroom.effect.wasted_reset": "A reset the room did not need",
+  "@inst.tdev.classroom.effect.wasted_reset": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): a reset in a calm room."
+  },
+  "inst.tdev.classroom.effect.hidden_until_exit": "{n, plural, one {# misconception hidden until the exit ticket} other {# misconceptions hidden until the exit ticket}}",
+  "@inst.tdev.classroom.effect.hidden_until_exit": {
+    "description": "An effect of a segment of a lesson with a virtual class (classroom@1): misconceptions never checked, seen only at the exit ticket."
+  },
+  "inst.tdev.classroom.noise.calm": "Calm",
+  "@inst.tdev.classroom.noise.calm": {
+    "description": "The noise of a virtual class: the room is calm. One word."
+  },
+  "inst.tdev.classroom.noise.busy": "Busy",
+  "@inst.tdev.classroom.noise.busy": {
+    "description": "The noise of a virtual class: the room hums. One word."
+  },
+  "inst.tdev.classroom.noise.loud": "Loud",
+  "@inst.tdev.classroom.noise.loud": {
+    "description": "The noise of a virtual class: the room is loud. One word."
+  },
+  "inst.tdev.practicum.content.new": "New material",
+  "@inst.tdev.practicum.content.new": {
+    "description": "What a learner works on in a week of a practicum: new material."
+  },
+  "inst.tdev.practicum.content.retrieval": "Retrieval",
+  "@inst.tdev.practicum.content.retrieval": {
+    "description": "What a learner works on in a week of a practicum: retrieval of the last weeks."
+  },
+  "inst.tdev.practicum.content.spaced-review": "Spaced review",
+  "@inst.tdev.practicum.content.spaced-review": {
+    "description": "What a learner works on in a week of a practicum: spaced review of the weakest units."
+  },
+  "inst.tdev.practicum.content.rest": "Rest",
+  "@inst.tdev.practicum.content.rest": {
+    "description": "What a learner works on in a week of a practicum: nothing this week."
+  },
+  "inst.tdev.practicum.feedback.elaborated": "Elaborated",
+  "@inst.tdev.practicum.feedback.elaborated": {
+    "description": "The kind of feedback in a week of a practicum: feedback that says why."
+  },
+  "inst.tdev.practicum.feedback.corrective": "Corrective",
+  "@inst.tdev.practicum.feedback.corrective": {
+    "description": "The kind of feedback in a week of a practicum: feedback that gives the right answer."
+  },
+  "inst.tdev.practicum.feedback.verification": "Right / wrong only",
+  "@inst.tdev.practicum.feedback.verification": {
+    "description": "The kind of feedback in a week of a practicum: bare right or wrong marks."
+  },
+  "inst.tdev.practicum.feedback.none": "None",
+  "@inst.tdev.practicum.feedback.none": {
+    "description": "The kind of feedback in a week of a practicum: no feedback (a week of rest)."
+  },
+  "inst.tdev.practicum.hidden.shifts": "Weeks with little time",
+  "@inst.tdev.practicum.hidden.shifts": {
+    "description": "A kind of hidden information a virtual learner holds: weeks with little time (shifts, tournaments, family)."
+  },
+  "inst.tdev.practicum.hidden.anxiety": "Test anxiety",
+  "@inst.tdev.practicum.hidden.anxiety": {
+    "description": "A kind of hidden information a virtual learner holds: test anxiety."
+  },
+  "inst.tdev.practicum.hidden.misconception": "A misconception",
+  "@inst.tdev.practicum.hidden.misconception": {
+    "description": "A kind of hidden information a virtual learner holds: a misconception."
+  },
+  "inst.tdev.practicum.homework.done": "Homework done",
+  "@inst.tdev.practicum.homework.done": {
+    "description": "A week of a practicum: the homework was done."
+  },
+  "inst.tdev.practicum.homework.partly": "Homework partly done",
+  "@inst.tdev.practicum.homework.partly": {
+    "description": "A week of a practicum: the homework was partly done."
+  },
+  "inst.tdev.practicum.homework.not_done": "Homework not done",
+  "@inst.tdev.practicum.homework.not_done": {
+    "description": "A week of a practicum: the homework was not done."
+  },
+  "inst.tdev.practicum.homework.none": "No homework",
+  "@inst.tdev.practicum.homework.none": {
+    "description": "A week of a practicum: no homework this week."
+  },
+  "inst.tdev.practicum.note.no_time": "Ran out of time",
+  "@inst.tdev.practicum.note.no_time": {
+    "description": "A note on a week of a practicum: the learner had no time for all of it."
+  },
+  "inst.tdev.practicum.note.avoided": "Avoided the work",
+  "@inst.tdev.practicum.note.avoided": {
+    "description": "A note on a week of a practicum: the learner avoided the work after a stressful week."
+  },
+  "inst.tdev.practicum.note.below_form": "Below their form in lessons",
+  "@inst.tdev.practicum.note.below_form": {
+    "description": "A note on a week of a practicum: did worse than in the lessons."
+  },
+  "inst.tdev.practicum.note.same_error": "The same error again",
+  "@inst.tdev.practicum.note.same_error": {
+    "description": "A note on a week of a practicum: the same kind of error again."
+  },
+  "inst.tdev.practicum.note.resolved": "Misconception put right",
+  "@inst.tdev.practicum.note.resolved": {
+    "description": "A note on a week of a practicum: the misconception was put right."
+  },
+  "inst.tdev.practicum.note.course_done": "Course covered: reviewed instead",
+  "@inst.tdev.practicum.note.course_done": {
+    "description": "A note on a week of a practicum: no new unit left; reviewed instead."
+  },
+  "inst.tdev.practicum.note.recalled": "Remembered",
+  "@inst.tdev.practicum.note.recalled": {
+    "description": "A note on a week of a practicum: the retention check: remembered."
+  },
+  "inst.tdev.practicum.note.forgot": "Forgot",
+  "@inst.tdev.practicum.note.forgot": {
+    "description": "A note on a week of a practicum: the retention check: forgotten."
+  },
+  "inst.tdev.reference.lecture": "A lecture",
+  "@inst.tdev.reference.lecture": {
+    "description": "A reference play a run is scored against (docs/adr/092): a lesson of whole-class explanation only."
+  },
+  "inst.tdev.reference.groups": "Group work only",
+  "@inst.tdev.reference.groups": {
+    "description": "A reference play a run is scored against (docs/adr/092): free group work every segment."
+  },
+  "inst.tdev.reference.reference": "The reference teacher",
+  "@inst.tdev.reference.reference": {
+    "description": "A reference play a run is scored against (docs/adr/092): the engine’s reference teacher."
+  },
+  "inst.tdev.reference.new-only": "Only new material",
+  "@inst.tdev.reference.new-only": {
+    "description": "A reference play a run is scored against (docs/adr/092): new material every week with bare marks."
+  },
+  "inst.tdev.reference.retrieval-only": "Only retrieval",
+  "@inst.tdev.reference.retrieval-only": {
+    "description": "A reference play a run is scored against (docs/adr/092): retrieval every week."
   }
 }

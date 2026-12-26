@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `tdev.act`
 
-Take one action in a running simulation: a teaching move of the beat (dialogue@1) or an exercise of the bank asked as a probe (diagnosis@1). Answers the next view, with what happened.
+Take one action in a running simulation: a teaching move of the beat (dialogue@1), an exercise of the bank asked as a probe (diagnosis@1), a move of the virtual class’s menu for the segment, with its target after `--` when it has one (classroom@1: `cold-call--s07`, `proximity--t3`), or a week’s plan for the three learners (practicum@1: content n r s x, feedback e c v o, question 0–9, per learner, joined by `-`: `ne1-rc0-xo0`). Answers the next view, with what happened.
 
 | | |
 |---|---|
@@ -90,7 +90,9 @@ Output:
       "type": "string",
       "enum": [
         "dialogue@1",
-        "diagnosis@1"
+        "diagnosis@1",
+        "classroom@1",
+        "practicum@1"
       ]
     },
     "seed": {
@@ -146,11 +148,11 @@ Output:
     },
     "view": {
       "type": "object",
-      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks; classroom@1 the room (seats on or off task, hands up, answers shown after a check, the noise), the segment and the menu of moves; practicum@1 the week, the three learners with their histories, what was found by asking and each week’s log, the questions and what a plan costs."
     },
     "debrief": {
       "type": "object",
-      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart; for a virtual class every learner’s hidden traits, each segment’s effects with their catalogue terms, the exit ticket and the criteria against the reference plays; for a practicum each learner’s model, hidden information (found when, used or not), units remembered at the end and every week."
     }
   },
   "required": [
@@ -178,7 +180,7 @@ Example (teacher): Wait a little longer
 
 ## `tdev.complete_episode`
 
-End a dialogue simulation whose last beat is played: its criteria are scored from the moves chosen (0 … 10 000) and it gets its debrief. A diagnosis ends with tdev.submit_diagnosis instead.
+End a simulation whose last step is played — a dialogue’s last beat, a virtual class’s last segment, a practicum’s twelfth week: its criteria are scored (0 … 10 000; a dialogue from the moves chosen, a virtual class and a practicum against the engine’s reference plays of the same seed) and it gets its debrief. A diagnosis ends with tdev.submit_diagnosis instead.
 
 | | |
 |---|---|
@@ -255,7 +257,9 @@ Output:
       "type": "string",
       "enum": [
         "dialogue@1",
-        "diagnosis@1"
+        "diagnosis@1",
+        "classroom@1",
+        "practicum@1"
       ]
     },
     "seed": {
@@ -311,11 +315,11 @@ Output:
     },
     "view": {
       "type": "object",
-      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks; classroom@1 the room (seats on or off task, hands up, answers shown after a check, the noise), the segment and the menu of moves; practicum@1 the week, the three learners with their histories, what was found by asking and each week’s log, the questions and what a plan costs."
     },
     "debrief": {
       "type": "object",
-      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart; for a virtual class every learner’s hidden traits, each segment’s effects with their catalogue terms, the exit ticket and the criteria against the reference plays; for a practicum each learner’s model, hidden information (found when, used or not), units remembered at the end and every week."
     }
   },
   "required": [
@@ -585,7 +589,9 @@ Output:
                 "type": "string",
                 "enum": [
                   "dialogue@1",
-                  "diagnosis@1"
+                  "diagnosis@1",
+                  "classroom@1",
+                  "practicum@1"
                 ]
               },
               "minutes": {
@@ -693,7 +699,9 @@ Output:
                   "type": "string",
                   "enum": [
                     "dialogue@1",
-                    "diagnosis@1"
+                    "diagnosis@1",
+                    "classroom@1",
+                    "practicum@1"
                   ]
                 },
                 "minutes": {
@@ -848,7 +856,9 @@ Output:
             "type": "string",
             "enum": [
               "dialogue@1",
-              "diagnosis@1"
+              "diagnosis@1",
+              "classroom@1",
+              "practicum@1"
             ]
           },
           "step": {
@@ -892,7 +902,9 @@ Output:
             "type": "string",
             "enum": [
               "dialogue@1",
-              "diagnosis@1"
+              "diagnosis@1",
+              "classroom@1",
+              "practicum@1"
             ]
           },
           "title": {
@@ -912,6 +924,15 @@ Output:
           "minutes": {
             "type": "integer",
             "minimum": 0
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "class",
+              "tutor",
+              "any"
+            ],
+            "description": "Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any."
           }
         },
         "required": [
@@ -921,7 +942,8 @@ Output:
           "title",
           "summary",
           "terms",
-          "minutes"
+          "minutes",
+          "audience"
         ],
         "additionalProperties": false
       }
@@ -1021,7 +1043,9 @@ Output:
       "type": "string",
       "enum": [
         "dialogue@1",
-        "diagnosis@1"
+        "diagnosis@1",
+        "classroom@1",
+        "practicum@1"
       ]
     },
     "seed": {
@@ -1077,11 +1101,11 @@ Output:
     },
     "view": {
       "type": "object",
-      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks; classroom@1 the room (seats on or off task, hands up, answers shown after a check, the noise), the segment and the menu of moves; practicum@1 the week, the three learners with their histories, what was found by asking and each week’s log, the questions and what a plan costs."
     },
     "debrief": {
       "type": "object",
-      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart; for a virtual class every learner’s hidden traits, each segment’s effects with their catalogue terms, the exit ticket and the criteria against the reference plays; for a practicum each learner’s model, hidden information (found when, used or not), units remembered at the end and every week."
     }
   },
   "required": [
@@ -1355,7 +1379,7 @@ Example (teacher): Watch it again
 
 ## `tdev.start_rehearsal`
 
-Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.
+Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (dialogues and diagnoses; with no term shared, one of each kind; a virtual class’s lesson and a practicum are played on their own). For the teacher alone.
 
 | | |
 |---|---|
@@ -1469,7 +1493,9 @@ Output:
             "type": "string",
             "enum": [
               "dialogue@1",
-              "diagnosis@1"
+              "diagnosis@1",
+              "classroom@1",
+              "practicum@1"
             ]
           },
           "minutes": {
@@ -1632,7 +1658,9 @@ Output:
       "type": "string",
       "enum": [
         "dialogue@1",
-        "diagnosis@1"
+        "diagnosis@1",
+        "classroom@1",
+        "practicum@1"
       ]
     },
     "seed": {
@@ -1688,11 +1716,11 @@ Output:
     },
     "view": {
       "type": "object",
-      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks; classroom@1 the room (seats on or off task, hands up, answers shown after a check, the noise), the segment and the menu of moves; practicum@1 the week, the three learners with their histories, what was found by asking and each week’s log, the questions and what a plan costs."
     },
     "debrief": {
       "type": "object",
-      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart; for a virtual class every learner’s hidden traits, each segment’s effects with their catalogue terms, the exit ticket and the criteria against the reference plays; for a practicum each learner’s model, hidden information (found when, used or not), units remembered at the end and every week."
     }
   },
   "required": [
@@ -1824,7 +1852,9 @@ Output:
       "type": "string",
       "enum": [
         "dialogue@1",
-        "diagnosis@1"
+        "diagnosis@1",
+        "classroom@1",
+        "practicum@1"
       ]
     },
     "seed": {
@@ -1880,11 +1910,11 @@ Output:
     },
     "view": {
       "type": "object",
-      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+      "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks; classroom@1 the room (seats on or off task, hands up, answers shown after a check, the noise), the segment and the menu of moves; practicum@1 the week, the three learners with their histories, what was found by asking and each week’s log, the questions and what a plan costs."
     },
     "debrief": {
       "type": "object",
-      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+      "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart; for a virtual class every learner’s hidden traits, each segment’s effects with their catalogue terms, the exit ticket and the criteria against the reference plays; for a practicum each learner’s model, hidden information (found when, used or not), units remembered at the end and every week."
     }
   },
   "required": [

@@ -1,0 +1,1378 @@
+{
+  "format": "noema.tdev-scenarios/1",
+  "scenarios": [
+    {
+      "id": "class-after-break",
+      "version": "1.0.0",
+      "engine": "classroom@1",
+      "audience": "class",
+      "minutes": 20,
+      "title": {
+        "en": "A lively class after the break",
+        "el": "Μια ζωηρή τάξη μετά το διάλειμμα",
+        "ru": "Шумный класс после перемены",
+        "de": "Eine unruhige Klasse nach der Pause",
+        "fr": "Une classe agitée après la récréation"
+      },
+      "summary": {
+        "en": "A class of 20–25 comes in loud after lunch. Teach percentages of an amount while you keep the room working: notice who drifts, act early and quietly, check understanding, and keep the climate warm.",
+        "el": "Μια τάξη 20–25 μαθητών μπαίνει φωνάζοντας μετά το μεσημεριανό διάλειμμα. Δίδαξε ποσοστά ενός ποσού κρατώντας την αίθουσα σε δουλειά: πρόσεξε ποιος ξεφεύγει, παρέμβε νωρίς και διακριτικά, έλεγξε την κατανόηση και κράτα το κλίμα ζεστό.",
+        "ru": "Класс из 20–25 учеников шумно заходит после обеда. Объясни проценты от числа и удержи класс в работе: замечай, кто отвлекается, действуй рано и тихо, проверяй понимание и сохраняй тёплую атмосферу.",
+        "de": "Eine Klasse von 20–25 kommt nach der Mittagspause laut herein. Unterrichte Prozente einer Größe und halte den Raum bei der Arbeit: Bemerke, wer abschweift, handle früh und leise, prüfe das Verständnis und halte das Klima warm.",
+        "fr": "Une classe de 20 à 25 élèves rentre bruyamment après le déjeuner. Enseigne le pourcentage d’une quantité tout en gardant la salle au travail : repère qui décroche, agis tôt et discrètement, vérifie la compréhension et garde un climat chaleureux."
+      },
+      "terms": [
+        "controller",
+        "face-saving-correction",
+        "brain-break",
+        "assessment-for-learning",
+        "error-friendly-climate"
+      ],
+      "size": {
+        "min": 20,
+        "max": 25
+      },
+      "spread": "even",
+      "chatty": 45,
+      "segments": [
+        {
+          "id": "arrive",
+          "text": {
+            "en": "They come in from the break, still talking. Starter on the board: 10% of 50.",
+            "el": "Μπαίνουν από το διάλειμμα συζητώντας ακόμα. Στον πίνακα η αρχική άσκηση: 10% του 50.",
+            "ru": "Они заходят с перемены, всё ещё разговаривая. На доске разминка: 10% от 50.",
+            "de": "Sie kommen aus der Pause, reden noch. An der Tafel der Einstieg: 10 % von 50.",
+            "fr": "Ils rentrent de la récréation en parlant encore. Au tableau, l’entrée en matière : 10 % de 50."
+          },
+          "demand": 1,
+          "reading": false,
+          "disturbance": 20
+        },
+        {
+          "id": "idea",
+          "text": {
+            "en": "The new idea: finding 20%, 25% and 75% of an amount.",
+            "el": "Η νέα ιδέα: πώς βρίσκουμε το 20%, το 25% και το 75% ενός ποσού.",
+            "ru": "Новая идея: как найти 20%, 25% и 75% от числа.",
+            "de": "Die neue Idee: 20 %, 25 % und 75 % einer Größe bestimmen.",
+            "fr": "La nouvelle idée : trouver 20 %, 25 % et 75 % d’une quantité."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "try",
+          "text": {
+            "en": "First tries: 20% of 60, 25% of 80.",
+            "el": "Πρώτες δοκιμές: 20% του 60, 25% του 80.",
+            "ru": "Первые попытки: 20% от 60, 25% от 80.",
+            "de": "Erste Versuche: 20 % von 60, 25 % von 80.",
+            "fr": "Premiers essais : 20 % de 60, 25 % de 80."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "practice",
+          "text": {
+            "en": "Practice: short word problems about prices and discounts.",
+            "el": "Εξάσκηση: σύντομα προβλήματα με τιμές και εκπτώσεις.",
+            "ru": "Практика: короткие текстовые задачи про цены и скидки.",
+            "de": "Übung: kurze Textaufgaben zu Preisen und Rabatten.",
+            "fr": "Entraînement : petits problèmes sur des prix et des remises."
+          },
+          "demand": 2,
+          "reading": true,
+          "disturbance": 0
+        },
+        {
+          "id": "corridor",
+          "text": {
+            "en": "A class goes past in the corridor, loudly. The word problems go on.",
+            "el": "Μια τάξη περνά θορυβωδώς από τον διάδρομο. Τα προβλήματα συνεχίζονται.",
+            "ru": "По коридору шумно проходит другой класс. Задачи продолжаются.",
+            "de": "Eine Klasse zieht laut über den Flur. Die Textaufgaben gehen weiter.",
+            "fr": "Une classe passe bruyamment dans le couloir. Les problèmes continuent."
+          },
+          "demand": 2,
+          "reading": true,
+          "disturbance": 15
+        },
+        {
+          "id": "harder",
+          "text": {
+            "en": "Harder: 35% of 240, and which is more, 30% of 50 or 50% of 30?",
+            "el": "Πιο δύσκολα: 35% του 240, και τι είναι περισσότερο, το 30% του 50 ή το 50% του 30;",
+            "ru": "Сложнее: 35% от 240 и что больше — 30% от 50 или 50% от 30?",
+            "de": "Schwieriger: 35 % von 240, und was ist mehr, 30 % von 50 oder 50 % von 30?",
+            "fr": "Plus difficile : 35 % de 240, et qu’est-ce qui est plus grand, 30 % de 50 ou 50 % de 30 ?"
+          },
+          "demand": 3,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "pull",
+          "text": {
+            "en": "Pulling it together: one method for any percentage.",
+            "el": "Σύνοψη: μία μέθοδος για κάθε ποσοστό.",
+            "ru": "Подводим итог: один способ для любого процента.",
+            "de": "Zusammenführen: eine Methode für jeden Prozentsatz.",
+            "fr": "Synthèse : une méthode pour n’importe quel pourcentage."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "close",
+          "text": {
+            "en": "The last minutes before the exit ticket.",
+            "el": "Τα τελευταία λεπτά πριν από το εισιτήριο εξόδου.",
+            "ru": "Последние минуты перед листком на выходе.",
+            "de": "Die letzten Minuten vor dem Exit-Ticket.",
+            "fr": "Les dernières minutes avant le ticket de sortie."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        }
+      ],
+      "right": {
+        "en": "20% of 60 = 12",
+        "el": "20% του 60 = 12",
+        "ru": "20% от 60 = 12",
+        "de": "20 % von 60 = 12",
+        "fr": "20 % de 60 = 12"
+      },
+      "misconceptions": [
+        {
+          "id": "divide-by-percent",
+          "share": 22,
+          "text": {
+            "en": "Divides the amount by the percentage: 20% of 60 is 60 ÷ 20.",
+            "el": "Διαιρεί το ποσό με το ποσοστό: το 20% του 60 είναι 60 ÷ 20.",
+            "ru": "Делит число на процент: 20% от 60 — это 60 ÷ 20.",
+            "de": "Teilt die Größe durch den Prozentsatz: 20 % von 60 ist 60 : 20.",
+            "fr": "Divise la quantité par le pourcentage : 20 % de 60, c’est 60 ÷ 20."
+          },
+          "answer": {
+            "en": "20% of 60 = 3",
+            "el": "20% του 60 = 3",
+            "ru": "20% от 60 = 3",
+            "de": "20 % von 60 = 3",
+            "fr": "20 % de 60 = 3"
+          }
+        },
+        {
+          "id": "subtract-percent",
+          "share": 18,
+          "text": {
+            "en": "Takes the percentage away from the amount: 20% of 60 is 60 − 20.",
+            "el": "Αφαιρεί το ποσοστό από το ποσό: το 20% του 60 είναι 60 − 20.",
+            "ru": "Вычитает процент из числа: 20% от 60 — это 60 − 20.",
+            "de": "Zieht den Prozentsatz von der Größe ab: 20 % von 60 ist 60 − 20.",
+            "fr": "Soustrait le pourcentage de la quantité : 20 % de 60, c’est 60 − 20."
+          },
+          "answer": {
+            "en": "20% of 60 = 40",
+            "el": "20% του 60 = 40",
+            "ru": "20% от 60 = 40",
+            "de": "20 % von 60 = 40",
+            "fr": "20 % de 60 = 40"
+          }
+        }
+      ],
+      "needs": [
+        {
+          "id": "focus",
+          "kind": "focus",
+          "share": 14,
+          "text": {
+            "en": "Finds it hard to keep focus: drifts off task more easily.",
+            "el": "Δυσκολεύεται να συγκεντρωθεί: ξεφεύγει από την εργασία πιο εύκολα.",
+            "ru": "Трудно удерживать внимание: легче отвлекается от задания.",
+            "de": "Fällt es schwer, konzentriert zu bleiben: schweift leichter ab.",
+            "fr": "A du mal à rester concentré : décroche plus facilement."
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "reading",
+          "share": 8,
+          "text": {
+            "en": "Needs reading support: a task with a lot of text is too hard without it.",
+            "el": "Χρειάζεται στήριξη στην ανάγνωση: μια εργασία με πολύ κείμενο είναι πολύ δύσκολη χωρίς αυτήν.",
+            "ru": "Нужна поддержка в чтении: задание с большим текстом без неё слишком трудное.",
+            "de": "Braucht Leseunterstützung: Eine Aufgabe mit viel Text ist ohne sie zu schwer.",
+            "fr": "A besoin d’aide en lecture : une tâche avec beaucoup de texte est trop difficile sans elle."
+          }
+        }
+      ],
+      "moves": [
+        {
+          "id": "explain",
+          "kind": "explain",
+          "text": {
+            "en": "Explain it to the whole class at the board, with an example, and take a question from a raised hand.",
+            "el": "Το εξηγείς σε όλη την τάξη στον πίνακα, με ένα παράδειγμα, και παίρνεις μια ερώτηση από ένα σηκωμένο χέρι.",
+            "ru": "Объясняешь всему классу у доски, с примером, и берёшь вопрос у того, кто поднял руку.",
+            "de": "Du erklärst es der ganzen Klasse an der Tafel, mit einem Beispiel, und nimmst eine Frage von einer gehobenen Hand.",
+            "fr": "Tu l’expliques à toute la classe au tableau, avec un exemple, et tu prends une question d’une main levée."
+          },
+          "terms": [
+            "teacher-fronted-whole-class",
+            "rule-explanation",
+            "worked-example"
+          ],
+          "why": {
+            "en": "A clear explanation with a worked example helps those who listen. But only a raised hand answers, so the same few speak, and a long stretch of teacher talk tires attention.",
+            "el": "Μια καθαρή εξήγηση με λυμένο παράδειγμα βοηθά όσους ακούν. Απαντά όμως μόνο ένα σηκωμένο χέρι, άρα μιλούν πάντα οι ίδιοι λίγοι, και πολλή ώρα ομιλίας του εκπαιδευτικού κουράζει την προσοχή.",
+            "ru": "Ясное объяснение с разобранным примером помогает тем, кто слушает. Но отвечает только поднятая рука, поэтому говорят одни и те же, а долгая речь учителя утомляет внимание.",
+            "de": "Eine klare Erklärung mit einem Lösungsbeispiel hilft denen, die zuhören. Aber es antwortet nur eine gehobene Hand, also sprechen immer dieselben wenigen, und lange Lehrerrede ermüdet die Aufmerksamkeit.",
+            "fr": "Une explication claire avec un exemple résolu aide ceux qui écoutent. Mais seule une main levée répond, donc ce sont toujours les mêmes qui parlent, et un long temps de parole de l’enseignant fatigue l’attention."
+          }
+        },
+        {
+          "id": "cold",
+          "kind": "cold-call",
+          "text": {
+            "en": "Ask a question, wait, then call on a learner you choose (no hands up).",
+            "el": "Κάνεις μια ερώτηση, περιμένεις, και μετά ζητάς απάντηση από έναν μαθητή που διαλέγεις εσύ (χωρίς σηκωμένα χέρια).",
+            "ru": "Задаёшь вопрос, ждёшь и вызываешь ученика, которого выбираешь сам (без поднятых рук).",
+            "de": "Du stellst eine Frage, wartest und rufst dann jemanden auf, den du auswählst (ohne Melden).",
+            "fr": "Tu poses une question, tu attends, puis tu interroges un élève que tu choisis (sans mains levées)."
+          },
+          "terms": [
+            "elicitation",
+            "concept-checking-questions"
+          ],
+          "why": {
+            "en": "Everyone has to be ready, so attention rises, and you hear what one learner really thinks — a hidden misconception may show. Calling on someone who is lost, in a tense room, can embarrass them.",
+            "el": "Όλοι πρέπει να είναι έτοιμοι, άρα η προσοχή ανεβαίνει, και ακούς τι σκέφτεται πραγματικά ένας μαθητής — μια κρυφή παρανόηση μπορεί να φανεί. Αν ρωτήσεις κάποιον που έχει χαθεί, σε τεταμένο κλίμα, μπορεί να εκτεθεί.",
+            "ru": "Готовы должны быть все, поэтому внимание растёт, и ты слышишь, что на самом деле думает ученик — скрытое заблуждение может проявиться. Вызвать того, кто запутался, в напряжённой атмосфере — значит поставить его в неловкое положение.",
+            "de": "Alle müssen bereit sein, also steigt die Aufmerksamkeit, und du hörst, was jemand wirklich denkt — eine verborgene Fehlvorstellung kann sichtbar werden. Wer verloren ist und in angespannter Stimmung aufgerufen wird, kann bloßgestellt werden.",
+            "fr": "Tout le monde doit être prêt, donc l’attention monte, et tu entends ce qu’un élève pense vraiment — une conception erronée cachée peut apparaître. Interroger un élève perdu, dans un climat tendu, peut l’embarrasser."
+          }
+        },
+        {
+          "id": "boards",
+          "kind": "whiteboards",
+          "text": {
+            "en": "Mini-whiteboards: everyone writes an answer to one question and holds it up at once.",
+            "el": "Μικροί πίνακες: όλοι γράφουν μια απάντηση σε μια ερώτηση και τη σηκώνουν ταυτόχρονα.",
+            "ru": "Мини-доски: все пишут ответ на один вопрос и одновременно поднимают доски.",
+            "de": "Mini-Whiteboards: Alle schreiben eine Antwort auf eine Frage und halten sie gleichzeitig hoch.",
+            "fr": "Ardoises : chacun écrit sa réponse à une question et tous la montrent en même temps."
+          },
+          "terms": [
+            "assessment-for-learning",
+            "low-stakes-quiz"
+          ],
+          "why": {
+            "en": "A check of the whole class: in a few seconds you see every answer, and the misconceptions become visible, so you can teach them again and sort tasks by level. Without a check they stay hidden until the exit ticket.",
+            "el": "Έλεγχος όλης της τάξης: σε λίγα δευτερόλεπτα βλέπεις κάθε απάντηση και οι παρανοήσεις γίνονται ορατές, ώστε να τις ξαναδιδάξεις και να μοιράσεις εργασίες ανά επίπεδο. Χωρίς έλεγχο μένουν κρυφές ως το εισιτήριο εξόδου.",
+            "ru": "Проверка всего класса: за несколько секунд ты видишь каждый ответ, и заблуждения становятся видны — их можно разобрать заново и раздать задания по уровням. Без проверки они остаются скрытыми до листка на выходе.",
+            "de": "Ein Check der ganzen Klasse: In wenigen Sekunden siehst du jede Antwort, Fehlvorstellungen werden sichtbar, und du kannst sie neu erklären und Aufgaben nach Niveau verteilen. Ohne Check bleiben sie bis zum Exit-Ticket verborgen.",
+            "fr": "Une vérification de toute la classe : en quelques secondes tu vois chaque réponse, les conceptions erronées deviennent visibles, tu peux les reprendre et répartir les tâches par niveau. Sans vérification, elles restent cachées jusqu’au ticket de sortie."
+          }
+        },
+        {
+          "id": "pair",
+          "kind": "think-pair-share",
+          "text": {
+            "en": "Think–pair–share: a minute alone, then explain your answer to your neighbour, then a few pairs share.",
+            "el": "Σκέψου–ζευγάρι–μοιράσου: ένα λεπτό ο καθένας μόνος, μετά εξηγεί την απάντησή του στον διπλανό, μετά λίγα ζευγάρια τη μοιράζονται.",
+            "ru": "Подумай–обсуди в паре–поделись: минута на размышление, потом объясни ответ соседу, потом несколько пар делятся.",
+            "de": "Think–Pair–Share: eine Minute allein nachdenken, dann dem Nachbarn die Antwort erklären, dann teilen einige Paare.",
+            "fr": "Réfléchir–partager en binôme–mettre en commun : une minute seul, puis on explique sa réponse à son voisin, puis quelques binômes partagent."
+          },
+          "terms": [
+            "pair-work",
+            "wait-time"
+          ],
+          "why": {
+            "en": "Everyone thinks and everyone speaks, so participation spreads and a partner with the right idea may put a wrong one right. Pairs who like to chat drift more easily.",
+            "el": "Όλοι σκέφτονται και όλοι μιλούν, άρα η συμμετοχή απλώνεται και ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Τα ζευγάρια που αρέσκονται στην κουβέντα ξεφεύγουν πιο εύκολα.",
+            "ru": "Думают и говорят все, поэтому участие распределяется, а сосед с верной идеей может исправить неверную. Пары, которые любят поболтать, отвлекаются легче.",
+            "de": "Alle denken und alle sprechen, die Beteiligung verteilt sich, und ein Partner mit der richtigen Idee kann eine falsche korrigieren. Paare, die gern quatschen, schweifen leichter ab.",
+            "fr": "Tout le monde réfléchit et parle, la participation se répartit et un voisin qui a la bonne idée peut corriger une idée fausse. Les binômes bavards décrochent plus facilement."
+          }
+        },
+        {
+          "id": "solo",
+          "kind": "individual",
+          "text": {
+            "en": "Individual practice: everyone works through the same exercises quietly.",
+            "el": "Ατομική εξάσκηση: όλοι δουλεύουν ήσυχα τις ίδιες ασκήσεις.",
+            "ru": "Самостоятельная практика: все тихо решают одни и те же упражнения.",
+            "de": "Einzelarbeit: Alle bearbeiten still dieselben Übungen.",
+            "fr": "Travail individuel : tout le monde fait les mêmes exercices en silence."
+          },
+          "terms": [
+            "individual-work",
+            "guided-practice"
+          ],
+          "why": {
+            "en": "Quiet practice builds fluency for those it fits. The same task for all is too hard for some (a reading-heavy task for those who need reading support) and too easy for others, who finish early and drift; a misconception is practised, not put right.",
+            "el": "Η ήσυχη εξάσκηση χτίζει ευχέρεια σε όσους ταιριάζει. Η ίδια εργασία για όλους είναι πολύ δύσκολη για κάποιους (μια εργασία με πολύ διάβασμα για όσους χρειάζονται στήριξη στην ανάγνωση) και πολύ εύκολη για άλλους, που τελειώνουν νωρίς και ξεφεύγουν· μια παρανόηση εξασκείται, δεν διορθώνεται.",
+            "ru": "Тихая практика развивает беглость у тех, кому задание подходит. Одно задание для всех слишком трудно для одних (много чтения для тех, кому нужна поддержка в чтении) и слишком легко для других — они быстро заканчивают и отвлекаются; заблуждение закрепляется, а не исправляется.",
+            "de": "Stilles Üben baut Sicherheit auf, wo es passt. Dieselbe Aufgabe für alle ist für manche zu schwer (viel Lesen für die, die Leseunterstützung brauchen) und für andere zu leicht — sie sind früh fertig und schweifen ab; eine Fehlvorstellung wird geübt, nicht korrigiert.",
+            "fr": "Un entraînement calme installe l’aisance chez ceux à qui il convient. La même tâche pour tous est trop difficile pour certains (beaucoup de lecture pour ceux qui ont besoin d’aide en lecture) et trop facile pour d’autres, qui finissent tôt et décrochent ; une conception erronée s’entraîne au lieu de se corriger."
+          }
+        },
+        {
+          "id": "extend",
+          "kind": "extension",
+          "text": {
+            "en": "Individual practice with an extension task ready for those who finish early.",
+            "el": "Ατομική εξάσκηση με μια εργασία επέκτασης έτοιμη για όσους τελειώνουν νωρίς.",
+            "ru": "Самостоятельная практика с дополнительным заданием для тех, кто закончит раньше.",
+            "de": "Einzelarbeit mit einer Zusatzaufgabe für alle, die früh fertig sind.",
+            "fr": "Travail individuel avec une tâche d’approfondissement prête pour ceux qui finissent tôt."
+          },
+          "terms": [
+            "optimal-challenge",
+            "differentiated-instruction",
+            "individual-work"
+          ],
+          "why": {
+            "en": "The quick learners meet a real challenge instead of waiting, so they keep learning and do not pull their neighbours off task.",
+            "el": "Οι γρήγοροι μαθητές βρίσκουν μια πραγματική πρόκληση αντί να περιμένουν, άρα συνεχίζουν να μαθαίνουν και δεν παρασύρουν τους διπλανούς τους.",
+            "ru": "Быстрые ученики получают настоящую задачу вместо ожидания, продолжают учиться и не отвлекают соседей.",
+            "de": "Die Schnellen bekommen eine echte Herausforderung statt zu warten, lernen weiter und ziehen ihre Nachbarn nicht vom Thema weg.",
+            "fr": "Les élèves rapides ont un vrai défi au lieu d’attendre : ils continuent d’apprendre et n’entraînent pas leurs voisins à décrocher."
+          }
+        },
+        {
+          "id": "reteach",
+          "kind": "reteach",
+          "text": {
+            "en": "Take the wrong answers you have seen and teach the idea again: show why the wrong answer cannot be right.",
+            "el": "Παίρνεις τις λάθος απαντήσεις που είδες και ξαναδιδάσκεις την ιδέα: δείχνεις γιατί η λάθος απάντηση δεν μπορεί να ισχύει.",
+            "ru": "Берёшь неверные ответы, которые увидел, и объясняешь идею заново: показываешь, почему неверный ответ не может быть правильным.",
+            "de": "Du nimmst die falschen Antworten, die du gesehen hast, und erklärst die Idee neu: Du zeigst, warum die falsche Antwort nicht stimmen kann.",
+            "fr": "Tu reprends les réponses fausses que tu as vues et tu réexpliques l’idée : tu montres pourquoi la réponse fausse ne peut pas être juste."
+          },
+          "terms": [
+            "error-analysis",
+            "feedback-model",
+            "cognitive-conflict"
+          ],
+          "why": {
+            "en": "Teaching a misconception again works when you know which one it is: after a check it puts most of them right; without one you are guessing and few change.",
+            "el": "Η εκ νέου διδασκαλία μιας παρανόησης πιάνει όταν ξέρεις ποια είναι: μετά από έλεγχο διορθώνει τις περισσότερες· χωρίς έλεγχο μαντεύεις και λίγοι αλλάζουν.",
+            "ru": "Повторное объяснение заблуждения работает, когда ты знаешь, какое оно: после проверки исправляется большинство; без неё ты гадаешь, и меняются немногие.",
+            "de": "Eine Fehlvorstellung neu zu erklären wirkt, wenn du weißt, welche es ist: Nach einem Check korrigiert es die meisten; ohne ihn rätst du, und wenige ändern ihre Idee.",
+            "fr": "Reprendre une conception erronée marche quand tu sais laquelle c’est : après une vérification, la plupart se corrigent ; sans elle tu devines et peu changent."
+          }
+        },
+        {
+          "id": "near",
+          "kind": "proximity",
+          "text": {
+            "en": "Walk over and teach from beside one table for a while.",
+            "el": "Πηγαίνεις και διδάσκεις για λίγο δίπλα σε ένα τραπέζι.",
+            "ru": "Подходишь и какое-то время ведёшь урок, стоя рядом с одним столом.",
+            "de": "Du gehst hin und unterrichtest eine Weile neben einem Tisch.",
+            "fr": "Tu te déplaces et tu enseignes un moment à côté d’une table."
+          },
+          "terms": [
+            "controller",
+            "face-saving-correction"
+          ],
+          "why": {
+            "en": "Your presence brings a whole table back without a word and without stopping the lesson; the rest of the class goes on with its task.",
+            "el": "Η παρουσία σου επαναφέρει ένα ολόκληρο τραπέζι χωρίς λέξη και χωρίς να σταματήσει το μάθημα· η υπόλοιπη τάξη συνεχίζει την εργασία της.",
+            "ru": "Твоё присутствие возвращает к работе целый стол без слов и без остановки урока; остальные продолжают задание.",
+            "de": "Deine Nähe holt einen ganzen Tisch ohne ein Wort zurück, ohne den Unterricht zu stoppen; der Rest der Klasse arbeitet weiter.",
+            "fr": "Ta présence ramène toute une table sans un mot et sans arrêter le cours ; le reste de la classe poursuit sa tâche."
+          }
+        },
+        {
+          "id": "signal",
+          "kind": "nonverbal",
+          "text": {
+            "en": "A quiet signal to one learner: eye contact, a nod at the task, a tap on the desk.",
+            "el": "Ένα διακριτικό σήμα σε έναν μαθητή: βλέμμα, ένα νεύμα προς την εργασία, ένα χτύπημα στο θρανίο.",
+            "ru": "Тихий сигнал одному ученику: взгляд, кивок на задание, лёгкий стук по парте.",
+            "de": "Ein leises Signal an eine Person: Blickkontakt, ein Nicken zur Aufgabe, ein Tippen auf den Tisch.",
+            "fr": "Un signal discret à un élève : un regard, un signe de tête vers la tâche, un petit coup sur la table."
+          },
+          "terms": [
+            "mime-and-gesture",
+            "face-saving-correction"
+          ],
+          "why": {
+            "en": "The learner is back on task, nobody else notices, and the climate is kept: a correction that saves face.",
+            "el": "Ο μαθητής επιστρέφει στην εργασία, κανείς άλλος δεν το προσέχει, και το κλίμα μένει καλό: μια διόρθωση που δεν εκθέτει.",
+            "ru": "Ученик возвращается к заданию, никто больше не замечает, и атмосфера сохраняется: замечание без потери лица.",
+            "de": "Die Person ist wieder bei der Aufgabe, niemand sonst merkt es, und das Klima bleibt: eine Korrektur, die das Gesicht wahrt.",
+            "fr": "L’élève se remet au travail, personne d’autre ne le remarque et le climat est préservé : une correction qui ménage la face."
+          }
+        },
+        {
+          "id": "scold",
+          "kind": "reprimand",
+          "text": {
+            "en": "Call the learner out by name in front of the class and tell them to get back to work.",
+            "el": "Αναφέρεσαι στον μαθητή με το όνομά του μπροστά σε όλη την τάξη και του λες να γυρίσει στη δουλειά.",
+            "ru": "Делаешь ученику замечание по имени при всём классе и велишь вернуться к работе.",
+            "de": "Du sprichst die Person vor der Klasse mit Namen an und sagst ihr, sie solle weiterarbeiten.",
+            "fr": "Tu interpelles l’élève par son nom devant la classe et tu lui dis de se remettre au travail."
+          },
+          "terms": [
+            "controller"
+          ],
+          "why": {
+            "en": "It works for a moment, but the climate cools for everyone and that learner is less willing to speak for the rest of the lesson.",
+            "el": "Πιάνει για λίγο, αλλά το κλίμα παγώνει για όλους και ο μαθητής αυτός θα μιλήσει πιο δύσκολα για το υπόλοιπο μάθημα.",
+            "ru": "На минуту помогает, но атмосфера холодеет для всех, а этот ученик до конца урока будет говорить неохотно.",
+            "de": "Es wirkt kurz, aber das Klima kühlt für alle ab, und diese Person spricht für den Rest der Stunde weniger gern.",
+            "fr": "Ça marche un moment, mais le climat se refroidit pour tous et cet élève prendra moins volontiers la parole jusqu’à la fin du cours."
+          }
+        },
+        {
+          "id": "reset",
+          "kind": "reset",
+          "text": {
+            "en": "A reset routine: “Pens down, eyes on me, three, two, one” — a short stretch, then start again.",
+            "el": "Μια ρουτίνα επανεκκίνησης: «Μολύβια κάτω, μάτια σε μένα, τρία, δύο, ένα» — μια μικρή διάταση και ξανά από την αρχή.",
+            "ru": "Ритуал перезапуска: «Ручки на стол, смотрим на меня, три, два, один» — короткая разминка, и начинаем снова.",
+            "de": "Eine Reset-Routine: „Stifte ab, Augen zu mir, drei, zwei, eins“ — kurz strecken, dann neu starten.",
+            "fr": "Une routine de remise à zéro : « Stylos posés, les yeux vers moi, trois, deux, un » — un court étirement, puis on recommence."
+          },
+          "terms": [
+            "brain-break",
+            "organiser"
+          ],
+          "why": {
+            "en": "When the room is loud, a practised routine brings everyone back at once and the noise drops. It costs half a segment, and in a calm room it is time lost.",
+            "el": "Όταν η αίθουσα φωνάζει, μια ρουτίνα που έχει εξασκηθεί φέρνει όλους πίσω μονομιάς και ο θόρυβος πέφτει. Κοστίζει μισό τμήμα, και σε ήσυχη αίθουσα είναι χαμένος χρόνος.",
+            "ru": "Когда в классе шумно, отработанный ритуал сразу возвращает всех, и шум падает. Он стоит половину отрезка, а в спокойном классе это потерянное время.",
+            "de": "Ist es laut, holt eine geübte Routine alle auf einmal zurück, und der Lärm sinkt. Sie kostet einen halben Abschnitt, und in einem ruhigen Raum ist das verlorene Zeit.",
+            "fr": "Quand la salle est bruyante, une routine bien rodée ramène tout le monde d’un coup et le bruit baisse. Elle coûte une demi-séquence, et dans une salle calme c’est du temps perdu."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed-class-fractions",
+      "version": "1.0.0",
+      "engine": "classroom@1",
+      "audience": "class",
+      "minutes": 20,
+      "title": {
+        "en": "Adding fractions in a mixed class",
+        "el": "Πρόσθεση κλασμάτων σε μια μικτή τάξη",
+        "ru": "Сложение дробей в разноуровневом классе",
+        "de": "Brüche addieren in einer gemischten Klasse",
+        "fr": "Additionner des fractions dans une classe hétérogène"
+      },
+      "summary": {
+        "en": "Some learners still struggle with what a fraction is, others already add unlike fractions. Find out who needs what, give each the task that stretches them, and make sure no misconception hides until the end.",
+        "el": "Κάποιοι μαθητές δυσκολεύονται ακόμα με το τι είναι κλάσμα, άλλοι προσθέτουν ήδη ετερώνυμα. Βρες ποιος χρειάζεται τι, δώσε στον καθένα την εργασία που τον ανεβάζει και φρόντισε καμία παρανόηση να μην κρυφτεί ως το τέλος.",
+        "ru": "Одни ещё не понимают, что такое дробь, другие уже складывают дроби с разными знаменателями. Выясни, кому что нужно, дай каждому задание по силам с небольшим вызовом и не дай заблуждениям спрятаться до конца урока.",
+        "de": "Manche ringen noch damit, was ein Bruch ist, andere addieren schon ungleichnamige Brüche. Finde heraus, wer was braucht, gib allen die Aufgabe, die sie fordert, und sorge dafür, dass sich keine Fehlvorstellung bis zum Ende versteckt.",
+        "fr": "Certains élèves peinent encore à comprendre ce qu’est une fraction, d’autres additionnent déjà des fractions de dénominateurs différents. Trouve qui a besoin de quoi, donne à chacun la tâche qui le fait progresser et veille à ce qu’aucune conception erronée ne se cache jusqu’à la fin."
+      },
+      "terms": [
+        "differentiated-instruction",
+        "optimal-challenge",
+        "scaffolding",
+        "assessment-for-learning",
+        "universal-design-for-learning"
+      ],
+      "size": {
+        "min": 20,
+        "max": 25
+      },
+      "spread": "mixed",
+      "chatty": 20,
+      "segments": [
+        {
+          "id": "recall",
+          "text": {
+            "en": "Warm-up: what does 3/4 of a pizza look like?",
+            "el": "Ζέσταμα: πώς μοιάζουν τα 3/4 μιας πίτσας;",
+            "ru": "Разминка: как выглядят 3/4 пиццы?",
+            "de": "Aufwärmen: Wie sehen 3/4 einer Pizza aus?",
+            "fr": "Échauffement : à quoi ressemblent les 3/4 d’une pizza ?"
+          },
+          "demand": 1,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "like",
+          "text": {
+            "en": "Adding fractions with the same denominator: 1/5 + 2/5.",
+            "el": "Πρόσθεση ομώνυμων κλασμάτων: 1/5 + 2/5.",
+            "ru": "Сложение дробей с одинаковым знаменателем: 1/5 + 2/5.",
+            "de": "Gleichnamige Brüche addieren: 1/5 + 2/5.",
+            "fr": "Additionner des fractions de même dénominateur : 1/5 + 2/5."
+          },
+          "demand": 1,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "unlike",
+          "text": {
+            "en": "The new step: 1/2 + 1/3 — why we need equal parts first.",
+            "el": "Το νέο βήμα: 1/2 + 1/3 — γιατί χρειαζόμαστε πρώτα ίσα μέρη.",
+            "ru": "Новый шаг: 1/2 + 1/3 — почему сначала нужны равные доли.",
+            "de": "Der neue Schritt: 1/2 + 1/3 — warum wir zuerst gleich große Teile brauchen.",
+            "fr": "La nouvelle étape : 1/2 + 1/3 — pourquoi il faut d’abord des parts égales."
+          },
+          "demand": 3,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "practice",
+          "text": {
+            "en": "Practice adding unlike fractions.",
+            "el": "Εξάσκηση στην πρόσθεση ετερώνυμων κλασμάτων.",
+            "ru": "Практика: сложение дробей с разными знаменателями.",
+            "de": "Übung: ungleichnamige Brüche addieren.",
+            "fr": "Entraînement : additionner des fractions de dénominateurs différents."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "words",
+          "text": {
+            "en": "Word problems: recipes and sharing a garden.",
+            "el": "Προβλήματα με λόγια: συνταγές και ένας κήπος που μοιράζεται.",
+            "ru": "Текстовые задачи: рецепты и деление огорода.",
+            "de": "Textaufgaben: Rezepte und ein geteilter Garten.",
+            "fr": "Problèmes : des recettes et un jardin partagé."
+          },
+          "demand": 2,
+          "reading": true,
+          "disturbance": 0
+        },
+        {
+          "id": "compare",
+          "text": {
+            "en": "Which is bigger, 2/3 or 3/5? Explain how you know.",
+            "el": "Ποιο είναι μεγαλύτερο, τα 2/3 ή τα 3/5; Εξήγησε πώς το ξέρεις.",
+            "ru": "Что больше: 2/3 или 3/5? Объясни, откуда ты знаешь.",
+            "de": "Was ist größer, 2/3 oder 3/5? Erkläre, woher du es weißt.",
+            "fr": "Lequel est le plus grand, 2/3 ou 3/5 ? Explique comment tu le sais."
+          },
+          "demand": 3,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "stretch",
+          "text": {
+            "en": "A last problem in words that mixes everything.",
+            "el": "Ένα τελευταίο πρόβλημα με λόγια που τα συνδυάζει όλα.",
+            "ru": "Последняя текстовая задача, где всё вместе.",
+            "de": "Eine letzte Textaufgabe, die alles verbindet.",
+            "fr": "Un dernier problème qui mélange tout."
+          },
+          "demand": 3,
+          "reading": true,
+          "disturbance": 0
+        },
+        {
+          "id": "close",
+          "text": {
+            "en": "The last minutes before the exit ticket.",
+            "el": "Τα τελευταία λεπτά πριν από το εισιτήριο εξόδου.",
+            "ru": "Последние минуты перед листком на выходе.",
+            "de": "Die letzten Minuten vor dem Exit-Ticket.",
+            "fr": "Les dernières minutes avant le ticket de sortie."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        }
+      ],
+      "right": {
+        "en": "1/2 + 1/3 = 5/6",
+        "el": "1/2 + 1/3 = 5/6",
+        "ru": "1/2 + 1/3 = 5/6",
+        "de": "1/2 + 1/3 = 5/6",
+        "fr": "1/2 + 1/3 = 5/6"
+      },
+      "misconceptions": [
+        {
+          "id": "add-tops-and-bottoms",
+          "share": 25,
+          "text": {
+            "en": "Adds the numerators and the denominators: 1/2 + 1/3 = 2/5.",
+            "el": "Προσθέτει αριθμητές και παρονομαστές: 1/2 + 1/3 = 2/5.",
+            "ru": "Складывает числители и знаменатели: 1/2 + 1/3 = 2/5.",
+            "de": "Addiert Zähler und Nenner: 1/2 + 1/3 = 2/5.",
+            "fr": "Additionne les numérateurs et les dénominateurs : 1/2 + 1/3 = 2/5."
+          },
+          "answer": {
+            "en": "1/2 + 1/3 = 2/5",
+            "el": "1/2 + 1/3 = 2/5",
+            "ru": "1/2 + 1/3 = 2/5",
+            "de": "1/2 + 1/3 = 2/5",
+            "fr": "1/2 + 1/3 = 2/5"
+          }
+        },
+        {
+          "id": "bigger-denominator",
+          "share": 15,
+          "text": {
+            "en": "Thinks a bigger denominator makes a bigger fraction: 1/8 > 1/4.",
+            "el": "Πιστεύει ότι μεγαλύτερος παρονομαστής σημαίνει μεγαλύτερο κλάσμα: 1/8 > 1/4.",
+            "ru": "Думает, что больший знаменатель даёт большую дробь: 1/8 > 1/4.",
+            "de": "Glaubt, ein größerer Nenner mache den Bruch größer: 1/8 > 1/4.",
+            "fr": "Pense qu’un plus grand dénominateur donne une plus grande fraction : 1/8 > 1/4."
+          },
+          "answer": {
+            "en": "1/2 + 1/3 = 1/6 (thirds are smaller than halves, so…)",
+            "el": "1/2 + 1/3 = 1/6 (τα τρίτα είναι μικρότερα από τα μισά, άρα…)",
+            "ru": "1/2 + 1/3 = 1/6 (трети меньше половин, значит…)",
+            "de": "1/2 + 1/3 = 1/6 (Drittel sind kleiner als Halbe, also …)",
+            "fr": "1/2 + 1/3 = 1/6 (les tiers sont plus petits que les demis, donc…)"
+          }
+        }
+      ],
+      "needs": [
+        {
+          "id": "reading",
+          "kind": "reading",
+          "share": 15,
+          "text": {
+            "en": "Needs reading support: a task with a lot of text is too hard without it.",
+            "el": "Χρειάζεται στήριξη στην ανάγνωση: μια εργασία με πολύ κείμενο είναι πολύ δύσκολη χωρίς αυτήν.",
+            "ru": "Нужна поддержка в чтении: задание с большим текстом без неё слишком трудное.",
+            "de": "Braucht Leseunterstützung: Eine Aufgabe mit viel Text ist ohne sie zu schwer.",
+            "fr": "A besoin d’aide en lecture : une tâche avec beaucoup de texte est trop difficile sans elle."
+          }
+        },
+        {
+          "id": "focus",
+          "kind": "focus",
+          "share": 8,
+          "text": {
+            "en": "Finds it hard to keep focus: drifts off task more easily.",
+            "el": "Δυσκολεύεται να συγκεντρωθεί: ξεφεύγει από την εργασία πιο εύκολα.",
+            "ru": "Трудно удерживать внимание: легче отвлекается от задания.",
+            "de": "Fällt es schwer, konzentriert zu bleiben: schweift leichter ab.",
+            "fr": "A du mal à rester concentré : décroche plus facilement."
+          }
+        }
+      ],
+      "moves": [
+        {
+          "id": "explain",
+          "kind": "explain",
+          "text": {
+            "en": "Explain it to the whole class at the board, with an example, and take a question from a raised hand.",
+            "el": "Το εξηγείς σε όλη την τάξη στον πίνακα, με ένα παράδειγμα, και παίρνεις μια ερώτηση από ένα σηκωμένο χέρι.",
+            "ru": "Объясняешь всему классу у доски, с примером, и берёшь вопрос у того, кто поднял руку.",
+            "de": "Du erklärst es der ganzen Klasse an der Tafel, mit einem Beispiel, und nimmst eine Frage von einer gehobenen Hand.",
+            "fr": "Tu l’expliques à toute la classe au tableau, avec un exemple, et tu prends une question d’une main levée."
+          },
+          "terms": [
+            "teacher-fronted-whole-class",
+            "rule-explanation",
+            "worked-example"
+          ],
+          "why": {
+            "en": "A clear explanation with a worked example helps those who listen. But only a raised hand answers, so the same few speak, and a long stretch of teacher talk tires attention.",
+            "el": "Μια καθαρή εξήγηση με λυμένο παράδειγμα βοηθά όσους ακούν. Απαντά όμως μόνο ένα σηκωμένο χέρι, άρα μιλούν πάντα οι ίδιοι λίγοι, και πολλή ώρα ομιλίας του εκπαιδευτικού κουράζει την προσοχή.",
+            "ru": "Ясное объяснение с разобранным примером помогает тем, кто слушает. Но отвечает только поднятая рука, поэтому говорят одни и те же, а долгая речь учителя утомляет внимание.",
+            "de": "Eine klare Erklärung mit einem Lösungsbeispiel hilft denen, die zuhören. Aber es antwortet nur eine gehobene Hand, also sprechen immer dieselben wenigen, und lange Lehrerrede ermüdet die Aufmerksamkeit.",
+            "fr": "Une explication claire avec un exemple résolu aide ceux qui écoutent. Mais seule une main levée répond, donc ce sont toujours les mêmes qui parlent, et un long temps de parole de l’enseignant fatigue l’attention."
+          }
+        },
+        {
+          "id": "boards",
+          "kind": "whiteboards",
+          "text": {
+            "en": "Mini-whiteboards: everyone writes an answer to one question and holds it up at once.",
+            "el": "Μικροί πίνακες: όλοι γράφουν μια απάντηση σε μια ερώτηση και τη σηκώνουν ταυτόχρονα.",
+            "ru": "Мини-доски: все пишут ответ на один вопрос и одновременно поднимают доски.",
+            "de": "Mini-Whiteboards: Alle schreiben eine Antwort auf eine Frage und halten sie gleichzeitig hoch.",
+            "fr": "Ardoises : chacun écrit sa réponse à une question et tous la montrent en même temps."
+          },
+          "terms": [
+            "assessment-for-learning",
+            "low-stakes-quiz"
+          ],
+          "why": {
+            "en": "A check of the whole class: in a few seconds you see every answer, and the misconceptions become visible, so you can teach them again and sort tasks by level. Without a check they stay hidden until the exit ticket.",
+            "el": "Έλεγχος όλης της τάξης: σε λίγα δευτερόλεπτα βλέπεις κάθε απάντηση και οι παρανοήσεις γίνονται ορατές, ώστε να τις ξαναδιδάξεις και να μοιράσεις εργασίες ανά επίπεδο. Χωρίς έλεγχο μένουν κρυφές ως το εισιτήριο εξόδου.",
+            "ru": "Проверка всего класса: за несколько секунд ты видишь каждый ответ, и заблуждения становятся видны — их можно разобрать заново и раздать задания по уровням. Без проверки они остаются скрытыми до листка на выходе.",
+            "de": "Ein Check der ganzen Klasse: In wenigen Sekunden siehst du jede Antwort, Fehlvorstellungen werden sichtbar, und du kannst sie neu erklären und Aufgaben nach Niveau verteilen. Ohne Check bleiben sie bis zum Exit-Ticket verborgen.",
+            "fr": "Une vérification de toute la classe : en quelques secondes tu vois chaque réponse, les conceptions erronées deviennent visibles, tu peux les reprendre et répartir les tâches par niveau. Sans vérification, elles restent cachées jusqu’au ticket de sortie."
+          }
+        },
+        {
+          "id": "tiered",
+          "kind": "tiered",
+          "text": {
+            "en": "Tiered tasks: three versions of the task — with support and a worked start, the core task, and a stretch — each learner gets the one that fits.",
+            "el": "Εργασίες σε επίπεδα: τρεις εκδοχές της εργασίας — με στήριξη και λυμένη αρχή, η βασική, και μια πιο απαιτητική — κάθε μαθητής παίρνει αυτή που του ταιριάζει.",
+            "ru": "Задания по уровням: три версии — с опорой и разобранным началом, основная и усложнённая — каждый получает подходящую.",
+            "de": "Gestufte Aufgaben: drei Fassungen — mit Hilfe und gelöstem Anfang, die Kernaufgabe und eine Herausforderung — jede und jeder bekommt die passende.",
+            "fr": "Tâches différenciées : trois versions — avec appui et début résolu, la tâche de base, et un défi — chacun reçoit celle qui lui convient."
+          },
+          "terms": [
+            "differentiated-instruction",
+            "optimal-challenge",
+            "scaffolding"
+          ],
+          "why": {
+            "en": "When the task fits, everyone learns more: the support helps those who read slowly or are behind, the stretch keeps the quick ones busy. It works when you know who needs which tier — after a check; without one the tiers are guesses.",
+            "el": "Όταν η εργασία ταιριάζει, όλοι μαθαίνουν περισσότερο: η στήριξη βοηθά όσους διαβάζουν αργά ή έχουν μείνει πίσω, η δύσκολη εκδοχή κρατά απασχολημένους τους γρήγορους. Πιάνει όταν ξέρεις ποιος χρειάζεται ποιο επίπεδο — μετά από έλεγχο· χωρίς αυτόν τα επίπεδα είναι μαντεψιές.",
+            "ru": "Когда задание подходит, все учатся больше: опора помогает тем, кто медленно читает или отстал, усложнение занимает быстрых. Это работает, когда ты знаешь, кому какой уровень, — после проверки; без неё уровни — догадки.",
+            "de": "Wenn die Aufgabe passt, lernen alle mehr: Die Hilfe stützt, wer langsam liest oder zurückliegt, die Herausforderung beschäftigt die Schnellen. Es wirkt, wenn du weißt, wer welche Stufe braucht — nach einem Check; ohne ihn sind die Stufen geraten.",
+            "fr": "Quand la tâche convient, tout le monde apprend davantage : l’appui aide ceux qui lisent lentement ou sont en retard, le défi occupe les plus rapides. Cela marche quand tu sais qui a besoin de quel niveau — après une vérification ; sans elle, les niveaux sont des suppositions."
+          }
+        },
+        {
+          "id": "solo",
+          "kind": "individual",
+          "text": {
+            "en": "Individual practice: everyone works through the same exercises quietly.",
+            "el": "Ατομική εξάσκηση: όλοι δουλεύουν ήσυχα τις ίδιες ασκήσεις.",
+            "ru": "Самостоятельная практика: все тихо решают одни и те же упражнения.",
+            "de": "Einzelarbeit: Alle bearbeiten still dieselben Übungen.",
+            "fr": "Travail individuel : tout le monde fait les mêmes exercices en silence."
+          },
+          "terms": [
+            "individual-work",
+            "guided-practice"
+          ],
+          "why": {
+            "en": "Quiet practice builds fluency for those it fits. The same task for all is too hard for some (a reading-heavy task for those who need reading support) and too easy for others, who finish early and drift; a misconception is practised, not put right.",
+            "el": "Η ήσυχη εξάσκηση χτίζει ευχέρεια σε όσους ταιριάζει. Η ίδια εργασία για όλους είναι πολύ δύσκολη για κάποιους (μια εργασία με πολύ διάβασμα για όσους χρειάζονται στήριξη στην ανάγνωση) και πολύ εύκολη για άλλους, που τελειώνουν νωρίς και ξεφεύγουν· μια παρανόηση εξασκείται, δεν διορθώνεται.",
+            "ru": "Тихая практика развивает беглость у тех, кому задание подходит. Одно задание для всех слишком трудно для одних (много чтения для тех, кому нужна поддержка в чтении) и слишком легко для других — они быстро заканчивают и отвлекаются; заблуждение закрепляется, а не исправляется.",
+            "de": "Stilles Üben baut Sicherheit auf, wo es passt. Dieselbe Aufgabe für alle ist für manche zu schwer (viel Lesen für die, die Leseunterstützung brauchen) und für andere zu leicht — sie sind früh fertig und schweifen ab; eine Fehlvorstellung wird geübt, nicht korrigiert.",
+            "fr": "Un entraînement calme installe l’aisance chez ceux à qui il convient. La même tâche pour tous est trop difficile pour certains (beaucoup de lecture pour ceux qui ont besoin d’aide en lecture) et trop facile pour d’autres, qui finissent tôt et décrochent ; une conception erronée s’entraîne au lieu de se corriger."
+          }
+        },
+        {
+          "id": "extend",
+          "kind": "extension",
+          "text": {
+            "en": "Individual practice with an extension task ready for those who finish early.",
+            "el": "Ατομική εξάσκηση με μια εργασία επέκτασης έτοιμη για όσους τελειώνουν νωρίς.",
+            "ru": "Самостоятельная практика с дополнительным заданием для тех, кто закончит раньше.",
+            "de": "Einzelarbeit mit einer Zusatzaufgabe für alle, die früh fertig sind.",
+            "fr": "Travail individuel avec une tâche d’approfondissement prête pour ceux qui finissent tôt."
+          },
+          "terms": [
+            "optimal-challenge",
+            "differentiated-instruction",
+            "individual-work"
+          ],
+          "why": {
+            "en": "The quick learners meet a real challenge instead of waiting, so they keep learning and do not pull their neighbours off task.",
+            "el": "Οι γρήγοροι μαθητές βρίσκουν μια πραγματική πρόκληση αντί να περιμένουν, άρα συνεχίζουν να μαθαίνουν και δεν παρασύρουν τους διπλανούς τους.",
+            "ru": "Быстрые ученики получают настоящую задачу вместо ожидания, продолжают учиться и не отвлекают соседей.",
+            "de": "Die Schnellen bekommen eine echte Herausforderung statt zu warten, lernen weiter und ziehen ihre Nachbarn nicht vom Thema weg.",
+            "fr": "Les élèves rapides ont un vrai défi au lieu d’attendre : ils continuent d’apprendre et n’entraînent pas leurs voisins à décrocher."
+          }
+        },
+        {
+          "id": "reteach",
+          "kind": "reteach",
+          "text": {
+            "en": "Take the wrong answers you have seen and teach the idea again: show why the wrong answer cannot be right.",
+            "el": "Παίρνεις τις λάθος απαντήσεις που είδες και ξαναδιδάσκεις την ιδέα: δείχνεις γιατί η λάθος απάντηση δεν μπορεί να ισχύει.",
+            "ru": "Берёшь неверные ответы, которые увидел, и объясняешь идею заново: показываешь, почему неверный ответ не может быть правильным.",
+            "de": "Du nimmst die falschen Antworten, die du gesehen hast, und erklärst die Idee neu: Du zeigst, warum die falsche Antwort nicht stimmen kann.",
+            "fr": "Tu reprends les réponses fausses que tu as vues et tu réexpliques l’idée : tu montres pourquoi la réponse fausse ne peut pas être juste."
+          },
+          "terms": [
+            "error-analysis",
+            "feedback-model",
+            "cognitive-conflict"
+          ],
+          "why": {
+            "en": "Teaching a misconception again works when you know which one it is: after a check it puts most of them right; without one you are guessing and few change.",
+            "el": "Η εκ νέου διδασκαλία μιας παρανόησης πιάνει όταν ξέρεις ποια είναι: μετά από έλεγχο διορθώνει τις περισσότερες· χωρίς έλεγχο μαντεύεις και λίγοι αλλάζουν.",
+            "ru": "Повторное объяснение заблуждения работает, когда ты знаешь, какое оно: после проверки исправляется большинство; без неё ты гадаешь, и меняются немногие.",
+            "de": "Eine Fehlvorstellung neu zu erklären wirkt, wenn du weißt, welche es ist: Nach einem Check korrigiert es die meisten; ohne ihn rätst du, und wenige ändern ihre Idee.",
+            "fr": "Reprendre une conception erronée marche quand tu sais laquelle c’est : après une vérification, la plupart se corrigent ; sans elle tu devines et peu changent."
+          }
+        },
+        {
+          "id": "cold",
+          "kind": "cold-call",
+          "text": {
+            "en": "Ask a question, wait, then call on a learner you choose (no hands up).",
+            "el": "Κάνεις μια ερώτηση, περιμένεις, και μετά ζητάς απάντηση από έναν μαθητή που διαλέγεις εσύ (χωρίς σηκωμένα χέρια).",
+            "ru": "Задаёшь вопрос, ждёшь и вызываешь ученика, которого выбираешь сам (без поднятых рук).",
+            "de": "Du stellst eine Frage, wartest und rufst dann jemanden auf, den du auswählst (ohne Melden).",
+            "fr": "Tu poses une question, tu attends, puis tu interroges un élève que tu choisis (sans mains levées)."
+          },
+          "terms": [
+            "elicitation",
+            "concept-checking-questions"
+          ],
+          "why": {
+            "en": "Everyone has to be ready, so attention rises, and you hear what one learner really thinks — a hidden misconception may show. Calling on someone who is lost, in a tense room, can embarrass them.",
+            "el": "Όλοι πρέπει να είναι έτοιμοι, άρα η προσοχή ανεβαίνει, και ακούς τι σκέφτεται πραγματικά ένας μαθητής — μια κρυφή παρανόηση μπορεί να φανεί. Αν ρωτήσεις κάποιον που έχει χαθεί, σε τεταμένο κλίμα, μπορεί να εκτεθεί.",
+            "ru": "Готовы должны быть все, поэтому внимание растёт, и ты слышишь, что на самом деле думает ученик — скрытое заблуждение может проявиться. Вызвать того, кто запутался, в напряжённой атмосфере — значит поставить его в неловкое положение.",
+            "de": "Alle müssen bereit sein, also steigt die Aufmerksamkeit, und du hörst, was jemand wirklich denkt — eine verborgene Fehlvorstellung kann sichtbar werden. Wer verloren ist und in angespannter Stimmung aufgerufen wird, kann bloßgestellt werden.",
+            "fr": "Tout le monde doit être prêt, donc l’attention monte, et tu entends ce qu’un élève pense vraiment — une conception erronée cachée peut apparaître. Interroger un élève perdu, dans un climat tendu, peut l’embarrasser."
+          }
+        },
+        {
+          "id": "pair",
+          "kind": "think-pair-share",
+          "text": {
+            "en": "Think–pair–share: a minute alone, then explain your answer to your neighbour, then a few pairs share.",
+            "el": "Σκέψου–ζευγάρι–μοιράσου: ένα λεπτό ο καθένας μόνος, μετά εξηγεί την απάντησή του στον διπλανό, μετά λίγα ζευγάρια τη μοιράζονται.",
+            "ru": "Подумай–обсуди в паре–поделись: минута на размышление, потом объясни ответ соседу, потом несколько пар делятся.",
+            "de": "Think–Pair–Share: eine Minute allein nachdenken, dann dem Nachbarn die Antwort erklären, dann teilen einige Paare.",
+            "fr": "Réfléchir–partager en binôme–mettre en commun : une minute seul, puis on explique sa réponse à son voisin, puis quelques binômes partagent."
+          },
+          "terms": [
+            "pair-work",
+            "wait-time"
+          ],
+          "why": {
+            "en": "Everyone thinks and everyone speaks, so participation spreads and a partner with the right idea may put a wrong one right. Pairs who like to chat drift more easily.",
+            "el": "Όλοι σκέφτονται και όλοι μιλούν, άρα η συμμετοχή απλώνεται και ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Τα ζευγάρια που αρέσκονται στην κουβέντα ξεφεύγουν πιο εύκολα.",
+            "ru": "Думают и говорят все, поэтому участие распределяется, а сосед с верной идеей может исправить неверную. Пары, которые любят поболтать, отвлекаются легче.",
+            "de": "Alle denken und alle sprechen, die Beteiligung verteilt sich, und ein Partner mit der richtigen Idee kann eine falsche korrigieren. Paare, die gern quatschen, schweifen leichter ab.",
+            "fr": "Tout le monde réfléchit et parle, la participation se répartit et un voisin qui a la bonne idée peut corriger une idée fausse. Les binômes bavards décrochent plus facilement."
+          }
+        },
+        {
+          "id": "roles",
+          "kind": "group-roles",
+          "text": {
+            "en": "Group work with roles: at each table a reader, a writer, a checker and a speaker, and a clear product in eight minutes.",
+            "el": "Ομαδική εργασία με ρόλους: σε κάθε τραπέζι ένας αναγνώστης, ένας γραφέας, ένας ελεγκτής και ένας εκπρόσωπος, και ένα σαφές προϊόν σε οκτώ λεπτά.",
+            "ru": "Работа в группах с ролями: за каждым столом чтец, секретарь, проверяющий и докладчик, и понятный результат за восемь минут.",
+            "de": "Gruppenarbeit mit Rollen: an jedem Tisch eine Vorleserin, ein Schreiber, eine Prüferin und ein Sprecher, und ein klares Ergebnis in acht Minuten.",
+            "fr": "Travail de groupe avec rôles : à chaque table un lecteur, un secrétaire, un vérificateur et un porte-parole, et une production claire en huit minutes."
+          },
+          "terms": [
+            "group-work",
+            "collaborative-cooperative-learning",
+            "jigsaw"
+          ],
+          "why": {
+            "en": "Roles give each learner a part, so participation spreads and nobody rides along; a tablemate with the right idea can put a wrong one right. In a room that is already loud nobody hears anyone, and the gain halves.",
+            "el": "Οι ρόλοι δίνουν σε κάθε μαθητή ένα κομμάτι, άρα η συμμετοχή απλώνεται και κανείς δεν κάθεται· ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Σε αίθουσα που ήδη φωνάζει κανείς δεν ακούει κανέναν και το όφελος μισεύει.",
+            "ru": "Роли дают каждому свою часть, участие распределяется, и никто не отсиживается; сосед с верной идеей может исправить неверную. В уже шумном классе никто никого не слышит, и польза уменьшается вдвое.",
+            "de": "Rollen geben allen einen Teil, die Beteiligung verteilt sich, niemand läuft nur mit; wer am Tisch die richtige Idee hat, kann eine falsche korrigieren. In einem schon lauten Raum hört niemand den anderen, und der Gewinn halbiert sich.",
+            "fr": "Les rôles donnent une part à chacun, la participation se répartit et personne ne se cache ; un camarade qui a la bonne idée peut corriger une idée fausse. Dans une salle déjà bruyante, personne n’entend personne et le bénéfice est divisé par deux."
+          }
+        },
+        {
+          "id": "signal",
+          "kind": "nonverbal",
+          "text": {
+            "en": "A quiet signal to one learner: eye contact, a nod at the task, a tap on the desk.",
+            "el": "Ένα διακριτικό σήμα σε έναν μαθητή: βλέμμα, ένα νεύμα προς την εργασία, ένα χτύπημα στο θρανίο.",
+            "ru": "Тихий сигнал одному ученику: взгляд, кивок на задание, лёгкий стук по парте.",
+            "de": "Ein leises Signal an eine Person: Blickkontakt, ein Nicken zur Aufgabe, ein Tippen auf den Tisch.",
+            "fr": "Un signal discret à un élève : un regard, un signe de tête vers la tâche, un petit coup sur la table."
+          },
+          "terms": [
+            "mime-and-gesture",
+            "face-saving-correction"
+          ],
+          "why": {
+            "en": "The learner is back on task, nobody else notices, and the climate is kept: a correction that saves face.",
+            "el": "Ο μαθητής επιστρέφει στην εργασία, κανείς άλλος δεν το προσέχει, και το κλίμα μένει καλό: μια διόρθωση που δεν εκθέτει.",
+            "ru": "Ученик возвращается к заданию, никто больше не замечает, и атмосфера сохраняется: замечание без потери лица.",
+            "de": "Die Person ist wieder bei der Aufgabe, niemand sonst merkt es, und das Klima bleibt: eine Korrektur, die das Gesicht wahrt.",
+            "fr": "L’élève se remet au travail, personne d’autre ne le remarque et le climat est préservé : une correction qui ménage la face."
+          }
+        },
+        {
+          "id": "near",
+          "kind": "proximity",
+          "text": {
+            "en": "Walk over and teach from beside one table for a while.",
+            "el": "Πηγαίνεις και διδάσκεις για λίγο δίπλα σε ένα τραπέζι.",
+            "ru": "Подходишь и какое-то время ведёшь урок, стоя рядом с одним столом.",
+            "de": "Du gehst hin und unterrichtest eine Weile neben einem Tisch.",
+            "fr": "Tu te déplaces et tu enseignes un moment à côté d’une table."
+          },
+          "terms": [
+            "controller",
+            "face-saving-correction"
+          ],
+          "why": {
+            "en": "Your presence brings a whole table back without a word and without stopping the lesson; the rest of the class goes on with its task.",
+            "el": "Η παρουσία σου επαναφέρει ένα ολόκληρο τραπέζι χωρίς λέξη και χωρίς να σταματήσει το μάθημα· η υπόλοιπη τάξη συνεχίζει την εργασία της.",
+            "ru": "Твоё присутствие возвращает к работе целый стол без слов и без остановки урока; остальные продолжают задание.",
+            "de": "Deine Nähe holt einen ganzen Tisch ohne ein Wort zurück, ohne den Unterricht zu stoppen; der Rest der Klasse arbeitet weiter.",
+            "fr": "Ta présence ramène toute une table sans un mot et sans arrêter le cours ; le reste de la classe poursuit sa tâche."
+          }
+        }
+      ]
+    },
+    {
+      "id": "group-work-noise",
+      "version": "1.0.0",
+      "engine": "classroom@1",
+      "audience": "class",
+      "minutes": 20,
+      "title": {
+        "en": "Group work that gets loud",
+        "el": "Ομαδική εργασία που γίνεται θορυβώδης",
+        "ru": "Групповая работа, в которой становится шумно",
+        "de": "Gruppenarbeit, die laut wird",
+        "fr": "Un travail de groupe qui devient bruyant"
+      },
+      "summary": {
+        "en": "A science lesson on floating and sinking with tables of four. Group work can teach a lot, or turn into noise and a few doing all the work. Set it up, keep it working, and check what the groups really understood.",
+        "el": "Ένα μάθημα φυσικών για το γιατί κάτι επιπλέει ή βυθίζεται, με τραπέζια των τεσσάρων. Η ομαδική εργασία μπορεί να διδάξει πολλά ή να γίνει φασαρία με λίγους να κάνουν όλη τη δουλειά. Στήσε την, κράτα τη να δουλεύει και έλεγξε τι κατάλαβαν πραγματικά οι ομάδες.",
+        "ru": "Урок естествознания о том, почему предметы плавают или тонут, за столами по четыре. Групповая работа может многому научить — или превратиться в шум, где работают немногие. Организуй её, удержи в рабочем русле и проверь, что группы поняли на самом деле.",
+        "de": "Eine Naturwissenschaftsstunde über Schwimmen und Sinken, an Vierertischen. Gruppenarbeit kann viel lehren oder zu Lärm werden, bei dem wenige alles machen. Richte sie ein, halte sie am Laufen und prüfe, was die Gruppen wirklich verstanden haben.",
+        "fr": "Un cours de sciences sur ce qui flotte et ce qui coule, par tables de quatre. Le travail de groupe peut beaucoup apprendre, ou tourner au bruit avec quelques-uns qui font tout. Mets-le en place, fais-le fonctionner et vérifie ce que les groupes ont vraiment compris."
+      },
+      "terms": [
+        "group-work",
+        "collaborative-cooperative-learning",
+        "jigsaw",
+        "organiser",
+        "brain-break"
+      ],
+      "size": {
+        "min": 20,
+        "max": 25
+      },
+      "spread": "mixed",
+      "chatty": 55,
+      "segments": [
+        {
+          "id": "predict",
+          "text": {
+            "en": "Objects on each table: a candle, a coin, an apple, a key. Predict: float or sink?",
+            "el": "Αντικείμενα σε κάθε τραπέζι: ένα κερί, ένα νόμισμα, ένα μήλο, ένα κλειδί. Πρόβλεψη: επιπλέει ή βυθίζεται;",
+            "ru": "На каждом столе предметы: свеча, монета, яблоко, ключ. Прогноз: плавает или тонет?",
+            "de": "Auf jedem Tisch: eine Kerze, eine Münze, ein Apfel, ein Schlüssel. Vorhersage: schwimmt es oder sinkt es?",
+            "fr": "Sur chaque table : une bougie, une pièce, une pomme, une clé. Prédiction : ça flotte ou ça coule ?"
+          },
+          "demand": 1,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "test",
+          "text": {
+            "en": "The groups test their objects in tubs of water.",
+            "el": "Οι ομάδες δοκιμάζουν τα αντικείμενά τους σε λεκάνες με νερό.",
+            "ru": "Группы проверяют предметы в тазиках с водой.",
+            "de": "Die Gruppen testen ihre Gegenstände in Wasserwannen.",
+            "fr": "Les groupes testent leurs objets dans des bacs d’eau."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 5
+        },
+        {
+          "id": "pattern",
+          "text": {
+            "en": "Look for a pattern: what do the floaters have in common?",
+            "el": "Ψάχνουμε μοτίβο: τι κοινό έχουν όσα επιπλέουν;",
+            "ru": "Ищем закономерность: что общего у плавающих предметов?",
+            "de": "Ein Muster suchen: Was haben die schwimmenden gemeinsam?",
+            "fr": "Chercher une régularité : qu’ont en commun les objets qui flottent ?"
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "read",
+          "text": {
+            "en": "A short text on density, with a table of materials.",
+            "el": "Ένα σύντομο κείμενο για την πυκνότητα, με πίνακα υλικών.",
+            "ru": "Короткий текст о плотности с таблицей материалов.",
+            "de": "Ein kurzer Text über Dichte, mit einer Tabelle von Stoffen.",
+            "fr": "Un court texte sur la masse volumique, avec un tableau de matériaux."
+          },
+          "demand": 2,
+          "reading": true,
+          "disturbance": 0
+        },
+        {
+          "id": "explain",
+          "text": {
+            "en": "Each group writes an explanation; next door a chair falls over.",
+            "el": "Κάθε ομάδα γράφει μια εξήγηση· στη διπλανή αίθουσα πέφτει μια καρέκλα.",
+            "ru": "Каждая группа пишет объяснение; за стеной с грохотом падает стул.",
+            "de": "Jede Gruppe schreibt eine Erklärung; nebenan fällt ein Stuhl um.",
+            "fr": "Chaque groupe écrit une explication ; à côté, une chaise tombe."
+          },
+          "demand": 3,
+          "reading": false,
+          "disturbance": 10
+        },
+        {
+          "id": "challenge",
+          "text": {
+            "en": "Challenge: make the sinking lump of clay float.",
+            "el": "Πρόκληση: κάνε τον πλαστελίνο που βυθίζεται να επιπλεύσει.",
+            "ru": "Задача: заставь тонущий комок пластилина плавать.",
+            "de": "Herausforderung: Bring den sinkenden Knetklumpen zum Schwimmen.",
+            "fr": "Défi : faire flotter la boule de pâte à modeler qui coule."
+          },
+          "demand": 3,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "share",
+          "text": {
+            "en": "Groups share what they found.",
+            "el": "Οι ομάδες μοιράζονται τι βρήκαν.",
+            "ru": "Группы рассказывают, что нашли.",
+            "de": "Die Gruppen teilen, was sie herausgefunden haben.",
+            "fr": "Les groupes partagent ce qu’ils ont trouvé."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        },
+        {
+          "id": "close",
+          "text": {
+            "en": "The last minutes before the exit ticket.",
+            "el": "Τα τελευταία λεπτά πριν από το εισιτήριο εξόδου.",
+            "ru": "Последние минуты перед листком на выходе.",
+            "de": "Die letzten Minuten vor dem Exit-Ticket.",
+            "fr": "Les dernières minutes avant le ticket de sortie."
+          },
+          "demand": 2,
+          "reading": false,
+          "disturbance": 0
+        }
+      ],
+      "right": {
+        "en": "It floats if it is less dense than water.",
+        "el": "Επιπλέει αν έχει μικρότερη πυκνότητα από το νερό.",
+        "ru": "Предмет плавает, если его плотность меньше плотности воды.",
+        "de": "Es schwimmt, wenn es eine geringere Dichte hat als Wasser.",
+        "fr": "Il flotte s’il est moins dense que l’eau."
+      },
+      "misconceptions": [
+        {
+          "id": "heavy-sinks",
+          "share": 25,
+          "text": {
+            "en": "Thinks heavy things sink and light things float, whatever they are made of.",
+            "el": "Πιστεύει ότι τα βαριά βυθίζονται και τα ελαφριά επιπλέουν, από ό,τι κι αν είναι φτιαγμένα.",
+            "ru": "Думает, что тяжёлое тонет, а лёгкое плавает, из чего бы оно ни было сделано.",
+            "de": "Glaubt, Schweres sinke und Leichtes schwimme, egal woraus es ist.",
+            "fr": "Pense que ce qui est lourd coule et ce qui est léger flotte, quelle que soit la matière."
+          },
+          "answer": {
+            "en": "It sinks because it is heavy.",
+            "el": "Βυθίζεται επειδή είναι βαρύ.",
+            "ru": "Тонет, потому что тяжёлое.",
+            "de": "Es sinkt, weil es schwer ist.",
+            "fr": "Ça coule parce que c’est lourd."
+          }
+        },
+        {
+          "id": "big-floats",
+          "share": 15,
+          "text": {
+            "en": "Thinks big things float and small things sink.",
+            "el": "Πιστεύει ότι τα μεγάλα αντικείμενα επιπλέουν και τα μικρά βυθίζονται.",
+            "ru": "Думает, что большие предметы плавают, а маленькие тонут.",
+            "de": "Glaubt, große Dinge schwimmen und kleine sinken.",
+            "fr": "Pense que les gros objets flottent et que les petits coulent."
+          },
+          "answer": {
+            "en": "It floats because it is big.",
+            "el": "Επιπλέει επειδή είναι μεγάλο.",
+            "ru": "Плавает, потому что большое.",
+            "de": "Es schwimmt, weil es groß ist.",
+            "fr": "Ça flotte parce que c’est gros."
+          }
+        }
+      ],
+      "needs": [
+        {
+          "id": "focus",
+          "kind": "focus",
+          "share": 10,
+          "text": {
+            "en": "Finds it hard to keep focus: drifts off task more easily.",
+            "el": "Δυσκολεύεται να συγκεντρωθεί: ξεφεύγει από την εργασία πιο εύκολα.",
+            "ru": "Трудно удерживать внимание: легче отвлекается от задания.",
+            "de": "Fällt es schwer, konzentriert zu bleiben: schweift leichter ab.",
+            "fr": "A du mal à rester concentré : décroche plus facilement."
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "reading",
+          "share": 10,
+          "text": {
+            "en": "Needs reading support: a task with a lot of text is too hard without it.",
+            "el": "Χρειάζεται στήριξη στην ανάγνωση: μια εργασία με πολύ κείμενο είναι πολύ δύσκολη χωρίς αυτήν.",
+            "ru": "Нужна поддержка в чтении: задание с большим текстом без неё слишком трудное.",
+            "de": "Braucht Leseunterstützung: Eine Aufgabe mit viel Text ist ohne sie zu schwer.",
+            "fr": "A besoin d’aide en lecture : une tâche avec beaucoup de texte est trop difficile sans elle."
+          }
+        }
+      ],
+      "moves": [
+        {
+          "id": "explain",
+          "kind": "explain",
+          "text": {
+            "en": "Explain it to the whole class at the board, with an example, and take a question from a raised hand.",
+            "el": "Το εξηγείς σε όλη την τάξη στον πίνακα, με ένα παράδειγμα, και παίρνεις μια ερώτηση από ένα σηκωμένο χέρι.",
+            "ru": "Объясняешь всему классу у доски, с примером, и берёшь вопрос у того, кто поднял руку.",
+            "de": "Du erklärst es der ganzen Klasse an der Tafel, mit einem Beispiel, und nimmst eine Frage von einer gehobenen Hand.",
+            "fr": "Tu l’expliques à toute la classe au tableau, avec un exemple, et tu prends une question d’une main levée."
+          },
+          "terms": [
+            "teacher-fronted-whole-class",
+            "rule-explanation",
+            "worked-example"
+          ],
+          "why": {
+            "en": "A clear explanation with a worked example helps those who listen. But only a raised hand answers, so the same few speak, and a long stretch of teacher talk tires attention.",
+            "el": "Μια καθαρή εξήγηση με λυμένο παράδειγμα βοηθά όσους ακούν. Απαντά όμως μόνο ένα σηκωμένο χέρι, άρα μιλούν πάντα οι ίδιοι λίγοι, και πολλή ώρα ομιλίας του εκπαιδευτικού κουράζει την προσοχή.",
+            "ru": "Ясное объяснение с разобранным примером помогает тем, кто слушает. Но отвечает только поднятая рука, поэтому говорят одни и те же, а долгая речь учителя утомляет внимание.",
+            "de": "Eine klare Erklärung mit einem Lösungsbeispiel hilft denen, die zuhören. Aber es antwortet nur eine gehobene Hand, also sprechen immer dieselben wenigen, und lange Lehrerrede ermüdet die Aufmerksamkeit.",
+            "fr": "Une explication claire avec un exemple résolu aide ceux qui écoutent. Mais seule une main levée répond, donc ce sont toujours les mêmes qui parlent, et un long temps de parole de l’enseignant fatigue l’attention."
+          }
+        },
+        {
+          "id": "groups",
+          "kind": "groups",
+          "text": {
+            "en": "Group work at the tables, no roles: each table solves the task together.",
+            "el": "Ομαδική εργασία στα θρανία, χωρίς ρόλους: κάθε τραπέζι λύνει μαζί την εργασία.",
+            "ru": "Работа в группах за столами, без ролей: каждый стол решает задание вместе.",
+            "de": "Gruppenarbeit an den Tischen, ohne Rollen: Jeder Tisch löst die Aufgabe gemeinsam.",
+            "fr": "Travail de groupe aux tables, sans rôles : chaque table résout la tâche ensemble."
+          },
+          "terms": [
+            "group-work"
+          ],
+          "why": {
+            "en": "Talk helps learning, but without roles the strongest at each table does the work and speaks for it, others ride along, chatting neighbours drift, and the noise climbs fast.",
+            "el": "Η συζήτηση βοηθά τη μάθηση, αλλά χωρίς ρόλους ο πιο δυνατός σε κάθε τραπέζι κάνει τη δουλειά και μιλά για όλους, οι άλλοι απλώς ακολουθούν, οι φλύαροι διπλανοί ξεφεύγουν και ο θόρυβος ανεβαίνει γρήγορα.",
+            "ru": "Разговор помогает учиться, но без ролей самый сильный за столом делает всё и говорит за всех, остальные едут «зайцем», болтливые соседи отвлекаются, а шум быстро растёт.",
+            "de": "Gespräch hilft beim Lernen, aber ohne Rollen erledigt die Stärkste am Tisch die Arbeit und spricht für alle, die anderen laufen mit, plaudernde Nachbarn schweifen ab, und der Lärm steigt schnell.",
+            "fr": "Parler aide à apprendre, mais sans rôles le plus fort de chaque table fait le travail et parle pour tous, les autres suivent, les voisins bavards décrochent et le bruit monte vite."
+          }
+        },
+        {
+          "id": "roles",
+          "kind": "group-roles",
+          "text": {
+            "en": "Group work with roles: at each table a reader, a writer, a checker and a speaker, and a clear product in eight minutes.",
+            "el": "Ομαδική εργασία με ρόλους: σε κάθε τραπέζι ένας αναγνώστης, ένας γραφέας, ένας ελεγκτής και ένας εκπρόσωπος, και ένα σαφές προϊόν σε οκτώ λεπτά.",
+            "ru": "Работа в группах с ролями: за каждым столом чтец, секретарь, проверяющий и докладчик, и понятный результат за восемь минут.",
+            "de": "Gruppenarbeit mit Rollen: an jedem Tisch eine Vorleserin, ein Schreiber, eine Prüferin und ein Sprecher, und ein klares Ergebnis in acht Minuten.",
+            "fr": "Travail de groupe avec rôles : à chaque table un lecteur, un secrétaire, un vérificateur et un porte-parole, et une production claire en huit minutes."
+          },
+          "terms": [
+            "group-work",
+            "collaborative-cooperative-learning",
+            "jigsaw"
+          ],
+          "why": {
+            "en": "Roles give each learner a part, so participation spreads and nobody rides along; a tablemate with the right idea can put a wrong one right. In a room that is already loud nobody hears anyone, and the gain halves.",
+            "el": "Οι ρόλοι δίνουν σε κάθε μαθητή ένα κομμάτι, άρα η συμμετοχή απλώνεται και κανείς δεν κάθεται· ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Σε αίθουσα που ήδη φωνάζει κανείς δεν ακούει κανέναν και το όφελος μισεύει.",
+            "ru": "Роли дают каждому свою часть, участие распределяется, и никто не отсиживается; сосед с верной идеей может исправить неверную. В уже шумном классе никто никого не слышит, и польза уменьшается вдвое.",
+            "de": "Rollen geben allen einen Teil, die Beteiligung verteilt sich, niemand läuft nur mit; wer am Tisch die richtige Idee hat, kann eine falsche korrigieren. In einem schon lauten Raum hört niemand den anderen, und der Gewinn halbiert sich.",
+            "fr": "Les rôles donnent une part à chacun, la participation se répartit et personne ne se cache ; un camarade qui a la bonne idée peut corriger une idée fausse. Dans une salle déjà bruyante, personne n’entend personne et le bénéfice est divisé par deux."
+          }
+        },
+        {
+          "id": "pair",
+          "kind": "think-pair-share",
+          "text": {
+            "en": "Think–pair–share: a minute alone, then explain your answer to your neighbour, then a few pairs share.",
+            "el": "Σκέψου–ζευγάρι–μοιράσου: ένα λεπτό ο καθένας μόνος, μετά εξηγεί την απάντησή του στον διπλανό, μετά λίγα ζευγάρια τη μοιράζονται.",
+            "ru": "Подумай–обсуди в паре–поделись: минута на размышление, потом объясни ответ соседу, потом несколько пар делятся.",
+            "de": "Think–Pair–Share: eine Minute allein nachdenken, dann dem Nachbarn die Antwort erklären, dann teilen einige Paare.",
+            "fr": "Réfléchir–partager en binôme–mettre en commun : une minute seul, puis on explique sa réponse à son voisin, puis quelques binômes partagent."
+          },
+          "terms": [
+            "pair-work",
+            "wait-time"
+          ],
+          "why": {
+            "en": "Everyone thinks and everyone speaks, so participation spreads and a partner with the right idea may put a wrong one right. Pairs who like to chat drift more easily.",
+            "el": "Όλοι σκέφτονται και όλοι μιλούν, άρα η συμμετοχή απλώνεται και ένας συμμαθητής με τη σωστή ιδέα μπορεί να διορθώσει μια λάθος. Τα ζευγάρια που αρέσκονται στην κουβέντα ξεφεύγουν πιο εύκολα.",
+            "ru": "Думают и говорят все, поэтому участие распределяется, а сосед с верной идеей может исправить неверную. Пары, которые любят поболтать, отвлекаются легче.",
+            "de": "Alle denken und alle sprechen, die Beteiligung verteilt sich, und ein Partner mit der richtigen Idee kann eine falsche korrigieren. Paare, die gern quatschen, schweifen leichter ab.",
+            "fr": "Tout le monde réfléchit et parle, la participation se répartit et un voisin qui a la bonne idée peut corriger une idée fausse. Les binômes bavards décrochent plus facilement."
+          }
+        },
+        {
+          "id": "boards",
+          "kind": "whiteboards",
+          "text": {
+            "en": "Mini-whiteboards: everyone writes an answer to one question and holds it up at once.",
+            "el": "Μικροί πίνακες: όλοι γράφουν μια απάντηση σε μια ερώτηση και τη σηκώνουν ταυτόχρονα.",
+            "ru": "Мини-доски: все пишут ответ на один вопрос и одновременно поднимают доски.",
+            "de": "Mini-Whiteboards: Alle schreiben eine Antwort auf eine Frage und halten sie gleichzeitig hoch.",
+            "fr": "Ardoises : chacun écrit sa réponse à une question et tous la montrent en même temps."
+          },
+          "terms": [
+            "assessment-for-learning",
+            "low-stakes-quiz"
+          ],
+          "why": {
+            "en": "A check of the whole class: in a few seconds you see every answer, and the misconceptions become visible, so you can teach them again and sort tasks by level. Without a check they stay hidden until the exit ticket.",
+            "el": "Έλεγχος όλης της τάξης: σε λίγα δευτερόλεπτα βλέπεις κάθε απάντηση και οι παρανοήσεις γίνονται ορατές, ώστε να τις ξαναδιδάξεις και να μοιράσεις εργασίες ανά επίπεδο. Χωρίς έλεγχο μένουν κρυφές ως το εισιτήριο εξόδου.",
+            "ru": "Проверка всего класса: за несколько секунд ты видишь каждый ответ, и заблуждения становятся видны — их можно разобрать заново и раздать задания по уровням. Без проверки они остаются скрытыми до листка на выходе.",
+            "de": "Ein Check der ganzen Klasse: In wenigen Sekunden siehst du jede Antwort, Fehlvorstellungen werden sichtbar, und du kannst sie neu erklären und Aufgaben nach Niveau verteilen. Ohne Check bleiben sie bis zum Exit-Ticket verborgen.",
+            "fr": "Une vérification de toute la classe : en quelques secondes tu vois chaque réponse, les conceptions erronées deviennent visibles, tu peux les reprendre et répartir les tâches par niveau. Sans vérification, elles restent cachées jusqu’au ticket de sortie."
+          }
+        },
+        {
+          "id": "reteach",
+          "kind": "reteach",
+          "text": {
+            "en": "Take the wrong answers you have seen and teach the idea again: show why the wrong answer cannot be right.",
+            "el": "Παίρνεις τις λάθος απαντήσεις που είδες και ξαναδιδάσκεις την ιδέα: δείχνεις γιατί η λάθος απάντηση δεν μπορεί να ισχύει.",
+            "ru": "Берёшь неверные ответы, которые увидел, и объясняешь идею заново: показываешь, почему неверный ответ не может быть правильным.",
+            "de": "Du nimmst die falschen Antworten, die du gesehen hast, und erklärst die Idee neu: Du zeigst, warum die falsche Antwort nicht stimmen kann.",
+            "fr": "Tu reprends les réponses fausses que tu as vues et tu réexpliques l’idée : tu montres pourquoi la réponse fausse ne peut pas être juste."
+          },
+          "terms": [
+            "error-analysis",
+            "feedback-model",
+            "cognitive-conflict"
+          ],
+          "why": {
+            "en": "Teaching a misconception again works when you know which one it is: after a check it puts most of them right; without one you are guessing and few change.",
+            "el": "Η εκ νέου διδασκαλία μιας παρανόησης πιάνει όταν ξέρεις ποια είναι: μετά από έλεγχο διορθώνει τις περισσότερες· χωρίς έλεγχο μαντεύεις και λίγοι αλλάζουν.",
+            "ru": "Повторное объяснение заблуждения работает, когда ты знаешь, какое оно: после проверки исправляется большинство; без неё ты гадаешь, и меняются немногие.",
+            "de": "Eine Fehlvorstellung neu zu erklären wirkt, wenn du weißt, welche es ist: Nach einem Check korrigiert es die meisten; ohne ihn rätst du, und wenige ändern ihre Idee.",
+            "fr": "Reprendre une conception erronée marche quand tu sais laquelle c’est : après une vérification, la plupart se corrigent ; sans elle tu devines et peu changent."
+          }
+        },
+        {
+          "id": "cold",
+          "kind": "cold-call",
+          "text": {
+            "en": "Ask a question, wait, then call on a learner you choose (no hands up).",
+            "el": "Κάνεις μια ερώτηση, περιμένεις, και μετά ζητάς απάντηση από έναν μαθητή που διαλέγεις εσύ (χωρίς σηκωμένα χέρια).",
+            "ru": "Задаёшь вопрос, ждёшь и вызываешь ученика, которого выбираешь сам (без поднятых рук).",
+            "de": "Du stellst eine Frage, wartest und rufst dann jemanden auf, den du auswählst (ohne Melden).",
+            "fr": "Tu poses une question, tu attends, puis tu interroges un élève que tu choisis (sans mains levées)."
+          },
+          "terms": [
+            "elicitation",
+            "concept-checking-questions"
+          ],
+          "why": {
+            "en": "Everyone has to be ready, so attention rises, and you hear what one learner really thinks — a hidden misconception may show. Calling on someone who is lost, in a tense room, can embarrass them.",
+            "el": "Όλοι πρέπει να είναι έτοιμοι, άρα η προσοχή ανεβαίνει, και ακούς τι σκέφτεται πραγματικά ένας μαθητής — μια κρυφή παρανόηση μπορεί να φανεί. Αν ρωτήσεις κάποιον που έχει χαθεί, σε τεταμένο κλίμα, μπορεί να εκτεθεί.",
+            "ru": "Готовы должны быть все, поэтому внимание растёт, и ты слышишь, что на самом деле думает ученик — скрытое заблуждение может проявиться. Вызвать того, кто запутался, в напряжённой атмосфере — значит поставить его в неловкое положение.",
+            "de": "Alle müssen bereit sein, also steigt die Aufmerksamkeit, und du hörst, was jemand wirklich denkt — eine verborgene Fehlvorstellung kann sichtbar werden. Wer verloren ist und in angespannter Stimmung aufgerufen wird, kann bloßgestellt werden.",
+            "fr": "Tout le monde doit être prêt, donc l’attention monte, et tu entends ce qu’un élève pense vraiment — une conception erronée cachée peut apparaître. Interroger un élève perdu, dans un climat tendu, peut l’embarrasser."
+          }
+        },
+        {
+          "id": "near",
+          "kind": "proximity",
+          "text": {
+            "en": "Walk over and teach from beside one table for a while.",
+            "el": "Πηγαίνεις και διδάσκεις για λίγο δίπλα σε ένα τραπέζι.",
+            "ru": "Подходишь и какое-то время ведёшь урок, стоя рядом с одним столом.",
+            "de": "Du gehst hin und unterrichtest eine Weile neben einem Tisch.",
+            "fr": "Tu te déplaces et tu enseignes un moment à côté d’une table."
+          },
+          "terms": [
+            "controller",
+            "face-saving-correction"
+          ],
+          "why": {
+            "en": "Your presence brings a whole table back without a word and without stopping the lesson; the rest of the class goes on with its task.",
+            "el": "Η παρουσία σου επαναφέρει ένα ολόκληρο τραπέζι χωρίς λέξη και χωρίς να σταματήσει το μάθημα· η υπόλοιπη τάξη συνεχίζει την εργασία της.",
+            "ru": "Твоё присутствие возвращает к работе целый стол без слов и без остановки урока; остальные продолжают задание.",
+            "de": "Deine Nähe holt einen ganzen Tisch ohne ein Wort zurück, ohne den Unterricht zu stoppen; der Rest der Klasse arbeitet weiter.",
+            "fr": "Ta présence ramène toute une table sans un mot et sans arrêter le cours ; le reste de la classe poursuit sa tâche."
+          }
+        },
+        {
+          "id": "signal",
+          "kind": "nonverbal",
+          "text": {
+            "en": "A quiet signal to one learner: eye contact, a nod at the task, a tap on the desk.",
+            "el": "Ένα διακριτικό σήμα σε έναν μαθητή: βλέμμα, ένα νεύμα προς την εργασία, ένα χτύπημα στο θρανίο.",
+            "ru": "Тихий сигнал одному ученику: взгляд, кивок на задание, лёгкий стук по парте.",
+            "de": "Ein leises Signal an eine Person: Blickkontakt, ein Nicken zur Aufgabe, ein Tippen auf den Tisch.",
+            "fr": "Un signal discret à un élève : un regard, un signe de tête vers la tâche, un petit coup sur la table."
+          },
+          "terms": [
+            "mime-and-gesture",
+            "face-saving-correction"
+          ],
+          "why": {
+            "en": "The learner is back on task, nobody else notices, and the climate is kept: a correction that saves face.",
+            "el": "Ο μαθητής επιστρέφει στην εργασία, κανείς άλλος δεν το προσέχει, και το κλίμα μένει καλό: μια διόρθωση που δεν εκθέτει.",
+            "ru": "Ученик возвращается к заданию, никто больше не замечает, и атмосфера сохраняется: замечание без потери лица.",
+            "de": "Die Person ist wieder bei der Aufgabe, niemand sonst merkt es, und das Klima bleibt: eine Korrektur, die das Gesicht wahrt.",
+            "fr": "L’élève se remet au travail, personne d’autre ne le remarque et le climat est préservé : une correction qui ménage la face."
+          }
+        },
+        {
+          "id": "scold",
+          "kind": "reprimand",
+          "text": {
+            "en": "Call the learner out by name in front of the class and tell them to get back to work.",
+            "el": "Αναφέρεσαι στον μαθητή με το όνομά του μπροστά σε όλη την τάξη και του λες να γυρίσει στη δουλειά.",
+            "ru": "Делаешь ученику замечание по имени при всём классе и велишь вернуться к работе.",
+            "de": "Du sprichst die Person vor der Klasse mit Namen an und sagst ihr, sie solle weiterarbeiten.",
+            "fr": "Tu interpelles l’élève par son nom devant la classe et tu lui dis de se remettre au travail."
+          },
+          "terms": [
+            "controller"
+          ],
+          "why": {
+            "en": "It works for a moment, but the climate cools for everyone and that learner is less willing to speak for the rest of the lesson.",
+            "el": "Πιάνει για λίγο, αλλά το κλίμα παγώνει για όλους και ο μαθητής αυτός θα μιλήσει πιο δύσκολα για το υπόλοιπο μάθημα.",
+            "ru": "На минуту помогает, но атмосфера холодеет для всех, а этот ученик до конца урока будет говорить неохотно.",
+            "de": "Es wirkt kurz, aber das Klima kühlt für alle ab, und diese Person spricht für den Rest der Stunde weniger gern.",
+            "fr": "Ça marche un moment, mais le climat se refroidit pour tous et cet élève prendra moins volontiers la parole jusqu’à la fin du cours."
+          }
+        },
+        {
+          "id": "reset",
+          "kind": "reset",
+          "text": {
+            "en": "A reset routine: “Pens down, eyes on me, three, two, one” — a short stretch, then start again.",
+            "el": "Μια ρουτίνα επανεκκίνησης: «Μολύβια κάτω, μάτια σε μένα, τρία, δύο, ένα» — μια μικρή διάταση και ξανά από την αρχή.",
+            "ru": "Ритуал перезапуска: «Ручки на стол, смотрим на меня, три, два, один» — короткая разминка, и начинаем снова.",
+            "de": "Eine Reset-Routine: „Stifte ab, Augen zu mir, drei, zwei, eins“ — kurz strecken, dann neu starten.",
+            "fr": "Une routine de remise à zéro : « Stylos posés, les yeux vers moi, trois, deux, un » — un court étirement, puis on recommence."
+          },
+          "terms": [
+            "brain-break",
+            "organiser"
+          ],
+          "why": {
+            "en": "When the room is loud, a practised routine brings everyone back at once and the noise drops. It costs half a segment, and in a calm room it is time lost.",
+            "el": "Όταν η αίθουσα φωνάζει, μια ρουτίνα που έχει εξασκηθεί φέρνει όλους πίσω μονομιάς και ο θόρυβος πέφτει. Κοστίζει μισό τμήμα, και σε ήσυχη αίθουσα είναι χαμένος χρόνος.",
+            "ru": "Когда в классе шумно, отработанный ритуал сразу возвращает всех, и шум падает. Он стоит половину отрезка, а в спокойном классе это потерянное время.",
+            "de": "Ist es laut, holt eine geübte Routine alle auf einmal zurück, und der Lärm sinkt. Sie kostet einen halben Abschnitt, und in einem ruhigen Raum ist das verlorene Zeit.",
+            "fr": "Quand la salle est bruyante, une routine bien rodée ramène tout le monde d’un coup et le bruit baisse. Elle coûte une demi-séquence, et dans une salle calme c’est du temps perdu."
+          }
+        }
+      ]
+    }
+  ]
+}
