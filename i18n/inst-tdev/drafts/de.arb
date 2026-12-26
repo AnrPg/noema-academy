@@ -230,7 +230,7 @@
   "inst.tdev.advisor.reason.diagnostic_probing": "Deine Fragen in Diagnosen unterscheiden die Vorstellungen selten",
   "inst.tdev.advisor.reason.diagnostic_reconstruction": "Deine Vorhersagen der nächsten Antworten eines Lernenden liegen oft daneben",
   "inst.tdev.advisor.reason.diagnostic_assessment": "Zu beurteilen, welche Fragen zwei Vorstellungen unterscheiden, ist dein schwächstes Kriterium",
-  "inst.tdev.advisor.evidence": "{size, plural, one {Zu sehen in # deiner Daten} other {Zu sehen in # deiner Daten}}",
+  "inst.tdev.advisor.evidence": "{size, plural, one {In # deiner Einträge erkennbar} other {In # deiner Einträge erkennbar}}",
   "inst.tdev.advisor.title": "Die Technik der Woche",
   "inst.tdev.advisor.none.no_pattern": "Diese Woche gibt es nichts vorzuschlagen: Mach weiter so",
   "inst.tdev.advisor.observeOnly": "Ein Vorschlag, nie eine Note: Nur du siehst ihn",

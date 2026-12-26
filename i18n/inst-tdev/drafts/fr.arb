@@ -230,7 +230,7 @@
   "inst.tdev.advisor.reason.diagnostic_probing": "Tes questions dans les diagnostics distinguent rarement les idées",
   "inst.tdev.advisor.reason.diagnostic_reconstruction": "Tes prédictions des prochaines réponses d’un élève sont souvent décalées",
   "inst.tdev.advisor.reason.diagnostic_assessment": "Juger quelles questions distinguent deux idées est ton critère le plus faible",
-  "inst.tdev.advisor.evidence": "{size, plural, one {Visible dans # de tes données} many {Visible dans # de tes données} other {Visible dans # de tes données}}",
+  "inst.tdev.advisor.evidence": "{size, plural, one {Visible dans # de tes enregistrements} many {Visible dans # de tes enregistrements} other {Visible dans # de tes enregistrements}}",
   "inst.tdev.advisor.title": "La technique de la semaine",
   "inst.tdev.advisor.none.no_pattern": "Rien à proposer cette semaine : continue comme ça",
   "inst.tdev.advisor.observeOnly": "Une proposition, jamais une note : toi seul la vois",

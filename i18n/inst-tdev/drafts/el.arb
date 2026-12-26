@@ -230,7 +230,7 @@
   "inst.tdev.advisor.reason.diagnostic_probing": "Οι ερωτήσεις σου στις διαγνώσεις σπάνια ξεχωρίζουν τις ιδέες",
   "inst.tdev.advisor.reason.diagnostic_reconstruction": "Οι προβλέψεις σου για τις επόμενες απαντήσεις ενός μαθητή συχνά αποκλίνουν",
   "inst.tdev.advisor.reason.diagnostic_assessment": "Η κρίση για το ποιες ερωτήσεις ξεχωρίζουν δύο ιδέες είναι το πιο αδύναμο κριτήριό σου",
-  "inst.tdev.advisor.evidence": "{size, plural, one {Φαίνεται σε # από τα δεδομένα σου} other {Φαίνεται σε # από τα δεδομένα σου}}",
+  "inst.tdev.advisor.evidence": "{size, plural, one {Φαίνεται σε # από τις καταγραφές σου} other {Φαίνεται σε # από τις καταγραφές σου}}",
   "inst.tdev.advisor.title": "Η τεχνική της εβδομάδας",
   "inst.tdev.advisor.none.no_pattern": "Τίποτα να προτείνω αυτή την εβδομάδα: συνέχισε έτσι",
   "inst.tdev.advisor.observeOnly": "Μια πρόταση, ποτέ βαθμός: τη βλέπεις μόνο εσύ",
