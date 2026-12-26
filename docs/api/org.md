@@ -1562,7 +1562,8 @@ Output:
               "pedagogy",
               "school",
               "enrolment",
-              "library"
+              "library",
+              "sso"
             ]
           },
           "enabled": {
@@ -3251,7 +3252,8 @@ Input:
         "pedagogy",
         "school",
         "enrolment",
-        "library"
+        "library",
+        "sso"
       ]
     },
     "enabled": {
@@ -3284,7 +3286,8 @@ Output:
         "pedagogy",
         "school",
         "enrolment",
-        "library"
+        "library",
+        "sso"
       ]
     },
     "enabled": {

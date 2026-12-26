@@ -5,7 +5,8 @@
  * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
  * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076) —
  * and applications, the enrolment lifecycle and the student record (`enrolment`, docs/adr/077), and the
- * institution's library with its course templates and course copies (`library`, docs/adr/078).
+ * institution's library with its course templates and course copies (`library`, docs/adr/078), and a
+ * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -15,7 +16,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -139,6 +140,25 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'library.use_item',
     'plan.preview_copy',
     'plan.copy_course_to_term',
+  ],
+  // off, no address is routed to the school's provider (people sign in as before), no child signs in with a card and no
+  // source syncs; the connections, cards, sources and the ExternalIdMap stay for when it is on again (docs/adr/079)
+  sso: [
+    'iam.configure_sso',
+    'iam.get_sso_status',
+    'iam.test_sso',
+    'iam.issue_child_credentials',
+    'iam.print_login_cards',
+    'iam.reset_child_credential',
+    'iam.child_sign_in_page',
+    'iam.child_sign_in',
+    'integ.connect_roster_source',
+    'integ.preview_roster_import',
+    'integ.apply_roster_import',
+    'integ.get_import_report',
+    'integ.get_sync_status',
+    'integ.sync_roster',
+    'integ.sync_oneroster',
   ],
 };
 

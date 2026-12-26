@@ -204,7 +204,7 @@ drop policy if exists enrolments_change on inst.enrolments;
 drop policy if exists enrolments_remove on inst.enrolments;
 drop policy if exists enrolments_own on inst.enrolments;
 create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'));
-create policy enrolments_create on inst.enrolments for insert with check (role = 'learner' and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy enrolments_create on inst.enrolments for insert with check ((role = 'learner' and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'))) or (inst.person_holds(tenant_id, array['owner', 'admin']) and invitation_id is null));
 create policy enrolments_change on inst.enrolments for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage'));
 
 -- class_spaces
@@ -906,6 +906,104 @@ drop policy if exists guardian_links_own on inst.guardian_links;
 create policy guardian_links_read on inst.guardian_links for select using ((learner_id = inst.current_person() and inst.person_holds(tenant_id)) or (guardian_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false));
 create policy guardian_links_create on inst.guardian_links for insert with check (linked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false)));
 create policy guardian_links_change on inst.guardian_links for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false)) with check (linked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, learner_id, 'enrolment.manage', false)));
+
+-- sso_connections
+alter table inst.sso_connections enable row level security;
+drop policy if exists sso_connections_read on inst.sso_connections;
+drop policy if exists sso_connections_create on inst.sso_connections;
+drop policy if exists sso_connections_change on inst.sso_connections;
+drop policy if exists sso_connections_remove on inst.sso_connections;
+drop policy if exists sso_connections_own on inst.sso_connections;
+create policy sso_connections_read on inst.sso_connections for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy sso_connections_create on inst.sso_connections for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and updated_by = inst.current_person());
+create policy sso_connections_change on inst.sso_connections for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and updated_by = inst.current_person());
+
+-- sso_domains
+alter table inst.sso_domains enable row level security;
+drop policy if exists sso_domains_read on inst.sso_domains;
+drop policy if exists sso_domains_create on inst.sso_domains;
+drop policy if exists sso_domains_change on inst.sso_domains;
+drop policy if exists sso_domains_remove on inst.sso_domains;
+drop policy if exists sso_domains_own on inst.sso_domains;
+create policy sso_domains_read on inst.sso_domains for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy sso_domains_create on inst.sso_domains for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy sso_domains_remove on inst.sso_domains for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- scim_tokens
+alter table inst.scim_tokens enable row level security;
+drop policy if exists scim_tokens_read on inst.scim_tokens;
+drop policy if exists scim_tokens_create on inst.scim_tokens;
+drop policy if exists scim_tokens_change on inst.scim_tokens;
+drop policy if exists scim_tokens_remove on inst.scim_tokens;
+drop policy if exists scim_tokens_own on inst.scim_tokens;
+create policy scim_tokens_read on inst.scim_tokens for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy scim_tokens_create on inst.scim_tokens for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and created_by = inst.current_person());
+create policy scim_tokens_change on inst.scim_tokens for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- class_sign_ins
+alter table inst.class_sign_ins enable row level security;
+drop policy if exists class_sign_ins_read on inst.class_sign_ins;
+drop policy if exists class_sign_ins_create on inst.class_sign_ins;
+drop policy if exists class_sign_ins_change on inst.class_sign_ins;
+drop policy if exists class_sign_ins_remove on inst.class_sign_ins;
+drop policy if exists class_sign_ins_own on inst.class_sign_ins;
+create policy class_sign_ins_read on inst.class_sign_ins for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+create policy class_sign_ins_create on inst.class_sign_ins for insert with check (created_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true)));
+
+-- child_credentials
+alter table inst.child_credentials enable row level security;
+drop policy if exists child_credentials_read on inst.child_credentials;
+drop policy if exists child_credentials_create on inst.child_credentials;
+drop policy if exists child_credentials_change on inst.child_credentials;
+drop policy if exists child_credentials_remove on inst.child_credentials;
+drop policy if exists child_credentials_own on inst.child_credentials;
+create policy child_credentials_read on inst.child_credentials for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true));
+create policy child_credentials_create on inst.child_credentials for insert with check (issued_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true)));
+create policy child_credentials_change on inst.child_credentials for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true)) with check (issued_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true)));
+
+-- roster_sources
+alter table inst.roster_sources enable row level security;
+drop policy if exists roster_sources_read on inst.roster_sources;
+drop policy if exists roster_sources_create on inst.roster_sources;
+drop policy if exists roster_sources_change on inst.roster_sources;
+drop policy if exists roster_sources_remove on inst.roster_sources;
+drop policy if exists roster_sources_own on inst.roster_sources;
+create policy roster_sources_read on inst.roster_sources for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy roster_sources_create on inst.roster_sources for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and connected_by = inst.current_person());
+create policy roster_sources_change on inst.roster_sources for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- roster_runs
+alter table inst.roster_runs enable row level security;
+drop policy if exists roster_runs_read on inst.roster_runs;
+drop policy if exists roster_runs_create on inst.roster_runs;
+drop policy if exists roster_runs_change on inst.roster_runs;
+drop policy if exists roster_runs_remove on inst.roster_runs;
+drop policy if exists roster_runs_own on inst.roster_runs;
+create policy roster_runs_read on inst.roster_runs for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy roster_runs_create on inst.roster_runs for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and created_by = inst.current_person());
+create policy roster_runs_change on inst.roster_runs for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- roster_changes
+alter table inst.roster_changes enable row level security;
+drop policy if exists roster_changes_read on inst.roster_changes;
+drop policy if exists roster_changes_create on inst.roster_changes;
+drop policy if exists roster_changes_change on inst.roster_changes;
+drop policy if exists roster_changes_remove on inst.roster_changes;
+drop policy if exists roster_changes_own on inst.roster_changes;
+create policy roster_changes_read on inst.roster_changes for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy roster_changes_create on inst.roster_changes for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy roster_changes_remove on inst.roster_changes for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- external_ids
+alter table inst.external_ids enable row level security;
+drop policy if exists external_ids_read on inst.external_ids;
+drop policy if exists external_ids_create on inst.external_ids;
+drop policy if exists external_ids_change on inst.external_ids;
+drop policy if exists external_ids_remove on inst.external_ids;
+drop policy if exists external_ids_own on inst.external_ids;
+create policy external_ids_read on inst.external_ids for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy external_ids_create on inst.external_ids for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy external_ids_change on inst.external_ids for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
 
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists

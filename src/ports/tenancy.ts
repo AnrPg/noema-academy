@@ -24,6 +24,8 @@ import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
 import type { SchoolStore } from './school.ts';
 import type { SchoolLibraryStore } from './school-library.ts';
+import type { SsoStore } from './sso.ts';
+import type { RosterStore } from './roster.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -153,6 +155,10 @@ export interface TenancyTx {
   readonly school: SchoolStore;
   /** the institution's library, its versions and the course copies made into classes (S1-LIB, docs/adr/078) */
   readonly library: SchoolLibraryStore;
+  /** SSO connections, SCIM tokens, children's sign-in cards and classes' sign-in pages (S1-SSO, docs/adr/079) */
+  readonly sso: SsoStore;
+  /** roster sources, runs and the ExternalIdMap (S1-SSO, docs/adr/079) */
+  readonly roster: RosterStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

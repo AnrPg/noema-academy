@@ -225,6 +225,15 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   // the institution's library, course templates and course copies (docs/adr/078)
   def('library.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Δ5', 'Δ7'] }),
+  // a school's sign-in and roster (docs/adr/079): single sign-on, SCIM, children's cards, roster import and sync
+  def('sso.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Β2', 'Β3', 'Β4', 'Λ2'],
+  }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

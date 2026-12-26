@@ -51,7 +51,8 @@ export interface Enrolment {
   readonly id: string;
   readonly tenantId: string;
   readonly personId: string;
-  /** the invitation it came from (null: made by a change of the lifecycle, S1-ENR) */
+  /** the invitation it came from (null: made by a change of the lifecycle, S1-ENR, or by a roster source, S1-SSO,
+   * docs/adr/079) */
   readonly invitationId: string | null;
   readonly role: InvitableRole;
   readonly classId: string | null;

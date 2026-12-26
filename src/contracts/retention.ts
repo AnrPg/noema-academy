@@ -232,5 +232,9 @@ export const EXPORT_PARTS = [
   'accommodations',
   'individual_plans',
   'guardian_links',
+  // C1/C20 sign-in and rosters (S1-SSO): the person's sign-in cards (never the code or the QR secret) and what the
+  // school's sources said about them
+  'child_credentials',
+  'external_ids',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

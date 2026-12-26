@@ -384,6 +384,37 @@ begin
       execute 'update inst.course_copies set copied_by = $3 where tenant_id = $1 and copied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('course_copies_copied_by', n);
     end if;
+    -- sign-in and rosters (045_sso_roster.sql): the person's sign-in cards, what the sources said about them (the map's
+    -- entries, and the planned changes about them or their enrolments and guardians) go, and every open preview of the
+    -- tenant is discarded (it holds a whole roster); the connections, tokens, pages, sources and runs they made stay for
+    -- the tenant, anonymised. A source that still lists the person brings them back as new at its next import.
+    if to_regclass('inst.external_ids') is not null then
+      execute 'delete from inst.child_credentials where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('child_credentials', n);
+      execute 'delete from inst.roster_changes c where c.tenant_id = $1 and (c.person_id = $2 or exists (
+                 select 1 from inst.external_ids x where x.tenant_id = $1 and x.kind = ''person'' and x.person_id = $2
+                    and x.external_id in (split_part(c.external_id, ''|'', 1), split_part(c.external_id, ''|'', 2))))'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('roster_changes', n);
+      execute 'delete from inst.external_ids where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('external_ids', n);
+      execute 'update inst.roster_runs set status = ''discarded'', roster = null where tenant_id = $1 and status in (''previewed'', ''held'')' using r.tenant_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('roster_runs_open', n);
+      execute 'update inst.child_credentials set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('child_credentials_issued_by', n);
+      execute 'update inst.class_sign_ins set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_sign_ins_created_by', n);
+      execute 'update inst.sso_connections set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('sso_connections_updated_by', n);
+      execute 'update inst.scim_tokens set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('scim_tokens_created_by', n);
+      execute 'update inst.roster_sources set connected_by = $3 where tenant_id = $1 and connected_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('roster_sources_connected_by', n);
+      execute 'update inst.roster_runs set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('roster_runs_created_by', n);
+      execute 'update inst.roster_runs set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('roster_runs_applied_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

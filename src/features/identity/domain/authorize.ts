@@ -320,6 +320,15 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.define_role': 'member.manage',
   'iam.assign_role': 'role.assign',
   'iam.revoke_role': 'role.assign',
+  // a school's sign-in (S1-SSO, docs/adr/079): its connections and SCIM tokens are a manager's; a class's children's
+  // cards are read and changed by its teachers or a manager (any member passes here, the class's standing and the row
+  // rules of child_credentials decide)
+  'iam.configure_sso': 'tenant.update',
+  'iam.get_sso_status': 'tenant.update',
+  'iam.test_sso': 'tenant.update',
+  'iam.issue_child_credentials': 'tenant.read',
+  'iam.print_login_cards': 'tenant.read',
+  'iam.reset_child_credential': 'tenant.read',
   // webhooks: the tenant's managers (P0-HOOK)
   'hooks.subscribe': 'webhook.manage',
   'hooks.unsubscribe': 'webhook.manage',
@@ -350,4 +359,9 @@ export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   // an open request that stopped (phase-2 review S1-13): whoever sees it (the person who asked, or a manager)
   'audit.resume_erasure',
   'audit.request_export',
+  // before anyone is signed in (S1-SSO, docs/adr/079): which sign-in an address uses, a class's sign-in page, a child's
+  // sign-in with a card; they name no tenant until the answer
+  'iam.find_sso',
+  'iam.child_sign_in_page',
+  'iam.child_sign_in',
 ]);

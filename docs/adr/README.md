@@ -82,3 +82,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [076](076-calendar-branding-rooms.md) | A school's calendar, its branding and own domain, rooms and reservations, a class's staff | accepted |
 | [077](077-applications-lifecycle-student-record.md) | Applications and the waitlist, the enrolment lifecycle, the student record | accepted |
 | [078](078-school-library-and-course-copy.md) | The institution's library with approved versions, course templates and copying a course to a new term | accepted |
+| [079](079-school-sign-in-and-rosters.md) | A school's single sign-on, children's cards and rosters that keep in sync | accepted |

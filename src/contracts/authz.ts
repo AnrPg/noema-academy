@@ -458,11 +458,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
     // accepting an invitation writes through inst.accept_invitation; the lifecycle (S1-ENR) starts a learner's enrolment
-    // that continues another, and changes an enrolment's state, as the office or a role in its unit
+    // that continues another, and changes an enrolment's state, as the office or a role in its unit; a roster source
+    // (S1-SSO, docs/adr/079): a manager enrols with no invitation, and ends such an enrolment (the office's update covers it)
     insert: {
-      all: [
-        { is: { column: 'role', value: 'learner' } },
-        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      any: [
+        {
+          all: [
+            { is: { column: 'role', value: 'learner' } },
+            { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+          ],
+        },
+        { all: [manager('tenant_id'), { isNull: 'invitation_id' }] },
       ],
     },
     update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
@@ -1419,6 +1425,59 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
+  // single sign-on and children's sign-in (S1-SSO, docs/adr/079): a tenant's managers keep its connections, their
+  // verified domains and SCIM tokens; a class's teachers and the managers keep its sign-in page and its children's cards
+  // (a sign-in itself runs in inst.child_sign_in, security definer)
+  {
+    table: 'sso_connections',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+  },
+  { table: 'sso_domains', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'scim_tokens',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'class_sign_ins',
+    select: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+      ],
+    },
+  },
+  {
+    table: 'child_credentials',
+    select: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+    insert: {
+      all: [{ self: 'issued_by' }, { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] }],
+    },
+    update: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+    updateCheck: {
+      all: [{ self: 'issued_by' }, { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] }],
+    },
+  },
+  // roster sources, their runs and changes, and the ExternalIdMap: the tenant's managers alone (S1-SSO)
+  {
+    table: 'roster_sources',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'connected_by' }] },
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'roster_runs',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    update: manager('tenant_id'),
+  },
+  { table: 'roster_changes', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  { table: 'external_ids', select: manager('tenant_id'), insert: manager('tenant_id'), update: manager('tenant_id') },
 ];
 
 const ident = (c: string): string => {

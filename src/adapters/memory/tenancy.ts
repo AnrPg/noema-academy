@@ -67,6 +67,8 @@ import {
 } from './enrolment.ts';
 import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './school-library.ts';
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
+import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
+import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -131,7 +133,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables {
+interface Tables extends SsoTables, RosterTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -314,6 +316,8 @@ const copy = (t: Tables): Tables => ({
   ...copySchoolTables(t),
   ...copyEnrolmentTables(t),
   ...copyLibraryTables(t),
+  ...copySsoTables(t),
+  ...copyRosterTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1386,6 +1390,86 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           anonymised['library_versions_published_by'] = n.published;
           anonymised['course_copies_copied_by'] = n.copied;
         }
+        // sign-in and rosters (045_sso_roster.sql): the person's cards, the map's entries and the planned changes about them
+        // go, open previews are discarded; what they made stays, anonymised (every count reported, zeros too, as 006)
+        [db.t.childCredentials, erased['child_credentials']] = count(db.t.childCredentials, x => x.tenantId === t && x.personId === who);
+        const theirIds = new Set(
+          [...db.t.externalIds.values()].filter(x => x.tenantId === t && x.kind === 'person' && x.personId === who).map(x => x.externalId),
+        );
+        let changesGone = 0;
+        for (const [runId, list] of db.t.rosterChanges) {
+          const run = db.t.rosterRuns.get(runId);
+          if (!run || run.tenantId !== t) continue;
+          const kept = list.filter(c => {
+            const [a = '', b = ''] = c.externalId.split('|');
+            return !(
+              (c.kind === 'person' && c.internalId === who) ||
+              (c.kind !== 'person' && c.kind !== 'class' && (theirIds.has(a) || theirIds.has(b))) ||
+              (c.kind === 'person' && theirIds.has(c.externalId))
+            );
+          });
+          changesGone += list.length - kept.length;
+          db.t.rosterChanges.set(runId, kept);
+        }
+        erased['roster_changes'] = changesGone;
+        let mapGone = 0;
+        for (const [k, x] of db.t.externalIds)
+          if (x.tenantId === t && x.personId === who) {
+            db.t.externalIds.delete(k);
+            mapGone++;
+          }
+        erased['external_ids'] = mapGone;
+        let open = 0;
+        for (const [k, r] of db.t.rosterRuns)
+          if (r.tenantId === t && (r.status === 'previewed' || r.status === 'held')) {
+            db.t.rosterRuns.set(k, { ...r, status: 'discarded', roster: null });
+            open++;
+          }
+        erased['roster_runs_open'] = open;
+        const ssoTally: Record<string, number> = {
+          child_credentials_issued_by: 0,
+          class_sign_ins_created_by: 0,
+          sso_connections_updated_by: 0,
+          scim_tokens_created_by: 0,
+          roster_sources_connected_by: 0,
+          roster_runs_created_by: 0,
+          roster_runs_applied_by: 0,
+        };
+        const bump = (k: string): void => {
+          ssoTally[k] = (ssoTally[k] ?? 0) + 1;
+        };
+        db.t.childCredentials = db.t.childCredentials.map(x =>
+          x.tenantId === t && x.issuedBy === who ? (bump('child_credentials_issued_by'), { ...x, issuedBy: anon }) : x,
+        );
+        for (const [k, x] of db.t.classSignIns)
+          if (x.tenantId === t && x.createdBy === who) {
+            bump('class_sign_ins_created_by');
+            db.t.classSignIns.set(k, { ...x, createdBy: anon });
+          }
+        for (const [k, x] of db.t.ssoConnections)
+          if (x.tenantId === t && x.updatedBy === who) {
+            bump('sso_connections_updated_by');
+            db.t.ssoConnections.set(k, { ...x, updatedBy: anon });
+          }
+        db.t.scimTokens = db.t.scimTokens.map(x =>
+          x.tenantId === t && x.createdBy === who ? (bump('scim_tokens_created_by'), { ...x, createdBy: anon }) : x,
+        );
+        for (const [k, x] of db.t.rosterSources)
+          if (x.tenantId === t && x.connectedBy === who) {
+            bump('roster_sources_connected_by');
+            db.t.rosterSources.set(k, { ...x, connectedBy: anon });
+          }
+        for (const [k, x] of db.t.rosterRuns) {
+          if (x.tenantId !== t || (x.createdBy !== who && x.appliedBy !== who)) continue;
+          if (x.createdBy === who) bump('roster_runs_created_by');
+          if (x.appliedBy === who) bump('roster_runs_applied_by');
+          db.t.rosterRuns.set(k, {
+            ...x,
+            createdBy: x.createdBy === who ? anon : x.createdBy,
+            appliedBy: x.appliedBy === who ? anon : x.appliedBy,
+          });
+        }
+        Object.assign(anonymised, ssoTally);
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -1714,6 +1798,23 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
         ...exportEnrolmentLife(db, tenantId, s),
+        // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
+        child_credentials: t.childCredentials
+          .filter(x => inT(x) && x.personId === s)
+          .map(x => ({
+            tenantId: x.tenantId,
+            classId: x.classId,
+            personId: x.personId,
+            cardName: x.cardName,
+            version: x.version,
+            status: x.status,
+            issuedBy: x.issuedBy,
+            issuedAt: x.issuedAt,
+            failures: x.failures,
+            lockedUntil: x.lockedUntil,
+            lastSignInAt: x.lastSignInAt,
+          })),
+        external_ids: rows(t.externalIds.values(), x => inT(x) && x.personId === s),
       };
       return Promise.resolve(out);
     },
@@ -2700,6 +2801,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptySchoolTables(),
     ...emptyEnrolmentTables(),
     ...emptyLibraryTables(),
+    ...emptySsoTables(),
+    ...emptyRosterTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2747,6 +2850,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             org: orgFor(db, factsFor(db, person)),
             school: schoolFor(db, factsFor(db, person)),
             library: schoolLibraryFor(db, factsFor(db, person)),
+            sso: ssoFor(db, factsFor(db, person)),
+            roster: rosterFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

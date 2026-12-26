@@ -15,6 +15,8 @@ import { pgTutoringStore } from './tutoring.ts';
 import { pgOrgStore } from './org.ts';
 import { pgSchoolStore } from './school.ts';
 import { pgSchoolLibraryStore } from './school-library.ts';
+import { pgSsoStore } from './sso.ts';
+import { pgRosterStore } from './roster.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -285,6 +287,8 @@ export const pgTenancyTx =
         org: pgOrgStore(tx),
         school: pgSchoolStore(tx),
         library: pgSchoolLibraryStore(tx),
+        sso: pgSsoStore(tx),
+        roster: pgRosterStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),
