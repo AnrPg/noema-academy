@@ -259,10 +259,11 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
     addGroup(g) {
       if (!new RegExp(PRACTICE_GROUP_ID_PATTERN).test(g.id)) return fails(`bad group id ${g.id}`);
       if (!rowAllowed(P.group.insert, { tenant_id: g.tenantId, created_by: g.createdBy }, f)) return refused('this group');
+      // as `on conflict do nothing`: a subject that has a group keeps it
       if (db.t.tdevGroups.some(x => x.id === g.id || (x.tenantId === g.tenantId && x.subjectKey === g.subjectKey)))
-        return fails('duplicate key value violates unique constraint "tdev_practice_groups_subject"');
+        return Promise.resolve(false);
       db.t.tdevGroups = [...db.t.tdevGroups, Object.freeze({ ...g })];
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     join(m) {
       if (!rowAllowed(P.member.insert, own(m), f)) return refused('this membership of a group');

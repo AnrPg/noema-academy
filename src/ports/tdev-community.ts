@@ -73,8 +73,11 @@ export interface CommunityStore {
   // ── practice groups ──
   /** The tenant's groups, by subject. */
   groups(tenantId: string): Promise<readonly PracticeGroup[]>;
-  /** Keep a new group (created by the person); refused (it throws) when its subject has one. */
-  addGroup(g: PracticeGroup): Promise<void>;
+  /**
+   * Keep a new group (created by the person); false when its subject has one already (two people starting the same
+   * subject's group at once: the second joins the first's; review R1-11).
+   */
+  addGroup(g: PracticeGroup): Promise<boolean>;
   /** Join a group (the person themselves); false when already in it. */
   join(m: GroupMember): Promise<boolean>;
   /** Leave a group; false when not in it. */

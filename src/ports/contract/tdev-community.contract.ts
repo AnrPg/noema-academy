@@ -231,10 +231,16 @@ export function communityContract(name: string, make: TenancyFactory): void {
     test('practice groups: one per subject, open to the teaching staff; a person joins and leaves only themselves', async () => {
       const run = await school(make);
       const g = { id: 'tpg_group01', tenantId: TN, subject: 'Physics', subjectKey: 'physics', createdBy: 't', createdAt: T0 };
-      await run('t', tx => tx.tdevCommunity.addGroup(g));
-      await assert.rejects(
-        run('u', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group02', createdBy: 'u' })),
-        'one per subject',
+      assert.equal(await run('t', tx => tx.tdevCommunity.addGroup(g)), true);
+      assert.equal(
+        await run('u', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group02', createdBy: 'u' })),
+        false,
+        'one per subject: a second start at once is told, not an error (review R1-11)',
+      );
+      assert.deepEqual(
+        (await run('u', tx => tx.tdevCommunity.groups(TN))).map(x => x.id),
+        ['tpg_group01'],
+        'the first is kept',
       );
       await assert.rejects(
         run('l', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group03', subjectKey: 'maths', createdBy: 'l' })),

@@ -13,7 +13,7 @@ import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { subjectKey, subjectLabel } from '../domain/groups.ts';
 import { namesOf } from './observation.ts';
-import { iso, notFound, rule, safeId, tdevEvent } from './progress.ts';
+import { iso, notFound, rule, safeId, stale, tdevEvent } from './progress.ts';
 import { trainingGate } from './gate.ts';
 
 export interface GroupDeps {
@@ -48,11 +48,22 @@ export function handlePracticeGroupOperations(bus: OperationBus, d: GroupDeps): 
       const no = await trainingGate(tx, ctx, now, 'tdev.join_practice_group', input.tenantId, true);
       if (no) return err(no);
       const store = tx.tdevCommunity;
-      let group = (await store.groups(input.tenantId)).find(g => g.subjectKey === key);
-      const created = !group;
+      const find = async () => (await store.groups(input.tenantId)).find(g => g.subjectKey === key);
+      let group = await find();
+      let created = false;
       if (!group) {
-        group = { id: safeId('tpg_', d.newId()), tenantId: input.tenantId, subject: label, subjectKey: key, createdBy: me, createdAt: now };
-        await store.addGroup(group);
+        const fresh = {
+          id: safeId('tpg_', d.newId()),
+          tenantId: input.tenantId,
+          subject: label,
+          subjectKey: key,
+          createdBy: me,
+          createdAt: now,
+        };
+        created = await store.addGroup(fresh);
+        // someone started the subject's group at the same moment: join theirs
+        group = created ? fresh : await find();
+        if (!group) return err(stale('practice_group'));
       }
       const joined = await store.join({ tenantId: input.tenantId, groupId: group.id, personId: me, joinedAt: now });
       const members = await store.members(input.tenantId, group.id);
