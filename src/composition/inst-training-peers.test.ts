@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, before, describe, test } from 'node:test';
 import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
+import { TEACH_SCREENS } from '../features/planning/ui/inst.ts';
 import { answerOf, notesEvidence, readDraft, keepDraft, forgetDraft, EMPTY_DRAFT } from '../features/teacher-dev/ui/inst-peers-kit.ts';
 import { notificationLink } from '../features/communication/domain/links.ts';
 import { trainingErrorText } from '../features/teacher-dev/ui/inst-base.ts';
@@ -325,6 +326,14 @@ describe('the notification of an observation says what happened (review R1-13)',
 });
 
 describe('the plan’s “Ask for an observation” (review R1-14)', () => {
+  test('whoever opens a plan may open the training screen that asks for an observation', () => {
+    const plan = TEACH_SCREENS.find(s => s.id === 'teach.plan');
+    const ask = TRAINING_SCREENS.find(s => s.id === 'training.observe-ask');
+    assert.ok(plan && ask);
+    for (const r of plan.roles) assert.ok(ask.roles.includes(r), r);
+    assert.equal(ask.kinds, undefined, 'for every kind of tenant');
+  });
+
   test('offered where training is on; hidden once the tenant switches it off', async () => {
     const tenantId = demo.school.id;
     const plan = await fake.client(DEMO.teacher).planCreateLessonPlan({ tenantId, classId: demo.classId, title: 'Observed', minutes: 30 });
