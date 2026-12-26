@@ -24,7 +24,9 @@ const spaceOf = (r: SpaceRow): ClassSpace => ({
   createdBy: r.created_by,
   createdAt: Number(r.created_at),
 });
-const SPACE = 'id, tenant_id, title, unit_id, created_by, created_at';
+// the class's unit is the tree's (042_school.sql: the unit of kind class that names it; every member reads the tree)
+const SPACE =
+  'c.id, c.tenant_id, c.title, (select u.id from inst.org_units u where u.tenant_id = c.tenant_id and u.class_id = c.id) as unit_id, c.created_by, c.created_at';
 
 interface PostRow {
   id: string;
@@ -81,22 +83,22 @@ interface EnrolmentRow {
 export function pgClassroomStore(tx: SqlClient): ClassroomStore {
   return {
     async createSpace(s) {
-      await tx.query(`insert into inst.class_spaces (${SPACE}) values ($1, $2, $3, $4, $5, $6)`, [
+      if (s.unitId !== null) throw new Error('a class is placed in the tree with SchoolStore.createUnit');
+      await tx.query('insert into inst.class_spaces (id, tenant_id, title, created_by, created_at) values ($1, $2, $3, $4, $5)', [
         s.id,
         s.tenantId,
         s.title,
-        s.unitId,
         s.createdBy,
         s.createdAt,
       ]);
     },
     async space(id) {
-      const rows = await tx.query<SpaceRow>(`select ${SPACE} from inst.class_spaces where id = $1`, [id]);
+      const rows = await tx.query<SpaceRow>(`select ${SPACE} from inst.class_spaces c where c.id = $1`, [id]);
       return rows[0] ? spaceOf(rows[0]) : null;
     },
     async spaces(tenantId) {
       const rows = await tx.query<SpaceRow>(
-        `select ${SPACE} from inst.class_spaces where tenant_id = $1 order by created_at desc, id desc`,
+        `select ${SPACE} from inst.class_spaces c where c.tenant_id = $1 order by c.created_at desc, c.id desc`,
         [tenantId],
       );
       return rows.map(spaceOf);

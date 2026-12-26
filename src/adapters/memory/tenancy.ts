@@ -54,6 +54,7 @@ import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { orgFor } from './org.ts';
 import { copySchoolTables, emptySchoolTables, mayInUnitFor, schoolFor } from './school.ts';
+import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -211,6 +212,16 @@ interface Tables {
   resources: Map<string, Resource>;
   reservations: Map<string, Reservation>;
   classStaff: ClassStaff[];
+  /** a class at work (047_lessons.sql) */
+  classGroups: LessonTables['classGroups'];
+  videoLinks: LessonTables['videoLinks'];
+  liveSessions: LessonTables['liveSessions'];
+  liveQuestions: LessonTables['liveQuestions'];
+  liveParticipants: LessonTables['liveParticipants'];
+  liveAnswers: LessonTables['liveAnswers'];
+  attendanceLessons: LessonTables['attendanceLessons'];
+  attendanceRecords: LessonTables['attendanceRecords'];
+  absenceExcuses: LessonTables['absenceExcuses'];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -287,6 +298,7 @@ const copy = (t: Tables): Tables => ({
   comments: [...t.comments],
   webhookDeliveries: [...t.webhookDeliveries],
   ...copySchoolTables(t),
+  ...copyLessonTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -329,6 +341,18 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
       );
     },
     mayInUnit: mayInUnitFor(db, person),
+    // inst.person_oversees_class (047_lessons.sql): a manager, or a role in the class's unit or above that allows
+    // learner.view while the switch `school` is on
+    oversees: (tenant: string, classId: string) => {
+      const m = active(tenant);
+      if (!m) return false;
+      const u = [...db.t.orgUnits.values()].find(x => x.tenantId === tenant && x.classId === classId);
+      if (!u) return false;
+      if (m.roles.includes('owner') || m.roles.includes('admin')) return true;
+      const on =
+        db.t.platformSettings.get('school.enabled') !== false && db.t.featureSwitches.get(featureKey(tenant, 'school'))?.enabled !== false;
+      return on && mayInUnitFor(db, person)(tenant, u.id, 'learner.view');
+    },
   };
 }
 
@@ -1896,8 +1920,14 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     return !!c && rowAllowed(ps.select, spaceRow(c), f);
   };
   const newestFirst = (a: ClassPost, b: ClassPost) => b.seq - a.seq;
+  // the class's unit is the tree's (042_school.sql: the unit of kind class that names it), never the class's own column
+  const placed = (c: ClassSpace): ClassSpace => ({
+    ...c,
+    unitId: [...db.t.orgUnits.values()].find(u => u.tenantId === c.tenantId && u.classId === c.id)?.id ?? null,
+  });
   return {
     createSpace(s) {
+      if (s.unitId !== null) return Promise.reject(new Error('a class is placed in the tree with SchoolStore.createUnit'));
       if (!rowAllowed(ps.insert, spaceRow(s), f)) return refused('this class');
       if (db.t.spaces.has(s.id)) return Promise.reject(new Error(`class ${s.id} exists`));
       db.t.spaces.set(s.id, s);
@@ -1905,13 +1935,14 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     },
     space(id) {
       const c = db.t.spaces.get(id);
-      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? c : null);
+      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? placed(c) : null);
     },
     spaces(tenantId) {
       return Promise.resolve(
         [...db.t.spaces.values()]
           .filter(c => c.tenantId === tenantId && rowAllowed(ps.select, spaceRow(c), f))
-          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1)),
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1))
+          .map(placed),
       );
     },
     standing(tenantId, classId) {
@@ -2605,6 +2636,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     grades: [],
     comments: [],
     ...emptySchoolTables(),
+    ...emptyLessonTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2651,6 +2683,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             school: schoolFor(db, factsFor(db, person)),
+            lessons: lessonsFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
