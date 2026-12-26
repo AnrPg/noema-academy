@@ -1,5 +1,5 @@
 /**
- * The unit tree of a school (plan S1-HIER, docs/adr/080), pure: where a unit of each kind may sit, the order the tree is
+ * The unit tree of a school (plan S1-HIER, docs/adr/075), pure: where a unit of each kind may sit, the order the tree is
  * listed in (parents before children, by name), the path from the root, and what a unit's fields must be. The database
  * keeps the same rules for whoever writes (042_school.sql, inst.org_unit_check); these answer first, with a rule the
  * screens can word (i18n/inst-school, inst.school.problem.<rule>).

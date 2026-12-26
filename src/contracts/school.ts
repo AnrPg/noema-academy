@@ -1,5 +1,5 @@
 /**
- * A school's structure (plan S1-HIER, docs/adr/080, 081), shared by the operations' schemas (catalog/school.ts), the
+ * A school's structure (plan S1-HIER, docs/adr/075, 076), shared by the operations' schemas (catalog/school.ts), the
  * SchoolStore port and its adapters, and the org and identity features.
  *
  *  · The unit tree: one root per tenant (kind `school`: the school, centre or university itself), then sections,

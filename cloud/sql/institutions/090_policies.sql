@@ -2,7 +2,7 @@
 -- The row-level security of every institutions table (docs/adr/014, 015). Run after the files that create the tables;
 -- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.
 
--- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/080): inst.person_may_in_unit asks it
+-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/075): inst.person_may_in_unit asks it
 create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean
   language sql immutable set search_path = inst, pg_temp as $$
   select case p_role

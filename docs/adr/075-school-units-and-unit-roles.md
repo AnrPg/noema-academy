@@ -1,8 +1,8 @@
-# ADR 080 · A school's units and the roles given in them
+# ADR 075 · A school's units and the roles given in them
 
 * **Status:** accepted (2026-12-25); plan task S1-HIER of phase 4 (docs/plan/INSTITUTIONS_PLAN.md).
 * **See:** ADR 015 (authorisation: roles, relations, attributes), 014 (tenants and row-level security), 016 and 039 (feature
-  switches per tenant), 049 (organisation settings), 073 (spaces and the words per kind of institution), 081 (the calendar,
+  switches per tenant), 049 (organisation settings), 073 (spaces and the words per kind of institution), 076 (the calendar,
   branding, rooms and a class's staff, built on these units).
 * **Builds on it:** S1-ENR, S1-LIB, S1-SSO, D1-SYL, S1-CLS, TH1-COMM. The section "The contract" is what they may rely on.
 
@@ -58,7 +58,7 @@ authorisation stands: one system (ADR 015), extended, never a second one beside 
   department in Mathematics (one level up)", "your role Head of department is given in Mathematics, which is below or beside
   this one: it doesn't reach here".
 - **The switch:** all of this is the tenant's feature `school` (setting `school.enabled`, default on, off only at tenant
-  level; ADR 016, 039). Off, every operation of ADR 080 and 081 is refused with the reason `switched_off`, and no unit role
+  level; ADR 016, 039). Off, every operation of ADR 075 and 076 is refused with the reason `switched_off`, and no unit role
   counts in `authorize()`; the data stays and is all there when it is on again.
 
 ### The contract (for the tasks that build on it)
@@ -82,7 +82,7 @@ authorisation stands: one system (ADR 015), extended, never a second one beside 
 - **Ports:** `SchoolStore` (src/ports/school.ts) on `TenancyTx.school`, in the caller's unit of work: `createUnit`, `unit`,
   `units`, `ancestors` (the unit and every unit above it, nearest first, with depth), `descendants`, `unitOfClass`,
   `saveUnit`; `saveRole`, `role`, `roles`, `assignRole`, `unitRole`, `revokeRole`, `unitRoles`, `learnerInUnit`; and the
-  calendar, branding, rooms and class staff of ADR 081. A rule of the tree is thrown as `input.constraint` with
+  calendar, branding, rooms and class staff of ADR 076. A rule of the tree is thrown as `input.constraint` with
   `params.rule` (one of `SCHOOL_RULES`, src/contracts/school.ts; words `inst.school.problem.<rule>`, i18n/inst-school).
 - **In the application:** `check(tx, person, action, { tenantId, unitId })` (src/features/identity/application/access.ts)
   loads the unit facts whenever a resource names a unit; a feature that acts in a unit passes its `unitId` and gets the

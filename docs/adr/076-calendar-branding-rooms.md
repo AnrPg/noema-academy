@@ -1,9 +1,9 @@
-# ADR 081 · A school's calendar, its branding and own domain, rooms and reservations, a class's staff
+# ADR 076 · A school's calendar, its branding and own domain, rooms and reservations, a class's staff
 
 * **Status:** accepted (2026-12-25); plan task S1-HIER of phase 4 (docs/plan/INSTITUTIONS_PLAN.md); the owner's choices for
   the screens of phase 4 (2026-12-24: a table of periods with a calendar preview, colour per period, periods may overlap;
   three steps for the branding, the domain step optional; a room's week and a floor plan to pick rooms on).
-* **See:** ADR 080 (the units these hang on), 049 (organisation settings: the time zone), 016 and 039 (the switch
+* **See:** ADR 075 (the units these hang on), 049 (organisation settings: the time zone), 016 and 039 (the switch
   `school`), 073 (spaces; "branding never replaces the user's own character or theme").
 
 ## Decision
@@ -27,7 +27,7 @@
   weekday, inside a term when the calendar has terms, not a holiday), in a term, a holiday, **in an exam period**, and
   which periods hold it. Other features ask the same in their own unit of work with `calendarDay(tx, tenantId, unitId,
   day)` (src/features/org/application/school.ts).
-- Kept by whoever holds `calendar.manage` in the unit (a manager, or a role given there or above; ADR 080); read by every
+- Kept by whoever holds `calendar.manage` in the unit (a manager, or a role given there or above; ADR 075); read by every
   member.
 
 ### Branding and the tenant's own domain

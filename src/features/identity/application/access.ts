@@ -37,7 +37,7 @@ export const unitRoleActions = (role: string, custom: ReadonlyMap<string, Custom
   (custom.get(role)?.actions ?? []).filter((a): a is UnitAction => (UNIT_ACTIONS as readonly string[]).includes(a));
 
 /**
- * What authorize() needs about roles given in units (S1-HIER, docs/adr/080), for `subjectId` acting in `unitId`: the roles
+ * What authorize() needs about roles given in units (S1-HIER, docs/adr/075), for `subjectId` acting in `unitId`: the roles
  * given in that unit and every unit above it (they hold there), those given elsewhere (they do not reach), and whether
  * `personId` is a learner of the unit's subtree. Undefined while the tenant's school feature is off or the unit is not
  * found: then no unit role counts.
