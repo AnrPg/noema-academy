@@ -1,0 +1,18 @@
+{
+ "id": "fusion-first-bracket",
+ "runtime": "tool-task@1",
+ "entry": "activities/fusion-first-bracket/task.json",
+ "stateVersion": 1,
+ "capabilities": [
+  "state",
+  "events",
+  "result"
+ ],
+ "fallback": {
+  "media": "fusion-first-bracket-still",
+  "text": "In Fusion a parametric bracket starts from two user parameters, width 40 mm and thickness 5 mm: a fully constrained sketch of 60 × width, an extrusion as deep as thickness, 2 mm fillets on its corners and a 6 mm hole through it. Changing thickness changes the part."
+ },
+ "origin": "own",
+ "credit": "noema-academy reference activity",
+ "license": "own"
+}

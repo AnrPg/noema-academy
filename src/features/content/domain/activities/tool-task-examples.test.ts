@@ -1,5 +1,6 @@
 /// <reference types="node" />
 /** The reference tasks of phase 5 (tools/activities_examples/blender-first-mug, wireshark-find-the-login; docs/TOOL_TASKS.md §21–22)
+    and of phase 6 (fusion-first-bracket, graded on tests/fixtures/fusion/first-bracket.json; docs/TOOL_TASKS.md §24)
     pass the validator in their pack form (workspace.blobs as tools/noema_lib.py builds it from activities/<id>/files/), and their
     checks, graded by the app's own evaluate, pass on what the images' probes recorded of a finished task
     (tests/fixtures/blender/probe-done.json; tests/fixtures/wireshark/probe-output.json with the learner's two exports, whose
@@ -8,12 +9,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkToolTaskItem, toolTaskWarnings } from './tool-task.ts';
 import { evaluate, type Assertion, type Json } from '../../../../contracts/tool-task.ts';
 import { parseBlenderProbe } from '../../../../contracts/probe-blender.ts';
 import { parseWiresharkProbe } from '../../../../contracts/probe-wireshark.ts';
+import { parseFusionProbe } from '../../../../contracts/probe-fusion.ts';
 
 const ROOT = fileURLToPath(new URL('../../../../..', import.meta.url));
 const EX = `${ROOT}/tools/activities_examples`;
@@ -48,8 +50,16 @@ function item(id: string): Record<string, unknown> {
       .filter((m): m is RegExpExecArray => !!m)
       .map((m): [string, unknown] => [m[1] ?? '', rj(`${d}/${m[0]}`)]),
   );
-  const w = task['workspace'] as Record<string, unknown>;
-  return { ...rj(`${d}/activity.json`), ...task, workspace: { ...w, blobs: blobsOf(d) }, strings };
+  const w = task['workspace'] as Record<string, unknown> | undefined;
+  const l = task['local'] as Record<string, unknown> | undefined;
+  const files = existsSync(`${d}/files`) ? blobsOf(d) : undefined;
+  return {
+    ...rj(`${d}/activity.json`),
+    ...task,
+    ...(w ? { workspace: { ...w, ...(files ? { blobs: files } : {}) } } : {}),
+    ...(l ? { local: { ...l, ...(files ? { blobs: files } : {}) } } : {}),
+    strings,
+  };
 }
 const checksOf = (a: Record<string, unknown>): Assertion[] => a['checks'] as Assertion[];
 
@@ -104,4 +114,41 @@ test('wireshark-find-the-login: valid, its capture is a blob, and it passes with
   const start = evaluate(checksOf(a), { data: { ...recorded, files: [] } });
   assert.equal(start.passed, false);
   assert.equal(start.detail, '+host-column +post-button -logins -logo', 'the recorded home has the column and the button already');
+});
+
+test('fusion-first-bracket: valid on the learner’s computer only, and it passes on the finished bracket, not on a new design', () => {
+  const a = item('fusion-first-bracket');
+  assert.deepEqual(checkToolTaskItem(a), []);
+  assert.deepEqual(a['environments'], ['companion']);
+  assert.deepEqual(
+    toolTaskWarnings(a).filter(w => /measured/.test(w)),
+    [],
+    'its measured values are checked with ranges',
+  );
+  const r = parseFusionProbe(`NOEMA-PROBE ${N} ${JSON.stringify(rj(`${ROOT}/tests/fixtures/fusion/first-bracket.json`))}\n`, N);
+  assert.ok(r.ok, r.ok ? '' : r.why);
+  const done = evaluate(checksOf(a), { data: r.value });
+  assert.ok(done.passed, done.detail);
+  const fresh = {
+    fusion: {
+      document: { name: 'Untitled', designType: 'parametric', units: 'mm', modified: false },
+      parameters: [],
+      components: [],
+      sketches: [],
+      timeline: [],
+      features: [],
+      joints: [],
+    },
+  };
+  const start = evaluate(checksOf(a), { data: fresh });
+  assert.equal(start.passed, false);
+  assert.equal(start.detail, '-width -thickness -sketch -extrude -volume -fillet -hole +healthy');
+});
+
+test('blender-first-mug on the learner’s computer: local carries the same starting file, valid', () => {
+  const a = item('blender-first-mug');
+  assert.deepEqual(a['environments'], ['workspace', 'companion']);
+  const l = a['local'] as { blobs: Record<string, unknown>; open: string; probe: { targets: string[] } };
+  assert.deepEqual(Object.keys(l.blobs), ['starter-mug.blend']);
+  assert.equal(l.open, 'starter-mug.blend');
 });

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-refuse-pairing"
+description = "Enables the refuse_pairing command without any pre-configured scope."
+commands.allow = ["refuse_pairing"]
+
+[[permission]]
+identifier = "deny-refuse-pairing"
+description = "Denies the refuse_pairing command without any pre-configured scope."
+commands.deny = ["refuse_pairing"]

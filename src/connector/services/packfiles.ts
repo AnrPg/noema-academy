@@ -323,15 +323,19 @@ export const toolFiles = (p: Pack): ToolFile[] => {
   const seen = new Set<string>();
   for (const a of p.activities?.items ?? []) {
     if (a.runtime !== 'tool-task@1' || !/^[a-z0-9][a-z0-9-]{1,60}$/.test(a.id)) continue;
-    const w = a['workspace'];
-    const blobs = w && typeof w === 'object' && !Array.isArray(w) ? (w as { blobs?: unknown }).blobs : undefined;
-    if (!blobs || typeof blobs !== 'object' || Array.isArray(blobs)) continue;
-    for (const [path, v] of Object.entries(blobs as Record<string, unknown>)) {
-      const b = v && typeof v === 'object' ? (v as { sha256?: unknown; bytes?: unknown }) : {};
-      if (!TOOL_FILE_PATH.test(path) || typeof b.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(b.sha256)) continue;
-      if (typeof b.bytes !== 'number' || !Number.isInteger(b.bytes) || b.bytes < 0 || seen.has(b.sha256)) continue;
-      seen.add(b.sha256);
-      out.push({ activity: a.id, path, entry: `activities/${a.id}/files/${path}`, sha256: b.sha256, bytes: b.bytes });
+    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/084)
+    const lists = [a['workspace'], a['local']].map(w =>
+      w && typeof w === 'object' && !Array.isArray(w) ? (w as { blobs?: unknown }).blobs : undefined,
+    );
+    for (const blobs of lists) {
+      if (!blobs || typeof blobs !== 'object' || Array.isArray(blobs)) continue;
+      for (const [path, v] of Object.entries(blobs as Record<string, unknown>)) {
+        const b = v && typeof v === 'object' ? (v as { sha256?: unknown; bytes?: unknown }) : {};
+        if (!TOOL_FILE_PATH.test(path) || typeof b.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(b.sha256)) continue;
+        if (typeof b.bytes !== 'number' || !Number.isInteger(b.bytes) || b.bytes < 0 || seen.has(b.sha256)) continue;
+        seen.add(b.sha256);
+        out.push({ activity: a.id, path, entry: `activities/${a.id}/files/${path}`, sha256: b.sha256, bytes: b.bytes });
+      }
     }
   }
   return out;

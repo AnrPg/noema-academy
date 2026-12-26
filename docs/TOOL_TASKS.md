@@ -586,3 +586,70 @@ docs/adr/074), with no live capture: the lesson's traffic is the task's own capt
   `src/features/content/domain/activities/tool-task-examples.test.ts` (the sample task passes on
   `tests/fixtures/wireshark/probe-output.json` with the learner's two exports, and fails without them) and
   `tools/runner_images_test.sh wireshark`.
+
+## 23. The Noema Companion (programs on the learner's computer)
+
+Some programs run only on the learner's own computer (Autodesk Fusion, under the learner's own licence) or are better there
+(the Blender the learner has). The **Noema Companion** (docs/adr/083, `companion/`) is a small app on that computer: the page
+talks to it over loopback (`http://127.0.0.1:47613`, then 47614–47616), and it runs a program's fixed probe and answers the
+probe's line, unparsed. It never calls our API, never uploads a snapshot and reads only folders the learner granted.
+
+- **Environment `companion`** (`ToolEnvironment`, `ToolWhere`): a tool that can run on the learner's computer says so in
+  `ToolDescriptor.local {programs, os}` (`fusion@1`, `blender@1`). A course's place may be `computer` (`ToolPlace`) beside
+  emulator and account; the screens that pick it wait for the owner's mockup picks.
+- **The port** `Companion` (`src/ports/companion.ts`): `status`, `pair`, `confirm`, `unpair`, `programs`, `installBridge`,
+  `grants`, `requestGrant`, `observe`, `fetchFile`, `open`, `events`; adapters `companion-http` (loopback `fetch` with
+  `targetAddressSpace: 'loopback'`) and `memory`; the contract suite `src/ports/contract/companion.contract.ts`. The shapes
+  and limits are `src/contracts/companion.ts` (`companionSchema()` for the Companion's own tests).
+- **Pairing:** a 6-digit code the Companion shows, typed in the page (5 tries, 2 minutes); the token is kept in
+  `DeviceSecrets` as `<account>|companion:<origin>`, the Companion keeps its SHA-256. One origin and one account per pairing.
+- **Where it is checked:** the device gateway offers `companion` when the Companion is paired and has the program. For a
+  published task while online the device asks `learn.tool_nonce` (a query: 32 hex, 5 minutes, single-use), the Companion's
+  probe with that nonce, and `learn.check_tool_task` with `environment: "companion"`, `probeLine` and `nonce`; the server
+  parses the line with the same parser, grades with the published checks and answers `observedOn: "learner-device"`.
+  Offline, or for the learner's own pack, the device grades with its copy. A wrong or used nonce is refused
+  (`input.constraint`, rule `tool.nonce`), and so is a cut line or one over its cap (`workspace.probe`).
+- **Errors** of the Companion are the internal `companion.*` codes (`absent`, `blocked`, `unpaired`, `outdated`, `denied`,
+  `program_missing`, `bridge_missing`, `pair_code`, `pair_expired`); their words come with the screens.
+- **Tests:** `src/contracts/companion.test.ts`, `src/adapters/memory/companion.test.ts` and
+  `src/adapters/companion-http/companion.test.ts` (the contract), `src/composition/tool-tasks-device-companion.test.ts` (the
+  gateway: nonce, observe, the server's grade, the offline grade) and `src/composition/tool-check-companion.test.ts` (the
+  server: the nonce, the published checks, `observedOn`).
+
+## 24. Fusion (`fusion@1`)
+
+A task with `"tool": "fusion@1"` is done in Autodesk Fusion on the learner's own computer (Windows or macOS), read by our
+add-in `NoemaBridge` through the Noema Companion (§23, docs/adr/084). Its only environment is `companion`.
+
+- **`costNote` is required:** the licence the learner needs (their own Fusion, signed in: Personal Use or Education).
+- **What a check reads** (`src/contracts/probe-fusion.ts`, `FUSION_PATHS`): the design open in Fusion — `fusion.app`,
+  `fusion.document` (`name`, `designType`, `intent`, `units`, `modified`, `version`, `savedAt`), `fusion.parameters[…]`
+  (`name`, `expression`, `value`, `unit`, `user`, `comment`, `favorite`), `fusion.components[…]` with `bodies[…]`
+  (`volume`, `area`, `mass`, `faces`, `edges`, `bbox`), `fusion.sketches[…]` (`fullyConstrained`, `dimensionValues`, …),
+  `fusion.timeline[…]` in order (`type`, `health`, `suppressed`, `rolledBack`) and `fusion.timelineMarker`,
+  `fusion.features[…]` (an allow-list per type: `distance`, `distanceExpression`, `size`, `diameter`, `depth`, `thickness`,
+  `count`, …), `fusion.joints[…]` and `fusion.mass`. Lengths in mm, areas in mm², volumes in mm³, masses in g, angles in
+  degrees, rounded to 4 decimals: check a measured value with `range`, not `equals` (the validator warns).
+- **The result line** names the design open in Fusion and the time of the check (`SavedFile.live`), and says when it has
+  unsaved changes (`modified`). A busy Fusion (a command in progress), a timeout or no open design is not graded.
+- **`local`:** only `folder` and `minVersion` (a build month such as `"2026.11"`). Starting designs (`blobs`, `open`) and
+  `highlight` wait for phase 6b; a step's `command` is refused.
+- **The sample task** `tools/activities_examples/fusion-first-bracket/`: user parameters `width` 40 mm and `thickness` 5 mm,
+  a fully constrained sketch Base, Extrude1 as deep as `thickness`, a volume of about 11 800 mm³, a 2 mm Fillet1, a 6 mm
+  Hole1 and no feature with an error. It passes on `tests/fixtures/fusion/first-bracket.json`
+  (`src/features/content/domain/activities/tool-task-examples.test.ts`).
+
+## 25. Blender on your computer (`blender@1`, environment `companion`)
+
+The same `blender@1` task may list `companion` beside `workspace`: one parser and one set of paths (§21), and the learner
+chooses where to work. The Companion runs the server image's own probe file with the learner's Blender (4.2 or later) on the
+targets the task names, inside the task's folder `<grant>/<subject>/<activity>`.
+
+- **`local`** (required with `companion`): `probe.targets` (required: starting files, or files the learner makes under
+  `exports/` or `renders/`), `open` (a starting .blend), `blobs` (built by `tools/noema_lib.py` from
+  `activities/<id>/files/`, the same files as `workspace.blobs`, published the same way and downloaded by the Companion by
+  sha256), `folder` and `minVersion` (a release such as `"4.2"`, at least 4.2). A task with `companion` alone needs no
+  `workspace`.
+- **Versions:** a check of what reads differently before Blender 5.0 (a material's `useNodes`, the render engine) warns
+  unless `local.minVersion` is 5.0 or later.
+- **The sample task** `blender-first-mug` lists `workspace` and `companion`.

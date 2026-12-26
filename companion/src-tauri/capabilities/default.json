@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The Companion's own window: events, and the app's own commands only. No shell, no file system, no dialog from the page (plan §1a).",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    "allow-window-state",
+    "allow-refuse-pairing",
+    "allow-answer-addin",
+    "allow-choose-folder",
+    "allow-deny-grant",
+    "allow-unpair",
+    "allow-revoke-grant",
+    "allow-choose-blender",
+    "allow-set-autostart",
+    "allow-hide-window"
+  ]
+}

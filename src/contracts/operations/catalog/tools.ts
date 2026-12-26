@@ -5,10 +5,11 @@
  * (Noema-Tool-Credential), never in the input, and is used for that one call only — not kept with the idempotency receipt,
  * not logged, not stored. The answer is the same report the device's engine gives; the event names ids and counts only.
  */
-import { command } from '../define.ts';
+import { command, query } from '../define.ts';
 import { arr, bool, int, num, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { ASSERTION_OPS, TOOL_LIM } from '../../tool-task.ts';
+import { CHECK_BODY_BYTES, COMPANION_LIM, LOCAL_NONCE_RE } from '../../companion.ts';
 
 /** the operations that take the learner's tool credential (the HTTP adapter refuses the header on any other) */
 export const TOOL_CREDENTIAL_OPERATIONS: ReadonlySet<string> = new Set(['learn.check_tool_task']);
@@ -41,7 +42,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Foundry): observe the tool with the learner’s key and grade the task’s assertions.',
     description:
-      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published, params.reason unnamed, no-source, unreadable, no-task or other-tool; not retryable) when the published task cannot be read, and a published grade answers pack {sha256, version?, differs} (differs: the device’s copy, packVersion or its checks, is not the published one: update the course). Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time, at most 10 per task, sharing one step budget and a time bound per check; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here. A terminal task (terminal@1, environment workspace) is observed in the learner’s own workspace on the server runner (scope: its id; another person’s is refused as closed) by a fixed read-only probe, and needs no key. A Blender or Wireshark task (blender@1, wireshark@1) is observed the same way and also by its image’s own probe of the files its published task names (workspace.probe), never of files the device names; a probe output that is cut or unreadable is refused (workspace.probe), never graded.',
+      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published, params.reason unnamed, no-source, unreadable, no-task or other-tool; not retryable) when the published task cannot be read, and a published grade answers pack {sha256, version?, differs} (differs: the device’s copy, packVersion or its checks, is not the published one: update the course). Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time, at most 10 per task, sharing one step budget and a time bound per check; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here. A terminal task (terminal@1, environment workspace) is observed in the learner’s own workspace on the server runner (scope: its id; another person’s is refused as closed) by a fixed read-only probe, and needs no key. A Blender or Wireshark task (blender@1, wireshark@1) is observed the same way and also by its image’s own probe of the files its published task names (workspace.probe), never of files the device names; a probe output that is cut or unreadable is refused (workspace.probe), never graded. On the learner’s own computer (environment companion: fusion@1, blender@1) the Noema Companion takes the snapshot and the device sends its probe line (probeLine) with a nonce of learn.tool_nonce for this person and activity, taken once: only a published task is graded here (with its published checks), the line is parsed with the same parser as on the device, a wrong or used nonce, a cut line or one over its cap is refused, never graded, and the answer and the event say observedOn learner-device.',
     audiences: ['learner'],
     runs: 'server',
     mcp: false,
@@ -54,7 +55,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
           description: 'the institution the task was given in (its audit log records the check)',
         }),
         tool: str({ pattern: '^[a-z][a-z0-9-]{0,30}@[1-9][0-9]{0,2}$' }),
-        environment: oneOf(['real', 'free-account', 'workspace']),
+        environment: oneOf(['real', 'free-account', 'workspace', 'companion']),
         region: str({ pattern: '^[a-z]{2}(-[a-z]+)+-\\d{1,2}$' }),
         host: str({
           pattern: '^[a-z0-9][a-z0-9.-]{2,252}$',
@@ -97,6 +98,15 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
           description:
             'a link test (Linked tools): one assertion, only the part of the tool it names is read; no event and no audit entry, and never with tenantId or publisher',
         }),
+        probeLine: str({
+          maxLength: COMPANION_LIM.lineBytes,
+          description:
+            'environment companion (docs/adr/083): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser',
+        }),
+        nonce: str({
+          pattern: LOCAL_NONCE_RE.source,
+          description: 'environment companion: the nonce learn.tool_nonce issued for this person and activity (single-use, 5 minutes)',
+        }),
       },
       ['activityId', 'tool', 'environment', 'assertions', 'hintsUsed'],
     ),
@@ -108,6 +118,10 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         results: arr(result),
         observedAt: str(),
         partial: arr(obj({ key: str(), code: str() }, ['key', 'code'])),
+        observedOn: oneOf(['learner-device'], {
+          description:
+            'environment companion: the snapshot was taken on the learner’s own computer (by the Companion) and sent by their device; graded here with the published checks',
+        }),
         assertionsFrom: oneOf(['published', 'device'], {
           description:
             'where the checks graded came from: the published pack, or (a learner’s own unpublished or local pack) the device — a device grade proves nothing to anyone else and never reaches an audit log',
@@ -170,6 +184,8 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     ],
     emits: ['ToolTaskChecked'],
     idempotent: true,
+    // a probe line of up to 1 MiB, every character escaped, and the task's checks (docs/adr/083, docs/adr/029)
+    maxBodyBytes: CHECK_BODY_BYTES,
     // above a workspace tool's own time (phase 5: Blender's probes 40 s in all, workspaceCheckMs), so a client that honours
     // this never gives up first
     timeoutMs: 45_000,
@@ -205,6 +221,42 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
           hintsUsed: 0,
         },
         error: 'tool.credential_missing',
+      },
+    ],
+  }),
+  query({
+    name: 'learn.tool_nonce',
+    context: 'C13',
+    summary: 'A single-use nonce for one check of a published tool task on the learner’s own computer (the Noema Companion’s probe).',
+    description:
+      'The learner’s device asks for it just before the Companion runs the program’s probe, hands it to the probe, and sends it back with the probe’s line to learn.check_tool_task (environment companion). It is bound to the person and the activity, good for 5 minutes and taken once, so a line cannot be replayed across checks; it holds nothing secret and nothing is stored when it is issued (a keyed hash; each API keeps the nonces it has taken until they expire). At most 30 a minute per person.',
+    audiences: ['learner'],
+    scope: 'learn:write',
+    runs: 'server',
+    mcp: false,
+    input: obj(
+      {
+        activityId: ID,
+        publisher: str({ pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' }),
+        subject: str({ maxLength: 200 }),
+      },
+      ['activityId'],
+    ),
+    output: obj(
+      {
+        nonce: str({ pattern: LOCAL_NONCE_RE.source }),
+        expiresAt: int({ minimum: 0, description: 'it is good until then (epoch ms), once' }),
+      },
+      ['nonce', 'expiresAt'],
+    ),
+    errors: ['rate.limited', 'dependency.unavailable'],
+    timeoutMs: 5_000,
+    examples: [
+      {
+        title: 'Before Fusion’s check',
+        audience: 'learner',
+        input: { activityId: 'fusion-first-bracket', publisher: '0f8fad5b-d9cb-469f-a165-70867728950e', subject: 'fusion' },
+        output: { nonce: '5f3a9c0e1b2d4f6a8c0e2b4d6f8a0c1e', expiresAt: 1798100300000 },
       },
     ],
   }),

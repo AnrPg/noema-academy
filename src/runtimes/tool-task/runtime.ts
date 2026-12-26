@@ -21,7 +21,7 @@ import { TOOL_CATALOG, type Assertion, type ToolEnvironment } from '../../contra
 import type { ToolLinks } from '../../ports/tool.ts';
 import type { ActivityRuntime, FailText, MountContext, RuntimeHost, RuntimeModule, RuntimePort } from '../types.ts';
 import { h } from '../dom.ts';
-import { asksPlace, courseTasks, environmentFor } from './course.ts';
+import { asksComputer, asksPlace, courseTasks, environmentFor } from './course.ts';
 import { icon } from './icons.ts';
 import { btn, chip, spinner, tile, timeText, toolName, tooltips, type T } from './kit.ts';
 import { keyRefused, linkError, linkHelper, localstackHelp, typedIn } from './link.ts';
@@ -29,6 +29,8 @@ import { resultList, scoreWords, verdictWords } from './result.ts';
 import { createTaskSession, gradedChecks, readTask } from './session.ts';
 import { mountTerminalTask } from './terminal.ts';
 import { mountDesktopTask } from './desktop.ts';
+import { mountLocalTask } from './local.ts';
+import type { HelperDownloads, LocalHelper } from './helper.ts';
 import { STREAM_MODE_KEY, readStreamMode } from '../../contracts/streams.ts';
 import type { ToolLinkInfo } from '../../ports/tool.ts';
 
@@ -49,7 +51,7 @@ export const publishedWords = (e: NoemaError): string =>
   e.params.reason === 'no-source' ? 'engine.act.tool.publishedNoSource' : 'engine.act.tool.publishedRefused';
 
 /** the chip of where the learner works */
-const ENV_CHIP: Readonly<Record<ToolEnvironment, string>> = {
+const ENV_CHIP: Readonly<Record<Exclude<ToolEnvironment, 'companion'>, string>> = {
   localstack: 'engine.act.tool.chip.localstack',
   real: 'engine.act.tool.chip.account',
   'free-account': 'engine.act.tool.chip.freeAccount',
@@ -72,7 +74,20 @@ export interface ToolTaskOptions {
   readonly manage?: (tool: string) => void;
   /** opens Settings › Advanced (the stream of streamed programs, desktop@1), where the app has it */
   readonly advanced?: () => void;
+  /** the Noema Helper on this computer (environment companion, docs/adr/083, 084), where the page can reach one */
+  readonly local?: LocalHelper | null;
+  /** where the Helper's installers are */
+  readonly downloads?: HelperDownloads;
+  /** opens Settings › Devices, where the app has it */
+  readonly devices?: () => void;
 }
+
+/* i18n-ignore-start */ // the Helper's installers when the app names none (config.js NOEMA_CONFIG.tools.helper)
+const NO_DOWNLOADS: HelperDownloads = {
+  url: () => 'https://github.com/AnrPg/noema-lite/releases',
+  all: 'https://github.com/AnrPg/noema-lite/releases',
+};
+/* i18n-ignore-end */
 
 export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}): ActivityRuntime {
   const manageTools = o.manage ?? null;
@@ -102,9 +117,12 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const title = tt(task.title) || ctx.title || tt(task.goal);
     const desc = TOOL_CATALOG[task.tool];
     const whereOf = (e: ToolEnvironment) => desc?.environments.find(x => x.id === e);
+    /** the course asks where its tasks run: LocalStack or my AWS (pick 3 B), this computer or our server (M5 A) */
+    const asksWhere = (): boolean => asksPlace(task) || asksComputer(task);
     /** the course's choice, when the task asks it */
-    const place = () => (subject && links && asksPlace(task) ? links.place(subject, task.tool) : null);
-    if (asksPlace(task) && place()) session.choose(environmentFor(task, place()));
+    const place = () => (subject && links && asksWhere() ? links.place(subject, task.tool) : null);
+    if (asksWhere() && place()) session.choose(environmentFor(task, place()));
+    const localHelper: LocalHelper | null = o.local ?? null;
     const env = (): ToolEnvironment => session.state().environment;
     const needsLink = (): boolean => {
       const e = whereOf(env());
@@ -137,6 +155,9 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const envChip = (): HTMLElement => {
       const e = env();
       if (e === 'workspace') return chip(t(ENV_CHIP.workspace), { ico: 'term', tip: t('engine.act.tool.chip.workspaceTip') });
+      // the program on the learner's computer (docs/adr/084)
+      if (e === 'companion')
+        return chip(t('engine.act.tool.local.chip'), { ico: 'laptop', tip: t('engine.act.tool.local.chipTip', { program: name }) });
       return chip(e === 'localstack' ? t(ENV_CHIP.localstack) : t(ENV_CHIP[e], { tool: name }), {
         ico: e === 'localstack' ? 'server' : 'cloud',
         cls: e === 'localstack' ? '' : 'warn',
@@ -149,7 +170,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
         'div',
         { class: 'tt-sub' },
         h('span', {}, t('engine.act.tool.steps', { n: task.steps.length, tool: name })),
-        asksPlace(task) && !place() ? null : envChip(),
+        asksWhere() && !place() ? null : envChip(),
       );
       const last = st.last
         ? h(
@@ -252,6 +273,52 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
       doc.documentElement.classList.add('tt-open');
       doc.addEventListener('keydown', onDocKey, true);
       dropTips = tooltips(fs);
+      // a course that runs its tasks on this computer or on our server asks first, once (M5 A; ⋮ asks again)
+      if (asksComputer(task) && subject && links && (!place() || askAgain)) {
+        askAgain = false;
+        view = { kind: 'place' };
+        draw(true);
+        return;
+      }
+      if (env() === 'companion') {
+        // the program on the learner's computer (docs/adr/084): its own screen, drawn once
+        fs.append(live);
+        term = mountLocalTask(fs, {
+          t,
+          tt,
+          num,
+          now: () => host.now(),
+          at,
+          title,
+          task,
+          session,
+          helper: localHelper,
+          downloads: o.downloads ?? NO_DOWNLOADS,
+          subject,
+          label,
+          saveState,
+          out,
+          say,
+          shut,
+          warn: code => {
+            host.warn('[tool-task]', code);
+          },
+          toServer:
+            task.environments.includes('workspace') && subject && links
+              ? () => {
+                  moveTo('server');
+                }
+              : null,
+          reask: asksComputer(task) && subject && links ? reask : null,
+          devices: o.devices
+            ? () => {
+                shut();
+                o.devices?.();
+              }
+            : null,
+        });
+        return;
+      }
       if (task.workspace && task.desktop) {
         // a streamed program (desktop@1): its own screen, drawn once (the stream lives as long as the screen)
         fs.append(live);
@@ -281,6 +348,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
                 o.advanced?.();
               }
             : null,
+          reask: asksComputer(task) && subject && links ? reask : null,
         });
         return;
       }
@@ -314,6 +382,23 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
       // the starting state, where Noema may make it (LocalStack), once the learner is where they work: never while the course's
       // question is still open (review T14: no LocalStack call, no browser prompt, before the learner picked their own account)
       if (view.kind !== 'place') prepareHere();
+    };
+    /** ⋮ › Where I do the tasks…: the course's question again, in a fresh screen */
+    let askAgain = false;
+    const reask = (): void => {
+      unmount();
+      askAgain = true;
+      open();
+    };
+    /** the course's tasks run elsewhere from now on (this computer or our server): its screen opens there */
+    const moveTo = (p: 'computer' | 'server'): void => {
+      if (!subject || !links) return;
+      links.setPlace(subject, task.tool, p);
+      session.choose(environmentFor(task, p));
+      saveState();
+      unmount();
+      drawCard();
+      open();
     };
     const prepareHere = (): void => {
       if (session.state().receipt || !task.prepare || whereOf(env())?.where !== 'device') return;
@@ -590,7 +675,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
       }
       const main = h('div', { class: 'tt-main' });
       const foot = h('div', { class: 'tt-foot' });
-      if (view.kind === 'place') drawPlace(main, foot);
+      if (view.kind === 'place') (asksComputer(task) ? drawWhere : drawPlace)(main, foot);
       else if (view.kind === 'link') drawLink(main, foot, view.replace === true);
       else if (view.kind === 'step') drawStep(main, foot, view.i);
       else drawCheck(main, foot);
@@ -878,7 +963,9 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const drawPlace = (main: HTMLElement, foot: HTMLElement): void => {
       if (!links || !subject) return;
       const c = courseTasks(host.items(), task.tool, typeof init.locale === 'string' ? init.locale : null);
-      pick = place() ?? 'emulator';
+      // the AWS question has two answers; a course's computer choice (docs/adr/084) is asked by the screens of mockup M5
+      const had = place();
+      pick = had === 'account' ? 'account' : 'emulator';
       const group = h('div', { class: 'tt-pick', role: 'radiogroup', 'aria-labelledby': `tt-pq-${task.id}` });
       const card2 = (value: 'emulator' | 'account', head: (string | Node)[], lines: (string | Node | null)[]): HTMLElement => {
         const input = h('input', { type: 'radio', name: `tt-place-${task.id}`, value, class: 'tt-sr' });
@@ -941,6 +1028,73 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
         prepareHere();
       });
       foot.append(h('span', { class: 'tt-ctx grow' }, t('engine.act.tool.place.later')), cont);
+    };
+
+    /** M5 A: where this course's tasks run, this computer (Recommended, once the Helper is paired) or our server */
+    const drawWhere = (main: HTMLElement, foot: HTMLElement): void => {
+      if (!links || !subject) return;
+      const r = localHelper?.state() ?? null;
+      const paired = r?.status.state === 'paired';
+      const prog = r?.programs.find(p => p.found && TOOL_CATALOG[task.tool]?.local?.programs.includes(p.id));
+      const had = place();
+      let pickW: 'computer' | 'server' = had === 'computer' || had === 'server' ? had : paired ? 'computer' : 'server';
+      if (!paired) pickW = 'server';
+      const group = h('div', { class: 'tt-pick', role: 'radiogroup', 'aria-labelledby': `tt-pq-${task.id}` });
+      const card3 = (value: 'computer' | 'server', head: (string | Node)[], line: string, off: boolean): HTMLElement => {
+        const input = h('input', { type: 'radio', name: `tt-place-${task.id}`, value, class: 'tt-sr' });
+        input.checked = pickW === value;
+        input.disabled = off;
+        const lab = h(
+          'label',
+          { class: 'tt-pc' + (pickW === value ? ' on' : '') + (off ? ' dis' : ''), 'data-k': `where-${value}` },
+          input,
+          h('span', { class: 'h' }, h('span', { class: 'radio', 'aria-hidden': 'true' }), ...head),
+          h('ul', {}, h('li', {}, line)),
+        );
+        input.addEventListener('change', () => {
+          pickW = value;
+          for (const x of group.querySelectorAll('.tt-pc')) x.classList.toggle('on', x === lab);
+        });
+        return lab;
+      };
+      group.append(
+        card3(
+          'computer',
+          [icon(document, 'laptop'), t('engine.act.tool.local.where.computer'), chip(t('engine.act.tool.place.recommended'), { cls: 'c' })],
+          !paired
+            ? t('engine.act.tool.local.where.computerSetup')
+            : prog
+              ? t('engine.act.tool.local.where.computerOk', { program: name, version: prog.version ?? '' })
+              : t('engine.act.tool.local.where.computerNoProgram', { program: name }),
+          !paired,
+        ),
+        card3(
+          'server',
+          [icon(document, 'server'), t('engine.act.tool.local.where.server')],
+          t('engine.act.tool.local.where.serverText', { program: name }),
+          false,
+        ),
+      );
+      main.append(
+        h('p', { class: 'tt-ctx' }, t('engine.act.tool.place.course')),
+        h('h3', { tabindex: '-1', id: `tt-pq-${task.id}` }, t('engine.act.tool.local.where.question', { program: name })),
+        group,
+      );
+      const cont = btn(t('engine.act.tool.place.continue'), { cls: 'pri' });
+      cont.dataset.k = 'where-go';
+      cont.append(icon(document, 'next'));
+      cont.addEventListener('click', () => {
+        moveTo(pickW);
+      });
+      foot.append(h('span', { class: 'tt-ctx grow' }, t('engine.act.tool.local.where.lead')), cont);
+      // a fresh reading of the Helper (never asking the browser): the first card says what it finds
+      if (localHelper && !r)
+        void localHelper.refresh().then(
+          () => {
+            if (fs && view.kind === 'place') draw(false);
+          },
+          () => undefined,
+        );
     };
 
     drawCard();

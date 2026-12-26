@@ -1,0 +1,228 @@
+# The Noema Companion (plan phase 6 §8): the Rust core and its checks, the Fusion add-in with its fake design, a Linux
+# end-to-end run of the local API (a fake Fusion bridge, Blender 4.2 LTS and 5.2 LTS probing the fixture .blend files), and,
+# on companion-v* tags and on demand only (macOS minutes cost more), the unsigned installers for Linux, Windows and macOS.
+# Signing is wired but skipped until the owner adds the secrets (O2): APPLE_CERTIFICATE…, WINDOWS_SIGN_COMMAND,
+# TAURI_SIGNING_PRIVATE_KEY. No third-party action: Rust comes from the runner's rustup, Tauri from companion/package-lock.json.
+name: companion
+on:
+  pull_request:
+    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
+  push:
+    branches: [main]
+    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
+    tags: ['companion-v*']
+  workflow_dispatch:
+    inputs:
+      bundle: { description: 'Build the installers too', type: boolean, default: true }
+permissions: { contents: read }
+concurrency:
+  group: companion-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  RUST_VERSION: '1.97.0'        # MSRV 1.92 (Tauri 2.13); CI builds with this one
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  # Blender LTS tarballs: the hashes of download.blender.org's blender-<version>.sha256 (as cloud/runner/images/blender/Dockerfile)
+  BLENDER_42: '4.2.23'
+  BLENDER_42_SHA256: 'bea0eb3146be13eae6225409a117b215184f41b7f79e799f97cb3abb8f6dc404'
+  BLENDER_52: '5.2.6'
+  BLENDER_52_SHA256: 'cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e'
+jobs:
+  rust:
+    name: rust · fmt · clippy · test · schema · probe hash · deny · audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults: { run: { working-directory: companion/src-tauri } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Tauri's Linux libraries (webkit2gtk 4.1, the tray, the dialogs)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev
+      - name: Rust ${{ env.RUST_VERSION }}
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy && rustup default "$RUST_VERSION"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cargo/bin/cargo-deny
+            ~/.cargo/bin/cargo-audit
+            companion/src-tauri/target
+          key: companion-rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-rust-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: the Blender probe is byte for byte the server's (cloud/runner/images/blender/probe/blender_probe.py)
+        run: cmp resources/blender_probe.py ../../cloud/runner/images/blender/probe/blender_probe.py
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: the JSON schema emitted by Rust is the one in the repository
+        run: cargo run --locked --quiet -- --print-schema | diff -u ../schema/companion-api.v1.json -
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: '22', cache: npm, cache-dependency-path: companion/package-lock.json }
+      - name: the schema agrees with src/contracts/companion.ts; the window's words (i18n/companion) are complete
+        working-directory: companion
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+      - name: cargo deny (licences, bans, sources) and cargo audit (RustSec)
+        run: |
+          command -v cargo-deny >/dev/null || cargo install --locked cargo-deny@0.22.3
+          command -v cargo-audit >/dev/null || cargo install --locked cargo-audit@0.23.0
+          cargo deny --locked check licenses bans sources
+          cargo audit   # fails on a vulnerability; "unmaintained" notices (the gtk3 bindings under Tauri) stay warnings
+
+  addin:
+    name: fusion add-in · unittest · py_compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with: { python-version: '3.14' }
+      - name: unittest with the fake design
+        env: { PYTHONDONTWRITEBYTECODE: '1' }
+        run: python3 -m unittest discover -s companion/fusion-addin/tests -v
+      - name: the fixture snapshot is current
+        run: python3 companion/fusion-addin/fakes/make_fixture.py --check
+      - name: the Blender probe's paths, on POSIX as on the server and on Windows as on the learner's computer
+        run: python3 tests/blender_probe_paths.py
+      - name: py_compile and the manifest
+        run: |
+          python3 -m py_compile companion/fusion-addin/NoemaBridge/*.py
+          python3 -c "import json; m = json.load(open('companion/fusion-addin/NoemaBridge/NoemaBridge.manifest', encoding='utf-8-sig')); assert m.get('supportedOS'), 'supportedOS'"
+
+  e2e-linux:
+    name: e2e · local API · fake Fusion bridge · Blender ${{ matrix.blender }}
+    needs: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        blender: ['4.2', '5.2']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Tauri's Linux libraries, Xvfb, the libraries Blender needs headless
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xvfb libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+      - name: Rust ${{ env.RUST_VERSION }}
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            companion/src-tauri/target
+          key: companion-e2e-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-e2e-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Blender version
+        id: b
+        run: |
+          if [ "${{ matrix.blender }}" = "4.2" ]; then v="$BLENDER_42"; s="$BLENDER_42_SHA256"; else v="$BLENDER_52"; s="$BLENDER_52_SHA256"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"; echo "sha256=$s" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/blender-${{ steps.b.outputs.version }}.tar.xz
+          key: blender-${{ steps.b.outputs.version }}-${{ steps.b.outputs.sha256 }}
+      - name: Blender ${{ steps.b.outputs.version }} (sha256-pinned; download.blender.org, then its official mirrors)
+        run: |
+          v="${{ steps.b.outputs.version }}"; mm="${v%.*}"; t=~/blender-$v.tar.xz
+          f="release/Blender$mm/blender-$v-linux-x64.tar.xz"
+          if [ ! -s "$t" ]; then
+            ok=
+            for u in "https://download.blender.org/$f" "https://mirrors.ocf.berkeley.edu/blender/$f" "https://ftp.nluug.nl/pub/graphics/blender/$f" "https://mirror.clarkson.edu/blender/$f"; do
+              if curl -fsSL --retry 3 --retry-delay 5 -A "noema-ci" "$u" -o "$t"; then ok=1; break; fi
+            done
+            test -n "$ok"
+          fi
+          echo "${{ steps.b.outputs.sha256 }}  $t" | sha256sum -c -
+          mkdir -p ~/blender && tar -xJf "$t" -C ~/blender --strip-components=1
+          echo "NOEMA_E2E_BLENDER_DIR=$HOME/blender" >> "$GITHUB_ENV"
+          ~/blender/blender --version | head -1
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: '22', cache: npm, cache-dependency-path: companion/package-lock.json }
+      - name: the window's assets, then a debug Companion (the test flags exist in debug builds only)
+        run: |
+          (cd companion && npm ci --no-audit --no-fund && npm run build)
+          (cd companion/src-tauri && cargo build --locked)
+      - name: the bridge cross test — the add-in itself (NoemaBridge.py, fake adsk, fake bracket) against the Companion's listener (companion/BRIDGE.md)
+        working-directory: companion/src-tauri
+        env: { NOEMA_BRIDGE_CROSS: require }
+        run: cargo test --locked --lib bridge_cross -- --nocapture
+      - name: e2e — who may call, the bridge, pairing, the add-in install, a fake Fusion snapshot, grants, files, Blender, rate limits
+        run: xvfb-run -a node --test --test-reporter=spec --experimental-strip-types --no-warnings companion/tests/e2e/local-api.test.mjs
+
+  bundle:
+    name: bundle · ${{ matrix.os }}
+    needs: [rust, addin]
+    if: startsWith(github.ref, 'refs/tags/companion-v') || (github.event_name == 'workflow_dispatch' && inputs.bundle)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, bundles: 'deb,appimage' }
+          - { os: ubuntu-24.04-arm, bundles: 'deb,appimage' }
+          - { os: windows-2025, bundles: 'nsis,msi' }
+          - { os: macos-15, bundles: 'app,dmg' }          # Apple silicon
+          - { os: macos-15-intel, bundles: 'app,dmg' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Tauri's Linux libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xdg-utils file
+      - name: Rust ${{ env.RUST_VERSION }}
+        shell: bash
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: '22', cache: npm, cache-dependency-path: companion/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: companion
+      - name: installers (unsigned and macOS ad-hoc "-" unless the owner has added the signing secrets)
+        working-directory: companion
+        shell: bash
+        env:
+          S_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          S_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          S_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          S_APPLE_ID: ${{ secrets.APPLE_ID }}
+          S_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          S_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          S_TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          S_TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          WINDOWS_SIGN_COMMAND: ${{ secrets.WINDOWS_SIGN_COMMAND }}
+        run: |
+          # a secret that is not set stays out of the environment, so Tauri does not try to sign with an empty value
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
+            s="S_$v"; if [ -n "${!s}" ]; then export "$v=${!s}"; fi; unset "$s"
+          done
+          extra=()
+          if [ "$RUNNER_OS" = "Windows" ] && [ -n "$WINDOWS_SIGN_COMMAND" ]; then
+            extra=(--config "{\"bundle\":{\"windows\":{\"signCommand\":$(node -p 'JSON.stringify(process.env.WINDOWS_SIGN_COMMAND)')}}}")
+          fi
+          npx tauri build --ci --bundles "${{ matrix.bundles }}" "${extra[@]}"
+      - name: the files to keep
+        shell: bash
+        run: |
+          mkdir -p out
+          find companion/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
+          if [ "$RUNNER_OS" = "macOS" ]; then (cd companion/src-tauri/target/release/bundle/macos && tar -czf "$GITHUB_WORKSPACE/out/Noema-Companion-$(uname -m).app.tar.gz" *.app); fi
+          (cd out && ls -la && shasum -a 256 * > "SHA256SUMS-${{ matrix.os }}.txt")
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: companion-${{ matrix.os }}
+          path: out/*
+          retention-days: 14
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    needs: bundle
+    if: startsWith(github.ref, 'refs/tags/companion-v')
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with: { path: out, pattern: 'companion-*', merge-multiple: true }
+      - name: a draft GitHub release with the installers (the owner publishes it)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --title "Noema Companion ${GITHUB_REF_NAME#companion-v}" --notes "Unsigned build from ${GITHUB_SHA}. Check the SHA256SUMS files."
