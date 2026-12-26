@@ -1,6 +1,7 @@
 {
   "name": "noema-companion-app",
   "private": true,
+  "version": "0.1.0",
   "description": "The Noema Helper's (the Companion's) own windows (vanilla TS) and its Tauri CLI. Frontend build only (plan phase 6 \u00a77).",
   "type": "module",
   "scripts": {

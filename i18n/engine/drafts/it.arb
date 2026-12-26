@@ -2611,6 +2611,7 @@
   "engine.act.tool.local.devices.addinOutdated": "Componente non aggiornato",
   "engine.act.tool.local.devices.addinAbsent": "Componente non installato",
   "engine.act.tool.local.devices.unpair": "Dissocia…",
+  "engine.act.tool.local.devices.unpairLabel": "Dissocia questo computer ({device})",
   "engine.act.tool.local.devices.unpairQ": "Dissociare questo computer?",
   "engine.act.tool.local.devices.unpairText": "Questo browser dimentica la sua chiave, e Noema Helper su questo computer dimentica questo sito. Le attività che usano i suoi programmi si fermano finché non lo associ di nuovo. Il tuo lavoro e i punteggi restano.",
   "engine.act.tool.local.devices.unpairGo": "Dissocia",
@@ -2629,6 +2630,7 @@
   "engine.act.tool.local.files.unsupported": "Questo Noema Helper non sa scaricare i file iniziali. Scarica il Noema Helper più recente oppure metti tu {files} in {folder}.",
   "engine.act.tool.local.files.bad": "Un file iniziale non è arrivato intero, quindi non è stato tenuto. Riprova.",
   "engine.act.tool.local.files.missing": "{file} non è in {folder}. Mettilo lì, poi riprova.",
+  "engine.act.tool.local.files.refused": "Metti tu {files} in {folder}: Noema Helper non scarica file di questo tipo.",
   "engine.act.tool.local.open": "Apri in {program}",
   "engine.act.tool.local.opened": "{file} si sta aprendo in {program}.",
   "engine.act.tool.local.blk.refusedTitle": "Questo Noema Helper non funziona con questo sito",
@@ -2638,5 +2640,6 @@
   "engine.act.tool.local.blk.osText": "{program} funziona solo su {systems}. Fai questo compito su un computer così, oppure saltalo per ora.",
   "engine.act.tool.local.blk.addinFailed": "Non è stato possibile installare il componente aggiuntivo. Chiudi Fusion, poi riprova.",
   "engine.act.tool.local.setup.refused": "Il Noema Helper di questo computer non funziona con questo sito. Scaricalo da questa pagina, aprilo, poi premi di nuovo Connetti.",
-  "engine.act.tool.local.setup.keyText": "Chiave di Noema Helper: {fingerprint}. Deve essere la stessa della finestra dell’Helper; se non lo è, non digitare il codice."
+  "engine.act.tool.local.setup.keyText": "Chiave di Noema Helper: {fingerprint}. Deve essere la stessa della finestra dell’Helper; se non lo è, non digitare il codice.",
+  "engine.act.tool.local.setup.rekeyed": "Il Noema Helper di questo computer ha una nuova chiave, quindi questo browser non è più associato. Associalo di nuovo e controlla che la chiave qui sotto sia la stessa della finestra dell’Helper."
 }

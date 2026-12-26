@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "最終使用：{date}",
   "helper.devices.folders": "{n, plural, =0 {フォルダーなし} other {フォルダー # 個}}",
   "helper.devices.forget": "ペアリングを解除",
+  "helper.devices.forgetSite": "ペアリングを解除: {origin}",
   "helper.devices.confirm": "{origin} とのペアリングを解除しますか？そのサイトがこのコンピューターをもう一度使うには、新しいコードが必要になります。",
   "helper.devices.cancel": "キャンセル",
   "helper.devices.unpaired": "{origin} とのペアリングを解除しました。",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Noema が使えるフォルダー",
   "helper.folders.none": "フォルダーはまだありません。",
   "helper.folders.remove": "外す",
+  "helper.folders.removeFolder": "外す: {folder}",
   "helper.folders.removed": "{folder} を削除しました。",
   "helper.programs.title": "プログラム",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "ペアリング済みのサイト：{n} · このコンピューターからのみ接続できます",
   "helper.tray.portTaken": "ほかのプログラムがポート 47613 を使っているため、ページが Noema Helper を見つけるのに少し時間がかかることがあります。",
+  "helper.tray.keyNotKept": "キーチェーンから Noema Helper のキーを読み込めなかったため、サイトをもう一度ペアリングする必要があります。ペアリングを保つには、キーチェーンのロックを解除して Noema Helper を再起動してください。",
   "helper.tray.waiting": "対応待ち：{n}…",
   "helper.tray.sites": "サイトとデバイス…",
   "helper.tray.folders": "フォルダー…",
-  "helper.tray.quit": "Noema Helper を終了"
+  "helper.tray.quit": "Noema Helper を終了",
+  "helper.welcome.title": "Noema Helper は起動しています",
+  "helper.welcome.tray": "アイコンは時計の近くにあります（Mac では画面上部のメニューバー、Windows では ^ の矢印の中に隠れていることがあります）。クリックすると、サイト、フォルダー、プログラムを確認できます。",
+  "helper.welcome.noTray": "このデスクトップには、Noema Helper のアイコンを置く場所（トレイ）がありません。",
+  "helper.welcome.again": "このウィンドウは閉じてもかまいません。Noema Helper は動き続けます。あとでサイト、フォルダー、プログラムを確認するには、Noema Helper をもう一度開いてください。",
+  "helper.welcome.ok": "OK"
 }

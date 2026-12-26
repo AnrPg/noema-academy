@@ -36,7 +36,14 @@ import {
   type ToolCredential,
   type ToolDescriptor,
 } from '../contracts/tool-task.ts';
-import { COMPANION_LIM, LOCAL_NONCE_RE, LOCAL_PROBES, type LocalProgram } from '../contracts/companion.ts';
+import {
+  COMPANION_LIM,
+  LOCAL_NONCE_RE,
+  LOCAL_PROBES,
+  PUBLISHER_RE,
+  companionFileExtOk,
+  type LocalProgram,
+} from '../contracts/companion.ts';
 import type { Companion, CompanionStatus } from '../ports/companion.ts';
 import type { ToolSession } from '../ports/tool.ts';
 import { fusionTool } from '../adapters/fusion/tool.ts';
@@ -97,12 +104,19 @@ export interface LocalTools {
   state(): LocalState | null;
   /** reads the Companion's status and programs again; `ask` from the learner's click (the browser may ask for its permission) */
   refresh(opts?: { readonly ask?: boolean }): Promise<LocalState>;
-  /** puts a task's starting files into its folder on the computer (phase 6 review 1, C3): each of the PUBLISHED pack's
-      local.blobs, downloaded by the Companion from the packs host (sha256 checked), never replacing a file there (the
-      learner's work stays) → the paths placed now and the paths that were there already. A course that is not published
-      (an own or local pack) has no files the Companion may fetch: refused (input.constraint, rule tool.published, reason
-      unnamed), so the screen says where to put them */
-  startFiles(req: LocalStartFiles): AsyncResult<{ readonly placed: readonly string[]; readonly kept: readonly string[] }>;
+  /** puts a task's starting files into its folder on the computer (phase 6 review 1, C3): each of `req.blobs` — the
+      device copy's local.blobs of the task — downloaded by the Companion from the packs host under the PUBLISHED pack's
+      publisher and subject (the host serves only the published pack's hashes, sha256 checked: an older device copy whose
+      blob the published pack no longer has fails as unavailable; review 2 D13), never replacing a file there (the
+      learner's work stays) → the paths placed now, the paths that were there already, and the paths the Helper would not
+      write (`refused`: an extension it does not write, review 2 D2; the others are still placed, and the learner is told
+      to put these there). A course that is not published (an own or local pack) has no files the Companion may fetch:
+      refused (input.constraint, rule tool.published, reason unnamed), so the screen says where to put them */
+  startFiles(req: LocalStartFiles): AsyncResult<{
+    readonly placed: readonly string[];
+    readonly kept: readonly string[];
+    readonly refused: readonly { readonly path: string; readonly code: string }[];
+  }>;
 }
 /** the task folder and the starting files to put there */
 export interface LocalStartFiles {
@@ -129,7 +143,6 @@ const partsOf = (as: readonly Assertion[]): string[] => {
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const PUBLISHER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** the report of learn.check_tool_task's answer, with what the tool could not read, when it looked, and whether the published
     pack it was graded with differs from the device's copy (`packDiffers`); null when it is not one */
@@ -280,7 +293,13 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
             );
           const placed: string[] = [];
           const kept: string[] = [];
+          const refused: { path: string; code: string }[] = [];
           for (const [path, b] of Object.entries(req.blobs)) {
+            // a file the Helper does not write (COMPANION_FILE_EXTS): never asked, the learner puts it there (review 2 D2)
+            if (!companionFileExtOk(path)) {
+              refused.push({ path, code: 'input.invalid' });
+              continue;
+            }
             const r = await companion.fetchFile({
               grant: req.grant,
               folder: req.folder,
@@ -292,9 +311,11 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
             });
             if (r.ok) placed.push(path);
             else if (r.error.code === 'input.constraint' && r.error.params['rule'] === 'companion.exists') kept.push(path);
+            // this one file refused (an older Helper's narrower list: bad_request): go on with the others
+            else if (r.error.code === 'input.invalid' && r.error.params['path'] === '/') refused.push({ path, code: r.error.code });
             else return r;
           }
-          return ok({ placed, kept });
+          return ok({ placed, kept, refused });
         },
       }
     : null;
@@ -318,11 +339,12 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
     if (!t || !probe) return err(new NoemaError('plugin.unknown', `no tool ${req.tool} on this computer`, { params: { tool: req.tool } }));
     const desc = t.describe();
     // the device's copy of a published course was found older than the published pack: the probe reads every part, so the
-    // published checks on parts the copy never names are graded, not "not found" (review C19)
-    const whole = outdatedCopies.has(`${req.tool}|${req.activityId}`);
-    const session: ToolSession = {
+    // published checks on parts the copy never names are graded, not "not found" (review C19); the first check that finds
+    // it out reads them all again at once (review 2 C19)
+    let whole = outdatedCopies.has(`${req.tool}|${req.activityId}`);
+    const sessionOf = (all: boolean): ToolSession => ({
       environment: 'companion',
-      ...(whole ? {} : { parts: partsOf(req.assertions) }),
+      ...(all ? {} : { parts: partsOf(req.assertions) }),
       until: d.now() + probe.ms,
       ...(req.local
         ? {
@@ -331,69 +353,82 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
             ...(req.local.savedTarget ? { savedTarget: req.local.savedTarget } : {}),
           }
         : {}),
-    };
+    });
+    let session = sessionOf(whole);
     const pub: PublishedRef | null =
       req.publisher && req.subject
         ? { publisher: req.publisher, subject: req.subject, ...(req.packVersion ? { version: req.packVersion } : {}) }
         : (d.published?.() ?? null);
     const named = !!pub && PUBLISHER_RE.test(pub.publisher) && !!pub.subject;
     let line: { readonly text: string; readonly nonce: string } | null = null;
-    if (named && d.call && d.nonceCall) {
-      let issued: string | null = null;
-      try {
-        const v = await d.nonceCall({ activityId: req.activityId, publisher: pub.publisher, subject: pub.subject });
-        issued = isObj(v) && typeof v.nonce === 'string' && LOCAL_NONCE_RE.test(v.nonce) ? v.nonce : null;
-      } catch (e) {
-        // offline (no answer at all): the device grades with its copy; any refusal of the server is said as it is
-        const ne = e instanceof NoemaError ? e : null;
-        if (ne && ne.code !== 'dependency.unavailable') return err(ne);
-      }
-      if (issued) {
-        const lreq = localProbeRequest(desc, session, issued, d.now());
-        if (!lreq) return err(new NoemaError('plugin.unknown', `no local probe for ${req.tool}`));
-        if (desc.id === 'blender@1' && !lreq.folder)
-          return err(
-            new NoemaError('input.invalid', `${desc.id} on this computer needs the task folder (a granted folder)`, {
-              params: { path: '/local' },
-            }),
-          );
-        const r = await companion.observe(lreq);
-        if (!r.ok) return r;
-        line = { text: r.value, nonce: issued };
-        const call = d.call;
+    // a published grade: one try, and one more reading every part when the server says the device's copy differs
+    if (named && d.call && d.nonceCall)
+      for (let round = 0; round < 2; round++) {
+        let issued: string | null = null;
         try {
-          const rep = reportOf(
-            await call(
-              {
-                activityId: req.activityId,
-                tool: req.tool,
-                environment: 'companion',
-                assertions: req.assertions,
-                hintsUsed: req.hintsUsed,
-                publisher: pub.publisher,
-                subject: pub.subject,
-                ...(pub.version ? { packVersion: pub.version } : {}),
-                ...(req.pass !== undefined ? { pass: req.pass } : {}),
-                probeLine: r.value,
-                nonce: issued,
-              },
-              {},
-            ),
-          );
-          if (rep) {
-            if ((rep as { packDiffers?: unknown }).packDiffers === true) outdatedCopies.add(`${req.tool}|${req.activityId}`);
-            else outdatedCopies.delete(`${req.tool}|${req.activityId}`);
-            return ok(rep);
-          }
-          return err(new NoemaError('dependency.unavailable', 'the check did not answer with a report'));
+          const v = await d.nonceCall({ activityId: req.activityId, publisher: pub.publisher, subject: pub.subject });
+          issued = isObj(v) && typeof v.nonce === 'string' && LOCAL_NONCE_RE.test(v.nonce) ? v.nonce : null;
         } catch (e) {
+          // offline (no answer at all): the device grades with its copy; any refusal of the server is said as it is
           const ne = e instanceof NoemaError ? e : null;
-          // offline after the probe ran: the line is graded here with the device's copy (a published grade waits for
-          // the next check online)
           if (ne && ne.code !== 'dependency.unavailable') return err(ne);
         }
+        if (issued) {
+          const lreq = localProbeRequest(desc, session, issued, d.now());
+          if (!lreq) return err(new NoemaError('plugin.unknown', `no local probe for ${req.tool}`));
+          if (desc.id === 'blender@1' && !lreq.folder)
+            return err(
+              new NoemaError('input.invalid', `${desc.id} on this computer needs the task folder (a granted folder)`, {
+                params: { path: '/local' },
+              }),
+            );
+          const r = await companion.observe(lreq);
+          if (!r.ok) return r;
+          line = { text: r.value, nonce: issued };
+          const call = d.call;
+          try {
+            const rep = reportOf(
+              await call(
+                {
+                  activityId: req.activityId,
+                  tool: req.tool,
+                  environment: 'companion',
+                  assertions: req.assertions,
+                  hintsUsed: req.hintsUsed,
+                  publisher: pub.publisher,
+                  subject: pub.subject,
+                  ...(pub.version ? { packVersion: pub.version } : {}),
+                  ...(req.pass !== undefined ? { pass: req.pass } : {}),
+                  probeLine: r.value,
+                  nonce: issued,
+                },
+                {},
+              ),
+            );
+            if (rep) {
+              const differs = (rep as { packDiffers?: unknown }).packDiffers === true;
+              if (differs) outdatedCopies.add(`${req.tool}|${req.activityId}`);
+              else outdatedCopies.delete(`${req.tool}|${req.activityId}`);
+              // the copy's parts were read and the published checks may read others: read every part now, with a new nonce
+              if (differs && !whole) {
+                whole = true;
+                session = sessionOf(true);
+                line = null;
+                continue;
+              }
+              return ok(rep);
+            }
+            return err(new NoemaError('dependency.unavailable', 'the check did not answer with a report'));
+          } catch (e) {
+            const ne = e instanceof NoemaError ? e : null;
+            // offline after the probe ran: the line is graded here with the device's copy (a published grade waits for
+            // the next check online)
+            if (ne && ne.code !== 'dependency.unavailable') return err(ne);
+          }
+        }
+        // offline: the device grades below
+        break;
       }
-    }
     // the device's grade: a local or own pack, or offline
     const o = await t.observe(line ? { ...session, line: line.text, nonce: line.nonce } : session);
     if (!o.ok) return o;

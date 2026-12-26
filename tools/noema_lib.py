@@ -203,6 +203,23 @@ def tool_blob_files(sdir, aid):
     return out
 
 
+_HELPER_EXTS = []
+
+
+def helper_file_exts():
+    """the extensions the Noema Helper writes on the learner's computer (its own allow-list, emitted by the Helper as
+    `x-file-exts` in companion/schema/companion-api.v1.json; phase 6 review 2, D2), lower case without the dot; None where the
+    schema is not beside this script (the app's content check, src/features/content/domain/activities/tool-task.ts, refuses
+    the same files)"""
+    if not _HELPER_EXTS:
+        try:
+            with open(os.path.join(ROOT, "companion", "schema", "companion-api.v1.json"), encoding="utf-8") as fh:
+                _HELPER_EXTS.append([str(x).lower() for x in json.load(fh).get("x-file-exts") or []])
+        except (OSError, ValueError):
+            _HELPER_EXTS.append(None)
+    return _HELPER_EXTS[0]
+
+
 def _tool_blobs(sdir, aid, a, probs):
     """workspace.blobs from activities/<aid>/files/ (a blobs field already in task.json is checked against the files); a task on the
     learner's own computer (environment companion, docs/adr/084) gets the same files as local.blobs"""
@@ -227,6 +244,17 @@ def _tool_blobs(sdir, aid, a, probs):
         blobs[path] = {"sha256": h.hexdigest(), "bytes": size}
     if len(blobs) > TOOL_BLOBS: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {len(blobs)} files, at most {TOOL_BLOBS}")
     if total > TOOL_BLOBS_BYTES: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {total} bytes, at most {TOOL_BLOBS_BYTES >> 20} MB in all")
+    # a task on the learner's computer: the Helper writes only the files of its allow-list, so a starting file it would refuse
+    # is refused here, when the pack is built, not on the learner's computer (phase 6 review 2, D2)
+    exts = helper_file_exts() if isinstance(l, dict) else None
+    if exts:
+        for p in blobs:
+            name = p.rsplit("/", 1)[-1]
+            ext = name.rsplit(".", 1)[-1].lower() if "." in name[1:] else ""
+            if ext not in exts:
+                probs.append(f"ERROR activity {aid}: activities/{aid}/files/{p}: the Noema Helper does not write "
+                             f"{'.' + ext if ext else 'a file without an extension'} files on the learner's computer (local.blobs; "
+                             f"it writes {', '.join(exts)})")
     for name, x in (("workspace", w), ("local", l)):
         if not isinstance(x, dict): continue
         for p in blobs:

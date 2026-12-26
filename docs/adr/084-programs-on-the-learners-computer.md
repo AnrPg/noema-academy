@@ -111,6 +111,13 @@ Helper** (O1), in the UI strings only: code, contracts and error codes keep `com
   when `SavedFile.modified`.
 - **The Helper's refusals** (`companion.*`) are learner-facing error codes (`USER_ERROR_CODES`, docs/i18n.md §6.2); their
   `.message` stays the Helper's own English, as the server's words of the other user-facing codes.
+- **M6 B, the Helper's own shell** (recorded in review 2 of phase 6, D3 and D8): a tray (menu bar) app with **no main
+  window at start**: its menu holds Sites and devices, Folders, Start at login and Quit, and its windows open only for a
+  request (a pairing, an add-in, a folder) or from the menu. A start by hand (not the login item, which passes
+  `--autostart`) opens a small window "the Noema Helper is running", which says where its icon is and opens Sites and
+  devices; where the desktop has no tray area (stock GNOME without an AppIndicator extension), that window and Sites and
+  devices are the way in, and starting the Helper again opens Sites and devices. The pairing dialog neither takes the focus
+  nor stays on top (the code is typed into the browser, D9); the consents (add-in, folder) stay on top and focused.
 
 ## Consequences
 
@@ -144,4 +151,28 @@ This section supersedes the sentences above where they differ.
 - **Deferred, and said so:** Fusion's starting designs and `highlight` (O12, phase 6b); queueing an offline line of a
   published task for the server; a signature of the snapshot (O7); the updater and signed installers (O2, before a public
   launch); a switch for an institution to refuse `learner-device` grades per class.
+
+## Review 2 of phase 6 (2026-12-26): what holds now
+
+This section supersedes the sentences above where they differ.
+
+- **The Helper's shell, M6 B**, is recorded in "The screens" above (no window at start; a small window on a start by hand).
+  A login item made before this change does not pass `--autostart`, so it shows the small window once per login until
+  Start at login is turned off and on again; the Helper's new commands `open_sites` and `quit_app` open Sites and devices
+  (with Quit there when the desktop has no tray area) and quit (D8).
+- **Starting files follow the folder.** The files are placed for one grant and task folder; when the learner removes the
+  folder in the Helper and chooses another, the page places them again in the new one before it says they are there
+  (review 2, D7). A starting file the Helper does not write (`COMPANION_FILE_EXTS`) is not asked for: the others are
+  placed, and the page tells the learner to put that one there themselves, with no Try again (D2); the pack validator
+  refuses such a file in `local.blobs` (ADR 083, "Review 2 of phase 6").
+- **Open in Blender on a missing file** says which file to put in which folder (`companion.missing`, D6), never "cannot
+  check".
+- **The Helper's answer is the one to the question asked.** The event watch after an add-in or folder request starts after
+  the last event the Helper has for this page when the request is made (its events are read to the end first, oldest
+  first, a page at a time), and an answer older than the request is never taken for it (D5).
+- **A published grade on an older device copy** reads every part of the tool on the first check that finds out the copy
+  differs: the probe runs again at once with a new nonce, so the published checks on parts the copy never names are
+  graded in that check (review 1 C19, completed in review 2).
+- **A Helper with a new key** is `rekeyed`, never "not running": the task and Settings › Devices say "the Noema Helper on
+  this computer has a new key: pair again" and go to the pairing step (D1; ADR 083, "Review 2 of phase 6").
 

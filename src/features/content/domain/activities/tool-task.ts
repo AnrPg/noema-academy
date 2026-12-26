@@ -24,7 +24,7 @@ import {
   type WorkspaceImage,
 } from '../../../../contracts/workspaces.ts';
 import { wiresharkQueriesProblem } from '../../../../contracts/probe-wireshark.ts';
-import { MIN_LOCAL_BLENDER, versionAtLeast } from '../../../../contracts/companion.ts';
+import { COMPANION_FILE_EXTS, MIN_LOCAL_BLENDER, companionFileExtOk, versionAtLeast } from '../../../../contracts/companion.ts';
 import { DESKTOP_IMAGE_IDS } from '../../../../contracts/streams.ts';
 import { has, isNum, isObj, qv, type Obj } from '../util.ts';
 import { KEY_RE } from './rules.ts';
@@ -186,6 +186,11 @@ function localProblems(toolId: string, l: Obj): string[] {
   const image = WORKSPACE_IMAGES['blender'];
   const blobsWhy = workspaceBlobsProblem(image, l.blobs, {});
   if (blobsWhy) E.push(`local.blobs: ${blobsWhy}`);
+  // the Helper writes only the files of its allow-list: a starting file it would refuse is refused here (phase 6 review 2, D2)
+  if (!blobsWhy && isObj(l.blobs))
+    for (const p of Object.keys(l.blobs))
+      if (!companionFileExtOk(p))
+        E.push(`local.blobs: the Noema Helper does not write ${p} on the learner’s computer (it writes ${COMPANION_FILE_EXTS.join(', ')})`);
   const blobs = !blobsWhy && isObj(l.blobs) ? l.blobs : {};
   const exts = image?.probeExtensions;
   if (l.open != null) {

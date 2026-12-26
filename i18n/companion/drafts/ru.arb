@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "последний раз {date}",
   "helper.devices.folders": "{n, plural, =0 {нет папок} one {# папка} few {# папки} many {# папок} other {# папки}}",
   "helper.devices.forget": "Отвязать",
+  "helper.devices.forgetSite": "Отвязать {origin}",
   "helper.devices.confirm": "Отвязать {origin}? Чтобы снова пользоваться этим компьютером, тому сайту понадобится новый код.",
   "helper.devices.cancel": "Отмена",
   "helper.devices.unpaired": "{origin} отвязан.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Папки, доступные Noema",
   "helper.folders.none": "Папок пока нет.",
   "helper.folders.remove": "Убрать",
+  "helper.folders.removeFolder": "Убрать {folder}",
   "helper.folders.removed": "Папка {folder} убрана.",
   "helper.programs.title": "Программы",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Связанных сайтов: {n} · доступен только с этого компьютера",
   "helper.tray.portTaken": "Порт 47613 занят другой программой, поэтому страницы могут чуть дольше искать Noema Helper.",
+  "helper.tray.keyNotKept": "Не удалось прочитать ключ Noema Helper из связки ключей, поэтому сайты придётся связать заново. Разблокируй связку ключей и перезапусти Noema Helper, чтобы связи с сайтами сохранились.",
   "helper.tray.waiting": "Ждут тебя: {n}…",
   "helper.tray.sites": "Сайты и устройства…",
   "helper.tray.folders": "Папки…",
-  "helper.tray.quit": "Выйти из Noema Helper"
+  "helper.tray.quit": "Выйти из Noema Helper",
+  "helper.welcome.title": "Noema Helper запущен",
+  "helper.welcome.tray": "Его значок — рядом с часами (на Mac — в строке меню вверху экрана, на Windows он может прятаться под стрелкой ^). Нажми на него, чтобы увидеть свои сайты, папки и программы.",
+  "helper.welcome.noTray": "На этом рабочем столе нет области уведомлений для значка Noema Helper.",
+  "helper.welcome.again": "Это окно можно закрыть: Noema Helper продолжит работать. Чтобы потом увидеть свои сайты, папки и программы, просто открой Noema Helper ещё раз.",
+  "helper.welcome.ok": "Понятно"
 }

@@ -83,6 +83,9 @@ pub const PATH_CHARS: usize = 200;
 pub const LABEL_CHARS: usize = 64;
 /// A grant's purpose (shown to the learner).
 pub const PURPOSE_CHARS: usize = 64;
+/// The purposes a page asks a folder for that the Helper's windows say in their own words (helper.grant.purpose.<p>);
+/// any other is shown as the page sent it. COMPANION_GRANT_PURPOSES of src/contracts/companion.ts (`x-grant-purposes`).
+pub const GRANT_PURPOSES: &[&str] = &["blender-tasks"];
 /// A label (a program's, a grant's; a folder name to suggest).
 pub const LABEL_MAX: usize = 200;
 /// The parts one observation may name.
@@ -90,9 +93,10 @@ pub const PARTS_MAX: usize = 16;
 
 /// The bridge: a line before the add-in is authenticated, at most.
 pub const BRIDGE_HELLO_BYTES: usize = 4 * 1024;
-/// The bridge: the hello must come within (ms).
-pub const BRIDGE_HELLO_MS: u64 = 5_000;
+/// The bridge: the hello must come within (ms). The add-in answers in milliseconds; a short wait keeps idle connections
+/// from holding the handshake slots (review D10).
+pub const BRIDGE_HELLO_MS: u64 = 1_000;
 /// The bridge protocol's version (2: proofs bound to both challenges and the port: companion/BRIDGE.md).
 pub const BRIDGE_VERSION: u32 = 2;
-/// The bridge: connections waiting to authenticate at once, at most (more are closed at once).
+/// The bridge: connections waiting to authenticate at once, at most (a new one closes the oldest waiting one).
 pub const BRIDGE_PENDING: usize = 4;

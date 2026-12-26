@@ -160,11 +160,11 @@ test('the starting files of a published task: downloaded into the task folder on
   const req = { grant, folder: 'blender/blender-first-mug', blobs: { 'starter-mug.blend': { sha256: sha, bytes: blend.length } } };
   const first = await L.startFiles(req);
   assert.ok(first.ok, first.ok ? '' : first.error.code);
-  assert.deepEqual(first.value, { placed: ['starter-mug.blend'], kept: [] });
+  assert.deepEqual(first.value, { placed: ['starter-mug.blend'], kept: [], refused: [] });
   assert.deepEqual(Object.keys(s.app.control.files()), [`${grant}/blender/blender-first-mug/starter-mug.blend`]);
   const again = await L.startFiles(req);
   assert.ok(again.ok);
-  assert.deepEqual(again.value, { placed: [], kept: ['starter-mug.blend'] }, 'the learner’s work stays');
+  assert.deepEqual(again.value, { placed: [], kept: ['starter-mug.blend'], refused: [] }, 'the learner’s work stays');
   const opened = await L.companion.open({ program: 'blender', grant, folder: req.folder, path: 'starter-mug.blend' });
   assert.ok(opened.ok);
   assert.deepEqual(s.app.control.opened(), [`blender:${grant}/blender/blender-first-mug/starter-mug.blend`]);
@@ -182,7 +182,7 @@ test('the starting files of a published task: downloaded into the task folder on
   assert.equal(r.error.params['rule'], 'tool.published');
 });
 
-test('a published grade that says the device’s copy differs: the next probe reads every part (review C19)', async () => {
+test('a published grade that says the device’s copy differs: that check reads every part at once, and so do the next (review C19, review 2)', async () => {
   const s = await setup({ published: true, differs: true, blender: true });
   const L = s.tools.local;
   assert.ok(L);
@@ -200,9 +200,34 @@ test('a published grade that says the device’s copy differs: the next probe re
     hintsUsed: 0,
     local: { grant, folder: 'blender/mug', targets: ['starter-mug.blend'] },
   };
+  const before = s.calls.length;
   const first = await s.tools.gateway.check(breq);
   assert.ok(first.ok, first.ok ? '' : `${first.error.code} ${first.error.message}`);
   assert.deepEqual(s.probes[0]?.parts, ['files'], 'the device’s parts first');
+  assert.deepEqual(s.probes[1]?.parts, ['files', 'blender'], 'the same check reads every part of the tool at once');
+  assert.notEqual(s.probes[1].nonce, undefined);
+  assert.equal(s.calls.length - before, 2, 'and is graded again, with a new nonce');
   assert.ok((await s.tools.gateway.check(breq)).ok);
-  assert.deepEqual(s.probes[1]?.parts, ['files', 'blender'], 'then every part of the tool');
+  assert.deepEqual(s.probes[2]?.parts, ['files', 'blender'], 'the next checks read every part from the start');
+  assert.equal(s.probes.length, 3, 'one probe for the next check');
+});
+
+test('the starting files: one the Helper does not write is not asked for; the others are placed (review 2 D2)', async () => {
+  const blend = 'BLENDER-v402 a cylinder';
+  const sha = sha256Hex(blend);
+  const s = await setup({ published: true, blobs: { [sha]: blend } });
+  const L = s.tools.local;
+  assert.ok(L);
+  await L.refresh();
+  assert.ok((await L.companion.requestGrant('blender-tasks', '~/Noema')).ok);
+  s.app.control.answer('allowed', { label: '~/Noema' });
+  const g = await L.companion.grants();
+  assert.ok(g.ok && g.value[0]);
+  const r = await L.startFiles({
+    grant: g.value[0].id,
+    folder: 'blender/mug',
+    blobs: { 'notes.xyz': { sha256: sha, bytes: blend.length }, 'starter-mug.blend': { sha256: sha, bytes: blend.length } },
+  });
+  assert.ok(r.ok, r.ok ? '' : r.error.code);
+  assert.deepEqual(r.value, { placed: ['starter-mug.blend'], kept: [], refused: [{ path: 'notes.xyz', code: 'input.invalid' }] });
 });

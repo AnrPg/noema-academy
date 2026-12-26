@@ -143,13 +143,24 @@ pub struct Core {
     bridge: OnceLock<Arc<BridgeHub>>,
     sink: OnceLock<AttentionSink>,
     blender_seen: Mutex<Option<FoundBlender>>,
-    /// the key that signs every hello (review C4)
-    pub identity: Identity,
+    /// the key that signs every hello (review C4); replaced only by `rekey` (debug builds' --control: review 2 D1, D11)
+    identity: std::sync::RwLock<Arc<Identity>>,
+    /// false: the kept key could not be read this run (`identity` is a key of this run only; pages see a new key)
+    pub key_kept: bool,
     /// the first Companion port was taken by another program when the API started (the window and the tray warn)
     pub port_taken: std::sync::atomic::AtomicBool,
 }
 
 const BRIDGE_SECRET: &str = "bridge-secret";
+
+/// A task folder that is not there is said as such (`not_found`: the page says where to put the files), not as "the file".
+fn task_folder_missing(e: ApiError) -> ApiError {
+    if e.code == "not_found" {
+        ApiError::not_found("the task folder")
+    } else {
+        e
+    }
+}
 
 impl Core {
     pub fn new(cfg: Config) -> std::io::Result<Arc<Self>> {
@@ -157,12 +168,18 @@ impl Core {
             Some(d) => (Store::file(d)?, Secrets::system(d.clone())),
             None => (Store::memory(), Secrets::memory()),
         };
-        let identity = Identity::load_or_make(&secrets).unwrap_or_else(|e| {
-            tracing::error!("the hello key could not be kept ({e}); pages must pair again after each start");
-            Identity::ephemeral()
-        });
+        // a key that could not be read (a locked keychain) is not replaced: this run signs with a key of its own, the tray
+        // and the Sites window say so, and the kept key comes back at the next start (review D1)
+        let (identity, key_kept) = match Identity::load_or_make(&secrets) {
+            Ok(k) => (k, true),
+            Err(e) => {
+                tracing::error!("the hello key could not be read or kept ({e}); this run signs with a key of its own");
+                (Identity::ephemeral(), false)
+            }
+        };
         let core = Arc::new(Self {
-            identity,
+            identity: std::sync::RwLock::new(Arc::new(identity)),
+            key_kept,
             port_taken: std::sync::atomic::AtomicBool::new(false),
             origins: Origins::new(&cfg.test_origins),
             cfg,
@@ -219,7 +236,20 @@ impl Core {
     }
 
     pub fn bridge_secret(&self) -> Option<String> {
-        self.secrets.get(BRIDGE_SECRET)
+        self.secrets.get(BRIDGE_SECRET).ok().flatten()
+    }
+
+    /// The key that signs hellos now.
+    pub fn identity(&self) -> Arc<Identity> {
+        self.identity.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The key is lost and made again (debug builds' `--control rekey`: what a keychain error or a reinstall does; the
+    /// contract's "rekeyed" case). The pairings are kept, as they are when only the key is lost.
+    pub fn rekey(&self) {
+        if cfg!(debug_assertions) {
+            *self.identity.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(Identity::ephemeral());
+        }
     }
 
     pub fn port(&self) -> u16 {
@@ -259,14 +289,30 @@ impl Core {
     // ---------------------------------------------------------------------------------------------------------- hello
 
     /// `GET /v1/hello`: who answers, signed over the page's `nonce` with the Companion's key (identity.rs).
-    pub fn hello(&self, origin: &str, account_tag: Option<&str>, bearer: Option<&str>, nonce: Option<&str>) -> ApiResult<Hello> {
+    pub fn hello(
+        &self,
+        origin: &str,
+        account_tag: Option<&str>,
+        token_check: Option<&str>,
+        bearer: Option<&str>,
+        nonce: Option<&str>,
+    ) -> ApiResult<Hello> {
         if nonce.is_some_and(|n| !valid_nonce(n)) {
             return Err(ApiError::invalid("the nonce is 32 hex"));
         }
+        if token_check.is_some_and(|t| !valid_account_tag(t)) {
+            return Err(ApiError::invalid("the tokenCheck is 64 hex"));
+        }
         self.per_origin.hit(origin, now_ms()).map_err(ApiError::rate_limited)?;
-        let paired = match bearer {
-            Some(_) => self.authenticate(origin, bearer).is_ok(),
-            None => {
+        // this browser's own pairing when the page names it (review 1 C18), else any of the account's on this site
+        let paired = match (bearer, token_check) {
+            (Some(_), _) => self.authenticate(origin, bearer).is_ok(),
+            (None, Some(t)) => self.store.read(|d| {
+                d.pairs
+                    .iter()
+                    .any(|p| p.origin == origin && token::ct_eq(token::token_check_of(&p.token_sha256).as_bytes(), t.as_bytes()))
+            }),
+            (None, None) => {
                 account_tag.is_some_and(|a| self.store.read(|d| d.pairs.iter().any(|p| p.origin == origin && p.account_tag == a)))
             }
         };
@@ -276,11 +322,11 @@ impl Core {
             version: env!("CARGO_PKG_VERSION").into(),
             os: Some(Os::this()),
             paired,
-            key: Some(self.identity.public().to_string()),
+            key: Some(self.identity().public().to_string()),
             sig: None,
         };
         if let Some(n) = nonce {
-            h.sig = Some(self.identity.sign(&hello_message(&h, origin, self.port(), n)));
+            h.sig = Some(self.identity().sign(&hello_message(&h, origin, self.port(), n)));
         }
         Ok(h)
     }
@@ -786,9 +832,9 @@ impl Core {
                 let folder =
                     req.folder.as_deref().ok_or_else(|| ApiError::invalid("folder: the task folder inside the grant"))?;
                 let root = self.grant_root(c, grant)?;
-                let home = paths::resolve_existing(&root, folder)?;
+                let home = paths::resolve_existing(&root, folder).map_err(task_folder_missing)?;
                 if !home.is_dir() {
-                    return Err(ApiError::invalid("folder: the task folder inside the grant"));
+                    return Err(ApiError::not_found("the task folder"));
                 }
                 let targets = req.targets.unwrap_or_default();
                 if targets.len() > PROBE_TARGETS {
@@ -815,9 +861,9 @@ impl Core {
     /// The task folder `<grant>/<folder>` of this caller (it must exist), and the grant's root.
     fn task_folder(&self, c: &Caller, grant: &str, folder: &str) -> ApiResult<PathBuf> {
         let root = self.grant_root(c, grant)?;
-        let home = paths::resolve_existing(&root, folder)?;
+        let home = paths::resolve_existing(&root, folder).map_err(task_folder_missing)?;
         if !home.is_dir() {
-            return Err(ApiError::invalid("folder: the task folder inside the grant"));
+            return Err(ApiError::not_found("the task folder"));
         }
         Ok(home)
     }
@@ -834,6 +880,16 @@ impl Core {
         }
         if !crate::files::ext_ok(&req.path) {
             return Err(ApiError::invalid("the Companion writes only the programs' own files (.blend, textures, meshes)"));
+        }
+        // the request's own forms first: a bad request makes no folder inside the grant (review 2 D13)
+        if !crate::files::valid_publisher(&req.publisher)
+            || !crate::files::valid_subject(&req.subject)
+            || !crate::files::valid_sha256(&req.sha256)
+        {
+            return Err(ApiError::invalid("publisher, subject or sha256 is not of its form"));
+        }
+        if req.bytes > BLOB_BYTES {
+            return Err(ApiError::too_large("the file", BLOB_BYTES as usize));
         }
         let target = paths::resolve_for_write(&root, &format!("{}/{}", req.folder, req.path))?;
         let ledger = self.store.read(|d| d.downloaded.clone());
@@ -1026,11 +1082,11 @@ mod tests {
     fn a_signed_hello_and_several_pairings_per_account() {
         let core = Core::new(Config::default()).unwrap();
         let o = crate::limits::ORIGINS[0];
-        let h = core.hello(o, None, None, Some(&"0".repeat(32))).unwrap();
-        assert_eq!(h.key.as_deref(), Some(core.identity.public()));
+        let h = core.hello(o, None, None, None, Some(&"0".repeat(32))).unwrap();
+        assert_eq!(h.key.as_deref(), Some(core.identity().public()));
         assert_eq!(h.sig.as_ref().map(String::len), Some(86));
-        assert!(core.hello(o, None, None, None).unwrap().sig.is_none(), "no nonce, nothing to sign");
-        assert_eq!(core.hello(o, None, None, Some("xyz")).unwrap_err().code, "bad_request");
+        assert!(core.hello(o, None, None, None, None).unwrap().sig.is_none(), "no nonce, nothing to sign");
+        assert_eq!(core.hello(o, None, None, None, Some("xyz")).unwrap_err().code, "bad_request");
         let tag = "a".repeat(64);
         let pair = |label: &str| {
             let s = core.pair_start(o, PairStart { device_label: Some(label.into()) }).unwrap();

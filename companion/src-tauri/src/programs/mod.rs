@@ -29,7 +29,17 @@ pub fn base_env() -> Vec<(OsString, OsString)> {
         "PROGRAMFILES",
         "ProgramFiles",
     ];
-    std::env::vars_os().filter(|(k, _)| k.to_str().is_some_and(|k| KEEP.contains(&k))).collect()
+    std::env::vars_os().filter(|(k, _)| k.to_str().is_some_and(|k| kept(KEEP, k, cfg!(windows)))).collect()
+}
+
+/// Is `name` on the list `keep`? On Windows names are case-insensitive (`Path`, `windir`, `SystemRoot` are the usual
+/// spellings: review D14), elsewhere exact.
+fn kept(keep: &[&str], name: &str, case_insensitive: bool) -> bool {
+    if case_insensitive {
+        keep.iter().any(|k| k.eq_ignore_ascii_case(name))
+    } else {
+        keep.contains(&name)
+    }
 }
 
 /// The environment of a program the Companion opens for the learner in a window (Blender's `open`): `base_env()` and what a
@@ -57,6 +67,30 @@ pub fn gui_env() -> Vec<(OsString, OsString)> {
         "DBUS_SESSION_BUS_ADDRESS",
     ];
     let mut v = base_env();
-    v.extend(std::env::vars_os().filter(|(k, _)| k.to_str().is_some_and(|k| KEEP.contains(&k))));
+    v.extend(std::env::vars_os().filter(|(k, _)| k.to_str().is_some_and(|k| kept(KEEP, k, cfg!(windows)))));
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_match_without_case_on_windows_only() {
+        assert!(kept(&["PATH", "WINDIR"], "Path", true));
+        assert!(kept(&["PATH", "WINDIR"], "windir", true));
+        assert!(!kept(&["PATH"], "Path", false));
+        assert!(kept(&["PATH"], "PATH", false));
+        assert!(!kept(&["PATH"], "PYTHONPATH", true));
+    }
+
+    /// The probe and the opened Blender get the PATH, however Windows spells its name (run by the rust-os job).
+    #[test]
+    fn the_path_is_passed() {
+        if std::env::var_os("PATH").is_none() {
+            return;
+        }
+        assert!(base_env().iter().any(|(k, _)| k.to_str().is_some_and(|k| k.eq_ignore_ascii_case("PATH"))));
+        assert!(gui_env().iter().any(|(k, _)| k.to_str().is_some_and(|k| k.eq_ignore_ascii_case("PATH"))));
+    }
 }

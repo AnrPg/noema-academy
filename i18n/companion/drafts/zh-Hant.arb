@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "上次使用：{date}",
   "helper.devices.folders": "{n, plural, =0 {沒有資料夾} other {# 個資料夾}}",
   "helper.devices.forget": "解除配對",
+  "helper.devices.forgetSite": "解除配對：{origin}",
   "helper.devices.confirm": "要解除與 {origin} 的配對嗎？那個網站需要新的代碼才能再次使用這台電腦。",
   "helper.devices.cancel": "取消",
   "helper.devices.unpaired": "已解除與 {origin} 的配對。",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Noema 可以使用的資料夾",
   "helper.folders.none": "尚無資料夾。",
   "helper.folders.remove": "移除",
+  "helper.folders.removeFolder": "移除：{folder}",
   "helper.folders.removed": "已移除 {folder}。",
   "helper.programs.title": "程式",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "已配對網站：{n} · 只能從這台電腦存取",
   "helper.tray.portTaken": "另一個程式占用了連接埠 47613，所以頁面找到 Noema Helper 可能會稍慢一些。",
+  "helper.tray.keyNotKept": "無法從你的鑰匙圈讀取 Noema Helper 的金鑰，所以網站需要重新配對。解鎖鑰匙圈並重新啟動 Noema Helper，就能保留你的配對。",
   "helper.tray.waiting": "等你處理：{n}…",
   "helper.tray.sites": "網站與裝置…",
   "helper.tray.folders": "資料夾…",
-  "helper.tray.quit": "結束 Noema Helper"
+  "helper.tray.quit": "結束 Noema Helper",
+  "helper.welcome.title": "Noema Helper 正在執行",
+  "helper.welcome.tray": "它的圖示在時鐘旁邊（Mac 上在螢幕頂端的選單列；Windows 上可能藏在 ^ 箭頭裡）。點一下圖示，就能查看你的網站、資料夾和程式。",
+  "helper.welcome.noTray": "這個桌面沒有可以放 Noema Helper 圖示的系統匣區域。",
+  "helper.welcome.again": "你可以關閉這個視窗：Noema Helper 會繼續執行。之後想查看你的網站、資料夾和程式，再次開啟 Noema Helper 即可。",
+  "helper.welcome.ok": "好"
 }

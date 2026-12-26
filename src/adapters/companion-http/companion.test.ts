@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sha256Hex } from '../../kernel/bytes.ts';
-import { companionKeyFingerprint, companionSecretName } from '../../contracts/companion.ts';
+import { companionKeyFingerprint, companionSecretName, companionTokenCheck } from '../../contracts/companion.ts';
 import { companionContract } from '../../ports/contract/companion.contract.ts';
 import { memoryDeviceSecrets } from '../memory/device-secrets.ts';
 import { memoryCompanionApp, type CompanionApp } from '../memory/companion.ts';
@@ -32,23 +32,35 @@ companionContract('loopback HTTP (the memory app served as fetch, a squatter on 
   let t = T0;
   let account: string | null = 'acc_1';
   const app = appAt(() => t);
-  await Promise.resolve();
-  return {
-    companion: companionHttp({
-      fetch: fakeCompanionFetch({ app, origin: ORIGIN, port: 47614, squatter: 47613 }),
+  // the Helper before and after its key changed (D1): the same app behind two fakes that sign with two keys
+  const before = fakeCompanionFetch({ app, origin: ORIGIN, port: 47614, squatter: 47613, key: fakeKey() });
+  const after = fakeCompanionFetch({ app, origin: ORIGIN, port: 47614, squatter: 47613, key: fakeKey() });
+  let rekeyed = false;
+  const fetch: CompanionFetch = (url, init) => (rekeyed ? after : before)(url, init);
+  const browser = () =>
+    companionHttp({
+      fetch,
       secrets: memoryDeviceSecrets(),
       account: () => account,
       origin: ORIGIN,
       now: () => t,
       permission: () => Promise.resolve('granted'),
+    });
+  await Promise.resolve();
+  return {
+    companion: browser(),
+    control: Object.assign(Object.create(app.control) as typeof app.control, {
+      rekey: () => {
+        rekeyed = true;
+      },
     }),
-    control: app.control,
     advance: ms => {
       t += ms;
     },
     signIn: a => {
       account = a;
     },
+    browser,
     blob: { sha256: sha256Hex(BLOB), bytes: BLOB.length },
   };
 });
@@ -220,15 +232,69 @@ test('C4: once paired, a hello signed with another key is not the Companion: the
   assert.ok((await c.programs()).ok);
   assert.equal(fake.tokensSeen.get(47613), undefined, 'the impostor got no token');
   assert.ok((fake.tokensSeen.get(47614) ?? []).length > 0);
-  // the real Companion stops: only the impostor answers, and the page says the Helper is not there
+  // the real Companion stops: only the impostor answers, with a valid signature of its own key. That reads as a Helper
+  // with a new key (review 2 D1): the page pairs again, where the learner compares the fingerprint; no token goes there
   app.control.stop();
-  const t = await c.status();
-  assert.ok(t.ok);
-  assert.equal(t.value.state, 'absent');
   const r = await c.programs();
   assert.ok(!r.ok);
-  assert.equal(r.error.code, 'companion.absent');
+  assert.equal(r.error.code, 'companion.unpaired');
+  const t = await c.status();
+  assert.ok(t.ok);
+  assert.equal(t.value.state, 'unpaired', 'the pairing was forgotten by the call before');
   assert.equal(fake.tokensSeen.get(47613), undefined, 'still no token');
+});
+
+test('D1: the Helper’s key changed after pairing: rekeyed with the new fingerprint, not absent; the token is forgotten', async () => {
+  const app = appAt(() => T0);
+  const { secrets } = await pairWith(fakeCompanionFetch({ app, origin: ORIGIN, port: 47614, key: fakeKey() }), app);
+  const fresh = fakeCompanionFetch({ app, origin: ORIGIN, port: 47614, key: fakeKey() });
+  const c = companionHttp({
+    fetch: fresh,
+    secrets,
+    account: () => 'acc_1',
+    origin: ORIGIN,
+    now: () => T0,
+    permission: () => Promise.resolve('granted'),
+  });
+  const s = await c.status();
+  assert.ok(s.ok);
+  assert.equal(s.value.state, 'rekeyed');
+  assert.equal(s.value.fingerprint, companionKeyFingerprint((await fresh.key()).pub));
+  assert.equal(await secrets.get(companionSecretName('acc_1', ORIGIN)), null, 'the token and the pin are forgotten');
+  assert.equal(fresh.tokensSeen.size, 0, 'no token went to the new key');
+  const again = await c.status();
+  assert.ok(again.ok);
+  assert.equal(again.value.state, 'unpaired');
+});
+
+test('C18: hello asks about this browser’s own pairing (tokenCheck), never with the token; an older Helper is asked by account', async () => {
+  const app = appAt(() => T0);
+  const fake = fakeCompanionFetch({ app, origin: ORIGIN });
+  const urls: string[] = [];
+  let old = false;
+  const fetch: CompanionFetch = (url, init) => {
+    urls.push(url);
+    if (old && url.includes('tokenCheck='))
+      return Promise.resolve({ status: 400, json: () => Promise.resolve({ error: { code: 'bad_request', message: 'unknown field' } }) });
+    return fake(url, init);
+  };
+  const { companion, kept } = await pairWith(fetch, app);
+  urls.length = 0;
+  const s = await companion.status();
+  assert.ok(s.ok);
+  assert.equal(s.value.state, 'paired');
+  const hellos = urls.filter(u => u.includes('/v1/hello'));
+  assert.ok(hellos.length > 0 && hellos.every(u => u.includes(`tokenCheck=${companionTokenCheck(kept.token)}`)));
+  assert.ok(
+    urls.every(u => !u.includes(kept.token)),
+    'the token is never in a URL',
+  );
+  old = true;
+  urls.length = 0;
+  const o = await companion.status();
+  assert.ok(o.ok);
+  assert.equal(o.value.state, 'paired', 'asked again by the account’s tag');
+  assert.ok(urls.some(u => u.includes('/v1/hello') && !u.includes('tokenCheck=') && u.includes('accountTag=')));
 });
 
 test('C4: a relay of the real Companion’s signed hello from another port fails (the port is signed)', async () => {

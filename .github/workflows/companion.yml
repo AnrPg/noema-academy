@@ -2,7 +2,10 @@
 # Windows and macOS), the Fusion add-in with its fake design, a Linux end-to-end run of the local API (a fake Fusion
 # bridge, Blender 4.2 LTS and 5.2 LTS probing the fixture .blend files), the web port's contract suite against the real
 # Helper and a smoke test of its windows (review C10), and, on companion-v* tags and on demand only (macOS minutes cost
-# more), the unsigned installers for Linux, Windows and macOS, built only after the end-to-end run passed (review C22).
+# more), the unsigned installers for Linux, Windows and macOS, built only after the end-to-end run passed (review C22), each
+# with CycloneDX SBOMs of its Rust crates and npm packages beside it (in SHA256SUMS; review 2 on C22). A provenance
+# attestation (actions/attest-build-provenance) is not wired yet: it needs `id-token`/`attestations` write permissions and
+# a pinned action, decided with the signing secrets (O2).
 # Release builds need the repository variable NOEMA_PACKS_URL (the public packs bucket, docs/API_SERVER.md), which the
 # Helper downloads a published task's files from (review C3); a tag build without it fails.
 # Signing is wired but skipped until the owner adds the secrets (O2): APPLE_CERTIFICATE…, WINDOWS_SIGN_COMMAND,
@@ -246,6 +249,15 @@ jobs:
             extra=(--config "{\"bundle\":{\"windows\":{\"signCommand\":$(node -p 'JSON.stringify(process.env.WINDOWS_SIGN_COMMAND)')}}}")
           fi
           npx tauri build --ci --bundles "${{ matrix.bundles }}" "${extra[@]}"
+      - name: the SBOMs of this build (CycloneDX 1.5; review 1 C22) — the Rust crates of this target, the frontend's npm packages
+        shell: bash
+        run: |
+          mkdir -p out
+          command -v cargo-cyclonedx >/dev/null || cargo install --locked cargo-cyclonedx@0.5.7
+          (cd companion/src-tauri && cargo cyclonedx --format json --spec-version 1.5)
+          find companion/src-tauri -maxdepth 1 -name '*.cdx.json' -exec mv {} "out/noema-helper-rust-${{ matrix.os }}.cdx.json" \;
+          (cd companion && npm sbom --sbom-format cyclonedx > "$GITHUB_WORKSPACE/out/noema-helper-npm-${{ matrix.os }}.cdx.json")
+          test -s "out/noema-helper-rust-${{ matrix.os }}.cdx.json" && test -s "out/noema-helper-npm-${{ matrix.os }}.cdx.json"
       - name: the files to keep
         shell: bash
         run: |
@@ -271,4 +283,4 @@ jobs:
         with: { path: out, pattern: 'companion-*', merge-multiple: true }
       - name: a draft GitHub release with the installers (the owner publishes it)
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --title "Noema Helper ${GITHUB_REF_NAME#companion-v}" --notes "Unsigned build from ${GITHUB_SHA}. Check the SHA256SUMS files."
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --title "Noema Helper ${GITHUB_REF_NAME#companion-v}" --notes "Unsigned build from ${GITHUB_SHA}. Check the SHA256SUMS files. The *.cdx.json files are the SBOMs (CycloneDX)."

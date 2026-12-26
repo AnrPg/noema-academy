@@ -26,8 +26,30 @@ const pluralNeeds = loc => new Intl.PluralRules(loc).resolvedOptions().pluralCat
 /** An ASCII apostrophe right before { } # | starts a quoted literal in ICU: the placeholder would print as text. */
 const apostropheHazard = msg => /(^|[^'])'(?=[{}#|])/.test(msg);
 
+/** The address of docs/i18n.md §2 (el εσύ · ru ты · fr tu · de du · pt tu · sq ti · tr sen): the formal forms a message of these
+    keys must not use, per language (phase 6 review 2, D4). Kept to unambiguous markers (pronouns and formal imperatives), so a
+    hit is a real one; the keys checked are the ones reviewed for it so far (the tool tasks on the learner's computer). */
+const REGISTER_KEYS = /^engine\.act\.tool\.local\./;
+const W_ = (words) => new RegExp(`(?<![\\p{L}])(?:${words})(?![\\p{L}])`, 'iu');
+const FORMAL = {
+  de: /(?<![\p{L}])(?:Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)(?![\p{L}])|\p{L}+en Sie(?![\p{L}])/u,
+  fr: W_('vous|votre|vos|appuyez|ouvrez|téléchargez|tapez|cliquez|activez|réessayez|installez|choisissez|enregistrez|revenez|travaillez|lancez|placez|fermez|redémarrez|faites|passez|autorisez|mettez|voulez|pouvez'),
+  ru: W_('вы|вас|вам|вами|ваш|ваша|ваше|ваши|вашего|вашей|вашему|вашим|ваших|вашу|нажмите|откройте|скачайте|введите|попробуйте|установите|выберите|сохраните|вернитесь|закройте|положите|обновите|запустите|разрешите|выполните|настройте|работайте'),
+  el: W_('σας|σάς|πατήστε|δοκιμάστε|ανοίξτε|κατεβάστε|πληκτρολογήστε|εγκαταστήστε|ενημερώστε|διαλέξτε|επιτρέψτε|αποθηκεύστε|δουλέψτε|γυρίστε|βάλτε|κλείστε|ξεκινήστε|ρυθμίστε|κάντε|μπορείτε|θέλετε|παραλείψτε|πατάτε'),
+  tr: W_('siz|size|sizin|sizi|basın|deneyin|açın|yazın|yükleyin|seçin|indirin|tıklayın|kaydedin|dönün|kapatın|güncelleyin|başlatın|kurun|yapın|atlayın|çalışın|koyun|verin|bastığınızda|görebilirsiniz|dönebilirsiniz|istersiniz'),
+  'pt-PT': W_('você|prima|clique|abra|escreva|tente|transfira|instale|guarde|coloque|escolha|feche|configure|ative|atualize|reinicie|faça|salte|volte|trabalhe|inicie|permita|ponha'),
+  sq: W_('ju|juaj|shtypni|provoni|klikoni|aktivizoni|hapni|hapeni|shkarkoni|shkarkojeni|instaloni|instalojeni|zgjidhni|ruani|vendosni|vendoseni|bëni|bëjeni|mbyllni|nisni|rinisni|përditësoni|konfiguroni|shkruani|shkruajeni|lejojeni|kthehuni|punoni|kapërcejeni'),
+};
+function checkRegister(where, loc, key, msg) {
+  const rx = FORMAL[loc];
+  if (!rx || !REGISTER_KEYS.test(key) || typeof msg !== 'string') return;
+  const m = rx.exec(msg);
+  if (m) E(where, `${key}: “${m[0]}” addresses the learner formally — docs/i18n.md §2 asks the informal address in ${loc}`);
+}
+
 function checkMessage(where, loc, key, msg, en) {
   if (typeof msg !== 'string') return E(where, `${key} is not a string`);
+  checkRegister(where, loc, key, msg);
   if (apostropheHazard(msg)) E(where, `${key}: an ASCII ' before { } # or | starts ICU quoting — use ’ (U+2019) or ''`);
   let ast; try { ast = parse(msg, loc); } catch (e) { return E(where, `${key}: invalid ICU — ${e.message}`); }
   for (const p of plurals(ast)) {

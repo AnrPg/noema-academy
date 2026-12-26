@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "último uso: {date}",
   "helper.devices.folders": "{n, plural, =0 {ninguna carpeta} one {# carpeta} many {# carpetas} other {# carpetas}}",
   "helper.devices.forget": "Desvincular",
+  "helper.devices.forgetSite": "Desvincular {origin}",
   "helper.devices.confirm": "¿Desvincular {origin}? Ese sitio necesitará un código nuevo para volver a usar este ordenador.",
   "helper.devices.cancel": "Cancelar",
   "helper.devices.unpaired": "{origin} desvinculado.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Carpetas que Noema puede usar",
   "helper.folders.none": "Todavía no hay carpetas.",
   "helper.folders.remove": "Quitar",
+  "helper.folders.removeFolder": "Quitar {folder}",
   "helper.folders.removed": "{folder} quitada.",
   "helper.programs.title": "Programas",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Sitios vinculados: {n} · accesible solo desde este ordenador",
   "helper.tray.portTaken": "Otro programa usa el puerto 47613, así que las páginas pueden tardar un poco más en encontrar Noema Helper.",
+  "helper.tray.keyNotKept": "No se ha podido leer la clave de Noema Helper de tu llavero, así que los sitios tienen que volver a vincularse. Desbloquea el llavero y reinicia Noema Helper para conservar tus vinculaciones.",
   "helper.tray.waiting": "Esperándote: {n}…",
   "helper.tray.sites": "Sitios y dispositivos…",
   "helper.tray.folders": "Carpetas…",
-  "helper.tray.quit": "Salir de Noema Helper"
+  "helper.tray.quit": "Salir de Noema Helper",
+  "helper.welcome.title": "Noema Helper está en marcha",
+  "helper.welcome.tray": "Su icono está junto al reloj (en un Mac, en la barra de menús de arriba; en Windows puede estar escondido bajo la flecha ^). Haz clic en él para ver tus sitios, carpetas y programas.",
+  "helper.welcome.noTray": "Este escritorio no tiene un área de notificación para el icono de Noema Helper.",
+  "helper.welcome.again": "Puedes cerrar esta ventana: Noema Helper sigue en marcha. Para ver tus sitios, carpetas y programas más tarde, vuelve a abrir Noema Helper.",
+  "helper.welcome.ok": "Vale"
 }

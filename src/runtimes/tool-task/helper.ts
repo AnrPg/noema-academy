@@ -33,7 +33,11 @@ export interface LocalHelper {
     readonly grant: string;
     readonly folder: string;
     readonly blobs: Readonly<Record<string, { readonly sha256: string; readonly bytes: number }>>;
-  }): AsyncResult<{ readonly placed: readonly string[]; readonly kept: readonly string[] }>;
+  }): AsyncResult<{
+    readonly placed: readonly string[];
+    readonly kept: readonly string[];
+    readonly refused: readonly { readonly path: string; readonly code: string }[];
+  }>;
 }
 /** where the Helper's installers are (config.js NOEMA_CONFIG.tools.helper; the composition's default otherwise) */
 export interface HelperDownloads {
@@ -109,6 +113,8 @@ export interface SetupDeps {
   readonly downloads: HelperDownloads;
   /** the first step to show: 1 when the Helper is already there (an earlier pairing ended), else 0 */
   readonly start: 0 | 1;
+  /** the Helper's key changed since this browser paired (phase 6 review 2, D1): the card says so first */
+  readonly rekeyed?: boolean;
   readonly say: (words: string) => void;
   readonly warn: (code: string) => void;
   /** the pairing is made */
@@ -306,6 +312,7 @@ export function setupCard(d: SetupDeps): HTMLElement {
         icon(document, 'laptop'),
         d.program ? t('engine.act.tool.local.setup.title', { program: d.program }) : t('engine.act.tool.local.devices.add'),
       ),
+      d.rekeyed ? h('p', { class: 'tt-note', 'data-k': 'rekeyed' }, icon(document, 'alert'), t('engine.act.tool.local.setup.rekeyed')) : '',
       h('p', {}, t('engine.act.tool.local.setup.lead')),
       h(
         'ol',

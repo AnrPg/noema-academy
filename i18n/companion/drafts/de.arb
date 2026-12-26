@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "zuletzt genutzt {date}",
   "helper.devices.folders": "{n, plural, =0 {keine Ordner} one {# Ordner} other {# Ordner}}",
   "helper.devices.forget": "Entkoppeln",
+  "helper.devices.forgetSite": "Entkoppeln: {origin}",
   "helper.devices.confirm": "{origin} entkoppeln? Diese Website braucht dann einen neuen Code, um diesen Computer wieder zu nutzen.",
   "helper.devices.cancel": "Abbrechen",
   "helper.devices.unpaired": "{origin} entkoppelt.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Ordner, die Noema nutzen darf",
   "helper.folders.none": "Noch keine Ordner.",
   "helper.folders.remove": "Entfernen",
+  "helper.folders.removeFolder": "Entfernen: {folder}",
   "helper.folders.removed": "{folder} entfernt.",
   "helper.programs.title": "Programme",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Gekoppelte Websites: {n} · nur von diesem Computer aus erreichbar",
   "helper.tray.portTaken": "Ein anderes Programm nutzt Port 47613, deshalb finden Seiten den Noema Helper vielleicht etwas langsamer.",
+  "helper.tray.keyNotKept": "Der Schlüssel des Noema Helpers ließ sich nicht aus deinem Schlüsselbund lesen, deshalb müssen sich Websites neu koppeln. Entsperr deinen Schlüsselbund und starte den Noema Helper neu, damit deine Kopplungen bleiben.",
   "helper.tray.waiting": "Wartet auf dich: {n}…",
   "helper.tray.sites": "Websites und Geräte…",
   "helper.tray.folders": "Ordner…",
-  "helper.tray.quit": "Noema Helper beenden"
+  "helper.tray.quit": "Noema Helper beenden",
+  "helper.welcome.title": "Der Noema Helper läuft",
+  "helper.welcome.tray": "Sein Symbol findest du neben der Uhr (auf dem Mac in der Menüleiste oben, unter Windows steckt es vielleicht hinter dem Pfeil ^). Klick darauf, um deine Websites, Ordner und Programme zu sehen.",
+  "helper.welcome.noTray": "Dieser Desktop hat keinen Infobereich für das Symbol des Noema Helpers.",
+  "helper.welcome.again": "Du kannst dieses Fenster schließen: Der Noema Helper läuft weiter. Wenn du später deine Websites, Ordner und Programme sehen willst, öffne den Noema Helper einfach noch einmal.",
+  "helper.welcome.ok": "OK"
 }

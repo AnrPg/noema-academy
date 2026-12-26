@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "पिछली बार {date}",
   "helper.devices.folders": "{n, plural, =0 {कोई फ़ोल्डर नहीं} one {# फ़ोल्डर} other {# फ़ोल्डर}}",
   "helper.devices.forget": "जोड़ हटाएँ",
+  "helper.devices.forgetSite": "जोड़ हटाएँ: {origin}",
   "helper.devices.confirm": "{origin} से जोड़ हटाएँ? उस साइट को यह कंप्यूटर फिर से इस्तेमाल करने के लिए नया कोड चाहिए होगा।",
   "helper.devices.cancel": "रद्द करें",
   "helper.devices.unpaired": "{origin} से जोड़ हटा दिया गया।",
@@ -46,6 +47,7 @@
   "helper.folders.title": "फ़ोल्डर जिन्हें Noema इस्तेमाल कर सकता है",
   "helper.folders.none": "अभी कोई फ़ोल्डर नहीं।",
   "helper.folders.remove": "हटाएँ",
+  "helper.folders.removeFolder": "हटाएँ: {folder}",
   "helper.folders.removed": "{folder} हटा दिया गया।",
   "helper.programs.title": "प्रोग्राम",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "जुड़ी साइटें: {n} · सिर्फ़ इसी कंप्यूटर से पहुँचा जा सकता है",
   "helper.tray.portTaken": "पोर्ट 47613 कोई दूसरा प्रोग्राम इस्तेमाल कर रहा है, इसलिए पेजों को Noema Helper ढूँढने में थोड़ा ज़्यादा समय लग सकता है।",
+  "helper.tray.keyNotKept": "आपकी कीचेन से Noema Helper की कुंजी पढ़ी नहीं जा सकी, इसलिए साइटों को फिर से जोड़ना होगा। साइटों का जुड़ाव बनाए रखने के लिए कीचेन अनलॉक करें और Noema Helper को फिर से शुरू करें।",
   "helper.tray.waiting": "आपका इंतज़ार: {n}…",
   "helper.tray.sites": "साइटें और डिवाइस…",
   "helper.tray.folders": "फ़ोल्डर…",
-  "helper.tray.quit": "Noema Helper बंद करें"
+  "helper.tray.quit": "Noema Helper बंद करें",
+  "helper.welcome.title": "Noema Helper चल रहा है",
+  "helper.welcome.tray": "इसका आइकन घड़ी के पास मिलेगा (Mac पर स्क्रीन के ऊपर मेन्यू बार में; Windows पर यह ^ तीर के नीचे छिपा हो सकता है)। अपनी साइटें, फ़ोल्डर और प्रोग्राम देखने के लिए उस पर क्लिक करें।",
+  "helper.welcome.noTray": "इस डेस्कटॉप पर Noema Helper के आइकन के लिए कोई ट्रे नहीं है।",
+  "helper.welcome.again": "आप यह विंडो बंद कर सकते हैं: Noema Helper चलता रहेगा। बाद में अपनी साइटें, फ़ोल्डर और प्रोग्राम देखने के लिए Noema Helper को फिर से खोलें।",
+  "helper.welcome.ok": "ठीक है"
 }

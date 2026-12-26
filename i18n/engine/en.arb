@@ -15977,6 +15977,15 @@
   "@engine.act.tool.local.devices.unpair": {
     "description": "Button in the computer's row (asks first)."
   },
+  "engine.act.tool.local.devices.unpairLabel": "Unpair this computer ({device})",
+  "@engine.act.tool.local.devices.unpairLabel": {
+    "description": "Accessible name of the Unpair… button in the computer's row, naming what it unpairs (review D12). {device} = the computer's system, such as macOS.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "engine.act.tool.local.devices.unpairQ": "Unpair this computer?",
   "@engine.act.tool.local.devices.unpairQ": {
     "description": "Confirmation title."
@@ -16101,6 +16110,18 @@
       }
     }
   },
+  "engine.act.tool.local.files.refused": "Put {files} into {folder} yourself: the Noema Helper does not download files of this kind.",
+  "@engine.act.tool.local.files.refused": {
+    "description": "Blender tasks on the learner's computer: the Helper does not write starting files of this extension (its allow-list); the other starting files were placed. {files} = file names, comma-separated; {folder} = the task folder.",
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "engine.act.tool.local.open": "Open in {program}",
   "@engine.act.tool.local.open": {
     "description": "Blender tasks on the learner's computer: a button that opens the task's file in the program on this computer. {program} = Blender.",
@@ -16179,5 +16200,9 @@
         "type": "String"
       }
     }
+  },
+  "engine.act.tool.local.setup.rekeyed": "The Noema Helper on this computer has a new key, so this browser is no longer paired with it. Pair again, and check that the key shown below is the one in the Helper's window.",
+  "@engine.act.tool.local.setup.rekeyed": {
+    "description": "Settings › Devices and a task on the learner's computer: the Helper's identity key changed since this browser paired (a reinstall, a lost keychain entry), so the pairing is void. Shown above the pairing steps."
   }
 }

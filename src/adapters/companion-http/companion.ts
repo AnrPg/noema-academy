@@ -15,7 +15,15 @@
  * this page verified within HELLO_FRESH_MS. A program squatting a Companion port thus gets no token, and cannot relay the
  * real Companion's answer from another port (the port is signed). The pairing token is
  * kept in DeviceSecrets under "<account>|companion:<origin>" (encrypted, never synced) and goes in `Authorization: Bearer`.
- * A 401 from the Companion forgets it (the learner unpaired in the Companion). The Companion's refusals become the codes of
+ * A 401 from the Companion forgets it (the learner unpaired in the Companion).
+ * A port whose hello is validly signed for this origin, but by ANOTHER key than the pinned one, while no port signs with the
+ * pinned key, is the Helper with a new key (its key was lost and made again: phase 6 review 2, D1): status() says
+ * `rekeyed` with the new key's fingerprint and forgets the token and the pin, and calls that need the token answer
+ * companion.unpaired, so the learner pairs again (comparing the fingerprint) instead of being told to start a Helper that
+ * runs. A program squatting a port with a key of its own then also leads to pairing again, which the fingerprint guards.
+ * status() asks hello about THIS browser's pairing (review 1 C18): `tokenCheck` = companionTokenCheck(token), a hash of the
+ * hash the Helper keeps, which lets no one call the API, so it may go to a port before its signature is checked; a Helper
+ * that does not know the field (400) is asked again with the account's tag. The Companion's refusals become the codes of
  * src/contracts/companion.ts companionWireError; a fetch that fails is companion.absent; a call that takes longer than its
  * time is dependency.timeout. This adapter imports only the kernel, the ports and the contracts.
  */
@@ -32,6 +40,7 @@ import {
   type CompanionHello,
   companionProbeMs,
   companionSecretName,
+  companionTokenCheck,
   companionWireError,
   readEvents,
   readGrants,
@@ -102,9 +111,11 @@ function randomNonce(): string {
   return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 }
 
-/** what a port's hello was: the Companion's (signed, with this key), the Companion's refusal of this site, or nothing */
+/** what a port's hello was: the Companion's (signed, with this key), the Companion with another key than the pinned one,
+    the Companion's refusal of this site, or nothing */
 type Found =
   | { readonly kind: 'hello'; readonly port: number; readonly hello: CompanionHello; readonly key: string }
+  | { readonly kind: 'rekeyed'; readonly port: number; readonly hello: CompanionHello; readonly key: string }
   | { readonly kind: 'refused'; readonly port: number };
 
 const isObj = (v: unknown): v is Readonly<Record<string, unknown>> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -205,14 +216,22 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
 
   /** the Companion's port: the first of `ports` (the last one found first) whose /v1/hello, asked with a fresh nonce, is
       signed — by `key` when the page has pinned one. A Companion that refuses this site (403) is remembered, and the search
-      goes on (a program squatting the first port cannot make the page stop there). */
-  async function hello(tag: string | null, key: string | null): Promise<Found | null> {
+      goes on (a program squatting the first port cannot make the page stop there). With a pinned key, a hello validly signed
+      by another key is remembered too: when no port signs with the pinned key, that is the Helper with a new key (D1).
+      `check`: this browser's tokenCheck (C18), else `tag`: the account's. */
+  async function hello(tag: string | null, key: string | null, check: string | null = null): Promise<Found | null> {
     const order = port !== null ? [port.port, ...ports.filter(x => x !== port?.port)] : [...ports];
     let refused: Found | null = null;
+    let rekeyed: Found | null = null;
     for (const p of order) {
-      const n = nonce();
-      const q = `?nonce=${n}${tag ? `&accountTag=${tag}` : ''}`;
-      const r = await raw(p, 'GET', `/v1/hello${q}`, undefined, null, COMPANION_LIM.helloMs);
+      let n = nonce();
+      const q = (withCheck: boolean) => `?nonce=${n}${tag ? `&accountTag=${tag}` : ''}${withCheck && check ? `&tokenCheck=${check}` : ''}`;
+      let r = await raw(p, 'GET', `/v1/hello${q(true)}`, undefined, null, COMPANION_LIM.helloMs);
+      if (check && r !== null && r !== 'timeout' && r.status === 400 && readWireError(r.body)?.code === 'bad_request') {
+        // a Helper from before tokenCheck: asked about the account instead
+        n = nonce();
+        r = await raw(p, 'GET', `/v1/hello${q(false)}`, undefined, null, COMPANION_LIM.helloMs);
+      }
       if (r === null || r === 'timeout') continue;
       if (r.status === 200) {
         const h = readHello(r.body);
@@ -220,19 +239,27 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
           port = { port: p, key: h.key, at: o.now() };
           return { kind: 'hello', port: p, hello: h, key: h.key };
         }
+        if (key !== null && h && h.key && h.key !== key && !rekeyed && (await signedBy(h, p, n, null)))
+          rekeyed = { kind: 'rekeyed', port: p, hello: h, key: h.key };
         // unsigned, wrongly signed or another key: not this page's Companion (another app, or one squatting the port)
         continue;
       }
       if (r.status === 403 && readWireError(r.body)?.code === 'origin') refused ??= { kind: 'refused', port: p };
     }
-    port = null;
-    return refused;
+    // the Helper with its new key is looked at first next time (no token goes there: trusted() wants the pinned key)
+    port = rekeyed ? { port: rekeyed.port, key: rekeyed.key, at: o.now() } : null;
+    return rekeyed ?? refused;
   }
 
-  /** the port to send the token to: verified with `key` within HELLO_FRESH_MS, else found again */
-  async function trusted(key: string): Promise<number | null> {
+  /** the port to send the token to: verified with `key` within HELLO_FRESH_MS, else found again; 'rekeyed': the Helper
+      answers with another key (the token and the pin are forgotten) */
+  async function trusted(key: string): Promise<number | 'rekeyed' | null> {
     if (port !== null && port.key === key && o.now() - port.at < HELLO_FRESH_MS) return port.port;
     const h = await hello(null, key);
+    if (h?.kind === 'rekeyed') {
+      await forget();
+      return 'rekeyed';
+    }
     return h?.kind === 'hello' ? h.port : null;
   }
 
@@ -248,13 +275,16 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
     const s = await stored();
     if (!s) return err(new NoemaError('companion.unpaired', 'this site is not paired with the Companion'));
     const absent = () => err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
+    const rekeyed = () => err(new NoemaError('companion.unpaired', 'the Companion has a new key: pair again'));
     let p = await trusted(s.key);
+    if (p === 'rekeyed') return rekeyed();
     if (p === null) return absent();
     let r = await raw(p, method, path, body, s.token, ms);
     if (r === null) {
       // the Companion may have moved to another port (restarted while ours was taken): found again, signed with its key
       port = null;
       p = await trusted(s.key);
+      if (p === 'rekeyed') return rekeyed();
       if (p === null) return absent();
       r = await raw(p, method, path, body, s.token, ms);
     }
@@ -279,13 +309,21 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
       asked = true;
       const acc = o.account();
       const mine = await stored();
-      // paired: only the Companion that signs with the pinned key is ours (an impostor's port is skipped: absent)
-      const h = await hello(acc ? companionAccountTag(acc, o.origin) : null, mine?.key ?? null);
+      // paired: only the Companion that signs with the pinned key is ours (an impostor's port is skipped: absent); hello
+      // is asked about this browser's own pairing (C18)
+      const check = mine ? companionTokenCheck(mine.token) : null;
+      const h = await hello(acc ? companionAccountTag(acc, o.origin) : null, mine?.key ?? null, check);
       if (!h) return ok({ state: 'absent' } satisfies CompanionStatus);
       // a Companion answers, but not this site (a build without this origin): the browser's permission cannot help (C9)
       if (h.kind === 'refused') return ok({ state: 'refused' } satisfies CompanionStatus);
       const about = h.hello;
       const info = { version: about.version, api: about.api, ...(about.os ? { os: about.os } : {}) };
+      if (h.kind === 'rekeyed') {
+        // the Helper's key changed (D1): this pairing is void; the learner pairs again and compares the new fingerprint
+        await forget();
+        const fingerprint = companionKeyFingerprint(h.key);
+        return ok({ state: 'rekeyed', ...info, ...(fingerprint ? { fingerprint } : {}) } satisfies CompanionStatus);
+      }
       if (about.api !== COMPANION_API) return ok({ state: 'outdated', ...info });
       // the pairing ended in the Companion (its Devices list): forget the token here too
       if (mine && !about.paired) await forget();

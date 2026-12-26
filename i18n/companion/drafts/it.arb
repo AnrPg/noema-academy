@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "ultimo uso {date}",
   "helper.devices.folders": "{n, plural, =0 {nessuna cartella} one {# cartella} many {# cartelle} other {# cartelle}}",
   "helper.devices.forget": "Dissocia",
+  "helper.devices.forgetSite": "Dissocia {origin}",
   "helper.devices.confirm": "Dissociare {origin}? Quel sito avrà bisogno di un nuovo codice per usare di nuovo questo computer.",
   "helper.devices.cancel": "Annulla",
   "helper.devices.unpaired": "{origin} dissociato.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Cartelle che Noema può usare",
   "helper.folders.none": "Ancora nessuna cartella.",
   "helper.folders.remove": "Togli",
+  "helper.folders.removeFolder": "Togli {folder}",
   "helper.folders.removed": "{folder} rimossa.",
   "helper.programs.title": "Programmi",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Siti associati: {n} · raggiungibile solo da questo computer",
   "helper.tray.portTaken": "Un altro programma usa la porta 47613, quindi le pagine potrebbero metterci un po’ di più a trovare Noema Helper.",
+  "helper.tray.keyNotKept": "Non è stato possibile leggere la chiave di Noema Helper dal tuo portachiavi, quindi i siti devono associarsi di nuovo. Sblocca il portachiavi e riavvia Noema Helper per mantenere le associazioni.",
   "helper.tray.waiting": "In attesa di te: {n}…",
   "helper.tray.sites": "Siti e dispositivi…",
   "helper.tray.folders": "Cartelle…",
-  "helper.tray.quit": "Esci da Noema Helper"
+  "helper.tray.quit": "Esci da Noema Helper",
+  "helper.welcome.title": "Noema Helper è in esecuzione",
+  "helper.welcome.tray": "La sua icona è vicino all’orologio (su Mac, nella barra dei menu in alto; su Windows potrebbe nascondersi sotto la freccia ^). Fai clic sull’icona per vedere i tuoi siti, le cartelle e i programmi.",
+  "helper.welcome.noTray": "Questo desktop non ha un’area di notifica per l’icona di Noema Helper.",
+  "helper.welcome.again": "Puoi chiudere questa finestra: Noema Helper resta in esecuzione. Per vedere più tardi i tuoi siti, le cartelle e i programmi, apri di nuovo Noema Helper.",
+  "helper.welcome.ok": "OK"
 }

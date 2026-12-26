@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "τελευταία χρήση {date}",
   "helper.devices.folders": "{n, plural, =0 {κανένας φάκελος} one {# φάκελος} other {# φάκελοι}}",
   "helper.devices.forget": "Κατάργηση σύζευξης",
+  "helper.devices.forgetSite": "Κατάργηση σύζευξης: {origin}",
   "helper.devices.confirm": "Κατάργηση σύζευξης με {origin}; Αυτός ο ιστότοπος θα χρειαστεί νέο κωδικό για να ξαναχρησιμοποιήσει αυτόν τον υπολογιστή.",
   "helper.devices.cancel": "Ακύρωση",
   "helper.devices.unpaired": "Καταργήθηκε η σύζευξη με {origin}.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Φάκελοι που μπορεί να χρησιμοποιεί το Noema",
   "helper.folders.none": "Δεν υπάρχουν ακόμη φάκελοι.",
   "helper.folders.remove": "Αφαίρεση",
+  "helper.folders.removeFolder": "Αφαίρεση: {folder}",
   "helper.folders.removed": "Αφαιρέθηκε ο φάκελος {folder}.",
   "helper.programs.title": "Προγράμματα",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Ιστότοποι σε σύζευξη: {n} · προσβάσιμος μόνο από αυτόν τον υπολογιστή",
   "helper.tray.portTaken": "Ένα άλλο πρόγραμμα χρησιμοποιεί τη θύρα 47613, οπότε οι σελίδες ίσως αργήσουν λίγο να βρουν τον Noema Helper.",
+  "helper.tray.keyNotKept": "Δεν ήταν δυνατό να διαβαστεί το κλειδί του Noema Helper από την κλειδοθήκη σου, οπότε οι ιστότοποι πρέπει να κάνουν ξανά σύζευξη. Ξεκλείδωσε την κλειδοθήκη και κάνε επανεκκίνηση του Noema Helper για να κρατήσεις τις συζεύξεις σου.",
   "helper.tray.waiting": "Σε περιμένουν: {n}…",
   "helper.tray.sites": "Ιστότοποι και συσκευές…",
   "helper.tray.folders": "Φάκελοι…",
-  "helper.tray.quit": "Έξοδος από τον Noema Helper"
+  "helper.tray.quit": "Έξοδος από τον Noema Helper",
+  "helper.welcome.title": "Ο Noema Helper τρέχει",
+  "helper.welcome.tray": "Το εικονίδιό του είναι δίπλα στο ρολόι (σε Mac, στη γραμμή μενού στο πάνω μέρος της οθόνης· στα Windows μπορεί να κρύβεται κάτω από το βελάκι ^). Κάνε κλικ πάνω του για να δεις τους ιστοτόπους, τους φακέλους και τα προγράμματά σου.",
+  "helper.welcome.noTray": "Αυτή η επιφάνεια εργασίας δεν έχει περιοχή ειδοποιήσεων για το εικονίδιο του Noema Helper.",
+  "helper.welcome.again": "Μπορείς να κλείσεις αυτό το παράθυρο: ο Noema Helper συνεχίζει να τρέχει. Για να δεις αργότερα τους ιστοτόπους, τους φακέλους και τα προγράμματά σου, άνοιξε ξανά τον Noema Helper.",
+  "helper.welcome.ok": "Εντάξει"
 }

@@ -93,6 +93,8 @@ export function mountDevices(box: HTMLElement, d: DevicesDeps): () => void {
   const unpairBtn = (): HTMLButtonElement => {
     const u = btn(t('engine.act.tool.local.devices.unpair'), { cls: 'sm ghost' });
     u.dataset.k = 'unpair';
+    // what it unpairs, for a screen reader (phase 6 review 2, D12): this computer, by its system
+    u.setAttribute('aria-label', t('engine.act.tool.local.devices.unpairLabel', { device: OS_NAMES[reading?.status.os ?? detectOs()] }));
     u.addEventListener('click', askUnpair);
     return u;
   };
@@ -194,7 +196,8 @@ export function mountDevices(box: HTMLElement, d: DevicesDeps): () => void {
           helper,
           program: null,
           downloads: d.downloads,
-          start: st === 'unpaired' || st === 'outdated' || st === 'refused' ? 1 : 0,
+          start: st === 'unpaired' || st === 'outdated' || st === 'refused' || st === 'rekeyed' ? 1 : 0,
+          ...(st === 'rekeyed' ? { rekeyed: true } : {}),
           say,
           warn: () => undefined,
           onPaired: () => {
@@ -217,8 +220,15 @@ export function mountDevices(box: HTMLElement, d: DevicesDeps): () => void {
       list.querySelector<HTMLElement>('h4')?.setAttribute('tabindex', '-1');
       list.querySelector<HTMLElement>('h4')?.focus();
     });
+    if (st === 'rekeyed') notePaired(false);
     list.replaceChildren(
-      h('div', { class: 'tt-lpanel', 'data-k': 'none' }, h('p', {}, t('engine.act.tool.local.devices.none'))),
+      h(
+        'div',
+        { class: 'tt-lpanel', 'data-k': 'none' },
+        // the Helper's key changed since this browser paired: pair again (phase 6 review 2, D1)
+        st === 'rekeyed' ? h('p', { 'data-k': 'rekeyed' }, t('engine.act.tool.local.setup.rekeyed')) : '',
+        h('p', {}, t('engine.act.tool.local.devices.none')),
+      ),
       h('div', { class: 'tt-acts' }, add),
     );
   };

@@ -22,6 +22,8 @@ test('the constants', () => {
   for (const [k, v] of Object.entries(rust['x-limits'])) assert.equal(v, c.COMPANION_LIM[k], `COMPANION_LIM.${k}`);
   assert.deepEqual(rust['x-file-exts'], [...c.COMPANION_FILE_EXTS], 'the starting files /v1/files writes');
   assert.equal(rust['x-hello-domain'], c.COMPANION_HELLO_DOMAIN);
+  assert.equal(rust['x-token-check-domain'], c.COMPANION_TOKEN_CHECK_DOMAIN);
+  assert.deepEqual(rust['x-grant-purposes'], [...c.COMPANION_GRANT_PURPOSES], 'the folder purposes the Helper translates');
 });
 
 test('the signed hello: the same text and fingerprint on both sides (identity.rs tests use the same values)', () => {
@@ -33,6 +35,8 @@ test('the signed hello: the same text and fingerprint on both sides (identity.rs
   // 32 zero bytes, base64url
   assert.equal(c.companionKeyFingerprint('A'.repeat(43)), '6668 7AAD F862 BD77');
   assert.equal(c.companionKeyFingerprint('not a key'), null);
+  // the same value in token.rs (the_token_check_is_the_pages)
+  assert.equal(c.companionTokenCheck('A'.repeat(43)), '96f2174756e9fa0b4b3f874ed380c0e6ef02030c441f58caea2292846124caa9');
   assert.ok(c.companionFileExtOk('tex/wood.PNG') && !c.companionFileExtOk('run.command') && !c.companionFileExtOk('.blend'));
 });
 

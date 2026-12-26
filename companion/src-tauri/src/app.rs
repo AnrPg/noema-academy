@@ -4,6 +4,12 @@
 //! (two small windows), Start at login and Quit. The windows' frontend (companion/app) may call only the commands below
 //! (capabilities in src-tauri/capabilities/default.json): no shell, no file access, no dialog of its own; the native
 //! folder and file pickers are opened here, in Rust.
+//!
+//! A start by hand (not the login start, which passes `--autostart`) opens a small "the Helper is running" window, so the
+//! learner sees that it started and where to find it (review D8). Where there is no tray (a desktop without a tray area),
+//! that window and "Sites and devices" are the way in: starting the Helper again opens "Sites and devices", which has
+//! Quit. The pairing dialog opens without taking the focus and is not kept on top: the code is typed into the browser
+//! (review D9); the consents (add-in, folder) are kept on top and focused.
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -22,8 +28,24 @@ use crate::token::now_ms;
 /// The name the learner sees (owner's pick O1); the binary, the data folder and the identifier keep "companion".
 pub const PRODUCT: &str = "Noema Helper";
 
-pub const COMMANDS: &[&str] =
-    &["window_state", "refuse_pairing", "answer_addin", "choose_folder", "deny_grant", "unpair", "revoke_grant", "close_window"];
+pub const COMMANDS: &[&str] = &[
+    "window_state",
+    "refuse_pairing",
+    "answer_addin",
+    "choose_folder",
+    "deny_grant",
+    "unpair",
+    "revoke_grant",
+    "close_window",
+    "open_sites",
+    "quit_app",
+];
+
+/// The tray icon was made this run (false: the windows are the only way in).
+static TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The argument the login start passes (tauri-plugin-autostart): no welcome window then.
+pub const AUTOSTART_ARG: &str = "--autostart";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,6 +57,12 @@ pub struct WindowState {
     key_fingerprint: String,
     /// another program holds the first port (pages look there first)
     port_taken: bool,
+    /// false: the kept key could not be read this run (a locked keychain), so pages see a new key until the next start
+    key_kept: bool,
+    /// the tray icon exists this run
+    tray: bool,
+    /// the folder purposes said in the Helper's own words (x-grant-purposes)
+    purposes: &'static [&'static str],
     port: u16,
     pairings: Vec<PendingPair>,
     requests: Vec<RequestView>,
@@ -51,8 +79,11 @@ fn window_state(core: C<'_>) -> WindowState {
         version: env!("CARGO_PKG_VERSION").into(),
         locale: sys_locale::get_locale().unwrap_or_else(|| "en".into()),
         secrets_fallback: c.secrets.is_fallback(),
-        key_fingerprint: c.identity.fingerprint().to_string(),
+        key_fingerprint: c.identity().fingerprint().to_string(),
         port_taken: c.port_taken.load(std::sync::atomic::Ordering::Relaxed),
+        key_kept: c.key_kept,
+        tray: TRAY.load(std::sync::atomic::Ordering::Relaxed),
+        purposes: crate::limits::GRANT_PURPOSES,
         port: c.port(),
         pairings: c.pairings.pending(now_ms()),
         requests: c.requests(),
@@ -120,6 +151,18 @@ fn close_window(window: WebviewWindow) {
     let _ = window.close();
 }
 
+/// The welcome window's "Sites and devices…".
+#[tauri::command]
+fn open_sites(app: AppHandle) {
+    open_window(&app, "sites");
+}
+
+/// Quit, from "Sites and devices" (the way out where there is no tray).
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
 // --- words -------------------------------------------------------------------------------------------------------------
 
 /// The Helper's words for its tray and window titles, from the frontend's catalogues (dist/i18n/<locale>.json), English
@@ -163,20 +206,26 @@ fn open_window(app: &AppHandle, label: &str) {
     let words = app.state::<Words>();
     let (title, w, h, ask) = if label.starts_with("ask-") {
         (words.get("helper.title", PRODUCT, &[]), 420.0, 440.0, true)
+    } else if label == "welcome" {
+        (words.get("helper.title", PRODUCT, &[]), 420.0, 300.0, true)
     } else if label == "folders" {
         (words.get("helper.folders.title", "Folders", &[]), 460.0, 420.0, false)
     } else {
         (words.get("helper.devices.title", "Sites and devices", &[]), 460.0, 460.0, false)
     };
     let title = if ask { title } else { format!("{} · {title}", words.get("helper.title", PRODUCT, &[])) };
+    // a pairing's code is typed into the browser: its dialog neither takes the focus nor stays on top of the page (D9)
+    let pairing = label
+        .strip_prefix("ask-")
+        .is_some_and(|id| app.state::<Arc<Core>>().pairings.pending(now_ms()).iter().any(|p| p.id == id));
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App(PathBuf::from("index.html")))
         .title(title)
         .inner_size(w, h)
-        .min_inner_size(340.0, 300.0)
+        .min_inner_size(340.0, 260.0)
         .center()
-        .focused(true)
+        .focused(!pairing)
         // a consent names the site and must not hide behind the browser that asked for it
-        .always_on_top(ask);
+        .always_on_top(ask && !pairing && label != "welcome");
     if let Err(e) = b.build() {
         tracing::error!("a window could not open: {e}");
     }
@@ -211,6 +260,16 @@ async fn tray_menu(app: &AppHandle, core: &Arc<Core>) -> tauri::Result<Menu<taur
         "status",
         w.get("helper.tray.status", "Paired sites: {n} · reachable from this computer only", &[("n", &sites.to_string())]),
     )?)?;
+    if !core.key_kept {
+        menu.append(&off(
+            "keyNotKept",
+            w.get(
+                "helper.tray.keyNotKept",
+                "Couldn’t read the Noema Helper’s key from your keychain, so sites need to pair again. Unlock the keychain and restart the Noema Helper to keep your pairings.",
+                &[],
+            ),
+        )?)?;
+    }
     if core.port_taken.load(std::sync::atomic::Ordering::Relaxed) {
         menu.append(&off(
             "portTaken",
@@ -323,7 +382,8 @@ fn toggle_autostart(app: &AppHandle) {
     refresh_tray(app);
 }
 
-pub fn run(cfg: Config) {
+/// The Helper with its tray. `at_login`: started by the login item (no welcome window).
+pub fn run(cfg: Config, at_login: bool) {
     let core = Core::new(cfg).expect("the Helper's data folder");
     let ports = crate::server::ports(None);
     let c2 = core.clone();
@@ -333,7 +393,7 @@ pub fn run(cfg: Config) {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
         .manage(core.clone())
         .invoke_handler(tauri::generate_handler![
             window_state,
@@ -343,7 +403,9 @@ pub fn run(cfg: Config) {
             deny_grant,
             unpair,
             revoke_grant,
-            close_window
+            close_window,
+            open_sites,
+            quit_app
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -377,8 +439,20 @@ pub fn run(cfg: Config) {
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
-            tray.build(app)?;
-            refresh_tray(&handle);
+            match tray.build(app) {
+                Ok(_) => {
+                    TRAY.store(true, std::sync::atomic::Ordering::Relaxed);
+                    refresh_tray(&handle);
+                }
+                // no tray on this desktop: "Sites and devices" (with Quit) is the way in, and a second start opens it
+                Err(e) => {
+                    tracing::warn!("no tray icon ({e}); the Sites window is the way in");
+                    open_window(&handle, "sites");
+                }
+            }
+            if !at_login {
+                open_window(&handle, "welcome");
+            }
             let core = c2.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = crate::server::start(core, &ports).await {

@@ -38,16 +38,49 @@ impl Secrets {
         matches!(self, Secrets::File(..))
     }
 
-    pub fn get(&self, name: &str) -> Option<String> {
+    /// The secret `name`: `Ok(None)` only when none is kept (review D1). A keychain that is locked, refuses access or fails
+    /// is an `Err`, never "none": the caller must not make a new secret over the kept one.
+    pub fn get(&self, name: &str) -> Result<Option<String>, String> {
         match self {
-            Secrets::Keychain => keyring::Entry::new(SERVICE, name).ok()?.get_password().ok(),
+            Secrets::Keychain => {
+                let e = keyring::Entry::new(SERVICE, name).map_err(|e| e.to_string())?;
+                match e.get_password() {
+                    Ok(v) => Ok(Some(v)),
+                    Err(keyring::Error::NoEntry) => Ok(None),
+                    Err(e) => Err(e.to_string()),
+                }
+            }
             Secrets::File(p, lock) => {
                 let _g = lock.lock().unwrap_or_else(|e| e.into_inner());
-                let m: BTreeMap<String, String> = serde_json::from_slice(&std::fs::read(p).ok()?).ok()?;
-                m.get(name).cloned()
+                let bytes = match std::fs::read(p) {
+                    Ok(b) => b,
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                    Err(e) => return Err(e.to_string()),
+                };
+                // a file that is not ours (cut short, edited by hand) holds nothing readable: it is written anew
+                match serde_json::from_slice::<BTreeMap<String, String>>(&bytes) {
+                    Ok(m) => Ok(m.get(name).cloned()),
+                    Err(e) => {
+                        tracing::warn!("the secrets file is not readable ({e}); it is written anew");
+                        Ok(None)
+                    }
+                }
             }
-            Secrets::Memory(m) => m.lock().unwrap_or_else(|e| e.into_inner()).get(name).cloned(),
+            Secrets::Memory(m) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(name).cloned()),
         }
+    }
+
+    /// `get`, tried `tries` times `pause_ms` apart while the store fails (a keychain that is still being unlocked at login).
+    pub fn get_patiently(&self, name: &str, tries: u32, pause_ms: u64) -> Result<Option<String>, String> {
+        let mut last = self.get(name);
+        for _ in 1..tries {
+            if last.is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(pause_ms));
+            last = self.get(name);
+        }
+        last
     }
 
     pub fn set(&self, name: &str, value: &str) -> Result<(), String> {
@@ -72,9 +105,10 @@ impl Secrets {
         }
     }
 
-    /// The secret `name`, made (random) and kept the first time.
+    /// The secret `name`, made (random) and kept the first time. A store that fails is an error: a kept secret is never
+    /// replaced because it could not be read this time (review D1).
     pub fn get_or_make(&self, name: &str) -> Result<String, String> {
-        if let Some(v) = self.get(name) {
+        if let Some(v) = self.get(name)? {
             return Ok(v);
         }
         let v = crate::token::new_secret();
@@ -105,8 +139,26 @@ mod tests {
     #[test]
     fn memory_secrets() {
         let s = Secrets::memory();
-        assert!(s.get("x").is_none());
+        assert!(s.get("x").unwrap().is_none());
         s.set("x", "y").unwrap();
-        assert_eq!(s.get("x").as_deref(), Some("y"));
+        assert_eq!(s.get("x").unwrap().as_deref(), Some("y"));
+    }
+
+    #[test]
+    fn a_store_that_fails_is_not_an_empty_one() {
+        let dir = tempfile::tempdir().unwrap();
+        // the "file" is a folder: reading fails with an error that is not "not found"
+        let s = Secrets::File(dir.path().to_path_buf(), Mutex::new(()));
+        assert!(s.get("bridge").is_err());
+        assert!(s.get_or_make("bridge").is_err(), "nothing is made over a secret that could not be read");
+        assert!(s.get_patiently("bridge", 2, 1).is_err());
+        // no file yet: none kept
+        let s = Secrets::File(dir.path().join("secrets.json"), Mutex::new(()));
+        assert_eq!(s.get("bridge").unwrap(), None);
+        // a file that is not ours: none kept, and written anew
+        std::fs::write(dir.path().join("secrets.json"), b"{cut short").unwrap();
+        assert_eq!(s.get("bridge").unwrap(), None);
+        let a = s.get_or_make("bridge").unwrap();
+        assert_eq!(s.get("bridge").unwrap().as_deref(), Some(a.as_str()));
     }
 }

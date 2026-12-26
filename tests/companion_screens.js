@@ -21,7 +21,13 @@
        320 px and on desktop, nothing scrolls sideways.
      E Fusion on a Linux computer: said first (Fusion runs on Windows and macOS), with Skip and no download (review C20);
      F the app's own shell (index.html, tests/serve.js): Settings › Devices through #/me and #/me/devices, its crumbs, and a
-       pairing there (review C10).
+       pairing there (review C10);
+     G the pairing through Chrome's REAL Local Network Access (review C10, review 2): the page's origin is made public
+       (--ip-address-space-overrides), the Helper is a real HTTP server on 127.0.0.1:47613 (the memory app, signed hello), and
+       the browser's permission is the learner's answer, set through the DevTools protocol: while it would ask, nothing
+       reaches the Helper before the click; a request the learner did not allow never arrives; denied is "blocked" with the
+       browser's words; allowed, Connect → the code → paired. Then the Helper's key changes (review 2 D1): the page says
+       "has a new key: pair again", never "start the Helper", and pairs again; the Unpair button names this computer (D12).
    Since review 1 of phase 6: the Helper signs its hello (C4); a Helper that does not serve this site is its own blocker
    (refused, C9), the browser's switch is the loopback permission (blocked); Blender's starting file is downloaded into the
    task folder and opened in Blender (C3); the folder's answer is read from the Helper's events (C24).
@@ -48,7 +54,9 @@ const { memoryCompanionApp, C } = appMod.exports;
 /** the Helper's own Ed25519 key: its hello is signed (review C4, src/contracts/companion.ts companionHelloMessage), as the
     Rust Helper's and the http adapter's fake (src/adapters/testing/fake-companion.ts) are */
 const b64url = b => Buffer.from(new Uint8Array(b)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const KEY = crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']).then(async pair => ({ pair, pub: b64url(await crypto.subtle.exportKey('raw', pair.publicKey)) }));
+const newKey = () => crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']).then(async pair => ({ pair, pub: b64url(await crypto.subtle.exportKey('raw', pair.publicKey)) }));
+/** the Helper's key; a case may make it again (the Helper lost its key: review 2 D1) */
+let KEY = newKey();
 async function signHello(body, origin, port, nonce) {
   if (typeof C.companionHelloMessage !== 'function' || !body || typeof body !== 'object') return body;
   const h = C.readHello(body); if (!h) return body;
@@ -549,6 +557,105 @@ async function shellDevices(browser) {
   await ctx.close();
 }
 
+/* ---------- G: the pairing through Chrome's real Local Network Access (review C10) ---------- */
+async function realLna(base) {
+  console.log('G · pairing through Chrome’s real Local Network Access (a public page, the Helper on 127.0.0.1:47613)');
+  newHelper([{ ...FUSION, bridge: 'connected' }, BLENDER]);
+  // the Helper as a real loopback HTTP server: the memory app, its hello signed, CORS for the page's origin
+  const helper = http.createServer((q, r) => {
+    let raw = '';
+    q.on('data', c => { raw += c; });
+    q.on('end', async () => {
+      const u = new URL(q.url, 'http://' + q.headers.host);
+      const origin = q.headers.origin || '';
+      const cors = { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-allow-private-network': 'true', vary: 'Origin' };
+      if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end(); }
+      H.calls.push(q.method + ' ' + u.pathname);
+      const auth = q.headers.authorization || '';
+      const res = H.app.handle({
+        method: q.method, path: u.pathname, query: Object.fromEntries(u.searchParams), origin, host: q.headers.host || '',
+        ...(auth.startsWith('Bearer ') ? { token: auth.slice(7) } : {}), ...(raw ? { body: JSON.parse(raw) } : {}),
+      });
+      let out = res.body;
+      if (u.pathname === '/v1/hello' && res.status === 200) out = await signHello(out, origin, 47613, u.searchParams.get('nonce'));
+      if (u.pathname === '/v1/pair/start' && out && out.pairingId) H.pairings.push(out.pairingId);
+      r.writeHead(res.status, { ...cors, 'content-type': 'application/json' });
+      r.end(JSON.stringify(out ?? null));
+    });
+  });
+  const bound = await new Promise(res => { helper.once('error', () => res(false)); helper.listen(47613, '127.0.0.1', () => res(true)); });
+  if (!bound) { console.log('  - SKIP: 127.0.0.1:47613 is taken on this machine'); return; }
+  const pagePort = Number(new URL(base).port);
+  // the test page (127.0.0.1) is made a PUBLIC page, so Chrome applies Local Network Access to its requests to loopback
+  const browser = await pw.chromium.launch({ args: [`--ip-address-space-overrides=127.0.0.1:${pagePort}=public`] });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+    await ctx.route('https://github.com/**', route => route.abort());
+    const p = await ctx.newPage();
+    await p.addInitScript(() => {
+      Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' });
+      Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: 'macOS' }) });
+    });
+    const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    await p.goto(base + '/host.html');
+    await p.evaluate(() => window.READY);
+    const cdp = await ctx.newCDPSession(p);
+    const { targetInfo } = await cdp.send('Target.getTargetInfo');
+    /** the learner's answer to the browser's prompt (the DevTools protocol sets it, as a click on Allow or Block would) */
+    const answer = async setting => {
+      for (const name of ['loopback-network', 'local-network', 'local-network-access'])
+        await cdp.send('Browser.setPermission', { permission: { name }, setting, origin: base, browserContextId: targetInfo.browserContextId }).catch(() => undefined);
+    };
+    const perm = () => p.evaluate(() => navigator.permissions.query({ name: 'loopback-network' }).then(s => s.state, () => 'unknown'));
+    ok(await perm() === 'prompt', 'the browser would ask (loopback-network: prompt): Local Network Access is on for this public page');
+    ok(await p.evaluate(async () => { try { await fetch('http://127.0.0.1:47613/v1/hello', { targetAddressSpace: 'loopback' }); return false; } catch { return true; } }) && H.calls.length === 0,
+      'a request the learner did not allow never reaches the Helper');
+    await p.evaluate(() => window.devices());
+    ok(await waitFor(p, () => !!document.querySelector('#dev [data-k=none]')), 'Settings › Devices: not paired yet');
+    ok(H.calls.length === 0, 'nothing asks the Helper before the learner’s click');
+    await p.click('#dev [data-k=add]');
+    await p.waitForSelector('#dev [data-k=setup]');
+    await p.click('#dev [data-k=have-it]');
+    // the learner blocks it in the browser's prompt
+    await answer('denied');
+    await p.click('#dev [data-k=connect]');
+    ok(await waitFor(p, () => /blocked it/.test((document.querySelector('#dev [data-k=setup] .tt-lerr') || {}).innerText || '')), 'blocked in the browser: "Your browser blocked it…" — ' + (await text(p, '#dev [data-k=setup] .tt-lerr')));
+    ok(H.calls.length === 0, 'blocked: still nothing reached the Helper');
+    // the learner allows it
+    await answer('granted');
+    await p.click('#dev [data-k=connect]');
+    ok(await waitFor(p, () => !!document.querySelector('#dev [data-k=setup] .tt-codein')), 'allowed: Connect reaches the Helper through the browser’s own check, the code field');
+    ok(/[0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4}/.test(await text(p, '#dev [data-k=key]')), 'the Helper’s key beside the code field (its hello verified with WebCrypto)');
+    await p.fill('#dev .tt-codein', H.app.control.codeOf(H.pairings[H.pairings.length - 1]));
+    await p.click('#dev [data-k=pair]');
+    ok(await waitFor(p, () => !!document.querySelector('#dev [data-k=device]')), 'paired over real loopback HTTP: this computer’s row');
+    ok(H.app.control.paired() === 1 && H.calls.includes('POST /v1/pair/finish'), 'the Helper keeps one pairing; the requests went over the network');
+    const label = await p.evaluate(() => document.querySelector('#dev [data-k=unpair]')?.getAttribute('aria-label') || '');
+    ok(/^Unpair this computer \(macOS\)$/.test(label), 'Unpair… names what it unpairs for a screen reader (review 2 D12): "' + label + '"');
+    // the Helper's key is made again (a keychain error, a reinstall): never "start the Helper", pair again (review 2 D1)
+    KEY = newKey();
+    H.app.control.rekey();
+    await p.evaluate(() => window.devices());
+    await p.click('#dev [data-k=add]').catch(() => undefined);
+    ok(await waitFor(p, () => /has a new key/.test(document.querySelector('#dev').innerText)), 'a new key: "The Noema Helper on this computer has a new key… Pair again" — ' + (await text(p, '#dev [data-k=rekeyed]')).slice(0, 90));
+    ok(!/Start the Noema Helper|isn’t running|not running/.test(await text(p, '#dev')), 'not "start the Helper" (it runs)');
+    await shot(p, 'rekeyed');
+    if (await has(p, '#dev [data-k=setup] [data-k=connect]')) {
+      await p.click('#dev [data-k=setup] [data-k=connect]');
+      ok(await waitFor(p, () => !!document.querySelector('#dev [data-k=setup] .tt-codein')), 'pair again: the code field, with the new key');
+      await p.fill('#dev .tt-codein', H.app.control.codeOf(H.pairings[H.pairings.length - 1]));
+      await p.click('#dev [data-k=pair]');
+      ok(await waitFor(p, () => !!document.querySelector('#dev [data-k=device]')), 'paired again with the new key');
+    } else ok(false, 'the pairing steps after a new key');
+    ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+    await ctx.close();
+  } finally {
+    KEY = newKey();
+    await browser.close();
+    await new Promise(r => helper.close(r));
+  }
+}
+
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -560,6 +667,7 @@ async function shellDevices(browser) {
     await devicesPage(browser, base);
     await fusionOnLinux(browser, base);
     await shellDevices(browser);
+    await realLna(base);
   } catch (e) {
     fails++;
     console.log('  ✗ ' + (e && e.stack || e));

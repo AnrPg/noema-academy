@@ -10,7 +10,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sha256Hex } from '../../kernel/bytes.ts';
-import { LOCAL_PROBES, LOCAL_NONCE_RE } from '../../contracts/companion.ts';
+import { COMPANION_PAIRS_PER_ACCOUNT, LOCAL_PROBES, LOCAL_NONCE_RE } from '../../contracts/companion.ts';
 import type { BridgeState, LocalProbeRequest, LocalProgram } from '../../contracts/companion.ts';
 import type { Companion } from '../companion.ts';
 
@@ -35,6 +35,11 @@ export interface CompanionControl {
   /** the opens asked */
   opened(): readonly string[];
   readonly running: boolean;
+  /** the Helper loses its key and makes another (a keychain error, a reinstall: phase 6 review 2, D1); a fixture without
+      this knob skips the case */
+  rekey?(): void;
+  /** the learner puts a file of their own at `<the grant's folder>/<rel>` ("blender/mug/mine.blend"; review 2, D11) */
+  writeOwn?(grant: string, rel: string, content: string): void;
 }
 
 export interface CompanionFixture {
@@ -45,6 +50,9 @@ export interface CompanionFixture {
   readonly advance: (ms: number) => void;
   /** switches the page's open account */
   readonly signIn: (account: string | null) => void;
+  /** another browser (or profile) on the same computer: the same site and open account, its own token store (review 2,
+      D11); a fixture without it skips the cases of several browsers */
+  readonly browser?: () => Companion;
   /** a published starting file the Companion can download (the packs host has it) */
   readonly blob: { readonly sha256: string; readonly bytes: number };
   readonly close?: () => Promise<void>;
@@ -64,12 +72,12 @@ export function companionContract(name: string, make: () => Promise<CompanionFix
       }
     };
     /** pairs the open account: the learner reads the code in the Companion's window and types it */
-    const pairNow = async (f: CompanionFixture): Promise<void> => {
-      const p = await f.companion.pair({ deviceLabel: 'test' });
+    const pairNow = async (f: CompanionFixture, page: Companion = f.companion): Promise<void> => {
+      const p = await page.pair({ deviceLabel: 'test' });
       assert.ok(p.ok, p.ok ? '' : p.error.code);
       const code = f.control.codeOf(p.value.pairingId);
       assert.ok(code);
-      const c = await f.companion.confirm(p.value.pairingId, code);
+      const c = await page.confirm(p.value.pairingId, code);
       assert.ok(c.ok, c.ok ? '' : c.error.code);
     };
     /** a grant made by the learner in the Companion's folder picker */
@@ -318,5 +326,102 @@ export function companionContract(name: string, make: () => Promise<CompanionFix
         assert.deepEqual(g.value, []);
         assert.equal(f.control.paired(), 2);
       }));
+    /* ---------- the memory Companion behaves as the Rust Helper (phase 6 review 2, D11, D1, D6) ---------- */
+
+    test('several browsers of one account pair on their own; past the limit the one used least recently goes', async t => {
+      await withFixture(async f => {
+        if (!f.browser) {
+          t.skip('the fixture has no second browser');
+          return;
+        }
+        const browser = f.browser;
+        assert.ok(browser);
+        const first = f.companion;
+        await pairNow(f, first);
+        const second = browser();
+        await pairNow(f, second);
+        assert.equal(f.control.paired(), 2, 'a second browser does not replace the first');
+        assert.ok((await first.programs()).ok, 'the first browser stays paired');
+        assert.ok((await second.programs()).ok);
+        // more browsers: the first, now used least recently, goes
+        await second.programs();
+        for (let i = 2; i < COMPANION_PAIRS_PER_ACCOUNT + 1; i++) {
+          const other = browser();
+          await pairNow(f, other);
+          assert.ok((await other.programs()).ok);
+        }
+        assert.equal(f.control.paired(), COMPANION_PAIRS_PER_ACCOUNT);
+        // the page asks the hello about its own pairing (tokenCheck), so the evicted browser reads unpaired at once (C18)
+        const st = await first.status();
+        assert.ok(st.ok);
+        assert.equal(st.value.state, 'unpaired');
+        const gone = await first.programs();
+        assert.ok(!gone.ok);
+        assert.equal(gone.error.code, 'companion.unpaired');
+        assert.ok((await second.programs()).ok, 'the ones used since stay');
+      });
+    });
+
+    test('fetchFile with replace never overwrites the learner’s own file (only a file the Helper downloaded)', async t => {
+      await withFixture(async f => {
+        if (!f.control.writeOwn) {
+          t.skip('the fixture cannot write a file of the learner');
+          return;
+        }
+        await pairNow(f);
+        const g = await grantNow(f);
+        f.control.writeOwn(g, 'blender/mug/mine.blend', 'my own work');
+        const before = { ...f.control.files() };
+        const r = await f.companion.fetchFile({
+          grant: g,
+          folder: 'blender/mug',
+          path: 'mine.blend',
+          publisher: PUBLISHER,
+          subject: 'blender',
+          sha256: f.blob.sha256,
+          bytes: f.blob.bytes,
+          replace: true,
+        });
+        assert.ok(!r.ok);
+        assert.equal(r.error.code, 'input.constraint');
+        assert.equal(r.error.params['rule'], 'companion.exists');
+        assert.deepEqual(f.control.files(), before, 'the learner’s file keeps its bytes');
+      });
+    });
+
+    test('open: a file that is not in the task folder is said as missing (companion.missing), so the page says where to put it', () =>
+      withFixture(async f => {
+        await pairNow(f);
+        const g = await grantNow(f);
+        const r = await f.companion.open({ program: 'blender', grant: g, folder: 'blender/mug', path: 'not-there.blend' });
+        assert.ok(!r.ok);
+        assert.equal(r.error.code, 'input.invalid');
+        assert.equal(r.error.params['rule'], 'companion.missing');
+      }));
+
+    test('rekeyed: a Helper whose key changed after pairing is not "absent"; the page forgets its token and pairs again', async t => {
+      await withFixture(async f => {
+        if (!f.control.rekey) {
+          t.skip('the fixture cannot change the Helper’s key');
+          return;
+        }
+        await pairNow(f);
+        f.control.rekey();
+        const s = await f.companion.status();
+        assert.ok(s.ok);
+        assert.equal(s.value.state, 'rekeyed');
+        assert.match(s.value.fingerprint ?? '', /^[0-9A-F]{4}( [0-9A-F]{4}){3}$/);
+        const p = await f.companion.programs();
+        assert.ok(!p.ok);
+        assert.equal(p.error.code, 'companion.unpaired', 'the token is forgotten');
+        const again = await f.companion.status();
+        assert.ok(again.ok);
+        assert.equal(again.value.state, 'unpaired');
+        await pairNow(f);
+        const ok2 = await f.companion.status();
+        assert.ok(ok2.ok);
+        assert.equal(ok2.value.state, 'paired');
+      });
+    });
   });
 }

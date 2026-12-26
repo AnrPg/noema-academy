@@ -2611,6 +2611,7 @@
   "engine.act.tool.local.devices.addinOutdated": "الإضافة قديمة",
   "engine.act.tool.local.devices.addinAbsent": "الإضافة غير مثبّتة",
   "engine.act.tool.local.devices.unpair": "إلغاء الإقران…",
+  "engine.act.tool.local.devices.unpairLabel": "إلغاء إقران هذا الكمبيوتر ({device})",
   "engine.act.tool.local.devices.unpairQ": "إلغاء إقران هذا الكمبيوتر؟",
   "engine.act.tool.local.devices.unpairText": "ينسى هذا المتصفح مفتاحه، وينسى Noema Helper على هذا الكمبيوتر هذا الموقع. تتوقف المهام التي تستخدم برامجه حتى تقرنه مرة أخرى. يبقى عملك ونتائجك.",
   "engine.act.tool.local.devices.unpairGo": "إلغاء الإقران",
@@ -2629,6 +2630,7 @@
   "engine.act.tool.local.files.unsupported": "لا يستطيع هذا الإصدار من Noema Helper تنزيل ملفات البداية. نزّل أحدث Noema Helper، أو ضع {files} في {folder} بنفسك.",
   "engine.act.tool.local.files.bad": "لم يصل أحد ملفات البداية كاملًا، فلم يُحتفظ به. حاول مرة أخرى.",
   "engine.act.tool.local.files.missing": "الملف {file} غير موجود في {folder}. ضعه هناك، ثم حاول مرة أخرى.",
+  "engine.act.tool.local.files.refused": "ضع {files} في {folder} بنفسك: لا ينزّل Noema Helper ملفات من هذا النوع.",
   "engine.act.tool.local.open": "فتح في {program}",
   "engine.act.tool.local.opened": "جارٍ فتح {file} في {program}.",
   "engine.act.tool.local.blk.refusedTitle": "هذا الإصدار من Noema Helper لا يعمل مع هذا الموقع",
@@ -2638,5 +2640,6 @@
   "engine.act.tool.local.blk.osText": "يعمل {program} على {systems} فقط. أنجز هذه المهمة على كمبيوتر كهذا، أو تخطّها الآن.",
   "engine.act.tool.local.blk.addinFailed": "تعذّر تثبيت الإضافة. أغلق Fusion، ثم حاول مرة أخرى.",
   "engine.act.tool.local.setup.refused": "لا يعمل Noema Helper على هذا الكمبيوتر مع هذا الموقع. نزّله من هذه الصفحة وافتحه، ثم اضغط اتصال مرة أخرى.",
-  "engine.act.tool.local.setup.keyText": "مفتاح Noema Helper: {fingerprint}. يجب أن يكون هو نفسه الظاهر في نافذة Helper؛ وإن لم يكن كذلك فلا تكتب الرمز."
+  "engine.act.tool.local.setup.keyText": "مفتاح Noema Helper: {fingerprint}. يجب أن يكون هو نفسه الظاهر في نافذة Helper؛ وإن لم يكن كذلك فلا تكتب الرمز.",
+  "engine.act.tool.local.setup.rekeyed": "لدى Noema Helper على هذا الكمبيوتر مفتاح جديد، لذلك لم يعد هذا المتصفح مقترنًا به. أقرِنه من جديد، وتأكّد أن المفتاح الظاهر أدناه هو نفسه الظاهر في نافذة Helper."
 }

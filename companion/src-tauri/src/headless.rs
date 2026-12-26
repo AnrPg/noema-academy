@@ -7,6 +7,7 @@
 //!   answer allow|deny [<folder>]   the oldest question waiting (an add-in install, a folder: the folder picked)
 //!   unpair-all                     every site unpaired from the window's list
 //!   clock <ms>                     the Companion's clock moves forward (pairing codes expire)
+//!   rekey                          the Companion's key is lost and made again (review 2 D1: pages see "rekeyed")
 //!   sync <n>                       → `NOEMA-TEST devices <count>` then `NOEMA-TEST synced <n>`: everything before it is done
 use std::sync::{Arc, Weak};
 
@@ -83,6 +84,7 @@ fn command(core: &Arc<Core>, line: &str) {
             }
         }
         (Some("clock"), Some(ms), _) => crate::token::advance_clock(ms.parse().unwrap_or(0)),
+        (Some("rekey"), _, _) => core.rekey(),
         (Some("sync"), Some(n), _) => {
             println!("NOEMA-TEST devices {}", core.devices().len());
             println!("NOEMA-TEST synced {n}");

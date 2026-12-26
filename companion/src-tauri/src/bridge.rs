@@ -5,11 +5,14 @@
 //! the port learns nothing, and a browser can never use the listener (`GET / HTTP/1.1` is not a hello: closed without a
 //! word). Then the Companion sends requests (`snapshot`, `ping`) with string ids and the add-in answers each with the same id.
 //! One add-in at a time: a new authenticated connection replaces the old one, whose socket is shut down. At most
-//! `BRIDGE_PENDING` connections may wait to authenticate at once; more are closed at once (review C15).
+//! `BRIDGE_PENDING` connections may wait to authenticate at once (review C15), each for `BRIDGE_HELLO_MS` (1 s: the add-in
+//! answers in milliseconds). A new connection over the cap closes the OLDEST waiting one, never itself (review D10): a local
+//! program that holds idle connections cannot keep the real add-in out, since the add-in's own handshake is always the
+//! newest and is done long before four more connections could push it out.
 //! Each proof covers both challenges and the bridge port the add-in dialled (protocol 2), so a program squatting the port
 //! that bridge.json names cannot relay the real Companion's challenge from another port.
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU16, AtomicU64, AtomicUsize, Ordering};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicU16, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -48,8 +51,8 @@ pub struct BridgeHub {
     conn: Mutex<Option<Conn>>,
     next: AtomicU64,
     on_change: OnChange,
-    /// connections that have not authenticated yet
-    pending: AtomicUsize,
+    /// connections that have not authenticated yet, oldest first (by their number), each with its "close now"
+    pending: Waiting,
     /// the port this listener has (the proofs cover it)
     port: AtomicU16,
 }
@@ -80,11 +83,15 @@ pub fn proof(secret: &str, role: &str, companion_challenge: &str, addin_challeng
 }
 
 /// Counts a connection that has not authenticated yet, for as long as it lives (or until it authenticates).
-struct PendingSlot<'a>(Option<&'a AtomicUsize>);
+/// The connections waiting for their handshake, by number (oldest first), each with its "close now".
+type Waiting = Mutex<BTreeMap<u64, oneshot::Sender<()>>>;
+
+/// A waiting connection's place in `pending`: given up when it authenticates, closes or is closed.
+struct PendingSlot<'a>(Option<(&'a Waiting, u64)>);
 impl PendingSlot<'_> {
     fn done(&mut self) {
-        if let Some(n) = self.0.take() {
-            n.fetch_sub(1, Ordering::Relaxed);
+        if let Some((m, id)) = self.0.take() {
+            m.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
         }
     }
 }
@@ -131,7 +138,7 @@ impl BridgeHub {
             conn: Mutex::new(None),
             next: AtomicU64::new(1),
             on_change,
-            pending: AtomicUsize::new(0),
+            pending: Mutex::new(BTreeMap::new()),
             port: AtomicU16::new(0),
         })
     }
@@ -151,15 +158,21 @@ impl BridgeHub {
                     if !addr.ip().is_loopback() {
                         continue;
                     }
-                    // a flood of connections that never authenticate (each may wait 5 s) is closed at once
-                    if self.pending.fetch_add(1, Ordering::Relaxed) >= BRIDGE_PENDING {
-                        self.pending.fetch_sub(1, Ordering::Relaxed);
-                        drop(stream);
-                        continue;
+                    // connections that never authenticate: at most BRIDGE_PENDING wait, the oldest is closed for a new one
+                    let id = self.next.fetch_add(1, Ordering::Relaxed);
+                    let (close_tx, close_rx) = oneshot::channel();
+                    {
+                        let mut p = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+                        while p.len() >= BRIDGE_PENDING {
+                            if let Some((_, oldest)) = p.pop_first() {
+                                let _ = oldest.send(());
+                            }
+                        }
+                        p.insert(id, close_tx);
                     }
                     let hub = self.clone();
                     tokio::spawn(async move {
-                        if let Err(e) = hub.handle(stream).await {
+                        if let Err(e) = hub.handle(stream, id, close_rx).await {
                             tracing::debug!("bridge connection closed: {e}");
                         }
                     });
@@ -172,17 +185,21 @@ impl BridgeHub {
         }
     }
 
-    async fn handle(self: Arc<Self>, stream: TcpStream) -> std::io::Result<()> {
-        let mut slot = PendingSlot(Some(&self.pending));
+    async fn handle(self: Arc<Self>, stream: TcpStream, id: u64, closed: oneshot::Receiver<()>) -> std::io::Result<()> {
+        let mut slot = PendingSlot(Some((&self.pending, id)));
         let _ = stream.set_nodelay(true);
         let port = self.port.load(Ordering::Relaxed);
         let (rd, mut wr) = stream.into_split();
         let mut rd = BufReader::with_capacity(64 * 1024, rd);
         let challenge = crate::token::new_secret()[..32].to_string();
-        wr.write_all(format!("{}\n", json!({ "challenge": challenge })).as_bytes()).await?;
-        let first = tokio::time::timeout(Duration::from_millis(BRIDGE_HELLO_MS), read_line(&mut rd, BRIDGE_HELLO_BYTES))
-            .await
-            .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "no hello"))??;
+        // the challenge and the hello, within BRIDGE_HELLO_MS, unless a newer connection pushes this one out first
+        let first = tokio::select! {
+            _ = closed => return Ok(()),
+            r = tokio::time::timeout(Duration::from_millis(BRIDGE_HELLO_MS), async {
+                wr.write_all(format!("{}\n", json!({ "challenge": challenge })).as_bytes()).await?;
+                read_line(&mut rd, BRIDGE_HELLO_BYTES).await
+            }) => r.map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "no hello"))??,
+        };
         let Some(hello) = first.as_deref().and_then(|l| serde_json::from_str::<HelloMsg>(l).ok()) else {
             // not our add-in (a browser's request line, a port scan): close without a word
             return Ok(());
@@ -407,21 +424,21 @@ mod tests {
     #[tokio::test]
     async fn waiting_connections_are_capped_and_a_replaced_add_in_is_closed() {
         let (hub, port, _) = hub().await;
+        let opened = std::time::Instant::now();
         let mut idle = Vec::new();
         for _ in 0..BRIDGE_PENDING {
             let mut s = BufReader::new(TcpStream::connect(("127.0.0.1", port)).await.unwrap());
             line(&mut s).await;
             idle.push(s);
         }
-        // one more, while BRIDGE_PENDING wait without a hello: closed without even a challenge
-        let mut extra = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
-        let mut out = Vec::new();
-        let _ = tokio::time::timeout(Duration::from_secs(2), extra.read_to_end(&mut out)).await.expect("closed at once");
-        assert!(out.is_empty());
-        drop(idle);
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        // the add-in comes while BRIDGE_PENDING idle connections wait: it is let in, and the oldest idle one is closed
+        // (review D10: idle connections cannot keep the add-in out)
         let (mut first, reply) = dial(port, SECRET).await;
-        assert!(reply.is_some());
+        assert!(reply.is_some(), "the add-in is never locked out by idle connections");
+        let mut rest = Vec::new();
+        let n = tokio::time::timeout(Duration::from_secs(2), idle[0].read_to_end(&mut rest)).await.expect("the oldest closes");
+        assert_eq!(n.unwrap_or(0), 0);
+        assert!(opened.elapsed() < Duration::from_millis(BRIDGE_HELLO_MS * 3 / 4), "pushed out, not timed out");
         until_connected(&hub, true).await;
         let (_second, reply) = dial(port, SECRET).await;
         assert!(reply.is_some());
@@ -430,6 +447,15 @@ mod tests {
         let n = tokio::time::timeout(Duration::from_secs(2), first.read_to_end(&mut rest)).await.expect("the old socket closes");
         assert_eq!(n.unwrap_or(0), 0);
         assert!(hub.connected().is_some(), "the newer add-in stays");
+        // an idle connection is closed after BRIDGE_HELLO_MS
+        let mut last = idle.pop().unwrap();
+        let mut rest = Vec::new();
+        let waited = std::time::Instant::now();
+        let n = tokio::time::timeout(Duration::from_millis(BRIDGE_HELLO_MS + 1_500), last.read_to_end(&mut rest))
+            .await
+            .expect("an idle connection is closed after its time");
+        assert_eq!(n.unwrap_or(0), 0);
+        assert!(waited.elapsed() < Duration::from_millis(BRIDGE_HELLO_MS + 1_000));
     }
 
     #[tokio::test]

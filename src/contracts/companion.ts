@@ -222,6 +222,8 @@ export const COMPANION_WIRE_ERRORS = Object.freeze({
   denied: 403,
   /** a path that leaves its grant (after `..` and links are resolved), or a grant that is not there */
   outside_grant: 403,
+  /** the file (or the task folder) to open or read is not there: the learner can put it there (phase 6 review 2, D6) */
+  not_found: 404,
   no_grant: 404,
   program_missing: 404,
   /** Fusion's add-in is not connected */
@@ -258,7 +260,9 @@ export const COMPANION_KEY_RE = /^[A-Za-z0-9_-]{43}$/;
 export const COMPANION_SIG_RE = /^[A-Za-z0-9_-]{86}$/;
 /** the first line of the text a hello's signature covers (a change of the text changes it) */
 export const COMPANION_HELLO_DOMAIN = 'noema-companion/1 hello';
-/** the starting files /v1/files writes (a page cannot make the Companion write a script, a shortcut or an app: review C16) */
+/** the starting files /v1/files writes (a page cannot make the Companion write a script, a shortcut or an app: review C16):
+    Blender's scenes and textures, meshes and scenes with their side files (.mtl, .bin), Fusion and CAD exchange files, vector
+    drawings, data. Every local program's `blobExtensions` is here (review D2), and a pack's local.blobs may name only these. */
 export const COMPANION_FILE_EXTS: readonly string[] = Object.freeze([
   'blend',
   'png',
@@ -269,21 +273,48 @@ export const COMPANION_FILE_EXTS: readonly string[] = Object.freeze([
   'tif',
   'tiff',
   'webp',
-  'f3d',
+  'tga',
   'obj',
+  'mtl',
   'fbx',
   'stl',
+  'ply',
   'glb',
   'gltf',
   'bin',
+  'dae',
+  'abc',
+  'usd',
+  'usda',
+  'usdc',
+  'usdz',
+  '3mf',
+  'f3d',
+  'f3z',
+  'step',
+  'stp',
+  'iges',
+  'igs',
+  'dxf',
+  'svg',
   'txt',
   'csv',
   'json',
 ]);
+/** the purposes a page asks a folder for (POST /v1/grants): the Helper's window translates each one
+    (helper.grant.purpose.<purpose>), so the list is one, here, and CI compares it with the Helper's (x-grant-purposes;
+    phase 6 review 1 C14, review 2 D13). blender-tasks: the folder of the Blender tasks of every course */
+export const COMPANION_GRANT_PURPOSES: readonly string[] = Object.freeze(['blender-tasks']);
+/** pairings of one site and account (its browsers and profiles) the Helper keeps at most: past it, the one used least
+    recently goes; and pairings that may wait per site (a third replaces the oldest). The Rust Helper's limits.rs
+    (PAIRS_PER_ACCOUNT, PAIR_PENDING_PER_ORIGIN) say the same (phase 6 review 1 C18, review 2 D11) */
+export const COMPANION_PAIRS_PER_ACCOUNT = 4;
+export const COMPANION_PAIRS_PENDING_PER_ORIGIN = 2;
 /** the account's tag the Companion keeps (never an e-mail or the account id): companionAccountTag */
 export const ACCOUNT_TAG_RE = /^[0-9a-f]{64}$/;
 const VERSION_RE = /^[0-9A-Za-z.+-]{1,40}$/;
-const PUBLISHER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** a publisher's id (a published pack's: its owner's UUID); the page names a published course by it (review 2, D13) */
+export const PUBLISHER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SUBJECT_RE = /^[a-z0-9][a-z0-9-]{1,60}$/;
 const PART_RE = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 
@@ -309,6 +340,13 @@ export function fromBase64Url(text: string): Uint8Array | null {
   const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
   return fromBase64(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
 }
+
+/** the first line of the text companionTokenCheck hashes (the Helper's token.rs TOKEN_CHECK_DOMAIN; x-token-check-domain) */
+export const COMPANION_TOKEN_CHECK_DOMAIN = 'noema-companion/1 token-check';
+/** what a page sends as hello's `tokenCheck` to ask about ITS OWN pairing (phase 6 review 1 C18): hex(SHA-256(domain + "\n"
+    + hex(SHA-256(token)))). The Helper makes it from the hash it keeps; it lets no one call the API, so it may go to a port
+    before the hello's signature is checked. */
+export const companionTokenCheck = (token: string): string => sha256Hex(`${COMPANION_TOKEN_CHECK_DOMAIN}\n${sha256Hex(token)}`);
 
 /** what the learner compares on the page and in the Helper's pairing dialog: the first 8 bytes of the SHA-256 of the raw
     public key, as 4 groups of 4 upper-case hex digits ("3F2A 91C0 7B1E 0D44"); null when the key is not one */
@@ -538,6 +576,9 @@ export function companionWireError(code: CompanionWireCode, left?: number, messa
     case 'outside_grant':
     case 'no_grant':
       return new NoemaError('input.invalid', m, { params: { path: '/grant', rule: 'companion.grant' } });
+    case 'not_found':
+      // the learner can put the file there (the page says where: phase 6 review 2, D6)
+      return new NoemaError('input.invalid', m, { params: { path: '/path', rule: 'companion.missing' } });
     case 'too_large':
       return new NoemaError('input.invalid', m, { params: { path: '/line', rule: 'companion.too_large' } });
     case 'sha256':
@@ -643,7 +684,9 @@ export function companionSchema(): Json {
     'x-limits': { ...COMPANION_LIM },
     'x-errors': { ...COMPANION_WIRE_ERRORS },
     'x-file-exts': [...COMPANION_FILE_EXTS],
+    'x-grant-purposes': [...COMPANION_GRANT_PURPOSES],
     'x-hello-domain': COMPANION_HELLO_DOMAIN,
+    'x-token-check-domain': COMPANION_TOKEN_CHECK_DOMAIN,
     $defs: {
       hello: o(
         {

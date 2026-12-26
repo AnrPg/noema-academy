@@ -53,6 +53,16 @@ pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && bool::from(a.ct_eq(b))
 }
 
+/// The first line of the text a hello's `tokenCheck` hashes (review 1 C18).
+pub const TOKEN_CHECK_DOMAIN: &str = "noema-companion/1 token-check";
+
+/// What a page sends in its hello to ask about its own pairing: hex(SHA-256("<domain>\n" + hex(SHA-256(token)))), made
+/// here from the stored hash. It does not let anyone call the API (that needs the token), so it may go to a port before
+/// the hello's signature is checked.
+pub fn token_check_of(stored_hex: &str) -> String {
+    hex::encode(Sha256::digest(format!("{TOKEN_CHECK_DOMAIN}\n{stored_hex}").as_bytes()))
+}
+
 /// Does `token` hash to the stored hex hash? Constant time.
 pub fn token_matches(token: &str, stored_hex: &str) -> bool {
     match hex::decode(stored_hex) {
@@ -97,6 +107,15 @@ mod tests {
         assert_eq!(a.len(), 43);
         assert!(looks_like_token(&a));
         assert_ne!(a, b);
+    }
+
+    #[test]
+    fn the_token_check_is_the_pages() {
+        // the same value in companion/tests/schema.test.mjs (companionTokenCheck of src/contracts/companion.ts)
+        assert_eq!(
+            token_check_of(&hash_hex(&"A".repeat(43))),
+            "96f2174756e9fa0b4b3f874ed380c0e6ef02030c441f58caea2292846124caa9"
+        );
     }
 
     #[test]

@@ -2611,6 +2611,7 @@
   "engine.act.tool.local.devices.addinOutdated": "アドインが古くなっています",
   "engine.act.tool.local.devices.addinAbsent": "アドインはインストールされていません",
   "engine.act.tool.local.devices.unpair": "ペアリングを解除…",
+  "engine.act.tool.local.devices.unpairLabel": "このコンピューター（{device}）のペアリングを解除",
   "engine.act.tool.local.devices.unpairQ": "このコンピューターのペアリングを解除しますか？",
   "engine.act.tool.local.devices.unpairText": "このブラウザは鍵を忘れ、このコンピューターの Noema Helper はこのサイトを忘れます。そのプログラムを使う課題は、再度ペアリングするまで止まります。作業とスコアは残ります。",
   "engine.act.tool.local.devices.unpairGo": "ペアリングを解除",
@@ -2629,6 +2630,7 @@
   "engine.act.tool.local.files.unsupported": "この Noema Helper は開始ファイルをダウンロードできません。最新の Noema Helper をダウンロードするか、{files} を自分で {folder} に置いてください。",
   "engine.act.tool.local.files.bad": "開始ファイルが完全に届かなかったため、保存しませんでした。もう一度お試しください。",
   "engine.act.tool.local.files.missing": "{file} が {folder} にありません。そこに置いてから、もう一度お試しください。",
+  "engine.act.tool.local.files.refused": "{files} はご自身で {folder} に置いてください。Noema Helper はこの種類のファイルをダウンロードしません。",
   "engine.act.tool.local.open": "{program} で開く",
   "engine.act.tool.local.opened": "{file} を {program} で開いています。",
   "engine.act.tool.local.blk.refusedTitle": "この Noema Helper はこのサイトでは使えません",
@@ -2638,5 +2640,6 @@
   "engine.act.tool.local.blk.osText": "{program} が動くのは {systems} だけです。そのようなコンピューターでこの課題を行うか、今はスキップしてください。",
   "engine.act.tool.local.blk.addinFailed": "アドインをインストールできませんでした。Fusion を閉じてから、もう一度お試しください。",
   "engine.act.tool.local.setup.refused": "このコンピューターの Noema Helper はこのサイトでは使えません。このページからダウンロードして開き、もう一度「接続」を押してください。",
-  "engine.act.tool.local.setup.keyText": "Noema Helper の鍵: {fingerprint}。Helper のウィンドウに表示されたものと同じはずです。違う場合はコードを入力しないでください。"
+  "engine.act.tool.local.setup.keyText": "Noema Helper の鍵: {fingerprint}。Helper のウィンドウに表示されたものと同じはずです。違う場合はコードを入力しないでください。",
+  "engine.act.tool.local.setup.rekeyed": "このコンピューターの Noema Helper の鍵が新しくなったため、このブラウザーとのペアリングは解除されました。もう一度ペアリングし、下に表示される鍵が Helper のウィンドウのものと同じか確認してください。"
 }

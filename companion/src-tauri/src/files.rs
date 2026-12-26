@@ -25,10 +25,17 @@ pub fn packs_url(test_override: Option<&str>) -> Option<String> {
     option_env!("NOEMA_PACKS_URL").filter(|u| u.starts_with("https://")).map(|u| u.trim_end_matches('/').to_string())
 }
 
-/// The extensions /v1/files writes (COMPANION_FILE_EXTS of src/contracts/companion.ts): scenes, textures, meshes, data.
+/// The extensions /v1/files writes (COMPANION_FILE_EXTS of src/contracts/companion.ts; the schema's `x-file-exts`): scenes,
+/// textures, meshes and their materials, CAD exchange files, vector drawings, data — what Blender and Fusion open or import.
+/// Never a script, a shortcut or an app. Every `blobExtensions` of a local program's image is here (review D2).
 pub const FILE_EXTS: &[&str] = &[
-    "blend", "png", "jpg", "jpeg", "exr", "hdr", "tif", "tiff", "webp", "f3d", "obj", "fbx", "stl", "glb", "gltf", "bin", "txt",
-    "csv", "json",
+    // Blender and its textures
+    "blend", "png", "jpg", "jpeg", "exr", "hdr", "tif", "tiff", "webp", "tga",
+    // meshes and scenes (with a .obj's .mtl, a .gltf's .bin)
+    "obj", "mtl", "fbx", "stl", "ply", "glb", "gltf", "bin", "dae", "abc", "usd", "usda", "usdc", "usdz", "3mf",
+    // Fusion and CAD exchange
+    "f3d", "f3z", "step", "stp", "iges", "igs", "dxf", "svg", // data
+    "txt", "csv", "json",
 ];
 
 /// Is `path`'s extension one /v1/files writes (case-insensitive; a name without one is refused).

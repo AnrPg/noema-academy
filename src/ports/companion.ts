@@ -38,9 +38,22 @@ export type {
     paired    ready;
     outdated  the Companion speaks another version of the local API (the page or the Companion must be updated);
     refused   a Companion answers but does not serve this site (its build does not list this origin: 403 origin), so the
-              browser's permission cannot help: another build of the Helper can (phase 6 review 1, C9) */
-export type CompanionState = 'absent' | 'blocked' | 'unasked' | 'unpaired' | 'paired' | 'outdated' | 'refused';
-export const COMPANION_STATES: readonly CompanionState[] = ['absent', 'blocked', 'unasked', 'unpaired', 'paired', 'outdated', 'refused'];
+              browser's permission cannot help: another build of the Helper can (phase 6 review 1, C9);
+    rekeyed   a Companion answers with a validly signed hello for this origin, but with another key than the one this page
+              pinned when it paired (the Helper's key was lost and made again: a keychain error, a reinstall). The pairing is
+              void: the page forgets its token and pin, and the learner pairs again, comparing the new key's fingerprint
+              (`fingerprint`) with the Helper's window (phase 6 review 2, D1). Never `absent`: the Helper runs */
+export type CompanionState = 'absent' | 'blocked' | 'unasked' | 'unpaired' | 'paired' | 'outdated' | 'refused' | 'rekeyed';
+export const COMPANION_STATES: readonly CompanionState[] = [
+  'absent',
+  'blocked',
+  'unasked',
+  'unpaired',
+  'paired',
+  'outdated',
+  'refused',
+  'rekeyed',
+];
 
 export interface CompanionStatus {
   readonly state: CompanionState;
@@ -48,6 +61,8 @@ export interface CompanionStatus {
   readonly version?: string;
   readonly api?: number;
   readonly os?: LocalOs;
+  /** `rekeyed`: the new key's fingerprint (companionKeyFingerprint), shown in the pairing step */
+  readonly fingerprint?: string;
 }
 
 /** this page's pairing with the Companion, as screens show it (never the token) */

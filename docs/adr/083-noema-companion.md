@@ -43,8 +43,13 @@ clickable mockups.
   window forward; it is never trusted for data.
 - The page finds the port with `GET /v1/hello` (no token): the first port that answers `{app: "noema-companion", api}`
   for this origin is the Companion's; another program on the port is skipped.
+  *(Superseded: the port is found by a **signed** hello, not by the first `{app, api}`; see "Review 2 of phase 6", "Port
+  discovery by a signed hello".)*
 
 ### Pairing: one browser origin and one Noema account with one computer
+
+*(Superseded in part: several browsers and profiles of one account may pair with one computer, each with its own token; see
+"Review 2 of phase 6", "Pairings per account and per site".)*
 
 - `POST /v1/pair/start` → a pairing id; the Companion shows a 6-digit code and the origin from the `Origin` header. The
   learner types the code in the page: `POST /v1/pair/finish {pairingId, code, accountTag}` → a token of 32 random bytes,
@@ -158,3 +163,107 @@ This section supersedes the sentences above where they differ.
   out (skip), never through download and pairing.
 - **A device copy older than the published pack:** after a published grade said `pack.differs`, the next probe of that task
   reads every part of the tool, so the published checks on parts the device's copy never names are graded.
+
+## Review 2 of phase 6 (2026-12-26): the decisions of the review 1 fixes
+
+This section records, as decisions, what the fixes of review 1 decided and described only in `companion/SECURITY.md`,
+`companion/BRIDGE.md` and code comments (review 2, D3). It supersedes the sentences above where they differ; the two
+paragraphs marked *Superseded* above are the ones it replaces.
+
+### The Helper's identity key
+
+- **What.** The Helper has an Ed25519 key pair of its own (`identity.rs`), made at its first start. Its public key is in
+  every `GET /v1/hello` (`key`, base64url); with the page's `nonce` the hello is signed (`sig`) over
+  `companionHelloMessage`: the domain line `noema-companion/1 hello` (`COMPANION_HELLO_DOMAIN`), the origin, the port the
+  Helper is **bound** to (not the `Host` header), the nonce and the hello's fields. CI compares the text and the domain
+  between TypeScript and Rust.
+- **Storage.** The private key is kept in the system's keychain (a file in the Helper's data folder where there is none).
+  Reading it distinguishes "none kept" from "the keychain failed" (locked at login, access denied, an I/O error): only
+  "none kept" makes a new key; a failure is retried a few times and then the Helper signs with a key for this run only and
+  **never writes over the kept one**, so the kept key comes back at the next start (review 2, D1).
+- **Rotation.** There is no planned rotation. The key changes only when it is lost (a reinstall, a cleared data folder, a
+  computer where nothing can be kept). The page then sees a **validly signed** hello for its origin with another key than
+  the one it pinned: the state `rekeyed` (`src/ports/companion.ts`), never `absent`. The page forgets its token and its
+  pin, says "The Noema Helper on this computer has a new key: pair again", and the learner pairs again, comparing the new
+  fingerprint.
+- **The fingerprint ceremony.** At pairing the page shows `companionKeyFingerprint(key)` (the first 8 bytes of the SHA-256
+  of the raw key, "3F2A 91C0 7B1E 0D44") beside the code field, and the Helper's pairing window shows its own; the learner
+  types the code only when they match. After pairing the page **pins** the key and sends its token only to a port that
+  signed with it within `COMPANION_LIM.helloMs`.
+- **What it protects against, and what not.** It stops another program on a Helper port from answering as the Helper (it
+  has no key) or relaying the real Helper from another port (the bound port is signed), and so from collecting the token.
+  It does not protect against a program running as the learner that can read the Helper's keychain entry or data folder,
+  nor against a learner who ignores a fingerprint that differs: the computer is the learner's, as the nonce's accepted risk
+  above says.
+
+### Port discovery by a signed hello
+
+- The page asks each of `COMPANION_PORTS` in order with a fresh nonce and takes the first port whose hello is well formed
+  **and** carries a valid signature for this origin and that port. Before pairing, any such key is taken (the fingerprint
+  ceremony decides); after pairing, only the pinned key. A port that answers unsigned, or signed by another key for the
+  wrong port, is skipped. A port that answers validly signed by another key for this origin and port makes the state
+  `rekeyed` (above).
+
+### Pairings per account and per site
+
+- One site and Noema account may be paired from **several browsers and profiles** on one computer, each with its own token:
+  at most `COMPANION_PAIRS_PER_ACCOUNT` (4); past it, the one of that account used least recently goes (its grants stay:
+  they are the account's). The Helper keeps at most 32 pairings in all.
+- At most `COMPANION_PAIRS_PENDING_PER_ORIGIN` (2) pairings may wait per site (two tabs at once); a third replaces the
+  oldest, so a page cannot fill the Helper's pairing windows.
+- A page that holds a token asks the hello about **its own** pairing: `tokenCheck` is
+  `companionTokenCheck(token)`, the hex SHA-256 of the domain line `noema-companion/1 token-check`
+  (`COMPANION_TOKEN_CHECK_DOMAIN`, the Helper's `TOKEN_CHECK_DOMAIN`, emitted as `x-token-check-domain`) and the SHA-256
+  of the token, so the hello never carries the token or its stored hash. The hello says `paired` only for that pairing; a
+  browser whose own pairing was evicted reads `unpaired` at once, even while another browser of the account is paired
+  (review 1 C18, closed in review 2). A page with no token still asks with the account's tag.
+
+### Bridge protocol 2
+
+- The Fusion add-in speaks **protocol 2** with the Helper (`companion/BRIDGE.md`, `BRIDGE_VERSION`): both sides send a
+  challenge and both answers bind both challenges and the bridge port, so a recorded handshake cannot be replayed and a
+  connection to another port fails. Protocol 1 add-ins are refused and reported `outdated` (the page offers "Update the
+  add-in"); it is a breaking bump, made while only the closed test runs.
+- Handshakes waiting for the add-in's hello are capped (`BRIDGE_PENDING`, 4, each within `BRIDGE_HELLO_MS`); a replaced
+  add-in's socket is shut down. The cap's trade-off (another local program can hold the waiting slots) is recorded in
+  `companion/SECURITY.md`.
+
+### The file allow-list and the download ledger
+
+- `/v1/files` writes only files whose extension is in `COMPANION_FILE_EXTS` (the programs' own files: `.blend`, textures,
+  meshes such as `.obj` with its `.mtl` and `.ply`, `.f3d`; never a script, a shortcut or an app). The Helper's list
+  (`files.rs`, emitted as `x-file-exts` in `companion/schema/companion-api.v1.json`) and TypeScript's are compared in CI.
+  The pack validator (`tools/noema_lib.py`) refuses a `local.blobs` file whose extension the Helper does not write, so a
+  published task never ships a starting file the Helper would refuse (review 2, D2). The page still places the other files
+  when one is refused, and tells the learner to put that one there themselves.
+- `replace` overwrites only a file whose sha256 is in the Helper's **download ledger** (the files it downloaded itself, the
+  last 512); the learner's own file is never replaced. A missing file to open answers `not_found` (404,
+  `companion.missing`), and the page says where to put it (review 2, D6).
+- The memory Companion, the contract's reference, behaves the same on pairings per account, pending pairings, the ledger
+  and `not_found`; `src/ports/contract/companion.contract.ts` pins each behaviour, so the memory app, the loopback fake and
+  the real Helper run the same cases (review 2, D11).
+
+### A production API needs the shared nonce key
+
+- A production API (`NOEMA_ENVIRONMENT=production` or `NODE_ENV=production`) refuses to start without
+  `NOEMA_TOOL_NONCE_SECRET` or `NOEMA_RUNNER_SECRET` (review 2, C12; docs/API_SERVER.md). The fallback to a key of the
+  process, with its warning, is for development only.
+
+### The Helper's other decisions of review 2
+
+- **A keychain error is not "no key"** (D1): the kept hello key and the bridge secret are never written over because of a
+  keychain error; the Helper tries 3 times, 400 ms apart, at its start, then signs with a key for this run only, and its
+  tray and its Sites and devices window say that the key was not kept (`helper.tray.keyNotKept`). The page reads that run
+  as `rekeyed`, as it reads another program on a Helper port that signs with its own key: it forgets its token and pin and
+  pairs again, comparing the fingerprint. Why: overwriting the kept key on a passing keychain failure (locked at login)
+  would unpair every browser for good; a run-only key costs one pairing at most.
+- **The pairing dialog does not take the focus** (D9): it opens unfocused and not on top, because the code is typed into
+  the browser; the consents (add-in, folder) stay focused and on top, because they are the learner's decision.
+- **Bridge handshakes wait 1 s** (D10, was 5 s), and past 4 waiting connections the **oldest** waiting one is closed, never
+  the new one. Why: a local program that opens connections and stays silent can no longer keep the real add-in out.
+- **Environment allow-lists compare names case-insensitively on Windows** (D14), where `Path` and `PATH` are one variable.
+- **Wire `not_found`** (D6): 404 for a missing file or task folder; an unknown route still answers 400 `bad_request`.
+- **Software bill of materials** (review 1 C22): each bundle job writes CycloneDX SBOMs (`cargo-cyclonedx` 0.5.7 for the
+  Rust side, `npm sbom` for the web side) into `out/`, listed in `SHA256SUMS` and attached to the draft release. Build
+  provenance attestation is still open: it needs the `id-token` and `attestations` permissions and a pinned action, decided
+  with the owner's release keys (O2).

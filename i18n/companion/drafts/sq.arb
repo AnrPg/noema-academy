@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "përdorur së fundi {date}",
   "helper.devices.folders": "{n, plural, =0 {asnjë dosje} one {# dosje} other {# dosje}}",
   "helper.devices.forget": "Hiq çiftimin",
+  "helper.devices.forgetSite": "Hiq çiftimin: {origin}",
   "helper.devices.confirm": "Të hiqet çiftimi me {origin}? Ai sajt do të ketë nevojë për një kod të ri që ta përdorë sërish këtë kompjuter.",
   "helper.devices.cancel": "Anulo",
   "helper.devices.unpaired": "U hoq çiftimi me {origin}.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Dosjet që mund të përdorë Noema",
   "helper.folders.none": "Ende asnjë dosje.",
   "helper.folders.remove": "Hiq",
+  "helper.folders.removeFolder": "Hiq {folder}",
   "helper.folders.removed": "U hoq {folder}.",
   "helper.programs.title": "Programet",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Sajte të çiftuara: {n} · i arritshëm vetëm nga ky kompjuter",
   "helper.tray.portTaken": "Një program tjetër përdor portën 47613, prandaj faqeve mund t’u duhet pak më shumë kohë për ta gjetur Noema Helper.",
+  "helper.tray.keyNotKept": "Çelësi i Noema Helper nuk u lexua dot nga vargu yt i çelësave, ndaj sajtet duhet të çiftohen sërish. Shkyç vargun e çelësave dhe rinis Noema Helper që t’i mbash çiftimet.",
   "helper.tray.waiting": "Të presin: {n}…",
   "helper.tray.sites": "Sajtet dhe pajisjet…",
   "helper.tray.folders": "Dosjet…",
-  "helper.tray.quit": "Dil nga Noema Helper"
+  "helper.tray.quit": "Dil nga Noema Helper",
+  "helper.welcome.title": "Noema Helper po punon",
+  "helper.welcome.tray": "Ikona e tij është pranë orës (në Mac, te shiriti i menyve në krye të ekranit; në Windows mund të fshihet nën shigjetën ^). Kliko mbi të për të parë sajtet, dosjet dhe programet e tua.",
+  "helper.welcome.noTray": "Ky desktop nuk ka zonë njoftimesh për ikonën e Noema Helper.",
+  "helper.welcome.again": "Mund ta mbyllësh këtë dritare: Noema Helper vazhdon të punojë. Për të parë më vonë sajtet, dosjet dhe programet e tua, hape sërish Noema Helper.",
+  "helper.welcome.ok": "Në rregull"
 }

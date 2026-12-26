@@ -44,6 +44,7 @@
                 "bad_request",
                 "denied",
                 "outside_grant",
+                "not_found",
                 "no_grant",
                 "program_missing",
                 "bridge_missing",
@@ -350,7 +351,7 @@
           ]
         },
         "paired": {
-          "description": "paired with this origin and the query's account tag (or the call's token)",
+          "description": "paired with this origin and the query's tokenCheck (else its account tag, or the call's token)",
           "type": "boolean"
         },
         "sig": {
@@ -377,6 +378,7 @@
       "additionalProperties": false,
       "properties": {
         "accountTag": {
+          "description": "paired with this origin and account (any of its browsers), when the page holds no token",
           "type": [
             "string",
             "null"
@@ -384,6 +386,13 @@
         },
         "nonce": {
           "description": "the page's fresh nonce (32 hex): the answer is signed over it",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tokenCheck": {
+          "description": "the page's own pairing (review 1 C18): `token::token_check` of its token, 64 hex; `paired` then says whether THIS\nbrowser's pairing is kept (not another browser's of the same account). Never the token itself: a hello goes to a\nport before its signature is checked.",
           "type": [
             "string",
             "null"
@@ -650,6 +659,7 @@
     "host": 421,
     "internal": 500,
     "no_grant": 404,
+    "not_found": 404,
     "origin": 403,
     "outside_grant": 403,
     "pair_code": 400,
@@ -674,16 +684,36 @@
     "tif",
     "tiff",
     "webp",
-    "f3d",
+    "tga",
     "obj",
+    "mtl",
     "fbx",
     "stl",
+    "ply",
     "glb",
     "gltf",
     "bin",
+    "dae",
+    "abc",
+    "usd",
+    "usda",
+    "usdc",
+    "usdz",
+    "3mf",
+    "f3d",
+    "f3z",
+    "step",
+    "stp",
+    "iges",
+    "igs",
+    "dxf",
+    "svg",
     "txt",
     "csv",
     "json"
+  ],
+  "x-grant-purposes": [
+    "blender-tasks"
   ],
   "x-hello-domain": "noema-companion/1 hello",
   "x-limits": {
@@ -813,5 +843,6 @@
       "token": "yes"
     }
   ],
-  "x-scheme": "noema-companion"
+  "x-scheme": "noema-companion",
+  "x-token-check-domain": "noema-companion/1 token-check"
 }
