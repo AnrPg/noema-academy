@@ -393,7 +393,8 @@ export function rosterService(d: RosterDeps): RosterService {
             id,
             tenantId: tenant.id,
             title: rec?.values['title'] ?? ch.label,
-            unitId: parent?.status === 'active' ? parent.id : null,
+            // placed in the tree below by SchoolStore.createUnit, which sets the class's unit (S1-CLS)
+            unitId: null,
             createdBy: c.person,
             createdAt: now,
           });
