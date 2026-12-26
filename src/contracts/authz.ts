@@ -1177,6 +1177,61 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
+  // the teacher's progress and community (TD1-SIM, docs/adr/094): study entries, progress records (derived, never changed),
+  // the progress head and badges are the person's alone — no manager, no head teacher reads them, not even counts
+  {
+    table: 'tdev_studies',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_progress',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_progress_heads',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_badges',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // a peer observation: read only by the person observed and the observer (no manager); asked by the observed in their own
+  // name, answered once (declined or submitted) by the observer
+  {
+    table: 'tdev_observations',
+    select: { all: [{ any: [{ self: 'person_id' }, { self: 'observer_id' }] }, { member: { tenant: 'tenant_id' } }] },
+    insert: {
+      all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'status', value: 'requested' } }],
+    },
+    update: {
+      all: [{ self: 'observer_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'status', value: 'requested' } }],
+    },
+    updateCheck: {
+      all: [
+        { self: 'observer_id' },
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ is: { column: 'status', value: 'declined' } }, { is: { column: 'status', value: 'submitted' } }] },
+      ],
+    },
+  },
+  // practice groups per subject: open to the tenant's teaching staff (who is in which group, nothing of their training);
+  // a person joins and leaves only themselves
+  {
+    table: 'tdev_practice_groups',
+    select: { member: { tenant: 'tenant_id', roles: TUTORS } },
+    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_group_members',
+    select: { member: { tenant: 'tenant_id', roles: TUTORS } },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    delete: { self: 'person_id' },
+  },
   // a school's structure (S1-HIER, docs/adr/075, 076). Every member reads the unit tree, its roles, its calendars and its
   // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
   {

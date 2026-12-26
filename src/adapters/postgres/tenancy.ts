@@ -35,6 +35,7 @@ import { pgInsightStore } from './insight.ts';
 import { pgPlanningStore } from './planning.ts';
 import { pgTrainingStore } from './tdev.ts';
 import { pgReflectionStore } from './tdev-reflection.ts';
+import { pgCommunityStore } from './tdev-community.ts';
 import { pgFeatureSwitchStore } from './features.ts';
 import { pgItemStatsStore } from './quality.ts';
 import { pgShareStore } from './share.ts';
@@ -313,6 +314,7 @@ export const pgTenancyTx =
         portfolio: pgPortfolioStore(tx),
         tdev: pgTrainingStore(tx),
         reflect: pgReflectionStore(tx),
+        tdevCommunity: pgCommunityStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),
         predictions: pgPredictionStore(tx),

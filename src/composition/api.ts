@@ -81,6 +81,9 @@ import { handleToolTaskOperations } from '../features/tool-tasks/application/che
 import { createToolNonces } from '../features/tool-tasks/application/nonce.ts';
 import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
 import { handleReflectionOperations } from '../features/teacher-dev/application/reflection.ts';
+import { handleProgressOperations } from '../features/teacher-dev/application/progress.ts';
+import { handleObservationOperations } from '../features/teacher-dev/application/observation.ts';
+import { handlePracticeGroupOperations } from '../features/teacher-dev/application/groups.ts';
 import { handleCodeRunOperations } from '../features/code-runner/application/ops.ts';
 import { runnerHttp } from '../adapters/runner-http/runner-http.ts';
 import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
@@ -723,9 +726,13 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handlePlanDraftOperations(own, handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId }));
     // teacher development: rehearsals, simulations on the teaching engines (plugins of kind simulation), diagnoses of
     // virtual learners and private training suggestions (docs/adr/062, 063)
-    handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
+    handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines(), catalog: pedagogy, reader: catalog });
     // reflection with data and the teacher's advisor: reflections, insights and one technique a week (docs/adr/093)
     handleReflectionOperations(own, { transact: tenancy, now, newId });
+    // the teacher's progress as derived records, badges, peer observation and practice groups (docs/adr/094)
+    handleProgressOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId });
+    handleObservationOperations(own, { transact: tenancy, now, newId });
+    handlePracticeGroupOperations(own, { transact: tenancy, now, newId });
     // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/064)
     handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId });
     handlePredictionOperations(own, { transact: tenancy, now, newId });

@@ -40,6 +40,22 @@ import {
   SIMULATION_ID_PATTERN,
   TDEV_LOCALES,
 } from '../../tdev.ts';
+import {
+  BADGE_ID_PATTERN,
+  MAX_COMMENT,
+  MAX_EVIDENCE,
+  MAX_FOCUS,
+  MAX_SUBJECT,
+  OBSERVATION_ID_PATTERN,
+  OBSERVATION_KINDS,
+  OBSERVATION_STATUSES,
+  PRACTICE_GROUP_ID_PATTERN,
+  PROGRESS_RECORD_ID_PATTERN,
+  REVIEW_DAYS,
+  RUBRIC_LEVELS,
+  STUDY_ID_PATTERN,
+  STUDY_KINDS,
+} from '../../tdev-community.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
@@ -117,15 +133,16 @@ const rehearsal = obj(
   },
   ['id', 'tenantId', 'title', 'terms', 'scenarios', 'seed', 'createdAt', 'completed'],
 );
+const scenarioProgress = arr(
+  obj({ scenarioId: SCENARIO, runs: COUNT, completed: COUNT, best: BP, last: BP, lastAt: WHEN }, ['scenarioId', 'runs', 'completed']),
+);
 const progress = obj(
   {
     completed: COUNT,
     rehearsals: COUNT,
     minutes: COUNT,
     terms: arr(TERM),
-    scenarios: arr(
-      obj({ scenarioId: SCENARIO, runs: COUNT, completed: COUNT, best: BP, last: BP, lastAt: WHEN }, ['scenarioId', 'runs', 'completed']),
-    ),
+    scenarios: scenarioProgress,
   },
   ['completed', 'rehearsals', 'minutes', 'terms', 'scenarios'],
 );
@@ -157,6 +174,142 @@ const scenarioCard = obj(
     }),
   },
   ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes', 'audience'],
+);
+
+/* ── the teacher's progress and community (TD1-SIM, docs/adr/094) ─────────────────────────────────────────────────── */
+const PERSON = str({ minLength: 1, maxLength: 200 });
+const OBS_ID = str({ pattern: OBSERVATION_ID_PATTERN });
+const GROUP_ID = str({ pattern: PRACTICE_GROUP_ID_PATTERN });
+const CRITERION = str({ pattern: '^[a-z][a-z0-9-]{1,40}$' });
+const LEVEL = int({ minimum: 1, maximum: RUBRIC_LEVELS });
+const sourcesOut = obj(
+  {
+    runs: arr(SIM_ID, { description: 'counted runs (each scenario and seed once) of scenarios that name the unit' }),
+    plans: arr(PLAN_ID, { description: 'your published lesson plans that name it' }),
+    studies: arr(str({ pattern: STUDY_ID_PATTERN }), { description: 'your study entries of it (learned, reviewed)' }),
+  },
+  ['runs', 'plans', 'studies'],
+);
+const recordMeta = {
+  recordId: str({ pattern: PROGRESS_RECORD_ID_PATTERN }),
+  engine: str({ description: 'the engine version that computed the record' }),
+  computedAt: WHEN,
+  through: WHEN,
+};
+const reviewStep = obj(
+  {
+    step: int({ minimum: 1, maximum: REVIEW_DAYS.length }),
+    day: int({ enum: [...REVIEW_DAYS] }),
+    dueAt: WHEN,
+    doneAt: WHEN,
+  },
+  ['step', 'day'],
+  { description: 'A step of the spaced review: due at the start of its UTC day; absent dueAt while an earlier step is open.' },
+);
+const unitOut = obj(
+  {
+    unit: TERM,
+    name: str({ description: 'the term’s name in the language asked (its id when the catalogue has none)' }),
+    learnedAt: WHEN,
+    practised: COUNT,
+    applied: COUNT,
+    reviewed: int({ minimum: 0, maximum: REVIEW_DAYS.length }),
+    steps: arr(reviewStep, { maxItems: REVIEW_DAYS.length }),
+    nextReviewAt: WHEN,
+    due: bool({ description: 'its next review is due now' }),
+    badgeId: str({ pattern: BADGE_ID_PATTERN }),
+    ...recordMeta,
+    sources: sourcesOut,
+  },
+  ['unit', 'name', 'practised', 'applied', 'reviewed', 'steps', 'due', 'recordId', 'engine', 'computedAt', 'through', 'sources'],
+  { description: 'A training unit (a catalogue term) as a derived record: counts and dates, never a score.' },
+);
+const badgeOut = obj(
+  {
+    id: str({ pattern: BADGE_ID_PATTERN }),
+    unit: TERM,
+    name: str(),
+    criteria: str({ description: 'the version of the badge’s criteria' }),
+    issuedAt: WHEN,
+    credential: open('The unsigned Open Badges 3.0 AchievementCredential (C1-CRED signs and offers it).'),
+  },
+  ['id', 'unit', 'name', 'criteria', 'issuedAt', 'credential'],
+);
+const progressRecordOut = obj(
+  { ...recordMeta, state: open('the record’s state: counts, dates and the review steps'), sources: sourcesOut },
+  ['recordId', 'engine', 'computedAt', 'through', 'state', 'sources'],
+);
+const noteOut = obj(
+  {
+    criterion: CRITERION,
+    label: str(),
+    level: LEVEL,
+    levelName: str(),
+    descriptor: str({ description: 'the rubric’s descriptor of that level (absent when the rubric moved to another version)' }),
+    evidence: str({ maxLength: MAX_EVIDENCE }),
+  },
+  ['criterion', 'label', 'level', 'levelName', 'evidence'],
+);
+const observationOut = obj(
+  {
+    id: OBS_ID,
+    tenantId: TENANT_ID,
+    role: str({ enum: ['observed', 'observer'], description: 'what the reader is in it' }),
+    personId: PERSON,
+    personName: str(),
+    observerId: PERSON,
+    observerName: str(),
+    kind: str({ enum: [...OBSERVATION_KINDS] }),
+    classId: str({ pattern: CLASS_ID_PATTERN }),
+    lessonId: str({ pattern: LESSON_ID_PATTERN }),
+    lessonAt: WHEN,
+    planId: PLAN_ID,
+    focus: arr(obj({ criterion: CRITERION, label: str(), summary: str() }, ['criterion', 'label', 'summary']), { maxItems: MAX_FOCUS }),
+    rubric: str(),
+    rubricVersion: str(),
+    status: str({ enum: [...OBSERVATION_STATUSES] }),
+    notes: arr(noteOut, { maxItems: MAX_FOCUS }),
+    comment: str({ maxLength: MAX_COMMENT }),
+    requestedAt: WHEN,
+    answeredAt: WHEN,
+    revision: int({ minimum: 1 }),
+  },
+  ['id', 'tenantId', 'role', 'personId', 'observerId', 'kind', 'focus', 'rubric', 'rubricVersion', 'status', 'requestedAt', 'revision'],
+  { description: 'A peer observation, read only by the teacher observed and the observer. No overall score.' },
+);
+const rubricOut = obj(
+  {
+    id: str(),
+    version: str(),
+    title: str(),
+    levels: arr(str(), { minItems: RUBRIC_LEVELS, maxItems: RUBRIC_LEVELS }),
+    criteria: arr(
+      obj(
+        {
+          id: CRITERION,
+          label: str(),
+          summary: str(),
+          terms: arr(TERM),
+          levels: arr(str(), { minItems: RUBRIC_LEVELS, maxItems: RUBRIC_LEVELS }),
+        },
+        ['id', 'label', 'summary', 'terms', 'levels'],
+      ),
+    ),
+  },
+  ['id', 'version', 'title', 'levels', 'criteria'],
+  { description: 'The common rubric in the language asked: four descriptive levels per criterion.' },
+);
+const colleagueOut = obj({ personId: PERSON, displayName: str() }, ['personId']);
+const groupOut = obj(
+  {
+    id: GROUP_ID,
+    subject: str({ maxLength: MAX_SUBJECT }),
+    createdAt: WHEN,
+    mine: bool({ description: 'you are in it' }),
+    members: arr(obj({ personId: PERSON, displayName: str(), joinedAt: WHEN }, ['personId', 'joinedAt'])),
+  },
+  ['id', 'subject', 'createdAt', 'mine', 'members'],
+  { description: 'A practice group: who is in it, nothing of their training.' },
 );
 const ids = { tenantId: TENANT_ID, simulationId: SIM_ID };
 
@@ -321,7 +474,7 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     audiences: ['teacher', 'admin'],
     input: obj({ ...ids, locale: LOCALE }, ['tenantId', 'simulationId']),
     output: simulation,
-    emits: ['SimulationCompleted', 'RehearsalCompleted'],
+    emits: ['SimulationCompleted', 'RehearsalCompleted', 'CredentialIssued'],
     errors: ['state.not_found', 'input.constraint'],
     nextActions: ['tdev.replay', 'tdev.get_rehearsal'],
     examples: [{ title: 'Done', audience: 'teacher', input: { tenantId: 'tn_abc123', simulationId: 'sim_abc123' } }],
@@ -367,7 +520,7 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
       ['tenantId', 'simulationId', 'hypothesis', 'predictions', 'judgements'],
     ),
     output: simulation,
-    emits: ['DiagnosisSubmitted', 'RehearsalCompleted'],
+    emits: ['DiagnosisSubmitted', 'RehearsalCompleted', 'CredentialIssued'],
     errors: ['state.not_found', 'input.constraint'],
     nextActions: ['tdev.get_diagnostic_profile', 'tdev.replay'],
     examples: [
@@ -574,6 +727,198 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found'],
     nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
     examples: [{ title: 'This week’s technique', audience: 'teacher', input: { tenantId: 'tn_abc123', locale: 'el' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.get_progress',
+    context: 'C18',
+    summary:
+      'Your progress in training as derived records: per training unit (a term of the pedagogy catalogue) whether you learned it, how many counted simulations practised it, how many of your published lesson plans apply it and its spaced review (1, 3, 7, 16 and 35 days), with the units due for review; the overall progress of your simulations; your badges. Each record says the engine version that computed it, when, and the runs, plans and study entries it came from; records are recomputed when the engine changes or new data exists, the earlier ones kept as history (`unit` asks for one unit’s). Never a score of you, no ranking; only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, unit: TERM, locale: LOCALE }, ['tenantId']),
+    output: obj(
+      {
+        engine: str(),
+        refreshedAt: WHEN,
+        overall: obj({ ...recordMeta, completed: COUNT, minutes: COUNT, terms: arr(TERM), scenarios: scenarioProgress }, [
+          'recordId',
+          'engine',
+          'computedAt',
+          'through',
+          'completed',
+          'minutes',
+          'terms',
+          'scenarios',
+        ]),
+        units: arr(unitOut),
+        due: arr(obj({ unit: TERM, name: str(), dueAt: WHEN }, ['unit', 'name', 'dueAt']), {
+          description: 'the units due for review now, the earliest first',
+        }),
+        badges: arr(badgeOut),
+        history: arr(progressRecordOut, { description: 'with `unit`: its records, the newest first' }),
+      },
+      ['engine', 'refreshedAt', 'overall', 'units', 'due', 'badges'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.record_study', 'tdev.start_simulation'],
+    examples: [
+      { title: 'My progress', audience: 'teacher', input: { tenantId: 'tn_abc123' } },
+      { title: 'How wait time came along', audience: 'teacher', input: { tenantId: 'tn_abc123', unit: 'wait-time', locale: 'el' } },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.record_study',
+    context: 'C18',
+    summary:
+      'Record that you studied a training unit (a term of the pedagogy catalogue: `learned`) or reviewed it (`reviewed`). A review done when its step is due moves the spaced review on (1, 3, 7, 16, 35 days after learning). When the unit’s badge criteria are met (learned, practised in at least two counted simulations, the first review done) its badge is issued. Answers the unit’s record. Only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, unit: TERM, kind: str({ enum: [...STUDY_KINDS] }), locale: LOCALE }, ['tenantId', 'unit', 'kind']),
+    output: obj({ studyId: str({ pattern: STUDY_ID_PATTERN }), unit: unitOut, badge: badgeOut }, ['studyId', 'unit']),
+    emits: ['TrainingUnitStudied', 'CredentialIssued'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.get_progress', 'tdev.start_simulation'],
+    examples: [
+      { title: 'I studied wait time', audience: 'teacher', input: { tenantId: 'tn_abc123', unit: 'wait-time', kind: 'learned' } },
+      { title: 'I reviewed it', audience: 'teacher', input: { tenantId: 'tn_abc123', unit: 'wait-time', kind: 'reviewed' } },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.request_observation',
+    context: 'C18',
+    summary:
+      'Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The observer is told. Only the two of you read the observation.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        observerId: PERSON,
+        kind: str({ enum: [...OBSERVATION_KINDS] }),
+        lessonId: str({ pattern: LESSON_ID_PATTERN }),
+        planId: PLAN_ID,
+        focus: arr(CRITERION, { maxItems: MAX_FOCUS }),
+        locale: LOCALE,
+      },
+      ['tenantId', 'observerId', 'kind'],
+    ),
+    output: observationOut,
+    emits: ['ObservationRequested'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.list_observations'],
+    examples: [
+      {
+        title: 'Watch my feedback and my class’s climate',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', observerId: 'p_colleague', kind: 'peer', focus: ['feedback', 'climate'] },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.submit_observation',
+    context: 'C18',
+    summary:
+      'As the observer, answer an observation asked of you: per criterion of its focus a level of the common rubric (1 … 4, each with its descriptor) and what you saw, and a free comment; or decline it (`decline`). Once. No overall score. Only you and the teacher observed read it; they are told.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        observationId: OBS_ID,
+        decline: bool(),
+        notes: arr(
+          obj({ criterion: CRITERION, level: LEVEL, evidence: str({ minLength: 1, maxLength: MAX_EVIDENCE }) }, [
+            'criterion',
+            'level',
+            'evidence',
+          ]),
+          {
+            maxItems: MAX_FOCUS,
+          },
+        ),
+        comment: str({ maxLength: MAX_COMMENT }),
+        expectedRevision: int({ minimum: 1 }),
+        locale: LOCALE,
+      },
+      ['tenantId', 'observationId'],
+    ),
+    output: observationOut,
+    emits: ['ObservationSubmitted', 'ObservationDeclined'],
+    errors: ['state.not_found', 'input.constraint', 'state.stale_revision'],
+    nextActions: ['tdev.list_observations'],
+    examples: [
+      {
+        title: 'What I saw',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          observationId: 'tob_abc123',
+          notes: [{ criterion: 'feedback', level: 3, evidence: 'Each pair heard what to fix next.' }],
+          comment: 'Thank you for having me.',
+        },
+      },
+      { title: 'I cannot this time', audience: 'teacher', input: { tenantId: 'tn_abc123', observationId: 'tob_abc123', decline: true } },
+    ],
+    runs: 'server',
+    idempotent: false,
+    expectedRevision: true,
+  }),
+  query({
+    name: 'tdev.list_observations',
+    context: 'C18',
+    summary:
+      'The observations you asked for and those asked of you (the latest first), the common rubric in your language, and colleagues from your practice groups to ask. Only the two people of an observation read it; nobody else, no manager.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, locale: LOCALE }, ['tenantId']),
+    output: obj({ asked: arr(observationOut), askedOfMe: arr(observationOut), rubric: rubricOut, suggested: arr(colleagueOut) }, [
+      'asked',
+      'askedOfMe',
+      'rubric',
+      'suggested',
+    ]),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.request_observation', 'tdev.submit_observation'],
+    examples: [{ title: 'My observations', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.join_practice_group',
+    context: 'C18',
+    summary:
+      'Join the tenant’s practice group for a subject (one of the tenant’s subjects, or your own label; the same subject written another way is the same group, made by its first member). Its members see who is in it, never anything of each other’s training.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, subject: str({ minLength: 1, maxLength: MAX_SUBJECT }) }, ['tenantId', 'subject']),
+    output: obj({ group: groupOut, joined: bool({ description: 'false: you were in it already' }) }, ['group', 'joined']),
+    emits: ['PracticeGroupJoined'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.list_practice_groups', 'tdev.request_observation'],
+    examples: [{ title: 'Physics teachers', audience: 'teacher', input: { tenantId: 'tn_abc123', subject: 'Physics' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.leave_practice_group',
+    context: 'C18',
+    summary: 'Leave a practice group. The group stays for its other members.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, groupId: GROUP_ID }, ['tenantId', 'groupId']),
+    output: obj({ groupId: GROUP_ID, left: bool({ description: 'false: you were not in it' }) }, ['groupId', 'left']),
+    emits: ['PracticeGroupLeft'],
+    errors: ['state.not_found'],
+    nextActions: ['tdev.list_practice_groups'],
+    examples: [{ title: 'Leave', audience: 'teacher', input: { tenantId: 'tn_abc123', groupId: 'tpg_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.list_practice_groups',
+    context: 'C18',
+    summary:
+      'The tenant’s practice groups by subject, who is in each and whether you are, and the tenant’s subjects (its settings) to start one. Nothing of anyone’s training.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj({ groups: arr(groupOut), subjects: arr(str()) }, ['groups', 'subjects']),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.join_practice_group', 'tdev.leave_practice_group'],
+    examples: [{ title: 'Practice groups', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
     runs: 'server',
   }),
 ];

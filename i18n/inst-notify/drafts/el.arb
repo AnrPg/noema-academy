@@ -142,5 +142,7 @@
   "inst.notify.inbox.yesterday": "Χθες",
   "inst.notify.inbox.showAll": "Εμφάνιση όλων",
   "inst.notify.kind.grades.report.title": "Σου στάλθηκε αναφορά προόδου",
-  "inst.notify.kind.grades.report.name": "Αναφορές προόδου"
+  "inst.notify.kind.grades.report.name": "Αναφορές προόδου",
+  "inst.notify.kind.tdev.observation.title": "Σου ζητήθηκε μια παρατήρηση, ή απαντήθηκε",
+  "inst.notify.kind.tdev.observation.name": "Παρατηρήσεις συναδέλφων"
 }

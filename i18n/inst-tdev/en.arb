@@ -1079,5 +1079,221 @@
   "inst.tdev.insight.held.too_few_learners": "Too few learners answered to show anything (at least 5 per lesson)",
   "@inst.tdev.insight.held.too_few_learners": {
     "description": "Why an indication is held back, shown instead of its numbers (docs/adr/093)."
+  },
+  "inst.tdev.progress.title": "My progress",
+  "@inst.tdev.progress.title": {
+    "description": "The title of the teacher’s own progress in training (docs/adr/094). Two or three words."
+  },
+  "inst.tdev.progress.learned": "Learned",
+  "@inst.tdev.progress.learned": {
+    "description": "A training unit (a pedagogy term) the teacher has studied. One or two words."
+  },
+  "inst.tdev.progress.practised": "{runs, plural, one {Practised in one simulation} other {Practised in # simulations}}",
+  "@inst.tdev.progress.practised": {
+    "description": "{runs}: how many different simulations practised the unit (each scenario and seed once). Never a score."
+  },
+  "inst.tdev.progress.applied": "{plans, plural, one {Applied in one of your lesson plans} other {Applied in # of your lesson plans}}",
+  "@inst.tdev.progress.applied": {
+    "description": "{plans}: how many of the teacher’s own published lesson plans use the unit."
+  },
+  "inst.tdev.progress.reviewed": "Reviewed {done} of 5 times",
+  "@inst.tdev.progress.reviewed": {
+    "description": "{done}: the spaced reviews done of five (1, 3, 7, 16, 35 days)."
+  },
+  "inst.tdev.progress.step": "Day {day}",
+  "@inst.tdev.progress.step": {
+    "description": "A step of the spaced review. {day}: days after learning (1, 3, 7, 16 or 35)."
+  },
+  "inst.tdev.progress.due": "Due for review",
+  "@inst.tdev.progress.due": {
+    "description": "A unit whose review is due now. One to three words."
+  },
+  "inst.tdev.progress.nextReview": "Next review: {date}",
+  "@inst.tdev.progress.nextReview": {
+    "description": "{date}: when the next spaced review of a unit is due."
+  },
+  "inst.tdev.progress.dueNone": "Nothing to review today",
+  "@inst.tdev.progress.dueNone": {
+    "description": "When no unit is due for review."
+  },
+  "inst.tdev.progress.record": "Worked out by {engine} on {date}, from your runs, plans and study",
+  "@inst.tdev.progress.record": {
+    "description": "How a progress record explains itself (a derived record). {engine}: the engine version; {date}: when it was computed."
+  },
+  "inst.tdev.progress.history": "Earlier records",
+  "@inst.tdev.progress.history": {
+    "description": "The earlier records of a unit (its history). One or two words."
+  },
+  "inst.tdev.progress.noScore": "This is your own record of what you did: never a grade, never compared with anyone.",
+  "@inst.tdev.progress.noScore": {
+    "description": "The ⓘ of the progress: it is never a grade. One sentence."
+  },
+  "inst.tdev.study.kind.learned": "I studied it",
+  "@inst.tdev.study.kind.learned": {
+    "description": "A button: the teacher studied this training unit. Two to four words."
+  },
+  "inst.tdev.study.kind.reviewed": "I reviewed it",
+  "@inst.tdev.study.kind.reviewed": {
+    "description": "A button: the teacher reviewed this training unit. Two to four words."
+  },
+  "inst.tdev.badge.title": "Badges",
+  "@inst.tdev.badge.title": {
+    "description": "The training badges of the teacher. One or two words."
+  },
+  "inst.tdev.badge.private": "Only you see your badges.",
+  "@inst.tdev.badge.private": {
+    "description": "Under the badges: they are private. One sentence."
+  },
+  "inst.tdev.badge.criteria": "Study the unit, practise it in {runs} different simulations and do its first review.",
+  "@inst.tdev.badge.criteria": {
+    "description": "{runs}: how many different simulations a badge asks. What earns a badge."
+  },
+  "inst.tdev.obs.title": "Observations",
+  "@inst.tdev.obs.title": {
+    "description": "Peer observation, the page’s title. Two or three words."
+  },
+  "inst.tdev.obs.kind.peer": "Colleague",
+  "@inst.tdev.obs.kind.peer": {
+    "description": "The kind of an observation: by a colleague. One word."
+  },
+  "inst.tdev.obs.kind.mentor": "Mentor",
+  "@inst.tdev.obs.kind.mentor": {
+    "description": "The kind of an observation: by a mentor. One word."
+  },
+  "inst.tdev.obs.status.requested": "Asked",
+  "@inst.tdev.obs.status.requested": {
+    "description": "An observation asked and not answered yet. One or two words."
+  },
+  "inst.tdev.obs.status.declined": "Declined",
+  "@inst.tdev.obs.status.declined": {
+    "description": "An observation the observer declined. One word."
+  },
+  "inst.tdev.obs.status.submitted": "Done",
+  "@inst.tdev.obs.status.submitted": {
+    "description": "An observation the observer answered. One word."
+  },
+  "inst.tdev.obs.asked": "Asked by me",
+  "@inst.tdev.obs.asked": {
+    "description": "The list of observations the teacher asked for. Two to four words."
+  },
+  "inst.tdev.obs.askedOfMe": "Asked of me",
+  "@inst.tdev.obs.askedOfMe": {
+    "description": "The list of observations asked of the teacher. Two to four words."
+  },
+  "inst.tdev.obs.request": "Ask for an observation",
+  "@inst.tdev.obs.request": {
+    "description": "A button: ask someone to observe a lesson. Two to four words."
+  },
+  "inst.tdev.obs.observer": "Observer",
+  "@inst.tdev.obs.observer": {
+    "description": "The label of the person who observes. One word."
+  },
+  "inst.tdev.obs.focus": "What to look at",
+  "@inst.tdev.obs.focus": {
+    "description": "The label of the rubric’s criteria to look at. One to three words."
+  },
+  "inst.tdev.obs.evidence": "What I saw",
+  "@inst.tdev.obs.evidence": {
+    "description": "The label of the observer’s notes on a criterion. Two to four words."
+  },
+  "inst.tdev.obs.comment": "Comment",
+  "@inst.tdev.obs.comment": {
+    "description": "The label of the observer’s free comment. One or two words."
+  },
+  "inst.tdev.obs.submit": "Send",
+  "@inst.tdev.obs.submit": {
+    "description": "A button: send the observation. One to three words."
+  },
+  "inst.tdev.obs.decline": "Decline",
+  "@inst.tdev.obs.decline": {
+    "description": "A button: decline an observation. One or two words."
+  },
+  "inst.tdev.obs.private": "Only you and the other person read this observation.",
+  "@inst.tdev.obs.private": {
+    "description": "Under an observation: who reads it. One sentence."
+  },
+  "inst.tdev.obs.noScore": "Each criterion is described, not added up: an observation has no overall score.",
+  "@inst.tdev.obs.noScore": {
+    "description": "The ⓘ of the rubric: no overall score. One sentence."
+  },
+  "inst.tdev.obs.suggested": "From your groups",
+  "@inst.tdev.obs.suggested": {
+    "description": "Colleagues from the teacher’s practice groups, offered as observers. Two to four words."
+  },
+  "inst.tdev.group.title": "Practice groups",
+  "@inst.tdev.group.title": {
+    "description": "Practice groups per subject, the page’s title. Two or three words."
+  },
+  "inst.tdev.group.subject": "Subject",
+  "@inst.tdev.group.subject": {
+    "description": "The label of a group’s subject. One word."
+  },
+  "inst.tdev.group.join": "Join",
+  "@inst.tdev.group.join": {
+    "description": "A button: join a practice group. One or two words."
+  },
+  "inst.tdev.group.leave": "Leave",
+  "@inst.tdev.group.leave": {
+    "description": "A button: leave a practice group. One or two words."
+  },
+  "inst.tdev.group.members": "{count, plural, one {One member} other {# members}}",
+  "@inst.tdev.group.members": {
+    "description": "{count}: how many members a group has."
+  },
+  "inst.tdev.group.none": "No practice group yet: start one for your subject.",
+  "@inst.tdev.group.none": {
+    "description": "When the tenant has no practice group yet. One sentence."
+  },
+  "inst.tdev.group.private": "Members see who is in the group, never anyone’s training.",
+  "@inst.tdev.group.private": {
+    "description": "Under a group: what members see. One sentence."
+  },
+  "inst.tdev.problem.not_learned": "Study the unit before you review it.",
+  "@inst.tdev.problem.not_learned": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule not_learned). One sentence."
+  },
+  "inst.tdev.problem.focus": "Choose criteria of the common rubric, each once.",
+  "@inst.tdev.problem.focus": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule focus). One sentence."
+  },
+  "inst.tdev.problem.self": "Someone else observes your lesson.",
+  "@inst.tdev.problem.self": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule self). One sentence."
+  },
+  "inst.tdev.problem.not_your_lesson": "Choose a lesson of a class you teach.",
+  "@inst.tdev.problem.not_your_lesson": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule not_your_lesson). One sentence."
+  },
+  "inst.tdev.problem.not_observer": "Only the observer answers an observation.",
+  "@inst.tdev.problem.not_observer": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule not_observer). One sentence."
+  },
+  "inst.tdev.problem.answered": "This observation was already answered.",
+  "@inst.tdev.problem.answered": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule answered). One sentence."
+  },
+  "inst.tdev.problem.rubric_changed": "The rubric changed since this observation was asked: ask again.",
+  "@inst.tdev.problem.rubric_changed": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule rubric_changed). One sentence."
+  },
+  "inst.tdev.problem.notes": "Write one note for each criterion asked.",
+  "@inst.tdev.problem.notes": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule notes). One sentence."
+  },
+  "inst.tdev.problem.level": "Choose one of the four levels.",
+  "@inst.tdev.problem.level": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule level). One sentence."
+  },
+  "inst.tdev.problem.evidence": "Say what you saw, in at most 1000 characters.",
+  "@inst.tdev.problem.evidence": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule evidence). One sentence."
+  },
+  "inst.tdev.problem.comment": "A comment has at most 2000 characters.",
+  "@inst.tdev.problem.comment": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule comment). One sentence."
+  },
+  "inst.tdev.problem.subject": "Give the subject a name.",
+  "@inst.tdev.problem.subject": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule subject). One sentence."
   }
 }

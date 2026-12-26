@@ -58,5 +58,7 @@
   "email.notify.grades.report.subject": "Ein Lernbericht",
   "email.notify.grades.report.body": "Die Schule hat dir einen Lernbericht geschickt. Öffne die App, um ihn zu lesen.",
   "email.notify.common.open": "Noema Academy öffnen",
-  "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
+  "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern.",
+  "email.notify.tdev.observation.subject": "Eine kollegiale Hospitation",
+  "email.notify.tdev.observation.body": "Eine Kollegin oder ein Kollege bittet dich, eine Stunde zu beobachten, oder es gibt Neues zu einer deiner Hospitationen. Öffne die App, um es zu sehen."
 }

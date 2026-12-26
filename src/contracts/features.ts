@@ -73,6 +73,15 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.record_reflection',
     'tdev.get_insights',
     'tdev.get_weekly_suggestion',
+    // the teacher's progress and community (docs/adr/094)
+    'tdev.get_progress',
+    'tdev.record_study',
+    'tdev.request_observation',
+    'tdev.submit_observation',
+    'tdev.list_observations',
+    'tdev.join_practice_group',
+    'tdev.leave_practice_group',
+    'tdev.list_practice_groups',
   ],
   plan: [
     'plan.define_outcome',

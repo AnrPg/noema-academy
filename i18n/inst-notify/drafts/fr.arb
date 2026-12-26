@@ -142,5 +142,7 @@
   "inst.notify.inbox.yesterday": "Hier",
   "inst.notify.inbox.showAll": "Tout afficher",
   "inst.notify.kind.grades.report.title": "Un bilan de progrès t’a été envoyé",
-  "inst.notify.kind.grades.report.name": "Bilans de progrès"
+  "inst.notify.kind.grades.report.name": "Bilans de progrès",
+  "inst.notify.kind.tdev.observation.title": "On t’a demandé une observation, ou elle a reçu une réponse",
+  "inst.notify.kind.tdev.observation.name": "Observations entre pairs"
 }

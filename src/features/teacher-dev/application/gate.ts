@@ -5,15 +5,49 @@
  * `erasing`, phase-3 review S1-05). A refusal is audited (not a non-member's); practice never is.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
+import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import type { TdevLocale } from '../../../contracts/tdev.ts';
 import type { TenancyTx } from '../../../ports/tenancy.ts';
 import { featureOn } from '../../org/application/features.ts';
 import type { CallContext } from '../../platform/application/operation-bus.ts';
 import { mayTrain, type TrainingRefusal } from '../domain/access.ts';
 
 const noTenant = (): NoemaError => new NoemaError('state.not_found', 'no tenant', { params: { entity: 'tenant' } });
-const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
 const refusal = (action: string, no: TrainingRefusal): NoemaError =>
   no === 'not_member' ? noTenant() : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
+
+export const iso = (t: number): string => new Date(t).toISOString();
+export const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
+export const localeOf = (l: string | undefined): TdevLocale => (l as TdevLocale | undefined) ?? 'en';
+export const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
+export const notFound = (entity: string, id: string): NoemaError =>
+  new NoemaError('state.not_found', `no ${entity} ${id}`, { params: { entity } });
+export const stale = (entity: string): NoemaError => new NoemaError('state.stale_revision', 'it moved on', { params: { entity } });
+
+/** A teacher-development event: ids only. */
+export function tdevEvent(
+  newId: () => string,
+  ctx: CallContext,
+  now: number,
+  name: string,
+  subject: string,
+  tenantId: string,
+  data: Record<string, unknown>,
+): CloudEvent {
+  return {
+    specversion: '1.0',
+    id: newId(),
+    source: '/noema/tdev',
+    type: `noema.tdev.${name}.v1`,
+    subject,
+    time: iso(now),
+    datacontenttype: 'application/json',
+    tenantid: tenantId,
+    ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+    data,
+  };
+}
+
 
 export async function trainingGate(
   tx: TenancyTx,

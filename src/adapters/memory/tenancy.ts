@@ -128,6 +128,14 @@ import {
 } from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
 import { copyReflectionTables, emptyReflectionTables, eraseReflections, exportReflections, reflectionFor, type ReflectionTables } from './tdev-reflection.ts';
+import {
+  communityFor,
+  copyCommunityTables,
+  emptyCommunityTables,
+  eraseTdevCommunity,
+  exportTdevCommunity,
+  type CommunityTables,
+} from './tdev-community.ts';
 import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
@@ -175,7 +183,8 @@ interface Tables
     ExamDiagnosisTables,
     OfficeTables,
     GradesTables,
-    ReflectionTables {
+    ReflectionTables,
+    CommunityTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -388,6 +397,7 @@ const copy = (t: Tables): Tables => ({
   ...copyMarkingTables(t),
   ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
+  ...copyCommunityTables(t),
   ...copyGradesTables(t),
   ...copyReflectionTables(t),
 });
@@ -1387,6 +1397,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
         // reflections and the advisor's suggestions (070_tdev_reflection.sql, docs/adr/093): the person's own go
         Object.assign(erased, eraseReflections(db, t, who));
+        // the teacher's progress and community (071_tdev_community.sql, docs/adr/094)
+        {
+          const x = eraseTdevCommunity(db.t, t, who, anon);
+          Object.assign(erased, x.erased);
+          Object.assign(anonymised, x.anonymised);
+        }
         anonymised['feature_switches_set_by'] = 0;
         for (const sw of [...db.t.featureSwitches.values()])
           if (sw.tenantId === t && sw.setBy === who) {
@@ -2093,6 +2109,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
         ...exportReflections(db, tenantId, s),
+        ...exportTdevCommunity(t, tenantId, s),
         class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
@@ -3140,6 +3157,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyMarkingTables(),
     ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
+    ...emptyCommunityTables(),
     ...emptyGradesTables(),
     ...emptyReflectionTables(),
   };
@@ -3204,6 +3222,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             portfolio: portfolioFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             reflect: reflectionFor(db, factsFor(db, person)),
+            tdevCommunity: communityFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
             predictions: predictionStoreFor(db, factsFor(db, person)),
