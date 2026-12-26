@@ -2,6 +2,9 @@
 //! (NOEMA_PACKS_URL; debug builds may name a local test host), at
 //! `<packs>/<publisher>/<subject>/tool-files/<sha256>`, never from a URL a page gives. Streamed with the size the pack names
 //! as a cap, hash-checked, written beside the target first and renamed into place, so a wrong file leaves nothing behind.
+//! Only starting files of the programs' own kinds are written (`FILE_EXTS`: never a script, a shortcut or an app), and
+//! `replace` overwrites only a file the Companion downloaded itself (a ledger of their sha256 in the store): a learner's own
+//! file of that name stays (review C16).
 use std::path::Path;
 use std::time::Duration;
 
@@ -20,6 +23,21 @@ pub fn packs_url(test_override: Option<&str>) -> Option<String> {
         }
     }
     option_env!("NOEMA_PACKS_URL").filter(|u| u.starts_with("https://")).map(|u| u.trim_end_matches('/').to_string())
+}
+
+/// The extensions /v1/files writes (COMPANION_FILE_EXTS of src/contracts/companion.ts): scenes, textures, meshes, data.
+pub const FILE_EXTS: &[&str] = &[
+    "blend", "png", "jpg", "jpeg", "exr", "hdr", "tif", "tiff", "webp", "f3d", "obj", "fbx", "stl", "glb", "gltf", "bin", "txt",
+    "csv", "json",
+];
+
+/// Is `path`'s extension one /v1/files writes (case-insensitive; a name without one is refused).
+pub fn ext_ok(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => FILE_EXTS.iter().any(|e| e.eq_ignore_ascii_case(ext)),
+        _ => false,
+    }
 }
 
 pub fn valid_publisher(p: &str) -> bool {
@@ -63,6 +81,7 @@ fn unavailable(reason: &str) -> ApiError {
 }
 
 /// Download the blob into `target` (inside a grant, see paths::resolve_for_write). Ok(false): it was already there.
+/// `replace`: overwrite a different file there, but only one whose sha256 `ours` knows (a file the Companion downloaded).
 #[allow(clippy::too_many_arguments)]
 pub async fn fetch(
     http: &reqwest::Client,
@@ -73,6 +92,7 @@ pub async fn fetch(
     bytes: u64,
     target: &Path,
     replace: bool,
+    ours: &(dyn Fn(&str) -> bool + Sync),
 ) -> Result<bool, ApiError> {
     if !valid_publisher(publisher) || !valid_subject(subject) || !valid_sha256(sha256) {
         return Err(ApiError::invalid("publisher, subject or sha256 is not of its form"));
@@ -80,12 +100,25 @@ pub async fn fetch(
     if bytes > BLOB_BYTES {
         return Err(ApiError::too_large("the file", BLOB_BYTES as usize));
     }
+    if !ext_ok(&target.to_string_lossy().replace('\\', "/")) {
+        return Err(ApiError::invalid("the Companion writes only the programs' own files (.blend, textures, meshes)"));
+    }
     if target.exists() {
-        if sha_of_file(target).ok().as_deref() == Some(sha256) {
+        let have = sha_of_file(target).ok();
+        // the contract's rule (companion.contract.ts): no write without `replace`, even of the same bytes, so the page
+        // reads `exists` alike from every Companion; with `replace`, the same bytes are nothing to do
+        if !replace {
+            let same = have.as_deref() == Some(sha256);
+            return Err(ApiError::new(
+                "exists",
+                if same { "the file is already there" } else { "a different file is already there" },
+            ));
+        }
+        if have.as_deref() == Some(sha256) {
             return Ok(false);
         }
-        if !replace {
-            return Err(ApiError::new("exists", "a different file is already there"));
+        if !have.as_deref().is_some_and(ours) {
+            return Err(ApiError::new("exists", "the file there is the learner's own: it is never replaced"));
         }
     }
     let url = format!("{base}/{publisher}/{subject}/tool-files/{sha256}");
@@ -182,19 +215,56 @@ mod tests {
         let t = dir.path().join("start.blend");
         let http = client();
         let p = "0f8e1c2a-1b2c-4d5e-8f90-123456789abc";
-        assert!(fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t, false).await.unwrap());
+        let none = |_: &str| false;
+        assert!(fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t, false, &none).await.unwrap());
         assert_eq!(std::fs::read(&t).unwrap(), body);
-        assert!(!fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t, false).await.unwrap(), "same file: nothing to do");
+        let e = fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t, false, &none).await.unwrap_err();
+        assert_eq!(e.code, "exists", "no write without replace, as the contract says");
+        assert!(
+            !fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t, true, &none).await.unwrap(),
+            "same file: nothing to do"
+        );
         let wrong = "0".repeat(64);
         let t2 = dir.path().join("other.blend");
-        let e = fetch(&http, &base, p, "mug", &wrong, body.len() as u64, &t2, false).await.unwrap_err();
+        let e = fetch(&http, &base, p, "mug", &wrong, body.len() as u64, &t2, false, &none).await.unwrap_err();
         assert_eq!(e.code, "sha256");
-        let e = fetch(&http, &base, p, "mug", &sha, 3, &t2, false).await.unwrap_err();
+        let e = fetch(&http, &base, p, "mug", &sha, 3, &t2, false, &none).await.unwrap_err();
         assert_eq!(e.code, "sha256");
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1, "nothing left behind");
         std::fs::write(&t2, b"mine").unwrap();
-        let e = fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t2, false).await.unwrap_err();
+        let e = fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t2, false, &none).await.unwrap_err();
         assert_eq!(e.code, "exists");
-        assert!(fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t2, true).await.unwrap());
+        let e = fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t2, true, &none).await.unwrap_err();
+        assert_eq!(e.code, "exists", "the learner's own file is never replaced");
+        let mine = hex::encode(Sha256::digest(b"mine"));
+        let ours = move |h: &str| h == mine;
+        assert!(
+            fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t2, true, &ours).await.unwrap(),
+            "a file it downloaded is"
+        );
+        let t3 = dir.path().join("run.command");
+        let e = fetch(&http, &base, p, "mug", &sha, body.len() as u64, &t3, false, &none).await.unwrap_err();
+        assert_eq!(e.code, "bad_request");
+    }
+
+    #[test]
+    fn only_the_programs_own_files() {
+        for ok in ["start.blend", "tex/wood.PNG", "a.b.f3d", "data.json"] {
+            assert!(ext_ok(ok), "{ok}");
+        }
+        for no in [
+            "run.command",
+            "x.desktop",
+            "a.lnk",
+            "a.bat",
+            "a.exe",
+            "Noema.app/Contents/MacOS/x",
+            "blend",
+            ".blend",
+            "a.py",
+            "a.sh",
+        ] {
+            assert!(!ext_ok(no), "{no}");
+        }
     }
 }

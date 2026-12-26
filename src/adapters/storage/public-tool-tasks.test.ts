@@ -179,4 +179,18 @@ test('phase 5: tools/noema_lib.py builds workspace.blobs from activities/<id>/fi
   });
   assert.equal(task.workspace.open, 'mug.blend');
   assert.deepEqual(task.workspace.probe, { targets: ['mug.blend'] });
+  assert.deepEqual(task.environments, ['workspace'], 'where its author lets the learner work (review C2)');
+});
+
+test('a published task carries its environments; none listed: none carried (the tool’s default applies)', () => {
+  const pack = {
+    activities: {
+      items: [
+        { id: 'a', runtime: 'tool-task@1', tool: 'blender@1', environments: ['workspace', 'companion', 3], checks: [] },
+        { id: 'b', runtime: 'tool-task@1', tool: 'blender@1', checks: [] },
+      ],
+    },
+  };
+  assert.deepEqual(taskInPack(pack, 'a', 'x')?.environments, ['workspace', 'companion']);
+  assert.equal(taskInPack(pack, 'b', 'x')?.environments, undefined);
 });

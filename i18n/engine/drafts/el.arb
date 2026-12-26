@@ -3655,5 +3655,22 @@
   "engine.act.tool.local.devices.how": "Πώς λειτουργεί και τι διαβάζει",
   "engine.act.tool.local.devices.howText": "Ο Noema Helper είναι μια μικρή δωρεάν εφαρμογή στον υπολογιστή σας. Ένας ιστότοπος φτάνει σε αυτόν μόνο αφού κάνετε σύζευξη με τον 6ψήφιο κωδικό. Διαβάζει μόνο ό,τι χρειάζεται ένας έλεγχος, όταν πατάτε Έλεγχος, και μόνο στους φακέλους που διαλέγετε· τα σχέδια του Fusion τα διαβάζει μέσω του πρόσθετου Noema. Μπορείτε να καταργήσετε τη σύζευξη οποτεδήποτε, εδώ ή στον Helper.",
   "engine.act.tool.local.devices.placesTitle": "Πού κάνετε τις εργασίες {program}",
-  "engine.act.tool.local.devices.placesNone": "Κανένα μάθημα δεν ρώτησε ακόμη πού κάνετε τις εργασίες {program} του."
+  "engine.act.tool.local.devices.placesNone": "Κανένα μάθημα δεν ρώτησε ακόμη πού κάνετε τις εργασίες {program} του.",
+  "engine.act.tool.local.files.placing": "Τα αρχικά αρχεία μπαίνουν στον φάκελο {folder}…",
+  "engine.act.tool.local.files.done": "Τα αρχικά αρχεία είναι στον φάκελο {folder}: {files}.",
+  "engine.act.tool.local.files.own": "Βάλτε τα αρχικά αρχεία ({files}) στον φάκελο {folder}. Αυτό το μάθημα δεν έχει δημοσιευτεί, οπότε ο Noema Helper δεν μπορεί να τα κατεβάσει.",
+  "engine.act.tool.local.files.failed": "Τα αρχικά αρχεία δεν μπήκαν στον φάκελο {folder}. Δοκιμάστε ξανά.",
+  "engine.act.tool.local.files.unsupported": "Αυτός ο Noema Helper δεν μπορεί να κατεβάσει αρχικά αρχεία. Κατεβάστε τον νεότερο Noema Helper ή βάλτε μόνοι σας τα {files} στον φάκελο {folder}.",
+  "engine.act.tool.local.files.bad": "Ένα αρχικό αρχείο δεν ήρθε ολόκληρο, οπότε δεν κρατήθηκε. Δοκιμάστε ξανά.",
+  "engine.act.tool.local.files.missing": "Το {file} δεν είναι στον φάκελο {folder}. Βάλτε το εκεί και δοκιμάστε ξανά.",
+  "engine.act.tool.local.open": "Άνοιγμα στο {program}",
+  "engine.act.tool.local.opened": "Το {file} ανοίγει στο {program}.",
+  "engine.act.tool.local.blk.refusedTitle": "Αυτός ο Noema Helper δεν λειτουργεί με αυτόν τον ιστότοπο",
+  "engine.act.tool.local.blk.refusedText": "Ο Noema Helper σε αυτόν τον υπολογιστή απάντησε, αλλά φτιάχτηκε για άλλους ιστότοπους, όχι για το {site}. Κατεβάστε τον Noema Helper από αυτή τη σελίδα, ανοίξτε τον και πατήστε Δοκιμάστε ξανά.",
+  "engine.act.tool.local.blk.refusedBtn": "Λήψη του Noema Helper",
+  "engine.act.tool.local.blk.osTitle": "Το {program} δεν τρέχει σε {os}",
+  "engine.act.tool.local.blk.osText": "Το {program} τρέχει μόνο σε {systems}. Κάντε αυτή την εργασία σε τέτοιον υπολογιστή ή παραλείψτε την προς το παρόν.",
+  "engine.act.tool.local.blk.addinFailed": "Το πρόσθετο δεν εγκαταστάθηκε. Κλείστε το Fusion και δοκιμάστε ξανά.",
+  "engine.act.tool.local.setup.refused": "Ο Noema Helper σε αυτόν τον υπολογιστή δεν λειτουργεί με αυτόν τον ιστότοπο. Κατεβάστε τον από αυτή τη σελίδα, ανοίξτε τον και πατήστε ξανά Σύνδεση.",
+  "engine.act.tool.local.setup.keyText": "Κλειδί του Noema Helper: {fingerprint}. Πρέπει να είναι ίδιο με αυτό στο παράθυρο του Helper· αν δεν είναι, μην πληκτρολογήσετε τον κωδικό."
 }

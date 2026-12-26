@@ -85,7 +85,13 @@ pub fn schema() -> Value {
             "ACCOUNT_TAG_RE": "^[0-9a-f]{64}$",
             "COMPANION_TOKEN_RE": "^[A-Za-z0-9_-]{43}$",
             "PAIR_CODE_RE": "^[0-9]{6}$",
+            "COMPANION_KEY_RE": "^[A-Za-z0-9_-]{43}$",
+            "COMPANION_SIG_RE": "^[A-Za-z0-9_-]{86}$",
         },
+        // what /v1/files writes (COMPANION_FILE_EXTS)
+        "x-file-exts": crate::files::FILE_EXTS,
+        // the text a hello's signature covers starts with this line (companionHelloMessage; identity.rs)
+        "x-hello-domain": crate::identity::HELLO_DOMAIN,
         "x-scheme": "noema-companion",
         "x-routes": [
             route("GET", "/v1/hello", "no", None, "hello"),

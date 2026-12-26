@@ -147,6 +147,11 @@ export const hashedPathsOf = (assertions: readonly Assertion[]): string[] => {
   return [...out].sort().slice(0, WORKSPACE_LIM.hashFirst);
 };
 
+/** what a nonce is bound to beside the person: the pack and the activity (review C12), so a nonce taken for one course's
+    task is refused for another's of the same id */
+const nonceScope = (i: { readonly activityId: string; readonly publisher?: string; readonly subject?: string }): string =>
+  `${i.publisher ?? ''}|${i.subject ?? ''}|${i.activityId}`;
+
 const constraint = (rule: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule } });
 
 /** why a check that needs its published pack is refused (rule tool.published, params.reason; review U5): never retryable,
@@ -166,21 +171,24 @@ const graded = (as: readonly Assertion[]): Json =>
 export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): void {
   const running = new Map<string, number>();
   const most = Math.max(1, d.concurrent ?? 2);
-  bus.handle('learn.tool_nonce', async (input: { readonly activityId: string }, ctx) => {
-    const person = ctx.principal.id;
-    if (d.limiter) {
-      const r = await d.limiter.take(`tool_nonce:${person}`);
-      if (!r.allowed)
-        return err(
-          new NoemaError('rate.limited', `too many checks: try again in ${String(r.resetSec)} s`, {
-            retryable: true,
-            params: { retryAfterMs: r.resetSec * 1000 },
-          }),
-        );
-    }
-    if (!d.nonces) return err(new NoemaError('dependency.unavailable', 'this server cannot grade checks on the learner’s computer'));
-    return ok({ data: d.nonces.issue(person, input.activityId) });
-  });
+  bus.handle(
+    'learn.tool_nonce',
+    async (input: { readonly activityId: string; readonly publisher?: string; readonly subject?: string }, ctx) => {
+      const person = ctx.principal.id;
+      if (d.limiter) {
+        const r = await d.limiter.take(`tool_nonce:${person}`);
+        if (!r.allowed)
+          return err(
+            new NoemaError('rate.limited', `too many checks: try again in ${String(r.resetSec)} s`, {
+              retryable: true,
+              params: { retryAfterMs: r.resetSec * 1000 },
+            }),
+          );
+      }
+      if (!d.nonces) return err(new NoemaError('dependency.unavailable', 'this server cannot grade checks on the learner’s computer'));
+      return ok({ data: d.nonces.issue(person, nonceScope(input)) });
+    },
+  );
 
   bus.handle('learn.check_tool_task', async (input: CheckInput, ctx) => {
     const person = ctx.principal.id;
@@ -231,7 +239,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
             params: { path: input.probeLine === undefined ? '/probeLine' : '/nonce' },
           }),
         );
-      if (!lp || input.probeLine.length > lp.bytes)
+      // in bytes, as the Companion caps it (review C25), not in UTF-16 units
+      if (!lp || new TextEncoder().encode(input.probeLine).length > lp.bytes)
         return err(new NoemaError('input.invalid', 'the probe’s line is over its cap', { params: { path: '/probeLine' } }));
     } else if (input.probeLine !== undefined || input.nonce !== undefined)
       return err(
@@ -291,6 +300,17 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
         );
       if (found.value.tool !== input.tool)
         return refused(unpublished('other-tool', `the published task ${input.activityId} is for ${found.value.tool}`));
+      // only where its author lets the learner work (its environments; none listed: the tool's default), for every
+      // environment: a task its author has observed by our runner is never graded from a line of the learner's computer
+      // (phase 6 review 1, C2)
+      const offered = found.value.environments ?? (desc.environments[0] ? [desc.environments[0].id] : []);
+      if (!offered.includes(input.environment)) {
+        const e = new NoemaError('input.constraint', `the published task ${input.activityId} is not done in ${input.environment}`, {
+          params: { rule: 'tool.where', reason: 'not-offered' },
+        });
+        await audit('failed', ['tool.where']);
+        return err(e);
+      }
       // the device's copy of the course and the published pack can drift apart (review U6): say so, so the device can tell
       // the learner to update the course (its steps, labels and "want" come from its copy)
       const differs =
@@ -336,7 +356,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     if (local) {
       // the nonce this server issued for this person and activity, taken once (a used or forged one: tool.nonce)
       if (!d.nonces) return err(new NoemaError('dependency.unavailable', 'this server cannot grade checks on the learner’s computer'));
-      const took = d.nonces.take(input.nonce ?? '', person, input.activityId);
+      const took = d.nonces.take(input.nonce ?? '', person, nonceScope(input));
       if (!took.ok) {
         await audit('failed', [took.error.code === 'input.constraint' ? 'tool.nonce' : took.error.code]);
         return took;

@@ -1,0 +1,12 @@
+{
+  "@@locale": "ar-EG",
+  "err.companion.absent": "لا يردّ Noema Helper على هذا الكمبيوتر. شغّله، ثم حاول مرة أخرى.",
+  "err.companion.blocked": "لا يسمح متصفحك لهذا الموقع بالوصول إلى Noema Helper. اسمح بـ«التطبيقات والخدمات على هذا الجهاز» لهذا الموقع، ثم حاول مرة أخرى.",
+  "err.companion.unpaired": "هذا المتصفح غير مقترن بـ Noema Helper على هذا الكمبيوتر. اقرنه من جديد من المهمة أو من الإعدادات › الأجهزة.",
+  "err.companion.outdated": "إصدار Noema Helper على هذا الكمبيوتر قديم جدًا على هذه الصفحة. نزّل التحديث، ثم حاول مرة أخرى.",
+  "err.companion.denied": "رفضتَ في نافذة Noema Helper، فلم يتغيّر شيء.",
+  "err.companion.program_missing": "لم يُعثر على البرنامج الذي تحتاجه هذه المهمة على هذا الكمبيوتر، أو أن إصداره أقدم مما تحتاجه.",
+  "err.companion.bridge_missing": "إضافة Noema غير متصلة بـ Fusion. ثبّتها من المهمة، أو افتح Fusion، ثم حاول مرة أخرى.",
+  "err.companion.pair_code": "{left, plural, =0 {هذا الرمز ليس الذي يعرضه Noema Helper، ولم تبقَ محاولات. اضغط اتصال للبدء من جديد.} zero {هذا الرمز ليس الذي يعرضه Noema Helper. لم تبقَ محاولات.} one {هذا الرمز ليس الذي يعرضه Noema Helper. بقيت محاولة واحدة.} two {هذا الرمز ليس الذي يعرضه Noema Helper. بقيت محاولتان.} few {هذا الرمز ليس الذي يعرضه Noema Helper. بقيت # محاولات.} many {هذا الرمز ليس الذي يعرضه Noema Helper. بقيت # محاولة.} other {هذا الرمز ليس الذي يعرضه Noema Helper. بقيت # محاولة.}}",
+  "err.companion.pair_expired": "انتهت صلاحية هذا الرمز. اضغط اتصال للحصول على رمز جديد."
+}

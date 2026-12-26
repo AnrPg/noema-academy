@@ -48,6 +48,25 @@ const PACKS = {
           steps: [{ id: 's', text: 't', hints: ['h'], checks: ['mug'] }],
           checks: [{ id: 'mug', path: 'blender.files[path=starter-mug.blend].objects[name=Mug]', op: 'exists' }],
         },
+        {
+          // a phase 5 task its author has observed by our runner only (review 1 of phase 6, C2)
+          id: 'mug-server',
+          runtime: 'tool-task@1',
+          tool: 'blender@1',
+          environments: ['workspace'],
+          workspace: { image: 'blender', probe: { targets: ['starter-mug.blend'] } },
+          steps: [{ id: 's', text: 't', hints: ['h'], checks: ['mug'] }],
+          checks: [{ id: 'mug', path: 'blender.files[path=starter-mug.blend].objects[name=Mug]', op: 'exists' }],
+        },
+        {
+          // no environments listed: the tool's default only (blender@1: workspace)
+          id: 'mug-default',
+          runtime: 'tool-task@1',
+          tool: 'blender@1',
+          workspace: { image: 'blender', probe: { targets: ['starter-mug.blend'] } },
+          steps: [{ id: 's', text: 't', hints: ['h'], checks: ['mug'] }],
+          checks: [{ id: 'mug', path: 'blender.files[path=starter-mug.blend].objects[name=Mug]', op: 'exists' }],
+        },
       ],
     },
   },
@@ -163,4 +182,30 @@ test('Blender on the learner’s computer: the published local targets name the 
   assert.ok(r.ok, r.ok ? '' : `${r.error.code} ${r.error.message}`);
   assert.equal(r.value.data['passed'], true);
   assert.deepEqual(r.value.data['saved'], { file: 'starter-mug.blend', at: '2026-12-26T13:50:00Z' });
+});
+
+test('a published task whose author did not offer the computer: a line from it is refused, never graded (review C2)', async () => {
+  const { bus, outbox } = setup();
+  const snap = { version: '4.2.0', files: [{ path: 'starter-mug.blend', objects: [{ name: 'Mug', type: 'MESH' }] }] };
+  for (const activityId of ['mug-server', 'mug-default']) {
+    const n = await nonce(bus, activityId);
+    const r = await bus.call<Record<string, unknown>>(
+      'learn.check_tool_task',
+      {
+        ...base,
+        activityId,
+        tool: 'blender@1',
+        assertions: [{ id: 'mug', path: 'blender.app', op: 'exists' }],
+        probeLine: line(n, snap),
+        nonce: n,
+      },
+      me(),
+    );
+    assert.ok(!r.ok, activityId);
+    assert.equal(r.error.code, 'input.constraint');
+    assert.equal(r.error.params['rule'], 'tool.where');
+    assert.equal(r.error.params['reason'], 'not-offered');
+    assert.equal(r.error.retryable, false);
+  }
+  assert.equal(outbox.rows().length, 0, 'no grade, no event');
 });

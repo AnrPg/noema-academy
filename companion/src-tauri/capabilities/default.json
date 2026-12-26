@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The Companion's own window: events, and the app's own commands only. No shell, no file system, no dialog from the page (plan §1a).",
-  "windows": ["main"],
+  "description": "The Helper's own small windows (a dialog per request, Sites and devices, Folders): events, and the app's own commands only. No shell, no file system, no dialog from the page (plan §1a).",
+  "windows": ["ask-*", "sites", "folders"],
   "permissions": [
     "core:event:default",
     "allow-window-state",
@@ -12,8 +12,6 @@
     "allow-deny-grant",
     "allow-unpair",
     "allow-revoke-grant",
-    "allow-choose-blender",
-    "allow-set-autostart",
-    "allow-hide-window"
+    "allow-close-window"
   ]
 }

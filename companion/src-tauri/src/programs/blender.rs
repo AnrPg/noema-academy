@@ -238,6 +238,16 @@ async fn run_once(
     })
 }
 
+/// A failed probe in the log: its exit code; Blender's own stderr (which names files, and the Blender's own folder outside
+/// any grant) only in debug builds (review C25).
+fn log_failure(code: Option<i32>, log: &str) {
+    if cfg!(debug_assertions) {
+        tracing::warn!("blender probe failed ({code:?}): {log}");
+    } else {
+        tracing::warn!("blender probe failed ({code:?})");
+    }
+}
+
 fn memory_error(log: &str) -> bool {
     let l = log.to_ascii_lowercase();
     ["malloc returns null", "memoryerror", "out of memory", "bad_alloc", "cannot allocate"].iter().any(|k| l.contains(k))
@@ -255,7 +265,7 @@ pub async fn probe(bin: &Path, home: &Path, nonce: &str, targets: &[String], lim
     let left = || limit.saturating_sub(start.elapsed());
     let mut run = run_once(bin, scratch.path(), home, nonce, targets, "", left()).await?;
     if !matches!(run.code, Some(0) | Some(2)) && !targets.is_empty() {
-        tracing::warn!("blender probe failed ({:?}): {}", run.code, run.log);
+        log_failure(run.code, &run.log);
         let mut skip = String::new();
         for (i, t) in targets.iter().enumerate() {
             let r = if targets.len() == 1 {
@@ -278,7 +288,7 @@ pub async fn probe(bin: &Path, home: &Path, nonce: &str, targets: &[String], lim
         Some(0) => pick_line(&run.out, nonce),
         Some(2) => Err(ApiError::invalid("the probe refused its arguments")),
         _ => {
-            tracing::warn!("blender probe failed ({:?}): {}", run.code, run.log);
+            log_failure(run.code, &run.log);
             Err(probe_failed("blender-failed"))
         }
     }
@@ -314,17 +324,37 @@ impl Drop for TempDir {
     }
 }
 
-/// Open a granted .blend in the learner's Blender (its own window; scripts in the file stay off).
+/// Open a granted .blend in the learner's Blender (its own window; scripts in the file stay off). Review C17: the program
+/// gets `gui_env()` (what a desktop program needs, nothing else of the Companion's), a process group of its own (Unix; a
+/// signal to the Companion does not reach it), and a thread that waits for it, so it never stays a zombie.
 pub fn open(bin: &Path, file: &Path) -> Result<(), ApiError> {
     let mut c = std::process::Command::new(bin);
-    c.arg("--disable-autoexec").arg(file).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    c.arg("--disable-autoexec")
+        .arg(file)
+        .env_clear()
+        .envs(super::gui_env())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     if let Some(dir) = file.parent() {
         c.current_dir(dir);
     }
-    c.spawn().map(|_| ()).map_err(|e| {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        c.process_group(0);
+    }
+    let mut child = c.spawn().map_err(|e| {
         tracing::warn!("blender did not open the file: {e}");
         ApiError::program_missing("Blender could not be started")
-    })
+    })?;
+    std::thread::Builder::new()
+        .name("blender-reaper".into())
+        .spawn(move || {
+            let _ = child.wait();
+        })
+        .map_err(|e| ApiError::internal(format!("thread: {e}")))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -414,6 +444,46 @@ mod tests {
         let line =
             probe(&bin, &home, "nonce-abc-123", &["a.blend".into(), "b.blend".into()], Duration::from_secs(10)).await.unwrap();
         assert!(line.contains("\"skip\":\"1=unreadable,\""), "{line}");
+    }
+
+    /// `open` leaves no zombie and passes only the desktop's environment (review C17).
+    #[cfg(unix)]
+    #[test]
+    fn open_reaps_and_passes_only_the_desktops_environment() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("blender");
+        let out = dir.path().join("env.txt");
+        std::fs::write(&bin, format!("#!/bin/sh\nenv > '{}'\necho \"$@\" >> '{}'\n", out.display(), out.display())).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let file = dir.path().join("mug.blend");
+        std::fs::write(&file, b"x").unwrap();
+        std::env::set_var("NOEMA_SECRET_OF_THE_COMPANION", "1");
+        open(&bin, &file).unwrap();
+        for _ in 0..200 {
+            if std::fs::read_to_string(&out).is_ok_and(|t| t.contains("mug.blend")) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let env = std::fs::read_to_string(&out).unwrap();
+        assert!(env.contains("--disable-autoexec"), "{env}");
+        assert!(!env.contains("NOEMA_SECRET_OF_THE_COMPANION"), "the Companion's own environment stays out");
+        // reaped: no <defunct> child of this process is left
+        std::thread::sleep(Duration::from_millis(200));
+        let me = std::process::id();
+        let zombies = std::process::Command::new("ps")
+            .args(["-o", "stat=,ppid="])
+            .arg("-e")
+            .output()
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .filter(|l| l.trim_start().starts_with('Z') && l.trim_end().ends_with(&format!(" {me}")))
+                    .count()
+            })
+            .unwrap_or(0);
+        assert_eq!(zombies, 0);
     }
 
     #[cfg(unix)]

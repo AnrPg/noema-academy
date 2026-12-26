@@ -156,11 +156,11 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 81,509 | 20,377 | not shipped to agents (repository docs) | 477 | 215 |  |
 | `docs/i18n.md` | 66,401 | 16,600 | not shipped to agents (repository docs) | 471 | 280 |  |
-| `docs/TOOL_TASKS.md` | 57,653 | 14,413 | not shipped to agents (repository docs) | 386 | 218 |  |
+| `docs/TOOL_TASKS.md` | 59,587 | 14,896 | not shipped to agents (repository docs) | 396 | 225 |  |
 | `docs/UI_MAP.md` | 51,053 | 12,763 | not shipped to agents (repository docs) | 380 | 163 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
+| `docs/API_SERVER.md` | 33,234 | 8,308 | not shipped to agents (repository docs) | 192 | 118 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,774 | 8,193 | not shipped to agents (repository docs) | 183 | 94 |  |
-| `docs/API_SERVER.md` | 32,690 | 8,172 | not shipped to agents (repository docs) | 190 | 117 |  |
 | `docs/TECH_DEBT.md` | 29,898 | 7,474 | not shipped to agents (repository docs) | 166 | 109 |  |
 | `docs/TUTOR_MODE.md` | 19,226 | 4,806 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 17,957 | 4,489 | not shipped to agents (repository docs) | 128 | 74 |  |

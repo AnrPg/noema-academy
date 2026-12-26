@@ -1,0 +1,12 @@
+{
+  "@@locale": "ja",
+  "err.companion.absent": "このコンピューターで Noema Helper が応答していません。起動してから、もう一度お試しください。",
+  "err.companion.blocked": "ブラウザーがこのサイトから Noema Helper への接続を許可していません。このサイトで「このデバイス上のアプリとサービス」を許可してから、もう一度お試しください。",
+  "err.companion.unpaired": "このブラウザーはこのコンピューターの Noema Helper とペアリングされていません。課題から、または 設定 › デバイス でもう一度ペアリングしてください。",
+  "err.companion.outdated": "このコンピューターの Noema Helper はこのページには古すぎます。更新してから、もう一度お試しください。",
+  "err.companion.denied": "Noema Helper のウィンドウで拒否したため、何も変更されていません。",
+  "err.companion.program_missing": "この課題に必要なプログラムがこのコンピューターに見つからないか、必要なものより古いバージョンです。",
+  "err.companion.bridge_missing": "Noema アドインが Fusion に接続されていません。課題からインストールするか、Fusion を開いてから、もう一度お試しください。",
+  "err.companion.pair_code": "{left, plural, =0 {そのコードは Noema Helper に表示されているものではなく、残りの試行回数もありません。「接続」を押してやり直してください。} other {そのコードは Noema Helper に表示されているものではありません。残り # 回です。}}",
+  "err.companion.pair_expired": "このコードは期限切れです。「接続」を押して新しいコードを取得してください。"
+}

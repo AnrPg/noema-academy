@@ -616,6 +616,17 @@ probe's line, unparsed. It never calls our API, never uploads a snapshot and rea
   gateway: nonce, observe, the server's grade, the offline grade) and `src/composition/tool-check-companion.test.ts` (the
   server: the nonce, the published checks, `observedOn`).
 
+- **Since review 1 of phase 6 (2026-12-26)** (docs/adr/083 "Review 1 of phase 6"): the screens are built, and the
+  learner reads "Noema Helper"; the `companion.*` codes are user-facing, with their words in `i18n/errors` in 15 languages. A
+  Helper that answers but does not serve this site is the state `refused`, not `blocked`. `learn.tool_nonce` is sent as a
+  query with no headers of its own, as POST and never cached; its nonce is bound to the person and
+  `<publisher>|<subject>|<activity>`, keyed with `NOEMA_TOOL_NONCE_SECRET` (else `NOEMA_RUNNER_SECRET`) so every replica
+  takes what another issued; single use holds per process (the accepted limit). A published task is graded only in an
+  environment its published task lists (none listed: the tool's default), else `input.constraint`, rule `tool.where`,
+  reason `not-offered`; a probe line's cap counts bytes. While the Helper's window asks (an add-in, a folder) the page reads
+  `/v1/events`. Tests: `src/composition/tool-api.test.ts` (the nonce through the real HTTP transport) and the task that does
+  not offer the computer in `src/composition/tool-check-companion.test.ts`.
+
 ## 24. Fusion (`fusion@1`)
 
 A task with `"tool": "fusion@1"` is done in Autodesk Fusion on the learner's own computer (Windows or macOS), read by our
@@ -639,6 +650,10 @@ add-in `NoemaBridge` through the Noema Companion (§23, docs/adr/084). Its only 
   Hole1 and no feature with an error. It passes on `tests/fixtures/fusion/first-bracket.json`
   (`src/features/content/domain/activities/tool-task-examples.test.ts`).
 
+- **Since review 1 of phase 6:** on a system Fusion does not run on (Linux, `ToolDescriptor.local.os`) the task says so
+  first, with Skip this task, before any download or pairing; a failed add-in install (the learner allowed it, Fusion held
+  its folder) says to close Fusion and try again.
+
 ## 25. Blender on your computer (`blender@1`, environment `companion`)
 
 The same `blender@1` task may list `companion` beside `workspace`: one parser and one set of paths (§21), and the learner
@@ -653,3 +668,8 @@ targets the task names, inside the task's folder `<grant>/<subject>/<activity>`.
 - **Versions:** a check of what reads differently before Blender 5.0 (a material's `useNodes`, the render engine) warns
   unless `local.minVersion` is 5.0 or later.
 - **The sample task** `blender-first-mug` lists `workspace` and `companion`.
+
+- **Since review 1 of phase 6:** the starting files are put into the task folder before the learner starts: for a published
+  task the page asks the Helper to download each `local.blobs` file (`/v1/files`, never replacing a file there), then offers
+  **Open in Blender** for `local.open`; for a course that is not published it says which files to put in which folder. The
+  sample task saves its render as `renders/mug.png` next to `starter-mug.blend`. The folder's purpose is `blender-tasks`.

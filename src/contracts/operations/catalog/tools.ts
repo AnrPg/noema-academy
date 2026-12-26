@@ -229,11 +229,14 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C13',
     summary: 'A single-use nonce for one check of a published tool task on the learner’s own computer (the Noema Companion’s probe).',
     description:
-      'The learner’s device asks for it just before the Companion runs the program’s probe, hands it to the probe, and sends it back with the probe’s line to learn.check_tool_task (environment companion). It is bound to the person and the activity, good for 5 minutes and taken once, so a line cannot be replayed across checks; it holds nothing secret and nothing is stored when it is issued (a keyed hash; each API keeps the nonces it has taken until they expire). At most 30 a minute per person.',
+      'The learner’s device asks for it just before the Companion runs the program’s probe, hands it to the probe, and sends it back with the probe’s line to learn.check_tool_task (environment companion). It is bound to the person, the pack (publisher and subject, as sent here and to the check) and the activity, good for 5 minutes and taken once, so a line cannot be replayed across checks; it holds nothing secret and nothing is stored when it is issued (a hash keyed with a secret the API replicas share; each API keeps the nonces it has taken until they expire). Sent as POST and never cached. At most 30 a minute per person.',
     audiences: ['learner'],
     scope: 'learn:write',
     runs: 'server',
     mcp: false,
+    // not a secret, but never answered from a kept copy: sent as POST with the input in the body and never cached, so a
+    // used nonce can never come back from a validator's 304 (phase 6 review 1, C1)
+    sensitiveInput: true,
     input: obj(
       {
         activityId: ID,

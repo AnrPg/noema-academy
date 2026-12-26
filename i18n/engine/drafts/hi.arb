@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "यह कैसे काम करता है और क्या पढ़ता है",
   "engine.act.tool.local.devices.howText": "Noema Helper आपके कंप्यूटर पर एक छोटा मुफ़्त ऐप है। कोई साइट उस तक तभी पहुँचती है जब आप उसे 6 अंकों के कोड से जोड़ते हैं। यह सिर्फ़ वही पढ़ता है जो जाँच के लिए ज़रूरी है, जब आप जाँचें दबाते हैं, और सिर्फ़ आपके चुने फ़ोल्डरों में; Fusion के डिज़ाइन यह Noema ऐड-इन के ज़रिए पढ़ता है। आप किसी भी समय यहाँ या Helper में जोड़ हटा सकते हैं।",
   "engine.act.tool.local.devices.placesTitle": "आप {program} वाले काम कहाँ करते हैं",
-  "engine.act.tool.local.devices.placesNone": "अभी तक किसी कोर्स ने नहीं पूछा कि आप उसके {program} वाले काम कहाँ करते हैं।"
+  "engine.act.tool.local.devices.placesNone": "अभी तक किसी कोर्स ने नहीं पूछा कि आप उसके {program} वाले काम कहाँ करते हैं।",
+  "engine.act.tool.local.files.placing": "शुरुआती फ़ाइलें {folder} में रखी जा रही हैं…",
+  "engine.act.tool.local.files.done": "शुरुआती फ़ाइलें {folder} में हैं: {files}।",
+  "engine.act.tool.local.files.own": "शुरुआती फ़ाइलें ({files}) {folder} में रखें। यह कोर्स प्रकाशित नहीं है, इसलिए Noema Helper उन्हें डाउनलोड नहीं कर सकता।",
+  "engine.act.tool.local.files.failed": "शुरुआती फ़ाइलें {folder} में नहीं रखी जा सकीं। फिर कोशिश करें।",
+  "engine.act.tool.local.files.unsupported": "यह Noema Helper शुरुआती फ़ाइलें डाउनलोड नहीं कर सकता। सबसे नया Noema Helper डाउनलोड करें, या {files} को खुद {folder} में रखें।",
+  "engine.act.tool.local.files.bad": "एक शुरुआती फ़ाइल पूरी नहीं पहुँची, इसलिए उसे रखा नहीं गया। फिर कोशिश करें।",
+  "engine.act.tool.local.files.missing": "{file} {folder} में नहीं है। उसे वहाँ रखें, फिर कोशिश करें।",
+  "engine.act.tool.local.open": "{program} में खोलें",
+  "engine.act.tool.local.opened": "{file} {program} में खुल रही है।",
+  "engine.act.tool.local.blk.refusedTitle": "यह Noema Helper इस साइट के साथ काम नहीं करता",
+  "engine.act.tool.local.blk.refusedText": "इस कंप्यूटर के Noema Helper ने जवाब दिया, लेकिन वह {site} के बजाय दूसरी साइटों के लिए बना है। इस पेज से Noema Helper डाउनलोड करें, उसे खोलें, फिर फिर कोशिश करें दबाएँ।",
+  "engine.act.tool.local.blk.refusedBtn": "Noema Helper डाउनलोड करें",
+  "engine.act.tool.local.blk.osTitle": "{program} {os} पर नहीं चलता",
+  "engine.act.tool.local.blk.osText": "{program} सिर्फ़ {systems} पर चलता है। यह टास्क ऐसे कंप्यूटर पर करें, या अभी इसे छोड़ दें।",
+  "engine.act.tool.local.blk.addinFailed": "ऐड-इन इंस्टॉल नहीं हो सका। Fusion बंद करें, फिर कोशिश करें।",
+  "engine.act.tool.local.setup.refused": "इस कंप्यूटर का Noema Helper इस साइट के साथ काम नहीं करता। इसे इस पेज से डाउनलोड करें, खोलें, फिर दोबारा कनेक्ट करें दबाएँ।",
+  "engine.act.tool.local.setup.keyText": "Noema Helper की कुंजी: {fingerprint}। यह Helper की विंडो में दिखी कुंजी जैसी ही होनी चाहिए; अगर नहीं है, तो कोड न लिखें।"
 }

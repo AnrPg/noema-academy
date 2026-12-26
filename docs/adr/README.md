@@ -86,5 +86,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [080](080-class-schedule.md) | A class's schedule: a dated syllabus, a publication schedule in the tenant's time, a timetable with meetings | accepted |
 | [081](081-class-groups-live-attendance.md) | A class at work: standing groups, video links, live lessons with one shared state, attendance | accepted |
 | [082](082-school-announcements-and-conversations.md) | A school's announcements and conversations, under the school's and the guardians' rules | accepted |
-| [083](083-noema-companion.md) | The Noema Companion: a local helper on the learner's computer, its API, pairing and limits | proposed |
-| [084](084-programs-on-the-learners-computer.md) | `fusion@1` and programs on the learner's computer (environment `companion`) | proposed |
+| [083](083-noema-companion.md) | The Noema Companion: a local helper on the learner's computer, its API, pairing and limits | accepted |
+| [084](084-programs-on-the-learners-computer.md) | `fusion@1` and programs on the learner's computer (environment `companion`) | accepted |

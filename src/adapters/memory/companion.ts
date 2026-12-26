@@ -371,7 +371,8 @@ export function memoryCompanion(o: MemoryCompanionOptions): Companion {
       const acc = o.account();
       const r = call('GET', '/v1/hello', undefined, acc ? { accountTag: tagOf(acc) } : {});
       const h = r.status === 200 ? readHello(r.body) : null;
-      if (!h) return ok({ state: r.status === 403 ? 'blocked' : 'absent' } satisfies CompanionStatus);
+      // 403: it answers but does not serve this site (C9): not the browser's permission
+      if (!h) return ok({ state: r.status === 403 ? 'refused' : 'absent' } satisfies CompanionStatus);
       const about = { version: h.version, api: h.api, ...(h.os ? { os: h.os } : {}) };
       if (h.api !== COMPANION_API) return ok({ state: 'outdated', ...about });
       const mine = !!acc && tokens.has(acc);

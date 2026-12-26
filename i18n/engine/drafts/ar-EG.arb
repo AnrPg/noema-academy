@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "كيف يعمل وماذا يقرأ",
   "engine.act.tool.local.devices.howText": "Noema Helper تطبيق صغير مجاني على كمبيوترك. لا يصل إليه أي موقع إلا بعد أن تقرنه بالرمز المكوّن من 6 أرقام. لا يقرأ إلا ما يحتاجه الفحص، عندما تضغط افحص، وفقط في المجلدات التي تختارها؛ ويقرأ تصاميم Fusion عبر إضافة Noema. يمكنك إلغاء الإقران في أي وقت، هنا أو في Helper.",
   "engine.act.tool.local.devices.placesTitle": "أين تنفّذ مهام {program}",
-  "engine.act.tool.local.devices.placesNone": "لم تسأل أي دورة بعد أين تنفّذ مهام {program} الخاصة بها."
+  "engine.act.tool.local.devices.placesNone": "لم تسأل أي دورة بعد أين تنفّذ مهام {program} الخاصة بها.",
+  "engine.act.tool.local.files.placing": "جارٍ وضع ملفات البداية في {folder}…",
+  "engine.act.tool.local.files.done": "ملفات البداية موجودة في {folder}: {files}.",
+  "engine.act.tool.local.files.own": "ضع ملفات البداية ({files}) في {folder}. هذه الدورة غير منشورة، لذلك لا يستطيع Noema Helper تنزيلها.",
+  "engine.act.tool.local.files.failed": "تعذّر وضع ملفات البداية في {folder}. حاول مرة أخرى.",
+  "engine.act.tool.local.files.unsupported": "لا يستطيع هذا الإصدار من Noema Helper تنزيل ملفات البداية. نزّل أحدث Noema Helper، أو ضع {files} في {folder} بنفسك.",
+  "engine.act.tool.local.files.bad": "لم يصل أحد ملفات البداية كاملًا، فلم يُحتفظ به. حاول مرة أخرى.",
+  "engine.act.tool.local.files.missing": "الملف {file} غير موجود في {folder}. ضعه هناك، ثم حاول مرة أخرى.",
+  "engine.act.tool.local.open": "فتح في {program}",
+  "engine.act.tool.local.opened": "جارٍ فتح {file} في {program}.",
+  "engine.act.tool.local.blk.refusedTitle": "هذا الإصدار من Noema Helper لا يعمل مع هذا الموقع",
+  "engine.act.tool.local.blk.refusedText": "ردّ Noema Helper على هذا الكمبيوتر، لكنه مصنوع لمواقع غير {site}. نزّل Noema Helper من هذه الصفحة وافتحه، ثم اضغط المحاولة مرة أخرى.",
+  "engine.act.tool.local.blk.refusedBtn": "تنزيل Noema Helper",
+  "engine.act.tool.local.blk.osTitle": "{program} لا يعمل على {os}",
+  "engine.act.tool.local.blk.osText": "يعمل {program} على {systems} فقط. أنجز هذه المهمة على كمبيوتر كهذا، أو تخطّها الآن.",
+  "engine.act.tool.local.blk.addinFailed": "تعذّر تثبيت الإضافة. أغلق Fusion، ثم حاول مرة أخرى.",
+  "engine.act.tool.local.setup.refused": "لا يعمل Noema Helper على هذا الكمبيوتر مع هذا الموقع. نزّله من هذه الصفحة وافتحه، ثم اضغط اتصال مرة أخرى.",
+  "engine.act.tool.local.setup.keyText": "مفتاح Noema Helper: {fingerprint}. يجب أن يكون هو نفسه الظاهر في نافذة Helper؛ وإن لم يكن كذلك فلا تكتب الرمز."
 }

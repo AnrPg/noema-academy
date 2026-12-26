@@ -67,7 +67,23 @@ pub fn looks_like_token(t: &str) -> bool {
 }
 
 pub fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    let real = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+    if cfg!(debug_assertions) {
+        real + CLOCK_SKEW_MS.load(std::sync::atomic::Ordering::Relaxed)
+    } else {
+        real
+    }
+}
+
+/// Debug builds' test clock (headless `--control`: `clock <ms>` moves the Companion's time forward, as the contract's
+/// `advance`); release builds never read it.
+static CLOCK_SKEW_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Moves the clock forward (debug builds only; a release build ignores it).
+pub fn advance_clock(ms: u64) {
+    if cfg!(debug_assertions) {
+        CLOCK_SKEW_MS.fetch_add(ms, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 #[cfg(test)]

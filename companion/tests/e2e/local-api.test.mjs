@@ -24,7 +24,8 @@ const ORIGIN = 'http://127.0.0.1:5173';
 const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const nonce = () => randomBytes(16).toString('hex');
 
-const { companionHttp } = await import('../../../src/adapters/companion-http/companion.ts');
+const { companionHttp, webCryptoVerify } = await import('../../../src/adapters/companion-http/companion.ts');
+const { companionHelloMessage, fromBase64Url, readHello } = await import('../../../src/contracts/companion.ts');
 const { memoryDeviceSecrets } = await import('../../../src/adapters/memory/device-secrets.ts');
 const { parseFusionProbe } = await import('../../../src/contracts/probe-fusion.ts');
 const { parseBlenderProbe } = await import('../../../src/contracts/probe-blender.ts');
@@ -162,7 +163,17 @@ test('who may call: the Host must be loopback with the port; only allowed origin
   assert.equal(plain.status, 400, 'a POST without a preflight is refused');
   const hello = await raw('GET', '/v1/hello', { origin: ORIGIN });
   assert.equal(hello.status, 200);
-  assert.deepEqual(Object.keys(hello.body).sort(), ['api', 'app', 'os', 'paired', 'version']);
+  assert.deepEqual(Object.keys(hello.body).sort(), ['api', 'app', 'key', 'os', 'paired', 'version'], 'no user data, no paths');
+  // signed over this origin, this port and the page's nonce (review C4); the signature checks out with WebCrypto, and not
+  // for another port (a relay)
+  const n = nonce();
+  const signed = await raw('GET', `/v1/hello?nonce=${n}`, { origin: ORIGIN });
+  const h = readHello(signed.body);
+  assert.ok(h?.key && h.sig, JSON.stringify(signed.body));
+  assert.ok(await webCryptoVerify(fromBase64Url(h.key), fromBase64Url(h.sig), new TextEncoder().encode(companionHelloMessage(h, ORIGIN, apiPort, n))));
+  assert.ok(!(await webCryptoVerify(fromBase64Url(h.key), fromBase64Url(h.sig), new TextEncoder().encode(companionHelloMessage(h, ORIGIN, apiPort + 1, n)))));
+  assert.equal(h.key, hello.body.key, 'one key');
+  assert.equal((await raw('GET', '/v1/hello?nonce=xyz', { origin: ORIGIN })).status, 400);
 });
 
 test('the bridge listener says nothing to a browser', async () => {
@@ -251,7 +262,17 @@ test('grants, published files, symlink escapes, Blender; another account; unpair
   assert.deepEqual(readdirSync(join(grantDir, 'blender-basics/first-mug')), [], 'nothing left behind');
   assert.ok((await c.fetchFile(req)).ok);
   assert.equal(createHash('sha256').update(readFileSync(join(grantDir, 'blender-basics/first-mug/starter.blend'))).digest('hex'), blobSha);
-  assert.ok((await c.fetchFile(req)).ok, 'the same file again: nothing to do');
+  const again = await c.fetchFile(req);
+  assert.equal(again.ok ? 'ok' : again.error.params?.rule, 'companion.exists', 'a file there stays unless replace is asked (the contract)');
+  assert.ok((await c.fetchFile({ ...req, replace: true })).ok, 'the same file again, replace: nothing to do');
+  // the learner's own file of that name is never replaced (review C16: only files the Helper downloaded itself)
+  writeFileSync(join(grantDir, 'blender-basics/first-mug/mine.blend'), 'my own work');
+  const mine = await c.fetchFile({ ...req, path: 'mine.blend', replace: true });
+  assert.equal(mine.ok ? 'ok' : mine.error.params?.rule, 'companion.exists');
+  assert.equal(readFileSync(join(grantDir, 'blender-basics/first-mug/mine.blend'), 'utf8'), 'my own work');
+  // only task file types (models, images, data), never a script or a program
+  const script = await c.fetchFile({ ...req, path: 'run.command' });
+  assert.equal(script.ok ? 'ok' : script.error.code, 'input.invalid');
 
   // a symlink out of the grant
   const outside = join(tmp, 'outside');
@@ -259,8 +280,13 @@ test('grants, published files, symlink escapes, Blender; another account; unpair
   writeFileSync(join(outside, 'secret.blend'), 'x');
   symlinkSync(outside, join(grantDir, 'blender-basics/first-mug/esc'));
   const esc = await c.observe({ program: 'blender', nonce: nonce(), ms: 30000, grant: g.id, folder: 'blender-basics/first-mug', targets: ['esc/secret.blend'] });
-  assert.equal(esc.error.code, 'input.invalid');
-  assert.equal(esc.error.params.rule, 'companion.grant');
+  if (process.env.NOEMA_E2E_BLENDER_DIR) {
+    assert.equal(esc.error.code, 'input.invalid');
+    assert.equal(esc.error.params.rule, 'companion.grant');
+  } else {
+    // a missing Blender is said before the request's own fields (the contract); src-tauri api tests cover the escape
+    assert.equal(esc.error.code, 'companion.program_missing');
+  }
 
   const blender = process.env.NOEMA_E2E_BLENDER_DIR;
   if (blender) {

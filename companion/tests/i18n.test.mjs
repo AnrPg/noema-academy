@@ -60,23 +60,30 @@ test('every locale has every key, and the same placeholders as English', () => {
       assert.ok(typeof m[k] === 'string' && m[k].trim(), `${loc}: ${k} is missing`);
       const want = new Set(args(parse(v))), got = new Set(args(parse(m[k])));
       assert.deepEqual([...got].sort(), [...want].sort(), `${loc}: ${k} placeholders`);
-      const out = format(m[k], { origin: 'https://x', purpose: 'p', folder: '~/N', device: 'd', time: '1:00', left: 2, n: 3, date: 'today', program: 'Blender', version: '4.2' }, loc);
+      const out = format(m[k], { origin: 'https://x', purpose: 'p', folder: '~/N', device: 'd', time: '1:00', left: 2, n: 3, date: 'today', program: 'Blender', version: '4.2', digits: '4 8 2 9 1 3', fingerprint: '3F2A 91C0 7B1E 0D44' }, loc);
       assert.ok(!/[{}]/.test(out), `${loc}: ${k} formats to ${out}`);
     }
     for (const k of Object.keys(m)) assert.ok(k in en, `${loc}: ${k} is not in English`);
   }
 });
 
-test('the tray reads its two words from the catalogue', () => {
-  assert.ok(en['helper.tray.open'] && en['helper.tray.quit']);
+test('the tray and the window titles read their words from the catalogue, with plain {name} arguments only', () => {
+  // app.rs replaces {name} itself (no plural or select there)
   const app = readFileSync(join(ROOT, 'companion', 'src-tauri', 'src', 'app.rs'), 'utf8');
-  assert.match(app, /"helper\.tray\.open"/);
-  assert.match(app, /"helper\.tray\.quit"/);
+  const used = [...app.matchAll(/\.get\(\s*"(helper\.[A-Za-z.-]+)"/g)].map(m => m[1]);
+  for (const k of ['helper.title', 'helper.tray.quit', 'helper.tray.status', 'helper.tray.sites', 'helper.tray.folders']) assert.ok(used.includes(k), k);
+  for (const k of used) {
+    assert.ok(k in en, `${k} is used by app.rs but not in en.arb`);
+    for (const loc of LOCALES) {
+      const m = loc === 'en' ? en : { ...msgs(read(join(CATS, 'drafts', `${loc}.arb`))), ...msgs(read(join(CATS, `${loc}.arb`))) };
+      assert.ok(parse(m[k]).every(n => typeof n === 'string' || n.kind === 'plain'), `${loc}: ${k} has only plain arguments`);
+    }
+  }
 });
 
 test('the window uses only keys that exist', () => {
   const src = readFileSync(join(ROOT, 'companion', 'app', 'main.ts'), 'utf8');
-  const used = [...src.matchAll(/t\('(helper\.[A-Za-z.]+)'/g)].map(m => m[1]);
+  const used = [...src.matchAll(/(?:\bt|withOrigin|marked)\('(helper\.[A-Za-z.-]+)'/g)].map(m => m[1]);
   assert.ok(used.length > 20);
   for (const k of used) assert.ok(k in en, `${k} is used by main.ts but not in en.arb`);
   for (const s of ['connected', 'installed', 'absent', 'outdated']) assert.ok(`helper.programs.addin.${s}` in en);

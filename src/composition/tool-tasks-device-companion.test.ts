@@ -12,6 +12,8 @@ import { memoryDeviceSecrets } from '../adapters/memory/device-secrets.ts';
 import { memoryToolPlaces } from '../adapters/memory/tool-places.ts';
 import { memoryCompanion, memoryCompanionApp } from '../adapters/memory/companion.ts';
 import type { Assertion } from '../contracts/tool-task.ts';
+import { sha256Hex } from '../kernel/bytes.ts';
+import type { LocalProbeRequest } from '../contracts/companion.ts';
 import { createDeviceTools, type RemoteCall } from './tool-tasks-device.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -21,16 +23,29 @@ const SERVER_NONCE = '5f3a9c0e1b2d4f6a8c0e2b4d6f8a0c1e';
 const CHECKS: Assertion[] = [{ id: 'thickness', path: 'fusion.parameters[name=thickness].value', op: 'equals', value: 5 }];
 
 async function setup(
-  o: { published?: boolean; nonce?: (input: Readonly<Record<string, unknown>>) => Promise<unknown>; pair?: boolean } = {},
+  o: {
+    published?: boolean;
+    nonce?: (input: Readonly<Record<string, unknown>>) => Promise<unknown>;
+    pair?: boolean;
+    blobs?: Readonly<Record<string, string>>;
+    differs?: boolean;
+    blender?: boolean;
+  } = {},
 ) {
   let t = Date.UTC(2026, 11, 26, 14);
   const now = (): number => t;
   const nonces: string[] = [];
+  const probes: LocalProbeRequest[] = [];
   const app = memoryCompanionApp({
     now,
-    programs: [{ id: 'fusion', found: true, version: '2.0.21508', bridge: 'connected' }],
+    programs: [
+      { id: 'fusion', found: true, version: '2.0.21508', bridge: 'connected' },
+      ...(o.blobs || o.blender ? [{ id: 'blender' as const, found: true, version: '4.5.0' }] : []),
+    ],
+    ...(o.blobs ? { blobs: o.blobs } : {}),
     probe: r => {
       nonces.push(r.nonce);
+      probes.push(r);
       return `NOEMA-PROBE ${r.nonce} ${JSON.stringify(BRACKET)}\n`;
     },
   });
@@ -51,6 +66,7 @@ async function setup(
       observedAt: 'now',
       observedOn: 'learner-device',
       assertionsFrom: 'published',
+      ...(o.differs ? { pack: { sha256: 'a'.repeat(64), differs: true } } : {}),
     });
   };
   const tools = createDeviceTools({
@@ -65,7 +81,7 @@ async function setup(
     nonce: () => 'd'.repeat(32),
     ...(o.published ? { published: () => ({ publisher: PUBLISHER, subject: 'fusion', version: '1.0.0' }) } : {}),
   });
-  return { tools, app, calls, nonces, advance: (ms: number) => (t += ms) };
+  return { tools, app, calls, nonces, probes, advance: (ms: number) => (t += ms) };
 }
 const req = { activityId: 'bracket', tool: 'fusion@1', environment: 'companion' as const, assertions: CHECKS, hintsUsed: 0 };
 
@@ -126,4 +142,67 @@ test('a published task offline: graded here; a refusal of the server is said as 
   const u = await none.tools.gateway.check(req);
   assert.ok(!u.ok);
   assert.equal(u.error.code, 'companion.unpaired');
+});
+
+test('the starting files of a published task: downloaded into the task folder once, a file there already kept (review C3)', async () => {
+  const blend = 'BLENDER-v402 a cylinder';
+  const sha = sha256Hex(blend);
+  const s = await setup({ published: true, blobs: { [sha]: blend } });
+  const L = s.tools.local;
+  assert.ok(L);
+  await L.refresh();
+  // a folder of the learner's (the Helper's window asks; allowed)
+  assert.ok((await L.companion.requestGrant('blender-tasks', '~/Noema')).ok);
+  s.app.control.answer('allowed', { label: '~/Noema' });
+  const g = await L.companion.grants();
+  assert.ok(g.ok && g.value[0]);
+  const grant = g.value[0].id;
+  const req = { grant, folder: 'blender/blender-first-mug', blobs: { 'starter-mug.blend': { sha256: sha, bytes: blend.length } } };
+  const first = await L.startFiles(req);
+  assert.ok(first.ok, first.ok ? '' : first.error.code);
+  assert.deepEqual(first.value, { placed: ['starter-mug.blend'], kept: [] });
+  assert.deepEqual(Object.keys(s.app.control.files()), [`${grant}/blender/blender-first-mug/starter-mug.blend`]);
+  const again = await L.startFiles(req);
+  assert.ok(again.ok);
+  assert.deepEqual(again.value, { placed: [], kept: ['starter-mug.blend'] }, 'the learner’s work stays');
+  const opened = await L.companion.open({ program: 'blender', grant, folder: req.folder, path: 'starter-mug.blend' });
+  assert.ok(opened.ok);
+  assert.deepEqual(s.app.control.opened(), [`blender:${grant}/blender/blender-first-mug/starter-mug.blend`]);
+  // a file that is not the published one: refused, nothing left behind
+  const bad = await L.startFiles({ ...req, blobs: { 'tex.png': { sha256: 'b'.repeat(64), bytes: 3 } } });
+  assert.ok(!bad.ok);
+  assert.equal(bad.error.params['rule'], 'companion.sha256');
+  // a course that is not published: nothing the Helper may fetch
+  const own = await setup({ blobs: { [sha]: blend } });
+  const O = own.tools.local;
+  assert.ok(O);
+  await O.refresh();
+  const r = await O.startFiles(req);
+  assert.ok(!r.ok);
+  assert.equal(r.error.params['rule'], 'tool.published');
+});
+
+test('a published grade that says the device’s copy differs: the next probe reads every part (review C19)', async () => {
+  const s = await setup({ published: true, differs: true, blender: true });
+  const L = s.tools.local;
+  assert.ok(L);
+  await L.refresh();
+  assert.ok((await L.companion.requestGrant('blender-tasks', '~/Noema')).ok);
+  s.app.control.answer('allowed', { label: '~/Noema' });
+  const g = await L.companion.grants();
+  const grant = g.ok ? (g.value[0]?.id ?? '') : '';
+  const breq = {
+    activityId: 'mug',
+    tool: 'blender@1',
+    environment: 'companion' as const,
+    // the device's older copy names only the files' part; the published checks may read blender.* too
+    assertions: [{ id: 'f', path: 'files[path=starter-mug.blend].size', op: 'range', min: 1 }] as Assertion[],
+    hintsUsed: 0,
+    local: { grant, folder: 'blender/mug', targets: ['starter-mug.blend'] },
+  };
+  const first = await s.tools.gateway.check(breq);
+  assert.ok(first.ok, first.ok ? '' : `${first.error.code} ${first.error.message}`);
+  assert.deepEqual(s.probes[0]?.parts, ['files'], 'the device’s parts first');
+  assert.ok((await s.tools.gateway.check(breq)).ok);
+  assert.deepEqual(s.probes[1]?.parts, ['files', 'blender'], 'then every part of the tool');
 });

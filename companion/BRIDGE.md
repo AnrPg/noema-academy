@@ -1,4 +1,4 @@
-# The bridge: the Noema Companion ↔ NoemaBridge, the add-in inside Fusion
+# The bridge: the Noema Helper (the Companion) ↔ NoemaBridge, the add-in inside Fusion
 
 Plan phase 6 §1a, §1d, §3b; ADR 083/084. This file is the protocol. Both sides follow it:
 
@@ -28,7 +28,7 @@ The Companion writes it into the installed add-in folder (`…/API/AddIns/NoemaB
 The file has mode 0600 on macOS and Linux. Windows keeps it in the user's own `%APPDATA%`.
 
 ```json
-{ "bridge": 1, "auth": "hmac", "host": "127.0.0.1", "port": 47614, "secret": "<64 hex>", "companion": "0.1.0" }
+{ "bridge": 2, "auth": "hmac", "host": "127.0.0.1", "port": 47614, "secret": "<64 hex>", "companion": "0.1.0" }
 ```
 
 - `port`: the bridge listener's port. It is the first free one of 47613–47616 that the HTTP API did not take, else the
@@ -48,19 +48,25 @@ The file has mode 0600 on macOS and Linux. Windows keeps it in the user's own `%
   closes the connection.
 - After authentication, the Companion's requests are at most 64 KiB (the add-in's limit). An answer is at most 1 MiB of
   line plus 64 KiB of envelope. A longer line closes the connection.
-- One add-in at a time. A new connection that authenticates replaces the old one.
+- At most 4 connections may wait for their handshake at once; one more is closed at once, before any challenge (a local
+  program cannot hold the listener with idle connections).
+- One add-in at a time. A new connection that authenticates replaces the old one, and the old one is closed (its pending
+  requests fail as `bridge_missing`).
 
 ## Handshake (HMAC; the secret never crosses the socket)
 
-`proof(role, challenge)` = HMAC-SHA256 with the UTF-8 secret as key, over the UTF-8 text
-`noema-bridge/1 <role> <challenge>`, written in lowercase hex.
+`proof(role)` = HMAC-SHA256 with the UTF-8 secret as key, over the UTF-8 text
+`noema-bridge/2 <role> <the Companion's challenge> <the add-in's challenge> <port>`, written in lowercase hex. `<port>` is
+the bridge port in decimal: for the add-in, the `port` of `bridge.json` it dialled; for the Companion, the port its listener
+is bound to. Both challenges and the port are in both proofs, so a program squatting the port in `bridge.json` cannot relay
+the real Companion's challenge from another port (protocol 1 bound only one challenge; review C15).
 
 1. Companion → add-in, as soon as the connection is accepted:
    `{"challenge":"<32 hex>"}`
 2. add-in → Companion:
-   `{"hello":"fusion","v":1,"fusion":"<app.version>","addin":"<manifest version>","proof":proof("fusion", <Companion's challenge>),"challenge":"<16–256 chars, the add-in's own>"}`
-3. Companion → add-in, if the proof is right (constant-time compare), `hello` is `"fusion"` and `v` is 1 or absent:
-   `{"welcome":proof("companion", <add-in's challenge>),"companion":"<version>"}`
+   `{"hello":"fusion","v":2,"fusion":"<app.version>","addin":"<manifest version>","proof":proof("fusion"),"challenge":"<16–256 chars [0-9A-Za-z_-], the add-in's own>"}`
+3. Companion → add-in, if the proof is right (constant-time compare), `hello` is `"fusion"` and `v` is 2:
+   `{"welcome":proof("companion"),"companion":"<version>"}`
 
    The add-in checks `welcome` with `hmac.compare_digest` and hangs up if it is wrong. A program squatting the port learns
    nothing it could replay. The add-in waits 5 s for the challenge and for the welcome; without them it hangs up and
@@ -111,5 +117,6 @@ connect and disconnect is also an event: `{"kind":"bridge","program":"fusion","s
 
 ## Versioning
 
-`v` / `bridge` is 1. A change that an older add-in cannot follow raises it. The Companion refuses another `v`, and the
-add-in shows as `outdated` until the Companion installs the newer one, with the learner's consent.
+`v` / `bridge` is 2 (add-in 1.1.0; protocol 1 was add-in 1.0.0). A change that an older add-in cannot follow raises it. The
+Companion refuses another `v`, and the add-in shows as `outdated` until the Companion installs the newer one, with the
+learner's consent.

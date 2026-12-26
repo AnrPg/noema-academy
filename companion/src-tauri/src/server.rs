@@ -30,6 +30,8 @@ pub async fn start(core: Arc<Core>, ports: &[u16]) -> std::io::Result<Ports> {
     }
     let (v4, port) = api.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::AddrInUse, "every Companion port is taken"))?;
     core.port.store(port, Ordering::Relaxed);
+    // another program holds the first port: a page looks there first, so the window and the tray say so (C18)
+    core.port_taken.store(ports.first().is_some_and(|p| *p != port), Ordering::Relaxed);
     let v6 = TcpListener::bind(SocketAddr::from((Ipv6Addr::LOCALHOST, port))).await.ok();
     let app = crate::api::router(core.clone()).layer(tower::limit::ConcurrencyLimitLayer::new(32));
     for l in std::iter::once(v4).chain(v6) {

@@ -97,6 +97,18 @@ export interface LocalTools {
   state(): LocalState | null;
   /** reads the Companion's status and programs again; `ask` from the learner's click (the browser may ask for its permission) */
   refresh(opts?: { readonly ask?: boolean }): Promise<LocalState>;
+  /** puts a task's starting files into its folder on the computer (phase 6 review 1, C3): each of the PUBLISHED pack's
+      local.blobs, downloaded by the Companion from the packs host (sha256 checked), never replacing a file there (the
+      learner's work stays) → the paths placed now and the paths that were there already. A course that is not published
+      (an own or local pack) has no files the Companion may fetch: refused (input.constraint, rule tool.published, reason
+      unnamed), so the screen says where to put them */
+  startFiles(req: LocalStartFiles): AsyncResult<{ readonly placed: readonly string[]; readonly kept: readonly string[] }>;
+}
+/** the task folder and the starting files to put there */
+export interface LocalStartFiles {
+  readonly grant: string;
+  readonly folder: string;
+  readonly blobs: Readonly<Record<string, { readonly sha256: string; readonly bytes: number }>>;
 }
 
 export interface DeviceTools {
@@ -256,6 +268,34 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
             if (reading === run) reading = null;
           });
         },
+        async startFiles(req) {
+          const companion = d.companion;
+          if (!companion) return err(new NoemaError('companion.absent', 'no Companion on this computer'));
+          const pub = d.published?.() ?? null;
+          if (!pub || !PUBLISHER_RE.test(pub.publisher) || !pub.subject)
+            return err(
+              new NoemaError('input.constraint', 'only a published course’s starting files can be downloaded', {
+                params: { rule: 'tool.published', reason: 'unnamed' },
+              }),
+            );
+          const placed: string[] = [];
+          const kept: string[] = [];
+          for (const [path, b] of Object.entries(req.blobs)) {
+            const r = await companion.fetchFile({
+              grant: req.grant,
+              folder: req.folder,
+              path,
+              publisher: pub.publisher,
+              subject: pub.subject,
+              sha256: b.sha256,
+              bytes: b.bytes,
+            });
+            if (r.ok) placed.push(path);
+            else if (r.error.code === 'input.constraint' && r.error.params['rule'] === 'companion.exists') kept.push(path);
+            else return r;
+          }
+          return ok({ placed, kept });
+        },
       }
     : null;
   /** is the Companion paired with the tool's program found, as last read (a stale reading is read again behind it) */
@@ -267,6 +307,8 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
     const program = LOCAL_PROBES[tool]?.program;
     return localState?.status.state === 'paired' && !!program && localState.programs.some(p => p.id === program && p.found);
   };
+  /** "<tool>|<activity>" whose last published grade said the device's copy differs from the published pack */
+  const outdatedCopies = new Set<string>();
   /** a check on the learner's computer: the server's grade of a published task while online, else the device's */
   const localCheck = async (req: ToolCheckRequest): AsyncResult<ToolCheckReport> => {
     const companion = d.companion;
@@ -275,9 +317,12 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
     if (!companion) return err(new NoemaError('companion.absent', 'no Companion on this computer'));
     if (!t || !probe) return err(new NoemaError('plugin.unknown', `no tool ${req.tool} on this computer`, { params: { tool: req.tool } }));
     const desc = t.describe();
+    // the device's copy of a published course was found older than the published pack: the probe reads every part, so the
+    // published checks on parts the copy never names are graded, not "not found" (review C19)
+    const whole = outdatedCopies.has(`${req.tool}|${req.activityId}`);
     const session: ToolSession = {
       environment: 'companion',
-      parts: partsOf(req.assertions),
+      ...(whole ? {} : { parts: partsOf(req.assertions) }),
       until: d.now() + probe.ms,
       ...(req.local
         ? {
@@ -335,7 +380,11 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
               {},
             ),
           );
-          if (rep) return ok(rep);
+          if (rep) {
+            if ((rep as { packDiffers?: unknown }).packDiffers === true) outdatedCopies.add(`${req.tool}|${req.activityId}`);
+            else outdatedCopies.delete(`${req.tool}|${req.activityId}`);
+            return ok(rep);
+          }
           return err(new NoemaError('dependency.unavailable', 'the check did not answer with a report'));
         } catch (e) {
           const ne = e instanceof NoemaError ? e : null;

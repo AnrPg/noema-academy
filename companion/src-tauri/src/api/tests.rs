@@ -137,7 +137,20 @@ async fn only_allowed_origins_get_an_answer() {
     assert_eq!(r.body["app"], "noema-companion");
     assert_eq!(r.body["api"], 1);
     assert_eq!(r.body["paired"], false);
-    assert_eq!(r.body.as_object().unwrap().len(), 5, "no user data, no paths: {}", r.body);
+    assert_eq!(r.body.as_object().unwrap().len(), 6, "no user data, no paths (the public key only): {}", r.body);
+    assert!(r.body.get("sig").is_none(), "nothing to sign without a nonce");
+    // signed over the page's nonce, this origin and this port (identity.rs)
+    let r = t.get(&format!("/v1/hello?nonce={NONCE}"), None).await;
+    let key = r.body["key"].as_str().unwrap();
+    let sig = r.body["sig"].as_str().unwrap();
+    use base64::Engine;
+    let b = |s: &str| base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(s).unwrap();
+    let h: crate::shapes::Hello = serde_json::from_value(r.body.clone()).unwrap();
+    let pk = aws_lc_rs::signature::UnparsedPublicKey::new(&aws_lc_rs::signature::ED25519, b(key));
+    assert!(pk.verify(crate::identity::hello_message(&h, O, PORT, NONCE).as_bytes(), &b(sig)).is_ok());
+    assert!(pk.verify(crate::identity::hello_message(&h, O, PORT + 1, NONCE).as_bytes(), &b(sig)).is_err());
+    let r = t.get("/v1/hello?nonce=nothex", None).await;
+    assert_eq!(code_of(&r), "bad_request");
 }
 
 #[tokio::test]
@@ -292,6 +305,17 @@ async fn grants_observe_and_symlink_escape() {
     assert_eq!(ev2.body[0]["outcome"], "denied");
     assert_eq!(ev2.body[0]["seq"].as_u64().unwrap(), seq + 1);
 
+    // observe: a missing Blender is said first (the contract), so these checks run with a fake Blender 4.2 the learner
+    // "located"
+    let r = t.post("/v1/observe", Some(&token), json!({"program": "blender", "nonce": NONCE, "ms": 1000})).await;
+    assert_eq!(code_of(&r), "program_missing", "before the request's own fields");
+    let bin = base.path().join(if cfg!(windows) { "bin/blender.bat" } else { "bin/blender" });
+    std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
+    std::fs::write(&bin, if cfg!(windows) { "@echo Blender 4.2.0\r\n" } else { "#!/bin/sh\necho 'Blender 4.2.0'\n" }).unwrap();
+    #[cfg(unix)]
+    std::fs::set_permissions(&bin, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    t.core.store.update(|d| d.settings.blender_path = Some(bin));
+    t.core.blender_changed();
     // observe: bad nonce, unknown grant, a folder that leaves the grant, Blender without a folder
     let ob = |nonce: &str, grant: &str, folder: &str, targets: Vec<&str>| json!({"program": "blender", "nonce": nonce, "grant": grant, "folder": folder, "targets": targets, "ms": 30000});
     let r = t.post("/v1/observe", Some(&token), ob("not-hex", &gid, "mug/first", vec![])).await;
@@ -386,6 +410,10 @@ async fn addin_consent_installs_only_after_yes() {
     std::fs::create_dir_all(base.path().join("Autodesk/Autodesk Fusion 360/API")).unwrap();
     let t = setup(Config { test_fusion: true, test_addin_base: Some(base.path().to_path_buf()), ..Config::default() });
     let token = t.pair().await;
+    // no bridge port this run: an add-in told port 0 could never dial, so nothing is asked (review C11)
+    let r = t.post("/v1/programs/fusion/addin", Some(&token), json!({})).await;
+    assert_eq!(code_of(&r), "internal");
+    t.core.bridge_port.store(47614, std::sync::atomic::Ordering::Relaxed);
     let r = t.post("/v1/programs/fusion/addin", Some(&token), json!({})).await;
     assert!(!crate::programs::fusion::ADDIN_FILES.is_empty(), "the add-in is bundled");
     assert_eq!(r.body, json!({"state": "pending"}));
@@ -405,6 +433,14 @@ async fn addin_consent_installs_only_after_yes() {
     assert_eq!(r.body["state"], "installed");
     let r = t.get("/v1/programs", Some(&token)).await;
     assert_eq!(r.body[0]["bridge"], "installed");
+    // an install that fails after a yes is `failed`, not `denied` (review C11): an older add-in held open by Fusion
+    std::fs::write(addin.join("NoemaBridge.manifest"), br#"{"version":"0.0.1"}"#).unwrap();
+    let r = t.post("/v1/programs/fusion/addin", Some(&token), json!({})).await;
+    assert_eq!(r.body["state"], "pending");
+    t.core.bridge_port.store(0, std::sync::atomic::Ordering::Relaxed);
+    assert!(t.core.answer_addin(&t.waiting(), true));
+    let ev = t.get("/v1/events?after=0", Some(&token)).await;
+    assert_eq!(ev.body.as_array().unwrap().last().unwrap()["outcome"], "failed");
 }
 
 #[tokio::test]

@@ -208,4 +208,33 @@ mod tests {
     fn inside_ignores_case_where_the_fs_does() {
         assert!(inside(Path::new("/Users/Ann/Noema"), Path::new("/users/ann/noema/x")));
     }
+
+    /// On a real Windows file system (CI job rust-os, review C10): a junction (no admin rights needed, unlike a symlink)
+    /// that leaves the grant is refused for reading and writing, and a case variant of the grant is still inside it.
+    #[test]
+    #[cfg(windows)]
+    fn a_junction_out_of_the_grant_and_a_case_variant_on_windows() {
+        let base = tempfile::tempdir().unwrap();
+        let root = base.path().join("Grant");
+        std::fs::create_dir_all(root.join("task")).unwrap();
+        std::fs::write(root.join("task/a.blend"), b"x").unwrap();
+        let outside = base.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("secret.txt"), b"s").unwrap();
+        let ok = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(root.join("link"))
+            .arg(&outside)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "mklink /J");
+        let root = canonical_dir(&root).unwrap();
+        assert!(!root.to_string_lossy().starts_with(r"\\?\"), "no verbatim prefix: {root:?}");
+        assert_eq!(resolve_existing(&root, "link/secret.txt").unwrap_err().code, "outside_grant");
+        assert_eq!(resolve_for_write(&root, "link/new.blend").unwrap_err().code, "outside_grant");
+        let upper = PathBuf::from(root.to_string_lossy().to_uppercase());
+        assert!(inside(&root, &upper.join("TASK").join("A.BLEND")));
+        assert!(resolve_existing(&root, "TASK/A.blend").is_ok());
+    }
 }

@@ -1,0 +1,12 @@
+{
+  "@@locale": "es-ES",
+  "err.companion.absent": "Noema Helper no responde en este ordenador. Ábrelo y vuelve a intentarlo.",
+  "err.companion.blocked": "Tu navegador no deja que este sitio llegue a Noema Helper. Permite «Aplicaciones y servicios de este dispositivo» para este sitio y vuelve a intentarlo.",
+  "err.companion.unpaired": "Este navegador no está emparejado con Noema Helper en este ordenador. Vuelve a emparejarlo desde la tarea o en Ajustes › Dispositivos.",
+  "err.companion.outdated": "El Noema Helper de este ordenador es demasiado antiguo para esta página. Instala la actualización y vuelve a intentarlo.",
+  "err.companion.denied": "Has dicho que no en la ventana de Noema Helper, así que no se ha cambiado nada.",
+  "err.companion.program_missing": "No se ha encontrado en este ordenador el programa que necesita esta tarea, o es más antiguo de lo necesario.",
+  "err.companion.bridge_missing": "El complemento de Noema no está conectado a Fusion. Instálalo desde la tarea o abre Fusion, y vuelve a intentarlo.",
+  "err.companion.pair_code": "{left, plural, =0 {Ese código no es el que muestra Noema Helper y no quedan intentos. Pulsa Conectar para empezar de nuevo.} one {Ese código no es el que muestra Noema Helper. Queda # intento.} many {Ese código no es el que muestra Noema Helper. Quedan # intentos.} other {Ese código no es el que muestra Noema Helper. Quedan # intentos.}}",
+  "err.companion.pair_expired": "Este código ha caducado. Pulsa Conectar para obtener uno nuevo."
+}

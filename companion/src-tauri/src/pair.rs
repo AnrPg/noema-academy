@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 
 use crate::error::ApiError;
-use crate::limits::{PAIR_MS, PAIR_PENDING, PAIR_TRIES};
+use crate::limits::{PAIR_MS, PAIR_PENDING, PAIR_PENDING_PER_ORIGIN, PAIR_TRIES};
 use crate::token;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -43,11 +43,15 @@ impl Pairings {
         v.retain(|p| p.expires_at > now);
     }
 
-    /// A new pairing for `origin` (one per origin: a new one replaces the old).
+    /// A new pairing for `origin` (two may wait per origin, as two tabs pairing at once; a third replaces the oldest).
     pub fn start(&self, origin: &str, device_label: Option<String>, now: u64) -> PendingPair {
         let mut v = self.pending.lock().unwrap_or_else(|e| e.into_inner());
         Self::gc(&mut v, now);
-        v.retain(|p| p.origin != origin);
+        while v.iter().filter(|p| p.origin == origin).count() >= PAIR_PENDING_PER_ORIGIN {
+            if let Some(i) = v.iter().position(|p| p.origin == origin) {
+                v.remove(i);
+            }
+        }
         while v.len() >= PAIR_PENDING {
             v.remove(0);
         }
@@ -156,9 +160,12 @@ mod tests {
     fn refused_and_replaced() {
         let p = Pairings::new();
         let a = p.start(O, None, 0);
+        let two = p.start(O, None, 0);
+        assert_eq!(p.pending(0).len(), 2, "two tabs may pair at once");
         let b = p.start(O, None, 0);
-        assert_eq!(p.pending(0).len(), 1, "one per origin");
+        assert_eq!(p.pending(0).len(), 2, "a third replaces the oldest");
         assert_eq!(p.finish(O, &a.id, &a.code, 1).unwrap_err().code, "pair_expired");
+        assert!(matches!(p.finish(O, &two.id, &two.code, 1), Ok(Finish::Ok { .. })));
         assert!(p.refuse(&b.id));
         assert_eq!(p.finish(O, &b.id, &b.code, 1).unwrap_err().code, "denied");
     }

@@ -64,6 +64,11 @@ export interface TaskModel {
 export interface TaskLocal {
   readonly folder: string | null;
   readonly targets: readonly string[];
+  /** its starting files (the built pack's local.blobs: path → sha256 and size), put into the task folder by the Helper before
+      the learner starts (phase 6 review 1, C3) */
+  readonly blobs: Readonly<Record<string, { readonly sha256: string; readonly bytes: number }>>;
+  /** the file the program opens (Open in Blender), or null */
+  readonly open: string | null;
 }
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -117,7 +122,23 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
 function readLocal(v: unknown): TaskLocal | null {
   if (!isObj(v)) return null;
   const probe = isObj(v.probe) ? v.probe : {};
-  return { folder: typeof v.folder === 'string' && v.folder ? v.folder : null, targets: strs(probe.targets) };
+  const blobs: Record<string, { sha256: string; bytes: number }> = {};
+  if (isObj(v.blobs))
+    for (const [k, b] of Object.entries(v.blobs))
+      if (
+        isObj(b) &&
+        typeof b.sha256 === 'string' &&
+        /^[0-9a-f]{64}$/.test(b.sha256) &&
+        Number.isInteger(b.bytes) &&
+        (b.bytes as number) >= 0
+      )
+        blobs[k] = { sha256: b.sha256, bytes: b.bytes as number };
+  return {
+    folder: typeof v.folder === 'string' && v.folder ? v.folder : null,
+    targets: strs(probe.targets),
+    blobs,
+    open: typeof v.open === 'string' && v.open ? v.open : null,
+  };
 }
 
 /** what a check could not read: a part of the tool (its top key: "sql", "datasets") and why (warehouse.not_running, scope.missing,

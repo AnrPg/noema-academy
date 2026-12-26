@@ -33,13 +33,19 @@ pub const PAIR_STARTS_PER_HOUR: u32 = 10;
 pub const PAIR_TRIES: u32 = 5;
 /// A pairing's life (ms).
 pub const PAIR_MS: u64 = 120_000;
-/// Pairings waiting at once (a new one for the same origin replaces the old).
+/// Pairings waiting at once, in all.
 pub const PAIR_PENDING: usize = 4;
+/// Pairings waiting at once for one origin (two tabs may pair at the same time; a third replaces the oldest).
+pub const PAIR_PENDING_PER_ORIGIN: usize = 2;
 /// The token: random bytes (base64url without padding: 43 characters).
 pub const TOKEN_BYTES: usize = 32;
 
-/// Paired origins+accounts kept, at most.
+/// Pairings kept, at most (several browsers of one account pair on their own).
 pub const PAIRS_MAX: usize = 32;
+/// Pairings of one origin and account (its browsers and profiles), at most: past it, the one used least recently goes.
+pub const PAIRS_PER_ACCOUNT: usize = 4;
+/// The sha256 of downloaded starting files remembered (files.rs: only these may be replaced).
+pub const DOWNLOADS_KEPT: usize = 512;
 /// Folder grants per account, at most (COMPANION_LIM.grants).
 pub const GRANTS_MAX: usize = 32;
 /// Events kept (a ring; `GET /v1/events?after=` reads what is newer).
@@ -86,5 +92,7 @@ pub const PARTS_MAX: usize = 16;
 pub const BRIDGE_HELLO_BYTES: usize = 4 * 1024;
 /// The bridge: the hello must come within (ms).
 pub const BRIDGE_HELLO_MS: u64 = 5_000;
-/// The bridge protocol's version.
-pub const BRIDGE_VERSION: u32 = 1;
+/// The bridge protocol's version (2: proofs bound to both challenges and the port: companion/BRIDGE.md).
+pub const BRIDGE_VERSION: u32 = 2;
+/// The bridge: connections waiting to authenticate at once, at most (more are closed at once).
+pub const BRIDGE_PENDING: usize = 4;

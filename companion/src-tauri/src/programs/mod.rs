@@ -31,3 +31,32 @@ pub fn base_env() -> Vec<(OsString, OsString)> {
     ];
     std::env::vars_os().filter(|(k, _)| k.to_str().is_some_and(|k| KEEP.contains(&k))).collect()
 }
+
+/// The environment of a program the Companion opens for the learner in a window (Blender's `open`): `base_env()` and what a
+/// desktop needs to show a window and find the learner's own settings (review C17), nothing else of the Companion's.
+pub fn gui_env() -> Vec<(OsString, OsString)> {
+    const KEEP: &[&str] = &[
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "USERPROFILE",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "USERNAME",
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "XAUTHORITY",
+        "XDG_RUNTIME_DIR",
+        "XDG_SESSION_TYPE",
+        "XDG_CURRENT_DESKTOP",
+        "XDG_DATA_DIRS",
+        "XDG_CONFIG_DIRS",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CACHE_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+    ];
+    let mut v = base_env();
+    v.extend(std::env::vars_os().filter(|(k, _)| k.to_str().is_some_and(|k| KEEP.contains(&k))));
+    v
+}

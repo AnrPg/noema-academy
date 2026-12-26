@@ -17,7 +17,7 @@ pub async fn hello(
     Bearer(b): Bearer,
     Query(q): Query<HelloQuery>,
 ) -> ApiResult<Json<Hello>> {
-    core.hello(&o, q.account_tag.as_deref(), b.as_deref()).map(Json)
+    core.hello(&o, q.account_tag.as_deref(), b.as_deref(), q.nonce.as_deref()).map(Json)
 }
 
 pub async fn pair_start(

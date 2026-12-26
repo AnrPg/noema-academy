@@ -70,8 +70,8 @@ manifest, never `__pycache__`.
   and at each start (0600 on macOS and Linux, plan §1d).
 - **Handshake, HMAC only** (the secret never crosses the socket, and a program squatting the port learns nothing):
   1. Companion → `{"challenge": "<16–256 chars>"}`; the add-in waits 5 s for it, then hangs up.
-  2. add-in → `{"hello":"fusion","v":1,"fusion":"<app.version>","addin":"1.0.0","proof":HMAC(secret,"noema-bridge/1 fusion <challenge>"),"challenge":"<32 hex>"}`
-  3. Companion → `{"welcome": HMAC(secret, "noema-bridge/1 companion <add-in's challenge>"),"companion":"<version>"}`.
+  2. add-in → `{"hello":"fusion","v":2,"fusion":"<app.version>","addin":"1.1.0","proof":HMAC(secret,"noema-bridge/2 fusion <Companion's challenge> <add-in's challenge> <port>"),"challenge":"<32 hex>"}`
+  3. Companion → `{"welcome": HMAC(secret, "noema-bridge/2 companion <Companion's challenge> <add-in's challenge> <port>"),"companion":"<version>"}`.
      The add-in checks it with `hmac.compare_digest` and hangs up if it is wrong.
 
   HMAC means HMAC-SHA256 with the UTF-8 secret as key, in lowercase hex. There is no plain-secret hello.

@@ -20,6 +20,20 @@ test('the constants', () => {
   assert.deepEqual(rust['x-origins'], [...c.COMPANION_ORIGINS]);
   assert.equal(rust['x-scheme'], c.COMPANION_SCHEME);
   for (const [k, v] of Object.entries(rust['x-limits'])) assert.equal(v, c.COMPANION_LIM[k], `COMPANION_LIM.${k}`);
+  assert.deepEqual(rust['x-file-exts'], [...c.COMPANION_FILE_EXTS], 'the starting files /v1/files writes');
+  assert.equal(rust['x-hello-domain'], c.COMPANION_HELLO_DOMAIN);
+});
+
+test('the signed hello: the same text and fingerprint on both sides (identity.rs tests use the same values)', () => {
+  const nonce = 'a'.repeat(32);
+  assert.equal(
+    c.companionHelloMessage({ app: 'noema-companion', api: 1, version: '0.2.0', os: 'linux', paired: false }, 'https://noema.anr.4kq.net', 47613, nonce),
+    `noema-companion/1 hello\nhttps://noema.anr.4kq.net\n47613\n${nonce}\nnoema-companion\n1\n0.2.0\nlinux\nfalse`,
+  );
+  // 32 zero bytes, base64url
+  assert.equal(c.companionKeyFingerprint('A'.repeat(43)), '6668 7AAD F862 BD77');
+  assert.equal(c.companionKeyFingerprint('not a key'), null);
+  assert.ok(c.companionFileExtOk('tex/wood.PNG') && !c.companionFileExtOk('run.command') && !c.companionFileExtOk('.blend'));
 });
 
 test('the error codes and their statuses: every code the Companion sends is in the contract, and the page maps each', () => {

@@ -15,14 +15,15 @@
    task while online is graded by our API, else on this device). Every word comes through the host's t()
    (engine.act.tool.local.*; the Helper's refusals err.companion.*). */
 import type { NoemaError } from '../../kernel/errors.ts';
-import { LOCAL_PROBES, localTaskFolder, type CompanionGrant } from '../../contracts/companion.ts';
-import type { Assertion } from '../../contracts/tool-task.ts';
+import { LOCAL_PROBES, localTaskFolder, type CompanionEvent, type CompanionGrant } from '../../contracts/companion.ts';
+import { TOOL_CATALOG, type Assertion } from '../../contracts/tool-task.ts';
 import type { ToolCheckRequest } from '../../ports/tool.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
 import { TOOL_NAMES, btn, chip, dayAndTime, info, menuButton, spinner, tile, type T } from './kit.ts';
 import {
   HELPER_LINK,
+  OS_NAMES,
   detectOs,
   helperErrorWords,
   notePaired,
@@ -63,7 +64,15 @@ export interface LocalTaskDeps {
 }
 
 /** the one thing the learner must do (M4) */
-type Blocker = 'stopped' | 'blocked' | 'outdated' | 'noprog' | 'noaddin' | 'addinOld' | 'fusionClosed' | 'folder';
+type Blocker = 'stopped' | 'blocked' | 'refused' | 'outdated' | 'os' | 'noprog' | 'noaddin' | 'addinOld' | 'fusionClosed' | 'folder';
+/** the task's starting files on the computer (Blender, phase 6 review 1 C3): being put there, there, to be put there by hand
+    (a course that is not published), or not put there (`words`: why) */
+type Files =
+  | { readonly k: 'none' }
+  | { readonly k: 'placing' }
+  | { readonly k: 'done' }
+  | { readonly k: 'own' }
+  | { readonly k: 'failed'; readonly words: string };
 type Mode =
   | { readonly k: 'reading' }
   | { readonly k: 'none' }
@@ -76,10 +85,13 @@ const GET_PROGRAM: Readonly<Record<string, string>> = {
   fusion: 'https://www.autodesk.com/products/fusion-360/personal',
   blender: 'https://www.blender.org/download/',
 };
-/** the purpose of the folder the Helper asks for, and the folder it suggests (its own window shows them) */
-const GRANT_PURPOSE = 'tasks';
+/** the purpose of the folder the Helper asks for (a key its own window translates, review C14), and the folder it suggests */
+const GRANT_PURPOSE = 'blender-tasks';
 const GRANT_SUGGEST = '~/Noema';
 /* i18n-ignore-end */
+/** how often the Helper's events are read while its window asks the learner something (review C24), and for how long at most */
+const EVENTS_MS = 2_500;
+const EVENTS_FOR_MS = 10 * 60_000;
 
 interface DocumentPip {
   requestWindow(o?: { width?: number; height?: number }): Promise<Window>;
@@ -112,6 +124,13 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
   let checking = false;
   let error = '';
   let gone = false;
+  let files: Files = { k: 'none' };
+  let opening = false;
+  /** the Helper's events being read while its window asks something (an add-in install, a folder) */
+  let watch: ReturnType<typeof setInterval> | null = null;
+  const blobPaths = Object.keys(task.local?.blobs ?? {});
+  /** the systems the program runs on (Fusion: Windows and macOS) */
+  const systems = TOOL_CATALOG[task.tool]?.local?.os ?? [];
   const pipApi = (win as (Window & { documentPictureInPicture?: DocumentPip }) | null)?.documentPictureInPicture;
   let pip: Window | null = null;
 
@@ -156,6 +175,8 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
 
   /* ---------- what the Helper says ---------- */
   const blockerOf = (): Mode => {
+    // a program that does not run on this system: said first, never through download and pairing (review C20)
+    if (systems.length && !systems.includes(r0os())) return { k: 'block', b: 'os' };
     const r = d.helper?.state();
     if (!r) return { k: 'reading' };
     version = r.status.version ?? '';
@@ -166,6 +187,8 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
         return wasPaired() ? { k: 'block', b: 'stopped' } : { k: 'setup', start: 0 };
       case 'blocked':
         return { k: 'block', b: 'blocked' };
+      case 'refused':
+        return { k: 'block', b: 'refused' };
       case 'outdated':
         return { k: 'block', b: 'outdated' };
       case 'unpaired':
@@ -192,7 +215,8 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       grant = g.ok ? (g.value[0] ?? null) : null;
       grantRead = true;
     }
-    return r ? blockerOf() : { k: 'block', b: wasPaired() ? 'stopped' : 'blocked' };
+    if (r) return blockerOf();
+    return systems.length && !systems.includes(r0os()) ? { k: 'block', b: 'os' } : { k: 'block', b: wasPaired() ? 'stopped' : 'blocked' };
   };
   const setMode = (m: Mode): void => {
     const was = mode;
@@ -202,7 +226,123 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       still = false;
       error = '';
     }
+    if (m.k !== 'block') stopWatch();
     drawAll();
+    // Blender's starting files go into the task folder once the Helper is ready, before the learner starts (review C3)
+    if (m.k === 'ready' && files.k === 'none') void placeFiles();
+  };
+
+  /* ---------- the starting files and Open in Blender (review C3) ---------- */
+  const where = (): string => (grant ? `${grant.label}/${folder()}` : folder());
+  const filesWords = (e: NoemaError): string =>
+    e.code === 'companion.outdated' && e.params['rule'] === 'companion.unsupported'
+      ? t('engine.act.tool.local.files.unsupported', { files: blobPaths.join(', '), folder: where() })
+      : e.code === 'input.invalid' && e.params['rule'] === 'companion.sha256'
+        ? t('engine.act.tool.local.files.bad')
+        : (helperErrorWords(t, e) ?? t('engine.act.tool.local.files.failed', { folder: where() }));
+  async function placeFiles(): Promise<void> {
+    const helper = d.helper;
+    const blobs = task.local?.blobs;
+    if (fusion || !grant || !blobs || !blobPaths.length || !helper?.startFiles || files.k === 'placing') return;
+    files = { k: 'placing' };
+    drawBody();
+    const r = await helper.startFiles({ grant: grant.id, folder: folder(), blobs });
+    if (gone) return;
+    if (r.ok) {
+      files = { k: 'done' };
+      d.say(t('engine.act.tool.local.files.done', { files: blobPaths.join(', '), folder: where() }));
+    } else if (r.error.code === 'input.constraint' && r.error.params['rule'] === 'tool.published') files = { k: 'own' };
+    else {
+      d.warn(r.error.code);
+      files = { k: 'failed', words: filesWords(r.error) };
+      d.say(files.words);
+    }
+    drawBody();
+  }
+  async function openFile(): Promise<void> {
+    const c = d.helper?.companion;
+    const path = task.local?.open;
+    if (!c || !grant || !path || opening) return;
+    opening = true;
+    error = '';
+    drawBody();
+    const r = await c.open({ program: 'blender', grant: grant.id, folder: folder(), path });
+    opening = false;
+    if (gone) return;
+    if (r.ok) d.say(t('engine.act.tool.local.opened', { file: path, program }));
+    else {
+      d.warn(r.error.code);
+      error =
+        helperErrorWords(t, r.error) ??
+        (r.error.code === 'input.invalid' && r.error.params['rule'] === 'companion.grant'
+          ? t('engine.act.tool.local.files.missing', { file: path, folder: where() })
+          : t('engine.act.tool.cannotCheck'));
+      d.say(error);
+    }
+    drawBody();
+  }
+
+  /* ---------- the Helper's answers while its window asks (review C24, C11) ---------- */
+  function stopWatch(): void {
+    if (watch !== null) clearInterval(watch);
+    watch = null;
+  }
+  /** the last event's number before the Helper is asked something, so only its answer is read */
+  const eventsNow = async (): Promise<number> => {
+    const r = await d.helper?.companion.events(0);
+    return r?.ok ? r.value.reduce((m, e) => Math.max(m, e.seq), 0) : 0;
+  };
+  /** reads the Helper's events from `after` until the learner answered `about` in its window (or 10 minutes passed) */
+  const watchAnswer = (about: 'addin' | 'grant', after: number): void => {
+    const c = d.helper?.companion;
+    if (!c) return;
+    stopWatch();
+    const until = d.now() + EVENTS_FOR_MS;
+    let seen = after;
+    let busy = false;
+    const answer = (e: CompanionEvent): void => {
+      if (e.kind === 'unpaired') {
+        stopWatch();
+        void read(false).then(m => {
+          if (!gone) setMode(m);
+        });
+        return;
+      }
+      if (e.kind !== 'consent' || e.about !== about) return;
+      stopWatch();
+      const outcome: string = e.outcome;
+      if (outcome === 'allowed') {
+        error = '';
+        if (about === 'grant') void tryAgain();
+        else drawBody();
+        return;
+      }
+      acted = false;
+      error = outcome === 'failed' ? t('engine.act.tool.local.blk.addinFailed') : t('err.companion.denied');
+      drawBody();
+      d.say(error);
+    };
+    watch = setInterval(() => {
+      if (gone || d.now() > until) {
+        stopWatch();
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      void c
+        .events(seen)
+        .then(r => {
+          if (!r.ok) return;
+          for (const e of r.value) {
+            seen = Math.max(seen, e.seq);
+            if (watch === null) break;
+            answer(e);
+          }
+        })
+        .finally(() => {
+          busy = false;
+        });
+    }, EVENTS_MS);
   };
 
   /* ---------- the strip and the panel (M2) ---------- */
@@ -250,14 +390,64 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       h('p', {}, t('engine.act.tool.local.work', { program })),
       h('small', {}, t('engine.act.tool.local.workNote', { program })),
     ];
+    // Blender: the starting files put into the task folder, Open in Blender, and where to save (review C3)
+    if (!fusion && grant && blobPaths.length) {
+      const all = blobPaths.join(', ');
+      if (files.k === 'placing')
+        lines.push(
+          h('small', { class: 'tt-savein', 'data-k': 'files' }, spinner(), t('engine.act.tool.local.files.placing', { folder: where() })),
+        );
+      else if (files.k === 'done')
+        lines.push(
+          h(
+            'small',
+            { class: 'tt-savein', 'data-k': 'files' },
+            icon(doc, 'check'),
+            t('engine.act.tool.local.files.done', { files: all, folder: where() }),
+          ),
+        );
+      else if (files.k === 'own')
+        lines.push(
+          h(
+            'small',
+            { class: 'tt-savein', 'data-k': 'files' },
+            icon(doc, 'info'),
+            t('engine.act.tool.local.files.own', { files: all, folder: where() }),
+          ),
+        );
+      else if (files.k === 'failed') {
+        const again = btn(t('engine.act.tool.term.tryAgain'), { cls: 'sm', ico: 'refresh' });
+        again.dataset.k = 'files-again';
+        again.addEventListener('click', () => {
+          files = { k: 'none' };
+          void placeFiles();
+        });
+        lines.push(
+          h('div', { class: 'tt-lerr', role: 'alert', 'data-k': 'files' }, icon(doc, 'alert'), h('span', {}, files.words)),
+          h('div', { class: 'tt-acts' }, again),
+        );
+      }
+    }
+    const openPath = task.local?.open;
+    if (!fusion && grant && openPath && files.k !== 'placing' && files.k !== 'failed') {
+      const o = btn(t('engine.act.tool.local.open', { program }), { cls: 'sm pri', ico: 'ext' });
+      o.dataset.k = 'open';
+      if (opening) {
+        o.setAttribute('aria-disabled', 'true');
+        o.replaceChildren(spinner(), t('engine.act.tool.local.open', { program }));
+      }
+      o.addEventListener('click', () => void openFile());
+      lines.push(h('div', { class: 'tt-acts' }, o));
+      if (error && mode.k === 'ready') lines.push(h('div', { class: 'tt-lerr', role: 'alert' }, icon(doc, 'alert'), h('span', {}, error)));
+    }
     // Blender reads the saved files of the task folder: where to save them
     if (!fusion && grant && task.local?.targets.length)
       lines.push(
         h(
           'small',
-          { class: 'tt-savein' },
+          { class: 'tt-savein', 'data-k': 'savein' },
           icon(doc, 'folder'),
-          t('engine.act.tool.local.saveIn', { folder: `${grant.label}/${folder()}`, files: task.local.targets.join(', ') }),
+          t('engine.act.tool.local.saveIn', { folder: where(), files: task.local.targets.join(', ') }),
         ),
       );
     return h('div', { class: 'tt-lpanel' }, ...lines);
@@ -279,6 +469,18 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
           title: t('engine.act.tool.local.blk.blockedTitle'),
           text: t('engine.act.tool.local.blk.blockedText'),
           done: t('engine.act.tool.local.blk.blockedDone'),
+        };
+      case 'refused':
+        return {
+          title: t('engine.act.tool.local.blk.refusedTitle'),
+          text: t('engine.act.tool.local.blk.refusedText', { site: doc.location.host }),
+          done: t('engine.act.tool.local.blk.updateDone'),
+        };
+      case 'os':
+        return {
+          title: t('engine.act.tool.local.blk.osTitle', { program, os: OS_NAMES[os] }),
+          text: t('engine.act.tool.local.blk.osText', { program, systems: listOf(systems.map(x => OS_NAMES[x])) }),
+          done: '',
         };
       case 'outdated':
         return {
@@ -321,6 +523,14 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
     }
   };
   const r0os = () => d.helper?.state()?.status.os ?? detectOs();
+  /** "Windows and macOS" in the page's language */
+  const listOf = (xs: readonly string[]): string => {
+    try {
+      return new Intl.ListFormat(doc.documentElement.lang || undefined, { type: 'conjunction' }).format(xs);
+    } catch {
+      return xs.join(', ');
+    }
+  };
   const fixOf = (b: Blocker): HTMLElement[] => {
     const link = (words2: string, href: string, ico: string): HTMLElement => {
       const a = h(
@@ -348,6 +558,7 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       return x;
     };
     const install = async (): Promise<void> => {
+      const after = await eventsNow();
       const r = await d.helper?.companion.installBridge('fusion');
       if (r && !r.ok) {
         d.warn(r.error.code);
@@ -357,6 +568,8 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       }
       error = '';
       acted = true;
+      // the learner answers in the Helper's window: its answer comes as an event
+      if (r?.value === 'pending') watchAnswer('addin', after);
     };
     switch (b) {
       case 'stopped':
@@ -369,6 +582,10 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
         ];
       case 'outdated':
         return [link(t('engine.act.tool.local.blk.updateBtn'), d.downloads.url(r0os()), 'dl')];
+      case 'refused':
+        return [link(t('engine.act.tool.local.blk.refusedBtn'), d.downloads.url(r0os()), 'dl')];
+      case 'os':
+        return [];
       case 'noprog':
         return [
           link(
@@ -386,6 +603,7 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       case 'folder':
         return [
           button(t('engine.act.tool.local.blk.folderBtn'), 'folder', async () => {
+            const after = await eventsNow();
             const r = await d.helper?.companion.requestGrant(GRANT_PURPOSE, GRANT_SUGGEST);
             if (r && !r.ok) {
               d.warn(r.error.code);
@@ -395,6 +613,7 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
             }
             error = '';
             acted = true;
+            watchAnswer('grant', after);
           }),
         ];
     }
@@ -455,7 +674,7 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
       h('p', {}, w.text),
       b === 'blocked' ? lnaPicture() : '',
       acted && w.done ? h('div', { class: 'tt-lnote' }, icon(doc, 'info'), h('span', {}, w.done)) : '',
-      h('div', { class: 'tt-acts' }, ...(acted ? [] : fixOf(b)), tryB),
+      h('div', { class: 'tt-acts' }, ...(acted ? [] : fixOf(b)), b === 'os' ? '' : tryB),
       b === 'blocked' ? h('p', { class: 'tt-ctx' }, t('engine.act.tool.local.blk.blockedIt')) : '',
       error ? h('div', { class: 'tt-lerr', role: 'alert' }, icon(doc, 'alert'), h('span', {}, error)) : '',
       still ? h('div', { class: 'tt-lerr', role: 'alert' }, icon(doc, 'alert'), h('span', {}, t('engine.act.tool.local.blk.still'))) : '',
@@ -918,6 +1137,7 @@ export function mountLocalTask(fs: HTMLElement, d: LocalTaskDeps): { close(): vo
   return {
     close: () => {
       gone = true;
+      stopWatch();
       pip?.close();
       pip = null;
     },

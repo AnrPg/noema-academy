@@ -30,7 +30,7 @@ def main():
     secret = secrets.token_hex(32)
     cfg_path = os.path.join(a.addin_dir, "bridge.json")
     with open(cfg_path, "w", encoding="utf-8") as f:
-        json.dump({"bridge": 1, "auth": "hmac", "host": "127.0.0.1", "port": a.port, "secret": secret}, f)
+        json.dump({"bridge": bc.VERSION, "auth": "hmac", "host": "127.0.0.1", "port": a.port, "secret": secret}, f)
     if hasattr(os, "chmod"):
         try:
             os.chmod(cfg_path, 0o600)
@@ -48,10 +48,11 @@ def main():
     challenge = secrets.token_hex(16)
     bc.send(conn, {"challenge": challenge})
     hello = json.loads(r.line())
-    if hello.get("proof") != bc.proof(secret, "fusion", challenge):
-        print("the add-in's proof is wrong: refused", hello)
+    mine = hello.get("challenge", "")
+    if hello.get("v") != bc.VERSION or hello.get("proof") != bc.proof(secret, "fusion", challenge, mine, a.port):
+        print("the add-in's proof is wrong (or it speaks another protocol): refused", hello)
         return 1
-    bc.send(conn, {"welcome": bc.proof(secret, "companion", hello["challenge"]), "companion": "fake"})
+    bc.send(conn, {"welcome": bc.proof(secret, "companion", challenge, mine, a.port), "companion": "fake"})
     print("add-in connected:", {k: v for k, v in hello.items() if k not in ("proof", "challenge")})
 
     n = 0

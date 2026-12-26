@@ -1,9 +1,9 @@
 # ADR 084 · `fusion@1` and programs on the learner's computer (environment `companion`)
 
-* **Status:** proposed (2026-12-26): phase 6a of the plan "teach software tools inside the app". Accepted with the owner's
-  picks among the phase 6 mockups (the task screen on the computer, the result line of a live design, the course's choice of
-  place) and the open questions of the plan. Until then the defaults hold: Blender 4.2 or later on the computer (O6); no
-  starting designs and no highlight for Fusion (O12: phase 6b).
+* **Status:** accepted (2026-12-26), with the owner's picks among the phase 6 mockups (M1 A, M2 C, M3 A, M4 B, M5 A, M6 B,
+  M7 B; "The screens" below) and the open questions of the plan: Blender 4.2 or later on the computer (O6); no starting
+  designs and no highlight for Fusion (O12: phase 6b). First written as proposed (2026-12-26): phase 6a of the plan "teach
+  software tools inside the app"; see "Review 1 of phase 6" below for what changed since.
 * **See:** ADR 057 (tool tasks, assertions, the published checks), ADR 074 (Blender's probe and `BLENDER_PATHS`, starting
   files by sha256), ADR 083 (the Noema Companion), docs/TOOL_TASKS.md §24 (`fusion@1`) and §25 (Blender on your computer).
 
@@ -120,3 +120,28 @@ Helper** (O1), in the UI strings only: code, contracts and error codes keep `com
   then a task on the computer is reached only where the course picks `computer`.
 - The screens are built ("The screens" above): a task on the computer is reached where the course picks `computer`,
   for Fusion always, and for Blender after the course's question.
+
+## Review 1 of phase 6 (2026-12-26): what holds now
+
+This section supersedes the sentences above where they differ.
+
+- **The screens are built** with the owner's picks ("The screens" above); the consequence "The screens … wait for the owner's
+  mockup picks" no longer holds.
+- **Blender's starting files on the computer.** When a published Blender task is ready on the computer (the Helper paired,
+  Blender found, a folder chosen), the page asks the Helper to put each `local.blobs` file into the task folder
+  `<grant>/<subject>/<activity>` (`LocalTools.startFiles` in `src/composition/tool-tasks-device.ts`, `/v1/files` with the
+  published pack's publisher and subject, the folder made inside the grant), never replacing a file that is there (the
+  learner's work stays), and shows **Open in Blender** for `local.open` (`/v1/open`). A Helper built without downloads
+  (`unsupported`) is told in its own words (get the newest Helper, or put the files there by hand), not as "outdated"; a
+  file whose sha256 differs is not kept; a course that is not published shows which files to put in which folder. The
+  sample task `blender-first-mug` says to save its render next to `starter-mug.blend` (the home folder on our server, the
+  task folder on the computer).
+- **The place a task offers is the published task's.** A published task is graded only in an environment its pack lists
+  (ADR 083, "Review 1 of phase 6"): a Blender task that lists only `workspace` is never graded from the computer.
+- **Blockers added to M4 B:** a Helper that does not serve this site (`refused`: download it from this page), and a program
+  the system cannot run (Fusion on Linux: said first, with the way out, before any download).
+- **The folder's purpose** the page sends is `blender-tasks`, a key the Helper's window translates.
+- **Deferred, and said so:** Fusion's starting designs and `highlight` (O12, phase 6b); queueing an offline line of a
+  published task for the server; a signature of the snapshot (O7); the updater and signed installers (O2, before a public
+  launch); a switch for an institution to refuse `learner-device` grades per class.
+
