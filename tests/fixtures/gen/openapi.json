@@ -68168,11 +68168,13 @@
                         "syllabus",
                         "releases",
                         "assignments",
-                        "school_calendar"
+                        "school_calendar",
+                        "exams",
+                        "office_hours"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 5
+                    "maxItems": 7
                   },
                   "reset": {
                     "type": "boolean"
@@ -68237,11 +68239,13 @@
                               "syllabus",
                               "releases",
                               "assignments",
-                              "school_calendar"
+                              "school_calendar",
+                              "exams",
+                              "office_hours"
                             ]
                           },
                           "minItems": 1,
-                          "maxItems": 5
+                          "maxItems": 7
                         },
                         "version": {
                           "type": "integer",
@@ -69206,11 +69210,13 @@
                               "syllabus",
                               "releases",
                               "assignments",
-                              "school_calendar"
+                              "school_calendar",
+                              "exams",
+                              "office_hours"
                             ]
                           },
                           "minItems": 1,
-                          "maxItems": 5
+                          "maxItems": 7
                         },
                         "version": {
                           "type": "integer",
@@ -69441,11 +69447,13 @@
                               "syllabus",
                               "releases",
                               "assignments",
-                              "school_calendar"
+                              "school_calendar",
+                              "exams",
+                              "office_hours"
                             ]
                           },
                           "minItems": 1,
-                          "maxItems": 5
+                          "maxItems": 7
                         },
                         "version": {
                           "type": "integer",

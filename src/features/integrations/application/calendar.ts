@@ -17,10 +17,13 @@
  *    and the titles and due times of their work: inst.ward_classes, inst.pending_ward_work, docs/adr/046), each with the
  *    ward's name. Nobody else's data: no teacher, no classmate, no grade, no work.
  *  · Each kind follows its own feature's switch (`schedule` for lessons, syllabus and openings, `school` for the school
- *    calendar); the tenant's switch `calendar` governs the operations and the feed (off: 404, the feeds stay).
+ *    calendar, `exams` for exams, `office` for office-hour bookings); the tenant's switch `calendar` governs the operations
+ *    and the feed (off: 404, the feeds stay).
  *  · Words: the person's language (their notification preferences), from the reviewed catalogues of i18n/inst-calendar
  *    (`words`); a calendar's names and titles are the tenant's own.
- *  · More kinds plug in as a CalendarSource (exam sittings S1-ASM, office-hour bookings S1-OFF): `sources`.
+ *  · Exams (S1-ASM: a learner's own sittings, the exams of the classes a teacher teaches, a ward's) and office-hour
+ *    bookings (S1-OFF) come in through the use cases those features give (examsOfLearner, examsTaughtBy,
+ *    officeBookingsOf). More kinds plug in as a CalendarSource: `sources`.
  *  · A person's own: an agent or a service is refused (not_a_person); the address is never shown over MCP.
  */
 import { sha256Hex } from '../../../kernel/bytes.ts';
@@ -48,6 +51,8 @@ import { effectiveCalendar } from '../../org/application/school.ts';
 import { meetingsOfPerson, tenantTimeZone } from '../../planning/application/schedule.ts';
 import { addDays, dayAt, instantOf } from '../../planning/domain/schedule/time.ts';
 import { message, type Catalogs } from '../../communication/application/deliver.ts';
+import { officeBookingsOf } from '../../communication/application/office.ts';
+import { examsOfLearner, examsTaughtBy } from '../../assessment/application/exams.ts';
 import { dayAfter, icsCalendar, type IcsEvent, type IcsWhen } from '../domain/calendar/ics.ts';
 
 export interface CalendarDeps {
@@ -60,7 +65,7 @@ export interface CalendarDeps {
   readonly feedBase: string;
   /** the feed's words: locale → key → message (the reviewed catalogues of i18n/inst-calendar) */
   readonly words: Catalogs;
-  /** kinds other features add (S1-ASM's exam sittings, S1-OFF's office-hour bookings) */
+  /** kinds other features add beyond the built-in ones (BUILT_IN_SOURCES) */
   readonly sources?: readonly CalendarSource[];
   /** fetches per feed (default: none) */
   readonly limiter?: RateLimiter;
@@ -89,7 +94,7 @@ export interface FeedReader {
 
 /**
  * A kind of item a feed holds: what the reader may read of it in their span, run in their unit of work. A feature adds
- * its own (S1-ASM: exam sittings, S1-OFF: office-hour bookings) with its kind in CALENDAR_KINDS.
+ * its own with its kind in CALENDAR_KINDS (as S1-ASM's exams and S1-OFF's office-hour bookings do).
  */
 export interface CalendarSource {
   readonly kind: string;
@@ -323,8 +328,95 @@ const schoolCalendar: CalendarSource = {
   },
 };
 
+/** the names of a tenant's rooms (resources), once per feed */
+const roomNames = new WeakMap<TenancyTx, Promise<Map<string, string>>>();
+const roomsOf = (tx: TenancyTx, r: FeedReader): Promise<Map<string, string>> => {
+  let p = roomNames.get(tx);
+  if (!p) {
+    p = tx.school.resources(r.tenantId, {}).then(list => new Map(list.map(x => [x.id, x.name])));
+    roomNames.set(tx, p);
+  }
+  return p;
+};
+const roomsText = (rooms: Map<string, string>, ids: readonly string[]): string | undefined => {
+  const names = ids.map(id => rooms.get(id)).filter((x): x is string => x !== undefined);
+  return names.length ? names.join(', ') : undefined;
+};
+
+// a school's exams (S1-ASM, docs/adr/085), behind the switch `exams`: a learner's own (their sitting's minutes and room
+// when they have one), those of the classes a teacher teaches, and a guardian's ward's as a guardian reads them
+const exams: CalendarSource = {
+  kind: 'exams',
+  async items(tx, r) {
+    if (!(await featureOn(tx, r.tenantId, 'exams'))) return [];
+    const rooms = await roomsOf(tx, r);
+    const category = r.word('inst.calendar.kind.exams');
+    const MIN = 60_000;
+    const out = new Map<string, FeedItem>();
+    const add = (
+      e: { id: string; title: string; startsAt: number | null; minutes: number; rooms: readonly string[] },
+      sitting: { minutes: number; roomId: string | null } | null,
+      ward?: { personId: string; name: string },
+    ): void => {
+      if (e.startsAt === null) return;
+      const id = ward ? uid('exam', e.id, wardMark(r.tenantId, ward.personId)) : uid('exam', e.id);
+      if (out.has(id)) return;
+      const summary = r.word('inst.calendar.item.exam', { title: e.title });
+      const location = roomsText(rooms, sitting?.roomId ? [sitting.roomId] : e.rooms);
+      out.set(id, {
+        kind: 'exams',
+        uid: id,
+        start: { at: e.startsAt },
+        end: { at: e.startsAt + (sitting?.minutes ?? e.minutes) * MIN },
+        summary: ward ? forWard(r, ward.name, summary) : summary,
+        ...(location !== undefined ? { location } : {}),
+        categories: [category],
+      });
+    };
+    for (const x of await examsOfLearner(tx, r.tenantId, r.personId, r.from, r.to)) add(x.exam, x.sitting);
+    for (const e of await examsTaughtBy(tx, r.tenantId, r.from, r.to)) add(e, null);
+    for (const w of r.wards) for (const x of await examsOfLearner(tx, r.tenantId, w.personId, r.from, r.to)) add(x.exam, x.sitting, w);
+    return [...out.values()];
+  },
+};
+
+// office-hour bookings (S1-OFF, docs/adr/086), behind the switch `office`: those the person is in — as the member of the
+// staff, the one who comes or the one who booked — and a guardian's ward's as a guardian reads them; a room's name, never
+// the call's address (it stays in the app)
+const officeHours: CalendarSource = {
+  kind: 'office_hours',
+  async items(tx, r) {
+    if (!(await featureOn(tx, r.tenantId, 'office'))) return [];
+    const rooms = await roomsOf(tx, r);
+    const category = r.word('inst.calendar.kind.office_hours');
+    const wards = new Map(r.wards.map(w => [w.personId, w]));
+    const out = new Map<string, FeedItem>();
+    const lists = [
+      await officeBookingsOf(tx, r.tenantId, r.personId, r.from, r.to),
+      ...(await Promise.all(r.wards.map(w => officeBookingsOf(tx, r.tenantId, w.personId, r.from, r.to)))),
+    ];
+    for (const b of lists.flat()) {
+      if (b.status !== 'confirmed' || out.has(b.id)) continue;
+      // a booking for a ward the person did not take part in themselves carries the ward's name
+      const ward = b.attendeeId !== r.personId && b.staffId !== r.personId ? wards.get(b.attendeeId) : undefined;
+      const summary = r.word('inst.calendar.item.office');
+      const location = b.place.resourceId !== null ? rooms.get(b.place.resourceId) : undefined;
+      out.set(b.id, {
+        kind: 'office_hours',
+        uid: ward ? uid('office', b.id, wardMark(r.tenantId, ward.personId)) : uid('office', b.id),
+        start: { at: b.startsAt },
+        end: { at: b.endsAt },
+        summary: ward ? forWard(r, ward.name, summary) : summary,
+        ...(location !== undefined ? { location } : {}),
+        categories: [category],
+      });
+    }
+    return [...out.values()];
+  },
+};
+
 /** the kinds every feed may hold, in CALENDAR_KINDS order */
-export const BUILT_IN_SOURCES: readonly CalendarSource[] = [lessons, syllabus, releases, assignments, schoolCalendar];
+export const BUILT_IN_SOURCES: readonly CalendarSource[] = [lessons, syllabus, releases, assignments, schoolCalendar, exams, officeHours];
 
 /** A whole feed as its person may read it now: the iCalendar text and how many events it holds. */
 export async function feedOf(

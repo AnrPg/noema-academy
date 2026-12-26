@@ -13,14 +13,19 @@ create table if not exists inst.calendar_feeds (
   person_id    text not null,
   version      integer not null check (version >= 1),
   token_hash   text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
-  kinds        text[] not null check (cardinality(kinds) between 1 and 10
-                                      and kinds <@ array['lessons', 'syllabus', 'releases', 'assignments', 'school_calendar']::text[]),
+  kinds        text[] not null,
   created_at   bigint not null,
   updated_at   bigint not null,
   last_read_at bigint,
   revoked_at   bigint,
   primary key (tenant_id, person_id)
 );
+
+-- what a feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): set on every run, so a database made before a kind was
+-- added (S1-ASM's exams, S1-OFF's office hours) takes it
+alter table inst.calendar_feeds drop constraint if exists calendar_feeds_kinds_check;
+alter table inst.calendar_feeds add constraint calendar_feeds_kinds_check check (cardinality(kinds) between 1 and 10
+  and kinds <@ array['lessons', 'syllabus', 'releases', 'assignments', 'school_calendar', 'exams', 'office_hours']::text[]);
 
 -- nobody keeps a feed in their own name while their data in the tenant is being erased (042's inst.school_write_allowed)
 drop trigger if exists calendar_feeds_erasing on inst.calendar_feeds;

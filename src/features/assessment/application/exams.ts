@@ -117,6 +117,63 @@ const appliedCtx = (tenantId: string, examId: string, learnerId: string): string
 /** S1-MARK's release: until a person releases an exam's results, a learner's sheet shows no marks */
 const released = (): boolean => false;
 
+/* ── L4-ICS's extension points: a person's exams in their calendar feed ───────────────────────────────────────────── */
+
+/** the units above (and at) the units of a learner's places: where an exam set for a unit reaches them */
+async function placesOf(tx: TenancyTx, tenantId: string, learnerId: string): Promise<{ classes: Set<string>; units: Set<string> }> {
+  const places = await tx.enrolment.learnerPlaces(tenantId, learnerId);
+  const classes = new Set(places.classIds);
+  const units = new Set<string>();
+  const up = async (unitId: string | null) => {
+    if (unitId !== null) for (const a of await tx.school.ancestors(tenantId, unitId)) units.add(a.unitId);
+  };
+  for (const c of classes) await up((await tx.school.unitOfClass(tenantId, c))?.id ?? null);
+  for (const u of places.unitIds) await up(u);
+  return { classes, units };
+}
+
+/**
+ * The scheduled exams a learner sits that start in [from, to), each with their sitting when there is one (their own
+ * minutes and room), as the person asking may read them: the learner themselves, or a guardian of theirs (row-level
+ * security: inst.exam_sittings). An exam of their class, or one set for a unit their class or place is in.
+ */
+export async function examsOfLearner(
+  tx: TenancyTx,
+  tenantId: string,
+  learnerId: string,
+  from: number,
+  to: number,
+): Promise<readonly { readonly exam: Exam; readonly sitting: Sitting | null }[]> {
+  const { classes, units } = await placesOf(tx, tenantId, learnerId);
+  const sittings = new Map((await tx.exams.sittingsOf(tenantId, learnerId)).map(x => [x.examId, x]));
+  return (await tx.exams.exams(tenantId, { from, to }))
+    .filter(
+      e =>
+        e.status === 'scheduled' &&
+        (sittings.has(e.id) || (e.classId !== null ? classes.has(e.classId) : e.unitId !== null && units.has(e.unitId))),
+    )
+    .map(exam => ({ exam, sitting: sittings.get(exam.id) ?? null }));
+}
+
+/**
+ * The scheduled exams that start in [from, to) and are sat in a class the person asking teaches: its own, or one set for
+ * a unit the class is in.
+ */
+export async function examsTaughtBy(tx: TenancyTx, tenantId: string, from: number, to: number): Promise<readonly Exam[]> {
+  const standings = await tx.classroom.standings(tenantId);
+  const teaching = [...standings].filter(([, x]) => x.teacher).map(([c]) => c);
+  if (!teaching.length) return [];
+  const classes = new Set(teaching);
+  const units = new Set<string>();
+  for (const c of teaching) {
+    const u = (await tx.school.unitOfClass(tenantId, c))?.id ?? null;
+    if (u !== null) for (const a of await tx.school.ancestors(tenantId, u)) units.add(a.unitId);
+  }
+  return (await tx.exams.exams(tenantId, { from, to })).filter(
+    e => e.status === 'scheduled' && (e.classId !== null ? classes.has(e.classId) : e.unitId !== null && units.has(e.unitId)),
+  );
+}
+
 /* ── views ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export const examView = (e: Exam): Record<string, unknown> => ({

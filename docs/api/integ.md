@@ -281,11 +281,13 @@ Input:
           "syllabus",
           "releases",
           "assignments",
-          "school_calendar"
+          "school_calendar",
+          "exams",
+          "office_hours"
         ]
       },
       "minItems": 1,
-      "maxItems": 5
+      "maxItems": 7
     },
     "reset": {
       "type": "boolean"
@@ -336,11 +338,13 @@ Output:
           "syllabus",
           "releases",
           "assignments",
-          "school_calendar"
+          "school_calendar",
+          "exams",
+          "office_hours"
         ]
       },
       "minItems": 1,
-      "maxItems": 5
+      "maxItems": 7
     },
     "version": {
       "type": "integer",
@@ -1055,11 +1059,13 @@ Output:
           "syllabus",
           "releases",
           "assignments",
-          "school_calendar"
+          "school_calendar",
+          "exams",
+          "office_hours"
         ]
       },
       "minItems": 1,
-      "maxItems": 5
+      "maxItems": 7
     },
     "version": {
       "type": "integer",
@@ -1164,11 +1170,13 @@ Output:
           "syllabus",
           "releases",
           "assignments",
-          "school_calendar"
+          "school_calendar",
+          "exams",
+          "office_hours"
         ]
       },
       "minItems": 1,
-      "maxItems": 5
+      "maxItems": 7
     },
     "version": {
       "type": "integer",

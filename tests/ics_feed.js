@@ -7,7 +7,8 @@
 // they may read them: a learner their classes', a teacher the published work they set, a guardian their ward's (named),
 // nobody anyone else's. Each kind follows its feature's switch; the switch `calendar` governs the operations and the
 // feed (off: 404). The address answers 404 the same way for every reason; the ETag ignores DTSTAMP (304); a fetch is
-// rate-limited. A person's own: an agent or a service is refused. Other features plug their kinds in (S1-OFF, S1-ASM).
+// rate-limited. A person's own: an agent or a service is refused. Exams (S1-ASM) and office-hour bookings (S1-OFF) are
+// kinds of their own, each behind its feature's switch (`exams`, `office`).
 // Every command emits its event (schemas checked; ids, never the address) and is audited; the words exist in five
 // languages and the feed speaks the person's.
 'use strict';
@@ -41,6 +42,9 @@ const ok = (cond, what) => {
   const { handleScheduleOperations } = await src('features/planning/application/schedule.ts');
   const { handleAssignmentOperations } = await src('features/assignments/application/assignments.ts');
   const { handleNotifyOperations } = await src('features/communication/application/notify.ts');
+  const { handleOfficeOperations } = await src('features/communication/application/office.ts');
+  const { handleExamOperations } = await src('features/assessment/application/exams.ts');
+  const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { handleCalendarOperations, calendarFeedEndpoint } = await src('features/integrations/application/calendar.ts');
   const { icsProblems } = await src('features/integrations/domain/calendar/ics.ts');
   const { CALENDAR_RULES, CALENDAR_KINDS, FEED_STATES, CALENDAR_TOKEN_PATTERN } = await src('contracts/calendar.ts');
@@ -72,6 +76,8 @@ const ok = (cond, what) => {
   handleScheduleOperations(bus, deps);
   handleAssignmentOperations(bus, deps);
   handleNotifyOperations(bus, deps);
+  handleOfficeOperations(bus, deps);
+  handleExamOperations(bus, { ...deps, random, cipher: ephemeralCipher() });
 
   // the calendar: a key of the server, the feeds' address, the words of all five languages (en reviewed, the rest drafts)
   const hmac = key => m => Promise.resolve(crypto.createHmac('sha256', key).update(m).digest('base64url'));
@@ -82,12 +88,7 @@ const ok = (cond, what) => {
     words[loc] = Object.fromEntries(Object.entries(raw).filter(([k, v]) => !k.startsWith('@') && typeof v === 'string'));
   }
   const BASE = 'https://api.example.test/calendar/v1';
-  const officeHours = {
-    kind: 'office_hours',
-    items: async (tx, r) =>
-      r.personId === 'l' ? [{ kind: 'office_hours', uid: 'office.oh0001@noema-academy', start: { at: Date.UTC(2027, 0, 20, 12) }, end: { at: Date.UTC(2027, 0, 20, 12, 15) }, summary: 'Office hour; with t, room 3' }] : [],
-  };
-  const calDeps = { ...deps, sign: hmac(KEY), feedBase: BASE, words, sources: [officeHours] };
+  const calDeps = { ...deps, sign: hmac(KEY), feedBase: BASE, words };
   handleCalendarOperations(bus, calDeps);
   const feedEndpoint = calendarFeedEndpoint(calDeps);
 
@@ -164,7 +165,7 @@ const ok = (cond, what) => {
   const root = data(await run('org.create_unit', { tenantId, kind: 'school', name: 'Lyceum of Athens' }, 'o')).id;
   const u2b = data(await run('org.create_unit', { tenantId, parentId: root, kind: 'class', name: '2B', classId: c2b }, 'o')).id;
   await run('org.create_unit', { tenantId, parentId: root, kind: 'class', name: 'Greek A', classId: cgr }, 'o');
-  await run(
+  const rootCal = await run(
     'org.define_calendar',
     {
       tenantId,
@@ -199,6 +200,19 @@ const ok = (cond, what) => {
   const essay = await assign(c2b, 't', 'Essay: fractions, decimals; more', Date.UTC(2027, 0, 15, 15));
   await assign(c2b, 't', 'Draft quiz', Date.UTC(2027, 0, 22, 15), false);
   await assign(cgr, 'u', 'Greek letters', Date.UTC(2027, 0, 16, 15));
+  // an exam of 2B on Thursday 21 January, 10:00 Athens, in Room 12 (S1-ASM)
+  const termId = data(rootCal).periods.find(p => p.kind === 'term').id;
+  const exam = data(await run('assess.create', { tenantId, termId, classId: c2b, title: 'Fractions test', kind: 'written', measures: ['calculation'], minutes: 60 }, 't')).exam;
+  const examSched = await run('assess.schedule', { tenantId, examId: exam.id, revision: exam.revision, day: '2027-01-21', starts: '10:00', rooms: [room] }, 't');
+  ok(code(examSched) === 'ok', '2B’s exam: Thursday 21 January, 10:00 Athens, Room 12');
+  // l sits it with 15 minutes more in a room of their own (their sitting, as S1-ASM's accommodations make it)
+  const room3 = data(await run('org.add_resource', { tenantId, kind: 'room', name: 'Room 3', capacity: 4 }, 'o')).id;
+  const sit = { tenantId, examId: exam.id, classId: c2b, unitId: u2b, learnerId: 'l', variantId: null, minutes: 75, roomId: room3, accommodationsSealed: null, accommodated: true, comparable: true, pending: false, oralCheck: false, status: 'planned', oralStartedAt: null, updatedBy: 't', updatedAt: now, revision: 1 };
+  ok(await store.transact('t', tx => tx.exams.saveSitting(sit, 0)), 'l’s sitting: 75 minutes in Room 3');
+  // t's office hours, Mondays 15:00–16:00 Athens in Room 12 (S1-OFF); g books Monday 11 January 15:20 for l
+  ok(code(await run('comm.publish_office_hours', { tenantId, windows: [{ day: 1, start: '15:00', end: '16:00', slotMinutes: 20, place: { kind: 'room', resourceId: room } }] }, 't')) === 'ok', 't publishes office hours');
+  const booking = await run('comm.book_slot', { tenantId, staffId: 't', forId: 'l', startsAt: '2027-01-11T13:20:00.000Z', endsAt: '2027-01-11T13:40:00.000Z' }, 'g');
+  ok(code(booking) === 'ok', 'the guardian books a slot of t’s office hours for l');
 
   /* 1 · the operations: none, connect, connect again, read */
   ok(data(await run('integ.get_feed_url', { tenantId }, 'l')).state === 'none', 'no feed yet: state none');
@@ -238,7 +252,10 @@ const ok = (cond, what) => {
   const term = lev.find(e => text(e.SUMMARY.value) === 'Spring term');
   ok(term && term.DTSTART.value === '20270111' && term.DTEND.params === ';VALUE=DATE' && term.DTEND.value === '20270616' && text(term.CATEGORIES.value) === 'Term', 'the term: all-day, its end exclusive');
   ok(lSum.includes('2B trip, Delphi') && lSum.includes('Independence Day'), "the school's calendar and their class's own");
-  ok(lSum.includes('Office hour; with t, room 3'), 'a kind another feature adds (S1-OFF office hours) comes in through a source');
+  const lExam = lev.find(e => e.UID.value.startsWith(`exam.${exam.id}@`));
+  ok(lExam && lExam.DTSTART.value === '20270121T080000Z' && lExam.DTEND.value === '20270121T091500Z' && text(lExam.SUMMARY.value) === 'Exam: Fractions test' && text(lExam.LOCATION.value) === 'Room 3' && text(lExam.CATEGORIES.value) === 'Exams', 'the learner’s exam (S1-ASM): its time, and their own sitting’s length and room');
+  const lOffice = lev.find(e => e.UID.value.startsWith('office.'));
+  ok(lOffice && lOffice.DTSTART.value === '20270111T132000Z' && lOffice.DTEND.value === '20270111T134000Z' && text(lOffice.SUMMARY.value) === 'Office hours appointment' && text(lOffice.LOCATION.value) === 'Room 12' && text(lOffice.CATEGORIES.value) === 'Office hours', 'the office-hours slot booked for them (S1-OFF), without anyone’s name');
   ok(!/Kostas|Maria|Lena/.test(lr.body), 'no one’s name: not a classmate’s, not even their own');
   ok(new Set(lev.map(e => e.UID.value)).size === lev.length && lev.every(e => e.DTSTAMP.value.endsWith('Z')), 'UIDs unique; a DTSTAMP in UTC each');
 
@@ -258,7 +275,7 @@ const ok = (cond, what) => {
   const only = await run('integ.connect_calendar', { tenantId, kinds: ['lessons'] }, 'l');
   ok(code(only) === 'ok' && data(only).url === lFeed.url && data(only).kinds.join() === 'lessons', 'kinds: lessons only, the same address');
   const lessonsOnly = eventsOf((await fetchFeed(lFeed.url)).body);
-  ok(lessonsOnly.every(e => e.UID.value.startsWith('lesson.') || e.UID.value.startsWith('office.')) && lessonsOnly.length === 5, `only the lessons (and the kinds other features add): ${lessonsOnly.length}`);
+  ok(lessonsOnly.every(e => e.UID.value.startsWith('lesson.')) && lessonsOnly.length === 4, `only the lessons: ${lessonsOnly.length}`);
   ok(code(await run('integ.connect_calendar', { tenantId, kinds: [] }, 'l')) === 'input.invalid', 'at least one kind');
   const reset = await run('integ.connect_calendar', { tenantId, kinds: [...CALENDAR_KINDS], reset: true }, 'l');
   ok(code(reset) === 'ok' && data(reset).url !== lFeed.url && data(reset).version === 2, 'a reset: a new address (version 2)');
@@ -274,16 +291,24 @@ const ok = (cond, what) => {
   const m = await feedOfPerson('m');
   ok(m.problems.length === 0 && summaries(m.events).includes('Greek A') && summaries(m.events).some(s => s.startsWith('Due: Greek letters')), "m: Greek A's lessons and work");
   ok(!/2B|Essay|Fractions|Delphi|Lena|Kostas/.test(m.body), "m: nothing of 2B, not its trip, nobody's name");
+  ok(!m.events.some(e => /^(exam|office)\./.test(e.UID.value)), 'm: not 2B’s exam, nobody’s booking');
   const t = await feedOfPerson('t');
   const tSum = summaries(t.events);
   ok(t.problems.length === 0 && tSum.filter(s => s === '2B maths').length === 4 && tSum.some(s => s.startsWith('Due: Essay')) && !tSum.some(s => s.includes('Draft quiz')), 'the teacher: their lessons and the published work they set, no draft');
   ok(!/Lena|Kostas|Maria|Greek/.test(t.body), "the teacher: no learner's name, nothing of a class they do not teach");
+  const tExam = t.events.find(e => e.UID.value.startsWith(`exam.${exam.id}@`));
+  ok(tExam && tExam.DTEND.value === '20270121T090000Z' && text(tExam.LOCATION.value) === 'Room 12' && tSum.includes('Office hours appointment'), 'the teacher: the exam of the class they teach (its own length and room), the slot booked with them');
+  const k = await feedOfPerson('k');
+  const kExam = k.events.find(e => e.UID.value.startsWith(`exam.${exam.id}@`));
+  ok(kExam && kExam.DTEND.value === '20270121T090000Z' && text(kExam.LOCATION.value) === 'Room 12' && !k.events.some(e => e.UID.value.startsWith('office.')), 'k (2B, no sitting yet): the exam’s date, its length and room; not l’s booking');
   const g = await feedOfPerson('g');
   const gSum = summaries(g.events);
   ok(g.problems.length === 0 && gSum.filter(s => s === 'Lena: 2B maths').length === 4, `the guardian: their ward's lessons, named: ${gSum.filter(s => s.startsWith('Lena')).length}`);
   ok(gSum.includes('Lena: Due: Essay: fractions, decimals; more · 2B maths'), "the guardian: the ward's due times (as on the guardian's board)");
   ok(gSum.includes('2B trip, Delphi') && gSum.includes('Spring term'), "the guardian: the ward's school calendar");
-  ok(!/Kostas|Maria|Greek|Fractions|Opens:/.test(g.body), 'the guardian: nothing of another learner, no syllabus or openings (what a guardian reads)');
+  const gExam = g.events.find(e => e.UID.value.startsWith(`exam.${exam.id}.`));
+  ok(gExam && text(gExam.SUMMARY.value) === 'Lena: Exam: Fractions test' && gExam.DTEND.value === '20270121T091500Z' && gSum.includes('Lena: Office hours appointment'), "the guardian: the ward's exam as the ward sits it and the slot they booked for them, named");
+  ok(!/Kostas|Maria|Greek|Fractions ·|Opens:/.test(g.body) && !g.events.some(e => /^(step|opens)\./.test(e.UID.value)), 'the guardian: nothing of another learner, no syllabus or openings (what a guardian reads)');
   const gLessonUids = g.events.filter(e => e.UID.value.startsWith('lesson.')).map(e => e.UID.value);
   ok(gLessonUids.every(u => !lev.some(e => e.UID.value === u)) && gLessonUids.every(u => !u.includes('.l@') && !u.includes('.l.')), "a ward's events have UIDs of their own, without the ward's id");
   const s = await feedOfPerson('s');
@@ -297,6 +322,14 @@ const ok = (cond, what) => {
   await run('org.set_feature', { tenantId, feature: 'school', enabled: false }, 'o');
   ok(!eventsOf((await fetchFeed(lUrl)).body).some(e => e.UID.value.startsWith('period.')), 'school off: no school calendar');
   await run('org.set_feature', { tenantId, feature: 'school', enabled: true }, 'o');
+  await run('org.set_feature', { tenantId, feature: 'exams', enabled: false }, 'o');
+  const noExams = eventsOf((await fetchFeed(lUrl)).body);
+  ok(!noExams.some(e => e.UID.value.startsWith('exam.')) && noExams.some(e => e.UID.value.startsWith('office.')), 'exams off: no exams; the rest stays');
+  await run('org.set_feature', { tenantId, feature: 'exams', enabled: true }, 'o');
+  await run('org.set_feature', { tenantId, feature: 'office', enabled: false }, 'o');
+  const noOffice = eventsOf((await fetchFeed(lUrl)).body);
+  ok(!noOffice.some(e => e.UID.value.startsWith('office.')) && noOffice.some(e => e.UID.value.startsWith('exam.')), 'office off: no office-hour bookings; the rest stays');
+  await run('org.set_feature', { tenantId, feature: 'office', enabled: true }, 'o');
   await run('org.set_feature', { tenantId, feature: 'calendar', enabled: false }, 'o');
   ok((await fetchFeed(lUrl)).status === 404, 'calendar off: the address answers 404');
   ok(why(await run('integ.get_feed_url', { tenantId }, 'l')) === 'switched_off' && why(await run('integ.connect_calendar', { tenantId }, 'l')) === 'switched_off', 'calendar off: the operations are refused (switched_off)');

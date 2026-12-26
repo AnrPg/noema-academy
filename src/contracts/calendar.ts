@@ -12,8 +12,9 @@
  *    assignments they hand in or set, the periods of their school's calendar (S1-HIER) — and a guardian's, those of
  *    their wards that a guardian may already read (the lessons and calendar of the classes the ward is in, the
  *    assignments' titles and due times: docs/adr/046). Each kind can be left out (`kinds`).
- *  · New kinds come with the tasks that bring their data: exam sittings (S1-ASM) and office-hour bookings (S1-OFF) add
- *    their kind here and a source to the feed (src/features/integrations/application/calendar.ts, CalendarSource).
+ *  · New kinds come with the tasks that bring their data: exam sittings (S1-ASM, `exams`) and office-hour bookings
+ *    (S1-OFF, `office_hours`) add their kind here and a source to the feed (src/features/integrations/application/
+ *    calendar.ts, CalendarSource).
  */
 
 export const CALENDAR_FEED_ID_PATTERN = '^cf_[A-Za-z0-9_-]{6,64}$';
@@ -23,7 +24,7 @@ export const CALENDAR_TOKEN_PATTERN = '^[A-Za-z0-9_-]{43}$';
 export const CALENDAR_FEED_PREFIX = '/calendar/v1';
 
 /** What a feed can hold; each one the person may leave out. */
-export const CALENDAR_KINDS = ['lessons', 'syllabus', 'releases', 'assignments', 'school_calendar'] as const;
+export const CALENDAR_KINDS = ['lessons', 'syllabus', 'releases', 'assignments', 'school_calendar', 'exams', 'office_hours'] as const;
 export type CalendarKind = (typeof CALENDAR_KINDS)[number];
 
 /** Why a calendar operation is refused (params.rule of input.constraint; words inst.calendar.problem.<rule>). */

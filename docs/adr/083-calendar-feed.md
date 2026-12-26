@@ -52,6 +52,8 @@ From 35 days back to 400 ahead, at most 5000 events:
 | releases | when content opens to their classes | the same | — |
 | assignments | the due time of the work they hand in (their own: variant, extension; not what they were excused from) | the due time of the published work of the classes they teach | the ward's due times, as on the guardian's board (ADR 046) |
 | school_calendar | the periods of their classes' units and the school's root | the same | the ward's classes' |
+| exams | the scheduled exams of their classes and of the units above them, with their own sitting's minutes and room | the scheduled exams sat in the classes they teach | the ward's, as the ward sits them |
+| office_hours | the office-hour slots they booked or were booked into | the slots booked with them | the slots booked for the ward (by the guardian, or the ward's own while the guardian reads them) |
 
 - No classmate, teacher or learner is named; a guardian's events carry the ward's name (the word
   `inst.calendar.item.ward_unnamed` when the guardian may not read it), and a ward's events have UIDs of their own made
@@ -60,6 +62,16 @@ From 35 days back to 400 ahead, at most 5000 events:
 - **Other features add their kinds** through a `CalendarSource` (src/features/integrations/application/calendar.ts): exam
   sittings (S1-ASM) and office-hour bookings (S1-OFF) plug in there when they land; a source of a kind outside
   `CALENDAR_KINDS` is always in the feed.
+- S1-ASM's exams are the kind `exams` (ADR 085), behind the switch `exams`: the feed takes them from the use cases
+  `examsOfLearner` (a learner's own scheduled exams with their sitting, or a ward's as a guardian reads them) and
+  `examsTaughtBy` (the exams of the classes a teacher teaches) in src/features/assessment/application/exams.ts, each event
+  titled "Exam: <title>" with its room and the length of the sitting, never which accommodations a sitting applies.
+- S1-OFF's office-hour bookings are the kind `office_hours` (ADR 086), behind the switch `office`: the feed takes the
+  confirmed bookings of the person and of each ward from `officeBookingsOf` (src/features/communication/application/
+  office.ts), titled without anyone's name and placed in their room; the address of an outside video call stays in the
+  app.
+- Both kinds are in `CALENDAR_KINDS` (a feed holds them by default), and 049_calendar_feeds.sql sets the list a feed may
+  hold on every run.
 - The words (a step's day, "Opens:", "Due:", a ward's name, the kinds as categories, the calendar's name and description)
   are in the person's language (their notification preferences), from the reviewed catalogues of i18n/inst-calendar, as
   e-mails are (docs/i18n.md: a draft is never served); the school's, classes' and periods' names are the school's own.

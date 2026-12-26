@@ -2,5 +2,5 @@ inst.calendar.kind.*      # inst.calendar.kind.<kind>: what a feed holds (src/co
 inst.calendar.period.*    # inst.calendar.period.<kind>: a period of the school's calendar (src/contracts/school.ts PERIOD_KINDS), the feed's category
 inst.calendar.state.*     # inst.calendar.state.<state>: where a feed stands (FEED_STATES; the screens of UI-4)
 inst.calendar.problem.*   # inst.calendar.problem.<rule>: a refusal of a calendar-feed operation (CALENDAR_RULES, error params.rule)
-inst.calendar.item.*      # inst.calendar.item.<step|opens|due|ward|ward_unnamed>: an event's title in the feed (calendar.ts)
+inst.calendar.item.*      # inst.calendar.item.<step|opens|due|exam|office|ward|ward_unnamed>: an event's title in the feed (calendar.ts)
 inst.calendar.feed.*      # inst.calendar.feed.<name|description>: the feed's name and description in a calendar app

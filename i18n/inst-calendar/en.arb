@@ -4,7 +4,7 @@
   "@inst.calendar.feed.name": {
     "description": "The name of a person’s calendar feed in their calendar app. {tenant}: the school’s (tenant’s) name."
   },
-  "inst.calendar.feed.description": "Your lessons, syllabus, due dates and school calendar, kept up to date by Noema Academy.",
+  "inst.calendar.feed.description": "Your lessons, syllabus, due dates, exams, office hours and school calendar, kept up to date by Noema Academy.",
   "@inst.calendar.feed.description": {
     "description": "The description of a person’s calendar feed in their calendar app."
   },
@@ -28,6 +28,14 @@
   "@inst.calendar.kind.school_calendar": {
     "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
   },
+  "inst.calendar.kind.exams": "Exams",
+  "@inst.calendar.kind.exams": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
+  "inst.calendar.kind.office_hours": "Office hours",
+  "@inst.calendar.kind.office_hours": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
   "inst.calendar.item.step": "{step} · {class}",
   "@inst.calendar.item.step": {
     "description": "A day of the syllabus in the calendar: a step (topic) of a Roadmap taught that day. {step}: the step’s title; {class}: the class’s title."
@@ -39,6 +47,14 @@
   "inst.calendar.item.due": "Due: {title} · {class}",
   "@inst.calendar.item.due": {
     "description": "An assignment’s due time, in the calendar. {title}: the assignment’s title; {class}: the class’s title."
+  },
+  "inst.calendar.item.exam": "Exam: {title}",
+  "@inst.calendar.item.exam": {
+    "description": "An exam the person sits, teaches or whose learner is their child, in the calendar. {title}: the exam’s title."
+  },
+  "inst.calendar.item.office": "Office hours appointment",
+  "@inst.calendar.item.office": {
+    "description": "A booked slot of a member of the staff’s office hours (a short meeting with them), in the calendar."
   },
   "inst.calendar.item.ward": "{name}: {summary}",
   "@inst.calendar.item.ward": {
