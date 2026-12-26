@@ -974,6 +974,8 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
     opened afterwards becomes the one a reload reopens again. A course always opens inside the frame, also with `shell: false`
     (2026-12-26, P2_BRIEF: the whole page of a course is gone); a course address given with the link (`?subject=lang:<id>#/grammar/de`,
     an older whole-page link) opens there too, at `#/lang/<id>/grammar/de` (`COURSE_VIEW_NAMES`, `src/ports/lang-screens/views.ts`).
+    While the page carries `?subject=lang:<id>`, such an address typed or followed later (`#/lesson/fd.01`, `#/home`) opens
+    inside the frame the same way (`src/composition/shell/languages.ts`, before the frame routes it); a page of the frame keeps its own.
   * **Look**: the course uses the frame's variables (`--bg`, `--paper`, `--ink`, `--line`, `--acc`, `--acc-soft`, `--font`, `--display`;
     `src/ui/screens/languages/css/97_frame.css`, everything under `body.ns-on`) and the older tokens the themes bridge to them, so it wears the
     learner's character like every other page. Tested by `tests/lang_frame.js` (phone 390 px and desktop 1280 px).

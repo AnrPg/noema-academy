@@ -99,7 +99,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/create_roadmap.ts` | 115 | 28 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/link_roadmap_steps.ts` | 99 | 24 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/save_roadmap_translation.ts` | 83 | 20 | with each answer of the tool | 1 | 1 |  |
-| `docs/LANGUAGES.md` | 251,520 | 62,880 | when the agent reads it (skill references/, connector guide) | 1,197 | 697 | L.package (§10.2), L.task |
+| `docs/LANGUAGES.md` | 251,781 | 62,945 | when the agent reads it (skill references/, connector guide) | 1,198 | 698 | L.package (§10.2), L.task |
 | `tools/CONTENT_SPEC.md` | 86,270 | 21,567 | when the agent reads it (skill references/, connector guide) | 567 | 395 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
 | `docs/CURRICULUM.md` | 55,589 | 13,897 | when the agent reads it (skill references/, connector guide) | 323 | 190 | shape, dag, audit, expand, plan, next, import |
 | `docs/library/law.md` | 49,597 | 12,399 | when the agent reads it (skill references/, connector guide) | 629 | 173 |  |

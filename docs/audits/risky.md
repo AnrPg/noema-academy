@@ -33,4 +33,4 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 27 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
 | 28 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
 | 29 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
-| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1221` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1223` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
