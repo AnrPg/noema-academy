@@ -25,7 +25,7 @@
   "loader.edit.share": "Κοινή χρήση ή δημοσίευση",
   "loader.cancel": "Άκυρο",
   "loader.err.loadScript": "Δεν φορτώθηκε το {file}",
-  "loader.err.langScreens": "Το μάθημα γλώσσας δεν άνοιξε. Ελέγξτε τη σύνδεσή σας και φορτώστε ξανά την εφαρμογή.",
+  "loader.err.langScreens": "Το μάθημα γλώσσας δεν άνοιξε. Έλεγξε τη σύνδεσή σου και φόρτωσε ξανά την εφαρμογή.",
   "loader.pack.gettingNew": "Κατεβαίνει η νέα έκδοση του «{title}»…",
   "loader.pack.upToDate": "Το «{title}» είναι ενημερωμένο",
   "loader.pack.network": "δίκτυο",
