@@ -209,6 +209,17 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       assert.equal((await run('l', tx => tx.programmes.members(TN, 'l'))).length, 1);
       assert.equal((await run('s', tx => tx.programmes.members(TN, 'l'))).length, 1);
       assert.deepEqual(await run('m', tx => tx.programmes.members(TN, 'l')), []);
+      // the cohort: every admission the asker may see, by the day admitted (the office: all; a learner: their own)
+      await run('s', tx => tx.programmes.admit({ ...m, personId: 'm', from: T0 + 5 }));
+      assert.deepEqual(
+        (await run('s', tx => tx.programmes.cohort(TN, 'pg_000001'))).map(x => x.personId),
+        ['l', 'm'],
+      );
+      assert.deepEqual(
+        (await run('l', tx => tx.programmes.cohort(TN, 'pg_000001'))).map(x => x.personId),
+        ['l'],
+      );
+      assert.deepEqual(await run('s', tx => tx.programmes.cohort(TN, 'pg_000002')), []);
     });
 
     test('settings of registration: the office sets them per tenant, programme and section; a learner reads them', async () => {

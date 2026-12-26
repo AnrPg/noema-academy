@@ -25,7 +25,8 @@
  * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/096; it needs
  *   `school` on too), and
  * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/097), and
- * graduation rules, the degree audit, what-if and transcripts (`graduation`, docs/adr/101, 102; it needs `programmes` on too).
+ * graduation rules, the degree audit, what-if and transcripts (`graduation`, docs/adr/101, 102; it needs `programmes` on too),
+ * and quality-assurance packs of a programme (`qa_exports`, docs/adr/106; it needs `programmes` on too).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -65,6 +66,7 @@ export const FEATURES = [
   'lrs',
   'wellbeing_alerts',
   'graduation',
+  'qa_exports',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -455,6 +457,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'cred.preview_transcript',
     'cred.issue_transcript',
   ],
+  // quality-assurance packs of a programme (docs/adr/106); off, no pack is previewed or made and no history is read; the
+  // receipts stay
+  qa_exports: ['report.list_qa_templates', 'report.preview_qa_pack', 'report.export_qa_pack', 'report.list_qa_exports'],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

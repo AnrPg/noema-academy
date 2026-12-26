@@ -273,10 +273,10 @@ export function schoolReportsFor(db: { t: SchoolReportsTables }, f: RowFacts): S
       const r = db.t.reportExports.get(id);
       return Promise.resolve(r && r.tenantId === tenantId && may(P.exp.select, exportRow(r)) ? r : null);
     },
-    exports(tenantId, limit) {
+    exports(tenantId, limit, kind) {
       return Promise.resolve(
         [...db.t.reportExports.values()]
-          .filter(r => r.tenantId === tenantId && may(P.exp.select, exportRow(r)))
+          .filter(r => r.tenantId === tenantId && (kind === undefined || r.kind === kind) && may(P.exp.select, exportRow(r)))
           .sort((a, b) => b.requestedAt - a.requestedAt || byText(b.id, a.id))
           .slice(0, limit),
       );

@@ -37,6 +37,11 @@ export interface ProgrammeStore {
   admit(m: ProgrammeMember): Promise<'admitted' | 'already'>;
   /** A learner's programmes, as the asker may see them, oldest first. */
   members(tenantId: string, personId: string): Promise<readonly ProgrammeMember[]>;
+  /**
+   * A programme's learners, every admission (running or ended) the asker may see, by the day admitted, then person: the
+   * cohort a quality-assurance pack counts (U1-QA, docs/adr/106).
+   */
+  cohort(tenantId: string, programmeId: string): Promise<readonly ProgrammeMember[]>;
   /** Keep a section: new (`expected` 0) or at revision `expected` (false: stale, or not the asker's). */
   saveSection(s: CourseSection, expected: number): Promise<boolean>;
   /** The tenant's sections (of those classes, or of that course, or all). */
