@@ -25,6 +25,6 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [pedagogy](pedagogy.md) | 14 |
 | [plan](plan.md) | 35 |
 | [Platform](platform.md) | 8 |
-| [report](report.md) | 24 |
+| [report](report.md) | 28 |
 | [tdev](tdev.md) | 23 |
 | [tutor](tutor.md) | 21 |

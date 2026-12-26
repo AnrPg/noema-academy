@@ -78,7 +78,7 @@ const field = obj(
     learners: bool(),
     required: bool(),
     status: oneOf(QA_FIELD_STATUSES),
-    reason: nullable(oneOf(QA_REASONS)),
+    reason: { enum: [...QA_REASONS, null] },
     value: { type: ['number', 'boolean', 'array', 'null'], items: bin, description: 'null unless status ok; bins for a distribution' },
   },
   ['key', 'section', 'measure', 'source', 'unit', 'learners', 'required', 'status', 'reason', 'value'],
