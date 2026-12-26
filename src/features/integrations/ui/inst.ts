@@ -32,7 +32,7 @@ const screen = (name: string, path: string, title: string, roles: readonly Role[
 });
 
 export const LMS_SCREENS: readonly InstScreenDef[] = [
-  screen('home', 'lms', 'home.title', MANAGERS, { nav: { label: 'inst.lms.nav', icon: 'link', order: 59, sub: 'inst.lms.navSub' } }),
+  screen('home', 'lms', 'home.title', MANAGERS, { nav: { label: 'inst.lms.nav', icon: 'link', order: 65, sub: 'inst.lms.navSub' } }),
   screen('connect', 'lms/connect', 'connect.title', MANAGERS, { parent: 'lms.home' }),
   screen('launch', 'lms/launch', 'launch.title', ANYONE),
   screen('classlist', 'lms/class/:classId', 'roster.title', TEACHING, { parent: 'class.space' }),
