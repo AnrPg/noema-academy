@@ -204,12 +204,13 @@ def tool_blob_files(sdir, aid):
 
 
 def _tool_blobs(sdir, aid, a, probs):
-    """workspace.blobs from activities/<aid>/files/ (a blobs field already in task.json is checked against the files)"""
+    """workspace.blobs from activities/<aid>/files/ (a blobs field already in task.json is checked against the files); a task on the
+    learner's own computer (environment companion, docs/adr/078) gets the same files as local.blobs"""
     found = tool_blob_files(sdir, aid)
     if not found: return
-    w = a.get("workspace")
-    if not isinstance(w, dict):
-        probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds files but the task names no workspace"); return
+    w, l = a.get("workspace"), a.get("local")
+    if not isinstance(w, dict) and not isinstance(l, dict):
+        probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds files but the task names no workspace (nor local)"); return
     blobs, total = {}, 0
     for path, f, link in found:
         where = f"activities/{aid}/files/{path}"
@@ -226,13 +227,15 @@ def _tool_blobs(sdir, aid, a, probs):
         blobs[path] = {"sha256": h.hexdigest(), "bytes": size}
     if len(blobs) > TOOL_BLOBS: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {len(blobs)} files, at most {TOOL_BLOBS}")
     if total > TOOL_BLOBS_BYTES: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {total} bytes, at most {TOOL_BLOBS_BYTES >> 20} MB in all")
-    for p in blobs:
-        if isinstance(w.get("files"), dict) and p in w["files"]:
-            probs.append(f"ERROR activity {aid}: {p} is both a text file of workspace.files and a file of activities/{aid}/files/")
-    given = w.get("blobs")
-    if isinstance(given, dict) and given != blobs:
-        probs.append(f"ERROR activity {aid}: workspace.blobs does not match activities/{aid}/files/ (leave it out: it is built from the files)")
-    w["blobs"] = blobs
+    for name, x in (("workspace", w), ("local", l)):
+        if not isinstance(x, dict): continue
+        for p in blobs:
+            if isinstance(x.get("files"), dict) and p in x["files"]:
+                probs.append(f"ERROR activity {aid}: {p} is both a text file of {name}.files and a file of activities/{aid}/files/")
+        given = x.get("blobs")
+        if isinstance(given, dict) and given != blobs:
+            probs.append(f"ERROR activity {aid}: {name}.blobs does not match activities/{aid}/files/ (leave it out: it is built from the files)")
+        x["blobs"] = blobs
 
 def load_activities(sdir):
     """activities/ of a subject folder → (registry for the pack, problems). Bundles and string tables are read in."""
@@ -327,7 +330,8 @@ def load_activities(sdir):
                     else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
                 except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
             _tool_blobs(sdir, aid, a, probs)
-            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")], sort_keys=True, ensure_ascii=False))
+            # "local" (docs/adr/078) counts only when the task has one: the hashes of the tasks before it stay the same
+            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")] + ([a["local"]] if "local" in a else []), sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
             f = os.path.join(sdir, entry)

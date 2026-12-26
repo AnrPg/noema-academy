@@ -85,6 +85,16 @@ const RULES: readonly Rule[] = [
   ['workspace.ticket', f('auth.invalid_token', 'permanent', 401, 'reread')],
   // an image's probe that gave no reading (phase 5): the file may be broken or too large; another check may read it
   ['workspace.probe', f('dependency.unavailable', 'unknown', 502, 'retry_same_key')],
+  // the Noema Companion on the learner's computer (docs/adr/077)
+  ['companion.absent', f('dependency.unavailable', 'transient', 503, 'wait_retry')],
+  ['companion.blocked', f('auth.forbidden', 'permanent', 403, 'read_rule')],
+  ['companion.unpaired', f('auth.invalid_token', 'permanent', 401, 'read_rule')],
+  ['companion.outdated', f('dependency.contract_mismatch', 'permanent', 409, 'upgrade')],
+  ['companion.denied', f('auth.forbidden', 'permanent', 403, 'stop')],
+  ['companion.program_missing', f('state.not_found', 'permanent', 404, 'read_rule')],
+  ['companion.bridge_missing', f('dependency.unavailable', 'permanent', 409, 'read_rule')],
+  ['companion.pair_code', f('input.schema.invalid', 'permanent', 400, 'fix_input')],
+  ['companion.pair_expired', f('state.not_found', 'permanent', 410, 'new_key')],
   // the app's own codes
   ['invariant.failed', f('internal.invariant_violation', 'unknown', 500, 'report')],
   ['internal.unexpected', f('internal.unexpected', 'unknown', 500, 'report')],

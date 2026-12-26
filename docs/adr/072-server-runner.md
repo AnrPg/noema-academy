@@ -7,6 +7,7 @@
   (NoemaError and the failure classes); docs/INTERACTIVE_CODE.md "The server runner"; cloud/runner/ (the images and the
   Kubernetes manifests).
 * **See also:** ADR 074 (phase 5: the Blender and Wireshark images, their probes, `Workspaces.upload` and the starting files by sha256).
+* **See also:** ADR 077 and 078 (phase 6: the same Blender probe run by the Noema Companion on the learner's computer, a probe line graded with a nonce).
 
 ## Context
 

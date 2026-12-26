@@ -49,7 +49,7 @@ export const publishedWords = (e: NoemaError): string =>
   e.params.reason === 'no-source' ? 'engine.act.tool.publishedNoSource' : 'engine.act.tool.publishedRefused';
 
 /** the chip of where the learner works */
-const ENV_CHIP: Readonly<Record<ToolEnvironment, string>> = {
+const ENV_CHIP: Readonly<Record<Exclude<ToolEnvironment, 'companion'>, string>> = {
   localstack: 'engine.act.tool.chip.localstack',
   real: 'engine.act.tool.chip.account',
   'free-account': 'engine.act.tool.chip.freeAccount',
@@ -137,6 +137,9 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const envChip = (): HTMLElement => {
       const e = env();
       if (e === 'workspace') return chip(t(ENV_CHIP.workspace), { ico: 'term', tip: t('engine.act.tool.chip.workspaceTip') });
+      // the program on the learner's computer (docs/adr/078): its words wait for the owner's pick among the phase 6 mockups;
+      // until then the chip names the program only
+      if (e === 'companion') return chip(name, { ico: 'server' });
       return chip(e === 'localstack' ? t(ENV_CHIP.localstack) : t(ENV_CHIP[e], { tool: name }), {
         ico: e === 'localstack' ? 'server' : 'cloud',
         cls: e === 'localstack' ? '' : 'warn',
@@ -878,7 +881,9 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const drawPlace = (main: HTMLElement, foot: HTMLElement): void => {
       if (!links || !subject) return;
       const c = courseTasks(host.items(), task.tool, typeof init.locale === 'string' ? init.locale : null);
-      pick = place() ?? 'emulator';
+      // the AWS question has two answers; a course's computer choice (docs/adr/078) is asked by the screens of mockup M5
+      const had = place();
+      pick = had === 'account' ? 'account' : 'emulator';
       const group = h('div', { class: 'tt-pick', role: 'radiogroup', 'aria-labelledby': `tt-pq-${task.id}` });
       const card2 = (value: 'emulator' | 'account', head: (string | Node)[], lines: (string | Node | null)[]): HTMLElement => {
         const input = h('input', { type: 'radio', name: `tt-place-${task.id}`, value, class: 'tt-sr' });

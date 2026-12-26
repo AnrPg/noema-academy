@@ -1,0 +1,771 @@
+{
+  "$defs": {
+    "addin": {
+      "additionalProperties": false,
+      "description": "`POST /v1/programs/fusion/addin`",
+      "properties": {
+        "state": {
+          "oneOf": [
+            {
+              "const": "pending",
+              "description": "the learner is asked in the Companion; the answer comes as a `consent` event",
+              "type": "string"
+            },
+            {
+              "const": "installed",
+              "description": "nothing to ask: this version is installed",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "error": {
+      "additionalProperties": false,
+      "description": "Every refusal: `{ \"error\": { \"code\", \"message\", \"left\"? } }`",
+      "properties": {
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "description": "error.rs WIRE (the contract's COMPANION_WIRE_ERRORS) and EXTRA",
+              "enum": [
+                "origin",
+                "host",
+                "unpaired",
+                "pair_code",
+                "pair_expired",
+                "rate",
+                "too_large",
+                "bad_request",
+                "denied",
+                "outside_grant",
+                "no_grant",
+                "program_missing",
+                "bridge_missing",
+                "busy",
+                "timeout",
+                "sha256",
+                "exists",
+                "probe",
+                "unsupported",
+                "unavailable",
+                "internal"
+              ],
+              "type": "string"
+            },
+            "left": {
+              "description": "pair_code: the tries left",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "event": {
+      "additionalProperties": false,
+      "description": "What happened, for the page that polls `GET /v1/events?after=` (a list of these, `seq` growing by one): the learner's\nanswer in the Companion (consent: install the add-in, pick a folder), an add-in that connected or left, this pairing\nended, an update ready. One flat object, as the contract's `event`; `EventBody` builds the valid ones.",
+      "properties": {
+        "about": {
+          "enum": [
+            "addin",
+            "grant",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "grant": {
+          "additionalProperties": false,
+          "description": "A folder the learner picked in the Companion's native dialog (its full path stays on the computer).",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "description": "\"~/Noema\", or the folder's name when it is not under the home folder",
+              "type": "string"
+            },
+            "purpose": {
+              "description": "why it was asked (the page's words, ≤ 64 characters)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "purpose",
+            "label"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "consent",
+            "bridge",
+            "unpaired",
+            "update"
+          ],
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "allowed",
+            "denied",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "program": {
+          "enum": [
+            "fusion",
+            "blender",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "const": "connected",
+                  "description": "the add-in is running in Fusion and has dialled the Companion",
+                  "type": "string"
+                },
+                {
+                  "const": "installed",
+                  "description": "installed (this version), not connected: Fusion is closed, or must be restarted once",
+                  "type": "string"
+                },
+                {
+                  "const": "absent",
+                  "description": "not installed",
+                  "type": "string"
+                },
+                {
+                  "const": "outdated",
+                  "description": "an older add-in is installed",
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "seq",
+        "at",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "eventsQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "file": {
+      "additionalProperties": false,
+      "description": "`POST /v1/files`: a published starting file from the packs host, hash-checked, written into `<grant>/<folder>/<path>`.",
+      "properties": {
+        "bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "folder": {
+          "type": "string"
+        },
+        "grant": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "publisher": {
+          "description": "the publisher's id (a UUID)",
+          "type": "string"
+        },
+        "replace": {
+          "description": "overwrite a different file that is there (default: refuse)",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "subject": {
+          "description": "the pack's id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "grant",
+        "folder",
+        "path",
+        "publisher",
+        "subject",
+        "sha256",
+        "bytes"
+      ],
+      "type": "object"
+    },
+    "grant": {
+      "additionalProperties": false,
+      "description": "A folder the learner picked in the Companion's native dialog (its full path stays on the computer).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "description": "\"~/Noema\", or the folder's name when it is not under the home folder",
+          "type": "string"
+        },
+        "purpose": {
+          "description": "why it was asked (the page's words, ≤ 64 characters)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "purpose",
+        "label"
+      ],
+      "type": "object"
+    },
+    "grantRequest": {
+      "additionalProperties": false,
+      "description": "`POST /v1/grants` (answers `{state: \"pending\"}`; the learner's answer comes as a `consent` event)",
+      "properties": {
+        "purpose": {
+          "type": "string"
+        },
+        "suggest": {
+          "description": "a folder name to suggest under the home folder (\"Noema\")",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "purpose"
+      ],
+      "type": "object"
+    },
+    "hello": {
+      "additionalProperties": false,
+      "description": "`GET /v1/hello?accountTag=` (no token; no user data, no paths).",
+      "properties": {
+        "api": {
+          "description": "the API's version (1)",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "app": {
+          "description": "always \"noema-companion\"",
+          "type": "string"
+        },
+        "os": {
+          "enum": [
+            "windows",
+            "mac",
+            "linux",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paired": {
+          "description": "paired with this origin and the query's account tag (or the call's token)",
+          "type": "boolean"
+        },
+        "version": {
+          "description": "the Companion's version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "api",
+        "version",
+        "paired"
+      ],
+      "type": "object"
+    },
+    "helloQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "accountTag": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "observe": {
+      "additionalProperties": false,
+      "description": "`POST /v1/observe`: run the program's fixed probe; the answer is its `NOEMA-PROBE <nonce> <json>` line, unparsed.",
+      "properties": {
+        "folder": {
+          "description": "Blender: the task folder inside the grant (\"<subject>/<activity>\")",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grant": {
+          "description": "Blender: the grant the task folder is in",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "how long it may take (ms; capped by the program's: Fusion 8 s, Blender 30 s)",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nonce": {
+          "description": "32 hex (learn.tool_nonce, or the page's own)",
+          "type": "string"
+        },
+        "parts": {
+          "description": "the snapshot's parts the checks read (none: all); Fusion's add-in reads only these",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "program": {
+          "enum": [
+            "fusion",
+            "blender"
+          ],
+          "type": "string"
+        },
+        "targets": {
+          "description": "Blender: the .blend files, relative to the task folder (≤ 8)",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "program",
+        "nonce",
+        "ms"
+      ],
+      "type": "object"
+    },
+    "observed": {
+      "additionalProperties": false,
+      "properties": {
+        "line": {
+          "description": "`NOEMA-PROBE <nonce> <json>` (≤ 1 MB)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line"
+      ],
+      "type": "object"
+    },
+    "open": {
+      "additionalProperties": false,
+      "description": "`POST /v1/open`: open a file of the task folder in the program (Blender; Fusion in 6b).",
+      "properties": {
+        "folder": {
+          "type": "string"
+        },
+        "grant": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "program": {
+          "enum": [
+            "fusion",
+            "blender"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "program",
+        "grant",
+        "folder",
+        "path"
+      ],
+      "type": "object"
+    },
+    "pairFinish": {
+      "additionalProperties": false,
+      "description": "`POST /v1/pair/finish`",
+      "properties": {
+        "accountTag": {
+          "description": "companionAccountTag: a hash of the account and the origin (64 hex), never an e-mail",
+          "type": "string"
+        },
+        "code": {
+          "description": "the 6 digits the Companion shows",
+          "type": "string"
+        },
+        "pairingId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pairingId",
+        "code",
+        "accountTag"
+      ],
+      "type": "object"
+    },
+    "pairStart": {
+      "additionalProperties": false,
+      "description": "`POST /v1/pair/start`",
+      "properties": {
+        "deviceLabel": {
+          "description": "the browser's own name for this device, shown in the Companion (≤ 64 characters)",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "pairStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "expiresAt": {
+          "description": "when the code stops working (epoch ms); always sent",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pairingId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pairingId"
+      ],
+      "type": "object"
+    },
+    "paired": {
+      "additionalProperties": false,
+      "properties": {
+        "token": {
+          "description": "32 random bytes, base64url: shown once; the Companion keeps only its SHA-256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "type": "object"
+    },
+    "program": {
+      "additionalProperties": false,
+      "description": "One program the Companion knows (`GET /v1/programs` answers a list of these).",
+      "properties": {
+        "bridge": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "const": "connected",
+                  "description": "the add-in is running in Fusion and has dialled the Companion",
+                  "type": "string"
+                },
+                {
+                  "const": "installed",
+                  "description": "installed (this version), not connected: Fusion is closed, or must be restarted once",
+                  "type": "string"
+                },
+                {
+                  "const": "absent",
+                  "description": "not installed",
+                  "type": "string"
+                },
+                {
+                  "const": "outdated",
+                  "description": "an older add-in is installed",
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fusion only: our add-in"
+        },
+        "found": {
+          "description": "found on this computer (Fusion: never on Linux)",
+          "type": "boolean"
+        },
+        "id": {
+          "enum": [
+            "fusion",
+            "blender"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "description": "a label for the learner (\"Blender 4.2\"), never a full path",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "found"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://noema-academy.com/schemas/companion/v1.rust.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The Noema Companion local API v1, as the Companion (Rust) reads and writes it",
+  "x-api": 1,
+  "x-app": "noema-companion",
+  "x-errors": {
+    "bad_request": 400,
+    "bridge_missing": 409,
+    "busy": 409,
+    "denied": 403,
+    "exists": 409,
+    "host": 421,
+    "no_grant": 404,
+    "origin": 403,
+    "outside_grant": 403,
+    "pair_code": 400,
+    "pair_expired": 410,
+    "probe": 502,
+    "program_missing": 404,
+    "rate": 429,
+    "sha256": 422,
+    "timeout": 504,
+    "too_large": 413,
+    "unpaired": 401
+  },
+  "x-errors-extra": {
+    "internal": 500,
+    "unavailable": 502,
+    "unsupported": 501
+  },
+  "x-limits": {
+    "blenderLineBytes": 1048576,
+    "blenderMs": 30000,
+    "blobBytes": 33554432,
+    "bodyBytes": 65536,
+    "callsPerMinute": 60,
+    "deviceLabel": 64,
+    "events": 100,
+    "fusionMs": 8000,
+    "grants": 32,
+    "label": 200,
+    "lineBytes": 1048576,
+    "pairCodeDigits": 6,
+    "pairMs": 120000,
+    "pairTries": 5,
+    "pairsPerHour": 10,
+    "pathChars": 200,
+    "purpose": 64,
+    "targets": 8,
+    "tokenBytes": 32
+  },
+  "x-origins": [
+    "https://noema.anr.4kq.net",
+    "https://noema-staging.anr.4kq.net"
+  ],
+  "x-patterns": {
+    "ACCOUNT_TAG_RE": "^[0-9a-f]{64}$",
+    "COMPANION_TOKEN_RE": "^[A-Za-z0-9_-]{43}$",
+    "LOCAL_NONCE_RE": "^[0-9a-f]{32}$",
+    "PAIR_CODE_RE": "^[0-9]{6}$"
+  },
+  "x-ports": [
+    47613,
+    47614,
+    47615,
+    47616
+  ],
+  "x-routes": [
+    {
+      "method": "GET",
+      "path": "/v1/hello",
+      "request": null,
+      "response": "hello",
+      "token": "no"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/pair/start",
+      "request": "pairStart",
+      "response": "pairStarted",
+      "token": "no"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/pair/finish",
+      "request": "pairFinish",
+      "response": "paired",
+      "token": "code"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/pair",
+      "request": null,
+      "response": "none (204)",
+      "token": "yes"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/programs",
+      "request": null,
+      "response": "a list of program",
+      "token": "yes"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/programs/fusion/addin",
+      "request": null,
+      "response": "addin",
+      "token": "yes"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/grants",
+      "request": null,
+      "response": "a list of grant",
+      "token": "yes"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/grants",
+      "request": "grantRequest",
+      "response": "addin (state: pending)",
+      "token": "yes"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/observe",
+      "request": "observe",
+      "response": "observed",
+      "token": "yes"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "request": "file",
+      "response": "{}",
+      "token": "yes"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/open",
+      "request": "open",
+      "response": "{}",
+      "token": "yes"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/events",
+      "request": null,
+      "response": "a list of event",
+      "token": "yes"
+    }
+  ],
+  "x-scheme": "noema-companion"
+}

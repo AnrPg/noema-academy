@@ -11,14 +11,16 @@ import { fromBase64, toBase64, utf8Bytes, utf8Text } from '../kernel/bytes.ts';
 import { PATTERN_LIM, compilePattern } from './tool-pattern.ts';
 import { BLENDER_PATHS } from './probe-blender.ts';
 import { WIRESHARK_PATHS } from './probe-wireshark.ts';
+import { FUSION_PATHS } from './probe-fusion.ts';
 
 /** the runtime id of a tool task */
 export const TOOL_TASK = 'tool-task@1';
 
-/** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, or
-    a workspace of our server runner (a terminal: terminal@1, docs/adr/072 "Phase 4b"; a streamed desktop: desktop@1) */
-export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace';
-export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace'];
+/** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, a
+    workspace of our server runner (a terminal: terminal@1, docs/adr/072 "Phase 4b"; a streamed desktop: desktop@1), or the
+    program on the learner's own computer, observed by the Noema Companion (fusion@1, blender@1: docs/adr/077, 078) */
+export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace' | 'companion';
+export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace', 'companion'];
 
 /** how Noema sees inside the tool (the design doc's five channels; A–C are exact and graded, D–E come later) */
 export type ToolChannel = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -29,8 +31,16 @@ export const GRADED_CHANNELS: readonly ToolChannel[] = ['A', 'B', 'C'];
 export type ToolCost = 'none' | 'free-tier' | 'paid';
 export const TOOL_COSTS: readonly ToolCost[] = ['none', 'free-tier', 'paid'];
 
-/** where the observation of an environment runs: in the learner's browser (or the Companion) or through our API */
-export type ToolWhere = 'device' | 'api';
+/** where the observation of an environment runs: in the learner's browser, through our API, or by the Noema Companion on the
+    learner's computer (docs/adr/077: the page asks it for the probe's line; a published task's line is graded by our API) */
+export type ToolWhere = 'device' | 'api' | 'companion';
+
+/** a program on the learner's own computer (environment `companion`, docs/adr/078): which programs the Companion drives for
+    the tool, and the systems it runs on (Fusion: Windows and macOS only) */
+export interface ToolLocal {
+  readonly programs: readonly ('fusion' | 'blender')[];
+  readonly os: readonly ('windows' | 'mac' | 'linux')[];
+}
 
 /** what the catalogue knows of a tool before its adapter is loaded (data only; the adapter is src/adapters/<tool>) */
 export interface ToolDescriptor {
@@ -72,6 +82,8 @@ export interface ToolDescriptor {
   readonly desktop?: boolean;
   /** the workspace images its tasks may name (WORKSPACE_IMAGES ids, phase 5: blender@1 → blender); none: any of its kind */
   readonly images?: readonly string[];
+  /** the tool's program can run on the learner's own computer, observed by the Companion (environment `companion`) */
+  readonly local?: ToolLocal;
 }
 
 /** every tool a pack may name (tool-task@1 "tool"); src/composition/tools.ts registers an adapter for each, and a test
@@ -266,8 +278,11 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
   'blender@1': Object.freeze({
     id: 'blender@1',
     channel: 'C',
+    // phase 6 (docs/adr/078): the same task in the learner's own Blender (4.2 LTS or later), observed by the same probe file
+    // that the Companion runs; one parser and one list of paths, so an author writes one task for both
     environments: Object.freeze([
       Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+      Object.freeze({ id: 'companion' as const, where: 'companion' as const, cost: 'none' as const, credential: false }),
     ]),
     observes: Object.freeze(['files', 'blender']),
     prepares: Object.freeze([]),
@@ -276,6 +291,10 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
     workspace: true,
     desktop: true,
     images: Object.freeze(['blender']),
+    local: Object.freeze({
+      programs: Object.freeze(['blender' as const]),
+      os: Object.freeze(['windows' as const, 'mac' as const, 'linux' as const]),
+    }),
     paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...BLENDER_PATHS]),
   }),
   // Wireshark (docs/TOOL_TASKS.md §22): Debian's Wireshark 4.4 in a streamed desktop, no live capture; checked by the image's
@@ -294,6 +313,21 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
     desktop: true,
     images: Object.freeze(['wireshark']),
     paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...WIRESHARK_PATHS]),
+  }),
+  // Autodesk Fusion (docs/TOOL_TASKS.md §24, docs/adr/078): the learner's own Fusion on Windows or macOS, signed in with their
+  // own Autodesk account; the Companion asks our read-only add-in NoemaBridge for the open design (channel A: a plugin inside
+  // the tool); Noema prepares nothing and highlights nothing in phase 6a
+  'fusion@1': Object.freeze({
+    id: 'fusion@1',
+    channel: 'A',
+    environments: Object.freeze([
+      Object.freeze({ id: 'companion' as const, where: 'companion' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['fusion']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    local: Object.freeze({ programs: Object.freeze(['fusion' as const]), os: Object.freeze(['windows' as const, 'mac' as const]) }),
+    paths: FUSION_PATHS,
   }),
 });
 
@@ -331,6 +365,11 @@ export interface SavedFile {
   readonly at?: string;
   readonly problem?: SavedProblem;
   readonly others?: readonly { readonly file: string; readonly problem: SavedProblem }[];
+  /** the design open in the program was read, not a saved file (fusion@1: `file` is the document's name, `at` the time of the
+      check; docs/adr/078, O5 of the phase 6 plan) */
+  readonly live?: true;
+  /** live: the open design has changes that are not saved */
+  readonly modified?: true;
 }
 
 /** a SavedFile from an answer (learn.check_tool_task's `saved`, read by the device and the page), or undefined when it is not
@@ -352,6 +391,8 @@ export function readSavedFile(v: unknown): SavedFile | undefined {
     ...(at ? { at } : {}),
     ...(problemOk(v['problem']) ? { problem: v['problem'] } : {}),
     ...(others.length ? { others } : {}),
+    ...(v['live'] === true ? { live: true as const } : {}),
+    ...(v['live'] === true && v['modified'] === true ? { modified: true as const } : {}),
   };
 }
 

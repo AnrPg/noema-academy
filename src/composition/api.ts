@@ -43,6 +43,7 @@ import { handleLessonPlanOperations } from '../features/planning/application/les
 import { handlePolicyOperations } from '../features/planning/application/policy/policy.ts';
 import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
+import { createToolNonces } from '../features/tool-tasks/application/nonce.ts';
 import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
 import { handleCodeRunOperations } from '../features/code-runner/application/ops.ts';
 import { runnerHttp } from '../adapters/runner-http/runner-http.ts';
@@ -517,6 +518,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       limiter: memoryRateLimiter({ name: 'tool_checks', limit: 30, windowSec: 60 }, now),
       ...(published ? { published } : {}),
       ownerKey: owners,
+      // the single-use nonces of checks on the learner's own computer (docs/adr/077): keyed with the runner's secret where
+      // there is one, so every replica reads them; else a key of this process
+      nonces: createToolNonces({
+        secret:
+          env.NOEMA_RUNNER_SECRET && env.NOEMA_RUNNER_SECRET.length >= MIN_SECRET_CHARS
+            ? env.NOEMA_RUNNER_SECRET
+            : crypto.randomUUID() + crypto.randomUUID(),
+        now,
+        random: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
+      }),
     });
     // the server runner (docs/adr/072): a learner's program in a language the browser cannot run, through the runner
     // service (signed HTTP); 30 runs in 10 minutes and two at a time per person, beside the global rate

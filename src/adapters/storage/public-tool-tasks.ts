@@ -93,6 +93,26 @@ function workspaceOf(w: unknown): PublishedToolTask['workspace'] | undefined {
   };
 }
 
+/** a task's "local" ({folder?, blobs?, open?, probe?, minVersion?}: a task on the learner's own computer, docs/adr/078), as
+    far as it is well formed (the validator checked the rest when the pack was built) */
+function localOf(l: unknown): PublishedToolTask['local'] | undefined {
+  if (!isO(l)) return undefined;
+  const blobs: Record<string, WorkspaceBlob> = {};
+  if (isO(l.blobs))
+    for (const [k, v] of Object.entries(l.blobs).slice(0, WORKSPACE_LIM.blobs))
+      if (isO(v) && typeof v.sha256 === 'string' && SHA256_RE.test(v.sha256) && Number.isInteger(v.bytes) && (v.bytes as number) >= 0)
+        blobs[k] = { sha256: v.sha256, bytes: v.bytes as number };
+  const p = isO(l.probe) ? l.probe : null;
+  const targets = p && Array.isArray(p.targets) ? (p.targets as unknown[]).filter((t): t is string => typeof t === 'string') : null;
+  return {
+    ...(typeof l.folder === 'string' ? { folder: l.folder } : {}),
+    ...(Object.keys(blobs).length ? { blobs } : {}),
+    ...(typeof l.open === 'string' ? { open: l.open } : {}),
+    ...(targets ? { probe: { targets } } : {}),
+    ...(typeof l.minVersion === 'string' ? { minVersion: l.minVersion } : {}),
+  };
+}
+
 /** one built tool-task item as the server grades it */
 function published(a: O, packSha256: string, packVersion?: string): PublishedToolTask | null {
   if (typeof a.tool !== 'string' || !Array.isArray(a.checks)) return null;
@@ -101,10 +121,12 @@ function published(a: O, packSha256: string, packVersion?: string): PublishedToo
     ? (a.steps as unknown[]).reduce<number>((n, st) => n + (isO(st) && Array.isArray(st.hints) ? st.hints.length : 0), 0)
     : 0;
   const workspace = workspaceOf(a.workspace);
+  const local = localOf(a.local);
   return {
     tool: a.tool,
     assertions: (a.checks as unknown[]).filter(isO) as unknown as Assertion[],
     ...(workspace ? { workspace } : {}),
+    ...(local ? { local } : {}),
     ...(typeof a.pass === 'number' ? { pass: a.pass } : {}),
     ...(queries.length ? { queries } : {}),
     hints,

@@ -190,6 +190,16 @@ export const INTERNAL_ERROR_CODES = [
   'sandbox.failed', // the sandbox backend (Docker Engine, the Kubernetes API) refused or failed a step of a run
   'workspace.ticket', // a terminal's WebSocket without a valid, fresh, unused ticket of its person and workspace (docs/adr/072 "Phase 4b")
   'workspace.probe', // an image's own probe gave no reading that may be graded: its output cut at its cap, or without its one line (params.reason; docs/adr/072 "Phase 5")
+  // the Noema Companion on the learner's computer (docs/adr/077): the screens of phase 6 (W11) give each its own words
+  'companion.absent', // no Companion answers on the loopback ports (not installed, not running)
+  'companion.blocked', // the browser refuses this site the loopback ("local network") permission, or a policy blocks it
+  'companion.unpaired', // the Companion does not know this site and account (never paired, or unpaired on either side)
+  'companion.outdated', // the Companion speaks another version of the local API (params.api, params.version)
+  'companion.denied', // the learner said no in the Companion's own window (an add-in install, a folder)
+  'companion.program_missing', // the program the task needs is not on this computer, or older than the task needs (params.program)
+  'companion.bridge_missing', // Fusion's add-in NoemaBridge is not installed or not connected (params.bridge)
+  'companion.pair_code', // a wrong pairing code (params.left: the tries left)
+  'companion.pair_expired', // the pairing is over: expired (2 min), locked after 5 wrong codes, or unknown
 ] as const;
 
 /** Internal codes the learner may be told about, and the catalog key of the words (the ErrorReporter's notice and

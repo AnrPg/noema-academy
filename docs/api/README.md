@@ -15,7 +15,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 23 |
 | [Jobs](jobs.md) | 3 |
-| [Learning](learn.md) | 28 |
+| [Learning](learn.md) | 29 |
 | [Content library](library.md) | 2 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 23 |

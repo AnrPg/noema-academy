@@ -30,6 +30,14 @@
  *  budget and PATTERN_LIM.checkMs of the clock (review U2).
  *  A tool whose hosts differ per learner (Databricks, Foundry) needs `host`, one of the tool's own (hostProblem); the
  *  server's fetch also refuses a name that resolves to a private address (src/adapters/tool-http/pinned-fetch.ts).
+ *
+ *  The learner's own computer (environment companion, docs/adr/077 and 078: fusion@1, blender@1): the server never reaches
+ *  that computer. The device asks learn.tool_nonce for a single-use nonce of this person and activity, the Companion's probe
+ *  prints it, and the device sends the probe's line (probeLine) with it. Only a published task is graded here (a local or own
+ *  pack is graded on the device); the nonce is taken once, the line is parsed by the tool's adapter with the same parser as
+ *  on the device (a line of another nonce, cut or over its cap is refused, workspace.probe, never graded), the published
+ *  checks grade it, and the answer, the event and an institution's audit entry say observedOn "learner-device". The learner
+ *  controls that computer, so the line can be forged: the accepted risk of LocalStack's (O7 of the phase 6 plan).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { sha256Hex } from '../../../kernel/bytes.ts';
@@ -55,11 +63,13 @@ import {
   type ProbeTargets,
 } from '../../../contracts/workspaces.ts';
 import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
+import { LOCAL_PROBES } from '../../../contracts/companion.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { ToolRegistry, ToolTaskSource } from '../../../ports/tool.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { record } from '../../compliance/application/audit.ts';
+import type { ToolNonces } from './nonce.ts';
 
 export interface ToolCheckDeps {
   readonly tools: ToolRegistry;
@@ -81,6 +91,8 @@ export interface ToolCheckDeps {
   /** a signal that stops a workspace tool's observation (phase 5: its probes' own time, workspaceCheckMs; default
       AbortSignal.timeout) */
   readonly workspaceDeadline?: (ms: number) => AbortSignal;
+  /** the nonces of checks on the learner's own computer (learn.tool_nonce); none: such a check cannot be graded here */
+  readonly nonces?: ToolNonces;
 }
 
 /** how long the observation of a workspace tool may take (phase 5, docs/adr/072): the longest probe of the images it may
@@ -108,6 +120,9 @@ interface CheckInput {
   readonly hintsUsed: number;
   readonly pass?: number;
   readonly probe?: boolean;
+  /** environment companion: the probe's line from the learner's computer, and the nonce learn.tool_nonce issued */
+  readonly probeLine?: string;
+  readonly nonce?: string;
 }
 
 /** the top-level keys of the snapshot the assertions read (what the adapter observes) */
@@ -151,6 +166,22 @@ const graded = (as: readonly Assertion[]): Json =>
 export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): void {
   const running = new Map<string, number>();
   const most = Math.max(1, d.concurrent ?? 2);
+  bus.handle('learn.tool_nonce', async (input: { readonly activityId: string }, ctx) => {
+    const person = ctx.principal.id;
+    if (d.limiter) {
+      const r = await d.limiter.take(`tool_nonce:${person}`);
+      if (!r.allowed)
+        return err(
+          new NoemaError('rate.limited', `too many checks: try again in ${String(r.resetSec)} s`, {
+            retryable: true,
+            params: { retryAfterMs: r.resetSec * 1000 },
+          }),
+        );
+    }
+    if (!d.nonces) return err(new NoemaError('dependency.unavailable', 'this server cannot grade checks on the learner’s computer'));
+    return ok({ data: d.nonces.issue(person, input.activityId) });
+  });
+
   bus.handle('learn.check_tool_task', async (input: CheckInput, ctx) => {
     const person = ctx.principal.id;
     if (d.limiter) {
@@ -186,8 +217,28 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     if (!tool) return err(new NoemaError('plugin.unknown', `no tool ${input.tool} here`, { params: { tool: input.tool } }));
     const desc = tool.describe();
     const env = desc.environments.find(e => e.id === input.environment);
-    if (env?.where !== 'api')
+    // the learner's own computer: only a published task's line is graded here (a local pack's on the device)
+    const local = env?.where === 'companion';
+    if (!env || (env.where !== 'api' && !(local && (input.tenantId || input.publisher))))
       return err(constraint('tool.where', `${input.tool} in ${input.environment} is checked on the learner’s device`));
+    if (local) {
+      const lp = LOCAL_PROBES[desc.id];
+      if (input.probe)
+        return err(new NoemaError('input.invalid', 'a link test is not for a program on the computer', { params: { path: '/probe' } }));
+      if (input.probeLine === undefined || input.nonce === undefined)
+        return err(
+          new NoemaError('input.invalid', 'a check on the learner’s computer sends the probe’s line and its nonce', {
+            params: { path: input.probeLine === undefined ? '/probeLine' : '/nonce' },
+          }),
+        );
+      if (!lp || input.probeLine.length > lp.bytes)
+        return err(new NoemaError('input.invalid', 'the probe’s line is over its cap', { params: { path: '/probeLine' } }));
+    } else if (input.probeLine !== undefined || input.nonce !== undefined)
+      return err(
+        new NoemaError('input.invalid', 'a probe line is for a check on the learner’s computer (environment companion)', {
+          params: { path: '/probeLine' },
+        }),
+      );
     if (input.publisher !== undefined && input.subject === undefined)
       return err(new NoemaError('input.invalid', 'publisher needs subject: the pack is named by both', { params: { path: '/subject' } }));
     // a link test proves the key works: nothing is graded for anyone, so it names no task of a pack or an institution
@@ -203,6 +254,9 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     // what a workspace image's probe reads: the PUBLISHED task's targets only (phase 5), never the device's
     let probeTargets: ProbeTargets | undefined;
     let savedTarget: string | undefined;
+    // what Blender's probe read on the learner's computer (the published task's local.probe)
+    let localTargets: ProbeTargets | undefined;
+    let localSaved: string | undefined;
     let from: 'published' | 'device' = 'device';
     let pack: { readonly sha256: string; readonly version?: string; readonly differs: boolean } | null = null;
     const audit = async (outcome: 'ok' | 'failed', reasons: readonly string[]): Promise<void> => {
@@ -249,6 +303,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       if (found.value.hints !== undefined) hintsUsed = Math.min(hintsUsed, found.value.hints);
       probeTargets = found.value.workspace?.probe;
       savedTarget = found.value.workspace ? savedTargetOf(found.value.workspace) : undefined;
+      localTargets = found.value.local?.probe;
+      localSaved = found.value.local ? savedTargetOf(found.value.local) : undefined;
       from = 'published';
     }
     if (!assertions.length) return err(new NoemaError('input.invalid', 'the task has no checks', { params: { path: '/assertions' } }));
@@ -259,7 +315,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       const why = hostProblem(input.host, desc.apiHosts);
       if (why) return err(new NoemaError('input.invalid', `host: ${why}`, { params: { path: '/host', rule: 'tool.host' } }));
     }
-    if (desc.workspace && input.scope === undefined)
+    if (desc.workspace && !local && input.scope === undefined)
       return err(new NoemaError('input.invalid', `${input.tool} needs the workspace to look in (scope)`, { params: { path: '/scope' } }));
     if (input.scope !== undefined && !(desc.scopePattern && new RegExp(desc.scopePattern).test(input.scope)))
       return err(new NoemaError('input.invalid', `${input.tool} takes no such scope`, { params: { path: '/scope' } }));
@@ -277,22 +333,36 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       return err(new NoemaError('input.invalid', 'a link test has one assertion', { params: { path: '/assertions' } }));
     const credential = ctx.toolCredential;
     if (env.credential && !credential) return err(new NoemaError('tool.credential_missing', 'the call carries no key for the tool'));
+    if (local) {
+      // the nonce this server issued for this person and activity, taken once (a used or forged one: tool.nonce)
+      if (!d.nonces) return err(new NoemaError('dependency.unavailable', 'this server cannot grade checks on the learner’s computer'));
+      const took = d.nonces.take(input.nonce ?? '', person, input.activityId);
+      if (!took.ok) {
+        await audit('failed', [took.error.code === 'input.constraint' ? 'tool.nonce' : took.error.code]);
+        return took;
+      }
+    }
 
     // a workspace tool's probes have a time of their own (Blender's reads saved .blend files: 40 s in all)
-    const wsMs = desc.workspace ? workspaceCheckMs(desc, d.deadlineMs ?? 0) : 0;
+    const wsMs = desc.workspace && !local ? workspaceCheckMs(desc, d.deadlineMs ?? 0) : 0;
     const signal = wsMs ? (d.workspaceDeadline ?? ((ms: number) => AbortSignal.timeout(ms)))(wsMs) : d.deadline?.();
     const deadlineMs = wsMs || d.deadlineMs;
     const parts = partsOf(assertions);
-    const hashFirst = desc.workspace ? hashedPathsOf(assertions).filter(p => WORKSPACE_PATH_RE.test(p) && !p.startsWith('-')) : [];
+    const hashFirst =
+      desc.workspace && !local ? hashedPathsOf(assertions).filter(p => WORKSPACE_PATH_RE.test(p) && !p.startsWith('-')) : [];
     const seen = await tool.observe({
       environment: input.environment,
+      // the learner's computer: the device's line, parsed with the nonce taken above; the published task's targets name
+      // the saved file
+      ...(local ? { line: input.probeLine ?? '', nonce: input.nonce ?? '' } : {}),
+      ...(local && localTargets ? { probe: localTargets, ...(localSaved ? { savedTarget: localSaved } : {}) } : {}),
       ...(input.region ? { region: input.region } : {}),
       ...(input.host ? { host: input.host } : {}),
       ...(input.scope ? { scope: input.scope } : {}),
       // a terminal workspace (terminal@1) must be the asker's own: the runner refuses another's as closed
-      ...(desc.workspace ? { owner: (d.ownerKey ?? ownerKey)(person) } : {}),
-      ...(desc.workspace && probeTargets ? { probe: probeTargets } : {}),
-      ...(desc.workspace && probeTargets && savedTarget ? { savedTarget } : {}),
+      ...(desc.workspace && !local ? { owner: (d.ownerKey ?? ownerKey)(person) } : {}),
+      ...(desc.workspace && !local && probeTargets ? { probe: probeTargets } : {}),
+      ...(desc.workspace && !local && probeTargets && savedTarget ? { savedTarget } : {}),
       ...(hashFirst.length ? { hashFirst } : {}),
       ...(queries?.length && parts.includes('sql') ? { queries } : {}),
       ...(credential ? { credential } : {}),
@@ -318,6 +388,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       results: report.results,
       observedAt: new Date(seen.value.at).toISOString(),
       ...(seen.value.partial ? { partial: seen.value.partial } : {}),
+      // the snapshot was taken on the learner's own computer, by the Companion (institutions see it in the gradebook)
+      ...(local ? { observedOn: 'learner-device' as const } : {}),
       assertionsFrom: from,
       ...(pack ? { pack } : {}),
       // a program's task: which saved file was read, and when it was saved (Q2 A of phase 5)
@@ -327,6 +399,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       snapshot: sha256Hex(JSON.stringify(seen.value.data)),
       tool: `${desc.id} ${input.environment}`,
       assertions: from,
+      ...(local ? { observedOn: 'learner-device' } : {}),
       ...(pack ? { pack: pack.sha256 } : {}),
     };
     // a link test: no event for the learning analytics, no audit entry
@@ -360,6 +433,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
         held,
         total: report.results.length,
         assertionsFrom: from,
+        ...(local ? { observedOn: 'learner-device' } : {}),
       },
     };
     await d.transact(person, async tx => {
@@ -371,7 +445,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
           action: 'learn.check_tool_task',
           target: input.activityId,
           outcome: 'ok',
-          reasons: [report.passed ? 'passed' : 'not_passed'],
+          reasons: [report.passed ? 'passed' : 'not_passed', ...(local ? ['learner-device'] : [])],
         });
     });
     return ok({ data: answer, events: [ev.id], provenance, replayData });

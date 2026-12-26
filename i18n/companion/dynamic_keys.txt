@@ -1,0 +1,3 @@
+# The Companion's own window (companion/app/main.ts) and its tray (companion/src-tauri/src/app.rs) read these keys;
+# tools/i18n/check.js scans engine/, cloud/ and src/ only. Built into companion/i18n by companion/build.mjs.
+helper.*

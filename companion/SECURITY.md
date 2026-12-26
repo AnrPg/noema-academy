@@ -1,0 +1,37 @@
+# The Noema Companion's security rules
+
+Plan phase 6 §1d. Each rule names where it is enforced and which test proves it. A change to a rule changes this file, the
+code and the test together.
+
+| Rule | Where | Test |
+|---|---|---|
+| Listens on loopback only (`127.0.0.1`, `[::1]`), API and bridge alike | `server.rs` | e2e "who may call" |
+| `Host` must be `127.0.0.1:<port>`, `[::1]:<port>` or `localhost:<port>`, else 421 (DNS rebinding) | `origin.rs::host_ok`, `api::guard` | `api/tests.rs` host cases, e2e |
+| `Origin` must match the allow-list exactly (`https://noema.anr.4kq.net`, `https://noema-staging.anr.4kq.net`; debug builds add only the `--test-origin` given), else 403 with no CORS headers; a missing `Origin` is 403 | `origin.rs`, `api::guard` | `api/tests.rs`, e2e |
+| Preflight only for allowed origins: `Access-Control-Allow-Origin: <origin>`, `Vary: Origin`, `Access-Control-Allow-Private-Network: true` | `origin.rs::preflight` | `api/tests.rs` |
+| Bodies ≤ 64 KB, POST only as `application/json`, unknown fields refused, every answer `Cache-Control: no-store` | `api::guard`, `shapes.rs` (`deny_unknown_fields`) | `api/tests.rs` |
+| Pairing: a 6-digit code shown only in the Companion's window, 5 tries, 2 minutes, 10 starts an hour per origin; the learner can refuse | `pair.rs` | `pair.rs` tests, e2e pairing |
+| Tokens: 32 random bytes, only their SHA-256 is stored, compared in constant time; per origin and account; revocable from the page and the window | `token.rs`, `store.rs`, `core.rs` | `token.rs`, e2e unpair |
+| 60 calls a minute per token, 120 `hello` a minute per origin | `ratelimit.rs`, `core.rs` | e2e rate limit |
+| Files: only inside grants, folders the learner picked in the native dialog (never the root, a drive, the home folder or one of its parents); relative paths only (`WORKSPACE_PATH_RE`, no `..`, no reserved Windows names); symlinks resolved and leaving the grant refused | `paths.rs`, `core.rs::answer_grant`, `too_wide` | `paths.rs` tests, e2e symlink escapes |
+| Grants belong to one origin and account; unpairing removes them | `core.rs` | e2e "another account" |
+| Downloads only from the packs host compiled in (`NOEMA_PACKS_URL`, https), no redirects, size cap, sha256 checked before the file appears, no overwrite without `replace` | `files.rs` | `files.rs` tests, e2e |
+| No shell, ever. Blender runs with a fixed argv (`-b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 --python <probe> -- …`), a cleared environment, its own temporary HOME, a time box and a 1 MB output cap; its process group is killed on timeout | `programs/blender.rs` | `blender.rs` tests (fake Blender), e2e with real Blender |
+| The probe is the server's file, byte for byte | `build.rs`, `resources/blender_probe.py` | `blender.rs` test, CI `cmp` |
+| One probe at a time per program | `probe.rs::ProbeLocks` | `probe.rs` tests |
+| Installing the Fusion add-in needs the learner's yes in the Companion's window; a page can only ask | `core.rs::ask_addin/answer_addin` | `api/tests.rs` consent |
+| The bridge: its own listener, a secret in the add-in's `bridge.json` (0600), an HMAC challenge in both directions; it never answers HTTP and never authorises the API | `bridge.rs`, `programs/fusion.rs`, `BRIDGE.md` | `bridge.rs` tests, e2e "bridge silent to the browser" |
+| Secrets in the OS keychain (Keychain, Credential Manager, Secret Service); a 0600 file only where there is none, and the window says so | `secrets.rs` | `secrets.rs` tests |
+| The window: CSP `default-src 'self'` (no inline script or style), `freezePrototype`, only the ten commands of `app.rs` allowed (`capabilities/default.json`); text from pages set with `textContent` | `tauri.conf.json`, `capabilities/`, `app/main.ts` | review |
+| Logs: local, 7 days; no tokens, snapshots or paths outside grants | `main.rs` | review |
+| Supply chain: `Cargo.lock` and `package-lock.json` pinned, exact versions in `Cargo.toml`, `cargo deny`, `cargo audit` | `Cargo.toml`, `deny.toml` | CI `rust` |
+
+## What it never does
+
+Run author or learner code; run a shell; write into or save a learner's design; capture the screen, keys or the
+accessibility tree; read outside grants; hold an Autodesk or other tool credential; listen on a non-loopback address; upload
+files anywhere (a snapshot goes back only to the page that asked).
+
+## Reporting
+
+Report a security problem privately to the owner (see the repository's security policy), not in a public issue.

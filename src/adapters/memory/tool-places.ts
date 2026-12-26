@@ -1,6 +1,6 @@
 /** ToolPlaces in memory (src/ports/tool-places.ts): the reference adapter and the tests' stand-in, with the pure steps every
     adapter of the port shares (review 2 U15: not in the port's module). */
-import type { ToolPlace } from '../../ports/tool.ts';
+import { TOOL_PLACES, type ToolPlace } from '../../ports/tool.ts';
 import type { ToolPlaceMap, ToolPlaces } from '../../ports/tool-places.ts';
 
 const isObj = (v: unknown): v is Readonly<Record<string, unknown>> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -10,7 +10,8 @@ export function readToolPlaces(v: unknown): Record<string, Record<string, ToolPl
   const out: Record<string, Record<string, ToolPlace>> = {};
   if (isObj(v))
     for (const [s, m] of Object.entries(v))
-      if (isObj(m)) for (const [t, p] of Object.entries(m)) if (p === 'emulator' || p === 'account') (out[s] ??= {})[t] = p;
+      if (isObj(m))
+        for (const [t, p] of Object.entries(m)) if ((TOOL_PLACES as readonly unknown[]).includes(p)) (out[s] ??= {})[t] = p as ToolPlace;
   return out;
 }
 
