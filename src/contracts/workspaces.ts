@@ -192,6 +192,8 @@ export const WORKSPACE_LIM = Object.freeze({
   hashTotalBytes: 64 * 1024 * 1024,
   /** the probe targets of a task (workspace.probe.targets) */
   probeTargets: 8,
+  /** the files a probe hashes before the others (ProbeOptions.hashFirst: what the checks read the sha256 of, and the targets) */
+  hashFirst: 16,
   /** a task's binary starting files (workspace.blobs, docs/adr/072 "Phase 5"): how many, each, and in all */
   blobs: 8,
   blobBytes: 32 * 1024 * 1024,
@@ -217,6 +219,36 @@ export const SHA256_RE = /^[0-9a-f]{64}$/;
 export interface ProbeTargets {
   readonly targets: readonly string[];
   readonly queries?: readonly CaptureQueryShape[];
+}
+/** what a probe is asked for (WorkspaceRunner.probe): the PUBLISHED task's probe targets; `parts`, the top-level keys of the
+    snapshot its checks read (none: all), so an image's own probe runs only when its parts are among them (review P4:
+    a check of files.* alone never pays for Blender); `hashFirst`, the home-relative files whose sha256 the checks read and
+    the targets, hashed before the others (review P11), at most WORKSPACE_LIM.hashFirst */
+export interface ProbeOptions {
+  readonly targets?: ProbeTargets;
+  readonly parts?: readonly string[];
+  readonly hashFirst?: readonly string[];
+}
+/** the parts of the snapshot an image's own probe gives (blender; wireshark and captures) */
+export const IMAGE_PROBE_PARTS: Readonly<Record<WorkspaceImageProbe['kind'], readonly string[]>> = Object.freeze({
+  blender: Object.freeze(['blender']),
+  wireshark: Object.freeze(['wireshark', 'captures']),
+});
+/** an image's own probe runs for these parts (none named: all of them, as before) */
+export const needsImageProbe = (kind: WorkspaceImageProbe['kind'], parts: readonly string[] | undefined): boolean =>
+  !parts?.length || IMAGE_PROBE_PARTS[kind].some(p => parts.includes(p));
+/** the problems of ProbeOptions' parts and hashFirst (null: none) */
+export function probeOptionsProblem(o: { readonly parts?: unknown; readonly hashFirst?: unknown }): string | null {
+  if (o.parts !== undefined && !(Array.isArray(o.parts) && o.parts.length <= 16 && o.parts.every(p => typeof p === 'string' && /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(p))))
+    return 'parts is a list of at most 16 snapshot keys';
+  if (o.hashFirst !== undefined) {
+    if (!Array.isArray(o.hashFirst) || o.hashFirst.length > WORKSPACE_LIM.hashFirst)
+      return `hashFirst is a list of at most ${String(WORKSPACE_LIM.hashFirst)} paths under the home`;
+    for (const p of o.hashFirst as unknown[])
+      if (!(typeof p === 'string' && p.length <= WORKSPACE_LIM.pathChars && WORKSPACE_PATH_RE.test(p) && !p.startsWith('-')))
+        return `hashFirst: ${JSON.stringify(String(p).slice(0, 80))} is not a safe path under the home`;
+  }
+  return null;
 }
 /** a dissection a Wireshark task asks of a capture (the parser's module holds its rules: wiresharkQueriesProblem) */
 export interface CaptureQueryShape {
@@ -330,6 +362,9 @@ export interface WorkspaceState {
   readonly kind?: 'terminal' | 'desktop';
   /** a desktop: the streams it serves, the preferred first (selkies only where WebRTC can reach it) */
   readonly streams?: readonly ('selkies' | 'kasmvnc')[];
+  /** a desktop whose open announced uploads (phase 5): how many of them are not there yet (review P8: an open whose uploads
+      were cut is sent them again); none or 0: all there */
+  readonly uploadsPending?: number;
 }
 
 /** a message of the terminal's WebSocket in a text frame (binary frames are the terminal's bytes) */
@@ -447,9 +482,16 @@ cd ${WORKSPACE_HOME} 2>/dev/null || exit 0
 export LC_ALL=C GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 GIT_PAGER=cat PAGER=cat
 find . -mindepth 1 -maxdepth 6 \\( -name .git -o -path ./.noema \\) -prune -o \\( -type f -o -type d -o -type l \\) -printf "$N\\tF\\t%y\\t%s\\t%P\\0" 2>/dev/null | head -z -n ${String(WORKSPACE_LIM.fileList)}
 if [ "$2" = hash ]; then
-  t=0
-  find . -mindepth 1 -maxdepth 6 \\( -name .git -o -path ./.noema \\) -prune -o -type f -size -${String(WORKSPACE_LIM.hashFileBytes + 1)}c -printf '%s\\t%P\\0' 2>/dev/null | head -z -n ${String(WORKSPACE_LIM.fileList)} | while IFS=$'\\t' read -r -d '' z p; do
-    t=$((t + z)); [ "$t" -gt ${String(WORKSPACE_LIM.hashTotalBytes)} ] && break
+  # the files named after "hash" first (what the checks read the sha256 of, the targets: review P11), then the others by
+  # path, so which files fit in the budget never depends on the folder's order; a file past the budget is listed without a
+  # hash (Y: its sha256 is null), and the files after it may still fit
+  declare -A seen; t=0
+  { for p in "\${@:3}"; do [ -f "$p" ] && [ ! -L "$p" ] && printf '%s\\t%s\\0' "$(stat -c %s -- "$p" 2>/dev/null || echo 0)" "$p"; done
+    find . -mindepth 1 -maxdepth 6 \\( -name .git -o -path ./.noema \\) -prune -o -type f -printf '%s\\t%P\\0' 2>/dev/null | sort -z -t$'\\t' -k2; } | head -z -n ${String(WORKSPACE_LIM.fileList + WORKSPACE_LIM.hashFirst)} | while IFS=$'\\t' read -r -d '' z p; do
+    [ -n "$p" ] && [ -z "\${seen[$p]+x}" ] || continue; seen[$p]=1
+    [ "$z" -le ${String(WORKSPACE_LIM.hashFileBytes)} ] 2>/dev/null || continue
+    [ $((t + z)) -gt ${String(WORKSPACE_LIM.hashTotalBytes)} ] && { printf '%s\\tY\\t%s\\0' "$N" "$p"; continue; }
+    t=$((t + z))
     h=$(sha256sum <"$p" 2>/dev/null) && printf '%s\\tX\\t%s\\t%s\\0' "$N" "\${h%% *}" "$p"
   done
 fi
@@ -471,8 +513,12 @@ done
 `;
 
 /** the probe's command line (the nonce is the runner's own random hex, never the learner's); `hash`: the sha256 of the files
-    too (a desktop's: files.sha256, up to WORKSPACE_LIM.hashFileBytes each and hashTotalBytes in all) */
-export const probeCommand = (nonce: string, o: { readonly hash?: boolean } = {}): readonly string[] => [
+    too (a desktop's: files.sha256, up to WORKSPACE_LIM.hashFileBytes each and hashTotalBytes in all), `hashFirst` before the
+    others (checked paths: probeOptionsProblem; argv only, never put into the script) */
+export const probeCommand = (
+  nonce: string,
+  o: { readonly hash?: boolean; readonly hashFirst?: readonly string[] } = {},
+): readonly string[] => [
   '/bin/bash',
   '--noprofile',
   '--norc',
@@ -480,18 +526,19 @@ export const probeCommand = (nonce: string, o: { readonly hash?: boolean } = {})
   PROBE_SCRIPT,
   'noema-probe',
   nonce,
-  ...(o.hash ? ['hash'] : []),
+  ...(o.hash ? ['hash', ...(o.hashFirst ?? []).slice(0, WORKSPACE_LIM.hashFirst)] : []),
 ];
 export const PROBE_NONCE_RE = /^[0-9a-f]{32}$/;
 
 /** the snapshot of a workspace (terminal@1's observes: files, history, git) */
 export interface WorkspaceSnapshot {
-  /** sha256: a desktop's files up to WORKSPACE_LIM.hashFileBytes (probeCommand hash) */
+  /** sha256: a desktop's files up to WORKSPACE_LIM.hashFileBytes (probeCommand hash); null: a file that did not fit in the
+      probe's WORKSPACE_LIM.hashTotalBytes (the files a check names are hashed first) */
   readonly files: readonly {
     readonly path: string;
     readonly type: 'file' | 'dir' | 'link';
     readonly size: number;
-    readonly sha256?: string;
+    readonly sha256?: string | null;
   }[];
   readonly history: readonly { readonly command: string; readonly exit: number; readonly cwd: string }[];
   readonly git: {
@@ -524,8 +571,8 @@ const homeRel = (p: string): string =>
 
 /** the probe's output (stdout) → the snapshot; records without the nonce are dropped, every list is bounded */
 export function parseProbe(out: string, nonce: string): WorkspaceSnapshot {
-  const files: { path: string; type: 'file' | 'dir' | 'link'; size: number; sha256?: string }[] = [];
-  const hashes = new Map<string, string>();
+  const files: { path: string; type: 'file' | 'dir' | 'link'; size: number; sha256?: string | null }[] = [];
+  const hashes = new Map<string, string | null>();
   const history: { command: string; exit: number; cwd: string }[] = [];
   type Repo = WorkspaceSnapshot['git']['repos'][number] & {
     branches: string[];
@@ -560,6 +607,8 @@ export function parseProbe(out: string, nonce: string): WorkspaceSnapshot {
       const i = rest.indexOf('\t');
       const h = rest.slice(0, i);
       if (i === 64 && SHA256_RE.test(h)) hashes.set(rest.slice(i + 1), h);
+    } else if (kind === 'Y' && hashes.size < WORKSPACE_LIM.fileList) {
+      if (rest && !hashes.has(rest)) hashes.set(rest, null);
     } else if (kind === 'H' && history.length < WORKSPACE_LIM.history) {
       const [e = '', cwd = ''] = rest.split('\t', 2);
       const command = rest.split('\t').slice(2).join('\t');
@@ -609,7 +658,7 @@ export function parseProbe(out: string, nonce: string): WorkspaceSnapshot {
   }
   for (const f of files) {
     const h = f.type === 'file' ? hashes.get(f.path) : undefined;
-    if (h) f.sha256 = h;
+    if (h !== undefined) f.sha256 = h;
   }
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   for (const r of repos) {

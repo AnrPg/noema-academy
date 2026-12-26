@@ -4,7 +4,14 @@
    owner's picks) draw this state; nothing here asks an AI or runs code of the learner or the author. */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
-import { TOOL_CATALOG, type Assertion, type ToolCheckReport, type ToolCost, type ToolEnvironment } from '../../contracts/tool-task.ts';
+import {
+  TOOL_CATALOG,
+  type Assertion,
+  type SavedFile,
+  type ToolCheckReport,
+  type ToolCost,
+  type ToolEnvironment,
+} from '../../contracts/tool-task.ts';
 import { readQueries, type ToolQuery } from '../../contracts/tool-sql.ts';
 import type { PrepareReceipt, ToolGateway } from '../../ports/tool.ts';
 
@@ -114,11 +121,28 @@ export interface LastCheck extends ToolCheckReport {
   /** graded with a published pack that is not this device's copy of the course (review 2 U6): the course has a newer version,
       and the learner is asked to update it; its results close no step (the steps and their checks are the copy's) */
   readonly packDiffers?: true;
+  /** a program's task (blender@1, wireshark@1): the saved file the check read and when it was saved (Q2 A of phase 5); kept in
+      the page's memory only, like `got` */
+  readonly saved?: SavedFile;
+}
+
+/** the saved file of an answer (learn.check_tool_task's `saved`), or undefined when it is not one */
+function savedOfAnswer(v: unknown): SavedFile | undefined {
+  if (!isObj(v) || typeof v.file !== 'string' || !v.file || v.file.length > 256) return undefined;
+  const at = typeof v.at === 'string' && Number.isFinite(Date.parse(v.at)) ? v.at : undefined;
+  const problem = v.problem === 'missing' || v.problem === 'unreadable' || v.problem === 'too-big' ? v.problem : undefined;
+  return { file: v.file, ...(at ? { at } : {}), ...(problem ? { problem } : {}) };
 }
 
 /** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
 export function lastOf(r: ToolCheckReport, now: number): LastCheck {
-  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown; readonly packDiffers?: unknown };
+  const x = r as ToolCheckReport & {
+    readonly partial?: unknown;
+    readonly observedAt?: unknown;
+    readonly packDiffers?: unknown;
+    readonly saved?: unknown;
+  };
+  const saved = savedOfAnswer(x.saved);
   const partial = Array.isArray(x.partial)
     ? x.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
     : [];
@@ -131,6 +155,7 @@ export function lastOf(r: ToolCheckReport, now: number): LastCheck {
     ...(partial.length ? { partial: partial.map(p => ({ key: p.key, code: p.code })) } : {}),
     at: Number.isFinite(seen) ? seen : now,
     ...(x.packDiffers === true ? { packDiffers: true as const } : {}),
+    ...(saved ? { saved } : {}),
   };
 }
 

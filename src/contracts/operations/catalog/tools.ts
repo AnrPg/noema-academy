@@ -125,6 +125,20 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
           ['sha256', 'differs'],
           { description: 'a published grade: the pack its checks were read from' },
         ),
+        saved: obj(
+          {
+            file: str({ maxLength: 256, description: 'the home-relative path of the task’s main target (a .blend, a capture)' }),
+            at: str({ description: 'when that file was saved (ISO 8601), as its probe read it' }),
+            problem: oneOf(['missing', 'unreadable', 'too-big'], {
+              description: 'the file could not be read: missing (not saved yet), unreadable (not a file of the program), too-big',
+            }),
+          },
+          ['file'],
+          {
+            description:
+              'a Blender or Wireshark task (blender@1, wireshark@1): the saved file its image’s probe read, so the device can say “Checked <file> as saved at <time>” (the live program is never read)',
+          },
+        ),
       },
       ['score', 'passed', 'detail', 'results', 'observedAt'],
     ),

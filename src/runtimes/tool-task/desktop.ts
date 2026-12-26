@@ -62,6 +62,8 @@ export const TOUCH_QUERY = '(hover: none) and (pointer: coarse)';
 export const NARROW_QUERY = '(max-width: 699px)';
 /** the picture lost: reconnect by itself after this */
 const RECONNECT_MS = 3_000;
+/** a save older than this, when the check read it, is shaded (Q2 A: the learner may have changes they have not saved) */
+const SAVED_OLD_MS = 10 * 60_000;
 /** the toast goes by itself after this */
 const TOAST_MS = 15_000;
 /** a renewal of the TURN credentials that failed is tried again after this (the old ones still have time: ICE_RENEW_LEAD_MS) */
@@ -827,6 +829,35 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
       show(false);
     });
     const res = h('div', { class: 'tt-live' + (checking || error ? ' stale' : '') });
+    // Q2 A of phase 5: which saved file the check read, and when it was saved (shaded when that save is old); a main file
+    // that is not saved yet, or cannot be read, says so instead (review P13)
+    const saved = st.last?.saved;
+    if (saved) {
+      const savedMs = saved.at ? Date.parse(saved.at) : NaN;
+      const line = saved.problem
+        ? t(
+            saved.problem === 'missing'
+              ? 'engine.act.tool.desk.notSaved'
+              : saved.problem === 'too-big'
+                ? 'engine.act.tool.desk.probeTooBig'
+                : 'engine.act.tool.desk.fileBroken',
+            { file: saved.file },
+          )
+        : Number.isFinite(savedMs)
+          ? t('engine.act.tool.desk.savedAt', { file: saved.file, time: d.at(savedMs) })
+          : '';
+      if (line) {
+        const old = !!saved.problem || (st.last && st.last.at - savedMs > SAVED_OLD_MS);
+        res.append(
+          h(
+            'p',
+            { class: 'tt-saved' + (old ? ' old' : ''), title: t('engine.act.tool.desk.savedTip'), 'data-k': 'saved' },
+            icon(doc, saved.problem ? 'alert' : 'clock'),
+            h('span', {}, line),
+          ),
+        );
+      }
+    }
     if (st.last)
       res.append(
         resultList(t, d.num, st.last, gradedChecks(task, 'workspace'), d.label, {
@@ -872,10 +903,14 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
             : r.error.code === 'runner.unavailable' || r.error.code === 'dependency.unavailable'
               ? 'engine.act.tool.desk.noServer'
               : // phase 5: an image's probe that did not finish in time, or whose reading of the saved file is refused
+                // (review P13: an output cut at its cap is a file too large to check; no line, two or a wrong shape is the
+                // probe's own failure, which saving again does not mend)
                 r.error.code === 'dependency.timeout'
                 ? 'engine.act.tool.desk.probeSlow'
                 : r.error.code === 'workspace.probe'
-                  ? 'engine.act.tool.desk.fileBroken'
+                  ? r.error.params['reason'] === 'truncated'
+                    ? 'engine.act.tool.desk.probeTooBig'
+                    : 'engine.act.tool.desk.probeFailed'
                   : 'engine.act.tool.cannotCheck',
       );
       if (r.error.code === 'workspace.closed') {

@@ -45,7 +45,7 @@ import {
   type Json,
   type ToolEnvironment,
 } from '../../../contracts/tool-task.ts';
-import { WORKSPACE_IMAGES, ownerKey, probeMsOf, type ProbeTargets } from '../../../contracts/workspaces.ts';
+import { WORKSPACE_IMAGES, WORKSPACE_LIM, WORKSPACE_PATH_RE, ownerKey, probeMsOf, type ProbeTargets } from '../../../contracts/workspaces.ts';
 import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -110,6 +110,18 @@ export const partsOf = (assertions: readonly Assertion[]): string[] => {
     if (p.ok && p.path[0]) out.add(p.path[0].key);
   }
   return [...out].sort();
+};
+
+/** the files whose sha256 the assertions read (files[path=…].sha256): a desktop's probe hashes them before the others, so
+    which files get a hash never depends on the folder's order (review P11) */
+export const hashedPathsOf = (assertions: readonly Assertion[]): string[] => {
+  const out = new Set<string>();
+  for (const a of assertions) {
+    const p = parsePath(a.path);
+    if (!p.ok || p.path[0]?.key !== 'files' || p.path[p.path.length - 1]?.key !== 'sha256') continue;
+    for (const f of p.path[0].filters) if (f.kind === 'where' && f.key === 'path' && f.value) out.add(f.value);
+  }
+  return [...out].sort().slice(0, WORKSPACE_LIM.hashFirst);
 };
 
 const constraint = (rule: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule } });
@@ -261,6 +273,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     const signal = wsMs ? (d.workspaceDeadline ?? ((ms: number) => AbortSignal.timeout(ms)))(wsMs) : d.deadline?.();
     const deadlineMs = wsMs || d.deadlineMs;
     const parts = partsOf(assertions);
+    const hashFirst = desc.workspace ? hashedPathsOf(assertions).filter(p => WORKSPACE_PATH_RE.test(p) && !p.startsWith('-')) : [];
     const seen = await tool.observe({
       environment: input.environment,
       ...(input.region ? { region: input.region } : {}),
@@ -269,6 +282,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       // a terminal workspace (terminal@1) must be the asker's own: the runner refuses another's as closed
       ...(desc.workspace ? { owner: (d.ownerKey ?? ownerKey)(person) } : {}),
       ...(desc.workspace && probeTargets ? { probe: probeTargets } : {}),
+      ...(hashFirst.length ? { hashFirst } : {}),
       ...(queries?.length && parts.includes('sql') ? { queries } : {}),
       ...(credential ? { credential } : {}),
       ...(signal ? { signal } : {}),
@@ -295,6 +309,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       ...(seen.value.partial ? { partial: seen.value.partial } : {}),
       assertionsFrom: from,
       ...(pack ? { pack } : {}),
+      // a program's task: which saved file was read, and when it was saved (Q2 A of phase 5)
+      ...(seen.value.saved ? { saved: seen.value.saved } : {}),
     };
     const provenance = {
       snapshot: sha256Hex(JSON.stringify(seen.value.data)),

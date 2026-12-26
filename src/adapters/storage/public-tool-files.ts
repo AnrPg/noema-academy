@@ -114,7 +114,7 @@ export function publicToolFiles(o: PublicToolFilesOptions): ToolFiles {
     return ok(bytes);
   }
   return {
-    async get(ref) {
+    async get(ref, opts = {}) {
       if (!PUBLISHER_RE.test(ref.publisher) || !SUBJECT_RE.test(ref.subject) || !SHA256_RE.test(ref.sha256))
         return err(
           new NoemaError('input.invalid', 'a published file is named by its publisher, subject and sha256', { params: { path: '/blobs' } }),
@@ -131,11 +131,30 @@ export function publicToolFiles(o: PublicToolFilesOptions): ToolFiles {
         return ok(hit);
       }
       const key = `${ref.sha256}:${String(ref.bytes)}`;
-      const going = flight.get(key);
-      if (going) return going;
-      const p = download(ref).finally(() => flight.delete(key));
-      flight.set(key, p);
-      return p;
+      let p = flight.get(key);
+      if (!p) {
+        const made = download(ref).finally(() => flight.delete(key));
+        flight.set(key, made);
+        p = made;
+      }
+      // the caller's budget (review P10): its wait ends then; the download goes on for the next caller and the cache
+      const left = opts.timeoutMs;
+      if (left === undefined || left >= (o.timeoutMs ?? 60_000)) return p;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<Awaited<AsyncResult<Uint8Array>>>(res => {
+        timer = setTimeout(
+          () => {
+            res(err(new NoemaError('dependency.timeout', 'the published file was not read in time', { retryable: true })));
+          },
+          Math.max(0, left),
+        );
+        (timer as { unref?: () => void }).unref?.();
+      });
+      try {
+        return await Promise.race([p, late]);
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }

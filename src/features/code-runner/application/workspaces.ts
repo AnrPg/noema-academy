@@ -51,11 +51,13 @@ import {
   WORKSPACE_IMAGES,
   WORKSPACE_LIM,
   WORKSPACE_PATH_RE,
+  needsImageProbe,
   parseProbe,
   probeCommand,
+  probeOptionsProblem,
   probeTargetsProblem,
   workspaceFilesProblem,
-  type ProbeTargets,
+  type ProbeOptions,
   type TerminalClientMessage,
   type TerminalServerMessage,
   type WorkspaceEnd,
@@ -89,6 +91,9 @@ export interface WorkspaceManagerDeps {
   readonly report?: (what: string, e: NoemaError) => void;
   /** the backend can put a desktop on the stream network, where the TURN server reaches it (Selkies' WebRTC) */
   readonly streamNetwork?: boolean;
+  /** the sha256 (hex) of an upload's bytes (review P7: runner-node.ts gives node:crypto's, which does not hold the event loop
+      that carries every terminal and stream; default the pure-JS sha256Hex) */
+  readonly sha256?: (bytes: Uint8Array) => string;
 }
 
 /** the browser's end of a terminal, as the runner's WebSocket gives it */
@@ -163,9 +168,11 @@ interface Session {
   ready: Promise<Result<void>>;
   /** a desktop's streams open now */
   tunnels: Set<ByteStream>;
-  /** the uploads the open announced, the paths uploaded so far, and whether ~/.noema/uploaded is written */
+  /** the uploads the open announced, the paths uploaded so far (with their sha256), the ones going now, and whether
+      ~/.noema/uploaded is written */
   readonly uploads: number;
-  readonly uploaded: Set<string>;
+  readonly uploaded: Map<string, string>;
+  readonly uploading: Map<string, Promise<Result<void>>>;
   marked: boolean;
 }
 
@@ -173,7 +180,7 @@ export interface WorkspaceManager {
   open(input: OpenInput): AsyncResult<WorkspaceState>;
   state(id: string, owner: string): Result<WorkspaceState>;
   close(id: string, owner: string): AsyncResult<void>;
-  probe(id: string, owner: string, opts?: { readonly targets?: ProbeTargets }): AsyncResult<WorkspaceSnapshot>;
+  probe(id: string, owner: string, opts?: ProbeOptions): AsyncResult<WorkspaceSnapshot>;
   /** a file into the home (a task's blob); the open's last one marks the uploads done */
   upload(
     id: string,
@@ -235,6 +242,7 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       closesAt: s.closesAt,
       ...(end ? { end } : {}),
       ...(s.kind === 'desktop' ? { kind: 'desktop' as const, streams: s.streams } : {}),
+      ...(s.uploads && !s.marked ? { uploadsPending: Math.max(0, s.uploads - s.uploaded.size) } : {}),
     };
   };
   const mine = (id: string, owner: string): Session | null => {
@@ -458,7 +466,8 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       }),
       tunnels: new Set(),
       uploads,
-      uploaded: new Set(),
+      uploaded: new Map(),
+      uploading: new Map(),
       marked: false,
     };
     sessions.set(id, s);
@@ -507,6 +516,19 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
     return ok(stateOf(s));
   }
 
+  const hashOf = d.sha256 ?? sha256Hex;
+  /** once the open's announced uploads are all there, ~/.noema/uploaded: the desktop's program may start (noema-desktop waits
+      for this file) */
+  const markIfDone = async (s: Session): AsyncResult<void> => {
+    if (!s.uploads || s.marked || s.uploaded.size < s.uploads) return OK_VOID;
+    const m = await d.workspaces.exec(s.id, ['touch', `${WORKSPACE_HOME}/${UPLOADED_MARK}`], { timeoutMs: 10_000, maxBytes: 4096 });
+    if (!m.ok) return m;
+    if (m.value.exitCode !== 0)
+      return err(new NoemaError('sandbox.failed', 'the uploads could not be marked done', { params: { step: 'upload' }, retryable: true }));
+    s.marked = true;
+    return OK_VOID;
+  };
+
   return {
     open: input => serial(input.owner, () => openNow(input)),
 
@@ -530,13 +552,17 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         const why = probeTargetsProblem(image, t.targets) ?? (t.queries ? queriesWhy(image?.probe?.kind, t.queries) : null);
         if (why) return err(new NoemaError('input.invalid', why, { params: { path: '/targets' } }));
       }
+      const owhy = probeOptionsProblem(opts);
+      if (owhy) return err(new NoemaError('input.invalid', owhy, { params: { path: '/parts' } }));
       const nonce = d.newNonce();
-      const common = d.workspaces.exec(id, probeCommand(nonce, { hash: s.kind === 'desktop' }), {
-        timeoutMs: WORKSPACE_LIM.probeMs,
-        maxBytes: WORKSPACE_LIM.probeBytes,
-      });
-      // the image's own probe at the same time, with a nonce of its own (its output never mixes with the common probe's)
-      const own = image?.probe;
+      const common = d.workspaces.exec(
+        id,
+        probeCommand(nonce, { hash: s.kind === 'desktop', ...(opts.hashFirst ? { hashFirst: opts.hashFirst } : {}) }),
+        { timeoutMs: WORKSPACE_LIM.probeMs, maxBytes: WORKSPACE_LIM.probeBytes },
+      );
+      // the image's own probe at the same time, with a nonce of its own (its output never mixes with the common probe's);
+      // only when the checks read its parts (review P4: a check of files.* never starts a second Blender)
+      const own = image?.probe && needsImageProbe(image.probe.kind, opts.parts) ? image.probe : undefined;
       const nonce2 = own ? d.newNonce() : '';
       const special = own ? d.workspaces.exec(id, imageProbeCommand(own, nonce2, t), { timeoutMs: own.ms, maxBytes: own.bytes }) : null;
       const [r, x] = await Promise.all([common, special]);
@@ -562,26 +588,38 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       if (!s) return err(closedError(id));
       const r0 = await s.ready;
       if (!r0.ok || s.status !== 'on') return err(closedError(id));
-      if (!SHA256_RE.test(file.sha256) || sha256Hex(file.bytes) !== file.sha256)
+      if (!SHA256_RE.test(file.sha256) || hashOf(file.bytes) !== file.sha256)
         return err(new NoemaError('input.invalid', `the bytes of ${file.path} are not of that sha256`, { params: { path: '/sha256' } }));
-      const r = await d.workspaces.upload(id, file.path, file.bytes, { sha256: file.sha256, timeoutMs: WORKSPACE_LIM.uploadMs });
-      if (!r.ok) {
-        if (r.error.code === 'workspace.closed') await end(s, 'failed');
-        return r;
+      // the same file again (an open that sends its files again after its uploads were cut, or two opens at once: review P8)
+      // is ok once it is there, and waits for the one going now; another file under that path is refused as before
+      const going = s.uploading.get(file.path);
+      if (going) {
+        const r = await going;
+        if (!r.ok) return r;
       }
-      s.uploaded.add(file.path);
-      s.lastActiveAt = d.now();
-      if (s.uploads && !s.marked && s.uploaded.size >= s.uploads) {
-        // the uploads are over: the desktop's program may start (noema-desktop waits for this file)
-        const m = await d.workspaces.exec(id, ['touch', `${WORKSPACE_HOME}/${UPLOADED_MARK}`], { timeoutMs: 10_000, maxBytes: 4096 });
-        if (!m.ok) return m;
-        if (m.value.exitCode !== 0)
-          return err(
-            new NoemaError('sandbox.failed', 'the uploads could not be marked done', { params: { step: 'upload' }, retryable: true }),
-          );
-        s.marked = true;
-      }
-      return OK_VOID;
+      const had = s.uploaded.get(file.path);
+      if (had !== undefined)
+        return had === file.sha256
+          ? markIfDone(s)
+          : err(
+              new NoemaError('input.constraint', `${file.path} is there already`, {
+                params: { rule: 'workspace.exists', path: file.path },
+              }),
+            );
+      const put = (async (): Promise<Result<void>> => {
+        const r = await d.workspaces.upload(id, file.path, file.bytes, { sha256: file.sha256, timeoutMs: WORKSPACE_LIM.uploadMs });
+        if (!r.ok) {
+          if (r.error.code === 'workspace.closed') await end(s, 'failed');
+          return r;
+        }
+        s.uploaded.set(file.path, file.sha256);
+        s.lastActiveAt = d.now();
+        return OK_VOID;
+      })();
+      s.uploading.set(file.path, put);
+      const r = await put.finally(() => s.uploading.delete(file.path));
+      if (!r.ok) return r;
+      return markIfDone(s);
     },
 
     async stream(id, owner, kind) {

@@ -35,6 +35,9 @@ export interface ToolSession {
   /** what a workspace image's own probe reads (blender@1, wireshark@1: workspace.probe of the PUBLISHED task, set by the
       server; never the device's) */
   readonly probe?: ProbeTargets;
+  /** a workspace tool (desktop@1, blender@1, wireshark@1): the home-relative files whose sha256 the assertions read
+      (files[path=…].sha256), which its probe hashes before the others (review P11) */
+  readonly hashFirst?: readonly string[];
   /** a call that takes longer is stopped */
   readonly signal?: AbortSignal;
   /** the top-level keys of describe().observes to read (review T7: only what the task's assertions name); none: all of them */
