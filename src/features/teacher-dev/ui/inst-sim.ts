@@ -97,26 +97,7 @@ export class TrainingSim extends TrainScreen {
   async #replay(c: InstContext, sim: Sim, upTo: number, branch: string | null): Promise<void> {
     const steps = ((sim.debrief ?? {}) as Debrief).steps ?? [];
     const moves = [...steps.slice(0, upTo).flatMap(s => (s.chose ? [s.chose.id] : [])), ...(branch ? [branch] : [])];
-    const again = await this.run(
-      'replay',
-      { from: sim.id, moves },
-      async idempotencyKey => {
-        let run = await c.ops.tdevStartSimulation(
-          { tenantId: c.tenant.id, scenarioId: sim.scenarioId, seed: sim.seed, locale: this.locale },
-          { idempotencyKey },
-        );
-        for (const choice of moves)
-          run = await c.ops.tdevAct({
-            tenantId: c.tenant.id,
-            simulationId: run.id,
-            choice,
-            expectedRevision: run.revision,
-            locale: this.locale,
-          });
-        return run;
-      },
-      () => void this.#replay(c, sim, upTo, branch),
-    );
+    const again = await this.replayRun(c, sim, moves);
     if (again) c.go(c.href('training.sim', { simulationId: again.id }));
   }
 

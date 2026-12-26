@@ -142,6 +142,13 @@ export interface InstScreenDef {
   /** only in tenants of these kinds (absent: every kind), e.g. the tutor's screens in a practice or a centre */
   readonly kinds?: readonly InstTenantKind[];
   /**
+   * true: its element is also drawn on Today (the area's home, #/inst), under the overview's tiles, for the people who may
+   * open it (its roles and kinds), with Today's context and `data-place="today"` (docs/adr/073 §Today): a feature's own
+   * part of the overview (the lessons to reflect on, docs/adr/099). Its area's piece is loaded for it; the part draws
+   * nothing when it has nothing to say.
+   */
+  readonly today?: true;
+  /**
    * true: a person without any membership may open it too (the invitation's page, the way in): their context names no
    * tenant (NO_TENANT, roles [])
    */

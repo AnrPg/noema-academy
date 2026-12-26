@@ -87,6 +87,13 @@ very differently. The owner chose model Γ: a workspace for the staff, the learn
 - **The foot bar on a phone**: the open section's name may take its neighbours' empty space, up to two tabs' width (then
   …); at the bar's ends it keeps to the screen's edge instead of running past it (phase-3 review R4-13: «Преподавание»
   at 320 px). `inst_shell` checks every section's name, open, in five languages at 320 px.
+- **Today's parts from the features** (phase 6, UI-6): Today is the area's overview and stays its own; a feature that
+  has something for Today marks one of its screens `today` (`InstScreenDef.today`). The area draws that screen's element
+  on Today, under the overview's tiles, for whoever may open the screen (its roles and kinds), with Today's context and
+  `data-place="today"`; its area's lazy piece is loaded for it, and while it loads or if it fails the part simply waits.
+  A part draws nothing when it has nothing to say, so Today stays calm. The first is teacher training's lessons taught
+  today, to reflect on (`training.reflect`, ADR 099: "Reflect on a lesson — from Today, in a sheet"). Nothing of Today
+  moves for it.
 - **Words per kind** (choice A): a space's section names and the frame's words come from terms (`inst.term.<term>` with
   a variant per kind, `inst.term.<term>.<kind>`: a school's "Classes", a centre's "Groups", a university's "Courses", a
   tutor's "Clients"). The institution can change them: **Edit Ontology terms** (`#/inst/admin/terms`, owner and admin,

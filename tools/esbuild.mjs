@@ -121,7 +121,14 @@ export const ENTRIES = [
   { name: 'app', in: 'src/composition/app.ts', kind: 'page', out: 'app.js', budgetKB: APP_KB }, // the core, the expression language and the engines' catalogue
   { name: 'engines', in: 'src/composition/engines.ts', kind: 'lazy', out: 'engines.js', budgetKB: 4096 }, // every engine's code and Worker text + the schema kernel: loaded when first needed (src/engines/lazy.ts)
   { name: 'community', in: 'src/composition/community-piece.ts', kind: 'lazy', shared: 'app', out: 'community.js', budgetKB: 640 }, // the community screens (Lit and the UI kit with them): loaded when one is first opened (src/composition/community-app.ts)
-  { name: 'runtimes', in: 'src/composition/runtimes.ts', kind: 'lazy', out: 'runtimes.js', budgetKB: 528, without: ['src/runtimes/tool-task/runtime.ts'] }, // the activity runtimes' code (src/runtimes): loaded when an activity first needs one (ACT.runtime) (528: the server runner's screens, ADR 072 "The screens" — code@1's server languages through code.run_server, the device's operations transport for it, the console's status line and the compilers' messages, 515.8 KB built; 504 since review T22 of tool tasks: tool-task@1 is build/tools.js below, `without` leaves its code out of this file, 585 → 486 KB — 600 while it was here)
+  {
+    name: 'runtimes',
+    in: 'src/composition/runtimes.ts',
+    kind: 'lazy',
+    out: 'runtimes.js',
+    budgetKB: 528,
+    without: ['src/runtimes/tool-task/runtime.ts'],
+  }, // the activity runtimes' code (src/runtimes): loaded when an activity first needs one (ACT.runtime) (528: the server runner's screens, ADR 072 "The screens" — code@1's server languages through code.run_server, the device's operations transport for it, the console's status line and the compilers' messages, 515.8 KB built; 504 since review T22 of tool tasks: tool-task@1 is build/tools.js below, `without` leaves its code out of this file, 585 → 486 KB — 600 while it was here)
   { name: 'tools', in: 'src/composition/tools-piece.ts', kind: 'lazy', out: 'tools.js', budgetKB: 324 }, // tool-task@1 (324: phase 4's marking, the diagnosis after the score and S1-GRD merged, the typed client of noema-api grew by their operations to 320.2 KB built; 320: this budget and phase 4 of the institutions plan's 240 met in one merge, the typed client of noema-api added about 4 KB on top of 312; 312: the screens of a program on the learner's computer, docs/adr/084 "The screens" — the task with its strip, the blocker card, Pop out, the Noema Helper's three steps, Settings › Devices and the place per course, with their styles, 303.5 KB built; 264: the Noema Companion and fusion@1, docs/adr/083 and 084 — the Companion's contracts and its loopback adapter, the companion probe tool, Fusion's probe parser and the device gateway's checks on the learner's computer with learn.tool_nonce, 259.2 KB built; 236: blender@1 and wireshark@1, docs/adr/072 "Phase 5" — their descriptors with the probes' snapshot paths and the images they may name, 230.3 KB built; 228: the second review of phase 4, ADR 072 — a refused desktop's words by the server's rule, the test's refusal, a TURN renewal with the same expiry skipped (S7, S11), 224.2 KB built; 224: desktop@1's screen, docs/TOOL_TASKS.md §20, owner's picks 4 B and 5 A — the pill, the fallback toast, view only on a phone, the stream policy and the Selkies client (WebRTC signalling, the data channel's input, the keysyms), Settings › Advanced with Test my connection, the stream gateway and the loader of build/vnc.js, with their styles, 218.5 KB built; 184: terminal@1's screen, ADR 072 "Phase 4b" — the folded step, the session's states and overlays, Restart, the terminal's gateway and the loader of build/terminal.js, with its styles, 175.6 KB built; review T22, ADR 057 "The screens"; 151.5 KB after review 2 — the stale result, the kept menu, the masked field's fallback, the storage errors told from bugs —, 8.5 KB of room; 145 KB: the styles 20, the runtime and its screens 55, the AWS adapter with SigV4 and XML 17, the assertion engine and the catalogue 17, the errors and the HTTP transport 14): its runtime and screens (the full-screen task, linking, Settings › Accounts), its styles as text (put into the page once, not in engine.css), and the device's tools — the AWS adapter at the learner's LocalStack with SigV4 and the XML reader, the DeviceSecrets vault, the linked tools' service, the check through our API with its HTTP transport and the operations' kinds; loaded by build/runtimes.js (src/composition/tools-door.ts) the first time a tool task or #/me/tools needs it
   { name: 'terminal', in: 'src/composition/terminal-piece.ts', kind: 'lazy', out: 'terminal.js', budgetKB: 352 }, // the terminal of a terminal task (terminal@1, docs/adr/072 "Phase 4b"): xterm.js 6 with its fit add-on (MIT, pinned) and xterm's styles as text, about 345 KB of it xterm's own; run by build/tools.js (src/composition/tools-piece.ts) the first time a terminal task opens its terminal, never on another page
   { name: 'vnc', in: 'src/composition/vnc-piece.ts', kind: 'lazy', format: 'esm', out: 'vnc.js', budgetKB: 200 }, // (200: 193.9 KB built, nearly all of it noVNC's own — its decoders, inflator and the RA2 crypto) the compatible stream of a desktop task (desktop@1, docs/TOOL_TASKS.md §20): noVNC's RFB client (@novnc/novnc 1.7.0, MPL-2.0, pinned, bundled unchanged) behind the KasmVNC adapter; an ES module (noVNC has a top-level await), loaded with import() by build/tools.js the first time a desktop task or Test my connection needs KasmVNC, never on another page
@@ -198,9 +205,11 @@ export const ENTRIES = [
     // S3-10 the template's preview, S3-15 minutes checked; 76.9 before, budget 80); admin, 72: Edit Ontology terms, the
     // institution's own words (docs/adr/073); school, 88: phase 4's six setup screens (UI-4: structure with its tree and
     // roles, the calendar's table and month/week preview, branding's three steps, rooms with the week, the free-room search
-    // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; every
-    // other area 64
-    budgetKB: area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : 64,
+    // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; training,
+    // 176 (166 KB built): UI-6's screens (docs/adr/098–100): the training home in three groups, the advisor's week,
+    // reflecting on a lesson, insights, progress & reviews, badges, a virtual class and its debrief, the practicum,
+    // difficult conversations, observations and practice groups; every other area 64
+    budgetKB: area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'training' ? 176 : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
@@ -424,7 +433,12 @@ export function pageContracts(root = ROOT) {
     the page keeps one Lit, one kit and one class per element; an import of any other module of Lit or of
     src/ui/{core,kit,frame,router} fails the build (it would be a second copy: add it to ui-shared.ts). base: the table and
     its global (build/roadmap-services.js: ['app-shared.ts', '__noemaAppShared'], build/app.js's modules). */
-export function uiShared(root = ROOT, also = [], base = ['ui-shared.ts', '__noemaUiShared'], { guard = true, stamps = {}, out = 'this piece' } = {}) {
+export function uiShared(
+  root = ROOT,
+  also = [],
+  base = ['ui-shared.ts', '__noemaUiShared'],
+  { guard = true, stamps = {}, out = 'this piece' } = {},
+) {
   const tableKeys = file => new Set(sharedTableKeys(root, file));
   const keys = tableKeys(base[0]);
   // the tables of other pieces this one is built on (an area's piece on build/inst.js: src/composition/inst-shared.ts)
@@ -554,7 +568,11 @@ export function moduleTable(root, keys) {
         key,
         esbuild
           .build({
-            stdin: { contents: `export * from ${JSON.stringify(key.startsWith('src/') ? path.join(root, key) : key)};`, resolveDir: root, loader: 'ts' },
+            stdin: {
+              contents: `export * from ${JSON.stringify(key.startsWith('src/') ? path.join(root, key) : key)};`,
+              resolveDir: root,
+              loader: 'ts',
+            },
             absWorkingDir: root,
             bundle: true,
             write: false,
@@ -823,7 +841,10 @@ function options(e, workers, shared = { table: runtimesTable(), stamp: '', stamp
             ? { plugins: [...common.plugins, runtimesShared(ROOT, shared.table, shared.stamp, e.out)] }
             : e.name === 'runtimes'
               ? {
-                  define: { __NOEMA_SHARED_STAMPS__: JSON.stringify(shared.stamps ?? {}), __NOEMA_RUNTIMES_STAMP__: JSON.stringify(shared.stamp) },
+                  define: {
+                    __NOEMA_SHARED_STAMPS__: JSON.stringify(shared.stamps ?? {}),
+                    __NOEMA_RUNTIMES_STAMP__: JSON.stringify(shared.stamp),
+                  },
                   plugins: [...common.plugins, ...(e.without?.length ? [without(ROOT, e.without, e.out)] : [])],
                 }
               : {}),

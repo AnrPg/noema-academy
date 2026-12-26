@@ -191,9 +191,10 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         'observerId',
         'kind',
         'classId',
-        'lessonId',
         'lessonAt',
+        'classTitle',
         'planId',
+        'planTitle',
         'rubric',
         'rubricVersion',
         'requestedAt',
@@ -221,6 +222,27 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         .map(id => db.t.members.get(`${tenantId}|${id}`))
         .filter((m): m is Membership => holds(m, TRAINERS))
         .map(m => ({ personId: m.personId, displayName: db.t.names.get(`${tenantId}|${m.personId}`) ?? null, roles: [...m.roles] }));
+      return Promise.resolve(out);
+    },
+    findColleagues(tenantId, q, limit) {
+      // inst.tdev_find_colleagues: answered only to an active member of the teaching staff
+      const want = q.trim().toLowerCase();
+      if (!want || !f.holds(tenantId, TRAINERS)) return Promise.resolve([]);
+      const name = (id: string): string | null => db.t.names.get(`${tenantId}|${id}`) ?? null;
+      const out = [...db.t.members.values()]
+        .filter(m => m.tenantId === tenantId && m.personId !== me && holds(m, TRAINERS))
+        .filter(m => (name(m.personId) ?? '').toLowerCase().includes(want))
+        .map(m => ({ personId: m.personId, displayName: name(m.personId), roles: [...m.roles] }))
+        .sort((a, b) =>
+          (a.displayName ?? '') < (b.displayName ?? '')
+            ? -1
+            : (a.displayName ?? '') > (b.displayName ?? '')
+              ? 1
+              : a.personId < b.personId
+                ? -1
+                : 1,
+        )
+        .slice(0, limit);
       return Promise.resolve(out);
     },
     groups(tenantId) {

@@ -4,7 +4,8 @@
  * hand in or late (report.get_pending_work), the assistant's actions to approve (audit.list_oversight, for the people who
  * decide them) and the next private lesson in a tutoring practice or centre (tutor.list_bookings for a tutor,
  * tutor.list_my_clients for a learner or guardian). A tile of nothing is left out. Every section the person sees is
- * folded below ("All sections").
+ * folded below ("All sections"). Between them, the features' own parts of Today (screens marked `today`, which the area
+ * hands over as `parts`, docs/adr/073 §Today): the lessons a teacher taught today, to reflect on (docs/adr/099).
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../kit/icons.ts';
@@ -149,10 +150,17 @@ const HOME_CSS = css`
 `;
 
 export class NoemaInstHome extends InstScreen {
-  static override properties = { ...InstScreen.properties, entries: { attribute: false }, badges: { attribute: false } };
+  static override properties = {
+    ...InstScreen.properties,
+    entries: { attribute: false },
+    badges: { attribute: false },
+    parts: { attribute: false },
+  };
   /** the nav entries the person sees, and their badges' numbers (the area sets them) */
   declare entries: readonly InstScreenDef[];
   declare badges: ReadonlyMap<string, number>;
+  /** the features' parts of Today, drawn under the tiles (the area makes them) */
+  declare parts: readonly HTMLElement[];
   #data = new InstLoad(this, ctx =>
     waiting(
       ctx,
@@ -165,6 +173,7 @@ export class NoemaInstHome extends InstScreen {
     super();
     this.entries = [];
     this.badges = new Map();
+    this.parts = [];
   }
 
   override connectedCallback(): void {
@@ -227,7 +236,7 @@ export class NoemaInstHome extends InstScreen {
           }</span
         >
       </div>
-      ${body}
+      ${body} ${this.parts}
       ${
         sections.length
           ? html`<details class="ia-all">

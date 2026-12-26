@@ -1,10 +1,12 @@
 /**
  * Reflection with data and the teacher's advisor on the operation bus (plan TD1-SIM, code Τ4, docs/adr/099), in the
- * caller's unit of work: tdev.record_reflection, tdev.get_insights and tdev.get_weekly_suggestion.
+ * caller's unit of work: tdev.record_reflection, tdev.list_taught_lessons, tdev.get_insights and tdev.get_weekly_suggestion.
  *
  *  · A reflection is the teacher's own (row-level security): on a lesson of a class they teach, or a plan they made or
  *    one of a class they teach. Its note never leaves their rows: not in the event (ids only), not in an audit entry, not
  *    in a log; their export has it, their erasure takes it.
+ *  · The lessons taught lately (to reflect on) are the attendance lessons of the classes the person teaches now that
+ *    started in the window and before now, each with the person's own reflection on it once there is one.
  *  · Insights are worked out when asked from the classes the person teaches now, k-anonymous; never stored.
  *  · The advisor's suggestion for the week is made once, from data up to the week's start, kept as a derived record
  *    (one per week: later reads give it back), and its outcome is measured once due. Reading it writes no event and no
@@ -19,11 +21,14 @@ import { MAX_INSIGHT_EVENTS } from '../../../contracts/insight.ts';
 import { textIn, type TdevLocale } from '../../../contracts/tdev.ts';
 import {
   ADVISOR_AGENT,
+  ADVISOR_HISTORY,
   ADVISOR_VERSION,
   INSIGHT_WINDOW_MS,
   MAX_REFLECTION_NOTE,
   MAX_REFLECTION_TERMS,
+  MAX_TAUGHT_LESSONS,
   NOT_A_CAUSE_KEY,
+  TAUGHT_LESSON_DAYS,
   type AdvisorSuggestion,
   type Reflection,
   type ReflectionNext,
@@ -82,7 +87,14 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
   /** a refusal of a reflection on a class the person does not teach, audited (no note, no lesson: the action only) */
   const notTeacher = async (tx: TenancyTx, ctx: CallContext, now: number, tenantId: string): Promise<NoemaError> => {
     await tx.audit.append(
-      { tenantId, action: 'tdev.record_reflection', target: null, outcome: 'denied', reasons: ['not_teacher'], correlationId: ctx.correlationId ?? null },
+      {
+        tenantId,
+        action: 'tdev.record_reflection',
+        target: null,
+        outcome: 'denied',
+        reasons: ['not_teacher'],
+        correlationId: ctx.correlationId ?? null,
+      },
       now,
     );
     return new NoemaError('auth.forbidden', 'tdev.record_reflection refused (not_teacher)', {
@@ -106,7 +118,8 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
       ctx,
     ) => {
       const now = d.now();
-      if (input.lessonId === undefined && input.planId === undefined) return err(rule('lesson_or_plan', 'a reflection is on a lesson or a plan'));
+      if (input.lessonId === undefined && input.planId === undefined)
+        return err(rule('lesson_or_plan', 'a reflection is on a lesson or a plan'));
       if (input.lessonId !== undefined && input.taughtAt !== undefined) return err(rule('taught_at', 'a lesson keeps its own time'));
       const note = input.note?.trim() ? input.note.trim().slice(0, MAX_REFLECTION_NOTE) : null;
       const named = input.taughtAt !== undefined ? Date.parse(input.taughtAt) : null;
@@ -133,7 +146,9 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
         if (had && plan && had.planId !== plan.id) return err(rule('plan_changed', 'a reflection keeps the plan it was recorded with'));
         // what the plan chose, as it is now (recording again takes it again)
         const kept = plan ?? (had?.planId ? await tx.plans.plan(had.planId) : null);
-        const terms = kept ? [...new Set(Object.values(kept.pedagogy.terms).flat())].sort().slice(0, MAX_REFLECTION_TERMS) : (had?.terms ?? []);
+        const terms = kept
+          ? [...new Set(Object.values(kept.pedagogy.terms).flat())].sort().slice(0, MAX_REFLECTION_TERMS)
+          : (had?.terms ?? []);
         const r: Reflection = {
           id: had?.id ?? safeId('rf_', d.newId()),
           tenantId: input.tenantId,
@@ -177,6 +192,48 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
       });
     },
   );
+
+  bus.handle('tdev.list_taught_lessons', async (input: { tenantId: string; days?: number }, ctx) => {
+    const now = d.now();
+    const from = now - (input.days ?? TAUGHT_LESSON_DAYS) * 86_400_000;
+    return d.transact(ctx.principal.id, async tx => {
+      const no = await trainingGate(tx, ctx, now, 'tdev.list_taught_lessons', input.tenantId, false);
+      if (no) return err(no);
+      // attendance lessons exist only while the tenant's lessons are on (docs/adr/081)
+      const classes = (await featureOn(tx, input.tenantId, 'lessons')) ? await taughtClasses(tx, input.tenantId) : [];
+      const found = await Promise.all(
+        classes.map(async classId => {
+          const [space, lessons] = await Promise.all([tx.classroom.space(classId), tx.lessons.lessons(classId, from, now + 1)]);
+          return lessons.filter(l => l.tenantId === input.tenantId && l.startsAt <= now).map(l => ({ l, classTitle: space?.title ?? '' }));
+        }),
+      );
+      const lessons = found
+        .flat()
+        .sort((a, b) => b.l.startsAt - a.l.startsAt || (a.l.id < b.l.id ? -1 : 1))
+        .slice(0, MAX_TAUGHT_LESSONS);
+      const mine = new Map(
+        (await tx.reflect.reflections(input.tenantId, { from, to: now + 1, limit: REFLECTIONS_READ }))
+          .filter(r => r.lessonId !== null)
+          .map(r => [r.lessonId, r]),
+      );
+      return ok({
+        data: {
+          from: iso(from),
+          lessons: lessons.map(({ l, classTitle }) => {
+            const r = mine.get(l.id);
+            return {
+              lessonId: l.id,
+              classId: l.classId,
+              classTitle,
+              ...(l.title ? { title: l.title } : {}),
+              startsAt: iso(l.startsAt),
+              ...(r ? { reflection: reflectionView(r) } : {}),
+            };
+          }),
+        },
+      });
+    });
+  });
 
   bus.handle('tdev.get_insights', async (input: { tenantId: string; tags?: readonly OptionTag[]; locale?: string }, ctx) => {
     const now = d.now();
@@ -226,7 +283,12 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
             ...(x.heldBack !== null ? { heldBack: x.heldBack } : {}),
             notice: NOT_A_CAUSE_KEY,
           })),
-          errorTags: tags.tags.map(t => ({ failure: t.failure, ...(t.family !== null ? { family: t.family } : {}), learners: t.learners, answers: t.answers })),
+          errorTags: tags.tags.map(t => ({
+            failure: t.failure,
+            ...(t.family !== null ? { family: t.family } : {}),
+            learners: t.learners,
+            answers: t.answers,
+          })),
           hiddenTags: tags.hidden,
           reflections: { taps: tapsOf(rs), byTerm: tapsByTerm(rs), recent: rs.slice(0, RECENT_SHOWN).map(reflectionView) },
         },
@@ -243,7 +305,9 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
       tx.reflect.reflections(tenantId, { limit: REFLECTIONS_READ }),
     ]);
     return [
-      ...sims.flatMap(s => (s.status === 'completed' && s.completedAt !== null ? [{ at: s.completedAt, terms: scenarioOf(s.scenarioId)?.terms ?? [] }] : [])),
+      ...sims.flatMap(s =>
+        s.status === 'completed' && s.completedAt !== null ? [{ at: s.completedAt, terms: scenarioOf(s.scenarioId)?.terms ?? [] }] : [],
+      ),
       ...rehearsals.map(r => ({ at: r.createdAt, terms: r.terms })),
       ...plans.map(p => ({ at: p.updatedAt, terms: Object.values(p.pedagogy.terms).flat() })),
       ...rs.map(r => ({ at: r.updatedAt, terms: r.terms })),
@@ -289,9 +353,26 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
         if (made) {
           shown = made.suggestion;
           // kept once: a read that lost the race reads the one kept
-          if (writable && !(await tx.reflect.addSuggestion(made.suggestion))) shown = await tx.reflect.suggestion(input.tenantId, week.week);
+          if (writable && !(await tx.reflect.addSuggestion(made.suggestion)))
+            shown = await tx.reflect.suggestion(input.tenantId, week.week);
         }
       }
+      const history = past
+        .filter(x => x.week !== week.week && x.weekStart < week.start)
+        .sort((a, b) => b.weekStart - a.weekStart)
+        .slice(0, ADVISOR_HISTORY)
+        .map(x => {
+          const sc = scenarioOf(x.scenarioId);
+          return {
+            week: x.week,
+            weekStart: iso(x.weekStart),
+            pattern: x.pattern,
+            technique: { term: x.term, unit: { axis: x.axis, term: x.term } },
+            scenario: { id: x.scenarioId, title: sc ? textIn(sc.title, locale) : x.scenarioId, minutes: sc?.minutes ?? 0 },
+            outcome: x.outcome === null ? 'open' : x.outcome.value === 1 ? 'taken_up' : 'not_taken_up',
+            due: x.decision.outcome.due,
+          };
+        });
       const measured = agentOutcomes(past.filter(s => s.outcome !== null).map(recordOf), r => r.outcome?.value ?? null)[0];
       const s = shown;
       const scenario = s ? scenarioOf(s.scenarioId) : undefined;
@@ -306,9 +387,17 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
                 suggestion: {
                   id: s.id,
                   pattern: s.pattern,
-                  reason: { code: s.pattern, key: `inst.tdev.advisor.reason.${s.pattern}`, evidence: { size: s.evidence.size, classes: s.evidence.classes } },
+                  reason: {
+                    code: s.pattern,
+                    key: `inst.tdev.advisor.reason.${s.pattern}`,
+                    evidence: { size: s.evidence.size, classes: s.evidence.classes },
+                  },
                   technique: { term: s.term, unit: { axis: s.axis, term: s.term } },
-                  scenario: { id: s.scenarioId, title: scenario ? textIn(scenario.title, locale) : s.scenarioId, minutes: scenario?.minutes ?? 0 },
+                  scenario: {
+                    id: s.scenarioId,
+                    title: scenario ? textIn(scenario.title, locale) : s.scenarioId,
+                    minutes: scenario?.minutes ?? 0,
+                  },
                   evidenceIds: s.evidenceIds,
                   engineVersion: s.engineVersion,
                   decision: {
@@ -323,6 +412,7 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
                 },
               }
             : { none: 'no_pattern' }),
+          history,
           advisor: {
             agent: ADVISOR_AGENT,
             version: ADVISOR_VERSION,

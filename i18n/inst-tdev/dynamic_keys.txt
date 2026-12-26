@@ -23,3 +23,13 @@ inst.tdev.progress.*     # the progress screen of UI-6 (docs/adr/100)
 inst.tdev.badge.*        # the badges of UI-6
 inst.tdev.obs.*          # the observation screens of UI-6
 inst.tdev.group.*        # the practice groups of UI-6
+inst.tdev.t6home.group.*            # inst.tdev.t6home.group.<practise|back|peers>: the training home's groups of tiles (UI-6)
+inst.tdev.t6home.tile.*             # inst.tdev.t6home.tile.<key>: a tile of the training home (src/features/teacher-dev/ui/inst-home.ts)
+inst.tdev.t6home.tip.*              # inst.tdev.t6home.tip.<key>: a tile's line when it has nothing to count
+inst.tdev.t6home.advisor.status.*   # inst.tdev.t6home.advisor.status.<draft|published|discarded>: a lesson plan's state (PLAN_STATUSES)
+inst.tdev.t6home.advisor.outcome.*  # inst.tdev.t6home.advisor.outcome.<taken_up|not_taken_up|open>: what came of a past week's suggestion
+inst.tdev.t6home.progress.col.*     # inst.tdev.t6home.progress.col.<unit|progress|reviews|next>: the progress table's sortable columns
+inst.tdev.t6home.progress.mark.*    # inst.tdev.t6home.progress.mark.<learned|practised|applied|reviewed>: a unit's four marks
+inst.tdev.t6home.badges.crit.*      # inst.tdev.t6home.badges.crit.<learned|practised|reviewed>: a badge's criteria (docs/adr/100)
+inst.tdev.t6home.badges.left.*      # inst.tdev.t6home.badges.left.<learned|practised|reviewed>: what is left before a badge
+inst.tdev.t6sim.*       # the simulation screens of UI-6 (a virtual class, a practicum, difficult conversations): keys built from codes — move kinds, levels, criteria, traits, partners, views

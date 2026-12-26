@@ -42,6 +42,15 @@ and nothing in it may become a grade, score or rank of the teacher.
   class, lesson, plan, revision), never the taps or the note; recording is not audited (practice is not); the person's
   export carries the reflections with their notes and erasure deletes them.
 
+### The lessons to reflect on: `tdev.list_taught_lessons`
+
+- Added for the screens of UI-6 (a reflection is asked for "from Today", on the lesson just taught): the attendance
+  lessons (ADR 081) of the classes the person teaches now that started in the last days (14 unless `days` says, at most
+  31) and before now, the newest first, at most 60, each with its class's title and, once there is one, the person's own
+  reflection on it. While the tenant's switch `lessons` is off there are no attendance lessons and the list is empty.
+  Behind the switch `tdev` like the rest; a read writes no event and no audit entry. Nobody but the teacher reads their
+  reflections: an owner or admin who teaches no class gets an empty list.
+
 ### Insights: `tdev.get_insights`
 
 - **Worked out when read, never stored.** Over the last 26 weeks, for the reflections on lessons of classes the person
@@ -111,6 +120,13 @@ and nothing in it may become a grade, score or rank of the teacher.
   predictions, reflections, reteaching lessons and runs — never a learner's id), the engine version (`advisor@1.0.0`),
   the decision, the outcome and when it was made. Only the outcome may be written, once. It is written only while the
   person's data may be written (never during their erasure).
+- **The earlier weeks** (UI-6, "One card, history below"): `tdev.get_weekly_suggestion` also answers `history`, the
+  person's suggestions of the twelve weeks before this one, the newest first, each with its technique, scenario and what
+  came of it — `taken_up` or `not_taken_up` once measured (the outcome above), `open` until its day (`due`). It is the
+  advisor's record read back to the teacher it is about; it ranks nothing.
+- **"Not now" stays on the device.** The screens let the teacher put this week's card off; that is kept on the device
+  only (as phase 3's suggestions, ADR 063), never sent: the advisor proposes, the teacher's answer is theirs, and the
+  outcome measure already says whether the technique was taken up.
 - **Never a grade.** No field of any operation's answer or of any record is a score, grade, rank or rating of the teacher
   (the gate checks every key); the advisor does not compare teachers.
 
@@ -143,7 +159,9 @@ and nothing in it may become a grade, score or rank of the teacher.
 - `tdev.get_weekly_suggestion` → `{ week, timeZone, weekStart, weekEnd, suggestion?: { id, pattern, reason: { code, key,
   evidence: { size, classes } }, technique: { term, unit: { axis, term } }, scenario: { id, title, minutes },
   evidenceIds, engineVersion, decision: { id, agent, version, rollout, status, outcome: { measure, due } }, createdAt },
-  none?: 'no_pattern', advisor: { agent, version, rollout, measured, followed } }`.
+  none?: 'no_pattern', history: [{ week, weekStart, pattern, technique, scenario, outcome: 'taken_up' | 'not_taken_up' |
+  'open', due }], advisor: { agent, version, rollout, measured, followed } }`.
+- `tdev.list_taught_lessons` → `{ from, lessons: [{ lessonId, classId, classTitle, title?, startsAt, reflection? }] }`.
 - `tdev.get_training_suggestions` (ADR 063) gains each suggestion's `technique: { term, unit }` and `evidence`.
 
 ## Consequences

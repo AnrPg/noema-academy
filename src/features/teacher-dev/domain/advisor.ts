@@ -92,7 +92,10 @@ export function isoWeekOf(at: number, timeZone: string): IsoWeek {
 }
 
 /** The suggestion a week proposes from the rules' output, in the advisor's order (null: none fits). */
-export function chooseWeekly(suggestions: readonly Suggestion[], lastTerm: string | null): { chosen: Suggestion; considered: Suggestion[] } | null {
+export function chooseWeekly(
+  suggestions: readonly Suggestion[],
+  lastTerm: string | null,
+): { chosen: Suggestion; considered: Suggestion[] } | null {
   const eligible = ADVISOR_ORDER.flatMap(code => {
     const s = suggestions.find(x => x.code === code);
     return s && s.technique !== null && s.axis !== null && s.scenarios.length && s.evidence > 0 ? [s] : [];
@@ -149,7 +152,12 @@ export function weeklySuggestion(i: WeeklyInput): { suggestion: AdvisorSuggestio
     reasons: [why(`tdev_${c.code}`, { evidence: c.evidence, classes: c.classes })],
     detail: `${c.code}:${c.scenarios[0] ?? ''}`,
   }));
-  const decided = govern(board, proposals.slice(0, 1), { applied: 0, lastAt: null }, { policy: TEACHER_DEV_POLICY, agents: TEACHER_AGENTS });
+  const decided = govern(
+    board,
+    proposals.slice(0, 1),
+    { applied: 0, lastAt: null },
+    { policy: TEACHER_DEV_POLICY, agents: TEACHER_AGENTS },
+  );
   const draft = decided[0]?.draft;
   if (!draft) return null;
   const record = makeRecord({

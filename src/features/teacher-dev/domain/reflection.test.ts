@@ -6,7 +6,14 @@ import type { Reflection } from '../../../contracts/tdev-reflection.ts';
 import { chooseWeekly, isoWeekOf, takenUp, weeklySuggestion } from './advisor.ts';
 import { errorTags, indications, lessonCell, newcombe, tapsByTerm } from './reflection-insights.ts';
 import { SCENARIOS } from './scenarios.ts';
-import { NO_TEACHER_PATTERNS, RETRIEVAL_TERMS, TASK_FEEDBACK_TERMS, SELF_FEEDBACK_TERMS, TECHNIQUES, trainingSuggestions } from './suggestions.ts';
+import {
+  NO_TEACHER_PATTERNS,
+  RETRIEVAL_TERMS,
+  TASK_FEEDBACK_TERMS,
+  SELF_FEEDBACK_TERMS,
+  TECHNIQUES,
+  trainingSuggestions,
+} from './suggestions.ts';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2027, 2, 1, 9); // Monday 1 March 2027
@@ -83,7 +90,9 @@ test('a lesson’s cells: errors on its day, retention a week later, engagement;
     ...learners.map((w, k) => answer(w, t + 7 * DAY, 'q1', k < 5)),
     answer('a', t + 7 * DAY + 1, 'q1', false),
   ];
-  const c = lessonCell({ reflection: refl('rf_aaaaaaa', t, ['x']), learners, events }, [{ item: 'q1', choice: '1', failure: 'near_neighbor_swap' }]);
+  const c = lessonCell({ reflection: refl('rf_aaaaaaa', t, ['x']), learners, events }, [
+    { item: 'q1', choice: '1', failure: 'near_neighbor_swap' },
+  ]);
   assert.deepEqual(c.measures.errors, { learners: 6, n: 6, k: 2 });
   assert.deepEqual(c.measures.retention_7d, { learners: 6, n: 6, k: 5 }, 'the first answer a week later counts');
   assert.deepEqual(c.measures.engagement, { learners: 6, n: 6, k: 6 });
@@ -123,10 +132,13 @@ test('indications: with against without, n and intervals, held back with the rea
   assert.equal(w?.heldBack, 'too_few_lessons');
   assert.equal(w.with.rate, null, 'nothing shown');
   assert.equal(indications(cells.slice(0, 2), terms).find(x => x.term === 'retrieval-warm-up')?.heldBack, 'no_comparison');
-  assert.deepEqual(tapsByTerm(ls.map(l => l.reflection)).map(x => [x.term, x.lessons]), [
-    ['retrieval-warm-up', 2],
-    ['wait-time', 1],
-  ]);
+  assert.deepEqual(
+    tapsByTerm(ls.map(l => l.reflection)).map(x => [x.term, x.lessons]),
+    [
+      ['retrieval-warm-up', 2],
+      ['wait-time', 1],
+    ],
+  );
 });
 
 const progress = { completed: 1, minutes: 5, terms: [], scenarios: [] };
@@ -138,14 +150,28 @@ test('the advisor: one technique, the design doc’s order, the same week the sa
     plans: { total: 3, withoutRetrieval: ['lp_aaaaaaa', 'lp_bbbbbbb', 'lp_ccccccc'] },
     predictions: { compared: ['pr_aaaaaaa', 'pr_bbbbbbb', 'pr_ccccccc'], biasBp: 2500 },
   };
-  const rules = trainingSuggestions([{ classId: 'cl_x', stuck: 3, commonWrong: 0, reteach: 0, needHelp: 0 }], progress, profile, SCENARIOS, teacher);
+  const rules = trainingSuggestions(
+    [{ classId: 'cl_x', stuck: 3, commonWrong: 0, reteach: 0, needHelp: 0 }],
+    progress,
+    profile,
+    SCENARIOS,
+    teacher,
+  );
   assert.deepEqual(
     rules.map(r => r.code),
     ['stuck_items', 'plans_without_retrieval', 'predictions_off'],
   );
   const week = isoWeekOf(T0, 'UTC');
   const one = weeklySuggestion({ tenantId: 'tn_x', personId: 't', week, suggestions: rules, lastTerm: null, now: T0, id: 'adv_aaaaaaa' });
-  const two = weeklySuggestion({ tenantId: 'tn_x', personId: 't', week, suggestions: rules, lastTerm: null, now: T0 + 5, id: 'adv_aaaaaaa' });
+  const two = weeklySuggestion({
+    tenantId: 'tn_x',
+    personId: 't',
+    week,
+    suggestions: rules,
+    lastTerm: null,
+    now: T0 + 5,
+    id: 'adv_aaaaaaa',
+  });
   assert.ok(one && two);
   assert.equal(one.suggestion.pattern, 'plans_without_retrieval');
   assert.equal(one.suggestion.term, 'testing-effect-retrieval-practice');
@@ -160,7 +186,10 @@ test('the advisor: one technique, the design doc’s order, the same week the sa
   // last week's technique is passed over when another is there
   assert.equal(chooseWeekly(rules, 'testing-effect-retrieval-practice')?.chosen.code, 'predictions_off');
   const first = trainingSuggestions([], { ...progress, completed: 0 }, profile, SCENARIOS);
-  assert.deepEqual(first.map(r => r.code), ['first_steps']);
+  assert.deepEqual(
+    first.map(r => r.code),
+    ['first_steps'],
+  );
   assert.equal(chooseWeekly(first, null), null, 'the first steps are not a pattern');
   // the outcome: practised with the term within 14 days
   const s = one.suggestion;
