@@ -324,6 +324,10 @@
   "@inst.area.training": {
     "description": "Name of the teacher training area (opened from the Teaching page)."
   },
+  "inst.area.exam": "Exams",
+  "@inst.area.exam": {
+    "description": "Name of the exams area (phase 4: exams of a term, marking, appeals, item analysis, the diagnosis)."
+  },
   "inst.space.learn": "My learning",
   "@inst.space.learn": {
     "description": "The learner's own space (subjects, languages, Roadmaps), in the space switcher and on \"Where to?\"."

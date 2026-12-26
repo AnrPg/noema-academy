@@ -344,6 +344,26 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 
 The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per row; Consent & DPA has the tabs Agreement and Learners, the learners in a table with a mark per purpose; Data is one retention table with one Save and the erasure folded with a typed word; the Audit log is a timeline by day with outcome chips; Oversight is a review card per item.
 
+### Phase 4 screens: Exams (`#/inst/exams…`, docs/adr/087, 089, 090)
+In the workspace's **Work** section (the mockups' "Work & exams", beside Assignments) for owners, admins and teachers; a learner's own exams in
+**My work**, and their released results in **Grades** (a guardian's too, for their ward). Each screen opens on the
+owner's chosen view; the other views are links in one row (`?view=`).
+| Screen | Views |
+|---|---|
+| **Exams** (`exams`) | A list with kind and date (kind chips, New exam) · Days of the exam period with clashes |
+| **Exam** (`exams/:examId`) | Its pages and its day and start |
+| **Blueprint** (`…/blueprint`) | The grid of outcomes × levels, needed / in the bank, gaps marked; an item added for a gap |
+| **Variants** (`…/variants`) | Two side by side · The proof (delivery, make again, report) · A learner's paper |
+| **Accommodations** (`…/accommodations`) | Learners with theirs (apply or not a pending one) · By kind · As the learner sees them |
+| **Oral or practical sheet** (`…/sheet`) | The rubric table · One criterion at a time with a timer |
+| **Marking** (`…/marking`) | A queue by question (names hidden) · Two markers' disagreements · Lock, reveal, release |
+| **Appeals** (`exams/appeals`, `exams/appeals/:appealId`) | A list by status · Decide · Its history |
+| **Item analysis** (`…/analysis`) | A table with flags · Cards to accept or dismiss · The choices' shares |
+| **Diagnosis** (`…/diagnosis`) | A report in two columns · Step by step · As in progress; a draft until approved |
+| **My exams** (`exams/mine`), **Exam results** (`exams/results`, `exams/:examId/result/:learnerId`) | The learner's exams with what applies to them; a result, the request for a second look, the approved diagnosis only |
+
+`tests/inst_exam.js` is this area's gate; `src/composition/inst-exam-seed.ts` its demo.
+
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |
 |---|---|

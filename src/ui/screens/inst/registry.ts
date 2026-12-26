@@ -26,7 +26,19 @@ import type { IconName } from '../../kit/icons.ts';
  * i18n/inst-tdev) have no nav entry of their own: their screens open from the Teaching page's tiles
  * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent.
  */
-export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'] as const;
+export const INST_AREAS = [
+  'home',
+  'tutor',
+  'class',
+  'assign',
+  'grades',
+  'admin',
+  'notify',
+  'teach',
+  'catalog',
+  'training',
+  'exam',
+] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */

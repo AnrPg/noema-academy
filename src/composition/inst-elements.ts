@@ -12,6 +12,7 @@ import { NOTIFY_ELEMENTS } from '../features/communication/ui/inst-elements.ts';
 import { TEACH_ELEMENTS } from '../features/planning/ui/inst-elements.ts';
 import { CATALOG_ELEMENTS } from '../features/pedagogy/ui/inst-elements.ts';
 import { TRAINING_ELEMENTS } from '../features/teacher-dev/ui/inst-elements.ts';
+import { EXAM_ELEMENTS } from '../features/assessment/ui/inst-elements.ts';
 
 export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = {
   tutor: TUTOR_ELEMENTS,
@@ -23,6 +24,7 @@ export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = 
   teach: TEACH_ELEMENTS,
   catalog: CATALOG_ELEMENTS,
   training: TRAINING_ELEMENTS,
+  exam: EXAM_ELEMENTS,
 };
 
 /** an area's elements without its piece */

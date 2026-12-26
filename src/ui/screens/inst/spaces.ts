@@ -109,7 +109,14 @@ const lessons: SectionDef = {
   label: { term: 'lessons' },
   ids: ['tutor.mine', 'tutor.lessons', 'tutor.lessonReport'],
 };
-const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
+// an exam's released results and the learner's diagnosis are a learner's or a family's grades (phase 4, docs/adr/089, 090)
+const grades: SectionDef = {
+  key: 'grades',
+  icon: 'report',
+  label: { key: 'inst.space.sec.grades' },
+  areas: ['grades'],
+  ids: ['exam.results', 'exam.result'],
+};
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
@@ -119,7 +126,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     classes,
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'exam'] },
     grades,
     teaching,
     messages,
@@ -131,7 +138,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     { key: 'calendar', icon: 'clock', label: { key: 'inst.space.sec.calendar' }, ids: ['tutor.calendar', 'tutor.hours'] },
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
     classes,
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'exam'] },
     grades,
     teaching,
     messages,
@@ -140,7 +147,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
   school: [
     today(),
     { ...classes, ids: ['class.sharing', 'class.contract'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'], ids: ['exam.mine'] },
     grades,
     lessons,
     messages,

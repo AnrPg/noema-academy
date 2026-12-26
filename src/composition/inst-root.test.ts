@@ -253,8 +253,8 @@ describe('the registry', () => {
     assert.throws(() => instRegistry([[{ ...def, id: 'class.x' }]]), /must start with its area/);
     assert.throws(() => instRegistry([[{ ...def, tag: 'x-y' }]]), /noema-inst-/);
   });
-  test('the home and the nine areas are listed, and their screens are valid together', () => {
-    assert.equal(INST_MODULES.length, 10);
+  test('the home and the ten areas are listed, and their screens are valid together', () => {
+    assert.equal(INST_MODULES.length, 11);
     assert.doesNotThrow(() => instRegistry(INST_MODULES));
   });
 });
