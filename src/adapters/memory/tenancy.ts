@@ -69,6 +69,8 @@ import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './schoo
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
 import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
+import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
+import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -238,6 +240,11 @@ interface Tables extends SsoTables, RosterTables {
   libraryItems: Map<string, LibraryItem>;
   libraryVersions: LibraryVersion[];
   courseCopies: CourseCopy[];
+  /** a class's schedule (046_schedule.sql) */
+  syllabi: Map<string, Syllabus>;
+  releases: ContentRelease[];
+  timetables: Map<string, Timetable>;
+  meetings: Map<string, Meeting>;
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -318,6 +325,7 @@ const copy = (t: Tables): Tables => ({
   ...copyLibraryTables(t),
   ...copySsoTables(t),
   ...copyRosterTables(t),
+  ...copyScheduleTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1470,6 +1478,55 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           });
         }
         Object.assign(anonymised, ssoTally);
+        // a class's schedule (046_schedule.sql): what the person dated, released or timetabled stays for the class,
+        // anonymised; the lessons they teach keep their place with the teacher anonymised
+        {
+          const n: Record<string, number> = {
+            class_syllabi_updated_by: 0,
+            content_releases_scheduled_by: 0,
+            timetables_set_by: 0,
+            timetables_teacher: 0,
+            meetings_teacher_id: 0,
+            meetings_cancelled_by: 0,
+          };
+          const bump = (key: string): void => {
+            n[key] = (n[key] ?? 0) + 1;
+          };
+          for (const [key, x] of db.t.syllabi)
+            if (x.tenantId === t && x.updatedBy === who) {
+              bump('class_syllabi_updated_by');
+              db.t.syllabi.set(key, { ...x, updatedBy: anon });
+            }
+          db.t.releases = db.t.releases.map(x => {
+            if (x.tenantId !== t || x.scheduledBy !== who) return x;
+            bump('content_releases_scheduled_by');
+            return { ...x, scheduledBy: anon };
+          });
+          for (const [key, x] of db.t.timetables) {
+            if (x.tenantId !== t) continue;
+            const by = x.setBy === who;
+            const teaches = x.slots.some(sl => sl.teacherId === who);
+            if (by) bump('timetables_set_by');
+            if (teaches) bump('timetables_teacher');
+            if (by || teaches)
+              db.t.timetables.set(key, {
+                ...x,
+                setBy: by ? anon : x.setBy,
+                slots: x.slots.map(sl => (sl.teacherId === who ? { ...sl, teacherId: anon } : sl)),
+              });
+          }
+          for (const [key, x] of db.t.meetings) {
+            if (x.tenantId !== t || (x.teacherId !== who && x.cancelledBy !== who)) continue;
+            if (x.teacherId === who) bump('meetings_teacher_id');
+            if (x.cancelledBy === who) bump('meetings_cancelled_by');
+            db.t.meetings.set(key, {
+              ...x,
+              teacherId: x.teacherId === who ? anon : x.teacherId,
+              cancelledBy: x.cancelledBy === who ? anon : x.cancelledBy,
+            });
+          }
+          Object.assign(anonymised, n);
+        }
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2803,6 +2860,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyLibraryTables(),
     ...emptySsoTables(),
     ...emptyRosterTables(),
+    ...emptyScheduleTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2852,6 +2910,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             library: schoolLibraryFor(db, factsFor(db, person)),
             sso: ssoFor(db, factsFor(db, person)),
             roster: rosterFor(db, factsFor(db, person)),
+            schedule: scheduleFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

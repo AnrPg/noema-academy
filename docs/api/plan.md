@@ -1279,6 +1279,173 @@ Example (teacher): Last term’s plan
 {"tenantId":"tn_abc123","planId":"lp_abc123"}
 ```
 
+## `plan.attach_roadmap`
+
+Make a Roadmap attached to a class (class.attach_roadmap) the class’s syllabus, with its steps in the Roadmap’s order (their ids and titles, as the Roadmap names them). Called again when the Roadmap changed, it keeps the days of the steps it still has. A teacher of the class or a manager. Refused when the revision moved on (0: the first time).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/attach-roadmap` |
+| MCP | `noema_plan_attach_roadmap` |
+| Scopes | `plan:write` |
+| Emits | `PlanRoadmapAttached` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "roadmapId",
+    "revision",
+    "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stepId",
+          "title",
+          "position",
+          "open"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "classId",
+    "roadmapId",
+    "title",
+    "revision",
+    "open",
+    "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Our maths Roadmap is the plan of the year
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","revision":0,"steps":[{"id":"fractions","title":"Fractions"},{"id":"decimals","title":"Decimals"}]}
+```
+
 ## `plan.check_dimensions`
 
 The dimension check: the item schema the chosen terms produce (what each term needs from every item) and every item against it, with each finding’s stable code and i18n key. For a plan, or for terms and items given (an assignment, a bank).
@@ -6524,6 +6691,298 @@ Example (teacher): A framework’s coverage
 {"tenantId":"tn_abc123","frameworkId":"fw_abc123"}
 ```
 
+## `plan.get_release_schedule`
+
+When a class’s content opens: every release of its syllabus in the order they open, with the day and time in the tenant’s time zone, the exact instant and whether it is open now; from and to (days) narrow it. The class’s members and the tenant’s managers read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/get-release-schedule` |
+| MCP | `noema_plan_get_release_schedule` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "today": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "releases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "roadmapId": {
+            "type": "string",
+            "pattern": "^c[a-z0-9]{2,30}$"
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "cleared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "classId",
+          "roadmapId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "classId",
+    "timeZone",
+    "today",
+    "releases"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What opens next?
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
+## `plan.get_syllabus`
+
+A class’s syllabus: each Roadmap of it with its steps in order, the day each is taught, and when it opens to the learners (open: from that exact instant on). The class’s members and the tenant’s managers read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/get-syllabus` |
+| MCP | `noema_plan_get_syllabus` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "today": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "syllabi": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "roadmapId": {
+            "type": "string",
+            "pattern": "^c[a-z0-9]{2,30}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stepId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "on": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "opensAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "open": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "stepId",
+                "title",
+                "position",
+                "open"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "dated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "left": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "classId",
+          "roadmapId",
+          "title",
+          "revision",
+          "open",
+          "steps"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "classId",
+    "timeZone",
+    "today",
+    "syllabi"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What do we learn when?
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
 ## `plan.import_framework`
 
 Import a framework of learning outcomes (a curriculum, a standard) whole: once per name and version; the same framework again changes nothing, other content under a version already kept is refused. By a manager.
@@ -9024,6 +9483,320 @@ Example (teacher): Six in ten will get the second exercise, eight in ten the thi
 
 ```json
 {"tenantId":"tn_abc123","classId":"cl_abc123","lessonRef":"lp_week1","from":"2027-02-08T09:00:00Z","predictions":[{"subject":"phys-s01","item":"q2","predictedBp":6000},{"subject":"phys-s01","item":"q3","predictedBp":8000}]}
+```
+
+## `plan.schedule_release`
+
+Hold a Roadmap of a class’s syllabus, or one of its steps, back until a day and a time of the tenant’s time zone: it opens to the class’s learners at exactly that moment (a time the clock skips that day opens when the clock jumps over it; one it passes twice, the first time). Again for the same Roadmap and step: the new time; clear: never held back. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/schedule-release` |
+| MCP | `noema_plan_schedule_release` |
+| Scopes | `plan:write` |
+| Emits | `ContentReleaseScheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+    },
+    "on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "clear": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "roadmapId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+    },
+    "on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "cleared": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "classId",
+    "roadmapId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Decimals open on Monday at eight
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","stepId":"decimals","on":"2027-01-18","at":"08:00"}
+```
+
+Example (teacher): Open it now
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","stepId":"decimals","clear":true}
+```
+
+## `plan.schedule_steps`
+
+Date the steps of a class’s syllabus: by hand (steps: each step with its day, or null to undate it), or spread over the class’s lessons from a day on (spread: so many steps a lesson, from a step on), on the days of its timetable — or, with no timetable, its school days — so holidays and days outside a term are skipped. Steps beyond the last lesson found are left undated (left). A teacher of the class or a manager. Refused when the revision moved on.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/schedule-steps` |
+| MCP | `noema_plan_schedule_steps` |
+| Scopes | `plan:write` |
+| Emits | `StepsScheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "stepId",
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "spread": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "perLesson": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "startAt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "roadmapId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stepId",
+          "title",
+          "position",
+          "open"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "classId",
+    "roadmapId",
+    "title",
+    "revision",
+    "open",
+    "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): One step a lesson from Monday
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","revision":1,"spread":{"from":"2027-01-11","perLesson":1}}
+```
+
+Example (teacher): Decimals after the holiday
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","revision":2,"steps":[{"stepId":"decimals","on":"2027-01-18"}]}
 ```
 
 ## `plan.set_pedagogy`

@@ -6,7 +6,8 @@
  * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076) —
  * and applications, the enrolment lifecycle and the student record (`enrolment`, docs/adr/077), and the
  * institution's library with its course templates and course copies (`library`, docs/adr/078), and a
- * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079).
+ * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
+ * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -16,7 +17,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -159,6 +160,18 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'integ.get_sync_status',
     'integ.sync_roster',
     'integ.sync_oneroster',
+  ],
+  // off, nothing is dated, released or timetabled and nothing is read; content held back by a release stays held back
+  // (the data stays for when it is on again)
+  schedule: [
+    'plan.attach_roadmap',
+    'plan.get_syllabus',
+    'plan.schedule_steps',
+    'plan.schedule_release',
+    'plan.get_release_schedule',
+    'class.set_timetable',
+    'class.get_timetable',
+    'class.export_ics',
   ],
 };
 

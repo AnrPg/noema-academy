@@ -7,7 +7,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Agents](agents.md) | 13 |
 | [assign](assign.md) | 26 |
 | [audit](audit.md) | 12 |
-| [class](class.md) | 9 |
+| [class](class.md) | 12 |
 | [code](code.md) | 6 |
 | [comm](comm.md) | 8 |
 | [enrol](enrol.md) | 23 |
@@ -21,7 +21,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 23 |
 | [pedagogy](pedagogy.md) | 14 |
-| [plan](plan.md) | 29 |
+| [plan](plan.md) | 34 |
 | [Platform](platform.md) | 8 |
 | [report](report.md) | 5 |
 | [tdev](tdev.md) | 10 |

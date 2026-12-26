@@ -114,6 +114,10 @@ NOT_EXPORTED = {
     'roster_sources': "connected as staff",
     'roster_runs': "imports run as staff; what they say about the person is in the external_ids part",
     'roster_changes': "an import's plan, made as staff; what it says about the person is in the external_ids part",
+    'class_syllabi': "dated as staff (a class's schedule, docs/adr/080)",
+    'content_releases': "scheduled as staff",
+    'timetables': "set as staff",
+    'meetings': "a class's lessons, set as staff; a person reads their own with class.get_timetable",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

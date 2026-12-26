@@ -1563,7 +1563,8 @@ Output:
               "school",
               "enrolment",
               "library",
-              "sso"
+              "sso",
+              "schedule"
             ]
           },
           "enabled": {
@@ -3253,7 +3254,8 @@ Input:
         "school",
         "enrolment",
         "library",
-        "sso"
+        "sso",
+        "schedule"
       ]
     },
     "enabled": {
@@ -3287,7 +3289,8 @@ Output:
         "school",
         "enrolment",
         "library",
-        "sso"
+        "sso",
+        "schedule"
       ]
     },
     "enabled": {

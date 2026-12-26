@@ -1478,6 +1478,60 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   },
   { table: 'roster_changes', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
   { table: 'external_ids', select: manager('tenant_id'), insert: manager('tenant_id'), update: manager('tenant_id') },
+  // a class's schedule (D1-SYL, docs/adr/080): its members read its syllabus, its publication schedule and its timetable;
+  // its teachers and the tenant's managers change them, in their own name. Every member sees when a meeting is held (as
+  // when a room is taken: 042's reservations); a class's teachers and the managers add and cancel its meetings
+  {
+    table: 'class_syllabi',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'updated_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'updated_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'content_releases',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'scheduled_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'scheduled_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    delete: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  {
+    table: 'timetables',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'meetings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { is: { column: 'status', value: 'active' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'active' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
 ];
 
 const ident = (c: string): string => {

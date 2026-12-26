@@ -24,6 +24,7 @@ import type { ClassStanding } from '../../../ports/classroom.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import { tell } from '../../communication/application/notify.ts';
+import { heldBackRoadmaps } from '../../planning/application/schedule.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { mayCreateSpace, mayReadClasses, mayRunClass, type ClassRefusal } from '../domain/space.ts';
 
@@ -178,11 +179,16 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
       if (no) return err(no);
       const seen = await visible(tx, input.tenantId, input.classId);
       if (!seen) return err(noClass(input.classId));
-      const [roadmaps, members] = await Promise.all([tx.classroom.roadmaps(seen.space.id), tx.classroom.members(seen.space.id)]);
+      const [roadmaps, members, held] = await Promise.all([
+        tx.classroom.roadmaps(seen.space.id),
+        tx.classroom.members(seen.space.id),
+        // a Roadmap whose publication has not opened yet is not shown to the learners (D1-SYL, docs/adr/080)
+        heldBackRoadmaps(tx, input.tenantId, seen.space.id, d.now()),
+      ]);
       return ok({
         data: {
           space: spaceView(seen.space, seen.standing),
-          roadmaps: roadmaps.map(roadmapView),
+          roadmaps: roadmaps.filter(r => !held.has(r.roadmapId)).map(roadmapView),
           members: members.map(e => ({ personId: e.personId, role: e.role, since: iso(e.from) })),
         },
       });

@@ -3649,7 +3649,8 @@
     "C6"
    ],
    "adrs": [
-    "010"
+    "010",
+    "080"
    ],
    "patterns": [
     "Scheduler"
@@ -3684,7 +3685,7 @@
    "gate_fixture": "tests/release_schedule.js (ζώνες ώρας, LocalDay)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-CLS",

@@ -137,6 +137,7 @@
 "pipelines": 24,
 "pwa": 9,
 "quality_fixtures": 1,
+"release_schedule": 2,
 "reports": 35,
 "resubmission": 2,
 "revise_patch": 1,

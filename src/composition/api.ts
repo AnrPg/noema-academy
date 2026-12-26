@@ -16,6 +16,7 @@ import { handleAccessOperations } from '../features/identity/application/access.
 import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
 import { handleSchoolOperations } from '../features/org/application/school.ts';
 import { handleSchoolLibraryOperations } from '../features/library/application/school-library.ts';
+import { handleScheduleOperations } from '../features/planning/application/schedule.ts';
 import { nodeDns } from '../adapters/dns/node-dns.ts';
 import { handleSsoOperations } from '../features/identity/application/sso.ts';
 import { handleRosterOperations } from '../features/integrations/application/roster.ts';
@@ -510,6 +511,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       secrets,
     });
     scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
+    // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
+    handleScheduleOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {
