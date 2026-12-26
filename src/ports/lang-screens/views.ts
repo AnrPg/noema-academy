@@ -14,6 +14,7 @@ import type { SpeechPort } from './speech.ts';
 import type { WordsPort } from './words.ts';
 import type { ExercisePort } from './exercises.ts';
 import type { GrammarPort } from './grammar.ts';
+import type { HomePort } from './home.ts';
 import type { RunsPort } from './runs.ts';
 import type { CourseShellPort } from './shell.ts';
 
@@ -40,6 +41,8 @@ export interface ViewAct {
 export interface LangScreenPorts {
   /** the open course: its languages, its home, lessons, aspects, drills, words (course.ts) */
   readonly course: CoursePort;
+  /** the home of a combined course: one big card, the next lessons, the map; the rest in the frame's ⋮ (home.ts) */
+  readonly home: HomePort;
   /** ✨ the course's Claude work: the task queue, refills, the languages a package added (claude.ts) */
   readonly claude: ClaudePort;
   /** ⇄ the compare lane, the polyglot drills, ✍️ writing, 📖 reading, 🎓 the language tutor (polyprod.ts) */

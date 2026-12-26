@@ -18,6 +18,10 @@ import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } fr
 import { NoemaLangFn, NoemaLangGrammar } from './lang-gram.ts';
 import { NoemaLangLesson } from './lang-lesson.ts';
 import { NoemaLangSession } from './lang-run.ts';
+import { NoemaLangFrameHome } from './lang-frame-home.ts';
+import { NoemaLangHome } from './lang-home.ts';
+import { NoemaLangAspect } from './lang-aspect.ts';
+import { NoemaLangLanes } from './lang-lanes.ts';
 
 /** Makes a view's screen, or null when the address has nothing to show there (the course's home then). */
 export type CourseView = (r: CourseRoute, ports: LangScreenPorts, doc: Document) => HTMLElement | null;
@@ -46,7 +50,7 @@ const DRILL_VIEWS: Readonly<Record<string, CourseView>> = {
 };
 
 /** ✨ the course's Claude task queue, #/claude — also the home of an account course while its core is not written
-    (lang-claude.ts; the home otherwise: null, the course's own). */
+    (lang-claude.ts; HOME_VIEWS). */
 const claudeView: CourseView = (_r, P, doc) => {
   const el = make(doc, 'noema-lang-claude', NoemaLangClaude);
   el.port = P.claude;
@@ -54,7 +58,6 @@ const claudeView: CourseView = (_r, P, doc) => {
 };
 const CLAUDE_VIEWS: Readonly<Record<string, CourseView>> = {
   claude: claudeView,
-  home: (r, P, doc) => (P.claude.waitsForCore() ? claudeView(r, P, doc) : null),
 };
 
 /** ⇄ the compare lane, 🏋️ the polyglot drills, ✍️ writing, 📖 reading (lang-poly.ts, lang-prod.ts). */
@@ -196,6 +199,34 @@ const WORD_VIEWS: Readonly<Record<string, CourseView>> = {
       : null,
 };
 
+/** The study areas a language's page has (D29: #/aspects/<code>/<aspect>). */
+const ASPECT_PAGES = ['sounds', 'writing', 'grammar', 'meaning', 'use', 'etymology', 'culture'];
+/** A screen in a host that draws no box of its own (.lx-screen: display contents). */
+const inScreen = (doc: Document, el: HTMLElement): HTMLElement => {
+  const host = doc.createElement('div');
+  host.className = 'lx-screen';
+  host.append(el);
+  return host;
+};
+
+/** The home — of an account course still waiting for its core: its Claude page; of one language (#/lang/<code>): that
+    language's home (lang-home.ts); of the combined course: lang-frame-home.ts — the aspects of a language
+    (#/aspects/<code>/<aspect>, lang-aspect.ts) and ⫴ the parallel lanes (#/lanes, lang-lanes.ts). */
+const HOME_VIEWS: Readonly<Record<string, CourseView>> = {
+  home: (r, P, doc) => {
+    if (P.claude.waitsForCore()) return claudeView(r, P, doc);
+    const scope = P.home.scope();
+    if (scope) return inScreen(doc, Object.assign(make(doc, 'noema-lang-home', NoemaLangHome), { port: P.course, code: scope }));
+    if (!P.home.framed()) return null; // the whole page (shell: false): the classic home (adapters/lang-legacy/classic-home.ts)
+    return Object.assign(make(doc, 'noema-lang-frame-home', NoemaLangFrameHome), { port: P.home, course: P.course, words: P.words });
+  },
+  aspects: (r, P, doc) =>
+    r.arg2 && ASPECT_PAGES.includes(r.arg2)
+      ? Object.assign(make(doc, 'noema-lang-aspect', NoemaLangAspect), { port: P.course, code: r.arg ?? '', aspect: r.arg2 })
+      : null,
+  lanes: (_r, P, doc) => inScreen(doc, Object.assign(make(doc, 'noema-lang-lanes', NoemaLangLanes), { port: P.course })),
+};
+
 export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...DRILL_VIEWS,
   ...CLAUDE_VIEWS,
@@ -203,12 +234,15 @@ export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...SCRIPT_SPEECH_VIEWS,
   ...WORD_VIEWS,
   ...LESSON_VIEWS,
+  ...HOME_VIEWS,
 };
 
-/** Puts the screen of a course view into `host`; false when the view is not a Lit screen yet, or has nothing to show. */
+/** Puts the screen of a course view into `host`: an address with nothing to show (an unknown view, a step that is not
+    there) draws the course's home. */
 export function mountCourseView(r: CourseRoute, host: HTMLElement, ports: LangScreenPorts): boolean {
-  const view = Object.hasOwn(COURSE_VIEWS, r.name) ? COURSE_VIEWS[r.name] : undefined;
-  const el = view?.(r, ports, host.ownerDocument);
+  const view = Object.hasOwn(COURSE_VIEWS, r.name) ? COURSE_VIEWS[r.name] : undefined,
+    doc = host.ownerDocument;
+  const el = view?.(r, ports, doc) ?? HOME_VIEWS['home']?.({ name: 'home', arg: null, arg2: null }, ports, doc);
   if (!el) return false;
   host.append(el);
   return true;

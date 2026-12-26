@@ -13,9 +13,8 @@ window.NoemaLangUI.rt = Object.freeze({
   // moved from 10_shell.js, 14_screens.js, 50_session.js (00_base.js's doors into src/adapters/lang-legacy/shell.ts)
   VIEWS, go, render, restudy, applyExplanationLocale, buildCourse, explanationLocales, facadeProfMap, frameMenu, railModel,
   courseLang, planFor, scopeLangs, screenPart, screenEl, runSession,
-  // 13_aspects.js
-  ASPECT_OF_CAT, ASPECT_ORDER, aspectOf, aspectRank, aspectText, aspectLabel, PHRASE_IDIOM, PROFILE_PARTS, PAGE_PARTS,
-  ASPECT_PAGES, ASPECT_VIEWS, searchFold, aspectEntry, KNOWN_TAGS, FACETS, facetLabel, aspectPage,
+  // moved from 13_aspects.js (lead step: aspects.ts answers through the course's port)
+  ASPECT_OF_CAT, aspectOf, searchFold, aspectPage,
   // moved from 80_poly.js, 85_prod.js, 90_script.js (lead step: now in 00_base.js)
   todayLangs, runProd, needTranslit, shownMarks, scriptSessionSteps,
   // 99z_frame.js (until its port): the frame's tidying of a view, its watch over the course

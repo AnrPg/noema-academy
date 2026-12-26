@@ -39,7 +39,7 @@ function fake(done: readonly boolean[], lang = 'he', frame = true) {
     STATE_LABEL: { passed: '✔ passed' },
     hasTranslit: () => true,
     setTranslit: () => undefined,
-    aspectRank: (f: string) => (f === 'fn.case' ? 0 : 1),
+    aspectOf: (f: string) => (f === 'fn.case' ? 'sounds' : 'grammar'),
     courseLang: (c: string) => ({ code: c }),
     railModel: () => null,
     save: () => undefined,

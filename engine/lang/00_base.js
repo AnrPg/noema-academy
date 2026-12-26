@@ -503,3 +503,19 @@ const stepLabel = n => SH().stepLabel(n);
 const lessonLangs = nid => SH().lessonLangs(nid);
 /** The course runtime of the page: the frame opens a course with start, the tests read its state. */
 window.NoemaLangUI = { titleOf: id => (UI.id === id && UI.C ? courseTitle() : null), start: o => SH().start(o), render, go, toHash, innerHash, FR, UI, addProfiles: map => SH().addProfiles(map), save, foldRemote };
+/* ---------- moved from 13_aspects.js, 36_lanes.js and 99z_frame.js (lead step): the names 10_shell.js and 14_screens.js still
+   call. The aspects, the lanes, the course's home and the frame's calm style are TS now (src/adapters/lang-legacy/aspects.ts,
+   lanes.ts, home.ts; src/ui/screens/languages/lang-frame-home.ts, frame-plain.ts): these hand the old names over to them. ---------- */
+const ASPECT_OF_CAT = { phonology: 'sounds', morphology: 'grammar', morphosyntax: 'grammar', syntax: 'grammar', semantics: 'meaning', lexicon: 'meaning', pragmatics: 'use' };
+/** The aspect of a grammar function (by its category), or null (14_screens.js langAspects; aspects.ts and grammar.ts through rt). */
+const aspectOf = fid => ASPECT_OF_CAT[UI.C.functions[fid]?.category] || null;
+/** 14_screens.js COURSE_PORT: the course's port answers these itself (aspects.ts, lanes.ts). */
+const searchFold = x => langPorts().course.fold(x), aspectPage = (c, a) => langPorts().course.aspect(c, a);
+const lanesModel = () => langPorts().course.lanes(), laneInfo = (c, nid) => langPorts().course.laneInfo(c, nid), laneOpen = (c, nid) => langPorts().course.openStep(c, nid);
+/** render() (10_shell.js) asks the frame to tidy a view: every view is a Lit screen that draws the frame's look itself and hands
+    its ⋮ through frameMenu; what is left is the strip of languages, hidden with one language studied. → no actions of its own */
+function frameTidy() { const sub = FR.host?.querySelector('.lx-subbar'); if (sub) sub.hidden = activeLangs().length < 2; return []; }
+/** start() (10_shell.js): the course drawn into the frame keeps its chrome plain (frame-plain.ts). */
+const frameWatch = host => NoemaShell.area5.now().framePlain(host);
+/** VIEWS.home (10_shell.js), the whole page's map: ⫴ the parallel lanes, a quiet button next to it (two or more languages). */
+const lanesButton = () => UI.C.languages.length > 1 ? h('button', { class: 'btn ghost small lx-tolanes', onclick: () => go('#/lanes') }, '⫴ ' + LT('lang.view.lanes')) : null;

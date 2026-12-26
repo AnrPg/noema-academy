@@ -151,7 +151,7 @@ export const ENTRIES = [
     kind: 'lazy',
     shared: 'ui',
     out: 'lang-activities.js',
-    budgetKB: 448, // 256 → 384 KB: P2 moved the course's old views into this piece (engine/lang/*.js 433 → 208 KB, engine/langui.js shrinks as much); 384 → 448 KB: the lead step moves the course's shell, router and home here (engine/lang/10_shell, 14_screens, 50_session, 55_lesson)
+    budgetKB: 448, // 256 → 384 KB: P2 moved the course's old views into this piece (engine/lang/*.js 433 → 208 KB, engine/langui.js shrinks as much); 384 → 448 KB: the lead step moves the course's shell, router, home, lanes, aspects and frame here (engine/lang 1,539 → 555 lines)
   }, // the screens of languages and activities on build/ui.js's Lit and kit; loaded on the first language page
   { name: 'authoring', in: 'src/composition/authoring-piece.ts', kind: 'lazy', shared: 'app', out: 'authoring.js', budgetKB: 128 }, // the content contract for packs generated in the browser (tools/CONTENT_SPEC.md + docs/VISUAL.md as text, ~105 KB): NoemaCore.authoring.spec(), loaded the first time a pack is generated
   { name: 'art', in: 'src/composition/art.ts', kind: 'lazy', shared: 'app', out: 'art.js', budgetKB: 192 }, // the characters' pictures (src/ui/art: mascots, landscapes, glyphs, collections, line icons), from the deleted engine/art.js (198 KB): build/ui.js starts it while the page loads (src/composition/art-door.ts)

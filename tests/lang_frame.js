@@ -81,7 +81,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
 
   });
   await sec('C. the course’s addresses under #/lang/<course>/…', async () => {
-  lesson = await page.$eval('.lx-host .lx-moved .lx-lessonbtn', b => b.dataset.node);
+  lesson = await page.$eval('.lx-host .lx-fgo[data-node]', b => b.dataset.node);   // the big card: the next lesson (a new learner)
   await page.click('.lx-host .lx-node:not([hidden]) >> nth=0'); await wait(600);
   ok(await hash(page) === `${BASE}/lesson/${lesson}`, 'a lesson page: ' + await hash(page));
   const crL = await crumbs(page);

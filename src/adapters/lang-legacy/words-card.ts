@@ -82,7 +82,7 @@ declare module './runtime.ts' {
 }
 import type { LegacyCourse, LegacyLearner } from './runtime.ts';
 
-const CONNOTATION: Readonly<Record<string, string>> = { positive: '🙂', negative: '🙁', neutral: '😐', mixed: '🤔' };
+export const CONNOTATION: Readonly<Record<string, string>> = { positive: '🙂', negative: '🙁', neutral: '😐', mixed: '🤔' };
 const FOREIGN = /[\u0590-\u06ff\u4e00-\u9fff]/;
 const OPEN_SECS = ['senses', 'facade', 'examples', 'pitfalls'];
 

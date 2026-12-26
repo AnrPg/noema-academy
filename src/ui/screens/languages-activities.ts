@@ -20,6 +20,7 @@
  * Elements the course's views make themselves (document.createElement, .port = the course):
  *   noema-lang-word      a foreign word or run: its reading, its words opening their cards (languages/lang-word.ts)
  *   noema-lang-translit  the Aa· switch of a running lesson (languages/lang-word.ts)
+ *   noema-lang-frame-home  the home of a combined course: one big card, the next lessons, the map (languages/lang-frame-home.ts)
  *   noema-lang-aspect    the page of one study area of a language, #/aspects/<code>/<aspect> (languages/lang-aspect.ts)
  *   noema-lang-sort      🧩 sorting a field's words into its groups, #/sort/<field> (languages/lang-drills.ts)
  *   noema-lang-parts     🔁 the principal parts of the words met, #/parts/<code> (languages/lang-drills.ts)
@@ -100,6 +101,7 @@ import { NoemaLangNative, NoemaLangNativeAsk, NoemaLangRecall, NoemaLangSettings
 import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './languages/lang-words.ts';
 import { NoemaLangEx } from './languages/lang-ex.ts';
 import { NoemaLangFn, NoemaLangGlane, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
+import { NoemaLangFrameHome } from './languages/lang-frame-home.ts';
 import { NoemaLangSession } from './languages/lang-run.ts';
 
 export const AREA5_ROUTES = defineRoutes({
@@ -166,6 +168,7 @@ export const AREA5_ELEMENTS = {
   'noema-study-chooser': NoemaStudyChooser,
   'noema-lang-today': NoemaLangToday,
   'noema-lang-home': NoemaLangHome,
+  'noema-lang-frame-home': NoemaLangFrameHome,
   'noema-lang-strip': NoemaLangStrip,
   'noema-lang-topbar': NoemaLangTopbar,
   'noema-lang-lanes': NoemaLangLanes,
@@ -243,6 +246,7 @@ declare global {
     'noema-study-chooser': NoemaStudyChooser;
     'noema-lang-today': NoemaLangToday;
     'noema-lang-home': NoemaLangHome;
+    'noema-lang-frame-home': NoemaLangFrameHome;
     'noema-lang-strip': NoemaLangStrip;
     'noema-lang-topbar': NoemaLangTopbar;
     'noema-lang-lanes': NoemaLangLanes;
