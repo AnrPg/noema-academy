@@ -34,6 +34,16 @@
   "inst.notify.kind.tutor.report.name": "Bilans de progrès",
   "inst.notify.kind.tutor.reminder.title": "Un cours approche",
   "inst.notify.kind.tutor.reminder.name": "Rappels de cours",
+  "inst.notify.kind.comm.announcement.title": "Une nouvelle annonce",
+  "inst.notify.kind.comm.announcement.name": "Annonces",
+  "inst.notify.kind.comm.message.title": "Un nouveau message",
+  "inst.notify.kind.comm.message.name": "Messages",
+  "inst.notify.kind.office.booked.title": "Une réservation de permanence",
+  "inst.notify.kind.office.booked.name": "Permanences : réservations",
+  "inst.notify.kind.office.cancelled.title": "Une réservation de permanence a été annulée",
+  "inst.notify.kind.office.cancelled.name": "Permanences : annulations",
+  "inst.notify.kind.office.reminder.title": "Permanence bientôt",
+  "inst.notify.kind.office.reminder.name": "Permanences : rappels",
   "inst.notify.delivery.email.pending": "E-mail : en route",
   "inst.notify.delivery.email.sending": "E-mail : en cours d’envoi",
   "inst.notify.delivery.email.sent": "E-mail : envoyé",
@@ -130,5 +140,7 @@
   "inst.notify.inbox.actions": "Actions sur les notifications",
   "inst.notify.inbox.today": "Aujourd’hui",
   "inst.notify.inbox.yesterday": "Hier",
-  "inst.notify.inbox.showAll": "Tout afficher"
+  "inst.notify.inbox.showAll": "Tout afficher",
+  "inst.notify.kind.grades.report.title": "Un bilan de progrès t’a été envoyé",
+  "inst.notify.kind.grades.report.name": "Bilans de progrès"
 }

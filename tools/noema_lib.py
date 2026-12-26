@@ -183,6 +183,88 @@ ACTIVITIES_FORMAT = "noema.activities/v1"
 def _str(x): return isinstance(x, str) and x.strip() != ""
 def sha256(text): return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+# phase 5 (docs/adr/072 "Phase 5"): a workspace task's binary starting files (a Blender scene, a capture) are
+# activities/<id>/files/<path>; the pack names them by workspace.blobs {path: {sha256, bytes}} and does not embed them
+# (publishing puts each at <owner>/<subject>/tool-files/<sha256>). The caps = WORKSPACE_LIM (src/contracts/workspaces.ts).
+TOOL_BLOBS, TOOL_BLOB_BYTES, TOOL_BLOBS_BYTES = 8, 32 * 1024 * 1024, 64 * 1024 * 1024
+_WORKSPACE_PATH = __import__("re").compile(r"^(?!\.noema(?:/|$))(?!.*(?:^|/)\.\.?(?:/|$))[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$")
+
+
+def tool_blob_files(sdir, aid):
+    """activities/<aid>/files/** → [(home-relative path, absolute file, is a link)], sorted"""
+    root = os.path.join(sdir, "activities", aid, "files")
+    out = []
+    if not os.path.isdir(root): return out
+    for d, dirs, fs in os.walk(root, followlinks=False):
+        dirs.sort()
+        for n in sorted(fs):
+            f = os.path.join(d, n)
+            out.append((os.path.relpath(f, root).replace(os.sep, "/"), f, os.path.islink(f)))
+    return out
+
+
+_HELPER_EXTS = []
+
+
+def helper_file_exts():
+    """the extensions the Noema Helper writes on the learner's computer (its own allow-list, emitted by the Helper as
+    `x-file-exts` in companion/schema/companion-api.v1.json; phase 6 review 2, D2), lower case without the dot; None where the
+    schema is not beside this script (the app's content check, src/features/content/domain/activities/tool-task.ts, refuses
+    the same files)"""
+    if not _HELPER_EXTS:
+        try:
+            with open(os.path.join(ROOT, "companion", "schema", "companion-api.v1.json"), encoding="utf-8") as fh:
+                _HELPER_EXTS.append([str(x).lower() for x in json.load(fh).get("x-file-exts") or []])
+        except (OSError, ValueError):
+            _HELPER_EXTS.append(None)
+    return _HELPER_EXTS[0]
+
+
+def _tool_blobs(sdir, aid, a, probs):
+    """workspace.blobs from activities/<aid>/files/ (a blobs field already in task.json is checked against the files); a task on the
+    learner's own computer (environment companion, docs/adr/084) gets the same files as local.blobs"""
+    found = tool_blob_files(sdir, aid)
+    if not found: return
+    w, l = a.get("workspace"), a.get("local")
+    if not isinstance(w, dict) and not isinstance(l, dict):
+        probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds files but the task names no workspace (nor local)"); return
+    blobs, total = {}, 0
+    for path, f, link in found:
+        where = f"activities/{aid}/files/{path}"
+        if link: probs.append(f"ERROR activity {aid}: {where} is a link (a starting file must be a file)"); continue
+        if not _WORKSPACE_PATH.match(path) or path.startswith("-"):
+            probs.append(f"ERROR activity {aid}: {where}: not a safe path under the home (letters, digits, . _ + -)"); continue
+        size = os.path.getsize(f)
+        if size > TOOL_BLOB_BYTES:
+            probs.append(f"ERROR activity {aid}: {where} is {size} bytes, more than {TOOL_BLOB_BYTES >> 20} MB"); continue
+        total += size
+        h = hashlib.sha256()
+        with open(f, "rb") as fh:  # streamed and closed (review P19)
+            for chunk in iter(lambda: fh.read(1 << 20), b""): h.update(chunk)
+        blobs[path] = {"sha256": h.hexdigest(), "bytes": size}
+    if len(blobs) > TOOL_BLOBS: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {len(blobs)} files, at most {TOOL_BLOBS}")
+    if total > TOOL_BLOBS_BYTES: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {total} bytes, at most {TOOL_BLOBS_BYTES >> 20} MB in all")
+    # a task on the learner's computer: the Helper writes only the files of its allow-list, so a starting file it would refuse
+    # is refused here, when the pack is built, not on the learner's computer (phase 6 review 2, D2)
+    exts = helper_file_exts() if isinstance(l, dict) else None
+    if exts:
+        for p in blobs:
+            name = p.rsplit("/", 1)[-1]
+            ext = name.rsplit(".", 1)[-1].lower() if "." in name[1:] else ""
+            if ext not in exts:
+                probs.append(f"ERROR activity {aid}: activities/{aid}/files/{p}: the Noema Helper does not write "
+                             f"{'.' + ext if ext else 'a file without an extension'} files on the learner's computer (local.blobs; "
+                             f"it writes {', '.join(exts)})")
+    for name, x in (("workspace", w), ("local", l)):
+        if not isinstance(x, dict): continue
+        for p in blobs:
+            if isinstance(x.get("files"), dict) and p in x["files"]:
+                probs.append(f"ERROR activity {aid}: {p} is both a text file of {name}.files and a file of activities/{aid}/files/")
+        given = x.get("blobs")
+        if isinstance(given, dict) and given != blobs:
+            probs.append(f"ERROR activity {aid}: {name}.blobs does not match activities/{aid}/files/ (leave it out: it is built from the files)")
+        x["blobs"] = blobs
+
 def load_activities(sdir):
     """activities/ of a subject folder → (registry for the pack, problems). Bundles and string tables are read in."""
     p = os.path.join(sdir, "activities", "activities.json")
@@ -275,7 +357,9 @@ def load_activities(sdir):
                         for k, v in t.items(): a.setdefault(k, v)
                     else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
                 except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
-            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")], sort_keys=True, ensure_ascii=False))
+            _tool_blobs(sdir, aid, a, probs)
+            # "local" (docs/adr/084) counts only when the task has one: the hashes of the tasks before it stay the same
+            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")] + ([a["local"]] if "local" in a else []), sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
             f = os.path.join(sdir, entry)

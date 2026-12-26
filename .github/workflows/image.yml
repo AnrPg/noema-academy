@@ -134,9 +134,10 @@ jobs:
           done
           exit 1
 
-  # The noema-run-<lang> images of the server runner, its workspace image noema-run-workspace and its desktop image
-  # noema-run-desktop (cloud/runner/README.md, docs/adr/072): built when something under
-  # cloud/runner/images/ (or their test) changed in this push, on every v* tag and on a manual run. Each is tested under
+  # The noema-run-<lang> images of the server runner, its workspace image noema-run-workspace, its desktop image
+  # noema-run-desktop and the desktops of phase 5 built FROM it, noema-run-blender and noema-run-wireshark
+  # (cloud/runner/README.md, docs/adr/072): built when something under cloud/runner/images/ (or their test, its
+  # fixtures, or the capture digest tests run inside the wireshark image) changed in this push, on every v* tag and on a manual run. Each is tested under
   # gVisor (tools/runner_images_test.sh) before it is pushed. Tags: main-<UTC timestamp> and <VERSION>-main on main;
   # release-<UTC timestamp> and <VERSION> on a v* tag. VERSION (cloud/runner/images/VERSION) is the image contract's
   # version, the runner's RUNNER_IMAGE_TAG (src/contracts/code-runner.ts).
@@ -158,7 +159,7 @@ jobs:
           fi
           # the commit before the push may be gone (a force push): then build
           if ! git fetch --no-tags --depth=1 origin "${BEFORE}"; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "${BEFORE}" "${GITHUB_SHA}" -- cloud/runner/images tools/runner_images_test.sh | grep -q .; then
+          if git diff --name-only "${BEFORE}" "${GITHUB_SHA}" -- cloud/runner/images tools/runner_images_test.sh tests/fixtures/blender tests/fixtures/wireshark tests/tool_capture_digest.py tools/tool_capture_digest.py tools/make_wireshark_fixtures.py | grep -q .; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -170,11 +171,15 @@ jobs:
     if: needs.runner-changes.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # the desktop's pushed digest (ghcr.io/<owner>/noema-run-desktop@sha256:…): the base of blender and wireshark (review P16)
+    outputs:
+      desktop: ${{ steps.digest.outputs.ref }}
     strategy:
       fail-fast: false
       matrix:
         # workspace: the machine of a terminal workspace (phase 4b), not a language; the same build, test and tags.
-        # desktop: the machine of a streamed program (phase 4c; review R3): its build context is its own folder
+        # desktop: the machine of a streamed program (phase 4c; review R3): its build context is its own folder.
+        # blender and wireshark are the job runner-program below, FROM this desktop's pushed digest
         lang: [go, rust, java, c-cpp, ruby, php, bash, r, workspace, desktop]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -233,7 +238,101 @@ jobs:
           sudo systemctl reload docker || sudo systemctl restart docker
           runsc --version
           docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
-      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home; the desktop - ready, RFB greeting, Selkies, no network)
+      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home; the desktop - ready, RFB greeting, Selkies, no network; blender - its window, llvmpipe, bpy, the probe on the fixture, a Cycles render; wireshark - its window, a capture opened, tshark, the extcap replay, dumpcap refused, the probe on the fixtures, the digest tests in the image)
+        run: NOEMA_RUN_NO_BUILD=1 NOEMA_RUN_TAG=ci tools/runner_images_test.sh ${{ matrix.lang }}
+      # ghcr.io now and then answers "unknown blob" mid-push: try again
+      - name: Push
+        run: |
+          for t in ${{ steps.tag.outputs.tags }}; do
+            ok=
+            for i in 1 2 3 4 5; do
+              docker push "$t" && { ok=1; break; }
+              echo "push of $t failed (attempt $i), retrying in $((i * 10))s"; sleep $((i * 10))
+            done
+            [ -n "$ok" ] || exit 1
+          done
+      # the desktop's digest as pushed: blender and wireshark are built FROM exactly it (review P16)
+      - name: Digest
+        id: digest
+        if: matrix.lang == 'desktop'
+        run: |
+          first=$(printf '%s\n' ${{ steps.tag.outputs.tags }} | head -1)
+          ref=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$first" | grep "^${first%%:*}@sha256:" | head -1)
+          [ -n "$ref" ] || { echo "no pushed digest of $first"; exit 1; }
+          echo "ref=${ref}" >> "$GITHUB_OUTPUT"
+
+  # blender and wireshark (phase 5): FROM the desktop the runner job pushed, by its digest (BASE=ghcr.io/…/noema-run-desktop@
+  # sha256:…, review P16: never a desktop rebuilt here, whose apt state may have moved), with a layer cache of their own; then
+  # the same gVisor test and push as the others
+  runner-program:
+    name: noema-run-${{ matrix.lang }}
+    needs: [verify, runner-changes, runner]
+    if: always() && needs.runner-changes.outputs.build == 'true' && needs.runner.outputs.desktop != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [blender, wireshark]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Tag
+        id: tag
+        run: |
+          ts=$(date -u +%Y%m%d%H%M%S)
+          version=$(tr -d ' \n' < cloud/runner/images/VERSION)
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/noema-run-${{ matrix.lang }}"
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            ref=$(printf '%s' "${GITHUB_REF_NAME}" | tr -c 'A-Za-z0-9_.-' '-')
+            tags="${image}:release-${ts} ${image}:${version} ${image}:${version}-${ref}"
+          else tags="${image}:main-${ts} ${image}:${version}-main"; fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          { echo "list<<EOF"; for t in ${tags}; do echo "$t"; done; echo "noema-run-${{ matrix.lang }}:ci"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: cloud/runner/images/${{ matrix.lang }}
+          file: cloud/runner/images/${{ matrix.lang }}/Dockerfile
+          build-args: BASE=${{ needs.runner.outputs.desktop }}
+          load: true
+          tags: ${{ steps.tag.outputs.list }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.base.name=${{ needs.runner.outputs.desktop }}
+          cache-from: type=gha,scope=run-${{ matrix.lang }}
+          cache-to: type=gha,mode=max,scope=run-${{ matrix.lang }}
+      - run: docker image inspect --format '{{.Size}}' noema-run-${{ matrix.lang }}:ci
+      # the cluster runs these images under gVisor: so does the test (runsc as a Docker runtime). A dated release, checked
+      # by its sha512 (gVisor publishes releases/release/<YYYYMMDD>/<arch>/gvisor.tar.bz2 and .sha512, runsc inside; there
+      # is no latest/<arch>/runsc). Move GVISOR_RELEASE on deliberately (tools/runner_k3d.sh and runner-k3d.yml pin the same
+      # one and the same hashes).
+      - name: gVisor
+        # GVISOR_SHA512_*: pinned here, not read from the server the archive comes from (review R16); its runsc was checked
+        # against the runsc of gVisor's apt repository, whose InRelease is signed by key 6F1DF85E3A71C24918E727D56FC6D554E32BD943
+        # (tools/runner_gvisor_pin.sh does both when GVISOR_RELEASE moves, and prints these lines)
+        env:
+          GVISOR_RELEASE: '20261223'
+          GVISOR_SHA512_X86_64: 43e83acfca44dbabf59ba62c65aff363e1cea217b224b9a6994d9f608d736ad86f256e3091b2d3ae62ff79771d20793030554587e4295fc53b00429ade794b94
+          GVISOR_SHA512_AARCH64: 61475bae831ca4b7296965fb228d5efad5ac0eca235ba9b9cc43fb127330e4d18731c324f15d400b89c522e7ba1ad929a1199dabc142d98c808e60254a8141b8
+        run: |
+          arch=$(uname -m)
+          case "$arch" in x86_64) want=$GVISOR_SHA512_X86_64 ;; aarch64) want=$GVISOR_SHA512_AARCH64 ;; *) echo "no pinned gVisor for $arch"; exit 1 ;; esac
+          url="https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/${arch}"
+          curl -fsSLO "${url}/gvisor.tar.bz2"
+          echo "${want}  gvisor.tar.bz2" | sha512sum -c
+          tar xjf gvisor.tar.bz2 runsc
+          sudo install -m 0755 runsc /usr/local/bin/runsc
+          sudo /usr/local/bin/runsc install
+          sudo systemctl reload docker || sudo systemctl restart docker
+          runsc --version
+          docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
+      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home; the desktop - ready, RFB greeting, Selkies, no network; blender - its window, llvmpipe, bpy, the probe on the fixture, a Cycles render; wireshark - its window, a capture opened, tshark, the extcap replay, dumpcap refused, the probe on the fixtures, the digest tests in the image)
         run: NOEMA_RUN_NO_BUILD=1 NOEMA_RUN_TAG=ci tools/runner_images_test.sh ${{ matrix.lang }}
       # ghcr.io now and then answers "unknown blob" mid-push: try again
       - name: Push

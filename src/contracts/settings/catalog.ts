@@ -141,7 +141,9 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   def('pedagogy.policy_version', {
     schema: { type: 'string', pattern: '^[a-z0-9-]+@[0-9]+\\.[0-9]+\\.[0-9]+$' },
     default: 'noema-self-study@1.0.0',
-    levels: [P, T, S],
+    // no tenant level (round 3 S2-3-10): a tenant's policy in force is its last published policy (docs/adr/064), one
+    // source of truth; the platform's and a section's levels stay the learner's device's
+    levels: [P, S],
     codes: ['Ξ21'],
   }),
   def('outcomes.experiments_enabled', { schema: bool, default: false, levels: [T], codes: ['Ξ28'] }),
@@ -203,6 +205,79 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   // the pedagogy policy at run time (docs/adr/064): bindings, policies, previews, explanations and teacher predictions
   def('pedagogy.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ21', 'Ξ24'] }),
+  // a school's structure (docs/adr/075, 076): units, roles per unit, the calendar, branding, rooms and class staff
+  def('school.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Α2', 'Α4', 'Α6', 'Α7', 'Α8', 'Γ3'],
+  }),
+  // applications, the enrolment lifecycle and the student record (docs/adr/077)
+  def('enrolment.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Β6', 'Β8', 'Β9'],
+  }),
+  // the institution's library, course templates and course copies (docs/adr/078)
+  def('library.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Δ5', 'Δ7'] }),
+  // a school's sign-in and roster (docs/adr/079): single sign-on, SCIM, children's cards, roster import and sync
+  def('sso.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Β2', 'Β3', 'Β4', 'Λ2'],
+  }),
+  // a class's schedule (docs/adr/080): the dated syllabus, the publication schedule, the timetable and its meetings
+  def('schedule.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Δ1', 'Δ6', 'Γ4'],
+  }),
+  // a class at work (docs/adr/081): its groups, video links, live lessons and attendance
+  def('lessons.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Γ2', 'Γ5', 'Γ6', 'Γ7'],
+  }),
+  // a school's announcements and conversations (docs/adr/082)
+  def('comm.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Θ1', 'Θ2'] }),
+  // each person's calendar feed (docs/adr/085): its address, and the feeds calendar apps fetch
+  def('calendar.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Λ4'] }),
+  // the homework load across classes, and the oral check of authenticity (docs/adr/086)
+  def('workload.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ε8'] }),
+  def('oral_checks.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ε9'] }),
+  // a school's exams (docs/adr/087): the item bank, blueprints, variants, accommodations, oral and practical sheets; their
+  // marking, appeals and item analysis (docs/adr/089)
+  def('exams.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['ΣΤ1', 'ΣΤ2', 'ΣΤ3', 'ΣΤ4', 'ΣΤ5', 'ΣΤ6', 'ΣΤ7', 'ΣΤ8'],
+  }),
+  // office hours, their bookings and the staff's public profiles (docs/adr/088)
+  def('office.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Θ4', 'Ι5'] }),
+  // the diagnosis after an exam's score is final (docs/adr/090): per learner and outcome, approved by a person
+  def('exam_diagnosis.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ30'] }),
+  // early warnings to the staff, progress reports for families, normalisation of grades, the portfolio (docs/adr/091)
+  def('early_warning.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ5'] }),
+  def('progress_reports.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ6'] }),
+  def('normalisation.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ7'] }),
+  def('portfolio.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['ΣΤ9'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

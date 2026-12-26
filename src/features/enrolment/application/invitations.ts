@@ -24,7 +24,7 @@ import {
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { AcceptRefusal, AcceptResult } from '../../../ports/enrolment.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { mayInvite } from '../domain/invitation.ts';
+import { invitesAnyClass, mayInvite } from '../domain/invitation.ts';
 import { mayRunClass } from '../../classroom/domain/space.ts';
 import { audited } from '../../identity/application/access.ts';
 import { tell } from '../../communication/application/notify.ts';
@@ -143,14 +143,21 @@ export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps)
                 }),
           );
         }
-        // an invitation into a class: the class is the tenant's, and the person teaches it or manages the tenant
+        // an invitation into a class: the class is the tenant's, and the person teaches it, manages the tenant, or is the
+        // office inviting a learner
         if (input.classId !== undefined) {
+          // the office sees a class it does not teach through the school's tree (where the class is placed), as life.ts
           const c = await tx.classroom.space(input.classId);
-          if (!c || c.tenantId !== input.tenantId) {
+          const there = c
+            ? c.tenantId === input.tenantId
+            : invitesAnyClass(input.role, m) && (await tx.school.unitOfClass(input.tenantId, input.classId)) !== null;
+          if (!there) {
             await denied(tx, ctx, now, input.tenantId, 'enrol.create_invitation', input.classId, 'not_found');
             return err(new NoemaError('state.not_found', `no class ${input.classId}`, { params: { entity: 'class' } }));
           }
-          const no = mayRunClass(person, tenant, m, await tx.classroom.standing(input.tenantId, input.classId));
+          const no = invitesAnyClass(input.role, m)
+            ? null
+            : mayRunClass(person, tenant, m, await tx.classroom.standing(input.tenantId, input.classId));
           if (no) {
             await denied(tx, ctx, now, input.tenantId, 'enrol.create_invitation', input.classId, no);
             return err(

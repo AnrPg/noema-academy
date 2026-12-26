@@ -216,6 +216,16 @@
       }
     }
   },
+  "err.files.tool_missing": "These starting files of the course’s tasks could not be read, so it was not published: {files}. Publish again in a moment; if it keeps happening, upload the course again with its files.",
+  "@err.files.tool_missing": {
+    "description": "Publishing a course (the share dialog): a Blender or Wireshark task's starting file (a .blend scene, a capture) could not be read or did not match, so the course was not published. files = the files' paths in the course (activities/<id>/files/<path>, never translated), separated by commas.",
+    "placeholders": {
+      "files": {
+        "type": "String",
+        "example": "activities/mug/files/mug.blend"
+      }
+    }
+  },
   "err.files.no_writer": "The package writer is not available.",
   "@err.files.no_writer": {
     "description": "Source files and subject packages (.noema.zip): error shown in a toast or the import log. The zip writer could not be loaded."
@@ -592,6 +602,43 @@
   "err.workspace.closed": "This workspace has closed and its files are gone. Start a new one.",
   "@err.workspace.closed": {
     "description": "A terminal task (tool-task@1 with terminal@1, docs/adr/072 \"Phase 4b\"): the learner's workspace on our server closed (15 min without typing, 2 hours at most, another task opened one, or it was restarted) and its files were deleted; a reconnect or a check found it gone."
+  },
+  "err.companion.absent": "The Noema Helper is not answering on this computer. Start it, then try again.",
+  "@err.companion.absent": {
+    "description": "Tool tasks on the learner's own computer (Fusion, Blender; the Noema Helper, the small app called the Companion in the code, docs/adr/083): no Noema Helper answers on this computer (not installed, or not running). Keep the name “Noema Helper” as it is."
+  },
+  "err.companion.blocked": "Your browser does not let this site reach the Noema Helper. Allow “Apps and services on this device” for this site, then try again.",
+  "@err.companion.blocked": {
+    "description": "Tool tasks on the learner's computer: the browser refuses this site the permission to reach apps on this computer (Chrome's “Apps and services on this device”, the local network access permission). Use the browser's own words for that setting where you know them. Keep “Noema Helper” as it is."
+  },
+  "err.companion.unpaired": "This browser is not paired with the Noema Helper on this computer. Pair it again from the task or in Settings › Devices.",
+  "@err.companion.unpaired": {
+    "description": "Tool tasks on the learner's computer: the Noema Helper does not know this browser and account any more (never paired, or unpaired in the Helper or in Settings › Devices). “Settings › Devices” is the app's own page: use the words of engine.act.tool.local.devices.title."
+  },
+  "err.companion.outdated": "The Noema Helper on this computer is too old for this page. Get the update, then try again.",
+  "@err.companion.outdated": {
+    "description": "Tool tasks on the learner's computer: the Noema Helper speaks an older (or newer) version of its local API than this page; the learner downloads the new Helper."
+  },
+  "err.companion.denied": "You said no in the Noema Helper’s window, so nothing was changed.",
+  "@err.companion.denied": {
+    "description": "Tool tasks on the learner's computer: the learner refused, in the Noema Helper's own window, what the page asked (install Fusion's add-in, choose a folder)."
+  },
+  "err.companion.program_missing": "The program this task needs was not found on this computer, or it is older than the task needs.",
+  "@err.companion.program_missing": {
+    "description": "Tool tasks on the learner's computer: the Noema Helper did not find the program (Autodesk Fusion, Blender 4.2 or newer) or found an older one."
+  },
+  "err.companion.bridge_missing": "The Noema add-in is not connected to Fusion. Install it from the task, or open Fusion, then try again.",
+  "@err.companion.bridge_missing": {
+    "description": "Fusion tasks: the small Noema add-in inside Autodesk Fusion (it reads the open design for a check) is not installed, or Fusion is closed. Keep “Fusion” as it is (the product's name)."
+  },
+  "err.companion.pair_code": "{left, plural, =0 {That code is not the one the Noema Helper shows, and no tries are left. Press Connect to start again.} one {That code is not the one the Noema Helper shows. # try left.} other {That code is not the one the Noema Helper shows. # tries left.}}",
+  "@err.companion.pair_code": {
+    "description": "Pairing this browser with the Noema Helper: the 6-digit code the learner typed is not the one the Helper's window shows. {left} is how many tries are left (5 in all); at 0 the learner presses Connect (engine.act.tool.local.setup.connect) for a new code.",
+    "placeholders": { "left": { "type": "int", "example": "3" } }
+  },
+  "err.companion.pair_expired": "This code has expired. Press Connect to get a new one.",
+  "@err.companion.pair_expired": {
+    "description": "Pairing this browser with the Noema Helper: the code is over (2 minutes passed, too many wrong tries, or the learner refused it in the Helper's window). Connect: the button engine.act.tool.local.setup.connect."
   },
   "err.ui.selftest.step.signIn": "Signed in, token refresh",
   "@err.ui.selftest.step.signIn": {

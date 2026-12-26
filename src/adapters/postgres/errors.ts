@@ -11,10 +11,22 @@
  *   anything else → internal.unexpected (the message stays only in the log)
  */
 import { NoemaError } from '../../kernel/errors.ts';
+import { SCHOOL_RULES } from '../../contracts/school.ts';
+import { LIBRARY_RULES } from '../../contracts/school-library.ts';
+import { LESSON_RULES } from '../../contracts/lessons.ts';
+import { WORKLOAD_DB_RULES } from '../../contracts/workload.ts';
 
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 /** the rules a trigger of ours raises by name (the names are ours, never a table's: safe to tell the caller) */
-const NAMED_RULES: ReadonlySet<string> = new Set(['last_owner', 'ai_draft_rejected', 'erasing']);
+const NAMED_RULES: ReadonlySet<string> = new Set([
+  'last_owner',
+  'ai_draft_rejected',
+  'erasing',
+  ...SCHOOL_RULES,
+  ...LIBRARY_RULES,
+  ...LESSON_RULES,
+  ...WORKLOAD_DB_RULES,
+]);
 
 /** The SQLSTATE of a driver error, or null. */
 export const sqlstateOf = (thrown: unknown): string | null => {
@@ -35,7 +47,9 @@ export function fromPg(thrown: unknown): NoemaError {
   if (state === '40001' || state === '40P01')
     return new NoemaError('state.stale_revision', 'someone changed this meanwhile; read it again and retry', opts({}, true));
   if (state === '23505') return new NoemaError('input.constraint', 'it exists already', opts({ rule: 'unique' }));
-  const named = (thrown as { constraint?: unknown }).constraint;
+  // the driver (postgres) names the constraint constraint_name; RAISE … CONSTRAINT fills the same field
+  const raised = thrown as { constraint_name?: unknown; constraint?: unknown };
+  const named = raised.constraint_name ?? raised.constraint;
   if (state === '23514' && typeof named === 'string' && NAMED_RULES.has(named))
     return new NoemaError('input.constraint', 'a rule of the data refuses this change', opts({ rule: named }));
   if (state === '23514') return new NoemaError('input.constraint', 'a rule of the data refuses this change', opts({ rule: 'check' }));

@@ -1,0 +1,75 @@
+[package]
+name = "noema-companion"
+version = "0.1.0"
+description = "The Noema Companion: a local helper that lets the Noema web app check work done in programs on the learner's computer (docs/adr/083)"
+authors = ["Noema"]
+edition = "2021"
+rust-version = "1.92"
+license = "UNLICENSED"
+publish = false
+default-run = "noema-companion"
+
+[lib]
+name = "noema_companion_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "noema-companion"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+sha2 = "=0.11.3"
+hex = "=0.4.3"
+
+[dependencies]
+# the app shell (Tauri 2.13, pinned exactly; Cargo.lock pins the rest)
+tauri = { version = "=2.13.1", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = { version = "=2.5.5", features = ["deep-link"] }
+tauri-plugin-deep-link = "=2.6.3"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-notification = "=2.8.1"
+tauri-plugin-autostart = "=2.7.0"
+sys-locale = "=0.3.2"
+# the local API
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
+tokio = { version = "=1.55.0", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process", "io-util", "fs", "signal"] }
+tower = { version = "=0.5.3", default-features = false, features = ["util", "limit"] }
+http-body-util = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "=1.0.157"
+serde_urlencoded = "0.7"
+schemars = "=1.2.3"
+# secrets and hashing; the hello key (Ed25519, identity.rs) from aws-lc-rs, which rustls already builds
+aws-lc-rs = { version = "=1.20.0", default-features = false, features = ["aws-lc-sys"] }
+keyring = "=4.2.0"
+sha2 = "=0.11.3"
+hmac = "=0.13.0"
+subtle = "=2.6.1"
+getrandom = "=0.4.4"
+base64 = "=0.23.1"
+hex = "=0.4.3"
+# blob downloads from the packs host only (rustls, no system OpenSSL)
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "stream"] }
+futures-util = { version = "0.3", default-features = false }
+url = "=2.5.9"
+regex = "=1.13.2"
+dirs = "=7.0.0"
+thiserror = "=2.0.24"
+tracing = "=0.1.45"
+tracing-subscriber = { version = "=0.3.24", features = ["env-filter"] }
+tracing-appender = "=0.2.6"
+
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.192"
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+tauri = { version = "=2.13.1", features = ["test"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

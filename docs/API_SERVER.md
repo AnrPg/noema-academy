@@ -28,17 +28,40 @@ curl localhost:8787/healthz
 | `NOEMA_MAX_SERVICE_BODY_BYTES` | the most bytes the platform's service (a `service_role` key) may send (default 524288000, 500 MiB) |
 | `NOEMA_MAX_ANONYMOUS_BODY_BYTES` | the most bytes a request with no token may carry (default 1048576, 1 MiB) |
 | `NOEMA_OPERATION_BODY_BYTES` | `name=bytes,…`: a service-only operation's own limit (`pedagogy.import_release` declares 536870888, the most one JSON text can be) |
+| `NOEMA_MAX_SMALL_BODY_BYTES` | the most bytes a signed-in caller may send to an operation that carries no bulk data (default 1048576, 1 MiB); `NOEMA_MAX_BODY_BYTES` and `NOEMA_MAX_SERVICE_BODY_BYTES` apply only to the bulk operations (docs/adr/029, "Body limits by operation") |
+| `NOEMA_BODY_BUDGET_BYTES` | the bytes of request bodies the process holds at once, HTTP and MCP together (default 1073741824, 1 GiB); past it a request is answered 503 with `Retry-After`; keep it above 512 MiB |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
 | `NOEMA_DATABASE_POOL_MAX` | how many connections the API keeps to the database at most (default 5); a call holds one connection at a time, so the pool is never waited on by a call that holds one already (phase-3 review S1-01) |
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
+| `NOEMA_RECORD_KEYS` | `id:base64,…`, keys of 32 bytes each: the secret the API seals a student record's details, accommodations, individual plan and guardians' contacts and a family's application with (AES-256-GCM, docs/adr/077); the first key seals, every key opens, so a new key goes first and an old one stays until nothing is sealed with it; the database never sees it; unset with a database: those parts are refused as "not available" |
+| `NOEMA_RECORD_KEYS` (noema-worker) | the same key ring, given to the worker too: a roster sync that ends an enrolment keeps its line of history with the reason sealed by it (docs/adr/077, 079); without it such a sync is refused (`no_key`) |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
 | `NOEMA_PERSON_CLIENTS` | comma-separated OAuth client ids of the app's own clients: a token that names any other client is an agent's (docs/adr/024); empty, every token that names a client is an agent's |
 | `NOEMA_AUDIT_ANCHORED_SINCE` | the time (ISO 8601, e.g. `2026-12-24T00:00:00Z`) since when every audit entry must be anchored; `audit.verify_chain` reports a later entry without an anchor (docs/adr/023) |
 | `NOEMA_SERVICE_KEY_SHA256` | comma-separated SHA-256 digests (hex) of the project's opaque secret keys (`sb_secret_…`): such a key is the platform's service |
 | `NOEMA_PACKS_URL` | the public bucket of published packs (`https://<supabase>/storage/v1/object/public/noema-public`): `learn.check_tool_task` grades a published tool task with its pack's checks, not the device's (docs/adr/057); unset: the device's list, marked `assertionsFrom: "device"` |
+| `NOEMA_TOOL_NONCE_SECRET` | at least 32 characters, the same on every API replica: the key of `learn.tool_nonce`'s nonces (checks of a published tool task on the learner's own computer, docs/adr/083), so a nonce one replica issued is taken on another; unset: `NOEMA_RUNNER_SECRET`, else a key of this process (one replica only; the API logs `noema.api.tool_nonce` at start). Single use is per process: across replicas or a restart a nonce could be taken twice within its 5 minutes, by its own person, for the same task (the accepted limit) |
+| `NOEMA_AUTH_URL` | Supabase Auth's address for its admin API (`http://supabase-auth:9999` in the cluster, or `https://<supabase>/auth/v1`): accounts for the people a roster brings, children's sessions, SAML providers (docs/adr/079); unset: a development server keeps them in memory |
+| `NOEMA_AUTH_SERVICE_KEY` | the `service_role` key Supabase Auth's admin API takes (a secret; noema-api and noema-worker alone hold it) |
+| `NOEMA_SECRETS_KEY` | 32 bytes in base64: seals an OIDC client secret and a roster source's secret (AES-GCM); unset, no such secret is kept and those connections are refused (`secret_unsealable`) |
+| `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
+| `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/085); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
+| `NOEMA_CALENDAR_I18N_DIR` | where the reviewed words of the calendar feeds are (default `i18n/inst-calendar` beside `src/`, as in the image) |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
+
+**A shared nonce key is required in production (phase 6 review 2, C12).** A server with `NOEMA_ENVIRONMENT=production` or
+`NODE_ENV=production` refuses to start unless `NOEMA_TOOL_NONCE_SECRET` or `NOEMA_RUNNER_SECRET` is set (at least 32
+characters, the same on every replica): with a key of its own process, a nonce of `learn.tool_nonce` issued by one replica
+would be refused by another behind the load balancer. A development or staging server without either keeps the key of its
+process and logs `noema.api.tool_nonce` (`nonce_secret_unset`) once at start.
+
+**Corrected at the end of phase 6: a production server without the shared nonce key starts.** The image sets
+`NODE_ENV=production` on every deployment, staging included, so stopping the whole API for one missing setting would take
+staging down. Such a server now starts, logs `noema.api.tool_nonce` at level error (`nonce_secret_unset_checks_off`) and
+answers `dependency.unavailable` to `learn.tool_nonce` and to every check on the learner's computer; it never grades
+with a key of its own process. This replaces "refuses to start" above.
 
 **`NOEMA_PACKS_URL` unset (corrected after review 2, U5).** Without it, a check of a tool task that names its published pack
 (`publisher` and `subject`), or an institution's (`tenantId`), is refused: `input.constraint`, rule `tool.published`, reason
@@ -56,6 +79,21 @@ of these through, or it answers 413 itself: for ingress-nginx `nginx.ingress.kub
 `proxy-request-buffering: "off"` (the body is streamed to the API, not spooled to the proxy's disk) and read and send
 timeouts long enough for such a body (`proxy-read-timeout`, `proxy-send-timeout`: `"600"`); the Node server itself
 waits up to 600 s for a whole request (`requestTimeout`, Node's default is 300 s).
+
+Since the phase-3 review (S1R3-03), the 250 MiB and 500 MiB apply only to the operations that carry bulk data:
+`pedagogy.import_release`, `plan.import_framework`, `assign.submit` and `learn.share_events` (`BULK_BODY_OPERATIONS` in
+`src/interfaces/body.ts`). Every other operation takes 1 MiB from every caller. Files go straight to the file store with
+a signed upload, never through the API. Over MCP a bulk tool gets its large limit only when the request names it in
+`Mcp-Name` (2026-07-28). The bodies being read share one budget (`NOEMA_BODY_BUDGET_BYTES`, 1 GiB): past it the server
+answers 503 with `Retry-After: 5`. An answer sent before the body arrived whole (413, 503, 401) closes the connection
+after a grace of 2 s or 1 MiB, so a refused body is not read to its end. The ingress settings above stay as they are: the
+ingress must still let a 512 MiB catalogue release through, and the API now refuses the large bodies it does not want.
+
+Since round 4 of the phase-3 review (R4-01), `assign.submit` (2 MiB) and `learn.share_events` (4 MiB) have limits of
+their own, sized from their schemas, for every caller; the 250 MiB and 500 MiB apply to `plan.import_framework` and
+`pedagogy.import_release` only. One caller holds at most a quarter of the body budget at once; past it the server answers
+503 with `Retry-After: 5`. A body larger than the whole budget is refused with 413. A client that keeps sending a refused
+body may see the connection reset before it reads the answer: treat that like a 503 (docs/adr/029).
 
 ## HTTP
 
@@ -206,6 +244,48 @@ The operator switches a feature of the institutions' area off for every tenant a
 <epoch ms>) on conflict (key) do update set value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at;`
 (the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
 setting it to `true`, gives the tenants' own switches back.
+`048_messaging.sql` (a school's announcements and conversations, docs/adr/082: announcements with who they reached,
+one conversation per pair and its messages, the school's rules for conversations and each guardian's, the feature
+`comm`, the notification kinds `comm.announcement` and `comm.message`) runs after `042_school.sql` and before
+`090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the `comm.*` operations of
+announcements and conversations are the person's own, and the worker sends the scheduled announcements that are due every
+minute, each as its author (`noema.worker.announcements`).
+`050_workload.sql` (the homework load across a learner's classes and the short oral check, docs/adr/086: an
+assignment's estimated minutes and kind, the load limits per unit that a unit only lowers, the record of work published
+over a limit, the oral checks, `inst.learner_load`, the features `workload` and `oral_checks`) runs after
+`042_school.sql` and `014_submissions.sql` and before `090_policies.sql`, with `006_retention.sql`, `028_iam.sql` and
+`031_platform_r2.sql` again (erasure, export and the retention category `oral_checks` of the worker's sweep).
+`051_exams.sql` (a school's exams, docs/adr/087: the item bank and its versions, exams of a term with their plan,
+variants, each learner's sitting with the accommodations applied sealed, the marks of oral and practical sheets; the feature
+`exams`) runs after `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again
+(erasure and export); the `assess.*` operations are the person's own (an agent's change is refused), and the
+accommodations an exam applies are sealed with the same key ring as the student record (`NOEMA_RECORD_KEYS`).
+`053_marking.sql` (marking a school's exams, docs/adr/089: the marking setup, each learner's script under an anonymous
+code, the answers, insert-only marks with their history, appeals, item analyses and flags on item versions) runs after
+`051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
+marking operations are the person's own (an agent's change is refused) and results reach learners only by a person's
+release.
+`052_office_hours.sql` (office hours, their bookings and the staff's public profiles, docs/adr/088: each staff member's
+weekly windows and days off, the bookings of their slots, each profile's settings and the parts others may read, the
+feature `office`, the notification kinds `office.booked`, `office.cancelled` and `office.reminder`) runs after
+`048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export);
+`tutor.get_public_profile` with a profile's link is anonymous, and the worker reminds a day before each booked slot every
+five minutes (`noema.worker.office_reminders`).
+`054_exam_diagnosis.sql` (the diagnosis after an exam's score is final, docs/adr/090: an exam's diagnosis map and each
+learner's diagnosis, a draft for its staff until a person approves it; the feature `exam_diagnosis`) runs after
+`051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
+`assess.*` operations of the diagnosis are the person's own (an agent's change is refused) and read an exam's final results
+through the narrow port `FinalResultsSource` (S1-MARK's release plugs in there).
+
+### Applying migrations (staging and production)
+
+The migrate Job applies `cloud/sql/institutions/` with `psql -v ON_ERROR_STOP=1 -f <file>` as the database's owner,
+before the image that needs them rolls out. It runs every file on every run, in order: `001_platform.sql`, then the
+others by their names, then `090_policies.sql` (docs/adr/014 §Migrations). Every file is
+idempotent, so a database on any earlier release reaches today's schema by one run of the whole list.
+There is no file of grants: each file grants `noema_app` the rights to what it makes, where that role exists.
+`tests/rls_isolation.py` builds a database from the newest release tag's files, runs every one of today's files the same
+way and compares the schema with a fresh build.
 
 ## noema-worker
 
@@ -232,6 +312,10 @@ Every hour it anchors each tenant's audit chain with `NOEMA_AUDIT_ANCHOR_KEY` (t
 no anchor is made). Once the cluster has the login role `noema_worker`, the worker connects as it: `028_iam.sql` gives
 that role the worker-only functions and takes them from `noema_app`. `028_iam.sql` is applied after 027 and before
 `090_policies.sql`.
+Every quarter of an hour it syncs the roster sources that are due (docs/adr/079), with `NOEMA_AUTH_URL`,
+`NOEMA_AUTH_SERVICE_KEY` and `NOEMA_SECRETS_KEY`, and needs `NOEMA_RECORD_KEYS` (the same key ring as the API's): an
+enrolment a source ends keeps its line of history, its reason sealed with it, and without it a sync that would end one is
+refused (`no_key`).
 
 ## Image and deploy
 
@@ -276,3 +360,28 @@ settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseU
 PKCE challenge and comes back to the address it was opened from with `?code=…`, which `src/features/cloud` exchanges for a
 session. Google's OAuth client has one redirect URI, `https://auth.noema-academy.com/auth/v1/callback`; every address the app is
 served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).
+
+### A school's sign-in, SCIM and children's cards
+
+A school's single sign-on, SCIM provisioning, children's cards and rosters (docs/adr/079) need Supabase Auth's admin API
+(`NOEMA_AUTH_URL`, `NOEMA_AUTH_SERVICE_KEY`) and `NOEMA_SECRETS_KEY` on noema-api and noema-worker. The providers are the
+operator's to switch on in Supabase Auth, once for every school:
+
+- **Google:** as above (`GOTRUE_EXTERNAL_GOOGLE_ENABLED`); a school names its Workspace domains.
+- **Microsoft (Entra ID):** the `azure` provider (`GOTRUE_EXTERNAL_AZURE_ENABLED`, `…_CLIENT_ID`, `…_SECRET`, and
+  `GOTRUE_EXTERNAL_AZURE_URL` `https://login.microsoftonline.com/common` so that any school's directory may sign in);
+  the redirect URI is the same callback as Google's.
+- **SAML 2.0:** `GOTRUE_SAML_ENABLED=true` and `GOTRUE_SAML_PRIVATE_KEY` (an RSA key in base64 DER); `iam.test_sso`
+  registers each school's identity provider through the admin API once its checks pass and a domain is proved. The
+  school's identity provider takes Supabase Auth's SAML metadata from `<supabase>/auth/v1/sso/saml/metadata`.
+- **OpenID Connect:** a custom provider of Supabase Auth named `oidc`; until it is there, `iam.test_sso` fails its check
+  `provider_on`, and a school is better served by its provider's SAML.
+
+A domain is a school's once the DNS TXT record the connection shows is found (`_noema-verify.<domain>`); its IT sets it,
+or the Noema Academy team does with them. The SCIM base URL is `<NOEMA_API_PUBLIC_URL>/scim/v2`, with the token
+`iam.configure_sso` showed once. The children's sign-in page of a class is `/#/kids?c=<code>` in the app. noema-worker
+syncs the roster sources that are due every quarter of an hour (`noema.worker.rosters`), and skips them with a warning
+(`roster_settings_incomplete`) while any of the three settings is missing.
+
+A person's calendar feed (docs/adr/085) is served at `<NOEMA_API_PUBLIC_URL>/calendar/v1/<token>.ics` (GET or HEAD,
+no sign-in: the token is the secret); `integ.get_feed_url` gives the person their address.

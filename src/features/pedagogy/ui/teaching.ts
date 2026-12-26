@@ -13,6 +13,14 @@ export const CATALOG_TILES: readonly TeachingTile[] = [
     icon: 'book',
     order: 20,
     always: true,
-    count: async ctx => (await ctx.ops.pedagogyListAxes({})).counts.terms,
+    // no catalogue imported yet answers no number (the tile's icon); another failure is said on the page (S3R3-05)
+    count: async ctx => {
+      try {
+        return (await ctx.ops.pedagogyListAxes({})).counts.terms;
+      } catch (e) {
+        if (typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'state.not_found') return null;
+        throw e;
+      }
+    },
   },
 ];

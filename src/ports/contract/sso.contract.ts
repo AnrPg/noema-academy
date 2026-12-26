@@ -1,0 +1,425 @@
+/// <reference types="node" />
+/**
+ * The SsoStore and RosterStore contracts (plan S1-SSO, docs/adr/079): every adapter passes them, with the same answers as
+ * cloud/sql/institutions/045_sso_roster.sql and the generated policies. A tenant's managers keep its connections, tokens
+ * and roster; a verified domain is one connection's of all tenants; the questions of callers who are nobody yet (a
+ * domain's route, a SCIM bearer, a class's page, a child's sign-in) are answered while the switch `sso` is on; a child's
+ * card locks after wrong codes and a class's page pauses after many. `make()` gives a fresh, empty unit of work.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Role } from '../../contracts/tenancy.ts';
+import { CHILD_LIMITS, cardRef, type ChildCredential, type ScimToken, type SsoConnection } from '../../contracts/sso.ts';
+import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
+import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+
+const T0 = Date.UTC(2026, 11, 26, 9);
+const TN = 'tn_sso0001';
+const TX = 'tn_sso0002';
+const H64 = (c: string): string => c.repeat(64).slice(0, 64);
+
+const conn = (
+  id: string,
+  tenantId: string,
+  domains: { domain: string; verified: boolean }[],
+  over: Partial<SsoConnection> = {},
+): SsoConnection => ({
+  id,
+  tenantId,
+  kind: 'microsoft',
+  name: 'Microsoft 365',
+  status: 'active',
+  domains: domains.map(d => ({ domain: d.domain, token: 'tok', verifiedAt: d.verified ? T0 : null })),
+  settings: { kind: 'microsoft', tenant: null },
+  defaultRole: 'learner',
+  lastTest: null,
+  createdAt: T0,
+  updatedBy: 'o',
+  updatedAt: T0,
+  revision: 1,
+  ...over,
+});
+const scim = (id: string, hash: string, by = 'o'): ScimToken => ({
+  id,
+  tenantId: TN,
+  connectionId: 'sso_ms00001',
+  hash,
+  prefix: 'nscim_abcd',
+  createdBy: by,
+  createdAt: T0,
+  lastUsedAt: null,
+  revokedAt: null,
+});
+const card = (personId: string, over: Partial<ChildCredential> = {}): ChildCredential => ({
+  tenantId: TN,
+  classId: 'cl_sso0001',
+  personId,
+  cardName: `${personId.toUpperCase()} K.`,
+  pictures: [1, 2, 3, 4],
+  qrSecret: personId.padEnd(22, 'q'),
+  version: 1,
+  status: 'active',
+  issuedBy: 't',
+  issuedAt: T0,
+  failures: 0,
+  lockedUntil: null,
+  lastSignInAt: null,
+  ...over,
+});
+const source = (id: string, over: Partial<RosterSource> = {}): RosterSource => ({
+  id,
+  tenantId: TN,
+  kind: 'csv',
+  name: 'Office CSV',
+  settings: { kind: 'csv' },
+  secretSealed: null,
+  parentUnitId: null,
+  everyHours: null,
+  autoApply: false,
+  status: 'active',
+  connectedBy: 'o',
+  createdAt: T0,
+  updatedAt: T0,
+  lastSyncAt: null,
+  lastRunId: null,
+  lastError: null,
+  revision: 1,
+  ...over,
+});
+const counts = { add: 1, update: 0, remove: 0, restore: 0, unchanged: 0, problems: 0 };
+const run = (id: string, at: number, over: Partial<RosterRun> = {}): RosterRun => ({
+  id,
+  tenantId: TN,
+  sourceId: 'rsrc_csv0001',
+  trigger: 'upload',
+  status: 'previewed',
+  roster: { people: [], classes: [], enrolments: [], guardians: [], problems: [] },
+  digest: H64('a'),
+  counts,
+  problems: [],
+  heldFor: null,
+  createdBy: 'o',
+  createdAt: at,
+  appliedBy: null,
+  appliedAt: null,
+  ...over,
+});
+const entry = (
+  kind: ExternalIdEntry['kind'],
+  externalId: string,
+  internalId: string,
+  over: Partial<ExternalIdEntry> = {},
+): ExternalIdEntry => ({
+  tenantId: TN,
+  sourceId: 'rsrc_csv0001',
+  kind,
+  externalId,
+  internalId,
+  personId: kind === 'class' ? null : internalId,
+  values: { role: 'learner' },
+  state: 'active',
+  created: true,
+  label: externalId,
+  updatedAt: T0,
+  ...over,
+});
+
+export function ssoContract(name: string, make: TenancyFactory): void {
+  describe(`SsoStore and RosterStore contract: ${name}`, () => {
+    // o owns TN (a school); t teaches cl_sso0001 where l and k learn; u teaches nothing; p owns TX
+    async function school() {
+      const run_ = await make();
+      const s = sampleTenant(TN, 'o', { kind: 'school', maxMembers: 3000 });
+      await run_('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
+      const x = sampleTenant(TX, 'p', { kind: 'school' });
+      await run_('p', tx => tx.tenancy.createTenant(x.tenant, x.owner));
+      const members: [string, Role][] = [
+        ['t', 'teacher'],
+        ['u', 'teacher'],
+        ['l', 'learner'],
+        ['k', 'learner'],
+      ];
+      for (const [personId, role] of members)
+        await run_('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      await run_('t', tx =>
+        tx.classroom.createSpace({ id: 'cl_sso0001', tenantId: TN, title: '1A', unitId: null, createdBy: 't', createdAt: T0 }),
+      );
+      return run_;
+    }
+
+    test('connections: a manager keeps them at a revision; a teacher sees none; a verified domain is one connection’s of all tenants', async () => {
+      const run_ = await school();
+      assert.equal(
+        await run_('o', tx => tx.sso.saveConnection(conn('sso_ms00001', TN, [{ domain: 'lyceum.edu.gr', verified: true }]), 0)),
+        true,
+      );
+      assert.equal(await run_('o', tx => tx.sso.saveConnection(conn('sso_ms00001', TN, []), 0)), false, 'a new one exists already');
+      assert.equal((await run_('o', tx => tx.sso.connection(TN, 'sso_ms00001')))?.domains[0]?.domain, 'lyceum.edu.gr');
+      assert.deepEqual(await run_('t', tx => tx.sso.connections(TN)), [], 'a teacher sees no connection');
+      await assert.rejects(
+        run_('t', tx => tx.sso.saveConnection(conn('sso_ms00002', TN, [], { updatedBy: 't' }), 0)),
+        'a teacher keeps none',
+      );
+      assert.equal(
+        await run_('o', tx =>
+          tx.sso.saveConnection(conn('sso_ms00001', TN, [{ domain: 'lyceum.edu.gr', verified: true }], { name: 'MS', revision: 2 }), 5),
+        ),
+        false,
+        'a stale revision',
+      );
+      await assert.rejects(
+        run_('p', tx =>
+          tx.sso.saveConnection(conn('sso_other01', TX, [{ domain: 'lyceum.edu.gr', verified: true }], { updatedBy: 'p' }), 0),
+        ),
+        (e: Error & { params?: Record<string, unknown> }) => e.params?.['rule'] === 'domain_taken',
+        'another tenant cannot route the same domain',
+      );
+      assert.equal(
+        await run_('p', tx =>
+          tx.sso.saveConnection(conn('sso_other01', TX, [{ domain: 'lyceum.edu.gr', verified: false }], { updatedBy: 'p' }), 0),
+        ),
+        true,
+        'an unverified claim routes nothing and takes nothing',
+      );
+    });
+
+    test('a domain’s route: anyone asks; only an active connection, a verified domain, the switch on', async () => {
+      const run_ = await school();
+      await run_('o', tx =>
+        tx.sso.saveConnection(
+          conn('sso_ms00001', TN, [
+            { domain: 'lyceum.edu.gr', verified: true },
+            { domain: 'pending.gr', verified: false },
+          ]),
+          0,
+        ),
+      );
+      const r = await run_('anonymous', tx => tx.sso.routeDomain('lyceum.edu.gr'));
+      assert.deepEqual(r, { tenantId: TN, connectionId: 'sso_ms00001', kind: 'microsoft', providerId: null });
+      assert.equal(await run_('anonymous', tx => tx.sso.routeDomain('pending.gr')), null, 'not verified');
+      assert.equal(await run_('anonymous', tx => tx.sso.routeDomain('nowhere.gr')), null);
+      await run_('o', tx => tx.features.setSwitch({ tenantId: TN, feature: 'sso', enabled: false, setBy: 'o', setAt: T0 }));
+      assert.equal(await run_('anonymous', tx => tx.sso.routeDomain('lyceum.edu.gr')), null, 'the switch off');
+      await run_('o', tx => tx.features.setSwitch({ tenantId: TN, feature: 'sso', enabled: true, setBy: 'o', setAt: T0 }));
+      const c = await run_('o', tx => tx.sso.connection(TN, 'sso_ms00001'));
+      assert.ok(c);
+      await run_('o', tx => tx.sso.saveConnection({ ...c, status: 'disabled', revision: 2 }, 1));
+      assert.equal(await run_('anonymous', tx => tx.sso.routeDomain('lyceum.edu.gr')), null, 'a disabled connection routes nothing');
+    });
+
+    test('SCIM tokens: a manager adds and revokes; a bearer is found by its hash and marked used', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.sso.saveConnection(conn('sso_ms00001', TN, []), 0));
+      await run_('o', tx => tx.sso.addScimToken(scim('scim_tok0001', H64('b'))));
+      await assert.rejects(
+        run_('t', tx => tx.sso.addScimToken(scim('scim_tok0002', H64('c'), 't'))),
+        'a teacher adds none',
+      );
+      const used = await run_('anonymous', tx => tx.sso.scimToken(H64('b'), T0 + 5));
+      assert.equal(used?.id, 'scim_tok0001');
+      assert.equal(used.lastUsedAt, T0 + 5);
+      assert.equal((await run_('o', tx => tx.sso.scimTokens(TN, 'sso_ms00001')))[0]?.lastUsedAt, T0 + 5);
+      assert.deepEqual(await run_('t', tx => tx.sso.scimTokens(TN, 'sso_ms00001')), []);
+      assert.equal(await run_('o', tx => tx.sso.revokeScimTokens(TN, 'sso_ms00001', T0 + 9)), 1);
+      assert.equal(await run_('anonymous', tx => tx.sso.scimToken(H64('b'), T0 + 10)), null, 'revoked');
+      assert.equal(await run_('anonymous', tx => tx.sso.scimToken(H64('d'), T0 + 10)), null, 'unknown');
+    });
+
+    test('children’s cards: the class’s teacher keeps them; the page lists them; a sign-in checks, locks and pauses', async () => {
+      const run_ = await school();
+      const page = {
+        tenantId: TN,
+        classId: 'cl_sso0001',
+        code: 'K7M4Q2XH',
+        createdBy: 't',
+        createdAt: T0,
+        failures: 0,
+        windowStart: T0,
+        pausedUntil: null,
+      };
+      await assert.rejects(
+        run_('u', tx => tx.sso.createClassSignIn({ ...page, createdBy: 'u' })),
+        'a teacher of another class makes no page',
+      );
+      assert.equal(await run_('t', tx => tx.sso.createClassSignIn(page)), true);
+      assert.equal(await run_('t', tx => tx.sso.createClassSignIn({ ...page, code: 'ABCDEFGH' })), false, 'one page per class');
+      await run_('t', tx => tx.sso.saveChildCredential(card('l')));
+      await run_('t', tx => tx.sso.saveChildCredential(card('k', { pictures: [5, 5, 6, 7] })));
+      await assert.rejects(
+        run_('u', tx => tx.sso.saveChildCredential(card('l', { issuedBy: 'u' }))),
+        'not their class',
+      );
+      assert.equal((await run_('t', tx => tx.sso.childCredentials(TN, 'cl_sso0001'))).length, 2);
+      assert.deepEqual(await run_('u', tx => tx.sso.childCredentials(TN, 'cl_sso0001')), []);
+      assert.equal((await run_('o', tx => tx.sso.childCredentials(TN, 'cl_sso0001'))).length, 2, 'a manager reads them');
+
+      const shown = await run_('anonymous', tx => tx.sso.signInPage('K7M4Q2XH', T0));
+      assert.equal(shown?.classTitle, '1A');
+      assert.deepEqual(
+        shown.cards.map(c => c.cardName),
+        ['K K.', 'L K.'],
+      );
+      assert.equal(shown.cards[1]?.card, cardRef('l', 1), 'a card’s reference, not the person');
+      assert.equal(await run_('anonymous', tx => tx.sso.signInPage('ZZZZZZZZ', T0)), null);
+
+      const ok = await run_('anonymous', tx =>
+        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 1),
+      );
+      assert.deepEqual(ok, { status: 'ok', tenantId: TN, classId: 'cl_sso0001', personId: 'l' });
+      const qr = await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret }, T0 + 2));
+      assert.equal(qr.status, 'ok');
+      // five wrong codes lock l's card for 15 minutes; the right one is refused while it is locked
+      let last = await run_('anonymous', tx =>
+        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [0, 0, 0, 0] }, T0 + 3),
+      );
+      for (let i = 1; i < CHILD_LIMITS.failuresBeforeLock; i++)
+        last = await run_('anonymous', tx =>
+          tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [0, 0, 0, 0] }, T0 + 3 + i),
+        );
+      assert.deepEqual(last, { status: 'wrong', lockedUntil: T0 + 7 + CHILD_LIMITS.lockMs });
+      const locked = await run_('anonymous', tx =>
+        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 8),
+      );
+      assert.equal(locked.status, 'locked');
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage('K7M4Q2XH', T0 + 8)))?.cards[1]?.locked, true);
+      const later = await run_('anonymous', tx =>
+        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 8 + CHILD_LIMITS.lockMs),
+      );
+      assert.equal(later.status, 'ok', 'the lock ends');
+      // a reset card: the old reference no longer signs in
+      await run_('t', tx => tx.sso.saveChildCredential(card('l', { version: 2, pictures: [9, 9, 9, 9] })));
+      assert.equal(
+        (await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 9)))
+          .status,
+        'wrong',
+      );
+      // many wrong tries pause the whole page
+      for (let i = 0; i < CHILD_LIMITS.classFailures; i++)
+        await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: 'x'.repeat(22) }, T0 + 10 + i));
+      const paused = await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret }, T0 + 50));
+      assert.equal(paused.status, 'paused');
+      // the switch off: the page is not there
+      await run_('o', tx => tx.features.setSwitch({ tenantId: TN, feature: 'sso', enabled: false, setBy: 'o', setAt: T0 }));
+      assert.equal(await run_('anonymous', tx => tx.sso.signInPage('K7M4Q2XH', T0)), null);
+      assert.equal(
+        (await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret }, T0 + 20 * 60_000))).status,
+        'not_found',
+      );
+    });
+
+    test('roster: sources at a revision, runs with their changes in order, the map by its key — a manager’s alone', async () => {
+      const run_ = await school();
+      assert.equal(await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0)), true);
+      assert.equal(await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001', { name: 'B', revision: 2 }), 7)), false);
+      assert.equal(await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001', { name: 'B', revision: 2 }), 1)), true);
+      assert.equal((await run_('o', tx => tx.roster.source(TN, 'rsrc_csv0001')))?.name, 'B');
+      assert.deepEqual(await run_('t', tx => tx.roster.sources(TN)), []);
+      await assert.rejects(run_('t', tx => tx.roster.saveSource(source('rsrc_csv0002', { connectedBy: 't' }), 0)));
+
+      const changes: PlannedChange[] = [
+        { kind: 'class', action: 'add', externalId: 'c1', internalId: null, label: '1A' },
+        {
+          kind: 'person',
+          action: 'update',
+          externalId: 's1',
+          internalId: 'l',
+          label: 'Lena K',
+          fields: { familyName: { from: 'K', to: 'Ka' } },
+        },
+        { kind: 'enrolment', action: 'remove', externalId: 'c1|s1', internalId: 'en_1', label: 'Lena K · 1A' },
+      ];
+      await run_('o', tx => tx.roster.saveRun(run('rrun_run0001', T0), changes));
+      await run_('o', tx => tx.roster.saveRun(run('rrun_run0002', T0 + 1)));
+      assert.deepEqual(
+        (await run_('o', tx => tx.roster.runs(TN, 'rsrc_csv0001', 10))).map(r => r.id),
+        ['rrun_run0002', 'rrun_run0001'],
+      );
+      assert.deepEqual(await run_('o', tx => tx.roster.changes(TN, 'rrun_run0001', 0, 10)), changes);
+      assert.deepEqual(await run_('o', tx => tx.roster.changes(TN, 'rrun_run0001', 1, 1)), [changes[1]]);
+      await run_('o', tx =>
+        tx.roster.saveRun(run('rrun_run0001', T0, { status: 'applied', roster: null, appliedBy: 'o', appliedAt: T0 + 2 })),
+      );
+      const applied = await run_('o', tx => tx.roster.run(TN, 'rrun_run0001'));
+      assert.equal(applied?.status, 'applied');
+      assert.equal(applied.roster, null);
+      assert.equal((await run_('o', tx => tx.roster.changes(TN, 'rrun_run0001', 0, 10))).length, 3, 'the changes stay');
+      assert.equal(await run_('t', tx => tx.roster.run(TN, 'rrun_run0001')), null);
+
+      await run_('o', tx => tx.roster.saveEntries([entry('person', 's1', 'l'), entry('class', 'c1', 'cl_sso0001')]));
+      await run_('o', tx =>
+        tx.roster.saveEntries([entry('person', 's1', 'l', { state: 'removed', values: { role: 'learner', grade: '5' } })]),
+      );
+      const map = await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'));
+      assert.equal(map.length, 2);
+      assert.equal(map.find(e => e.kind === 'person')?.state, 'removed');
+      assert.equal(map.find(e => e.kind === 'person')?.values['grade'], '5');
+      assert.deepEqual(await run_('t', tx => tx.roster.map(TN, 'rsrc_csv0001')), []);
+      await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
+    });
+
+    test('roster: a manager enrols with no invitation and ends it; brings back an ended membership', async () => {
+      const run_ = await school();
+      const e = {
+        id: 'en_roster01',
+        tenantId: TN,
+        personId: 'k',
+        invitationId: null,
+        role: 'learner' as const,
+        classId: 'cl_sso0001',
+        from: T0,
+        until: null,
+        state: 'active' as const,
+        unitId: null,
+        applicationId: null,
+        previousId: null,
+        suspendedUntil: null,
+        revision: 1,
+        updatedAt: T0,
+      };
+      await assert.rejects(
+        run_('t', tx => tx.roster.enrol({ ...e, id: 'en_roster02' })),
+        'a teacher enrols nobody this way',
+      );
+      await run_('o', tx => tx.roster.enrol(e));
+      assert.ok((await run_('t', tx => tx.classroom.members('cl_sso0001'))).some(x => x.id === 'en_roster01'));
+      // the names on the learners' cards: the class's teacher and a manager, nobody else; the newest entry's
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 's9', 'k', { values: { role: 'learner', givenName: 'Kora', familyName: 'Lin' }, updatedAt: T0 + 1 }),
+          entry('person', 's8', 'k', { values: { role: 'learner', givenName: 'Old', familyName: 'Name' }, updatedAt: T0 }),
+          entry('person', 's7', 'l', { values: { role: 'learner', givenName: 'Not', familyName: 'Enrolled' } }),
+        ]),
+      );
+      assert.deepEqual(
+        [...(await run_('t', tx => tx.roster.cardNames(TN, 'cl_sso0001')))],
+        [['k', { givenName: 'Kora', familyName: 'Lin' }]],
+      );
+      assert.equal((await run_('o', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 1);
+      assert.equal((await run_('u', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 0, 'a teacher of another class reads none');
+      assert.equal((await run_('k', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 0, 'a learner reads none');
+      const ended = (id: string, by: string) => ({ changeId: id, reasonSealed: 'fe1.k1.sealed-reason', changedBy: by });
+      assert.equal(await run_('t', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1, ended('ec_roster01', 't'))), false);
+      assert.equal(await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1, ended('ec_roster02', 'o'))), true);
+      assert.equal(
+        await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 2, ended('ec_roster03', 'o'))),
+        false,
+        'ended already',
+      );
+      // S1-ENR: the end keeps its line of history (withdraw, from the state it was in, the sealed reason), once
+      const history = await run_('o', tx => tx.enrolment.changes(TN, 'k'));
+      assert.deepEqual(
+        history.map(c => [c.id, c.enrolmentId, c.action, c.fromState, c.toState, c.fromClassId, c.reasonSealed, c.changedBy, c.changedAt]),
+        [['ec_roster02', 'en_roster01', 'withdraw', 'active', 'withdrawn', 'cl_sso0001', 'fe1.k1.sealed-reason', 'o', T0 + 1]],
+      );
+      assert.ok(!(await run_('o', tx => tx.classroom.members('cl_sso0001'))).some(x => x.id === 'en_roster01'), 'no longer in the class');
+      assert.equal(await run_('o', tx => tx.roster.activateMembership(TN, 'k', ['learner'], T0 + 3)), false, 'not ended');
+      await run_('o', tx => tx.tenancy.endMembership(TN, 'k', T0 + 4));
+      assert.equal(await run_('t', tx => tx.roster.activateMembership(TN, 'k', ['learner'], T0 + 5)), false);
+      assert.equal(await run_('o', tx => tx.roster.activateMembership(TN, 'k', ['learner'], T0 + 5)), true);
+      assert.equal((await run_('o', tx => tx.tenancy.member(TN, 'k')))?.status, 'active');
+    });
+  });
+}

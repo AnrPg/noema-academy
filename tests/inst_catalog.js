@@ -1,13 +1,13 @@
 /* Gate of UI-3's pedagogy catalogue (docs/adr/055, 054): its home, an axis, a term with its correction form and the
    person's proposals, and search — in a real browser over noema-api in memory (tests/inst_harness.js: the demo school,
-   with release 1.2.0 imported as the platform operator does, src/composition/inst-pedagogy-seed.ts).
+   with release 1.3.0 imported as the platform operator does, src/composition/inst-pedagogy-seed.ts).
      1 · a teacher at 320 px: the home (four families, 20 axes), an axis (cards, a chip), a term (tabs, the ⋮, a correction
          proposed and listed under My proposals), search (suggestions, ↓ and Enter opens a term; Show all groups by axis;
          a filter alone); nothing scrolls sideways and axe finds no serious or critical violation (WCAG 2.2 AA) on each;
      2 · the same screens at 1280 px;
      3 · the Teaching page's tile opens the catalogue; a learner opens a term from its link (everyone may read it);
      4 · the screens' words in en, el, ru, de, fr: translated (no key, not the English); in de (a language the release
-         has whole in 1.2.0), no text stands in for another language and no note shows;
+         has whole in 1.3.0), no text stands in for another language and no note shows;
      5 · round 1 (S3-06, S3-14, S3-09): an axis card's line is a whole sentence (never cut at ; or inside a quotation) and
          shows no markdown, a summary draws its strong words; the search's words and filters, the term's tab and an
          axis's chip are in the address (Back from a term shows the same results, a link opens the same tab); a malformed
@@ -257,12 +257,24 @@ async function walk(browser, url, fake, person, width) {
     await page.unroute(/\/v1\/pedagogy\/get-axis/);
     await page.click('noema-inst-catalog-axis .pc-failed .pc-retry');
     ok(!!(await page.waitForSelector('noema-inst-catalog-axis .pc-term', { timeout: 20000 }).catch(() => null)), 'Try again reads it once the server answers');
+    // an outage on the search (its filters and its results both fail): said once, with one Try again (S3R3-12)
+    await page.route(/\/v1\/pedagogy\/(search-terms|list-axes)/, r => r.fulfill({ status: 503, body: 'down' }));
+    await go(page, C + '/search?q=feedback');
+    await page.waitForSelector('noema-inst-catalog-search .pc-failed', { timeout: 30000 }).catch(() => null);
+    await wait(1500);
+    const outage = await page.$$eval('noema-inst-catalog-search .pc-failed', es => es.length);
+    const retries = await page.$$eval('noema-inst-catalog-search .pc-retry', es => es.length);
+    ok(outage === 1 && retries === 1, `a search during an outage says it once, with one Try again (${outage} messages, ${retries} Try again)`);
+    await page.unroute(/\/v1\/pedagogy\/(search-terms|list-axes)/);
+    await page.click('noema-inst-catalog-search .pc-retry');
+    ok(!!(await page.waitForSelector('noema-inst-catalog-search .pc-hit', { timeout: 20000 }).catch(() => null)), '… and Try again reads the filters and the results again');
+    ok((await page.$$('noema-inst-catalog-search h1')).length === 1, 'the search keeps its one heading');
     await ctx.close();
   }
 
   console.log('— 6 · a text not in the reader’s language');
   {
-    const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.2.0.json'), 'utf8'));
+    const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.3.0.json'), 'utf8'));
     const t = r.terms.find(x => x.id === 'revised-bloom-taxonomy');
     delete t.name.de;
     delete t.summary.de;

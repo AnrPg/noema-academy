@@ -34,6 +34,16 @@
   "inst.notify.kind.tutor.report.name": "Отчёты о прогрессе",
   "inst.notify.kind.tutor.reminder.title": "Скоро занятие",
   "inst.notify.kind.tutor.reminder.name": "Напоминания о занятиях",
+  "inst.notify.kind.comm.announcement.title": "Новое объявление",
+  "inst.notify.kind.comm.announcement.name": "Объявления",
+  "inst.notify.kind.comm.message.title": "Новое сообщение",
+  "inst.notify.kind.comm.message.name": "Сообщения",
+  "inst.notify.kind.office.booked.title": "Запись на приёмные часы",
+  "inst.notify.kind.office.booked.name": "Приёмные часы: записи",
+  "inst.notify.kind.office.cancelled.title": "Запись на приёмные часы отменена",
+  "inst.notify.kind.office.cancelled.name": "Приёмные часы: отмены",
+  "inst.notify.kind.office.reminder.title": "Скоро приёмные часы",
+  "inst.notify.kind.office.reminder.name": "Приёмные часы: напоминания",
   "inst.notify.delivery.email.pending": "Письмо: в пути",
   "inst.notify.delivery.email.sending": "Письмо: отправляется",
   "inst.notify.delivery.email.sent": "Письмо: отправлено",
@@ -130,5 +140,7 @@
   "inst.notify.inbox.actions": "Действия с уведомлениями",
   "inst.notify.inbox.today": "Сегодня",
   "inst.notify.inbox.yesterday": "Вчера",
-  "inst.notify.inbox.showAll": "Показать все"
+  "inst.notify.inbox.showAll": "Показать все",
+  "inst.notify.kind.grades.report.title": "Тебе отправлен отчёт об успеваемости",
+  "inst.notify.kind.grades.report.name": "Отчёты об успеваемости"
 }

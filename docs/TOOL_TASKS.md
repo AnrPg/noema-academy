@@ -507,3 +507,169 @@ server runner and streamed to the browser (docs/adr/072 "The screens"). Like `te
 - **Credentials that outlive the desktop** (the second review, S7) are renewed 2 minutes before they expire, not a fifth
   of their life before, so a desktop's own credentials are not renewed while it is open; a renewal that gets the same
   `expiresAt` back restarts nothing.
+
+## 21. Blender (`blender@1`)
+
+A task with `"tool": "blender@1"` is done in Blender 5.2 LTS, streamed from our server runner like a `desktop@1` task (§20,
+docs/adr/074). Its only environment is `workspace` (observed through our API, no credential, no cost); it needs the network
+and a signed-in learner, and the server opens it only for a task of a published course.
+
+- **`workspace`**: `image` `blender` (the only one this tool takes, `ToolDescriptor.images`); `files` (text) and `cwd` as
+  for `desktop@1`; `blobs`, the binary starting files: put each at `activities/<id>/files/<path>` and `tools/noema_lib.py`
+  writes `{"<path>": {sha256, bytes}}` (leave `blobs` out of task.json), at most 8 files of at most 32 MB, 64 MB in all, with
+  Blender's extensions (`.blend`, pictures, `.obj`, `.fbx`, `.glb`, `.gltf`, `.stl`, `.ply`, `.mtl`); `open`, the starting
+  .blend that Blender opens; `probe.targets` (required), the .blend files the check opens, the first one the main one, each
+  a starting file or a file the learner makes under `exports/` or `renders/`. A step's `command` is refused.
+- **What a check reads** (cloud/runner/images/blender/PROBE.md, `src/contracts/probe-blender.ts`): `files.*` with
+  `files.sha256`, and `blender.main`, `blender.files[…]` (each target: `path`, `savedAt`, `size`, `version`, `ok`, `error`,
+  `scenes` with `render`, `objects` with `modifiers`, `mesh`, `light`, `camera`, `materials` with `principled`, `nodes`,
+  `images`, and `collections`) and `blender.renders[…]` (the pictures under `renders/`: `path`, `width`, `height`,
+  `format`, `size`, `savedAt`). `blender.files[0]` is the main file whatever its name. Only the saved file is read: the
+  learner saves before Check my work.
+- **The saved line** (phase 5, review 1): the check's result shows one added line, "Checked <file> as saved at <time>",
+  from the probe's `savedAt` of the main target, shaded when the save is older than the last check by a while or the
+  file could not be read; when the main target is missing it says "We found no saved <file>. Save it in the program, then
+  check again." A check that reads only `files.*` runs no Blender probe and shows no saved line.
+- **The saved line after review 2** (phase 5): the file it names is the learner's work among the probe targets: the first
+  target that is not a starting file (`workspace.blobs` or `workspace.files`, such as a Wireshark export), else the first
+  target, taken from the published task by the server. A save of another day says "as saved on <date> at <time>"; an old
+  save also says so in words ("This save is over 10 minutes old: …") and shows a warning icon, not the shading alone. Each
+  other target that could not be read gets a line of its own: not saved yet, too large, unreadable, or not read in this
+  check (a capture past the probe's time or byte budget: checking again reads it). A probe that ran out of its time says
+  "Reading your saved work took too long"; any other timeout says the server took too long.
+- **The validator** warns of a check that asks for a render over 640 × 360 or over 32 samples: Blender renders on the CPU
+  here (llvmpipe, 3 CPUs). It reads render settings from the checks only, never from the .blend.
+- **Starting files reach the learner from the published course only:** publishing copies each blob beside the published pack
+  (`tool-files/<sha256>`), and the server uploads it into the new desktop before Blender starts. The validator warns of
+  blobs in every pack, and the connector's `noema_finish_upload` asks for each beside the pack in the account first.
+- **The sample task** `tools/activities_examples/blender-first-mug/`: the starter `starter-mug.blend` (a cylinder named Mug),
+  and eight checks: a Solidify modifier with a thin wall, a Subdivision Surface of level 2 or more, the material Glaze on the
+  mug with a strong red Base Color, and a 640-pixel PNG at `renders/mug.png`.
+- **Tests:** `src/contracts/probes.test.ts` (the parser on the recorded probe outputs), `src/adapters/blender/tool.test.ts`
+  (the Tool contract over the memory runner, the published targets only),
+  `src/features/content/domain/activities/tool-task.test.ts` (the validator's rules) and
+  `src/features/content/domain/activities/tool-task-examples.test.ts` (the sample task passes the validator, passes on
+  `tests/fixtures/blender/probe-done.json` and fails on `probe-starter.json`), and `tools/runner_images_test.sh blender`.
+
+## 22. Wireshark (`wireshark@1`)
+
+A task with `"tool": "wireshark@1"` is done in Wireshark 4.4, streamed from our server runner like a `desktop@1` task (§20,
+docs/adr/074), with no live capture: the lesson's traffic is the task's own captures. Its only environment is `workspace`.
+
+- **`workspace`**: `image` `wireshark` (the only one this tool takes); `files`, `cwd` and `blobs` as for `blender@1`, with
+  the capture extensions (`.pcapng`, `.pcap`, `.cap`, `.ntar`, `.gz`); `open`, the starting capture Wireshark opens;
+  `probe.targets` (optional, may be empty: without targets the probe reads every capture under the home), each a starting
+  capture or one the learner makes under `exports/`; `probe.queries`, at most 5 dissections `{id, capture, filter, fields}`
+  (a display filter of at most 200 printable characters without macros, 1–8 tshark fields, at most 50 rows kept), each on a
+  starting capture or an export. The top-level `queries` field is Databricks' and is refused here.
+- **"Lesson traffic"**: a capture placed in `~/captures/live/` is offered as a capture interface that replays it with its
+  original gaps (cloud/runner/images/wireshark/PROBE.md); capture filters are not supported on it.
+- **What a check reads** (`src/contracts/probe-wireshark.ts`): `files.*` with `files.sha256` (an exported object such as a
+  picture), `wireshark.profiles[…]` (`columns` with `field` and `hidden`, `filterButtons`, `displayFilters`, `colorRules`,
+  `prefs`), `wireshark.dissected[id=…]` (`count`, `columns[field=…].values`), and `captures[…]` (`path`, `format`, `frames`,
+  `linkType`, `comments`, `digest`). `wireshark.lastProfile` and `recentFilters` are written only when Wireshark exits: a
+  task must not depend on them. The display filter applied in the live window is not observable: check what the learner
+  produced with it.
+- **The digest** of a capture is the sha256 over the sorted sha256 of its frames: the file format, timestamps and frame order
+  do not change it. `tools/tool_capture_digest.py <capture> "<display filter>"` computes what an export of the displayed
+  packets holds, for a check's `value`.
+- **Two passes** (phase 5, review 1): the probe's dissections and `tools/tool_capture_digest.py` run tshark with `-n -2`, so a
+  filter or field that needs a later frame (`http.response_in`, `tcp.analysis.*`) gives what Wireshark's window shows.
+- **Name `probe.targets`** (phase 5, review 1): without targets the probe reads every capture under the home within a time
+  and byte budget (12 s, 128 MB; a capture past it is an entry with `error` `noTime` or `noBudget`), so the validator warns
+  of a task without targets. The check's result shows the saved line of §21 for the main target.
+- **The sample task** `tools/activities_examples/wireshark-find-the-login/`: the starting capture `captures/login.pcapng`,
+  and four checks: a column of `http.host`, a filter button for the POST requests, `exports/logins.pcapng` holding exactly
+  the form post (by its digest) and `exports/logo.png` exported from the HTTP objects (by its sha256).
+- **Tests:** `src/contracts/probes.test.ts`, `src/adapters/blender/tool.test.ts` (the Wireshark Tool contract too),
+  `python3 tests/tool_capture_digest.py` (the reader, the probe and the extcap),
+  `src/features/content/domain/activities/tool-task-examples.test.ts` (the sample task passes on
+  `tests/fixtures/wireshark/probe-output.json` with the learner's two exports, and fails without them) and
+  `tools/runner_images_test.sh wireshark`.
+
+## 23. The Noema Companion (programs on the learner's computer)
+
+Some programs run only on the learner's own computer (Autodesk Fusion, under the learner's own licence) or are better there
+(the Blender the learner has). The **Noema Companion** (docs/adr/083, `companion/`) is a small app on that computer: the page
+talks to it over loopback (`http://127.0.0.1:47613`, then 47614–47616), and it runs a program's fixed probe and answers the
+probe's line, unparsed. It never calls our API, never uploads a snapshot and reads only folders the learner granted.
+
+- **Environment `companion`** (`ToolEnvironment`, `ToolWhere`): a tool that can run on the learner's computer says so in
+  `ToolDescriptor.local {programs, os}` (`fusion@1`, `blender@1`). A course's place may be `computer` (`ToolPlace`) beside
+  emulator and account; the screens that pick it wait for the owner's mockup picks.
+- **The port** `Companion` (`src/ports/companion.ts`): `status`, `pair`, `confirm`, `unpair`, `programs`, `installBridge`,
+  `grants`, `requestGrant`, `observe`, `fetchFile`, `open`, `events`; adapters `companion-http` (loopback `fetch` with
+  `targetAddressSpace: 'loopback'`) and `memory`; the contract suite `src/ports/contract/companion.contract.ts`. The shapes
+  and limits are `src/contracts/companion.ts` (`companionSchema()` for the Companion's own tests).
+- **Pairing:** a 6-digit code the Companion shows, typed in the page (5 tries, 2 minutes); the token is kept in
+  `DeviceSecrets` as `<account>|companion:<origin>`, the Companion keeps its SHA-256. One origin and one account per pairing.
+- **Where it is checked:** the device gateway offers `companion` when the Companion is paired and has the program. For a
+  published task while online the device asks `learn.tool_nonce` (a query: 32 hex, 5 minutes, single-use), the Companion's
+  probe with that nonce, and `learn.check_tool_task` with `environment: "companion"`, `probeLine` and `nonce`; the server
+  parses the line with the same parser, grades with the published checks and answers `observedOn: "learner-device"`.
+  Offline, or for the learner's own pack, the device grades with its copy. A wrong or used nonce is refused
+  (`input.constraint`, rule `tool.nonce`), and so is a cut line or one over its cap (`workspace.probe`).
+- **Errors** of the Companion are the internal `companion.*` codes (`absent`, `blocked`, `unpaired`, `outdated`, `denied`,
+  `program_missing`, `bridge_missing`, `pair_code`, `pair_expired`); their words come with the screens.
+- **Tests:** `src/contracts/companion.test.ts`, `src/adapters/memory/companion.test.ts` and
+  `src/adapters/companion-http/companion.test.ts` (the contract), `src/composition/tool-tasks-device-companion.test.ts` (the
+  gateway: nonce, observe, the server's grade, the offline grade) and `src/composition/tool-check-companion.test.ts` (the
+  server: the nonce, the published checks, `observedOn`).
+
+- **Since review 1 of phase 6 (2026-12-26)** (docs/adr/083 "Review 1 of phase 6"): the screens are built, and the
+  learner reads "Noema Helper"; the `companion.*` codes are user-facing, with their words in `i18n/errors` in 15 languages. A
+  Helper that answers but does not serve this site is the state `refused`, not `blocked`. `learn.tool_nonce` is sent as a
+  query with no headers of its own, as POST and never cached; its nonce is bound to the person and
+  `<publisher>|<subject>|<activity>`, keyed with `NOEMA_TOOL_NONCE_SECRET` (else `NOEMA_RUNNER_SECRET`) so every replica
+  takes what another issued; single use holds per process (the accepted limit). A published task is graded only in an
+  environment its published task lists (none listed: the tool's default), else `input.constraint`, rule `tool.where`,
+  reason `not-offered`; a probe line's cap counts bytes. While the Helper's window asks (an add-in, a folder) the page reads
+  `/v1/events`. Tests: `src/composition/tool-api.test.ts` (the nonce through the real HTTP transport) and the task that does
+  not offer the computer in `src/composition/tool-check-companion.test.ts`.
+
+## 24. Fusion (`fusion@1`)
+
+A task with `"tool": "fusion@1"` is done in Autodesk Fusion on the learner's own computer (Windows or macOS), read by our
+add-in `NoemaBridge` through the Noema Companion (§23, docs/adr/084). Its only environment is `companion`.
+
+- **`costNote` is required:** the licence the learner needs (their own Fusion, signed in: Personal Use or Education).
+- **What a check reads** (`src/contracts/probe-fusion.ts`, `FUSION_PATHS`): the design open in Fusion — `fusion.app`,
+  `fusion.document` (`name`, `designType`, `intent`, `units`, `modified`, `version`, `savedAt`), `fusion.parameters[…]`
+  (`name`, `expression`, `value`, `unit`, `user`, `comment`, `favorite`), `fusion.components[…]` with `bodies[…]`
+  (`volume`, `area`, `mass`, `faces`, `edges`, `bbox`), `fusion.sketches[…]` (`fullyConstrained`, `dimensionValues`, …),
+  `fusion.timeline[…]` in order (`type`, `health`, `suppressed`, `rolledBack`) and `fusion.timelineMarker`,
+  `fusion.features[…]` (an allow-list per type: `distance`, `distanceExpression`, `size`, `diameter`, `depth`, `thickness`,
+  `count`, …), `fusion.joints[…]` and `fusion.mass`. Lengths in mm, areas in mm², volumes in mm³, masses in g, angles in
+  degrees, rounded to 4 decimals: check a measured value with `range`, not `equals` (the validator warns).
+- **The result line** names the design open in Fusion and the time of the check (`SavedFile.live`), and says when it has
+  unsaved changes (`modified`). A busy Fusion (a command in progress), a timeout or no open design is not graded.
+- **`local`:** only `folder` and `minVersion` (a build month such as `"2026.11"`). Starting designs (`blobs`, `open`) and
+  `highlight` wait for phase 6b; a step's `command` is refused.
+- **The sample task** `tools/activities_examples/fusion-first-bracket/`: user parameters `width` 40 mm and `thickness` 5 mm,
+  a fully constrained sketch Base, Extrude1 as deep as `thickness`, a volume of about 11 800 mm³, a 2 mm Fillet1, a 6 mm
+  Hole1 and no feature with an error. It passes on `tests/fixtures/fusion/first-bracket.json`
+  (`src/features/content/domain/activities/tool-task-examples.test.ts`).
+
+- **Since review 1 of phase 6:** on a system Fusion does not run on (Linux, `ToolDescriptor.local.os`) the task says so
+  first, with Skip this task, before any download or pairing; a failed add-in install (the learner allowed it, Fusion held
+  its folder) says to close Fusion and try again.
+
+## 25. Blender on your computer (`blender@1`, environment `companion`)
+
+The same `blender@1` task may list `companion` beside `workspace`: one parser and one set of paths (§21), and the learner
+chooses where to work. The Companion runs the server image's own probe file with the learner's Blender (4.2 or later) on the
+targets the task names, inside the task's folder `<grant>/<subject>/<activity>`.
+
+- **`local`** (required with `companion`): `probe.targets` (required: starting files, or files the learner makes under
+  `exports/` or `renders/`), `open` (a starting .blend), `blobs` (built by `tools/noema_lib.py` from
+  `activities/<id>/files/`, the same files as `workspace.blobs`, published the same way and downloaded by the Companion by
+  sha256), `folder` and `minVersion` (a release such as `"4.2"`, at least 4.2). A task with `companion` alone needs no
+  `workspace`.
+- **Versions:** a check of what reads differently before Blender 5.0 (a material's `useNodes`, the render engine) warns
+  unless `local.minVersion` is 5.0 or later.
+- **The sample task** `blender-first-mug` lists `workspace` and `companion`.
+
+- **Since review 1 of phase 6:** the starting files are put into the task folder before the learner starts: for a published
+  task the page asks the Helper to download each `local.blobs` file (`/v1/files`, never replacing a file there), then offers
+  **Open in Blender** for `local.open`; for a course that is not published it says which files to put in which folder. The
+  sample task saves its render as `renders/mug.png` next to `starter-mug.blend`. The folder's purpose is `blender-tasks`.

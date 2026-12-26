@@ -12,6 +12,7 @@ import {
   MAX_SHARE_BATCH,
   MAX_SHARE_DAYS,
   MAX_SHARE_SUBJECTS,
+  SHARE_BODY_BYTES,
   SHARE_CONTRACT_ID_PATTERN,
   SHARE_DETAILS,
   SHARE_SUBJECT_PATTERN,
@@ -144,6 +145,9 @@ export const SHARE_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C13',
     summary: `The learner’s device sends what an active contract covers (at most ${String(MAX_SHARE_BATCH)} events a call), filtered on the device; the server checks each again and keeps it once (by its id). A call with anything the contract does not cover is refused whole.`,
     audiences: ['learner'],
+    // a body of its own size, its largest valid input with a margin, not a person's 250 MiB (src/interfaces/body.ts,
+    // docs/adr/029, phase-3 review R4-01)
+    maxBodyBytes: SHARE_BODY_BYTES,
     input: obj({ tenantId: TENANT_ID, contractId: CONTRACT_ID, events: arr(outgoing, { maxItems: MAX_SHARE_BATCH }) }, [
       'tenantId',
       'contractId',

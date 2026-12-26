@@ -37,6 +37,7 @@ import { registerLanguages } from './shell/languages.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
 import { forgetAccountTools, toolTasksOn, toolsPage } from './shell/tools-page.ts';
 import { advancedPage, streamsOn } from './shell/advanced-page.ts';
+import { devicesPage } from './shell/devices-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -785,6 +786,9 @@ export function createApp(win: Window = window): App {
         shell.drawTabs();
       },
       ...(toolTasksOn() ? { accounts: { title: tW('engine.act.tool.set.accounts'), sub: tW('engine.act.tool.set.accountsSub') } } : {}),
+      ...(toolTasksOn()
+        ? { devices: { title: tW('engine.act.tool.local.devices.title'), sub: tW('engine.act.tool.local.devices.itemSub') } }
+        : {}),
       ...(streamsOn() ? { advanced: { title: tW('engine.act.tool.adv.title'), sub: tW('engine.act.tool.adv.itemSub') } } : {}),
       workshop: {
         value: () => {
@@ -923,6 +927,18 @@ export function createApp(win: Window = window): App {
     }
     if (sec === 'advanced') {
       advancedPage(shell, { L, settings, put: putS });
+      return;
+    }
+    if (sec === 'devices') {
+      devicesPage(shell, {
+        L,
+        settings,
+        put: putS,
+        subjectTitle: id => {
+          const m = (N.registry.subjects ?? []).find(x => (x as { id?: unknown }).id === id) as { title?: unknown } | undefined;
+          return typeof m?.title === 'string' ? m.title : null;
+        },
+      });
       return;
     }
     if (sec === 'look') {

@@ -45,6 +45,18 @@
   "email.notify.tutor.report.body": "Репетитор прислал отчёт об успехах на занятиях. Откройте приложение, чтобы прочитать его.",
   "email.notify.tutor.reminder.subject": "Скоро занятие",
   "email.notify.tutor.reminder.body": "В ближайшие сутки у вас запланировано занятие. Откройте приложение, чтобы узнать время.",
+  "email.notify.comm.announcement.subject": "Новое объявление от твоей школы",
+  "email.notify.comm.announcement.body": "Твоя школа опубликовала для тебя объявление. Открой приложение, чтобы его прочитать.",
+  "email.notify.comm.message.subject": "Новое сообщение",
+  "email.notify.comm.message.body": "Тебе написали из школы. Открой приложение, чтобы прочитать и ответить.",
+  "email.notify.office.booked.subject": "Запись на приёмные часы",
+  "email.notify.office.booked.body": "Встреча в приёмные часы назначена или перенесена. Открой приложение, чтобы узнать, когда и где.",
+  "email.notify.office.cancelled.subject": "Запись на приёмные часы отменена",
+  "email.notify.office.cancelled.body": "Встреча в приёмные часы отменена. Открой приложение, чтобы узнать какая, и записаться на другое время.",
+  "email.notify.office.reminder.subject": "Скоро приёмные часы",
+  "email.notify.office.reminder.body": "В ближайшие сутки у тебя встреча в приёмные часы. Открой приложение, чтобы узнать, когда и где.",
+  "email.notify.grades.report.subject": "Отчёт об успеваемости",
+  "email.notify.grades.report.body": "Школа отправила тебе отчёт об успеваемости. Открой приложение, чтобы его прочитать.",
   "email.notify.common.open": "Открыть Noema Academy",
   "email.notify.common.why": "Вы получили это письмо, потому что выбрали e-mail для уведомлений такого типа. Это можно изменить в разделе Настройки › Уведомления."
 }

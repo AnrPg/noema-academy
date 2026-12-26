@@ -9,14 +9,18 @@
    the adapters (src/adapters/*) and the API's handler share one engine and one catalogue of tools. */
 import { fromBase64, toBase64, utf8Bytes, utf8Text } from '../kernel/bytes.ts';
 import { PATTERN_LIM, compilePattern } from './tool-pattern.ts';
+import { BLENDER_PATHS } from './probe-blender.ts';
+import { WIRESHARK_PATHS } from './probe-wireshark.ts';
+import { FUSION_PATHS } from './probe-fusion.ts';
 
 /** the runtime id of a tool task */
 export const TOOL_TASK = 'tool-task@1';
 
-/** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, or
-    a workspace of our server runner (a terminal: terminal@1, docs/adr/072 "Phase 4b"; a streamed desktop: desktop@1) */
-export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace';
-export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace'];
+/** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, a
+    workspace of our server runner (a terminal: terminal@1, docs/adr/072 "Phase 4b"; a streamed desktop: desktop@1), or the
+    program on the learner's own computer, observed by the Noema Companion (fusion@1, blender@1: docs/adr/083, 084) */
+export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace' | 'companion';
+export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace', 'companion'];
 
 /** how Noema sees inside the tool (the design doc's five channels; A–C are exact and graded, D–E come later) */
 export type ToolChannel = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -27,8 +31,16 @@ export const GRADED_CHANNELS: readonly ToolChannel[] = ['A', 'B', 'C'];
 export type ToolCost = 'none' | 'free-tier' | 'paid';
 export const TOOL_COSTS: readonly ToolCost[] = ['none', 'free-tier', 'paid'];
 
-/** where the observation of an environment runs: in the learner's browser (or the Companion) or through our API */
-export type ToolWhere = 'device' | 'api';
+/** where the observation of an environment runs: in the learner's browser, through our API, or by the Noema Companion on the
+    learner's computer (docs/adr/083: the page asks it for the probe's line; a published task's line is graded by our API) */
+export type ToolWhere = 'device' | 'api' | 'companion';
+
+/** a program on the learner's own computer (environment `companion`, docs/adr/084): which programs the Companion drives for
+    the tool, and the systems it runs on (Fusion: Windows and macOS only) */
+export interface ToolLocal {
+  readonly programs: readonly ('fusion' | 'blender')[];
+  readonly os: readonly ('windows' | 'mac' | 'linux')[];
+}
 
 /** what the catalogue knows of a tool before its adapter is loaded (data only; the adapter is src/adapters/<tool>) */
 export interface ToolDescriptor {
@@ -68,6 +80,10 @@ export interface ToolDescriptor {
   /** the workspace is a desktop whose program is streamed as a picture (desktop@1: Selkies or KasmVNC, docs/TOOL_TASKS.md
       §20); its task's "workspace.image" is one of DESKTOP_IMAGE_IDS (src/contracts/streams.ts) */
   readonly desktop?: boolean;
+  /** the workspace images its tasks may name (WORKSPACE_IMAGES ids, phase 5: blender@1 → blender); none: any of its kind */
+  readonly images?: readonly string[];
+  /** the tool's program can run on the learner's own computer, observed by the Companion (environment `companion`) */
+  readonly local?: ToolLocal;
 }
 
 /** every tool a pack may name (tool-task@1 "tool"); src/composition/tools.ts registers an adapter for each, and a test
@@ -255,7 +271,63 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
     scopePattern: '^[a-z0-9]{20}$',
     workspace: true,
     desktop: true,
-    paths: Object.freeze(['files.path', 'files.type', 'files.size']),
+    paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256']),
+  }),
+  // Blender (docs/TOOL_TASKS.md §21, docs/adr/072 "Phase 5"): the real Blender in a streamed desktop of its own image, checked
+  // by the image's probe of the saved .blend files and renders (src/contracts/probe-blender.ts) and the common file probe
+  'blender@1': Object.freeze({
+    id: 'blender@1',
+    channel: 'C',
+    // phase 6 (docs/adr/084): the same task in the learner's own Blender (4.2 LTS or later), observed by the same probe file
+    // that the Companion runs; one parser and one list of paths, so an author writes one task for both
+    environments: Object.freeze([
+      Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+      Object.freeze({ id: 'companion' as const, where: 'companion' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['files', 'blender']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    scopePattern: '^[a-z0-9]{20}$',
+    workspace: true,
+    desktop: true,
+    images: Object.freeze(['blender']),
+    local: Object.freeze({
+      programs: Object.freeze(['blender' as const]),
+      os: Object.freeze(['windows' as const, 'mac' as const, 'linux' as const]),
+    }),
+    paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...BLENDER_PATHS]),
+  }),
+  // Wireshark (docs/TOOL_TASKS.md §22): Debian's Wireshark 4.4 in a streamed desktop, no live capture; checked by the image's
+  // probe of the profiles, the captures under the home and the task's dissections (src/contracts/probe-wireshark.ts)
+  'wireshark@1': Object.freeze({
+    id: 'wireshark@1',
+    channel: 'C',
+    environments: Object.freeze([
+      Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['files', 'wireshark', 'captures']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    scopePattern: '^[a-z0-9]{20}$',
+    workspace: true,
+    desktop: true,
+    images: Object.freeze(['wireshark']),
+    paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...WIRESHARK_PATHS]),
+  }),
+  // Autodesk Fusion (docs/TOOL_TASKS.md §24, docs/adr/084): the learner's own Fusion on Windows or macOS, signed in with their
+  // own Autodesk account; the Companion asks our read-only add-in NoemaBridge for the open design (channel A: a plugin inside
+  // the tool); Noema prepares nothing and highlights nothing in phase 6a
+  'fusion@1': Object.freeze({
+    id: 'fusion@1',
+    channel: 'A',
+    environments: Object.freeze([
+      Object.freeze({ id: 'companion' as const, where: 'companion' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['fusion']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    local: Object.freeze({ programs: Object.freeze(['fusion' as const]), os: Object.freeze(['windows' as const, 'mac' as const]) }),
+    paths: FUSION_PATHS,
   }),
 });
 
@@ -275,6 +347,53 @@ export interface ToolSnapshot {
   readonly data: { readonly [k: string]: Json };
   /** a part the tool could not read (a service the credential may not list): its key and why; the rest is still exact */
   readonly partial?: readonly { readonly key: string; readonly code: string }[];
+  /** a program's task (blender@1, wireshark@1): the saved file its probe read, the learner's work among the task's targets
+      (Q2 A of phase 5; review 2 Q1) */
+  readonly saved?: SavedFile;
+}
+
+/** why a saved file could not be read: missing (not saved yet), unreadable (not a file of the program, or one that crashed
+    the probe's program), too-big (over what the probe opens), not-read (the probe ran out of its time or bytes before it:
+    review 2 P13, a check again reads it, as the captures read already are kept) */
+export type SavedProblem = 'missing' | 'unreadable' | 'too-big' | 'not-read';
+export const SAVED_PROBLEMS: readonly SavedProblem[] = ['missing', 'unreadable', 'too-big', 'not-read'];
+/** the saved file a check read (ToolSnapshot.saved, learn.check_tool_task's `saved`): its home-relative path, when it was
+    saved (ISO 8601), or why it could not be read; `others`, the task's other probe targets that could not be read (review 2
+    P13), at most 7 */
+export interface SavedFile {
+  readonly file: string;
+  readonly at?: string;
+  readonly problem?: SavedProblem;
+  readonly others?: readonly { readonly file: string; readonly problem: SavedProblem }[];
+  /** the design open in the program was read, not a saved file (fusion@1: `file` is the document's name, `at` the time of the
+      check; docs/adr/084, O5 of the phase 6 plan) */
+  readonly live?: true;
+  /** live: the open design has changes that are not saved */
+  readonly modified?: true;
+}
+
+/** a SavedFile from an answer (learn.check_tool_task's `saved`, read by the device and the page), or undefined when it is not
+    one: a file of at most 256 characters, a time that parses, known problems only, at most 7 others */
+export function readSavedFile(v: unknown): SavedFile | undefined {
+  const o = (x: unknown): x is Readonly<Record<string, unknown>> => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const fileOk = (f: unknown): f is string => typeof f === 'string' && f.length > 0 && f.length <= 256;
+  const problemOk = (p: unknown): p is SavedProblem => typeof p === 'string' && (SAVED_PROBLEMS as readonly string[]).includes(p);
+  if (!o(v) || !fileOk(v['file'])) return undefined;
+  const at = typeof v['at'] === 'string' && Number.isFinite(Date.parse(v['at'])) ? v['at'] : undefined;
+  const others = Array.isArray(v['others'])
+    ? (v['others'] as unknown[])
+        .filter((x): x is { file: string; problem: SavedProblem } => o(x) && fileOk(x['file']) && problemOk(x['problem']))
+        .slice(0, 7)
+        .map(x => ({ file: x.file, problem: x.problem }))
+    : [];
+  return {
+    file: v['file'],
+    ...(at ? { at } : {}),
+    ...(problemOk(v['problem']) ? { problem: v['problem'] } : {}),
+    ...(others.length ? { others } : {}),
+    ...(v['live'] === true ? { live: true as const } : {}),
+    ...(v['live'] === true && v['modified'] === true ? { modified: true as const } : {}),
+  };
 }
 
 /* ---------- assertions ---------- */

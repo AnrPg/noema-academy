@@ -763,13 +763,13 @@ Example (teacher): noema self-study
 
 ## `plan.archive_lesson_plan`
 
-Put a draft or a published plan aside: it leaves the lists of plans, their counts and the outcomes’ coverage, and shows under the list’s Archived filter. Nothing else about it changes (a published plan stays published, its learners still read it); an archived draft changes only once unarchived. By whoever may change it.
+Put a draft or a published plan aside: it leaves the teachers’ and managers’ lists of plans and their counts, and shows under the list’s Archived filter; an archived draft leaves the outcomes’ coverage. Nothing else about it changes: a published plan stays published, its learners still read and list it, and it still covers its outcomes (it was taught); an archived draft changes only once unarchived. Claude’s draft is not archived before a person decides on it (publish, discard or delete it: rule ai_draft_unpublished), so its review never waits unseen. By whoever may change it.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `POST /v1/plan/archive-lesson-plan` |
 | MCP | — |
 | Scopes | `plan:write` |
@@ -1279,6 +1279,173 @@ Example (teacher): Last term’s plan
 {"tenantId":"tn_abc123","planId":"lp_abc123"}
 ```
 
+## `plan.attach_roadmap`
+
+Make a Roadmap attached to a class (class.attach_roadmap) the class’s syllabus, with its steps in the Roadmap’s order (their ids and titles, as the Roadmap names them). Called again when the Roadmap changed, it keeps the days of the steps it still has. A teacher of the class or a manager. Refused when the revision moved on (0: the first time).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/attach-roadmap` |
+| MCP | `noema_plan_attach_roadmap` |
+| Scopes | `plan:write` |
+| Emits | `PlanRoadmapAttached` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "roadmapId",
+    "revision",
+    "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stepId",
+          "title",
+          "position",
+          "open"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "classId",
+    "roadmapId",
+    "title",
+    "revision",
+    "open",
+    "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Our maths Roadmap is the plan of the year
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","revision":0,"steps":[{"id":"fractions","title":"Fractions"},{"id":"decimals","title":"Decimals"}]}
+```
+
 ## `plan.check_dimensions`
 
 The dimension check: the item schema the chosen terms produce (what each term needs from every item) and every item against it, with each finding’s stable code and i18n key. For a plan, or for terms and items given (an assignment, a bank).
@@ -1663,6 +1830,195 @@ Example (teacher): Before publishing
 
 ```json
 {"tenantId":"tn_abc123","planId":"lp_abc123"}
+```
+
+## `plan.copy_course_to_term`
+
+Copy a course (a class the caller teaches, or a published course template of the library) into a class the caller teaches for a term of its calendar, as plan.preview_copy shows: plans and assignments as drafts, Roadmaps attached, due times moved to the new term, rubrics with their assignments. Nothing about learners ever copies. One copy per source, class and term (rule already_copied). A person’s act; nothing reaches learners until they publish.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/copy-course-to-term` |
+| MCP | — |
+| Scopes | `plan:write` |
+| Emits | `CourseCopied` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "toClassId",
+    "toTermId"
+  ],
+  "additionalProperties": false,
+  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "copyId": {
+      "type": "string",
+      "pattern": "^cc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "roadmaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^c[a-z0-9]{2,30}$"
+      }
+    },
+    "rubrics": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "moved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "dueAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "adjusted": {
+            "enum": [
+              "after_term",
+              "before_term",
+              "not_school_day"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "to",
+          "dueAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "enrolments",
+          "guardians",
+          "posts",
+          "submissions",
+          "grades",
+          "feedback",
+          "variants",
+          "extensions",
+          "groups",
+          "peer_reviews",
+          "reteaching",
+          "predictions",
+          "class_picture"
+        ]
+      }
+    },
+    "learners": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 0
+    }
+  },
+  "required": [
+    "copyId",
+    "toClassId",
+    "toTermId",
+    "plans",
+    "assignments",
+    "roadmaps",
+    "rubrics",
+    "moved",
+    "never",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Copy into next autumn
+
+```json
+{"tenantId":"tn_abc123","fromClassId":"cl_abc123","toClassId":"cl_def456","toTermId":"cp_autumn27"}
 ```
 
 ## `plan.create_lesson_plan`
@@ -3039,13 +3395,13 @@ Example (teacher): Understand why bodies fall together
 
 ## `plan.delete_draft`
 
-Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.
+Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused. Sent again once the draft is gone (a retry after a lost answer), it answers already: true and changes nothing.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `POST /v1/plan/delete-draft` |
 | MCP | — |
 | Scopes | `plan:write` |
@@ -3093,11 +3449,15 @@ Output:
     },
     "deleted": {
       "const": true
+    },
+    "already": {
+      "type": "boolean"
     }
   },
   "required": [
     "planId",
-    "deleted"
+    "deleted",
+    "already"
   ],
   "additionalProperties": false
 }
@@ -4564,13 +4924,13 @@ Example (agent): A lesson on falling bodies, drafted
 
 ## `plan.duplicate_lesson_plan`
 
-Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release. Never what AI wrote into the source nor its review: a person’s copy is theirs, an agent’s is marked and waits for review. A plan whose AI review a manager rejected is not copied.
+Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release, never its review items nor its reteaching lesson. Claude’s draft is copied only once a person published it, which approved it: one pending review is refused (rule ai_draft_unpublished: publish it first, a copy is no way around the review), one discarded or rejected is never copied (rule ai_draft_discarded, or ai_draft_rejected). A person’s copy is a plain plan of theirs; an agent’s copy is marked as AI-written and waits for review.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.2.0 |
 | HTTP | `POST /v1/plan/duplicate-lesson-plan` |
 | MCP | — |
 | Scopes | `plan:write` |
@@ -6331,6 +6691,298 @@ Example (teacher): A framework’s coverage
 {"tenantId":"tn_abc123","frameworkId":"fw_abc123"}
 ```
 
+## `plan.get_release_schedule`
+
+When a class’s content opens: every release of its syllabus in the order they open, with the day and time in the tenant’s time zone, the exact instant and whether it is open now; from and to (days) narrow it. The class’s members and the tenant’s managers read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/get-release-schedule` |
+| MCP | `noema_plan_get_release_schedule` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "today": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "releases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "roadmapId": {
+            "type": "string",
+            "pattern": "^c[a-z0-9]{2,30}$"
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "cleared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "classId",
+          "roadmapId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "classId",
+    "timeZone",
+    "today",
+    "releases"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What opens next?
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
+## `plan.get_syllabus`
+
+A class’s syllabus: each Roadmap of it with its steps in order, the day each is taught, and when it opens to the learners (open: from that exact instant on). The class’s members and the tenant’s managers read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/get-syllabus` |
+| MCP | `noema_plan_get_syllabus` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "today": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "syllabi": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "roadmapId": {
+            "type": "string",
+            "pattern": "^c[a-z0-9]{2,30}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stepId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "on": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "opensAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "open": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "stepId",
+                "title",
+                "position",
+                "open"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "dated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "left": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "classId",
+          "roadmapId",
+          "title",
+          "revision",
+          "open",
+          "steps"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "classId",
+    "timeZone",
+    "today",
+    "syllabi"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What do we learn when?
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
 ## `plan.import_framework`
 
 Import a framework of learning outcomes (a curriculum, a standard) whole: once per name and version; the same framework again changes nothing, other content under a version already kept is refused. By a manager.
@@ -6875,7 +7527,7 @@ The lesson plans the caller may read in the tenant, the newest change first; opt
 |---|---|
 | Kind | query |
 | Context | C5 |
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | HTTP | `GET /v1/plan/list-lesson-plans` |
 | MCP | `noema_plan_list_lesson_plans` |
 | Scopes | `plan:read` |
@@ -6905,6 +7557,9 @@ Input:
       ]
     },
     "archived": {
+      "type": "boolean"
+    },
+    "mine": {
       "type": "boolean"
     },
     "cursor": {
@@ -7886,6 +8541,265 @@ Example (teacher): An exercise that serves an outcome
 {"tenantId":"tn_abc123","outcomeId":"lo_abc123","subject":"phys","item":"ch3-q2"}
 ```
 
+## `plan.preview_copy`
+
+What copying a course into a class for a term would make, before anything is made: the plans (as drafts), the Roadmaps (and whether the class follows one already), the assignments (as drafts) with each due day moved to the same day of the new term — the next school day when that one is not, the term’s last school day when past its end — and the rubrics. It names what never copies: everything about learners (learners: always 0).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/preview-copy` |
+| MCP | `noema_plan_preview_copy` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "toClassId",
+    "toTermId"
+  ],
+  "additionalProperties": false,
+  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTerm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "startsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "startsOn",
+        "endsOn"
+      ],
+      "additionalProperties": false
+    },
+    "fromTerm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "startsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "startsOn",
+        "endsOn"
+      ],
+      "additionalProperties": false
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "roadmaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "roadmapId": {
+            "type": "string",
+            "pattern": "^c[a-z0-9]{2,30}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "attached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roadmapId",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "dueAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "adjusted": {
+            "enum": [
+              "after_term",
+              "before_term",
+              "not_school_day"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "to",
+          "dueAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rubrics": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "enrolments",
+          "guardians",
+          "posts",
+          "submissions",
+          "grades",
+          "feedback",
+          "variants",
+          "extensions",
+          "groups",
+          "peer_reviews",
+          "reteaching",
+          "predictions",
+          "class_picture"
+        ]
+      }
+    },
+    "learners": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 0
+    },
+    "copiedBefore": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "toClassId",
+    "toTerm",
+    "timeZone",
+    "plans",
+    "roadmaps",
+    "assignments",
+    "never",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Physics A of last spring into next autumn
+
+```json
+{"tenantId":"tn_abc123","fromClassId":"cl_abc123","toClassId":"cl_def456","toTermId":"cp_autumn27"}
+```
+
 ## `plan.publish_lesson_plan`
 
 Publish a draft lesson plan from the revision read, once it passes the lesson plan check: the class’s learners read it from then on, and it never changes. A person’s decision: an agent’s or a service’s call is refused.
@@ -8571,6 +9485,320 @@ Example (teacher): Six in ten will get the second exercise, eight in ten the thi
 {"tenantId":"tn_abc123","classId":"cl_abc123","lessonRef":"lp_week1","from":"2027-02-08T09:00:00Z","predictions":[{"subject":"phys-s01","item":"q2","predictedBp":6000},{"subject":"phys-s01","item":"q3","predictedBp":8000}]}
 ```
 
+## `plan.schedule_release`
+
+Hold a Roadmap of a class’s syllabus, or one of its steps, back until a day and a time of the tenant’s time zone: it opens to the class’s learners at exactly that moment (a time the clock skips that day opens when the clock jumps over it; one it passes twice, the first time). Again for the same Roadmap and step: the new time; clear: never held back. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/schedule-release` |
+| MCP | `noema_plan_schedule_release` |
+| Scopes | `plan:write` |
+| Emits | `ContentReleaseScheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+    },
+    "on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "clear": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "roadmapId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+    },
+    "on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "cleared": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "classId",
+    "roadmapId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Decimals open on Monday at eight
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","stepId":"decimals","on":"2027-01-18","at":"08:00"}
+```
+
+Example (teacher): Open it now
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","stepId":"decimals","clear":true}
+```
+
+## `plan.schedule_steps`
+
+Date the steps of a class’s syllabus: by hand (steps: each step with its day, or null to undate it), or spread over the class’s lessons from a day on (spread: so many steps a lesson, from a step on), on the days of its timetable — or, with no timetable, its school days — so holidays and days outside a term are skipped. Steps beyond the last lesson found are left undated (left). A teacher of the class or a manager. Refused when the revision moved on.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/schedule-steps` |
+| MCP | `noema_plan_schedule_steps` |
+| Scopes | `plan:write` |
+| Emits | `StepsScheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "stepId",
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "spread": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "perLesson": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "startAt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "roadmapId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roadmapId": {
+      "type": "string",
+      "pattern": "^c[a-z0-9]{2,30}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "opensAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "opensAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stepId",
+          "title",
+          "position",
+          "open"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "classId",
+    "roadmapId",
+    "title",
+    "revision",
+    "open",
+    "steps"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): One step a lesson from Monday
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","revision":1,"spread":{"from":"2027-01-11","perLesson":1}}
+```
+
+Example (teacher): Decimals after the holiday
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","roadmapId":"cmaths01","revision":2,"steps":[{"stepId":"decimals","on":"2027-01-18"}]}
+```
+
 ## `plan.set_pedagogy`
 
 Choose the catalogue terms of one axis of a draft plan (an empty list leaves the axis open). A term is on that axis and never a myth; an axis the template locks is not chosen (declare a variant), and on a restricted axis only its terms.
@@ -9118,7 +10346,7 @@ Example (teacher): Predict, observe, explain
 
 ## `plan.unarchive_lesson_plan`
 
-Bring an archived plan back into the lists of plans, their counts and the coverage, as it was. By whoever may change it.
+Bring an archived plan back into the lists of plans and their counts (a draft: into the coverage too), as it was. By whoever may change it.
 
 | | |
 |---|---|

@@ -4,24 +4,26 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 
 | Area | Operations |
 |---|---|
-| [Agents](agents.md) | 13 |
-| [assign](assign.md) | 26 |
+| [Agents](agents.md) | 15 |
+| [assess](assess.md) | 43 |
+| [assign](assign.md) | 41 |
 | [audit](audit.md) | 12 |
-| [class](class.md) | 6 |
+| [class](class.md) | 33 |
 | [code](code.md) | 6 |
-| [comm](comm.md) | 8 |
-| [enrol](enrol.md) | 6 |
-| [grade](grade.md) | 6 |
+| [comm](comm.md) | 27 |
+| [enrol](enrol.md) | 24 |
+| [grade](grade.md) | 19 |
 | [hooks](hooks.md) | 4 |
-| [Identity and access](iam.md) | 20 |
+| [Identity and access](iam.md) | 32 |
+| [integ](integ.md) | 10 |
 | [Jobs](jobs.md) | 3 |
-| [Learning](learn.md) | 28 |
-| [Content library](library.md) | 2 |
+| [Learning](learn.md) | 29 |
+| [Content library](library.md) | 13 |
 | [Operation registry](ops.md) | 2 |
-| [Organisations](org.md) | 8 |
+| [Organisations](org.md) | 23 |
 | [pedagogy](pedagogy.md) | 14 |
-| [plan](plan.md) | 27 |
-| [Platform](platform.md) | 5 |
-| [report](report.md) | 5 |
+| [plan](plan.md) | 34 |
+| [Platform](platform.md) | 8 |
+| [report](report.md) | 10 |
 | [tdev](tdev.md) | 10 |
-| [tutor](tutor.md) | 19 |
+| [tutor](tutor.md) | 21 |

@@ -1,0 +1,18 @@
+{
+ "id": "wireshark-find-the-login",
+ "runtime": "tool-task@1",
+ "entry": "activities/wireshark-find-the-login/task.json",
+ "stateVersion": 1,
+ "capabilities": [
+  "state",
+  "events",
+  "result"
+ ],
+ "fallback": {
+  "media": "wireshark-find-the-login-still",
+  "text": "In Wireshark a capture of a visit to a web shop shows a login sent in clear text: a Host column and a filter button for http.request.method == \"POST\" find the form post, File › Export Specified Packets keeps only it, and File › Export Objects › HTTP saves a picture the page loaded."
+ },
+ "origin": "own",
+ "credit": "noema-academy reference activity",
+ "license": "own"
+}

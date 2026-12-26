@@ -4,3 +4,9 @@ src/package.json
 # vendored code and data, byte for byte as published (src/engines/map/vendor/README.md)
 src/engines/map/vendor/
 src/engines/geom/vendor/
+# the Companion's build output (companion/build.mjs, cargo, tauri; never committed), should Prettier ever run beyond src/
+companion/dist/
+companion/i18n/
+companion/node_modules/
+companion/src-tauri/target/
+companion/src-tauri/gen/

@@ -34,7 +34,7 @@ test('the home: four families, the 20 axes with their counts, each opening its a
   const planning = [...rows].find(r => r.getAttribute('data-axis') === 'planning-model');
   assert.ok(planning?.textContent.includes('Μοντέλο σχεδιασμού'), 'the axis in Greek');
   assert.match(planning?.getAttribute('href') ?? '', /#\/inst\/teaching\/catalog\/axis\/planning-model$/);
-  assert.match(el.querySelector('.pc-release')?.textContent ?? '', /1\.2\.0/);
+  assert.match(el.querySelector('.pc-release')?.textContent ?? '', /1\.3\.0/);
   el.remove();
 });
 

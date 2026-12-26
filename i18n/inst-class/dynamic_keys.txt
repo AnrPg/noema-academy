@@ -15,3 +15,12 @@ inst.class.share.kinds
 inst.class.share.detail
 inst.class.share.when
 inst.class.share.short.*   # how much detail, short, on a card of What I share (inst-share.ts)
+inst.class.problem.*   # inst.class.problem.<rule>: a refusal by a rule of a class at work (src/contracts/lessons.ts LESSON_RULES, error params.rule)
+inst.class.group.reason.*   # why a proposed group is as it is (GROUP_REASONS, class.auto_group)
+inst.class.group.strategy.*   # how the app proposes groups (GROUP_STRATEGIES)
+inst.class.group.name   # a group with no name (the screens of UI-4)
+inst.class.attendance.*   # an attendance status (ATTENDANCE_STATUSES and unmarked)
+inst.class.excuse.*   # an excuse's kind (EXCUSE_KINDS)
+inst.class.live.kind.*   # a live question's kind (LIVE_QUESTION_KINDS)
+inst.class.live.state.*   # a live question's state (LIVE_QUESTION_STATES)
+inst.class.video.provider.*   # a meeting app's name (VIDEO_PROVIDERS)

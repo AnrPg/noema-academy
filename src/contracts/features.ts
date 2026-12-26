@@ -2,7 +2,22 @@
  * A tenant's feature switches (docs/adr/016, "Per-tenant feature switches"): one switch per feature of the institutions'
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
- * docs/adr/060, 061) and the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064).
+ * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076) —
+ * and applications, the enrolment lifecycle and the student record (`enrolment`, docs/adr/077), and the
+ * institution's library with its course templates and course copies (`library`, docs/adr/078), and a
+ * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
+ * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
+ * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
+ * a school's announcements and conversations (`comm`, docs/adr/082), and
+ * each person's calendar feed (`calendar`, docs/adr/085), and the homework load across classes (`workload`) and
+ * the oral check of authenticity (`oral_checks`, both docs/adr/086), and
+ * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087),
+ *   with their marking, blind marking, appeals and item analysis (docs/adr/089), and
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
+ * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
+ * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -12,7 +27,28 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy'] as const;
+export const FEATURES = [
+  'tdev',
+  'plan',
+  'pedagogy',
+  'school',
+  'enrolment',
+  'library',
+  'sso',
+  'schedule',
+  'lessons',
+  'comm',
+  'calendar',
+  'workload',
+  'oral_checks',
+  'exams',
+  'office',
+  'exam_diagnosis',
+  'early_warning',
+  'progress_reports',
+  'normalisation',
+  'portfolio',
+] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -70,6 +106,251 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'pedagogy.explain_decision',
     'plan.record_class_prediction',
     'plan.list_class_predictions',
+  ],
+  // off, roles given in units no longer count either (iam.explain_access says so); the tree, the calendar and the rooms
+  // stay for when it is on again
+  school: [
+    'org.get_tree',
+    'org.get_unit',
+    'org.create_unit',
+    'org.move_unit',
+    'org.archive_unit',
+    'iam.define_role',
+    'iam.assign_role',
+    'iam.revoke_role',
+    'org.get_calendar',
+    'org.define_calendar',
+    'org.open_term',
+    'org.close_term',
+    'platform.get_branding',
+    'platform.set_branding',
+    'platform.verify_domain',
+    'org.add_resource',
+    'org.list_resources',
+    'org.find_free_resource',
+    'org.list_reservations',
+    'org.reserve_resource',
+    'org.cancel_reservation',
+    'class.add_coteacher',
+    'class.add_assistant',
+    'class.list_staff',
+  ],
+  // off, families can no longer apply and nobody changes an enrolment or the record; invitations (E1-INV) still work, and
+  // the intakes, applications, history and records stay for when it is on again
+  enrolment: [
+    'enrol.set_intake',
+    'enrol.list_intakes',
+    'enrol.submit_application',
+    'enrol.list_applications',
+    'enrol.decide_application',
+    'enrol.promote_from_waitlist',
+    'enrol.suspend',
+    'enrol.resume',
+    'enrol.withdraw',
+    'enrol.graduate',
+    'enrol.transfer',
+    'enrol.change_section',
+    'enrol.archive',
+    'enrol.get_history',
+    'enrol.get_record',
+    'enrol.update_record',
+    'enrol.set_accommodation',
+    'enrol.link_guardian',
+  ],
+  // off, the library and course copies are hidden; its items, versions and the record of copies stay. What a copy or a
+  // use already made (draft plans, assignments, attached Roadmaps) belongs to its class and stays usable
+  library: [
+    'library.create_item',
+    'library.save_version',
+    'library.submit_for_approval',
+    'library.approve',
+    'library.reject',
+    'library.publish',
+    'library.archive_item',
+    'library.search',
+    'library.get_item',
+    'library.list_reviews',
+    'library.use_item',
+    'plan.preview_copy',
+    'plan.copy_course_to_term',
+  ],
+  // off, no address is routed to the school's provider (people sign in as before), no child signs in with a card and no
+  // source syncs; the connections, cards, sources and the ExternalIdMap stay for when it is on again (docs/adr/079)
+  sso: [
+    'iam.configure_sso',
+    'iam.get_sso_status',
+    'iam.test_sso',
+    'iam.issue_child_credentials',
+    'iam.print_login_cards',
+    'iam.reset_child_credential',
+    'iam.child_sign_in_page',
+    'iam.child_sign_in',
+    'integ.connect_roster_source',
+    'integ.preview_roster_import',
+    'integ.apply_roster_import',
+    'integ.get_import_report',
+    'integ.get_sync_status',
+    'integ.sync_roster',
+    'integ.sync_oneroster',
+  ],
+  // off, nothing is dated, released or timetabled and nothing is read; content held back by a release stays held back
+  // (the data stays for when it is on again)
+  schedule: [
+    'plan.attach_roadmap',
+    'plan.get_syllabus',
+    'plan.schedule_steps',
+    'plan.schedule_release',
+    'plan.get_release_schedule',
+    'class.set_timetable',
+    'class.get_timetable',
+    'class.export_ics',
+  ],
+  // a class at work (docs/adr/081): off, its groups, links, live lessons and attendance stay for when it is on again
+  lessons: [
+    'class.list_groups',
+    'class.auto_group',
+    'class.create_group',
+    'class.update_group',
+    'class.attach_video_link',
+    'class.list_video_links',
+    'class.remove_video_link',
+    'class.start_live',
+    'class.get_join_info',
+    'class.join_live',
+    'class.push_question',
+    'class.close_question',
+    'class.submit_live_answer',
+    'class.get_live_board',
+    'class.end_live',
+    'class.record_attendance',
+    'class.open_check_in',
+    'class.get_check_in_code',
+    'class.check_in_qr',
+    'class.excuse_absence',
+    'class.get_attendance',
+  ],
+  // a school's announcements and conversations (docs/adr/082); off, a scheduled announcement waits (it goes when the
+  // switch is on again, if it is still due within its year) and the notifications of TH1-NOT are not governed
+  comm: [
+    'comm.announce',
+    'comm.schedule_announcement',
+    'comm.cancel_announcement',
+    'comm.list_announcements',
+    'comm.get_announcement',
+    'comm.send_message',
+    'comm.list_conversations',
+    'comm.get_conversation',
+    'comm.mark_conversation_read',
+    'comm.get_messaging_rules',
+    'comm.set_messaging_rules',
+    'comm.set_guardian_rules',
+  ],
+  // off, no feed is made, shown or changed and every feed's address answers 404 (the feeds stay, and answer again when
+  // it is on)
+  calendar: ['integ.connect_calendar', 'integ.get_feed_url', 'integ.disconnect_calendar'],
+  // the homework load across a learner's classes (docs/adr/086); off, nothing is weighed and publishing asks for no
+  // acknowledgement; the limits, estimates and records stay for when it is on again
+  workload: [
+    'assign.set_load_limits',
+    'assign.clear_load_limits',
+    'assign.get_load_limits',
+    'assign.set_estimate',
+    'assign.check_workload',
+    'assign.get_class_load',
+    'assign.get_learner_load',
+    'assign.get_unit_load',
+  ],
+  // the short oral check of authenticity (docs/adr/086); off, the checks stay for when it is on again
+  oral_checks: [
+    'assign.request_oral_check',
+    'assign.schedule_oral_check',
+    'assign.record_oral_check',
+    'assign.cancel_oral_check',
+    'assign.list_oral_checks',
+    'assign.get_oral_check',
+    'assign.get_writing_history',
+  ],
+  // a school's exams (docs/adr/087): off, nothing is set, drawn, applied or marked and nothing is read; the bank, the
+  // exams, their variants, sittings and marks stay for when it is on again (the rooms stay reserved)
+  exams: [
+    'assess.create',
+    'assess.schedule',
+    'assess.get',
+    'assess.list',
+    'assess.get_calendar',
+    'assess.add_items',
+    'assess.list_items',
+    'assess.share_items',
+    'assess.define_blueprint',
+    'assess.check_blueprint',
+    'assess.configure_delivery',
+    'assess.generate_variants',
+    'assess.preview_variant',
+    'assess.compare_variants',
+    'assess.get_variant_report',
+    'assess.apply_accommodations',
+    'assess.get_effective_accommodations',
+    'assess.start_oral',
+    'assess.mark_criterion',
+    'assess.get_oral_sheet',
+    // marking, blind marking, appeals and item analysis (S1-MARK, docs/adr/089): the same switch, as they are the same exams
+    'assess.assign_markers',
+    'assess.record_responses',
+    'assess.auto_grade',
+    'assess.get_marking_queue',
+    'assess.mark',
+    'assess.reconcile_marks',
+    'assess.finalise_marks',
+    'assess.reveal_identities',
+    'assess.release_results',
+    'assess.get_results',
+    'assess.file_appeal',
+    'assess.review_appeal',
+    'assess.decide_appeal',
+    'assess.list_appeals',
+    'assess.get_appeal_history',
+    'assess.compute_item_analysis',
+    'assess.get_item_analysis',
+    'assess.list_item_flags',
+    'assess.review_item_flag',
+  ],
+  // office hours, their bookings and the staff's public profiles (docs/adr/088); off, a profile's link shows nothing and
+  // no reminder goes, the bookings stay
+  office: [
+    'comm.publish_office_hours',
+    'comm.get_office_hours',
+    'comm.find_slots',
+    'comm.book_slot',
+    'comm.cancel_slot',
+    'comm.reschedule_slot',
+    'comm.list_bookings',
+    'tutor.publish_profile',
+    'tutor.get_public_profile',
+  ],
+  // the diagnosis after an exam's score is final (docs/adr/090): off, no map is set, nothing is diagnosed, approved or
+  // read; the maps and diagnoses stay for when it is on again (the exams' own switch governs the exams)
+  exam_diagnosis: ['assess.set_diagnosis_map', 'assess.diagnose', 'assess.approve_diagnosis', 'assess.get_diagnosis'],
+  // early warnings as suggestions to the staff (docs/adr/091); off, the reviews stay
+  early_warning: ['agents.list_warnings', 'agents.acknowledge_warning'],
+  // progress reports for families (docs/adr/091); off, sent reports stay where they went, unread here
+  progress_reports: [
+    'grade.create_progress_report',
+    'grade.list_reports',
+    'grade.get_report',
+    'grade.update_report',
+    'grade.draft_report_text',
+    'grade.review_report',
+    'grade.publish_report',
+  ],
+  // normalisation of grades (docs/adr/091); off, the gradebook shows raw grades only, the runs stay
+  normalisation: ['grade.preview_normalisation', 'grade.apply_normalisation', 'grade.get_normalisation', 'grade.revert_normalisation'],
+  // each learner's portfolio (docs/adr/091)
+  portfolio: [
+    'report.get_portfolio',
+    'report.add_portfolio_piece',
+    'report.update_portfolio_piece',
+    'report.comment_portfolio_piece',
+    'report.export_portfolio',
   ],
 };
 

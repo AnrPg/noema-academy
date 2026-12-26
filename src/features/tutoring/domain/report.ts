@@ -8,6 +8,7 @@
  */
 import type { Balance } from '../../../contracts/payments.ts';
 import type { Booking, ReportFigures } from '../../../contracts/tutoring.ts';
+import { icsCalendar } from '../../integrations/domain/calendar/ics.ts';
 
 export function reportFigures(
   bookings: readonly Booking[],
@@ -32,43 +33,19 @@ export function reportFigures(
 /** Two figures are the same (a report is sent only as it was previewed). */
 export const sameFigures = (a: ReportFigures, b: ReportFigures): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-const stamp = (t: number): string =>
-  new Date(t)
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d{3}/, '');
-/** RFC 5545 text: backslash, semicolon, comma and newlines escaped */
-const text = (s: string): string => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-/** lines are folded at 75 octets */
-function fold(line: string): string {
-  const bytes = new TextEncoder();
-  const out: string[] = [];
-  let cur = '';
-  for (const ch of line) {
-    if (bytes.encode(cur + ch).length > (out.length ? 74 : 75)) {
-      out.push(cur);
-      cur = ch;
-    } else cur += ch;
-  }
-  out.push(cur);
-  return out.join('\r\n ');
-}
-
 /** An iCalendar file of the bookings; `title` names each event (the caller's own words, in their language). */
 export function calendar(bookings: readonly Booking[], title: (b: Booking) => string, now: number, host = 'noema'): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${host}//tutoring//EN`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
-  for (const b of [...bookings].sort((x, y) => x.startsAt - y.startsAt)) {
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${b.id}@${host}`,
-      `DTSTAMP:${stamp(now)}`,
-      `DTSTART:${stamp(b.startsAt)}`,
-      `DTEND:${stamp(b.endsAt)}`,
-      `SUMMARY:${text(title(b))}`,
-      `STATUS:${b.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'}`,
-      'END:VEVENT',
-    );
-  }
-  lines.push('END:VCALENDAR');
-  return lines.map(fold).join('\r\n') + '\r\n';
+  return icsCalendar({
+    prodId: `-//${host}//tutoring//EN`,
+    stamp: now,
+    events: [...bookings]
+      .sort((x, y) => x.startsAt - y.startsAt)
+      .map(b => ({
+        uid: `${b.id}@${host}`,
+        start: { at: b.startsAt },
+        end: { at: b.endsAt },
+        summary: title(b),
+        status: b.status === 'cancelled' ? ('CANCELLED' as const) : ('CONFIRMED' as const),
+      })),
+  });
 }

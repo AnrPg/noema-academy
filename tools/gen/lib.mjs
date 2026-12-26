@@ -113,8 +113,8 @@ const tsType = s => {
       return 'unknown';
   }
 };
-const pascal = n => n.replace(/(^|[._])([a-z])/g, (_, __, c) => c.toUpperCase());
-const camel = n => n.replace(/[._]([a-z])/g, (_, c) => c.toUpperCase());
+export const pascal = n => n.replace(/(^|[._])([a-z])/g, (_, __, c) => c.toUpperCase());
+export const camel = n => n.replace(/[._]([a-z])/g, (_, c) => c.toUpperCase());
 
 export function sdkTs(reg = registry()) {
   const L = [

@@ -1,0 +1,4 @@
+# Wireshark's recent state of a noema desktop (cloud/runner/images/wireshark): copied to ~/.config/wireshark/ at start
+# when absent. There is no live capture here (no capabilities): do not warn about it at every start.
+privs.warn_if_elevated: FALSE
+sys.warn_if_no_capture: FALSE

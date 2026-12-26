@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-deny-grant"
+description = "Enables the deny_grant command without any pre-configured scope."
+commands.allow = ["deny_grant"]
+
+[[permission]]
+identifier = "deny-deny-grant"
+description = "Denies the deny_grant command without any pre-configured scope."
+commands.deny = ["deny_grant"]

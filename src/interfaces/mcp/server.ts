@@ -8,14 +8,13 @@
  * Older clients (2025-11-25, 2025-06-18, 2025-03-26) keep initialize, notifications/initialized and ping.
  * The trace comes in `_meta.traceparent`; a command's idempotency key in `_meta["noema/idempotencyKey"]`.
  */
-import { utf8Text } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { mcpName, mcpTool } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
-import { bodyLimit, DEFAULT_BODY_LIMITS, readBody, type BodyLimits } from '../body.ts';
+import { BODY_BUDGET_RETRY_AFTER_S, bodyLimit, DEFAULT_BODY_LIMITS, readBody, type BodyBudget, type BodyLimits } from '../body.ts';
 import { corsFor, rateHeaders } from '../http/api.ts';
-import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, rateKey, served, type ServerDeps } from '../invoke.ts';
+import { ANONYMOUS, correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, rateKey, served, type ServerDeps } from '../invoke.ts';
 
 export const MCP_STATELESS = '2026-07-28';
 export const MCP_LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
@@ -41,6 +40,8 @@ export interface McpOptions {
   readonly instructions?: string;
   /** how much a request may carry, by caller (src/interfaces/body.ts; default DEFAULT_BODY_LIMITS) */
   readonly bodyLimits?: BodyLimits;
+  /** the bytes of bodies the process may hold at once, shared with the HTTP API (src/interfaces/body.ts) */
+  readonly bodyBudget?: BodyBudget;
 }
 
 export interface McpServer {
@@ -96,22 +97,35 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
       // stateless: no GET stream and no session to end
       if (req.method !== 'POST') return reply(405, null, { ...base, allow: 'POST, OPTIONS' });
 
-      // who calls, from the Authorization header before a byte of the body is read: the caller's limit, or the service's
-      // for a service-only tool that declares its own (src/interfaces/body.ts) — named by Mcp-Name, which 2026-07-28
-      // holds to the tool the body calls (checked below)
+      // who calls, from the Authorization header before a byte of the body is read, and the tool, named by Mcp-Name (which
+      // 2026-07-28 holds to the tool the body calls, checked below): the small limit, or for a tool that carries bulk data
+      // a person's, the service's or the tool's own (src/interfaces/body.ts); a tool not named gets the small limit
       const caller = await principalOf(req.headers.get('authorization'), d, 'mcp');
       const named = req.headers.get('mcp-protocol-version') === MCP_STATELESS ? byTool.get(req.headers.get('mcp-name') ?? '') : undefined;
-      const bytes = await readBody(req, bodyLimit(limits, caller.ok ? caller.value : null, named));
-      if (bytes === null) return reply(413, rpcError(null, ERR.invalid, 'request too large'), base);
-      const text = utf8Text(bytes);
+      const read = await readBody(
+        req,
+        bodyLimit(limits, caller.ok ? caller.value : null, named),
+        o.bodyBudget,
+        rateKey(caller.ok ? caller.value : ANONYMOUS),
+      );
+      if (!read.ok)
+        return read.status === 413
+          ? reply(413, rpcError(null, ERR.invalid, 'request too large'), base)
+          : reply(503, rpcError(null, ERR.internal, 'the server is receiving too much at once: send it again in a few seconds'), {
+              ...base,
+              'retry-after': String(BODY_BUDGET_RETRY_AFTER_S),
+            });
       let m: RpcRequest;
       try {
-        const raw: unknown = JSON.parse(text);
+        const raw: unknown = JSON.parse(read.text());
         if (!raw || typeof raw !== 'object' || Array.isArray(raw))
           return reply(400, rpcError(null, ERR.invalid, 'one JSON-RPC message per request'), base);
         m = raw;
       } catch {
         return reply(400, rpcError(null, ERR.parse, 'not JSON'), base);
+      } finally {
+        // parsed (or refused): its bytes leave the budget
+        read.release();
       }
       const id: Id = typeof m.id === 'string' || typeof m.id === 'number' ? m.id : null;
       const method = typeof m.method === 'string' ? m.method : '';

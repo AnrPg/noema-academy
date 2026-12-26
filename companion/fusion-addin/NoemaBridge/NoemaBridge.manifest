@@ -1,0 +1,13 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "addin",
+  "id": "",
+  "author": "Noema",
+  "description": {
+    "": "Noema Bridge: lets the Noema Companion read (never change) the design open in Fusion when a Noema task asks for a check."
+  },
+  "version": "1.1.0",
+  "runOnStartup": true,
+  "supportedOS": "windows|mac",
+  "editEnabled": false
+}

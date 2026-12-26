@@ -11,6 +11,12 @@
 #
 # When both answer on their ports it writes /tmp/noema-desktop/ready, which the runner waits for. A streamer that dies
 # is started again (at most 5 times each). NOEMA_STREAMERS (default "kasmvnc selkies") names the ones to start.
+#
+# Phase 5 (docs/adr/072 "Phase 5"): NOEMA_DESKTOP_OPEN names the file the program opens (home-relative, the runner's
+# WORKSPACE_PATH_RE): the program gets "$HOME/$NOEMA_DESKTOP_OPEN" as its one argument when that file is there, none
+# otherwise. With NOEMA_WAIT_UPLOADS=1 the program starts only once the task's binary files are in the home: the runner
+# uploads them (noema-put) after the open and then writes ~/.noema/uploaded; past 120 s it starts anyway. The display and
+# the streamers do not wait.
 set -u
 H=${HOME:-/home/learner}
 S=/tmp/noema-desktop
@@ -49,10 +55,25 @@ selkies() {
     --webrtc-udp-mux-port 59000 \
     >"$S/selkies.log" 2>&1
 }
+OPEN=${NOEMA_DESKTOP_OPEN:-}
+if [ -n "$OPEN" ]; then
+  # the same rule as the runner's (a task cannot name a file outside the home, nor an option)
+  if ! [[ $OPEN =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ ]]; then OPEN=; fi
+  case "/$OPEN/" in */./* | */../*) OPEN= ;; esac
+  case "$OPEN" in -* | .noema | .noema/*) OPEN= ;; esac
+fi
 app() {
+  if [ "${NOEMA_WAIT_UPLOADS:-}" = 1 ]; then
+    for _ in $(seq 1 1200); do [ -e "$H/.noema/uploaded" ] && break; sleep 0.1; done
+  fi
   while :; do
-    # shellcheck disable=SC2086 # NOEMA_DESKTOP_APP is a command line of the image's own
-    $NOEMA_DESKTOP_APP >>"$S/app.log" 2>&1
+    if [ -n "$OPEN" ] && [ -f "$H/$OPEN" ] && [ ! -L "$H/$OPEN" ]; then
+      # shellcheck disable=SC2086 # NOEMA_DESKTOP_APP is a command line of the image's own
+      $NOEMA_DESKTOP_APP "$H/$OPEN" >>"$S/app.log" 2>&1
+    else
+      # shellcheck disable=SC2086
+      $NOEMA_DESKTOP_APP >>"$S/app.log" 2>&1
+    fi
     sleep 1
   done
 }
@@ -61,6 +82,9 @@ listening() { (: </dev/tcp/127.0.0.1/"$1") 2>/dev/null; }
 xserver & pids+=($!)
 for _ in $(seq 1 100); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.1; done
 openbox --config-file /etc/noema/openbox-rc.xml >"$S/openbox.log" 2>&1 & pids+=($!)
+# the program starts once openbox manages windows (it names itself on the root: _NET_SUPPORTING_WM_CHECK), at most 10 s:
+# a window mapped before that is never shown (review W8: Blender's map request was lost and the screen stayed black)
+for _ in $(seq 1 100); do xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id' && break; sleep 0.1; done
 app & pids+=($!)
 spid=
 case " $STREAMERS " in *" selkies "*) selkies & spid=$! pids+=($!) ;; esac

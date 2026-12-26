@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 366 λειτουργίες API/MCP, 218 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 440 λειτουργίες API/MCP, 263 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -536,13 +536,13 @@ flowchart TB
 | **D1-SYL** Ύλη με ημερομηνίες, προγραμματισμένη δημοσίευση, ωρολόγιο | C4-SPACE, S1-HIER | Δ1, Δ6, Γ4 | Roadmap με ημερομηνίες; PublicationSchedule; Timetable, Meeting | Περιεχόμενο εμφανίζεται ακριβώς στην ώρα του tenant. Πύλη: tests/release_schedule.js (ζώνες ώρας, LocalDay) | M, L |
 | **S1-CLS** Ομάδες, live, παρουσίες, video | C4-SPACE, S1-HIER | Γ2, Γ5, Γ6, Γ7 | Group σταθερή/αυτόματη; VideoLink; LiveSession; Attendance, QR check-in, Excuse | Live με 30 συσκευές κρατά κοινή κατάσταση. Πύλη: tests/live_session.js | L, M |
 | **TH1-COMM** Ανακοινώσεις και μηνύματα | TH1-NOT, S1-HIER | Θ1, Θ2 | Announcement με προγραμματισμό; Conversation με κανόνες SOCIAL.md | Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος. Πύλη: tests/messaging_rules.js | M, M |
-| **L4-ICS** Ημερολόγιο ICS | D1-SYL | Λ4 | ICS feed ανά πρόσωπο | Το feed περνά validator iCalendar. Πύλη: tests/ics.js | S, L |
-| **S1-ASG** Φόρτος ανάμεσα στα μαθήματα και αυθεντικότητα | A1-ASG, S1-CLS | Ε8, Ε9 | WorkloadCalendar με προειδοποίηση; AuthenticityCheck (προφορικός έλεγχος, όχι proctoring) | Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση. Πύλη: tests/workload.js | L, M |
-| **S1-ASM** ★ Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις | S1-ENR, A1-ASG | ΣΤ1, ΣΤ2, ΣΤ3, ΣΤ4, ΣΤ8 | Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές | Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint. Πύλη: tests/variants_blueprint.js | XL, H |
+| **L4-ICS** Ημερολόγιο ICS | D1-SYL | Λ4 | ICS feed ανά πρόσωπο | Το feed περνά validator iCalendar. Πύλη: tests/ics_feed.js | S, L |
+| **S1-ASG** Φόρτος ανάμεσα στα μαθήματα και αυθεντικότητα | A1-ASG, S1-CLS | Ε8, Ε9 | WorkloadCalendar με προειδοποίηση; AuthenticityCheck (προφορικός έλεγχος, όχι proctoring) | Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση. Πύλη: tests/homework_load.js | L, M |
+| **S1-ASM** ★ Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις | S1-ENR, A1-ASG | ΣΤ1, ΣΤ2, ΣΤ3, ΣΤ4, ΣΤ8 | Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές | Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint. Πύλη: tests/exam_blueprint.js | XL, H |
 | **S1-OFF** Ώρες γραφείου και δημόσιο προφίλ | TH1-COMM, T1-TUT | Θ4, Ι5 | OfficeHours, Booking; PublicProfile | Κράτηση ώρας γραφείου σέβεται το ημερολόγιο. Πύλη: tests/office_hours.js | S, L |
-| **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/post_final_diagnosis.js | M, M |
-| **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/blind_marking.js | L, H |
-| **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/normalisation.js | L, M |
+| **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/exam_diagnosis.js | M, M |
+| **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/marking_appeals.js | L, H |
+| **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/grades_reports.js | L, M |
 | **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
 | **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
 | **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
@@ -1350,10 +1350,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `org`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `I1-AUTHZ`, `O1-ORG`.
-- Contexts: C1, C2, C22. ADR: 015. Μοτίβα: Composite, Closure table.
+- Contexts: C1, C2, C22. ADR: 015, 075, 076. Μοτίβα: Composite, Closure table.
 - Αρχεία: `src/features/org`, `src/features/identity`.
-- Λειτουργίες (22): `class.add_assistant`, `class.add_coteacher`, `class.list_staff`, `iam.assign_role`, `iam.define_role`, `iam.explain_access`, `iam.revoke_role`, `org.add_resource`, `org.archive_unit`, `org.close_term`, `org.create_unit`, `org.define_calendar`, `org.find_free_resource`, `org.get_calendar`, `org.get_tree`, `org.get_unit`, `org.move_unit`, `org.open_term`, `org.reserve_resource`, `platform.get_branding`, `platform.set_branding`, `platform.verify_domain`.
-- Γεγονότα (15): `AssistantAdded`, `BrandingChanged`, `CalendarDefined`, `CoteacherAdded`, `DomainVerified`, `OrgUnitArchived`, `OrgUnitCreated`, `OrgUnitMoved`, `ResourceAdded`, `ResourceReserved`, `RoleAssigned`, `RoleDefined`, `RoleRevoked`, `TermClosed`, `TermOpened`.
+- Λειτουργίες (25): `class.add_assistant`, `class.add_coteacher`, `class.list_staff`, `iam.assign_role`, `iam.define_role`, `iam.explain_access`, `iam.revoke_role`, `org.add_resource`, `org.archive_unit`, `org.cancel_reservation`, `org.close_term`, `org.create_unit`, `org.define_calendar`, `org.find_free_resource`, `org.get_calendar`, `org.get_tree`, `org.get_unit`, `org.list_reservations`, `org.list_resources`, `org.move_unit`, `org.open_term`, `org.reserve_resource`, `platform.get_branding`, `platform.set_branding`, `platform.verify_domain`.
+- Γεγονότα (16): `AssistantAdded`, `BrandingChanged`, `CalendarDefined`, `CoteacherAdded`, `DomainVerified`, `OrgUnitArchived`, `OrgUnitCreated`, `OrgUnitMoved`, `ReservationCancelled`, `ResourceAdded`, `ResourceReserved`, `RoleAssigned`, `RoleDefined`, `RoleRevoked`, `TermClosed`, `TermOpened`.
 - Παραδοτέα: OrgUnit δέντρο; Ρόλοι ανά μονάδα; Ημερολόγιο, εξάμηνα, αργίες; Branding, domain; Αίθουσες, κρατήσεις.
 - Αποδοχή: Ρόλος σε μονάδα κληρονομείται στις υπομονάδες και όχι προς τα πάνω.
 - Πύλη: tests/org_tree.js
@@ -1364,10 +1364,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `enrolment`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`, `E1-INV`.
-- Contexts: C3. ADR: 010. Μοτίβα: State machine, Field encryption.
+- Contexts: C3. ADR: 010, 077. Μοτίβα: State machine, Field encryption.
 - Αρχεία: `src/features/enrolment`.
-- Λειτουργίες (14): `enrol.archive`, `enrol.change_section`, `enrol.decide_application`, `enrol.get_history`, `enrol.get_record`, `enrol.graduate`, `enrol.link_guardian`, `enrol.list_applications`, `enrol.promote_from_waitlist`, `enrol.submit_application`, `enrol.suspend`, `enrol.transfer`, `enrol.update_record`, `enrol.withdraw`.
-- Γεγονότα (11): `ApplicationDecided`, `ApplicationSubmitted`, `EnrolmentArchived`, `EnrolmentChanged`, `EnrolmentSuspended`, `EnrolmentTransferred`, `EnrolmentWithdrawn`, `GuardianLinked`, `StudentGraduated`, `StudentRecordUpdated`, `WaitlistPromoted`.
+- Λειτουργίες (17): `enrol.archive`, `enrol.change_section`, `enrol.decide_application`, `enrol.get_history`, `enrol.get_record`, `enrol.graduate`, `enrol.link_guardian`, `enrol.list_applications`, `enrol.list_intakes`, `enrol.promote_from_waitlist`, `enrol.resume`, `enrol.set_intake`, `enrol.submit_application`, `enrol.suspend`, `enrol.transfer`, `enrol.update_record`, `enrol.withdraw`.
+- Γεγονότα (12): `ApplicationDecided`, `ApplicationSubmitted`, `EnrolmentArchived`, `EnrolmentChanged`, `EnrolmentSuspended`, `EnrolmentTransferred`, `EnrolmentWithdrawn`, `GuardianLinked`, `IntakeSet`, `StudentGraduated`, `StudentRecordUpdated`, `WaitlistPromoted`.
 - Παραδοτέα: Application, Waitlist; Enrolment state machine; StudentRecord, Guardian, Accommodation (κρυπτογραφημένο).
 - Αποδοχή: Μη έγκυρη μετάβαση απορρίπτεται με λόγο.
 - Πύλη: tests/enrolment_states.js
@@ -1378,10 +1378,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `planning`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `PD2-PLAN`, `S1-HIER`.
-- Contexts: C6, C5. ADR: 010. Μοτίβα: Approval workflow, Prototype.
+- Contexts: C6, C5. ADR: 010, 078. Μοτίβα: Approval workflow, Prototype.
 - Αρχεία: `src/features/library`.
-- Λειτουργίες (7): `library.approve`, `library.publish`, `library.reject`, `library.search`, `library.submit_for_approval`, `plan.copy_course_to_term`, `plan.preview_copy`.
-- Γεγονότα (5): `CourseCopied`, `LibraryItemApproved`, `LibraryItemPublished`, `LibraryItemRejected`, `LibraryItemSubmitted`.
+- Λειτουργίες (13): `library.approve`, `library.archive_item`, `library.create_item`, `library.get_item`, `library.list_reviews`, `library.publish`, `library.reject`, `library.save_version`, `library.search`, `library.submit_for_approval`, `library.use_item`, `plan.copy_course_to_term`, `plan.preview_copy`.
+- Γεγονότα (9): `CourseCopied`, `LibraryItemApproved`, `LibraryItemArchived`, `LibraryItemCreated`, `LibraryItemPublished`, `LibraryItemRejected`, `LibraryItemSubmitted`, `LibraryItemUsed`, `LibraryVersionSaved`.
 - Παραδοτέα: Library, ContentVersion, ApprovalRequest; CourseTemplate, αντιγραφή σε νέο εξάμηνο.
 - Αποδοχή: Αντιγραφή μαθήματος δεν μεταφέρει δεδομένα μαθητών.
 - Πύλη: tests/course_copy.js
@@ -1392,10 +1392,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `identity`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`.
-- Contexts: C1, C20, C3. ADR: 021. Μοτίβα: Adapter, ACL.
-- Αρχεία: `src/features/identity/sso`, `src/features/integrations/roster`.
-- Λειτουργίες (12): `iam.configure_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
-- Γεγονότα (7): `ChildCredentialReset`, `ChildCredentialsIssued`, `OneRosterSynced`, `RosterImported`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
+- Contexts: C1, C20, C3. ADR: 021, 079. Μοτίβα: Adapter, ACL.
+- Αρχεία: `src/features/identity`, `src/features/integrations`.
+- Λειτουργίες (16): `iam.child_sign_in`, `iam.child_sign_in_page`, `iam.configure_sso`, `iam.find_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.connect_roster_source`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
+- Γεγονότα (10): `ChildCredentialReset`, `ChildCredentialsIssued`, `ChildSignedIn`, `OneRosterSynced`, `RosterImported`, `RosterPreviewed`, `RosterSourceConnected`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
 - Παραδοτέα: SAML/OIDC, SCIM; Κωδικός εικόνας, κάρτα QR; CSV preview → apply, OneRoster 1.2, Google/MS.
 - Αποδοχή: Η εισαγωγή είναι ταυτοδύναμη με ExternalIdMap.
 - Πύλη: tests/roster_import.js
@@ -1406,7 +1406,7 @@ flowchart TB
 
 - Φάση 4, πακέτο D1, ροή εργασίας `planning`, μέγεθος M, κίνδυνος L.
 - Προαπαιτεί: `C4-SPACE`, `S1-HIER`.
-- Contexts: C5, C6. ADR: 010. Μοτίβα: Scheduler.
+- Contexts: C5, C6. ADR: 010, 080. Μοτίβα: Scheduler.
 - Αρχεία: `src/features/planning`.
 - Λειτουργίες (8): `class.export_ics`, `class.get_timetable`, `class.set_timetable`, `plan.attach_roadmap`, `plan.get_release_schedule`, `plan.get_syllabus`, `plan.schedule_release`, `plan.schedule_steps`.
 - Γεγονότα (4): `ContentReleaseScheduled`, `PlanRoadmapAttached`, `StepsScheduled`, `TimetableChanged`.
@@ -1420,10 +1420,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `classroom`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `C4-SPACE`, `S1-HIER`.
-- Contexts: C4, C20. ADR: 010. Μοτίβα: State machine, Strategy (αυτόματη ομαδοποίηση).
+- Contexts: C4, C20. ADR: 010, 081. Μοτίβα: State machine, Strategy (αυτόματη ομαδοποίηση).
 - Αρχεία: `src/features/classroom`.
-- Λειτουργίες (14): `class.attach_video_link`, `class.auto_group`, `class.check_in_qr`, `class.create_group`, `class.end_live`, `class.excuse_absence`, `class.get_attendance`, `class.get_join_info`, `class.get_live_board`, `class.list_groups`, `class.push_question`, `class.record_attendance`, `class.start_live`, `class.submit_live_answer`.
-- Γεγονότα (8): `AbsenceExcused`, `AttendanceRecorded`, `GroupFormed`, `LiveAnswerSubmitted`, `LiveQuestionPushed`, `LiveSessionEnded`, `LiveSessionStarted`, `VideoLinkAttached`.
+- Λειτουργίες (21): `class.attach_video_link`, `class.auto_group`, `class.check_in_qr`, `class.close_question`, `class.create_group`, `class.end_live`, `class.excuse_absence`, `class.get_attendance`, `class.get_check_in_code`, `class.get_join_info`, `class.get_live_board`, `class.join_live`, `class.list_groups`, `class.list_video_links`, `class.open_check_in`, `class.push_question`, `class.record_attendance`, `class.remove_video_link`, `class.start_live`, `class.submit_live_answer`, `class.update_group`.
+- Γεγονότα (14): `AbsenceExcused`, `AttendanceRecorded`, `CheckInOpened`, `GroupChanged`, `GroupDissolved`, `GroupFormed`, `LiveAnswerSubmitted`, `LiveDeviceJoined`, `LiveQuestionClosed`, `LiveQuestionPushed`, `LiveSessionEnded`, `LiveSessionStarted`, `VideoLinkAttached`, `VideoLinkRemoved`.
 - Παραδοτέα: Group σταθερή/αυτόματη; VideoLink; LiveSession; Attendance, QR check-in, Excuse.
 - Αποδοχή: Live με 30 συσκευές κρατά κοινή κατάσταση.
 - Πύλη: tests/live_session.js
@@ -1434,10 +1434,10 @@ flowchart TB
 
 - Φάση 4, πακέτο TH1, ροή εργασίας `communication`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `TH1-NOT`, `S1-HIER`.
-- Contexts: C11. ADR: 010. Μοτίβα: Observer, Outbox.
+- Contexts: C11. ADR: 010, 082. Μοτίβα: Observer, Outbox.
 - Αρχεία: `src/features/communication`, `src/features/social`.
-- Λειτουργίες (5): `comm.announce`, `comm.list_announcements`, `comm.list_conversations`, `comm.schedule_announcement`, `comm.send_message`.
-- Γεγονότα (3): `AnnouncementPublished`, `AnnouncementScheduled`, `MessageSent`.
+- Λειτουργίες (12): `comm.announce`, `comm.cancel_announcement`, `comm.get_announcement`, `comm.get_conversation`, `comm.get_messaging_rules`, `comm.list_announcements`, `comm.list_conversations`, `comm.mark_conversation_read`, `comm.schedule_announcement`, `comm.send_message`, `comm.set_guardian_rules`, `comm.set_messaging_rules`.
+- Γεγονότα (7): `AnnouncementCancelled`, `AnnouncementPublished`, `AnnouncementScheduled`, `ConversationRead`, `GuardianMessagingRulesSet`, `MessageSent`, `MessagingRulesSet`.
 - Παραδοτέα: Announcement με προγραμματισμό; Conversation με κανόνες SOCIAL.md.
 - Αποδοχή: Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος.
 - Πύλη: tests/messaging_rules.js
@@ -1448,13 +1448,13 @@ flowchart TB
 
 - Φάση 4, πακέτο L4, ροή εργασίας `integrations`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `D1-SYL`.
-- Contexts: C20. ADR: 021. Μοτίβα: Adapter.
-- Αρχεία: `src/features/integrations/calendar`.
-- Λειτουργίες (2): `integ.connect_calendar`, `integ.get_feed_url`.
-- Γεγονότα (1): `CalendarConnected`.
+- Contexts: C20. ADR: 021, 085. Μοτίβα: Adapter.
+- Αρχεία: `src/features/integrations`.
+- Λειτουργίες (3): `integ.connect_calendar`, `integ.disconnect_calendar`, `integ.get_feed_url`.
+- Γεγονότα (2): `CalendarConnected`, `CalendarDisconnected`.
 - Παραδοτέα: ICS feed ανά πρόσωπο.
 - Αποδοχή: Το feed περνά validator iCalendar.
-- Πύλη: tests/ics.js
+- Πύλη: tests/ics_feed.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1462,13 +1462,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assignments`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `A1-ASG`, `S1-CLS`.
-- Contexts: C7, C8. ADR: 010. Μοτίβα: Saga, Policy.
+- Contexts: C7, C8. ADR: 010, 086. Μοτίβα: Saga, Policy.
 - Αρχεία: `src/features/assignments`.
-- Λειτουργίες (3): `assign.check_workload`, `assign.get_writing_history`, `assign.request_oral_check`.
-- Γεγονότα (1): `OralCheckRequested`.
+- Λειτουργίες (15): `assign.cancel_oral_check`, `assign.check_workload`, `assign.clear_load_limits`, `assign.get_class_load`, `assign.get_learner_load`, `assign.get_load_limits`, `assign.get_oral_check`, `assign.get_unit_load`, `assign.get_writing_history`, `assign.list_oral_checks`, `assign.record_oral_check`, `assign.request_oral_check`, `assign.schedule_oral_check`, `assign.set_estimate`, `assign.set_load_limits`.
+- Γεγονότα (8): `AssignmentEstimateSet`, `AssignmentPublishedOverLimit`, `LoadLimitsCleared`, `LoadLimitsSet`, `OralCheckCancelled`, `OralCheckRecorded`, `OralCheckRequested`, `OralCheckScheduled`.
 - Παραδοτέα: WorkloadCalendar με προειδοποίηση; AuthenticityCheck (προφορικός έλεγχος, όχι proctoring).
 - Αποδοχή: Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση.
-- Πύλη: tests/workload.js
+- Πύλη: tests/homework_load.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1476,13 +1476,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assessment`, μέγεθος XL, κίνδυνος H.
 - Προαπαιτεί: `S1-ENR`, `A1-ASG`.
-- Contexts: C8, C3. ADR: 010, 020. Μοτίβα: Strategy, Seeded generator, Specification.
+- Contexts: C8, C3. ADR: 010, 020, 087. Μοτίβα: Strategy, Seeded generator, Specification.
 - Αρχεία: `src/features/assessment`.
-- Λειτουργίες (14): `assess.add_items`, `assess.check_blueprint`, `assess.configure_delivery`, `assess.create`, `assess.define_blueprint`, `assess.generate_variants`, `assess.get`, `assess.get_effective_accommodations`, `assess.get_oral_sheet`, `assess.mark_criterion`, `assess.preview_variant`, `assess.schedule`, `assess.start_oral`, `enrol.set_accommodation`.
-- Γεγονότα (9): `AccommodationChanged`, `AssessmentCreated`, `AssessmentScheduled`, `BlueprintDefined`, `CriterionMarked`, `DeliveryConfigured`, `ItemsAdded`, `OralStarted`, `VariantsGenerated`.
+- Λειτουργίες (21): `assess.add_items`, `assess.apply_accommodations`, `assess.check_blueprint`, `assess.compare_variants`, `assess.configure_delivery`, `assess.create`, `assess.define_blueprint`, `assess.generate_variants`, `assess.get`, `assess.get_calendar`, `assess.get_effective_accommodations`, `assess.get_oral_sheet`, `assess.get_variant_report`, `assess.list`, `assess.list_items`, `assess.mark_criterion`, `assess.preview_variant`, `assess.schedule`, `assess.share_items`, `assess.start_oral`, `enrol.set_accommodation`.
+- Γεγονότα (11): `AccommodationApplied`, `AccommodationChanged`, `AssessmentCreated`, `AssessmentScheduled`, `BlueprintDefined`, `CriterionMarked`, `DeliveryConfigured`, `ItemsAdded`, `ItemsShared`, `OralStarted`, `VariantsGenerated`.
 - Παραδοτέα: Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές.
 - Αποδοχή: Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint.
-- Πύλη: tests/variants_blueprint.js
+- Πύλη: tests/exam_blueprint.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1490,10 +1490,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `communication`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `TH1-COMM`, `T1-TUT`.
-- Contexts: C11, C12. ADR: 010. Μοτίβα: Booking.
+- Contexts: C11, C12. ADR: 010, 088. Μοτίβα: Booking.
 - Αρχεία: `src/features/communication`, `src/features/tutoring`.
-- Λειτουργίες (6): `comm.book_slot`, `comm.cancel_slot`, `comm.find_slots`, `comm.publish_office_hours`, `tutor.get_public_profile`, `tutor.publish_profile`.
-- Γεγονότα (4): `OfficeHoursPublished`, `ProfilePublished`, `SlotBooked`, `SlotCancelled`.
+- Λειτουργίες (9): `comm.book_slot`, `comm.cancel_slot`, `comm.find_slots`, `comm.get_office_hours`, `comm.list_bookings`, `comm.publish_office_hours`, `comm.reschedule_slot`, `tutor.get_public_profile`, `tutor.publish_profile`.
+- Γεγονότα (5): `OfficeHoursPublished`, `ProfilePublished`, `SlotBooked`, `SlotCancelled`, `SlotRescheduled`.
 - Παραδοτέα: OfficeHours, Booking; PublicProfile.
 - Αποδοχή: Κράτηση ώρας γραφείου σέβεται το ημερολόγιο.
 - Πύλη: tests/office_hours.js
@@ -1504,11 +1504,13 @@ flowchart TB
 
 - Φάση 4, πακέτο LX, ροή εργασίας `assessment`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-ASM`, `LX-DIAG`.
-- Contexts: C8, C15. ADR: 026. Μοτίβα: Blueprint, State machine.
-- Αρχεία: `src/features/assessment/postfinal`.
+- Contexts: C8, C15. ADR: 026, 090. Μοτίβα: Blueprint, State machine.
+- Αρχεία: `src/features/assessment/application/postfinal`, `src/features/assessment/domain/postfinal`.
+- Λειτουργίες (4): `assess.approve_diagnosis`, `assess.diagnose`, `assess.get_diagnosis`, `assess.set_diagnosis_map`.
+- Γεγονότα (3): `DiagnosisMapSet`, `ExamDiagnosed`, `ExamDiagnosisApproved`.
 - Παραδοτέα: Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά.
 - Αποδοχή: Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised.
-- Πύλη: tests/post_final_diagnosis.js
+- Πύλη: tests/exam_diagnosis.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1516,13 +1518,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assessment`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-ASM`.
-- Contexts: C8, C19. ADR: 010, 024. Μοτίβα: Blinding policy, State machine.
-- Αρχεία: `src/features/assessment/marking`.
-- Λειτουργίες (11): `assess.assign_markers`, `assess.auto_grade`, `assess.compute_item_analysis`, `assess.decide_appeal`, `assess.file_appeal`, `assess.get_appeal_history`, `assess.get_item_analysis`, `assess.get_marking_queue`, `assess.mark`, `assess.reconcile_marks`, `assess.reveal_identities`.
-- Γεγονότα (8): `AppealFiled`, `AppealResolved`, `AutoGradeProduced`, `IdentitiesRevealed`, `ItemAnalysisComputed`, `MarkersAssigned`, `MarksReconciled`, `ResponseMarked`.
+- Contexts: C8, C19. ADR: 010, 024, 089. Μοτίβα: Blinding policy, State machine.
+- Αρχεία: `src/features/assessment`.
+- Λειτουργίες (19): `assess.assign_markers`, `assess.auto_grade`, `assess.compute_item_analysis`, `assess.decide_appeal`, `assess.file_appeal`, `assess.finalise_marks`, `assess.get_appeal_history`, `assess.get_item_analysis`, `assess.get_marking_queue`, `assess.get_results`, `assess.list_appeals`, `assess.list_item_flags`, `assess.mark`, `assess.reconcile_marks`, `assess.record_responses`, `assess.release_results`, `assess.reveal_identities`, `assess.review_appeal`, `assess.review_item_flag`.
+- Γεγονότα (13): `AppealFiled`, `AppealResolved`, `AppealUnderReview`, `AutoGradeProduced`, `IdentitiesRevealed`, `ItemAnalysisComputed`, `ItemFlagReviewed`, `MarkersAssigned`, `MarksReconciled`, `ResponseMarked`, `ResponsesRecorded`, `ResultsReleased`, `ScoreFinalised`.
 - Παραδοτέα: Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial.
 - Αποδοχή: Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται.
-- Πύλη: tests/blind_marking.js
+- Πύλη: tests/marking_appeals.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1530,13 +1532,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `gradebook`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `G1-BOOK`, `S1-MARK`, `L2-AGT`.
-- Contexts: C9, C16, C19. ADR: 010, 024. Μοτίβα: Strategy (μέθοδοι), Preview, Derived record.
+- Contexts: C9, C16, C19. ADR: 010, 024, 091. Μοτίβα: Strategy (μέθοδοι), Preview, Derived record.
 - Αρχεία: `src/features/gradebook`, `src/features/analytics/portfolio`.
-- Λειτουργίες (11): `agents.acknowledge_warning`, `agents.list_warnings`, `grade.apply_normalisation`, `grade.create_progress_report`, `grade.get_normalisation`, `grade.get_report`, `grade.preview_normalisation`, `grade.publish_report`, `grade.revert_normalisation`, `report.export_portfolio`, `report.get_portfolio`.
-- Γεγονότα (6): `NormalisationApplied`, `NormalisationReverted`, `PortfolioExportRequested`, `ProgressReportCreated`, `ProgressReportPublished`, `WorkloadWarningAcknowledged`.
+- Λειτουργίες (20): `agents.acknowledge_warning`, `agents.list_warnings`, `grade.apply_normalisation`, `grade.create_progress_report`, `grade.draft_report_text`, `grade.get_normalisation`, `grade.get_report`, `grade.get_rules`, `grade.list_reports`, `grade.preview_normalisation`, `grade.publish_report`, `grade.revert_normalisation`, `grade.review_report`, `grade.set_rules`, `grade.update_report`, `report.add_portfolio_piece`, `report.comment_portfolio_piece`, `report.export_portfolio`, `report.get_portfolio`, `report.update_portfolio_piece`.
+- Γεγονότα (13): `EarlyWarningReviewed`, `GradeRulesSet`, `NormalisationApplied`, `NormalisationReverted`, `PortfolioCommented`, `PortfolioExportRequested`, `PortfolioPieceAdded`, `PortfolioPieceChanged`, `ProgressReportCreated`, `ProgressReportPublished`, `ProgressReportReviewed`, `ProgressReportUpdated`, `ReportTextDrafted`.
 - Παραδοτέα: EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio.
 - Αποδοχή: Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ.
-- Πύλη: tests/normalisation.js
+- Πύλη: tests/grades_reports.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

@@ -288,9 +288,30 @@ const ok = (cond, what) => {
     const aiDel = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to delete', minutes: 30 }, 't')).value.data;
     ok(code(await call('plan.delete_draft', { tenantId, planId: aiDel.id, revision: aiDel.revision }, 't')) === 'ok' && (await itemsOf('plan:' + aiDel.id)).every(i => i.status === 'rejected' && i.decidedBy === 't'), 'deleting Claude’s draft rejects its review item, by t');
 
+    // a retried delete, past the idempotency receipts, answers what the first did (round 3 S2-3-12)
+    const deletedBefore = (await events('LessonPlanDeleted')).length;
+    const delAgain = await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 't');
+    ok(code(delAgain) === 'ok' && delAgain.value.data.already === true && (await events('LessonPlanDeleted')).length === deletedBefore, 'deleted again: already, nothing announced: ' + why(delAgain));
+    // round 4 (R4-09): "already" only for a plan the person deleted; any other id they cannot read is not found
+    ok(code(await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 'u')) === 'state.not_found', 'someone else asking about a plan t deleted: not found');
+    ok(code(await call('plan.delete_draft', { tenantId, planId: 'lp_neverexisted', revision: 1 }, 't')) === 'state.not_found', 'an id never seen: not found, not "deleted"');
+    const tDraft = (await call('plan.create_lesson_plan', { tenantId, classId, title: 'Kept by t', minutes: 30 }, 't')).value.data;
+    const uAsks = await call('plan.delete_draft', { tenantId, planId: tDraft.id, revision: tDraft.revision }, 'u');
+    ok(code(uAsks) === 'state.not_found' && code(await call('plan.get_lesson_plan', { tenantId, planId: tDraft.id }, 't')) === 'ok', 'a draft u cannot read: not found, and it still exists');
+
+    // round 3 (S2-3-01..03, S1R3-04, S3R3-01): Claude's draft is copied only once a person published it
     const aiCopySrc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to copy', minutes: 30 }, 't')).value.data;
-    const aiCopy = (await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')).value?.data;
-    ok(aiCopy?.aiDrafted === true && aiCopy.id !== aiCopySrc.id, 'a copy of Claude’s draft not yet published stays Claude’s draft: no way around the review');
+    const copies = () => events('LessonPlanDuplicated').then(e => e.length);
+    const before = await copies();
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')) === 'ai_draft_unpublished', 'its author does not copy Claude’s draft pending review: publish it first');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Copy by o' }, 'o')) === 'ai_draft_unpublished', 'nor does a manager, who may not publish it (no way around ai_draft_author)');
+    ok((await copies()) === before && (await itemsOf('plan:' + aiCopySrc.id)).every(i => i.status === 'pending'), 'nothing copied; its review still waits');
+    // archiving it would hide it while its review waits (S2-3-14): a person decides on it first
+    ok(why(await call('plan.archive_lesson_plan', { tenantId, planId: aiCopySrc.id }, 't')) === 'ai_draft_unpublished', 'Claude’s draft pending review is not archived');
+    const aiDisc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, discarded', minutes: 30 }, 't')).value.data;
+    ok(code(await call('plan.discard_draft', { tenantId, planId: aiDisc.id, revision: aiDisc.revision }, 't')) === 'ok', 't discards Claude’s draft');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 'o')) === 'ai_draft_discarded', 'a discarded Claude draft is never copied, under a rule of its own (R4-07): its texts stay out of a plain plan');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 't')) === 'ai_draft_discarded', 'nor by its author');
     const copy = await call('plan.duplicate_lesson_plan', { tenantId, planId, title: 'Falling bodies (copy)' }, 't');
     const c = copy.value?.data;
     ok(code(copy) === 'ok' && c.status === 'draft' && c.aiDrafted === false && c.title === 'Falling bodies (copy)' && c.classId === classId, 'Claude’s published plan copied by t: a draft of t’s own, unmarked: ' + why(copy));
@@ -300,6 +321,21 @@ const ok = (cond, what) => {
     ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: qMade2.id, title: 'Copy' }, 't')) === 'ai_draft_rejected', 'a draft a manager rejected is not copied');
     const intoB = why(await call('plan.duplicate_lesson_plan', { tenantId, planId: pubId, title: 'Copy', classId: classB }, 't'));
     ok(intoB === 'not_allowed' || intoB === 'state.not_found', 'not into a class t does not teach: ' + intoB);
+    // a published plan of Claude's was approved by publishing: a manager's copy of it is a plain plan of theirs
+    const byO = await call('plan.duplicate_lesson_plan', { tenantId, planId: pubId, title: 'Copy by o' }, 'o');
+    ok(code(byO) === 'ok' && byO.value.data.aiDrafted === false && byO.value.data.madeBy === 'o', 'Claude’s published plan copied by a manager: theirs, unmarked: ' + why(byO));
+
+    // round 3 S1R3-07, S2-3-09: archiving is the staff's tidying; the learners keep the plan and it still covers
+    const pubArch = await call('plan.archive_lesson_plan', { tenantId, planId: pubId }, 't');
+    ok(code(pubArch) === 'ok', 'the published plan archived again');
+    const learnerList = (await call('plan.list_lesson_plans', { tenantId, classId }, 'a')).value?.data.plans.map(p => p.id) ?? [];
+    ok(learnerList.includes(pubId), 'a learner still lists an archived published plan of their class');
+    // (that it still covers its outcomes is the store's: the LessonPlanStore contract, every adapter)
+    // round 3 S2-3-05: "Mine" is the server's
+    const mineList = (await call('plan.list_lesson_plans', { tenantId, mine: true }, 'o')).value?.data.plans ?? [];
+    ok(mineList.length > 0 && mineList.every(p => p.madeBy === 'o'), 'mine: true lists only the caller’s plans');
+    await call('plan.unarchive_lesson_plan', { tenantId, planId: pubId }, 't');
+
     const byAgent = await agent('plan.duplicate_lesson_plan', { tenantId, planId: pubId, title: 'Copy by Claude' }, 't');
     ok(code(byAgent) === 'ok' && byAgent.value.data.aiDrafted === true && (await itemsOf('plan:' + byAgent.value.data.id)).length === 1, 'an agent’s copy is marked and waits for review: ' + why(byAgent));
   }

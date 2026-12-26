@@ -19,11 +19,31 @@
  * workspace (1 CPU) bounded by the person's caps, and a desktop only where the deployment says so (NOEMA_RUNNER_DESKTOPS:
  * published by default, all, off). Desktops, the test's included, have a rate of their own per person. code.stream_ice mints
  * TURN credentials only for the person's own open desktop that offers selkies, good while it is open (review R8, R4).
+ *
+ * Phase 5 (docs/adr/072 "Phase 5: Blender and Wireshark"): a desktop task of a published pack may name the file its program
+ * opens (workspace.open) and binary starting files (workspace.blobs {path: {sha256, bytes}}, published beside the pack at
+ * <publisher>/<subject>/tool-files/<sha256>). The API opens the desktop telling the runner how many files follow (its program
+ * starts once they are there), then reads each file from the ToolFiles port (after the policy, the runner and the rate
+ * limits, and only for a desktop that needs them: review P9) and uploads them one by one (WorkspaceRunner.upload; runner.busy
+ * is tried again), the reads and the uploads all within UPLOAD_BUDGET_MS (review P10: each bounded by what is left of it).
+ * A file that cannot be read or uploaded closes the desktop and answers the error: a desktop without its files is never
+ * handed out. A workspace that was open already (reused) gets nothing again, unless the runner says its uploads are not all
+ * there (uploadsPending: an open whose uploads were cut, review P8); it then gets them again and the runner skips the ones it
+ * has. The tools whose tasks open a workspace, and the images
+ * each may name, come from TOOL_CATALOG (terminal@1, desktop@1, blender@1, wireshark@1).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { WORKSPACE_IMAGES, ownerKey, workspaceFilesProblem, type WorkspaceState } from '../../../contracts/workspaces.ts';
+import {
+  WORKSPACE_IMAGES,
+  ownerKey,
+  workspaceBlobsProblem,
+  workspaceFilesProblem,
+  type WorkspaceState,
+} from '../../../contracts/workspaces.ts';
+import { TOOL_CATALOG } from '../../../contracts/tool-task.ts';
+import type { ToolFiles } from '../../../ports/tool-files.ts';
 import { DESKTOP_LIM, STREAM_TEST_ACTIVITY, type DesktopPolicy } from '../../../contracts/desktops.ts';
 import type { StreamKind } from '../../../contracts/streams.ts';
 import type { TurnCredentials } from '../../../ports/turn.ts';
@@ -55,7 +75,21 @@ export interface WorkspaceOpsDeps {
   readonly desktopLimiter?: RateLimiter;
   /** a person's owner key (api.ts: keyed with NOEMA_RUNNER_SECRET, review R15); default the unkeyed ownerKey (tests) */
   readonly ownerKey?: (personId: string) => string;
+  /** the published tool files (phase 5: a task's workspace.blobs); none: a task with blobs is not opened */
+  readonly toolFiles?: ToolFiles;
+  /** wait this long (api.ts: setTimeout; tests: the clock moves); none: runner.busy during the uploads is not tried again */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
+
+/** how long the reads and the uploads of one open's files may take in all, runner.busy retries included (code.open_workspace's
+    timeoutMs is above the runner's open, 150 s, plus this) */
+export const UPLOAD_BUDGET_MS = 90_000;
+/** how long a published file found unreadable for good is refused without trying it again (review 2 Q6), and how many such
+    files are remembered */
+export const UNREADABLE_MS = 5 * 60_000;
+const UNREADABLE_MAX = 512;
+/** the first wait after runner.busy, doubled up to 8 s */
+const BUSY_WAIT_MS = 500;
 
 /** where the terminal's WebSocket is on the API */
 export const TERMINAL_PATH = '/v1/workspaces/terminal';
@@ -87,14 +121,26 @@ const noRunner = (): NoemaError =>
 const notOpened = (rule: 'workspace.published' | 'workspace.desktops', reason: string, message: string): NoemaError =>
   new NoemaError('input.constraint', message, { params: { rule, reason } });
 
-/** the tools whose tasks run in a workspace, and the kind of image each needs */
-const WORKSPACE_TOOLS: Readonly<Record<string, 'terminal' | 'desktop'>> = { 'terminal@1': 'terminal', 'desktop@1': 'desktop' };
+/** the tools whose tasks run in a workspace (TOOL_CATALOG: terminal@1, desktop@1, blender@1, wireshark@1), the kind of image
+    each needs and the images it may name (none: any of its kind) */
+const WORKSPACE_TOOLS: Readonly<Record<string, { readonly kind: 'terminal' | 'desktop'; readonly images?: readonly string[] }>> =
+  Object.fromEntries(
+    Object.entries(TOOL_CATALOG)
+      .filter(([, t]) => t.workspace)
+      .map(([id, t]) => [
+        id,
+        { kind: t.desktop ? ('desktop' as const) : ('terminal' as const), ...(t.images ? { images: t.images } : {}) },
+      ]),
+  );
+
+/** a published task's workspace, with the pack it comes from (for its blobs) */
+type PublishedWorkspace = PublishedToolTask['workspace'] & { readonly publisher: string; readonly subject: string };
 
 export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps): void {
   const ownerKeyOf = d.ownerKey ?? ownerKey;
   const desktops: DesktopPolicy = d.desktops ?? 'published';
   /** the workspace a published pack's task names, null for a local pack's task (nothing named), or why it is refused */
-  const publishedWorkspace = async (input: OpenInput): Promise<NoemaError | PublishedToolTask['workspace'] | null> => {
+  const publishedWorkspace = async (input: OpenInput): Promise<NoemaError | PublishedWorkspace | null> => {
     if (input.publisher === undefined && input.subject === undefined) return null;
     if (!input.publisher || !input.subject)
       return new NoemaError('input.invalid', 'publisher and subject name the pack together', { params: { path: '/subject' } });
@@ -105,12 +151,89 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       return found.error.retryable
         ? found.error
         : notOpened('workspace.published', 'unreadable', `the published pack cannot be read: ${found.error.message}`);
-    const kind = found.value ? WORKSPACE_TOOLS[found.value.tool] : undefined;
+    const tool = found.value && Object.hasOwn(WORKSPACE_TOOLS, found.value.tool) ? WORKSPACE_TOOLS[found.value.tool] : undefined;
     const w = found.value?.workspace;
     const image = w && Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, w.image) ? WORKSPACE_IMAGES[w.image] : undefined;
-    if (!kind || !w || image?.kind !== kind)
+    if (!tool || !w || !image || image.kind !== tool.kind || (tool.images && !tool.images.includes(w.image)))
       return notOpened('workspace.published', 'no-task', `no published workspace task ${input.activityId} in that pack`);
-    return w;
+    // the reader checked them already; checked again against the image (its extensions, the sizes, no path twice)
+    const blobsWhy = w.blobs ? workspaceBlobsProblem(image, w.blobs, w.files) : null;
+    if (blobsWhy) return notOpened('workspace.published', 'unreadable', `the published task's files: ${blobsWhy}`);
+    if (w.blobs && Object.keys(w.blobs).length > 0 && !d.toolFiles)
+      return notOpened('workspace.published', 'no-source', 'this server cannot read published files, so it cannot open this task');
+    return { ...w, publisher: input.publisher, subject: input.subject };
+  };
+  /** the published files found unreadable for good (not there, another hash), by <publisher>/<subject>/<sha256>, until when
+      (review 2 Q6): a retry within UNREADABLE_MS is refused before a desktop is opened or a desktop open is spent */
+  const unreadable = new Map<string, number>();
+  const blobKey = (w: PublishedWorkspace, sha256: string): string => `${w.publisher}/${w.subject}/${sha256}`;
+  const knownUnreadable = (w: PublishedWorkspace): string | null => {
+    const now = d.now();
+    for (const [path, b] of Object.entries(w.blobs ?? {})) {
+      const until = unreadable.get(blobKey(w, b.sha256));
+      if (until === undefined) continue;
+      if (until > now) return path;
+      unreadable.delete(blobKey(w, b.sha256));
+    }
+    return null;
+  };
+  const markUnreadable = (w: PublishedWorkspace, sha256: string): void => {
+    if (unreadable.size >= UNREADABLE_MAX) {
+      const first = unreadable.keys().next();
+      if (!first.done) unreadable.delete(first.value);
+    }
+    unreadable.set(blobKey(w, sha256), d.now() + UNREADABLE_MS);
+  };
+  /** the reason a budget ran out (review P10): the open answers dependency.timeout, retryable */
+  const overBudget = (): NoemaError =>
+    new NoemaError('dependency.timeout', 'the starting files did not reach the desktop in time: try again', { retryable: true });
+  /** each blob's bytes (after the open, for a desktop that still needs them: review P9), each read bounded by what is left of
+      the budget `until` */
+  const readBlobs = async (
+    w: PublishedWorkspace,
+    until: number,
+  ): Promise<NoemaError | { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array }[]> => {
+    const out: { path: string; sha256: string; bytes: Uint8Array }[] = [];
+    for (const [path, b] of Object.entries(w.blobs ?? {})) {
+      if (!d.toolFiles) return notOpened('workspace.published', 'no-source', 'this server cannot read published files');
+      const left = until - d.now();
+      if (left <= 0) return overBudget();
+      const r = await d.toolFiles.get(
+        { publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes },
+        { timeoutMs: left },
+      );
+      if (!r.ok) {
+        if (r.error.retryable) return r.error;
+        markUnreadable(w, b.sha256);
+        return notOpened('workspace.published', 'unreadable', `the published file ${path} cannot be read: ${r.error.message}`);
+      }
+      out.push({ path, sha256: b.sha256, bytes: r.value });
+    }
+    return out;
+  };
+  /** the files into a desktop, one by one, each bounded by what is left of the budget `until` (review P10); runner.busy is
+      tried again within it. A file the runner has already (a reused desktop whose uploads were cut: review P8) is answered
+      ok by the runner */
+  const uploadAll = async (
+    runner: WorkspaceRunner,
+    id: string,
+    owner: string,
+    files: readonly { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array }[],
+    until: number,
+  ): Promise<NoemaError | null> => {
+    for (const f of files) {
+      let wait = BUSY_WAIT_MS;
+      for (;;) {
+        const left = until - d.now();
+        if (left <= 0) return overBudget();
+        const r = await runner.upload(id, owner, f, { timeoutMs: left });
+        if (r.ok) break;
+        if (r.error.code !== 'runner.busy' || !d.sleep || d.now() + wait > until) return r.error;
+        await d.sleep(wait);
+        wait = Math.min(wait * 2, 8_000);
+      }
+    }
+    return null;
   };
   const limited = async (limiter: RateLimiter | undefined, key: string): Promise<NoemaError | null> => {
     if (!limiter) return null;
@@ -168,6 +291,8 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
           ...(task.cwd !== undefined ? { cwd: task.cwd } : {}),
         }
       : asked;
+    // phase 5: the published files are read after the cheap checks and the open, and only for a desktop that needs them
+    const blobCount = task?.blobs ? Object.keys(task.blobs).length : 0;
     const imageId = input.image ?? (input.kind === 'desktop' ? 'desktop' : 'workspace');
     const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, imageId) ? WORKSPACE_IMAGES[imageId] : undefined;
     if (image && input.kind && image.kind !== input.kind)
@@ -188,6 +313,9 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
         return err(notOpened('workspace.desktops', 'local', 'a desktop opens only for a task of a published course here'));
     }
     if (!d.runner || !d.tickets) return err(noRunner());
+    // a starting file found unreadable a moment ago: refused before any desktop opens or any open is spent (review 2 Q6)
+    const bad = task && blobCount > 0 && !input.workspaceId ? knownUnreadable(task) : null;
+    if (bad) return err(notOpened('workspace.published', 'unreadable', `the published file ${bad} cannot be read`));
     const owner = ownerKeyOf(person);
     let reused = false;
     let state: WorkspaceState;
@@ -223,10 +351,24 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
         ...(input.files ? { files } : {}),
         ...(input.cwd !== undefined ? { cwd: input.cwd } : {}),
         ...(desktop ? { streams: servable() } : {}),
+        ...(desktop && task?.open !== undefined ? { open: task.open } : {}),
+        ...(desktop && blobCount > 0 ? { uploads: blobCount } : {}),
       });
       if (!r.ok) return r;
       state = r.value;
       reused = state.startedAt < before;
+      // a new desktop gets its files; a reused one only when its uploads were cut (the API stopped between the open and the
+      // last upload: review P8) or are still going (a second open while the first uploads), and the runner skips what it has
+      if (task && blobCount > 0 && (!reused || (state.uploadsPending ?? 0) > 0)) {
+        const until = d.now() + UPLOAD_BUDGET_MS;
+        const blobs = await readBlobs(task, until);
+        const failed = blobs instanceof NoemaError ? blobs : await uploadAll(d.runner, state.id, owner, blobs, until);
+        if (failed) {
+          // a desktop without its files is never handed out: it is closed, and the open may be tried again
+          await d.runner.close(state.id, owner);
+          return err(failed);
+        }
+      }
     }
     const ev = event(
       person,

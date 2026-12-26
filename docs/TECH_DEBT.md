@@ -274,6 +274,18 @@ summaries of these 397 terms (`releaseWarnings` lists none missing, so the gap i
 text is corrected in a new layer of `translations.json` (`from`: the next release), never in 1.2.0 itself. The owner
 may instead drop them from a later release and keep the English fallback until the review is done. Every later summary
 that comes English-only from the source needs el first, then ru, de and fr, in the same way.
+Release 1.3.0 (2026-12-24, phase-3 review S2-3-06 and S2-3-07, the owner's decision "Rewrite them, el and en only")
+rewrites the en and el summaries of the 268 terms that were written for a Greek tutor of Russian-speaking adults into
+general wording, in the informal register. Their ru, de and fr summaries still carry 1.2.0's wording, tutor-specific
+("для русскоязычных…", "für Russischsprachige…", "pour les russophones…", Greek examples) and often in the formal
+register (вы, Sie, vous): they need the same rewrite, from the new en text, in a later layer (corrections with `from` the
+next release), and then a fluent reader. The training scenarios (`src/features/teacher-dev/domain/scenarios.json`) are
+informal in en and el since that change; their ru (вы), de (Sie) and fr (vous) texts still address the teacher formally
+and need the same rewrite, with a new scenario version.
+Review round 4 (R4-03, R4-05, R4-06) brought the en and el names, the axis and template summaries and the remaining el
+summaries of 1.3.0 to the same general, informal wording; the ru, de and fr texts of those names and axis summaries
+(«Мост от русского языка», «Перевод RU → EL», "Übersetzung ins Griechische", the axes' ru summaries "для русскоязычных…")
+are still the source's and belong to the same TD-16 rewrite. The templates have an el summary only.
 
 ### TD-17 · The language domain's module-level singletons — 📋 open (2026-12-24, review P1-R1-08)
 **Left from P1 (review P1-R1-08, 2026-12-24):** the domain keeps three module-level singletons that the composition roots

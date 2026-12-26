@@ -12,13 +12,16 @@ import {
   ITEM_ID_PATTERN,
   LATE_POLICY_KINDS,
   MAX_ASSIGNMENT_TITLE,
+  MAX_ESTIMATE_MINUTES,
   MAX_EXTRA_DAYS,
   MAX_INSTRUCTIONS,
   MAX_ITEMS,
   MAX_POINTS,
   MAX_RECIPIENTS,
   PACK_ID_PATTERN,
+  WORK_KINDS,
 } from '../../assignments.ts';
+import { LOAD_MEASURES } from '../../workload.ts';
 import {
   CLIENT_KEY_PATTERN,
   MAX_PART_BYTES,
@@ -27,6 +30,7 @@ import {
   MAX_REASON,
   MAX_VERSIONS,
   MAX_TEXT,
+  SUBMIT_BODY_BYTES,
   PART_ID_PATTERN,
   PART_KINDS,
   SUBMISSION_ID_PATTERN,
@@ -81,6 +85,9 @@ const ASSIGNMENT_PROPS = {
   classDueAt: WHEN,
   latePolicy,
   points: int({ minimum: 1, maximum: MAX_POINTS }),
+  /** the teacher's estimate in minutes, and homework or a test (the homework load, S1-ASG) */
+  estimatedMinutes: int({ minimum: 1, maximum: MAX_ESTIMATE_MINUTES }),
+  workKind: oneOf(WORK_KINDS),
   status: oneOf(['draft', 'published']),
   phase: PHASE,
   adjusted: bool(),
@@ -115,6 +122,8 @@ const common = {
   dueAt: WHEN,
   latePolicy,
   points: int({ minimum: 1, maximum: MAX_POINTS }),
+  estimatedMinutes: int({ minimum: 1, maximum: MAX_ESTIMATE_MINUTES }),
+  workKind: oneOf(WORK_KINDS),
 };
 const ref = obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID }, ['tenantId', 'assignmentId']);
 const forLearner = obj({ learnerId: PERSON, ...ASSIGNMENT_PROPS }, ['learnerId', ...ASSIGNMENT_REQUIRED]);
@@ -402,12 +411,28 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assign.publish',
     context: 'C7',
     summary:
-      'Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager; a draft Claude made is published only by a person, which approves it.',
+      'Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager; a draft Claude made is published only by a person, which approves it. Work that takes a learner over a homework load limit (assign.check_workload) is published only with acknowledgeOverLimit: true, and that is recorded (input.constraint, rule over_load_limit, otherwise).',
     audiences: ['admin', 'teacher'],
-    input: ref,
-    output: obj({ ...ASSIGNMENT_PROPS, already: bool(), recipients: int({ minimum: 0 }) }, [...ASSIGNMENT_REQUIRED, 'already']),
+    input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, acknowledgeOverLimit: bool() }, ['tenantId', 'assignmentId']),
+    output: obj(
+      {
+        ...ASSIGNMENT_PROPS,
+        already: bool(),
+        recipients: int({ minimum: 0 }),
+        /** published over a load limit, acknowledged: how many learners, which days and measures */
+        overLimit: obj(
+          {
+            learners: int({ minimum: 1 }),
+            days: arr(str({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })),
+            measures: arr(oneOf(LOAD_MEASURES)),
+          },
+          ['learners', 'days', 'measures'],
+        ),
+      },
+      [...ASSIGNMENT_REQUIRED, 'already'],
+    ),
     errors: ['state.not_found', 'input.constraint'],
-    emits: ['AssignmentPublished'],
+    emits: ['AssignmentPublished', 'AssignmentPublishedOverLimit'],
     idempotent: true,
     nextActions: ['assign.list_assignees'],
     examples: [{ title: 'Send it', audience: 'teacher', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
@@ -618,6 +643,9 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Hand in your work, once: text, the results of the items scored on your device, and the parts you sent (each must have arrived, no larger than announced). Work done offline is handed in when back online with deviceAt, the time you pressed hand in; it counts when believable (not after the arrival, at most 72 hours before it, not before the assignment was published), otherwise the arrival counts. Sending it again with the same clientKey answers as the first time. The late policy decides: late with a penalty, or refused once closed.',
     audiences: ['learner'],
+    // a body of its own size, its largest valid input with a margin, not a person's 250 MiB (src/interfaces/body.ts,
+    // docs/adr/029, phase-3 review R4-01)
+    maxBodyBytes: SUBMIT_BODY_BYTES,
     input: obj(
       {
         tenantId: TENANT_ID,

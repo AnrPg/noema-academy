@@ -666,6 +666,28 @@ html.tt-open {
   display: grid;
   gap: 8px;
 }
+/* which saved file a program's check read (phase 5, Q2 A): shaded when that save is old or the file could not be read */
+.tt-saved {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--ink2);
+  background: var(--bg2);
+  border-radius: 8px;
+  padding: 4px 9px;
+  overflow-wrap: anywhere;
+}
+.tt-saved .tt-i {
+  width: 14px;
+  height: 14px;
+  color: var(--ink3);
+}
+.tt-saved.old {
+  background: var(--warn-bg);
+}
 .tt-res {
   display: grid;
   gap: 8px;
@@ -1793,4 +1815,439 @@ html.tt-open {
   font-size: 15px;
   font-weight: 600;
   margin: 0;
+}
+
+/* ---------- a program on the learner's computer (src/runtimes/tool-task/local.ts, helper.ts, devices.ts; the owner's picks of
+   the phase-6 mockups, 2026-12-26: M1 A the three steps in the task, M2 C the usual task with a strip where the picture would be
+   and Pop out on narrow screens, M3 A Settings › Devices, M4 B one blocker card with a way out, M5 A the place per course, M7 B
+   the result line). Same tokens as the rest; fits 320 px with nothing scrolling sideways. ---------- */
+.tt-mini {
+  --tt-r: 12px;
+  color: var(--ink);
+  min-width: 0;
+}
+.tt-mini .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* no rail while the Helper is set up: on a phone its row goes too (from 700 px the rail's column stays, empty) */
+@media (max-width: 699px) {
+  .tt-local > .tt-rail[hidden] {
+    display: none;
+  }
+}
+.tt-local .tt-stepbar[hidden],
+.tt-local .tt-stepmore[hidden] {
+  display: none;
+}
+.tt-localbody {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+.tt-lstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--tt-r);
+  background: var(--card);
+  font-size: 13px;
+  min-width: 0;
+}
+.tt-lstrip .ttl {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tt-lstrip .sub {
+  color: var(--ink3);
+  font-size: 12.5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tt-lstrip .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tt-ldot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.tt-ldot.wait {
+  background: var(--ink3);
+}
+.tt-ldot.bad {
+  background: var(--bad);
+}
+.tt-ldot.warn {
+  background: var(--warn);
+}
+/* Pop out sits in the strip on narrow screens only; on wide ones it is in ⋮ */
+.tt-ponly {
+  display: none;
+}
+@media (max-width: 699px) {
+  .tt-ponly {
+    display: inline-flex;
+  }
+}
+.tt-lpanel {
+  border: 1px dashed var(--line);
+  border-radius: var(--tt-r);
+  padding: 16px 12px;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+  color: var(--ink2);
+  background: var(--bg2, var(--card));
+  font-size: 13px;
+  min-width: 0;
+}
+.tt-lpanel p {
+  margin: 0;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+.tt-lpanel small {
+  color: var(--ink3);
+  font-size: 12px;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+.tt-lpanel > .tt-i {
+  width: 22px;
+  height: 22px;
+  color: var(--ink3);
+}
+.tt-lpanel .tt-acts {
+  justify-content: center;
+}
+.tt-savein {
+  display: inline-flex;
+  gap: 6px;
+  align-items: flex-start;
+  text-align: start;
+}
+.tt-setup,
+.tt-blk {
+  border: 1px solid var(--line);
+  border-radius: var(--tt-r);
+  background: var(--card);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.tt-setup h4,
+.tt-blk h4 {
+  margin: 0;
+  font-size: 15px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tt-setup > p,
+.tt-blk > p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.tt-ssteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.tt-ssteps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.tt-ssteps li.later {
+  opacity: 0.5;
+}
+.tt-ssteps .sn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.tt-ssteps .sn .tt-i {
+  width: 14px;
+  height: 14px;
+}
+.tt-ssteps li.now .sn {
+  border-color: var(--c);
+  background: var(--c-bg);
+  color: var(--c-ink, var(--ink));
+  font-weight: 600;
+}
+.tt-ssteps li.done .sn {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: transparent;
+}
+.tt-ssteps .tt {
+  font-weight: 600;
+  font-size: 13.5px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tt-ssteps .dd {
+  font-size: 12.5px;
+  color: var(--ink2);
+  margin: 2px 0 6px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tt-ssteps .okl {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--ok) 75%, var(--ink));
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tt-okbar,
+.tt-lerr {
+  margin: 0;
+  font-size: 12.5px;
+  border-radius: 8px;
+  padding: 4px 9px;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tt-okbar {
+  color: color-mix(in srgb, var(--ok) 70%, var(--ink));
+  background: var(--ok-bg);
+}
+.tt-lerr {
+  color: color-mix(in srgb, var(--bad) 70%, var(--ink));
+  background: var(--bad-bg);
+}
+.tt-okbar .tt-i,
+.tt-lerr .tt-i {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.tt-lnote {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink3);
+  overflow-wrap: anywhere;
+}
+.tt-coderow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tt-codein {
+  font: 600 19px/1.2 var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.28em;
+  width: 9.2ch;
+  max-width: 100%;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 6px;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 38px;
+}
+.tt-codein:focus {
+  outline: 2px solid var(--c);
+  outline-offset: 0;
+  border-color: var(--c);
+}
+.tt-or {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink3);
+  font-size: 12px;
+  margin: 0;
+}
+.tt-or::before,
+.tt-or::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+/* where to allow it: a small drawing of the browser's address bar and its switch */
+.tt-lnapic {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  font-size: 11.5px;
+  max-width: 300px;
+  min-width: 0;
+}
+.tt-lnapic .addr {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--bg2, var(--card));
+  padding: 2px 8px;
+  color: var(--ink2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tt-lnapic .lk {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  outline: 2px solid var(--c);
+  color: var(--c-ink, var(--ink));
+  flex: none;
+}
+.tt-lnapic .lk .tt-i {
+  width: 12px;
+  height: 12px;
+}
+.tt-lnapic .pop {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 6px 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-inline-start: 10px;
+  min-width: 0;
+}
+.tt-tgl {
+  width: 26px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--c-fill, var(--c));
+  position: relative;
+  flex: none;
+  display: inline-block;
+}
+.tt-tgl::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 2px;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+}
+.tt-tgl.off {
+  background: color-mix(in srgb, var(--ink3) 45%, transparent);
+}
+.tt-tgl.off::after {
+  inset-inline-end: auto;
+  inset-inline-start: 2px;
+}
+/* the small window that stays on top of the program (Document Picture-in-Picture) */
+.tt-pipbody {
+  margin: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font, system-ui, sans-serif);
+}
+.tt-mini {
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.tt-mini .st {
+  margin: 0;
+  font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+/* the place question: the computer card is off until the Helper is paired */
+.tt-pc.dis {
+  cursor: default;
+  opacity: 0.6;
+}
+/* Settings › Devices */
+.tt-devlist {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.tt-drow {
+  border: 1px solid var(--line);
+  border-radius: var(--tt-r);
+  background: var(--card);
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.tt-drow .hd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tt-drow .hd b {
+  font-size: 14px;
+}
+.tt-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  font-size: 12.5px;
+  margin: 0;
+}
+.tt-kv dt {
+  color: var(--ink3);
+}
+.tt-kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tt-progs {
+  display: grid;
+  gap: 4px;
+}
+.tt-progs > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.tt-progs .gone {
+  color: var(--ink3);
+}
+.tt-mono {
+  font-family: var(--mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
 }

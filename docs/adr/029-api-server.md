@@ -123,3 +123,85 @@ result envelope. The connector (src/connector) already speaks MCP with web Reque
 - We chose per-caller limits over one limit for all because a large limit for an anonymous caller is cheap to abuse, and
   over buffering in the Node server because a 500 MiB body would be held twice. The ingress in front of the API must allow
   as much (docs/API_SERVER.md, "Request bodies").
+
+## Body limits by operation (phase-3 review S1R3-03, S1R3-11, 2026-12-24)
+
+This section supersedes, where they differ, the sentences of "Body limits" above that give a person 250 MiB and the
+service 500 MiB on every operation, that fill one buffer of the declared `Content-Length`, and that read a refused body
+to its end. The owner's decision stands: users may upload up to 250 MiB, the platform team 500 MiB, a catalogue release
+512 MiB.
+
+- The large limits apply only to the operations whose input carries bulk data. Each declares it in its descriptor
+  (`capabilities.bulkBody`, or its own `capabilities.maxBodyBytes`), and `BULK_BODY_OPERATIONS` in
+  `src/interfaces/body.ts` names the same set, which a test holds to the registry: `pedagogy.import_release` (a catalogue
+  release, the service only, its own 512 MiB), `plan.import_framework` (up to 2000 learning outcomes), `assign.submit` (a
+  learner's hand-in) and `learn.share_events` (up to 500 learning events from the device).
+- On a bulk operation a person may send 250 MiB (`NOEMA_MAX_BODY_BYTES`), unless the operation is for the service only,
+  and the service 500 MiB (`NOEMA_MAX_SERVICE_BODY_BYTES`) or the operation's own limit. Every other operation takes
+  1 MiB from every signed-in caller (`NOEMA_MAX_SMALL_BODY_BYTES`), the limit all operations had before the owner's
+  decision. A caller with no token keeps 1 MiB everywhere.
+- A file never passes through the API: `assign.upload_part` answers a signed, resumable upload straight to the file store
+  (up to 250 MiB a part, `MAX_PART_BYTES`), so its own body is small and it is not a bulk operation.
+- Over MCP the tool is known before the body only from `Mcp-Name` (2026-07-28). A request of an older protocol, or one
+  without `Mcp-Name`, gets the small limit, so a bulk tool needs 2026-07-28 to send more than 1 MiB.
+- Nothing is allocated from `Content-Length`: the chunks are kept as they arrive and joined once at the end, so a client
+  that declares 250 MiB and sends one byte holds one byte. A declared length over the limit is still refused before a byte
+  is read.
+- One budget of bytes in flight serves the whole process, HTTP and MCP together (`NOEMA_BODY_BUDGET_BYTES`, default
+  1 GiB). A body takes its bytes from it as they arrive and gives them back when it is refused or once it is parsed. A
+  chunk that would pass the budget ends the request with 503, `Retry-After: 5`: code `dependency.unavailable`, rule
+  `bodyBudget`, retryable (HTTP); JSON-RPC error −32603 (MCP). The budget should be above the largest limit (512 MiB), or
+  that body is refused even when it is alone.
+- A body is decoded and parsed on the event loop. Only a bulk operation can be large, so only those can block other
+  requests for long: about 13 ms per MiB of small objects (a 117 MiB array took 1.6 s in the review), and the budget
+  bounds how many such bodies wait to be parsed at once. We keep the parse on the event loop for now: a worker thread would copy the bytes and
+  the parsed objects across, and the bulk operations are rare (imports by managers and operators, hand-ins).
+- An answer written before its request's body arrived whole (a 413, a 503, or a 401 or 404 that never read it) carries
+  `Connection: close`. The Node server then reads and throws away what the client still sends for at most 2 s or 1 MiB
+  (`UNREAD_GRACE`), so the client reads the answer rather than a reset, and destroys the socket. A refused body is no
+  longer read to its end for up to `requestTimeout` (600 s).
+- We chose a mark on each operation over a limit per caller alone because a large limit on every operation let any
+  learner reserve gigabytes with a few requests (S1R3-03), and a mark in the descriptor keeps the decision beside the
+  operation's schema.
+
+## A learner's operations and a share per caller (phase-3 review R4-01, R4-14, 2026-12-24)
+
+This section supersedes, where they differ, the sentences above that give `assign.submit` and `learn.share_events` the
+bulk limits, that let one caller take the whole budget, that join the chunks once at the end, and that a client reads
+the answer rather than a reset. The owner's decision stands: users may upload up to 250 MiB and the platform team
+500 MiB, on the operations whose input is that large.
+
+- `assign.submit` and `learn.share_events` no longer carry bulk data. Each declares a limit of its own
+  (`capabilities.maxBodyBytes`), sized from its schema's bounds with a margin, and that limit holds for every signed-in
+  caller there, the service included: `assign.submit` 2 MiB (`SUBMIT_BODY_BYTES` in `src/contracts/submissions.ts`: the
+  text of 50 000 characters, 200 results and 20 part ids, every character escaped, come to about 0.6 MiB) and
+  `learn.share_events` 4 MiB (`SHARE_BODY_BYTES` in `src/contracts/share.ts`: 500 events of about 8 KiB each, an envelope
+  of at most about 3.8 KiB and the event's own small data). A learner's files still go straight to the file store.
+- `NOEMA_OPERATION_BODY_BYTES` replaces such a limit too. On an operation that people call, the replaced limit holds for
+  every signed-in caller; on a service-only operation it is still granted only to the service holding its scopes.
+- The large limits stay on `plan.import_framework` (a person 250 MiB, the service 500 MiB) and on
+  `pedagogy.import_release` (the service, 512 MiB). So only a manager's or an operator's import can be large enough to
+  block the event loop while it is parsed.
+- One caller holds at most a quarter of the budget at once (`BODY_SHARE_DIVISOR` in `src/interfaces/body.ts`), or the
+  limit of the body being read where that is larger (a catalogue release from the service). A caller is keyed as the
+  rate limit keys it: a principal, and every caller with no token is one. A chunk past the caller's share is refused with
+  the same 503 and `Retry-After: 5` as a full budget, so one account that sends large bodies and stalls holds at most
+  256 MiB of the default 1 GiB, and everyone else's bodies still fit.
+- A body larger than the whole budget is refused with 413, not 503, because it could never fit and a retry would never
+  end. A budget below 1 GiB therefore refuses the largest bodies with 413; keep it above 512 MiB, and a quarter of it above
+  250 MiB.
+- The chunks are no longer joined into a second buffer: the body is decoded to text chunk by chunk, each chunk dropped
+  once decoded, so the budget counts what is held.
+- A client that keeps sending a refused body fast passes the grace of 1 MiB and may see the connection reset before it
+  reads the 413 or the 503. A client should treat a reset during a large upload like a 503 and retry later.
+- We chose a limit sized from the schema over keeping 250 MiB for learners because the largest valid input of either
+  operation is far below 250 MiB, and a share per caller over a limit on concurrent bodies because a share also bounds many
+  small bodies from one account.
+
+## A probe line from the learner's computer (phase 6, 2026-12-26)
+
+- `learn.check_tool_task` declares a limit of its own, 3 MiB (`CHECK_BODY_BYTES` in `src/contracts/companion.ts`), and is
+  in `BULK_BODY_OPERATIONS`: a task on the learner's computer (environment `companion`, ADR 083 and 084) sends the probe
+  line the Noema Companion gave the device, up to 1 MB (`COMPANION_LIM.lineBytes`), whose quotes are escaped in the body,
+  with the task's checks and the rest of the input. It holds for every signed-in caller there; every other input of the
+  operation is far smaller.

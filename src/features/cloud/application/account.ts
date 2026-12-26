@@ -5,6 +5,7 @@
  * the old screens' NoemaCloud (src/composition/cloud.ts) turns them into promises.
  */
 import { textOf } from '../../../kernel/text.ts';
+import { sha256Hex } from '../../../kernel/bytes.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, fromPromise, ok, OK_VOID, unwrap, type AsyncResult } from '../../../kernel/result.ts';
 import type { Auth } from '../../../ports/auth.ts';
@@ -42,15 +43,37 @@ export interface CloudAccountDeps {
   readonly chunkBytes?: number;
   /** The UI language's words: the self-test's step names and hints, and an error's words. */
   readonly i18n: Pick<I18n, 't' | 'err'>;
+  /** The sha256 (hex) of a file, off the page's main thread where the platform can (WebCrypto; review P7: a starting file of
+      32 MB hashed in plain JS holds the page for a third of a second). Default: the pure-JS sha256Hex. */
+  readonly sha256?: (b: Blob) => Promise<string>;
 }
 
-/** A file to share: a source's file, or an h5p@1 item's .h5p file (`act`). */
+/** the tool-files paths a pack names (its tool tasks' workspace.blobs, by sha256): a republish never deletes one of them, even
+    when this publish did not upload it (review P2) */
+export function namedToolFiles(base: string, pack: unknown): string[] {
+  const out = new Set<string>();
+  const items = (pack as { activities?: { items?: unknown } } | null)?.activities?.items;
+  for (const a of Array.isArray(items) ? (items as unknown[]) : []) {
+    const blobs = (a as { workspace?: { blobs?: unknown } } | null)?.workspace?.blobs;
+    if (!blobs || typeof blobs !== 'object') continue;
+    for (const b of Object.values(blobs as Record<string, unknown>)) {
+      const sha = (b as { sha256?: unknown } | null)?.sha256;
+      if (typeof sha === 'string' && /^[0-9a-f]{64}$/.test(sha)) out.add(`${base}/tool-files/${sha}`);
+    }
+  }
+  return [...out];
+}
+
+/** A file to share: a source's file, an h5p@1 item's .h5p file (`act`), or a workspace task's starting file (`tool`: its
+    sha256; phase 5, workspace.blobs), which only publishing carries: content-addressed at <owner>/<subject>/tool-files/<sha256>,
+    where the API reads it when it opens the task's desktop. */
 export interface ShareFile {
   readonly srcId: string;
   readonly blob: Blob;
   readonly name: string;
   readonly type?: string;
   readonly act?: boolean;
+  readonly tool?: string;
 }
 export interface SharedFile {
   readonly path: string;
@@ -144,6 +167,24 @@ export function createCloudAccount(d: CloudAccountDeps) {
       paths.push(...partPaths(path, r.chunks));
     }
     return { map, paths };
+  }
+  /** a workspace task's starting files, each one object (no parts: the API reads it whole) at <base>/tool-files/<sha256>,
+      checked against its sha256 first (d.sha256: WebCrypto in the page, review P7); the same bytes twice go once → their paths */
+  const hashOf = d.sha256 ?? (async (b: Blob): Promise<string> => sha256Hex(new Uint8Array(await b.arrayBuffer())));
+  async function publishToolFiles(base: string, files: readonly ShareFile[]): Promise<string[]> {
+    const paths: string[] = [];
+    for (const f of files) {
+      const sha = f.tool ?? '';
+      const path = `${base}/tool-files/${sha}`;
+      if (paths.includes(path)) continue;
+      if (!/^[0-9a-f]{64}$/.test(sha) || (await hashOf(f.blob)) !== sha)
+        throw new NoemaError('input.invalid', `the file ${f.name} is not the one its task names (its sha256 differs)`, {
+          params: { path: '/files' },
+        });
+      unwrap(await server.objects.put('noema-public', path, f.blob, 'application/octet-stream'));
+      paths.push(path);
+    }
+    return paths;
   }
   const fileMeta = (files: readonly ShareFile[], up: { paths: string[] }) => ({
     filePaths: up.paths,
@@ -274,7 +315,8 @@ export function createCloudAccount(d: CloudAccountDeps) {
       run(async () => {
         const u = me(),
           id = pack.subject.id,
-          files = o.files ?? [];
+          files = (o.files ?? []).filter(f => !f.tool),
+          tools = (o.files ?? []).filter(f => !!f.tool);
         let p: SharedPack = pack,
           m: ShareMeta = { ...meta, filePaths: [], sourceFiles: 0 };
         if (files.length) {
@@ -282,9 +324,17 @@ export function createCloudAccount(d: CloudAccountDeps) {
           p = { ...pack, sharedFiles: up.map };
           m = { ...meta, ...fileMeta(files, up) };
         }
+        if (tools.length) m = { ...m, filePaths: [...(m.filePaths ?? []), ...(await publishToolFiles(`${u.id}/${id}`, tools))] };
         const mine = await server.publicPacks.mine();
         const old = mine.ok ? mine.value.find(r => r['subject_id'] === id) : undefined;
-        const stale = pathsOf(old).filter(x => !(m.filePaths ?? []).includes(x));
+        // what the new version names stays: its files, and every starting file its tool tasks name, uploaded now or not (review
+        // P2: a republish never deletes the copy a published task still opens)
+        const named = new Set(namedToolFiles(`${u.id}/${id}`, p));
+        const kept = pathsOf(old).filter(x => named.has(x) && !(m.filePaths ?? []).includes(x));
+        // a kept one is still this version's, so its cleanup names it
+        if (kept.length) m = { ...m, filePaths: [...(m.filePaths ?? []), ...kept] };
+        const keep = new Set(m.filePaths ?? []);
+        const stale = pathsOf(old).filter(x => !keep.has(x));
         if (stale.length) {
           const r = await server.objects.remove('noema-public', stale);
           if (!r.ok) report('cloud.page.cleanup')(r.error);
@@ -347,7 +397,7 @@ export function createCloudAccount(d: CloudAccountDeps) {
         const id = textOf(row['id']);
         try {
           let p: SharedPack = pack;
-          const files = o.files ?? [];
+          const files = (o.files ?? []).filter(f => !f.tool); // a task's starting files are read from the published pack only
           if (files.length) {
             // files are named <share-id>.<source>.<ext>: the storage rules give them to exactly the same two people as the pack
             const up = await uploadShareFiles('noema-shared', f => `${id}.src-${f.safe}.${f.ext}`, files, o.onProgress);

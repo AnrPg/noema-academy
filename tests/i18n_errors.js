@@ -171,7 +171,7 @@ function contract(w, e, what, enParams) {
     const ws = I.t('err.runner.unavailable', { language: 'workspace' }, 'en'), go = I.t('err.runner.unavailable', { language: 'go' }, 'en');
     ok(ws === 'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.', 'language workspace → ' + ws);
     ok(go === 'Programs in go run on our code server, which cannot be reached right now. Try again in a moment.', 'a language → ' + go);
-    const src = ['src/features/code-runner/application/workspace-ops.ts', 'src/adapters/runner-http/workspaces-http.ts', 'src/adapters/terminal/tool.ts', 'src/adapters/device/terminal-gateway.ts', 'src/adapters/device/stream-gateway.ts']
+    const src = ['src/features/code-runner/application/workspace-ops.ts', 'src/adapters/runner-http/workspaces-http.ts', 'src/adapters/workspace-probe/tool.ts', 'src/adapters/device/terminal-gateway.ts', 'src/adapters/device/stream-gateway.ts']
       .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
     ok(src.every(t => t.includes("'" + ws + "'") && /params: \{ language: 'workspace'/.test(t) && !/language: '(?:bash|desktop)'/.test(t)), 'every workspace’s runner.unavailable is raised with language workspace and the catalog’s words');
     const el = I.t('err.runner.unavailable', { language: 'workspace' }, 'el');

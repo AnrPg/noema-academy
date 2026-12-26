@@ -13,6 +13,20 @@ import { pgFeedbackStore } from './feedback.ts';
 import { pgPeerStore } from './peer.ts';
 import { pgTutoringStore } from './tutoring.ts';
 import { pgOrgStore } from './org.ts';
+import { pgSchoolStore } from './school.ts';
+import { pgSchoolLibraryStore } from './school-library.ts';
+import { pgSsoStore } from './sso.ts';
+import { pgRosterStore } from './roster.ts';
+import { pgScheduleStore } from './schedule.ts';
+import { pgCalendarFeedStore } from './calendar.ts';
+import { pgExamStore } from './exams.ts';
+import { pgMarkingStore } from './marking.ts';
+import { pgExamDiagnosisStore } from './exam-diagnosis.ts';
+import { pgLessonStore } from './lessons.ts';
+import { pgMessagingStore } from './messaging.ts';
+import { pgWorkloadStore } from './workload.ts';
+import { pgOfficeStore } from './office.ts';
+import { pgGradesStore, pgPortfolioStore } from './grades.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -281,6 +295,21 @@ export const pgTenancyTx =
         plans: pgPlanningStore(tx),
         quality: pgItemStatsStore(tx),
         org: pgOrgStore(tx),
+        school: pgSchoolStore(tx),
+        library: pgSchoolLibraryStore(tx),
+        sso: pgSsoStore(tx),
+        roster: pgRosterStore(tx),
+        schedule: pgScheduleStore(tx),
+        exams: pgExamStore(tx),
+        marking: pgMarkingStore(tx),
+        examDiagnosis: pgExamDiagnosisStore(tx),
+        lessons: pgLessonStore(tx),
+        messaging: pgMessagingStore(tx),
+        calendar: pgCalendarFeedStore(tx),
+        workload: pgWorkloadStore(tx),
+        office: pgOfficeStore(tx),
+        grades: pgGradesStore(tx),
+        portfolio: pgPortfolioStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),

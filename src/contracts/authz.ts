@@ -29,8 +29,57 @@ export const ACTIONS = [
   'retention.manage',
   'erasure.request',
   'webhook.manage',
+  // a school's structure (S1-HIER, docs/adr/075): the actions a role given in a unit may allow there and below
+  'unit.manage',
+  'role.assign',
+  'calendar.manage',
+  'resource.manage',
+  'resource.reserve',
+  'class.staff',
+  // enrolment and the student record (S1-ENR, docs/adr/077): applications, the lifecycle, the office's part of the record
+  // and guardians; the support part (accommodations, the individual plan)
+  'enrolment.manage',
+  'record.support',
+  // the institution's library (S1-LIB, docs/adr/078): approve or return a version of an item shared in a unit
+  'library.approve',
+  // a school's announcements (TH1-COMM, docs/adr/082): to the school, a unit (and every unit below it) or a class
+  'announcement.publish',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
+
+/**
+ * The actions a role given in a unit may allow (S1-HIER, docs/adr/075): in that unit and every unit below it. learner.view
+ * and learner.assess hold towards the learners enrolled in a class of the unit's subtree.
+ */
+export const UNIT_ACTIONS = [
+  'unit.manage',
+  'role.assign',
+  'calendar.manage',
+  'resource.manage',
+  'resource.reserve',
+  'class.staff',
+  'learner.view',
+  'learner.assess',
+  'enrolment.manage',
+  'record.support',
+  'library.approve',
+  'announcement.publish',
+] as const satisfies readonly Action[];
+export type UnitAction = (typeof UNIT_ACTIONS)[number];
+
+/**
+ * The built-in roles that may be given in a unit, and what each allows there (docs/adr/075): an admin of a unit runs that
+ * part of the school (its units, roles, calendar, rooms and class staff, and sees and assesses its learners); a teacher
+ * of a unit reserves its rooms and sees and assesses its learners; staff of a unit keep its calendar and rooms. The
+ * database answers the same (inst.unit_builtin_allows, generated into 090_policies.sql from this list).
+ */
+export const UNIT_BUILTIN_ROLES: Readonly<Record<'admin' | 'teacher' | 'staff', readonly UnitAction[]>> = Object.freeze({
+  admin: UNIT_ACTIONS,
+  teacher: ['resource.reserve', 'learner.view', 'learner.assess'],
+  staff: ['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage', 'announcement.publish'],
+});
+export type UnitBuiltinRole = keyof typeof UNIT_BUILTIN_ROLES;
+export const UNIT_BUILTIN_ROLE_NAMES = Object.freeze(Object.keys(UNIT_BUILTIN_ROLES)) as readonly UnitBuiltinRole[];
 
 /**
  * The subject of the platform's own service (a Supabase service_role key: `service:<project ref>`). It founds the tenants
@@ -56,6 +105,44 @@ export type RowRule =
   | { readonly marked: { readonly tenant: string; readonly person: string } }
   /** the person is a member of the class in column `class` of that tenant (`teacher`: one of its teachers; inst.person_in_class) */
   | { readonly inClass: { readonly tenant: string; readonly class: string; readonly teacher?: boolean } }
+  /**
+   * the person may do `action` in the unit named by column `unit` of that tenant: a manager of the tenant, or a role given
+   * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/075)
+   */
+  | { readonly unitMay: { readonly tenant: string; readonly unit: string; readonly action: UnitAction } }
+  /**
+   * the person may do `action` towards the learner in column `person` (S1-ENR, docs/adr/077): a manager of the tenant, or a
+   * role given in a unit above one of the learner's running enrolments allows it; with `teachers`, also a teacher of a
+   * class the learner is in now (inst.person_may_for_learner)
+   */
+  | {
+      readonly learnerMay: { readonly tenant: string; readonly person: string; readonly action: UnitAction; readonly teachers?: boolean };
+    }
+  /**
+   * the person oversees the class in column `class` of that tenant: they may `learner.view` in its unit (the tree's unit of
+   * kind class) or a unit above it, while the switch `school` is on, or they manage the tenant (inst.person_oversees_class,
+   * docs/adr/081). It lets them read, never teach.
+   */
+  | { readonly oversees: { readonly tenant: string; readonly class: string } }
+  /**
+   * the person reads the conversation named by column `conversation` of that tenant: one of its two people, or (not
+   * `party`) a guardian of the learner under 18 of a conversation between staff and them who did not opt out
+   * (inst.person_in_conversation, docs/adr/082)
+   */
+  | { readonly inConversation: { readonly tenant: string; readonly conversation: string; readonly party?: boolean } }
+  /** the announcement named by column `announcement` of that tenant reached the person (inst.person_announced_to, docs/adr/082) */
+  | { readonly announcedTo: { readonly tenant: string; readonly announcement: string } }
+  /**
+   * the person may send the announcement named by column `announcement` of that tenant: it is scheduled or going now, and
+   * they made it, manage the tenant, may announce in its unit or teach its class (inst.person_sends_announcement, docs/adr/082)
+   */
+  | { readonly sendsAnnouncement: { readonly tenant: string; readonly announcement: string } }
+  /**
+   * the person is a guardian of the learner in column `ward` of that tenant and did not opt out of reading the learner's
+   * conversations with staff (inst.person_guardian_sees, docs/adr/088: a minor's office-hours bookings are read as their
+   * conversations are); a null column: never
+   */
+  | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -83,7 +170,45 @@ export interface TablePolicy {
 const MANAGE: readonly Role[] = ['owner', 'admin'];
 /** who keeps clients and bookings as a tutor (docs/adr/042) */
 const TUTORS: readonly Role[] = ['owner', 'admin', 'teacher'];
+/** the institution's staff: who uses its library (docs/adr/078) */
+const STAFF: readonly Role[] = ['owner', 'admin', 'teacher', 'staff'];
 const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
+/** the office: the managers and staff, who keep enrolments, applications and the record's details (S1-ENR) */
+const registrar = (tenant: string): RowRule => ({ member: { tenant, roles: ['owner', 'admin', 'staff'] } });
+
+/** a teacher of the row's class */
+const classTeacher: RowRule = { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } };
+/** who sets a unit's load limits (S1-HIER units, S1-ASG): the school's scope a manager, a unit's own also whoever may manage it */
+const loadLimitWriter: RowRule = {
+  any: [
+    manager('tenant_id'),
+    { all: [{ is: { column: 'scope', value: 'unit' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+  ],
+};
+
+/** an exam's staff (S1-ASM): a teacher of its class, a role allowing learner.assess in its unit or above, the managers */
+const examStaff = (): RowRule => ({
+  any: [
+    manager('tenant_id'),
+    { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+    { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.assess' } },
+  ],
+});
+
+/** a marker of an exam (S1-MARK): listed in the row's markers, and a member of the tenant's staff while they are */
+const examMarker = (): RowRule => ({ all: [{ listsSelf: 'markers' }, { member: { tenant: 'tenant_id', roles: STAFF } }] });
+
+/** S1-GRD: a class's teachers, whoever oversees it (S1-HIER), the managers */
+const classStaff: RowRule = { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] };
+/** S1-GRD: whoever may see the learner in `learner_id` (a teacher of a class they are in now, a unit role, a manager) */
+const seesLearner: RowRule = { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'learner.view', teachers: true } };
+/** S1-GRD: who sets grade rules — the school's a manager, a unit's also whoever may manage the unit */
+const gradeRulesWriter: RowRule = {
+  any: [
+    manager('tenant_id'),
+    { all: [{ is: { column: 'scope', value: 'unit' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+  ],
+};
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
@@ -131,7 +256,23 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         manager('tenant_id'),
       ],
     },
-    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        {
+          any: [
+            manager('tenant_id'),
+            // a guardian linked to a learner's record (enrol.link_guardian, S1-ENR) by the office or a role in the learner's unit
+            {
+              all: [
+                { is: { column: 'relation', value: 'guardian_of' } },
+                { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'object_id', action: 'enrolment.manage' } }] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
     delete: manager('tenant_id'),
   },
   {
@@ -333,7 +474,14 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     // invitations (E1-INV): a manager invites to any role it may give, a teacher invites learners; they see and revoke
     // their own, a manager every one. Accepting runs through inst.accept_invitation (the person is not a member yet)
     table: 'invitations',
-    select: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    // the office (staff) also sees, makes and takes back learner invitations: an offered place is one (S1-ENR, docs/adr/077)
+    select: {
+      any: [
+        manager('tenant_id'),
+        { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] },
+        { all: [registrar('tenant_id'), { is: { column: 'role', value: 'learner' } }] },
+      ],
+    },
     insert: {
       all: [
         { self: 'created_by' },
@@ -341,12 +489,18 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         {
           any: [
             manager('tenant_id'),
-            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher'] } }, { is: { column: 'role', value: 'learner' } }] },
+            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher', 'staff'] } }, { is: { column: 'role', value: 'learner' } }] },
           ],
         },
       ],
     },
-    update: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    update: {
+      any: [
+        manager('tenant_id'),
+        { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] },
+        { all: [registrar('tenant_id'), { is: { column: 'role', value: 'learner' } }] },
+      ],
+    },
     updateCheck: { all: [{ is: { column: 'status', value: 'revoked' } }, { self: 'revoked_by' }] },
   },
   {
@@ -360,21 +514,48 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         manager('tenant_id'),
         // a guardian sees their ward's enrolments (and so whether a share contract still runs)
         { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        // the office, and whoever may manage enrolments in the unit it counts in (S1-ENR)
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+        // whoever oversees the class (a role in its unit or above that allows learner.view: docs/adr/081)
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
       ],
     },
-    insert: { any: [] },
+    // accepting an invitation writes through inst.accept_invitation; the lifecycle (S1-ENR) starts a learner's enrolment
+    // that continues another, and changes an enrolment's state, as the office or a role in its unit; a roster source
+    // (S1-SSO, docs/adr/079): a manager enrols with no invitation, and ends such an enrolment (the office's update covers it)
+    insert: {
+      any: [
+        {
+          all: [
+            { is: { column: 'role', value: 'learner' } },
+            { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+          ],
+        },
+        { all: [manager('tenant_id'), { isNull: 'invitation_id' }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
   },
   {
     // class spaces (C4-SPACE): a manager or a teacher of the tenant makes one, as its first teacher; its members and the
     // tenant's managers see it
     table: 'class_spaces',
-    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'id' } }, manager('tenant_id')] },
+    select: {
+      any: [{ inClass: { tenant: 'tenant_id', class: 'id' } }, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'id' } }],
+    },
     insert: { all: [{ self: 'created_by' }, { any: [manager('tenant_id'), { member: { tenant: 'tenant_id', roles: ['teacher'] } }] }] },
   },
   {
     // a class's stream: its teachers and the tenant's managers post, its members read
     table: 'class_posts',
-    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
     insert: {
       all: [{ self: 'author_id' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
@@ -382,7 +563,13 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     // the Roadmaps attached to a class: as its stream
     table: 'class_roadmaps',
-    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
     insert: {
       all: [
         { self: 'attached_by' },
@@ -496,17 +683,22 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         },
       ],
     },
-    // a draft never published is deleted by those who may change it (041_plan_archive.sql: only a draft; phase-3 review
-    // S3-05); the use case narrows it to its author or a manager, as discarding
+    // a draft never published is deleted (041_plan_archive.sql: only a draft; phase-3 review S3-05) by those the use case
+    // lets delete it, as discarding (mayDiscardPlan): a manager, or its author while they may change it — a plan for no
+    // class, or a class's plan while they teach the class. A co-teacher does not delete another teacher's draft (S1R3-10)
     delete: {
       all: [
         { member: { tenant: 'tenant_id', roles: TUTORS } },
         { is: { column: 'status', value: 'draft' } },
         {
           any: [
-            { all: [{ self: 'made_by' }, { isNull: 'class_id' }] },
-            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
             manager('tenant_id'),
+            {
+              all: [
+                { self: 'made_by' },
+                { any: [{ isNull: 'class_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+              ],
+            },
           ],
         },
       ],
@@ -551,7 +743,23 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       all: [
         { self: 'created_by' },
         { member: { tenant: 'tenant_id' } },
-        { any: [{ member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'kind', value: 'enrol.joined' } }] },
+        {
+          any: [
+            { member: { tenant: 'tenant_id', roles: TUTORS } },
+            { is: { column: 'kind', value: 'enrol.joined' } },
+            // a school's conversations (docs/adr/082): any member tells the other person of a conversation of a new
+            // message (it names only the conversation, which the recipient reads only if it is theirs); an announcement
+            // is told by staff, the only ones who may make one (a unit role given to a staff member)
+            { is: { column: 'kind', value: 'comm.message' } },
+            { all: [{ is: { column: 'kind', value: 'comm.announcement' } }, { member: { tenant: 'tenant_id', roles: ['staff'] } }] },
+            // office hours (docs/adr/088): whoever books or cancels tells the other side (it names only the booking,
+            // which the recipient reads only if it is theirs)
+            { is: { column: 'kind', value: 'office.booked' } },
+            { is: { column: 'kind', value: 'office.cancelled' } },
+            // … and the worker reminds in the staff member's name (inst.office_remind; in memory, as that person)
+            { all: [{ is: { column: 'kind', value: 'office.reminder' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+          ],
+        },
       ],
     },
     update: { self: 'person_id' },
@@ -955,6 +1163,1189 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
+  // a school's structure (S1-HIER, docs/adr/075, 076). Every member reads the unit tree, its roles, its calendars and its
+  // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
+  {
+    table: 'org_units',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'parent_id', action: 'unit.manage' } }] },
+      ],
+    },
+    // a unit is changed (renamed, moved, archived) by whoever may manage it, and lands only where they may manage too
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'id', action: 'unit.manage' } }] },
+    updateCheck: {
+      any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'parent_id', action: 'unit.manage' } }],
+    },
+  },
+  // the closure table: written only by the trigger of 042 (security definer)
+  { table: 'org_unit_paths', select: { member: { tenant: 'tenant_id' } }, insert: { any: [] } },
+  {
+    table: 'role_definitions',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'created_by' }, manager('tenant_id')] },
+    update: manager('tenant_id'),
+  },
+  {
+    // a person sees the roles given to them; a manager, and whoever may give roles in the unit, see the unit's
+    table: 'unit_roles',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'granted_by' },
+        { isNull: 'revoked_at' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } }] },
+      ],
+    },
+    update: {
+      all: [
+        { isNull: 'revoked_at' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } }] },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { self: 'revoked_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } }] },
+      ],
+    },
+  },
+  {
+    table: 'calendars',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+      ],
+    },
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+      ],
+    },
+  },
+  {
+    table: 'calendar_periods',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+    delete: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+  },
+  {
+    // branding (docs/adr/076): every member reads it, the tenant's managers set it in their own name
+    table: 'branding',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
+  },
+  {
+    table: 'resources',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'resource.manage' } }] },
+      ],
+    },
+  },
+  {
+    // every member sees when a room is taken; a teacher, staff or manager reserves (or a role in the room's unit allows
+    // it); the person who reserved, a manager or whoever keeps the room's unit cancels
+    table: 'reservations',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'reserved_by' },
+        { is: { column: 'status', value: 'active' } },
+        {
+          any: [
+            { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'teacher', 'staff'] } },
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'resource.reserve' } },
+          ],
+        },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'active' } },
+        {
+          any: [
+            { all: [{ self: 'reserved_by' }, { member: { tenant: 'tenant_id' } }] },
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'resource.manage' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  // the institution's library (S1-LIB, docs/adr/078): its staff (owner, admin, teacher, staff) read the items and their
+  // published versions and make items and versions in their own name; a draft or a returned version is its maker's and
+  // of those who may approve in the item's unit (library.approve there or above), who decide on what is sent; the
+  // workflow and four eyes are the triggers' of 044_school_library.sql. Learners and guardians never see the library
+  {
+    table: 'library_items',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: {
+      any: [
+        { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'library.approve' } },
+      ],
+    },
+  },
+  {
+    table: 'library_versions',
+    select: {
+      any: [
+        {
+          all: [
+            { member: { tenant: 'tenant_id', roles: STAFF } },
+            { any: [{ is: { column: 'status', value: 'published' } }, { is: { column: 'status', value: 'superseded' } }] },
+          ],
+        },
+        { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'library.approve' } },
+      ],
+    },
+    insert: {
+      all: [{ self: 'made_by' }, { is: { column: 'status', value: 'draft' } }, { member: { tenant: 'tenant_id', roles: STAFF } }],
+    },
+    update: {
+      any: [
+        { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'library.approve' } },
+      ],
+    },
+  },
+  {
+    // a course copy: seen by who made it, the target class's teachers and the managers; made in one's own name by a
+    // teacher of the target class or a manager
+    table: 'course_copies',
+    select: {
+      any: [
+        { all: [{ self: 'copied_by' }, { member: { tenant: 'tenant_id' } }] },
+        { inClass: { tenant: 'tenant_id', class: 'to_class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'copied_by' },
+        { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'to_class_id', teacher: true } }] },
+      ],
+    },
+  },
+  {
+    // a class's co-teachers and assistants: seen by the class's members and the managers; added by its teachers, a
+    // manager, or a role in the class's unit that allows class.staff
+    table: 'class_staff',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'added_by' },
+        {
+          any: [
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'class.staff' } },
+          ],
+        },
+      ],
+    },
+  }, // a class at work (S1-CLS, docs/adr/081): its teachers and the tenant's managers run its groups, links, live lessons and
+  // attendance; its members read what is theirs; whoever oversees the class (unit roles that allow learner.view) reads
+  {
+    // a learner reads the group they are in; the class's teachers form, change and dissolve its groups
+    table: 'class_groups',
+    select: {
+      any: [
+        { all: [{ listsSelf: 'members' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'formed_by' },
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
+  {
+    // a class's video links: its members see them; its teachers add and remove them
+    table: 'class_video_links',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'added_by' },
+        { is: { column: 'status', value: 'active' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { is: { column: 'status', value: 'removed' } },
+        { self: 'removed_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
+  {
+    // a live session, its questions: its class's members see them; its teachers start, ask and end
+    table: 'live_sessions',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'started_by' },
+        { is: { column: 'status', value: 'open' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'ended_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'live_questions',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [{ self: 'asked_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  {
+    // a device that joined: the learner joins themselves; the class's members see who is in the room (every device shows
+    // how many joined: one shared state), the API shows a learner only the count
+    table: 'live_participants',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  {
+    // an answer: the learner's own (changed while the question is open); the teachers read them all
+    table: 'live_answers',
+    select: {
+      any: [
+        { self: 'learner_id' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    update: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  {
+    // a lesson's attendance sheet: the class's members see the lessons; its teachers open them and their check-in
+    table: 'attendance_lessons',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [{ self: 'opened_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  {
+    // a mark: the learner and their guardian read it; the teachers mark; a learner's own QR check-in marks them
+    table: 'attendance_records',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      any: [
+        {
+          all: [
+            { self: 'marked_by' },
+            { is: { column: 'source', value: 'teacher' } },
+            { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+          ],
+        },
+        {
+          all: [
+            { self: 'marked_by' },
+            { self: 'learner_id' },
+            { is: { column: 'source', value: 'qr' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+        { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+      ],
+    },
+    updateCheck: {
+      any: [
+        {
+          all: [
+            { self: 'marked_by' },
+            { is: { column: 'source', value: 'teacher' } },
+            { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+          ],
+        },
+        {
+          all: [
+            { self: 'marked_by' },
+            { self: 'learner_id' },
+            { is: { column: 'source', value: 'qr' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // an excuse: the learner, their guardian and the class's teachers read it; a guardian gives it, or the school for them
+    table: 'absence_excuses',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { all: [{ self: 'given_by' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'given_by' },
+        {
+          any: [
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+            manager('tenant_id'),
+          ],
+        },
+      ],
+    },
+  },
+  // enrolment, applications and the student record (S1-ENR, docs/adr/077). Sealed values only: the API opens a part for
+  // the people it is for. The office (managers and staff) and a role in the unit that allows enrolment.manage keep
+  // intakes, applications, the lifecycle, the details and the guardians; a role that allows record.support keeps the
+  // accommodations and the individual plan, which the learner's teachers read (the plan only when it is shared with them)
+  {
+    // every member sees an intake; anyone signed in an open one (families apply to it)
+    table: 'intakes',
+    select: { any: [{ member: { tenant: 'tenant_id' } }, { is: { column: 'open', value: 'true' } }] },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // the family sees its own applications; made only through inst.submit_application (the family is no member yet)
+    table: 'applications',
+    select: {
+      any: [
+        { self: 'applicant_id' },
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: { any: [] },
+    update: { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // the history: the learner, their guardians, the office and a role in the unit the enrolment counted in
+    table: 'enrolment_changes',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'changed_by' },
+        { any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // the details: the learner, their guardians, the office and a role in the learner's unit
+    table: 'student_records',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  {
+    // accommodations: the learner, their guardians, the managers, a role allowing record.support, and their teachers
+    // (who apply them)
+    table: 'accommodations',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support', teachers: true } },
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+    update: { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } },
+    updateCheck: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+  },
+  {
+    // the individual plan: as accommodations, but the teachers only when it is shared with them
+    table: 'individual_plans',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } },
+        {
+          all: [
+            { is: { column: 'audience', value: 'teachers' } },
+            { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support', teachers: true } },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+    update: { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } },
+    updateCheck: { all: [{ self: 'updated_by' }, { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'record.support' } }] },
+  },
+  {
+    // guardians: the learner, the guardian themselves, the office and a role in the learner's unit
+    table: 'guardian_links',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { all: [{ self: 'guardian_id' }, { member: { tenant: 'tenant_id' } }] },
+        registrar('tenant_id'),
+        { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'linked_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+    update: { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'linked_by' },
+        { any: [registrar('tenant_id'), { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'enrolment.manage' } }] },
+      ],
+    },
+  },
+  // single sign-on and children's sign-in (S1-SSO, docs/adr/079): a tenant's managers keep its connections, their
+  // verified domains and SCIM tokens; a class's teachers and the managers keep its sign-in page and its children's cards
+  // (a sign-in itself runs in inst.child_sign_in, security definer)
+  {
+    table: 'sso_connections',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+  },
+  { table: 'sso_domains', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'scim_tokens',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'class_sign_ins',
+    select: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+      ],
+    },
+  },
+  {
+    table: 'child_credentials',
+    select: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+    insert: {
+      all: [{ self: 'issued_by' }, { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] }],
+    },
+    update: { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+    updateCheck: {
+      all: [{ self: 'issued_by' }, { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] }],
+    },
+  },
+  // roster sources, their runs and changes, and the ExternalIdMap: the tenant's managers alone (S1-SSO)
+  {
+    table: 'roster_sources',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'connected_by' }] },
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'roster_runs',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    update: manager('tenant_id'),
+  },
+  { table: 'roster_changes', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  { table: 'external_ids', select: manager('tenant_id'), insert: manager('tenant_id'), update: manager('tenant_id') },
+  // a class's schedule (D1-SYL, docs/adr/080): its members read its syllabus, its publication schedule and its timetable;
+  // its teachers and the tenant's managers change them, in their own name. Every member sees when a meeting is held (as
+  // when a room is taken: 042's reservations); a class's teachers and the managers add and cancel its meetings
+  {
+    table: 'class_syllabi',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
+  {
+    table: 'content_releases',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [
+        { self: 'scheduled_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { self: 'scheduled_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    delete: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  {
+    table: 'timetables',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'meetings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { is: { column: 'status', value: 'active' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'active' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  // a school's announcements (TH1-COMM, docs/adr/082): read by whoever made one, the managers, whoever may announce in
+  // its unit (inherited down the tree), its class's teachers and the people it reached; made and changed in one's own
+  // name by one of those who may announce there. A school-wide one in a tenant with units names the root unit.
+  {
+    table: 'announcements',
+    select: {
+      any: [
+        { self: 'created_by' },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        { announcedTo: { tenant: 'tenant_id', announcement: 'id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { self: 'updated_by' },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { self: 'created_by' },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            { self: 'created_by' },
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'announcement.publish' } },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+          ],
+        },
+      ],
+    },
+  },
+  // who an announcement reached (kept when it goes): each reads their own, the one who sent it and the managers all;
+  // written by whoever sends it, of an announcement they may send
+  {
+    table: 'announcement_recipients',
+    select: { any: [{ self: 'person_id' }, { self: 'published_by' }, manager('tenant_id')] },
+    insert: {
+      all: [
+        { self: 'published_by' },
+        { member: { tenant: 'tenant_id' } },
+        { sendsAnnouncement: { tenant: 'tenant_id', announcement: 'announcement_id' } },
+      ],
+    },
+  },
+  // conversations (docs/adr/082, docs/SOCIAL.md): one per pair; read by its two people and, between staff and a learner
+  // under 18, by that learner's guardians who did not opt out; started by one of the two, in their own name
+  {
+    table: 'conversations',
+    select: {
+      any: [{ self: 'party_a' }, { self: 'party_b' }, { inConversation: { tenant: 'tenant_id', conversation: 'id' } }],
+    },
+    insert: {
+      all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id' } }, { any: [{ self: 'party_a' }, { self: 'party_b' }] }],
+    },
+    update: { all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'party_a' }, { self: 'party_b' }] }] },
+  },
+  // its messages: read as the conversation is; written only by its two people, in their own name; never changed
+  {
+    table: 'conversation_messages',
+    select: { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id' } },
+    insert: {
+      all: [
+        { self: 'author_id' },
+        { member: { tenant: 'tenant_id' } },
+        { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id', party: true } },
+      ],
+    },
+  },
+  // how far each reader has read: their own mark, of a conversation they read
+  {
+    table: 'conversation_reads',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id' } }] },
+    update: { self: 'person_id' },
+    updateCheck: { all: [{ self: 'person_id' }, { inConversation: { tenant: 'tenant_id', conversation: 'conversation_id' } }] },
+  },
+  // the school's rules for conversations: every member reads them (the screens show the rule in force), a manager sets them
+  {
+    table: 'messaging_rules',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'updated_by' }] },
+  },
+  // a guardian's rules for a ward: theirs to set while they are its guardian; the ward and the managers read them too
+  {
+    table: 'guardian_messaging_rules',
+    select: {
+      any: [{ all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'guardian_id' }, { self: 'ward_id' }] }] }, manager('tenant_id')],
+    },
+    insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+    update: { self: 'guardian_id' },
+    updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+  }, // the homework load (S1-ASG, docs/adr/086): every member reads the limits; the school's are a manager's, a unit's own
+  // are set by whoever may manage the unit (the trigger of 050_workload.sql refuses a limit above one higher up)
+  {
+    table: 'load_limits',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'set_by' }, loadLimitWriter] },
+    update: loadLimitWriter,
+    updateCheck: { all: [{ self: 'set_by' }, loadLimitWriter] },
+    delete: loadLimitWriter,
+  },
+  // work published over a limit: its class's teachers acknowledged it; they, the managers and the class's overseers read it
+  {
+    table: 'load_overrides',
+    select: { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ self: 'published_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+  },
+  // an oral check of authenticity: the class's teachers and the managers keep it (the class's overseers read it); the
+  // learner reads their own once the talk is scheduled (the API shows them its time only); flagged, it is staff's alone
+  {
+    table: 'oral_checks',
+    select: {
+      any: [
+        classTeacher,
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+        {
+          all: [
+            { self: 'learner_id' },
+            { member: { tenant: 'tenant_id' } },
+            { any: [{ is: { column: 'state', value: 'scheduled' } }, { is: { column: 'state', value: 'done' } }] },
+          ],
+        },
+      ],
+    },
+    insert: {
+      all: [{ self: 'requested_by' }, { is: { column: 'state', value: 'flagged' } }, { any: [classTeacher, manager('tenant_id')] }],
+    },
+    update: { any: [classTeacher, manager('tenant_id')] },
+  },
+  // a person's calendar feed (docs/adr/085): their own alone, as an active member of the tenant; never deleted by a person
+  // (disconnecting revokes it); a calendar app reads it only through inst.calendar_feed_use (security definer)
+  {
+    table: 'calendar_feeds',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+  }, // a school's exams (S1-ASM, docs/adr/087). The item bank is the staff's: learners never read an item; a member of staff
+  // adds items and versions in their own name, and changes an item they made (a manager, or a role allowing learner.assess
+  // in its unit, any of the unit's). A version is never changed.
+  {
+    table: 'exam_items',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: {
+      any: [
+        { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.assess' } },
+      ],
+    },
+    updateCheck: { all: [{ self: 'updated_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  {
+    table: 'exam_item_versions',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // an exam's header (its title, kind, day, rooms) is read by the tenant's members, like a room's bookings; its staff — a
+  // teacher of its class, a role allowing learner.assess in its unit or above, the managers — make and change it in
+  // their own name
+  {
+    table: 'exams',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // what makes it (blueprint, delivery, rubric, seed) and its variants: its staff alone
+  {
+    table: 'exam_plans',
+    select: examStaff(),
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_variants',
+    select: examStaff(),
+    insert: { all: [{ self: 'generated_by' }, examStaff()] },
+    delete: examStaff(),
+  },
+  // a sitting and the marks of a sheet: the learner, their guardians and the exam's staff (a sitting of a unit's exam
+  // names the learner's class, so its teachers see their learners)
+  {
+    table: 'exam_sittings',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_marks',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'marked_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'marked_by' }, examStaff()] },
+  },
+  // marking an exam (S1-MARK, docs/adr/089). The setup: its staff keep it; its markers read it
+  {
+    table: 'exam_marking',
+    select: { any: [examStaff(), examMarker()] },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // a script joins an anonymous code to its learner: the exam's staff alone (never a marker as such), and the learner and
+  // their guardians once a person released it
+  {
+    table: 'exam_scripts',
+    select: {
+      any: [
+        examStaff(),
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }, { is: { column: 'status', value: 'released' } }] },
+        {
+          all: [
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+            { is: { column: 'status', value: 'released' } },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // a response names a code, never a learner: the exam's staff record it; the markers it is given read it
+  {
+    table: 'exam_responses',
+    select: { any: [examStaff(), examMarker()] },
+    insert: { all: [{ self: 'recorded_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'recorded_by' }, examStaff()] },
+  },
+  // a score is never changed: given in one's own name by the exam's staff or a marker of the response (053's trigger
+  // checks the markers named are the response's); read by the staff, whoever gave it and the response's markers (the
+  // second marker's independence is the application's: a marker's queue never shows another's mark while one is due)
+  {
+    table: 'exam_scores',
+    select: { any: [examStaff(), { self: 'marked_by' }, examMarker()] },
+    insert: { all: [{ self: 'marked_by' }, { any: [examStaff(), examMarker()] }] },
+  },
+  // an appeal: filed in one's own name by the learner or a guardian of theirs; read by them, the exam's staff and its
+  // reviewer; moved on by the staff or the reviewer
+  {
+    table: 'exam_appeals',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+        { self: 'reviewer_id' },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'filed_by' },
+        {
+          any: [
+            { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+          ],
+        },
+      ],
+    },
+    update: { any: [examStaff(), { self: 'reviewer_id' }] },
+    updateCheck: { all: [{ self: 'updated_by' }, { any: [examStaff(), { self: 'reviewer_id' }] }] },
+  },
+  // the item analyses: the exam's staff; the flags they raise on items' versions: the tenant's staff, as the bank is
+  {
+    table: 'exam_item_analyses',
+    select: examStaff(),
+    insert: { all: [{ self: 'computed_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_item_flags',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'raised_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { member: { tenant: 'tenant_id', roles: STAFF } },
+  },
+  // the diagnosis after the score is final (LX-EXAM, docs/adr/090): the map is the exam's staff's; a learner's diagnosis
+  // is a draft only its staff read, until a person approves it — then the learner and their guardians read it too
+  {
+    table: 'exam_diagnosis_maps',
+    select: examStaff(),
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_diagnoses',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }, { is: { column: 'status', value: 'approved' } }] },
+        {
+          all: [
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+            { is: { column: 'status', value: 'approved' } },
+          ],
+        },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, { self: 'computed_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // office hours (S1-OFF, docs/adr/088): every member reads a person's (to book); a member of the staff keeps their own
+  {
+    table: 'office_hours',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'staff_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ self: 'staff_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // their bookings: read by the staff member, the attendee, whoever booked, the managers and, for a learner under 18, the
+  // guardians who did not opt out of reading the ward's conversations; made in one's own name for oneself or a ward;
+  // cancelled (never otherwise changed) by the staff member, the attendee, whoever booked or a guardian of the attendee
+  {
+    table: 'office_bookings',
+    select: {
+      any: [
+        { self: 'staff_id' },
+        { self: 'attendee_id' },
+        { self: 'booked_by' },
+        manager('tenant_id'),
+        { guardianSees: { tenant: 'tenant_id', ward: 'minor_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'booked_by' },
+        { is: { column: 'status', value: 'confirmed' } },
+        { member: { tenant: 'tenant_id' } },
+        { any: [{ self: 'attendee_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'attendee_id' } }] },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'confirmed' } },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            { self: 'staff_id' },
+            { self: 'attendee_id' },
+            { self: 'booked_by' },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'attendee_id' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  // a profile's settings: the person's alone (a member of the staff)
+  {
+    table: 'staff_profiles',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // its published parts: the school (staff and learners) reads every one; the families (guardians) those for families
+  // or public; anyone with the link the public ones (inst.office_public_profile); replaced whole by the person
+  {
+    table: 'staff_profile_parts',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'staff', 'teacher', 'learner'] } },
+        {
+          all: [
+            { member: { tenant: 'tenant_id' } },
+            { any: [{ is: { column: 'level', value: 'families' } }, { is: { column: 'level', value: 'public' } }] },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    delete: { self: 'person_id' },
+  },
+  // S1-GRD (docs/adr/091): the school's grade rules — read by its staff; the school's set by a manager, a unit's by whoever
+  // may manage the unit
+  {
+    table: 'grade_rules',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'set_by' }, gradeRulesWriter] },
+    update: gradeRulesWriter,
+    updateCheck: { all: [{ self: 'set_by' }, gradeRulesWriter] },
+  },
+  // the reviews of early warnings: the class's teachers, its overseers and the managers, never the learner or a family;
+  // never changed
+  {
+    table: 'warning_reviews',
+    select: classStaff,
+    insert: { all: [{ self: 'reviewed_by' }, classStaff] },
+  },
+  // progress reports: the class's teachers and the managers write them; they and the class's overseers read them; once
+  // sent, the learner and the guardians it went to read it (a sent one never changes: 055's trigger)
+  {
+    table: 'progress_reports',
+    select: {
+      any: [
+        classStaff,
+        { all: [{ is: { column: 'status', value: 'sent' } }, { self: 'learner_id' }] },
+        { all: [{ is: { column: 'status', value: 'sent' } }, { listsSelf: 'recipients' }] },
+      ],
+    },
+    insert: { all: [{ self: 'created_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+    update: { any: [classTeacher, manager('tenant_id')] },
+    updateCheck: { all: [{ self: 'updated_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+  },
+  // normalisation runs: the tenant's staff read them (methods and group statistics, no learner); a member of the staff
+  // records one in their name and reverts it in theirs (the API decides who may normalise: the school's grade rules)
+  {
+    table: 'normalisation_runs',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'applied_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ is: { column: 'status', value: 'active' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    updateCheck: { all: [{ is: { column: 'status', value: 'reverted' } }, { self: 'reverted_by' }] },
+  },
+  // the adjusted marks, read as the grade entries are; written with their run, only reverted after
+  {
+    table: 'normalised_marks',
+    select: {
+      any: [{ self: 'learner_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } }, classStaff],
+    },
+    insert: { all: [{ self: 'applied_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ is: { column: 'status', value: 'active' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    updateCheck: { is: { column: 'status', value: 'reverted' } },
+  },
+  // a learner's portfolio: theirs to keep; a piece shown to the school is read by whoever may see the learner, one shown to
+  // the family by their guardians too
+  {
+    table: 'portfolio_pieces',
+    select: {
+      any: [
+        { self: 'learner_id' },
+        {
+          all: [
+            { any: [{ is: { column: 'visibility', value: 'school' } }, { is: { column: 'visibility', value: 'family' } }] },
+            seesLearner,
+          ],
+        },
+        {
+          all: [
+            { is: { column: 'visibility', value: 'family' } },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+    update: { self: 'learner_id' },
+    delete: { self: 'learner_id' },
+  },
+  // the staff's comments on the pieces: written by whoever may see the learner, read by them and the learner
+  {
+    table: 'portfolio_comments',
+    select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
+    insert: { all: [{ self: 'author_id' }, seesLearner] },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -977,6 +2368,16 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('marked' in r) return `inst.person_marked(${ident(r.marked.tenant)}, ${ident(r.marked.person)})`;
   if ('inClass' in r)
     return `inst.person_in_class(${ident(r.inClass.tenant)}, ${ident(r.inClass.class)}, ${r.inClass.teacher ? 'true' : 'false'})`;
+  if ('oversees' in r) return `inst.person_oversees_class(${ident(r.oversees.tenant)}, ${ident(r.oversees.class)})`;
+  if ('unitMay' in r) return `inst.person_may_in_unit(${ident(r.unitMay.tenant)}, ${ident(r.unitMay.unit)}, ${literal(r.unitMay.action)})`;
+  if ('learnerMay' in r)
+    return `inst.person_may_for_learner(${ident(r.learnerMay.tenant)}, ${ident(r.learnerMay.person)}, ${literal(r.learnerMay.action)}, ${r.learnerMay.teachers ? 'true' : 'false'})`;
+  if ('inConversation' in r)
+    return `inst.person_in_conversation(${ident(r.inConversation.tenant)}, ${ident(r.inConversation.conversation)}, ${r.inConversation.party ? 'true' : 'false'})`;
+  if ('announcedTo' in r) return `inst.person_announced_to(${ident(r.announcedTo.tenant)}, ${ident(r.announcedTo.announcement)})`;
+  if ('sendsAnnouncement' in r)
+    return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
+  if ('guardianSees' in r) return `inst.person_guardian_sees(${ident(r.guardianSees.tenant)}, ${ident(r.guardianSees.ward)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1015,6 +2416,11 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'security_events_sweep',
   'audit_unanchored',
   'audit_anchor_put',
+  // a school's scheduled announcements (docs/adr/082)
+  'comm_due_announcements',
+  'comm_announcement_failed',
+  // reminders of office hours (docs/adr/088)
+  'office_remind',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
@@ -1046,6 +2452,24 @@ function renderGrants(): string[] {
   ];
 }
 
+/** What each built-in role allows when given in a unit (UNIT_BUILTIN_ROLES), for inst.person_may_in_unit (042). */
+function renderUnitRoles(): string[] {
+  const arms = Object.entries(UNIT_BUILTIN_ROLES).map(
+    ([role, actions]) => `    when ${literal(role)} then p_action = any (array[${actions.map(literal).join(', ')}])`,
+  );
+  return [
+    '-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/075): inst.person_may_in_unit asks it',
+    'create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean',
+    '  language sql immutable set search_path = inst, pg_temp as $$',
+    '  select case p_role',
+    ...arms,
+    '    else false end',
+    '$$;',
+    'revoke all on function inst.unit_builtin_allows(text, text) from public;',
+    '',
+  ];
+}
+
 /** The row-level security of every table (dropped and created again: safe to run more than once). */
 export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): string {
   const out: string[] = [
@@ -1054,6 +2478,7 @@ export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): st
     '-- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.',
     '',
   ];
+  if (policies === TABLE_POLICIES) out.push(...renderUnitRoles());
   for (const p of policies) {
     const t = `inst.${ident(p.table)}`;
     out.push(`-- ${p.table}`, `alter table ${t} enable row level security;`);
@@ -1082,6 +2507,20 @@ export interface RowFacts {
   marked(tenant: string, person: string): boolean;
   /** the person is a member (`teacher`: a teacher) of the class in the tenant (inst.person_in_class) */
   inClass(tenant: string, classId: string, teacher: boolean): boolean;
+  /** the person may do `action` in the unit (inst.person_may_in_unit) */
+  mayInUnit(tenant: string, unit: string, action: UnitAction): boolean;
+  /** the person may do `action` towards a learner (`teachers`: or teaches them now; inst.person_may_for_learner) */
+  mayForLearner(tenant: string, learner: string, action: UnitAction, teachers: boolean): boolean;
+  /** the person oversees the class in the tenant (inst.person_oversees_class) */
+  oversees(tenant: string, classId: string): boolean;
+  /** the person reads (`party`: is one of the two of) the conversation (inst.person_in_conversation); absent: never */
+  inConversation?(tenant: string, conversation: string, party: boolean): boolean;
+  /** the announcement reached the person (inst.person_announced_to); absent: never */
+  announcedTo?(tenant: string, announcement: string): boolean;
+  /** the person may send the announcement (inst.person_sends_announcement); absent: never */
+  sendsAnnouncement?(tenant: string, announcement: string): boolean;
+  /** the person is a guardian of the learner who reads their conversations (inst.person_guardian_sees); absent: never */
+  guardianSees?(tenant: string, ward: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -1113,6 +2552,41 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.inClass.tenant);
     const c = text(r.inClass.class);
     return t !== null && c !== null && f.inClass(t, c, r.inClass.teacher ?? false);
+  }
+  if ('oversees' in r) {
+    const t = text(r.oversees.tenant);
+    const c = text(r.oversees.class);
+    return t !== null && c !== null && f.oversees(t, c);
+  }
+  if ('unitMay' in r) {
+    const t = text(r.unitMay.tenant);
+    const u = text(r.unitMay.unit);
+    return t !== null && u !== null && f.mayInUnit(t, u, r.unitMay.action);
+  }
+  if ('learnerMay' in r) {
+    const t = text(r.learnerMay.tenant);
+    const p = text(r.learnerMay.person);
+    return t !== null && p !== null && f.mayForLearner(t, p, r.learnerMay.action, r.learnerMay.teachers ?? false);
+  }
+  if ('inConversation' in r) {
+    const t = text(r.inConversation.tenant);
+    const c = text(r.inConversation.conversation);
+    return t !== null && c !== null && (f.inConversation?.(t, c, r.inConversation.party ?? false) ?? false);
+  }
+  if ('announcedTo' in r) {
+    const t = text(r.announcedTo.tenant);
+    const a = text(r.announcedTo.announcement);
+    return t !== null && a !== null && (f.announcedTo?.(t, a) ?? false);
+  }
+  if ('sendsAnnouncement' in r) {
+    const t = text(r.sendsAnnouncement.tenant);
+    const a = text(r.sendsAnnouncement.announcement);
+    return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
+  }
+  if ('guardianSees' in r) {
+    const t = text(r.guardianSees.tenant);
+    const w = text(r.guardianSees.ward);
+    return t !== null && w !== null && (f.guardianSees?.(t, w) ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

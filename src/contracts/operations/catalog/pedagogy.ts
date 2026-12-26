@@ -347,8 +347,10 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Import a release of the pedagogy catalogue (made by tools/pedagogy_import): checked, kept under its version for good, announced once. The same release again changes nothing and announces nothing; other content under a version already kept is refused (input.constraint, rule version_taken).',
     description:
-      'Platform operators only (the scope pedagogy:import, which no person’s token carries). Its body may be up to 512 MiB (a whole release; the service has 500 MiB for every other operation, a person 250 MiB; NOEMA_OPERATION_BODY_BYTES changes it). A release never changes; a correction becomes a new version. Decisions: the proposals this release approves and those the operator rejects, decided once (a proposal decided before keeps its decision), counted in decided.',
+      'Platform operators only (the scope pedagogy:import, which no person’s token carries). Its body may be up to 512 MiB (a whole release; the service has 500 MiB on the other operations that carry bulk data and 1 MiB on the rest; NOEMA_OPERATION_BODY_BYTES changes it). A release never changes; a correction becomes a new version. Decisions: the proposals this release approves and those the operator rejects, decided once (a proposal decided before keeps its decision), counted in decided.',
     audiences: ['service'],
+    // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
+    bulkBody: true,
     scope: 'pedagogy:import',
     // a whole release, from the platform's service only: the most one JSON text can be (src/interfaces/body.ts)
     maxBodyBytes: MAX_RELEASE_BODY,

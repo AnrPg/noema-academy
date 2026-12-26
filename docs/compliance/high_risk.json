@@ -11,6 +11,9 @@
     "Ξ20": { "point": "3(b), 3(c)", "why": "Mastery criteria evaluate outcomes and propose a level test (the appropriate level)." },
     "Ξ22": { "point": "3(b)", "why": "The class picture evaluates what a class has mastered and proposes groups and a feedback lesson (steers teaching)." },
     "Ξ23": { "point": "3(b)", "why": "Teachers' observations, counter-evidence and re-estimates change the evaluation of a learner's mastery." },
-    "Ξ28": { "point": "3(b)", "why": "Outcome evaluation decides which interventions and policies are used to steer learning." }
+    "Ξ28": { "point": "3(b)", "why": "Outcome evaluation decides which interventions and policies are used to steer learning." },
+    "Ζ5": { "point": "3(b)", "why": "Early warnings evaluate a learner's attendance, work and grades against thresholds and suggest that the staff act (steer support)." },
+    "Ζ6": { "point": "3(b)", "why": "An AI may draft the comment of a progress report, which evaluates a learner's outcomes for the family." },
+    "Ζ7": { "point": "3(b)", "why": "Normalisation, IRT above all, changes the grade a learner's outcome is read at (evaluates learning outcomes)." }
   }
 }

@@ -57,6 +57,20 @@ tasks here in the same way before it closes.
 | LX-TDX | no AI system | yes | medium | P17 |
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
+| S1-HIER | no AI system | yes | low | P19 |
+| S1-ENR | no AI system | yes | medium | P20 |
+| S1-LIB | no AI system | yes | low | P21 |
+| S1-SSO | no AI system | yes | medium | P22 |
+| D1-SYL | no AI system | yes | low | P23 |
+| S1-CLS | no AI system | yes | medium | P24 |
+| TH1-COMM | no AI system | yes | low | P25 |
+| L4-ICS | no AI system | yes | low | P29 |
+| S1-ASG | no AI system | yes | medium | P26 |
+| S1-ASM | no AI system | yes | high | P27 |
+| S1-MARK | no AI system | yes | high | P30 |
+| S1-OFF | no AI system | yes | low | P28 |
+| LX-EXAM | no AI system | yes | high | P31 |
+| S1-GRD | high-risk | yes | high | P32 |
 
 ## Tasks
 
@@ -335,3 +349,209 @@ tasks here in the same way before it closes.
 - **Risk:** medium. A teacher's weak criteria would harm them in the hands of a head teacher; suggestions are worked out
   when asked and never stored, reach no third person, and neither the audit log nor any event carries them.
 - **Oversight:** the teacher decides what to practise; a suggestion decides nothing about anyone.
+
+### S1-HIER
+
+- **AI Act:** no AI system. A school's unit tree, the roles given in its units, its academic calendar, its branding and
+  own domain, its rooms and reservations, a class's co-teachers and assistants (ADR 075, 076): fixed rules; nothing is
+  inferred about anyone.
+- **Personal data:** yes, minimal. Who holds a role in which unit and who gave or ended it; who booked a room and when;
+  who helps in a class; who made or changed a unit, a calendar, the branding or a room. No learner is named in any of it.
+- **Risk:** low. A role that reached further than meant would widen who sees learners: a role holds in its unit and below
+  only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
+  and `iam.explain_access` says why in plain words.
+- **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.
+
+### S1-ENR
+
+- **AI Act:** no AI system. Applications, the waitlist, the enrolment lifecycle and the student record (ADR 077): fixed
+  rules; a freed place goes to the first on the waitlist; nothing is inferred about anyone.
+- **Personal data:** yes, including special-category data: accommodations and individual plans may rest on a learner's
+  health; applications name children and their families.
+- **Risk:** medium. Sealed under a key the database never sees, each part shown only to the people who need it, every
+  change with a reason in the audit log, events with ids only.
+- **Oversight:** a person decides every application and every change of enrolment; the waitlist only offers a place.
+
+### S1-LIB
+
+- **AI Act:** no AI system. The institution's library (items, content versions, their approval and publishing), course
+  templates and copying a course to a new term (ADR 078): fixed rules; nothing is inferred about anyone. Material an AI
+  drafted enters only after a person published or approved it.
+- **Personal data:** yes, minimal: who made, sent, approved, returned or published a version (with the note of a
+  return), who copied a course where. A version and a copy hold no learner data.
+- **Risk:** low. A copy or a library item that carried learners' work or names to another class: a version is built from
+  bodies with no learner field, copies are drafts for the whole class, and the gate checks that nothing about learners
+  comes along (`tests/course_copy.js`); a draft is seen only by its maker and those who may approve in its unit.
+- **Oversight:** a person sends, decides and publishes every version (never its own maker, never an agent); every change
+  and every refusal by a rule is in the audit log.
+
+### S1-SSO
+
+- **AI Act:** no AI system. A school's single sign-on connections, SCIM provisioning, children's picture codes and QR
+  cards, and rosters imported from its CSV, OneRoster, Google Classroom or School Data Sync (ADR 079): fixed rules; a
+  plan is the difference between two lists; nothing is inferred about anyone.
+- **Personal data:** yes. Names, school addresses, grades, classes and guardians of whole schools, children included, as
+  their sources give them; children's sign-in cards (a picture code and a QR secret); who configured, imported or
+  printed what.
+- **Risk:** medium. A wrong import would add or remove many people at once, and a guessed card would let someone in as
+  a child: every import is shown before it changes anything and applies only the plan seen; a sync that removes much
+  waits for a person; a domain signs in only once proved by DNS; cards lock after five wrong codes and a class's page
+  pauses after thirty wrong tries; secrets are sealed or kept as hashes; events carry ids and counts only.
+- **Oversight:** a manager previews and applies every import, and decides on every sync that waits; teachers print and
+  rotate their class's cards; every change, every print of cards and every refusal is in the audit log.
+
+### D1-SYL
+
+- **AI Act:** no AI system. A class's dated syllabus, the schedule on which its material opens in the tenant's time, its
+  weekly timetable and the lessons it makes (ADR 080): fixed rules; nothing is inferred about anyone.
+- **Personal data:** yes, minimal: who dated, released or timetabled what, which teacher teaches which lesson when and
+  where, who cancelled a lesson. No learner is named in any of it.
+- **Risk:** low. Material opening early or late, or a teacher or a room booked twice: a release opens at the tenant's own
+  time (summer time included), held-back material stays closed while the switch is off, and the database refuses a
+  teacher, a class or a room in two lessons at once.
+- **Oversight:** a class's teachers and the managers set every date, release and slot; every change and every refusal is
+  in the audit log.
+
+### S1-CLS
+
+- **AI Act:** no AI system. A class's standing groups (proposed by fixed rules — mixed levels, the same gap, or at
+  random — each with its reason), video links to outside apps, live lessons with questions and answers, and attendance
+  with QR check-in and guardians' excuses (ADR 081): nothing is inferred about anyone; no camera, voice or recording.
+- **Personal data:** yes. Which group a learner is in and why it was proposed, a learner's answers in a live lesson,
+  attendance per lesson, and the excuses guardians give (an illness, an appointment), learners under 18 included.
+- **Risk:** medium. A proposal read as a judgement of a learner, or attendance and excuses read by people who do not need
+  them: a proposal is a preview that changes nothing until the teacher forms the groups and its reason is a code, never a
+  score shown to a learner; a learner reads their own attendance and a guardian their child's only; events carry ids only.
+- **Oversight:** the teacher forms every group, runs every live lesson and marks or corrects attendance; every change and
+  every refusal is in the audit log.
+
+### TH1-COMM
+
+- **AI Act:** no AI system. A school's announcements and one-to-one conversations between staff, learners and guardians
+  (ADR 082): fixed rules decide who may write to whom; nothing is drafted, ranked or inferred about anyone, and none of it
+  is offered to agents.
+- **Personal data:** yes. What people write to each other and the announcements that reached them, including learners
+  under 18; a guardian's choices for a ward.
+- **Risk:** low. A message reaching a child against the family's or the school's wish: the strictest of the school's and
+  every guardian's rules decides, the guardians read a ward's conversations with staff unless they opted out, the rule in
+  force is shown with the conversation, and row-level security keeps every conversation to its two people (and those
+  guardians).
+- **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
+  log.
+
+### L4-ICS
+
+- **AI Act:** no AI system. A person's calendar feed (ADR 085): a secret address a calendar app fetches, with what the
+  person may read of their lessons, syllabus days, openings, due times, exams, office-hour bookings and school calendar,
+  by fixed rules; nothing is inferred about anyone, and none of it is offered to agents.
+- **Personal data:** yes. That a person keeps a feed, what it holds, when a calendar app last fetched it; the feed itself
+  carries the person's own timetable and, for a guardian, their ward's (with the ward's name).
+- **Risk:** low. Whoever holds the address reads that person's calendar: the address is a 256-bit secret derived by the
+  server and never stored (only its hash), shown only to its person and never over MCP, answers 404 the same way for every
+  failure, is reset or disconnected by its person and stops when they leave or the switch is off; a feed holds nothing
+  of a classmate or another learner, no grade and no work.
+- **Oversight:** each person connects, resets and disconnects their own feed; every change and every refusal is in the
+  audit log.
+
+### S1-ASG
+
+- **AI Act:** no AI system. Homework load limits per unit and the load of each learner across their classes, counted from
+  the teachers' estimates and the due dates by fixed rules; authenticity by a short oral check with a teacher (ADR 086):
+  no proctoring, no camera or voice, no AI detection and no machine verdict; the outcome is the teacher's judgement with
+  its reason. None of it is offered to agents.
+- **Personal data:** yes. The work due for a learner across their classes and when it goes over a limit; for an oral
+  check of a learner's work (learners under 18 included): why the teacher asked, when and where the talk is, the
+  teacher's notes and judgement; how the work came together (times, files, hand-in).
+- **Risk:** medium. A judgement about a minor's honesty, and assessment data read by people who do not need it: the
+  judgement is a person's, with its reason, after a talk the learner knows of; the learner sees the time and place only,
+  the family nothing, other teachers nothing of a class they do not teach; load views of many learners show other
+  classes' work without titles and the year group's heat map as counts only; events carry ids only.
+- **Oversight:** teachers set estimates and decide to publish over a limit (recorded and audited); every check is asked,
+  scheduled and recorded by a teacher and audited; a unit cannot raise the school's limits.
+
+### S1-ASM
+
+- **AI Act:** no AI system. Exams of a term, an item bank, blueprints, variants drawn by a seeded generator, accommodations
+  and oral sheets (ADR 087): fixed rules and a deterministic draw; nothing is generated, scored, ranked or inferred by a
+  model, and no change is taken from an agent (people only). It sits in the context of Annex III point 3 (assessment in
+  education): should a later task let a model draft items, mark answers or steer a learner's path, that task is classed
+  again (S1-MARK marks, item analysis and appeals; its items drafted by AI would be a person's to approve first).
+- **Personal data:** yes. Which exam each learner sits, their variant, minutes and room; the accommodations an exam applies
+  (often resting on health, art. 9 GDPR) and whether their result is comparable; the levels and notes of oral and practical
+  sheets.
+- **Risk:** high. A result that decides a learner's progress: a variant harder than another's, an accommodation applied
+  wrongly or seen by people who must not, a mark lost or changed. Variants fill the same blueprint and stay within a
+  difficulty tolerance (the comparability report; a draw outside it is refused); an accommodation that changes what is
+  measured waits for a person and then flags the result not comparable; the applied accommodations are sealed and opened
+  only for whoever may read the student record; marks keep the time they were given and the latest wins.
+- **Oversight:** people write every item, define every blueprint, generate the variants, decide every accommodation that
+  changes what is measured and give every mark; results reach a learner only once a person releases them (S1-MARK); no
+  proctoring (no camera, voice or emotion inference): variants and a short oral check stand in for it; every change and
+  every refusal is in the audit log.
+
+### S1-MARK
+
+- **AI Act:** no AI system. Marking an exam, blind marking under codes, moderation, the release of results, appeals and
+  item analysis (ADR 089): people give every mark that needs judgement; the key marks choice items and short answers that
+  match it, a fixed rule; item analysis is classical statistics a person reads. It sits in the context of Annex III point 3
+  (evaluating learning outcomes): should a later task let a model propose marks, they come as drafts a person approves
+  and that task is classed again. No proctoring.
+- **Personal data:** yes. Each learner's answers, marks with their markers and history, results, appeals and their
+  decisions (learners may be under 18; guardians appeal for them); markers' names on their marks.
+- **Risk:** high. A wrong, biased or lost mark decides a learner's progress. Blind marking under codes (markers never read
+  which learner has which code; an early reveal needs a reason and is audited as such); a sample marked twice with a
+  disagreement threshold and an agreed mark; marks never overwritten (a change names the mark it replaces and why); marks
+  locked when final; release only by a person's call, into the gradebook; appeals within a window, reviewed by someone
+  who did not mark the answer where possible, a regrade replacing (not erasing) the mark and correcting the gradebook
+  with its reason; no figure about fewer than five learners; no figure compares markers or teachers.
+- **Oversight:** people set up, mark, moderate, finalise, reveal, release, review and decide; an agent's or a service's
+  change is refused; item flags only inform the bank's authors, who decide; every change and refusal is audited.
+
+### S1-OFF
+
+- **AI Act:** no AI system. Office hours, booking a slot and the staff's public profiles (ADR 088): fixed rules decide
+  which slots are offered and who may book them; nothing is drafted, ranked or inferred about anyone, and none of it is
+  offered to agents.
+- **Personal data:** yes. Who meets whom and when, including learners under 18 and the guardians who book for them; what
+  a member of the staff chooses to show about themselves.
+- **Risk:** low. A child meeting an adult the family or the school did not want, or a profile showing more than its person
+  chose: a booking passes the rules of the school's conversations and the ward's guardians read it unless they opted out;
+  every part of a profile is off until its person switches it on (but the name and the role, which only the school sees),
+  an e-mail address or phone number is never shown unless switched on, and the public link never shows the call's link.
+- **Oversight:** people publish, book, cancel and choose every part; every change and every refused booking is in the audit
+  log.
+
+### LX-EXAM
+
+- **AI Act:** no AI system. The diagnosis after an exam's score is final (ADR 090): fixed rules read each learner's final
+  results per learning outcome (shares of points, the distractors a staff member tagged with a misconception, rubric
+  levels); nothing is generated, predicted or inferred by a model, nobody is ranked, and no change is taken from an agent.
+  It sits in the context of Annex III point 3 (evaluating learning outcomes, steering learning): should a later task let a
+  model read responses or write the report, that task is classed again.
+- **Personal data:** yes, of minors above all. What each learner has and has not mastered per outcome, the misconceptions
+  their answers point to, whether they sat with an accommodation that changes what is measured (shown as "supported",
+  never its reason), the approving teacher's note; guardians read their ward's.
+- **Risk:** high. A label that follows a child (a misconception read from one slip, a weak result read as a fixed trait), a
+  report shown to a family before a person checked it, a diagnosis that changes or second-guesses a mark, help or an
+  accommodation counted against a learner. Nothing runs before the scores are final (a strict state check) and nothing
+  changes a mark; one wrong option is a weak sign that decides no next step (two isomorph families at least); supported
+  performance is shown apart and never decides the state; a regrade makes the old diagnosis stale and withdraws a changed
+  approval; the learner model takes only independent evidence, through the learner's own share contract.
+- **Oversight:** a person sets the map, runs the diagnosis and approves each learner's report before the learner or a
+  guardian sees it; the suggestions of next work stay the teacher's; every change and every refusal is in the audit log.
+
+### S1-GRD
+
+- **AI Act:** high-risk (Annex III point 3(b); codes Ζ5, Ζ6, Ζ7). Early warnings evaluate a learner's attendance, work and
+  grades against thresholds; an AI may draft a progress report's comment; normalisation (IRT above all) changes the grade a
+  result is read at (ADR 091). The portfolio (ΣΤ9) uses no AI.
+- **Personal data:** yes. Attendance, work and grades read for warnings, the staff's reviews and notes; progress reports
+  and who they went to; adjusted grades; a learner's portfolio pieces, their notes and links, and the staff's comments.
+- **Risk:** high. A learner labelled by a warning or a report, a family reading what the staff did not approve, a grade
+  changed unfairly or opaquely by a model, teachers compared by their learners' results. Warnings are suggestions to the
+  class's staff only, with their reasons, reviewed by a person; reports reach the family only when a person sends them, an
+  AI's draft marked so; normalisation keeps every raw grade, is previewed, recorded and undoable, never compares groups
+  under 5 and never ranks a teacher.
+- **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
+  normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
+  audit log.

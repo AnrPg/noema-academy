@@ -45,6 +45,18 @@
   "email.notify.tutor.report.body": "Deine Lehrkraft hat einen Fortschrittsbericht zu den Stunden geschickt. Öffne die App, um ihn zu lesen.",
   "email.notify.tutor.reminder.subject": "Bald ist Unterricht",
   "email.notify.tutor.reminder.body": "Innerhalb des nächsten Tages ist eine Stunde gebucht. Öffne die App, um zu sehen, wann.",
+  "email.notify.comm.announcement.subject": "Eine neue Ankündigung deiner Schule",
+  "email.notify.comm.announcement.body": "Deine Schule hat eine Ankündigung für dich veröffentlicht. Öffne die App, um sie zu lesen.",
+  "email.notify.comm.message.subject": "Eine neue Nachricht",
+  "email.notify.comm.message.body": "Jemand an deiner Schule hat dir geschrieben. Öffne die App, um zu lesen und zu antworten.",
+  "email.notify.office.booked.subject": "Eine Buchung der Sprechstunde",
+  "email.notify.office.booked.body": "Ein Termin in der Sprechstunde wurde gebucht oder verschoben. Öffne die App, um zu sehen, wann und wo.",
+  "email.notify.office.cancelled.subject": "Eine Buchung der Sprechstunde wurde abgesagt",
+  "email.notify.office.cancelled.body": "Ein Termin in der Sprechstunde wurde abgesagt. Öffne die App, um zu sehen, welcher, und eine andere Zeit zu buchen.",
+  "email.notify.office.reminder.subject": "Bald Sprechstunde",
+  "email.notify.office.reminder.body": "Du hast innerhalb eines Tages einen Termin in der Sprechstunde. Öffne die App, um zu sehen, wann und wo.",
+  "email.notify.grades.report.subject": "Ein Lernbericht",
+  "email.notify.grades.report.body": "Die Schule hat dir einen Lernbericht geschickt. Öffne die App, um ihn zu lesen.",
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
 }

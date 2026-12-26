@@ -2,7 +2,10 @@
  * The gateway of tool-task@1 (docs/adr/057): where a check runs, by the tool's catalogue entry (src/contracts/tool-task.ts):
  *   · an environment observed on the device (LocalStack): the registry's adapter observes, the shared engine checks;
  *   · an environment observed through our API (the learner's real or free account): `remote`, with the learner's credential,
- *     which the device keeps encrypted and sends for that call only. No adapter of that tool is needed on the device.
+ *     which the device keeps encrypted and sends for that call only. No adapter of that tool is needed on the device;
+ *   · the program on the learner's own computer (environment companion, docs/adr/083): `local`, which asks the Companion for
+ *     the probe's line and grades it on the device, or, for a published task while online, sends the line to our API.
+ *     Noema prepares and removes nothing there (phase 6a).
  * A report also carries the snapshot's `partial` (the parts the tool could not read) and `observedAt`, as the server's answer does.
  * Used by the device (src/composition/tool-tasks-device.ts) and by the server's tests (src/composition/tool-tasks.ts).
  */
@@ -17,6 +20,10 @@ export interface GatewayDeps {
   readonly remote: ((req: ToolCheckRequest) => AsyncResult<ToolCheckReport>) | null;
   /** has the learner saved a credential for this tool on this device? */
   readonly hasCredential: (tool: string) => boolean;
+  /** the check of an environment observed by the Companion; none where the device has no Companion */
+  readonly local?: ((req: ToolCheckRequest) => AsyncResult<ToolCheckReport>) | null;
+  /** is the Companion paired here and does it have this tool's program (its status, cached: available() is synchronous)? */
+  readonly hasLocal?: (tool: string) => boolean;
 }
 
 export function createToolGateway(d: GatewayDeps): ToolGateway {
@@ -32,6 +39,7 @@ export function createToolGateway(d: GatewayDeps): ToolGateway {
     available(tool, environment) {
       const { tool: t, env } = envOf(tool, environment);
       if (!env) return false;
+      if (env.where === 'companion') return !!d.local && (d.hasLocal?.(tool) ?? false);
       return env.where === 'device' ? !!t : d.remote !== null && (!env.credential || d.hasCredential(tool));
     },
     async prepare(_activityId, tool, environment, spec): AsyncResult<PrepareReceipt> {
@@ -45,6 +53,9 @@ export function createToolGateway(d: GatewayDeps): ToolGateway {
     async check(req): AsyncResult<ToolCheckReport> {
       const { tool: t, env } = envOf(req.tool, req.environment);
       if (!env) return err(unknown(req.tool, req.environment));
+      // the learner's own computer: the Companion takes the snapshot
+      if (env.where === 'companion')
+        return d.local ? d.local(req) : err(new NoemaError('companion.absent', 'no Companion on this computer'));
       // an account is observed by our API: the device needs no adapter of that tool
       if (env.where === 'api') {
         if (!d.remote) return err(new NoemaError('dependency.unavailable', 'checks of a real account need the app’s account and our API'));

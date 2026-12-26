@@ -7,10 +7,10 @@
 name: ci
 on:
   pull_request:
-    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/supabase.sql', 'index.html', '.github/workflows/ci.yml']
+    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
   push:
     branches: [main]
-    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/supabase.sql', 'index.html', '.github/workflows/ci.yml']
+    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
   workflow_dispatch: {}
 permissions: { contents: read }
 concurrency:   # a newer push to the same pull request cancels the run still going for the older one
@@ -34,6 +34,8 @@ jobs:
         run: npm run format:check
       - name: unit tests (node --test, src/**/*.test.ts)
         run: npm run test:unit
+      - name: the Companion's local API — the schema the Rust side emits (companion/schema/companion-api.v1.json, which cargo test and the companion workflow's --print-schema diff keep current) agrees with src/contracts/companion.ts
+        run: node --test --experimental-strip-types --no-warnings companion/tests/schema.test.mjs
       - name: generators of the operation registry (OpenAPI, MCP, SDK, docs/api; golden files)
         run: npm run test:gen
       - name: bundles (esbuild) within their size budgets
@@ -85,6 +87,11 @@ jobs:
           print('round trip OK on', sys.platform)
       - name: source files travel inside the package (split PDF → parts → .noema.zip → unpack)
         run: python tests/package_sources.py
+      # the capture reader, digest, probe and extcap of the wireshark image (cloud/runner/images/wireshark), without tshark (its
+      # cases run inside the image: tools/runner_images_test.sh wireshark); the extcap uses a fifo, so Linux and macOS only
+      - name: Wireshark capture digest, probe and extcap (no tshark)
+        if: runner.os != 'Windows'
+        run: python tests/tool_capture_digest.py
       - name: picture extraction without poppler (PyMuPDF path)
         shell: python
         run: |

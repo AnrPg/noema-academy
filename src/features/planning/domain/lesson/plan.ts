@@ -59,6 +59,32 @@ export function mayDiscardPlan(asker: string, m: Membership, plan: LessonPlan, t
   return holds(m, MANAGERS) || (plan.madeBy === asker && mayEditPlan(asker, m, plan, teacherOfClass));
 }
 
+/**
+ * Why a plan is not copied (null: it is), docs/adr/060, 061: a draft of Claude's a manager rejected is never copied
+ * (`ai_draft_rejected`), a draft of Claude's a person discarded is never copied either (`ai_draft_discarded`: round 4
+ * R4-07, so the refusal never asks to discard it first), and Claude's draft pending review is copied only once a person
+ * has published it, which approves it (`ai_draft_unpublished`; phase-3 review round 3 S2-3-01..03, S1R3-04, S3R3-01).
+ * A copy of a draft would carry Claude's texts past the review: into the hands of someone who may not publish the
+ * original, out of the managers' queue, or, once discarded, into a plain unmarked plan.
+ */
+export function copyRefusal(
+  plan: Pick<LessonPlan, 'aiRef' | 'aiRejected' | 'status'>,
+): 'ai_draft_rejected' | 'ai_draft_discarded' | 'ai_draft_unpublished' | null {
+  if (plan.aiRejected) return 'ai_draft_rejected';
+  if (plan.aiRef === null || plan.status === 'published') return null;
+  return plan.status === 'discarded' ? 'ai_draft_discarded' : 'ai_draft_unpublished';
+}
+
+/**
+ * Why a plan is not archived (null: it may be), docs/adr/060: a discarded plan stays as a record, and Claude's draft is
+ * not archived while its review waits (round 3 S2-3-14): a person publishes, discards or deletes it, each of which
+ * settles its review item, so the managers' queue never holds an item for a plan the lists hide.
+ */
+export function archiveRefusal(plan: Pick<LessonPlan, 'aiRef' | 'status' | 'archivedAt'>): 'discarded' | 'ai_draft_unpublished' | null {
+  if (plan.status === 'discarded') return 'discarded';
+  return plan.aiRef !== null && plan.status === 'draft' && !plan.archivedAt ? 'ai_draft_unpublished' : null;
+}
+
 /** The terms a plan chooses, every axis together (sorted, once each). */
 export const planTerms = (p: PlanPedagogy): string[] => [...new Set(Object.values(p.terms).flat())].sort();
 

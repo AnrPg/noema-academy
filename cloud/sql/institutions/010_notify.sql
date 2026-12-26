@@ -30,10 +30,19 @@ create table if not exists inst.notifications (
   -- one notification of a kind per person and cause: telling it again changes nothing
   unique (person_id, kind, source)
 );
--- a database made before a kind was added gets the new list (the check is named by PostgreSQL)
-alter table inst.notifications drop constraint if exists notifications_kind_check;
-alter table inst.notifications add constraint notifications_kind_check
-  check (kind in ('share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder'));
+-- a database made before a kind was added gets the new list (the check is named by PostgreSQL); the kinds a later file
+-- added (048: comm.*) stay, so that running the files again keeps the notifications they allowed
+do $$
+declare
+  vals text[];
+begin
+  vals := array(select distinct x from unnest(array(
+            select m[1] from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)''', 'g') as m
+             where c.conrelid = 'inst.notifications'::regclass and c.conname = 'notifications_kind_check') || array['share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder']::text[]) as x);
+  execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
+  execute format('alter table inst.notifications add constraint notifications_kind_check check (kind in (%s))',
+                 (select string_agg(quote_literal(x), ', ' order by x) from unnest(vals) as x));
+end $$;
 create index if not exists notifications_person on inst.notifications (person_id, created_at desc);
 
 create table if not exists inst.notification_deliveries (

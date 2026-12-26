@@ -105,6 +105,9 @@
   "inst.space.sec.org": "Organisation",
   "inst.space.sec.practice": "Gestion",
   "inst.space.sec.teaching": "Enseignement",
+  "inst.space.tab.plans": "Plans",
+  "inst.space.tab.catalog": "Catalogue",
+  "inst.space.tab.training": "Pratique",
   "inst.space.sec.work": "Travaux",
   "inst.term.class": "Classe",
   "inst.term.class.tutor": "Groupe",
@@ -148,5 +151,7 @@
   "inst.term.lesson.university": "Cours magistral",
   "inst.term.lessons": "Cours",
   "inst.term.lessons.university": "Cours magistraux",
+  "inst.err.input.constraint.ai_draft_unpublished": "Le brouillon de Claude attend sa relecture : il n’est copié qu’une fois que tu l’as publié, et archivé qu’une fois que tu as décidé de son sort.",
+  "inst.err.input.constraint.ai_draft_discarded": "Un brouillon de Claude abandonné n’est jamais copié : il n’a jamais été publié.",
   "inst.err.auth.forbidden.ai_draft_author": "Seule la personne qui a demandé ce brouillon à Claude, ou un enseignant de sa classe, peut le publier."
 }

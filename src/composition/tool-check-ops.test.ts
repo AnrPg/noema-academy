@@ -36,6 +36,7 @@ const PACKS = {
           id: 'blender-bevel',
           runtime: 'tool-task@1',
           tool: 'fake@1',
+          environments: ['localstack', 'real'],
           steps: [{ id: 's', text: 't', hints: ['h1', 'h2'], checks: ['bevel'] }],
           checks: [{ id: 'bevel', path: 'items[name=cube].value.bevel', op: 'range', min: 0.09, max: 0.11 }],
         },
@@ -458,4 +459,215 @@ test('U18: a credential with every field at its largest passes the API server’
   };
   assert.equal(await send(MAX_HEADER_BYTES), 200);
   assert.equal(await send(), 431, 'Node’s default (16 KB) is too small for it');
+});
+
+test('phase 5: a published Blender task is observed with ITS probe targets, never the device’s, within the probes’ own time', async () => {
+  const { memoryWorkspaceRunner } = await import('../adapters/memory/workspace-runner.ts');
+  const { blenderTool } = await import('../adapters/blender/tool.ts');
+  const { ownerKey } = await import('../contracts/workspaces.ts');
+  const runner = memoryWorkspaceRunner({
+    now: () => T0,
+    imageProbe: (_i, t) => ({ blender: { main: t?.targets[0] ?? null, files: [] } }),
+  });
+  const opened = await runner.open({ owner: ownerKey('maria'), activity: 'mug', image: 'blender' });
+  assert.ok(opened.ok);
+  const packs = {
+    [`${PUBLISHER}/three-d`]: {
+      id: 'three-d',
+      activities: {
+        format: 'noema.activities/v1',
+        items: [
+          {
+            id: 'mug',
+            runtime: 'tool-task@1',
+            tool: 'blender@1',
+            environments: ['workspace'],
+            steps: [{ id: 's', text: 't', hints: [], checks: ['main'] }],
+            checks: [{ id: 'main', path: 'blender.main', op: 'equals', value: 'mug.blend' }],
+            workspace: { image: 'blender', probe: { targets: ['mug.blend'] } },
+          },
+        ],
+      },
+    },
+  };
+  let n = 0;
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
+  const store = memoryTenancy(memoryOutbox(() => T0));
+  const asked: number[] = [];
+  handleToolTaskOperations(bus, {
+    transact: store.transact,
+    now: () => T0,
+    newId: () => `id${String(++n).padStart(6, '0')}`,
+    tools: createToolRegistry({ fetch: () => Promise.reject(new Error('none')), now: () => T0 }, [blenderTool({ runner, now: () => T0 })]),
+    published: memoryToolTasks(packs),
+    deadlineMs: 20_000,
+    workspaceDeadline: ms => {
+      asked.push(ms);
+      return new AbortController().signal;
+    },
+  });
+  const r = await bus.call<{ passed: boolean }>(
+    'learn.check_tool_task',
+    {
+      activityId: 'mug',
+      tool: 'blender@1',
+      environment: 'workspace',
+      scope: opened.value.id,
+      publisher: PUBLISHER,
+      subject: 'three-d',
+      // the device claims an easier check: the pack's is graded
+      assertions: [{ id: 'main', path: 'blender.main', op: 'exists' }],
+      hintsUsed: 0,
+    },
+    me(),
+  );
+  assert.ok(r.ok, r.ok ? '' : r.error.message);
+  assert.equal(r.value.data.passed, true);
+  assert.deepEqual(runner.probes, [{ targets: ['mug.blend'] }], 'the published targets only');
+  assert.deepEqual(asked, [40_000], 'Blender’s probe 30 s + 10 s');
+});
+
+test('phase 5 review: the check asks only for its parts, hashes its checked files first, and answers which save it read (Q2 A)', async () => {
+  const { memoryWorkspaceRunner } = await import('../adapters/memory/workspace-runner.ts');
+  const { blenderTool } = await import('../adapters/blender/tool.ts');
+  const { wiresharkTool } = await import('../adapters/wireshark/tool.ts');
+  const { ownerKey } = await import('../contracts/workspaces.ts');
+  let saved: 'yes' | 'no' | 'broken' = 'yes';
+  let exported = false;
+  const runner = memoryWorkspaceRunner({
+    now: () => T0,
+    imageProbe: (image, t) =>
+      image === 'blender'
+        ? {
+            blender: {
+              main: t?.targets[0] ?? null,
+              files: [
+                saved === 'yes'
+                  ? { path: 'mug.blend', ok: true, savedAt: '2026-12-24T09:58:00Z', objects: [] }
+                  : { path: 'mug.blend', ok: false, error: saved === 'no' ? 'missing' : 'unreadable', savedAt: null },
+              ],
+            },
+          }
+        : {
+            wireshark: {},
+            captures: (t?.targets ?? []).map(p =>
+              p === 'exports/logins.pcapng' && !exported
+                ? { path: p, ok: false, error: 'missing' }
+                : { path: p, ok: true, savedAt: p === 'exports/logins.pcapng' ? 1766570700 : 1766570400.5, frames: 3 },
+            ),
+          },
+  });
+  const me0 = ownerKey('maria');
+  const blend = await runner.open({ owner: me0, activity: 'mug', image: 'blender' });
+  assert.ok(blend.ok);
+  const item = (id: string, tool: string, image: string, checks: unknown[], targets: string[], blobs?: Record<string, unknown>) => ({
+    id,
+    runtime: 'tool-task@1',
+    tool,
+    environments: ['workspace'],
+    steps: [{ id: 's', text: 't', hints: [], checks: [(checks[0] as { id: string }).id] }],
+    checks,
+    workspace: { image, probe: { targets }, ...(blobs ? { blobs } : {}) },
+  });
+  const packs = {
+    [`${PUBLISHER}/three-d`]: {
+      id: 'three-d',
+      activities: {
+        format: 'noema.activities/v1',
+        items: [
+          item(
+            'mug',
+            'blender@1',
+            'blender',
+            [{ id: 'main', path: 'blender.files[path=mug.blend].ok', op: 'equals', value: true }],
+            ['mug.blend'],
+          ),
+          item(
+            'render',
+            'blender@1',
+            'blender',
+            [{ id: 'png', path: 'files[path=renders/mug.png].sha256', op: 'equals', value: 'a'.repeat(64) }],
+            ['mug.blend'],
+          ),
+          item(
+            'dns',
+            'wireshark@1',
+            'wireshark',
+            [{ id: 'cap', path: 'captures[path=dns.pcapng].frames', op: 'equals', value: 3 }],
+            ['dns.pcapng'],
+          ),
+          // the shipped example's shape (review 2 Q1): the starting capture is a blob, the learner's export is not
+          item(
+            'login',
+            'wireshark@1',
+            'wireshark',
+            [{ id: 'exp', path: 'captures[path=exports/logins.pcapng].frames', op: 'equals', value: 3 }],
+            ['captures/login.pcapng', 'exports/logins.pcapng'],
+            { 'captures/login.pcapng': { sha256: 'b'.repeat(64), bytes: 1000 } },
+          ),
+        ],
+      },
+    },
+  };
+  let n = 0;
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
+  const store = memoryTenancy(memoryOutbox(() => T0));
+  handleToolTaskOperations(bus, {
+    transact: store.transact,
+    now: () => T0,
+    newId: () => `id${String(++n).padStart(6, '0')}`,
+    tools: createToolRegistry({ fetch: () => Promise.reject(new Error('none')), now: () => T0 }, [
+      blenderTool({ runner, now: () => T0 }),
+      wiresharkTool({ runner, now: () => T0 }),
+    ]),
+    published: memoryToolTasks(packs),
+    deadlineMs: 20_000,
+    workspaceDeadline: () => new AbortController().signal,
+  });
+  const check = (activityId: string, tool: string, scope: string) =>
+    bus.call<{ passed: boolean; saved?: unknown }>(
+      'learn.check_tool_task',
+      {
+        activityId,
+        tool,
+        environment: 'workspace',
+        scope,
+        publisher: PUBLISHER,
+        subject: 'three-d',
+        assertions: [{ id: 'x', path: 'files', op: 'exists' }],
+        hintsUsed: 0,
+      },
+      me(),
+    );
+  const r = await check('mug', 'blender@1', blend.value.id);
+  assert.ok(r.ok, r.ok ? '' : r.error.message);
+  assert.deepEqual(r.value.data.saved, { file: 'mug.blend', at: '2026-12-24T09:58:00Z' }, 'Checked mug.blend as saved at …');
+  assert.deepEqual(runner.probeOptions.at(-1), { parts: ['blender'], hashFirst: ['mug.blend'] });
+  saved = 'no';
+  const none = await check('mug', 'blender@1', blend.value.id);
+  assert.ok(none.ok);
+  assert.deepEqual(none.value.data.saved, { file: 'mug.blend', problem: 'missing' }, 'not saved yet: said, not a bare ✗');
+  saved = 'broken';
+  const broken = await check('mug', 'blender@1', blend.value.id);
+  assert.ok(broken.ok && (broken.value.data.saved as { problem?: string }).problem === 'unreadable');
+  // a check of files.* alone (review P4): the runner is asked for files only, and its files hashed first (P11)
+  const files = await check('render', 'blender@1', blend.value.id);
+  assert.ok(files.ok);
+  assert.deepEqual(runner.probeOptions.at(-1), { parts: ['files'], hashFirst: ['renders/mug.png', 'mug.blend'] });
+  assert.equal(files.value.data.saved, undefined, 'no image probe: no saved line');
+  const shark = await runner.open({ owner: me0, activity: 'dns', image: 'wireshark' });
+  assert.ok(shark.ok);
+  const w = await check('dns', 'wireshark@1', shark.value.id);
+  assert.ok(w.ok, w.ok ? '' : w.error.message);
+  assert.deepEqual(w.value.data.saved, { file: 'dns.pcapng', at: '2025-12-24T10:00:00.500Z' }, 'a capture’s savedAt (seconds) as ISO');
+  // review 2 Q1: the line names the export the learner makes, never the starting capture: missing before it, then its time
+  const login = await runner.open({ owner: me0, activity: 'login', image: 'wireshark' });
+  assert.ok(login.ok);
+  const l1 = await check('login', 'wireshark@1', login.value.id);
+  assert.ok(l1.ok, l1.ok ? '' : l1.error.message);
+  assert.deepEqual(l1.value.data.saved, { file: 'exports/logins.pcapng', problem: 'missing' }, 'We found no saved exports/…');
+  exported = true;
+  const l2 = await check('login', 'wireshark@1', login.value.id);
+  assert.ok(l2.ok);
+  assert.deepEqual(l2.value.data.saved, { file: 'exports/logins.pcapng', at: '2025-12-24T10:05:00.000Z' });
 });

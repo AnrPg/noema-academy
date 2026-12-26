@@ -10,22 +10,24 @@
  * Every answer: X-Correlation-Id, traceparent, RateLimit-Policy and RateLimit (IETF draft), Deprecation and Sunset for a
  * deprecated operation (RFC 9745, RFC 8594); every failure: application/problem+json (RFC 9457, src/kernel/failure.ts).
  */
-import { sha256Hex, utf8Length, utf8Text } from '../../kernel/bytes.ts';
+import { sha256Hex, utf8Length } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
-import { bodyLimit, DEFAULT_BODY_LIMITS, readBody, type BodyLimits } from '../body.ts';
+import { BODY_BUDGET_RETRY_AFTER_S, bodyLimit, DEFAULT_BODY_LIMITS, readBody, type BodyBudget, type BodyLimits } from '../body.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
 import { TOOL_CREDENTIAL_LIM, decodeToolCredential } from '../../contracts/tool-task.ts';
 import { TOOL_CREDENTIAL_OPERATIONS } from '../../contracts/operations/catalog/tools.ts';
 import type { RateDecision } from '../../ports/rate-limit.ts';
-import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
+import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, rateKey, served, type ServerDeps } from '../invoke.ts';
 
 export interface HttpOptions {
   /** origins allowed to call from a browser ('*' = any) */
   readonly allowedOrigins: readonly string[];
   /** how much a body may carry, by caller (src/interfaces/body.ts; default DEFAULT_BODY_LIMITS) */
   readonly bodyLimits?: BodyLimits;
+  /** the bytes of bodies the process may hold at once (src/interfaces/body.ts; default: none) */
+  readonly bodyBudget?: BodyBudget;
   /** readiness: the database and the queue answer */
   readonly ready?: () => Promise<boolean>;
 }
@@ -97,7 +99,16 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
     });
   };
 
-  const readInput = async (req: Request, op: OperationDescriptor, url: URL, maxBody: number): Promise<unknown> => {
+  const tooLarge = (): NoemaError =>
+    new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
+  // the process holds as many bodies as it may (NOEMA_BODY_BUDGET_BYTES): the same call again, a little later
+  const busy = (): NoemaError =>
+    new NoemaError('dependency.unavailable', 'the server is receiving too much at once: send it again in a few seconds', {
+      status: 503,
+      retryable: true,
+      params: { rule: 'bodyBudget', retryAfterMs: BODY_BUDGET_RETRY_AFTER_S * 1000 },
+    });
+  const readInput = async (req: Request, op: OperationDescriptor, url: URL, maxBody: number, who: string): Promise<unknown> => {
     if (inputInUrl(op)) {
       const raw = url.searchParams.get('input');
       if (raw === null) return {};
@@ -106,17 +117,23 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       return JSON.parse(raw) as unknown;
     }
     // the limit is in bytes: counted on the raw body as it arrives, before it is decoded, and kept once
-    const bytes = await readBody(req, maxBody);
-    if (bytes === null) throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
-    const text = utf8Text(bytes);
-    if (!text.trim()) return {};
-    const type = req.headers.get('content-type') ?? '';
-    if (!/^application\/(.+\+)?json\b/i.test(type))
-      throw new NoemaError('input.invalid', 'the body must be application/json', {
-        status: 415,
-        params: { path: '/', rule: 'contentType' },
-      });
-    return JSON.parse(text) as unknown;
+    // `who` holds at most its share of the process's budget (R4-01)
+    const read = await readBody(req, maxBody, o.bodyBudget, who);
+    if (!read.ok) throw read.status === 413 ? tooLarge() : busy();
+    // the body's bytes stay counted in the budget until it is parsed (a body of a bulk operation may take a while)
+    try {
+      const text = read.text();
+      if (!text.trim()) return {};
+      const type = req.headers.get('content-type') ?? '';
+      if (!/^application\/(.+\+)?json\b/i.test(type))
+        throw new NoemaError('input.invalid', 'the body must be application/json', {
+          status: 415,
+          params: { path: '/', rule: 'contentType' },
+        });
+      return JSON.parse(text) as unknown;
+    } finally {
+      read.release();
+    }
   };
 
   return {
@@ -166,8 +183,9 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
 
       let input: unknown;
       try {
-        // the caller's limit: a person's, the service's, or a service-only operation's own (src/interfaces/body.ts)
-        input = await readInput(req, op, url, bodyLimit(limits, who.value, op));
+        // the operation's and the caller's limit: the small one, or for a bulk operation a person's, the service's or the
+        // operation's own (src/interfaces/body.ts)
+        input = await readInput(req, op, url, bodyLimit(limits, who.value, op), rateKey(who.value));
       } catch (thrown) {
         const e =
           thrown instanceof NoemaError

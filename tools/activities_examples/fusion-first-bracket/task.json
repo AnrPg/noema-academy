@@ -1,0 +1,121 @@
+{
+ "tool": "fusion@1",
+ "environments": [
+  "companion"
+ ],
+ "title": "t.title",
+ "goal": "t.goal",
+ "costNote": "t.cost",
+ "steps": [
+  {
+   "id": "params",
+   "text": "s.params",
+   "hints": [
+    "h.params1",
+    "h.params2"
+   ],
+   "checks": [
+    "width",
+    "thickness"
+   ]
+  },
+  {
+   "id": "sketch",
+   "text": "s.sketch",
+   "hints": [
+    "h.sketch1",
+    "h.sketch2"
+   ],
+   "checks": [
+    "sketch"
+   ]
+  },
+  {
+   "id": "extrude",
+   "text": "s.extrude",
+   "hints": [
+    "h.extrude1",
+    "h.extrude2"
+   ],
+   "checks": [
+    "extrude",
+    "volume"
+   ]
+  },
+  {
+   "id": "finish",
+   "text": "s.finish",
+   "hints": [
+    "h.finish1",
+    "h.finish2"
+   ],
+   "checks": [
+    "fillet",
+    "hole",
+    "healthy"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "width",
+   "label": "c.width",
+   "path": "fusion.parameters[name=width].value",
+   "op": "range",
+   "min": 39.99,
+   "max": 40.01
+  },
+  {
+   "id": "thickness",
+   "label": "c.thickness",
+   "path": "fusion.parameters[name=thickness].value",
+   "op": "range",
+   "min": 4.99,
+   "max": 5.01
+  },
+  {
+   "id": "sketch",
+   "label": "c.sketch",
+   "path": "fusion.sketches[name=Base].fullyConstrained",
+   "op": "equals",
+   "value": true
+  },
+  {
+   "id": "extrude",
+   "label": "c.extrude",
+   "path": "fusion.features[name=Extrude1].distanceExpression",
+   "op": "equals",
+   "value": "thickness"
+  },
+  {
+   "id": "volume",
+   "label": "c.volume",
+   "path": "fusion.mass.volume",
+   "op": "range",
+   "min": 11700,
+   "max": 12000
+  },
+  {
+   "id": "fillet",
+   "label": "c.fillet",
+   "path": "fusion.features[name=Fillet1].size",
+   "op": "range",
+   "min": 1.99,
+   "max": 2.01
+  },
+  {
+   "id": "hole",
+   "label": "c.hole",
+   "path": "fusion.features[name=Hole1].diameter",
+   "op": "range",
+   "min": 5.99,
+   "max": 6.01
+  },
+  {
+   "id": "healthy",
+   "label": "c.healthy",
+   "path": "fusion.timeline[health=error]",
+   "op": "absent"
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+{
+ "tool": "blender@1",
+ "environments": [
+  "workspace",
+  "companion"
+ ],
+ "title": "t.title",
+ "goal": "t.goal",
+ "workspace": {
+  "image": "blender",
+  "open": "starter-mug.blend",
+  "probe": {
+   "targets": [
+    "starter-mug.blend"
+   ]
+  }
+ },
+ "local": {
+  "open": "starter-mug.blend",
+  "probe": {
+   "targets": [
+    "starter-mug.blend"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "id": "wall",
+   "text": "s.wall",
+   "hints": [
+    "h.wall1",
+    "h.wall2"
+   ],
+   "checks": [
+    "solidify"
+   ]
+  },
+  {
+   "id": "smooth",
+   "text": "s.smooth",
+   "hints": [
+    "h.smooth1",
+    "h.smooth2"
+   ],
+   "checks": [
+    "subsurf"
+   ]
+  },
+  {
+   "id": "glaze",
+   "text": "s.glaze",
+   "hints": [
+    "h.glaze1",
+    "h.glaze2"
+   ],
+   "checks": [
+    "glaze",
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  {
+   "id": "render",
+   "text": "s.render",
+   "hints": [
+    "h.render1",
+    "h.render2"
+   ],
+   "checks": [
+    "render",
+    "png"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "solidify",
+   "label": "c.solidify",
+   "path": "blender.files[0].objects[name=Mug].modifiers[type=SOLIDIFY].thickness",
+   "op": "range",
+   "min": 0.01,
+   "max": 0.2
+  },
+  {
+   "id": "subsurf",
+   "label": "c.subsurf",
+   "path": "blender.files[0].objects[name=Mug].modifiers[type=SUBSURF].levels",
+   "op": "range",
+   "min": 2
+  },
+  {
+   "id": "glaze",
+   "label": "c.glaze",
+   "path": "blender.files[0].objects[name=Mug].materials",
+   "op": "includes",
+   "value": "Glaze"
+  },
+  {
+   "id": "red",
+   "label": "c.red",
+   "path": "blender.files[0].materials[name=Glaze].principled.baseColor[0]",
+   "op": "range",
+   "min": 0.5
+  },
+  {
+   "id": "green",
+   "label": "c.green",
+   "path": "blender.files[0].materials[name=Glaze].principled.baseColor[1]",
+   "op": "range",
+   "max": 0.25
+  },
+  {
+   "id": "blue",
+   "label": "c.blue",
+   "path": "blender.files[0].materials[name=Glaze].principled.baseColor[2]",
+   "op": "range",
+   "max": 0.25
+  },
+  {
+   "id": "render",
+   "label": "c.render",
+   "path": "blender.renders[path=renders/mug.png].width",
+   "op": "equals",
+   "value": 640
+  },
+  {
+   "id": "png",
+   "label": "c.png",
+   "path": "blender.renders[path=renders/mug.png].format",
+   "op": "equals",
+   "value": "PNG"
+  }
+ ]
+}

@@ -4,6 +4,7 @@
     their index rows. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { NoemaError } from '../kernel/errors.ts';
 import { err, ok, OK_VOID, type AsyncResult } from '../kernel/result.ts';
 import { memoryStorage } from '../adapters/memory/storage.ts';
@@ -23,6 +24,7 @@ function fakeServer() {
   const shares: CloudRecord[] = [];
   let snaps: CloudSnapshotInfo[] = [];
   let failPut: string | null = null;
+  let published: CloudRecord[] = [];
   const server = {
     user: () => USER,
     saveProfile: () => Promise.resolve(OK_VOID),
@@ -55,6 +57,17 @@ function fakeServer() {
         return Promise.resolve(OK_VOID);
       },
       publicUrl: (b: string, p: string) => `https://x/${b}/${p}`,
+    },
+    publicPacks: {
+      mine: () => Promise.resolve(ok(published)),
+      save: (row: CloudRecord) => {
+        published = [...published.filter(r => r['subject_id'] !== row['subject_id']), row];
+        return Promise.resolve(OK_VOID);
+      },
+      remove: (id: string) => {
+        published = published.filter(r => r['subject_id'] !== id);
+        return Promise.resolve(OK_VOID);
+      },
     },
     shares: {
       add: (row: CloudRecord) => {
@@ -118,6 +131,57 @@ test('share: a bad or own address is refused before anything is sent; a failed u
   assert.ok(done.ok);
   assert.equal(f.shares[0]?.['to_email'], 'bo@example.com');
   assert.ok(f.objects.has('noema-shared/sh1.json'));
+});
+
+test('publish (phase 5): a task’s starting files go whole to tool-files/<sha256>, checked, once each, and named for cleanup; a share leaves them out', async () => {
+  const f = fakeServer();
+  const { a } = account(f); // chunkBytes 4: a source file is stored in parts, a tool file never
+  const pack = { subject: { id: 's1', title: 'S' } };
+  const scene = new Blob([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])]);
+  const sha = createHash('sha256')
+    .update(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+    .digest('hex');
+  const tool = { srcId: 'tool:' + sha, blob: scene, name: 'mug.blend', type: 'application/octet-stream', tool: sha };
+  const done = await a.publish(pack, {}, { files: [tool, { ...tool, name: 'copy.blend' }] });
+  assert.ok(done.ok, done.ok ? '' : done.error.message);
+  const key = `noema-public/u1/s1/tool-files/${sha}`;
+  assert.equal((await f.objects.get(key)?.arrayBuffer())?.byteLength, 10, 'one object, whole');
+  const json = JSON.parse(await (f.objects.get('noema-public/u1/s1.json') as Blob).text()) as Record<string, unknown>;
+  assert.equal(json['sharedFiles'], undefined, 'not a source the importer attaches');
+  const wrong = await a.publish(pack, {}, { files: [{ ...tool, tool: 'b'.repeat(64) }] });
+  assert.ok(!wrong.ok && wrong.error.code === 'input.invalid');
+  // published again without it: the earlier object goes (filePaths named it)
+  assert.ok((await a.publish(pack, {}, {})).ok);
+  assert.ok(!f.objects.has(key));
+  assert.ok((await a.publish(pack, {}, { files: [tool] })).ok);
+  assert.ok((await a.unpublish('s1')).ok);
+  assert.ok(!f.objects.has(key), 'unpublish removes it');
+  const shared = await a.shareWith('bo@example.com', pack, {}, null, { files: [tool] });
+  assert.ok(shared.ok);
+  assert.ok(![...f.objects.keys()].some(k => k.startsWith('noema-shared/') && k !== 'noema-shared/sh1.json'));
+});
+
+test('review P2: a republish keeps every starting file the new version’s tasks name, uploaded this time or not', async () => {
+  const f = fakeServer();
+  const { a } = account(f);
+  const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  const tool = { srcId: 'tool:' + sha, blob: new Blob([bytes]), name: 'mug.blend', type: 'application/octet-stream', tool: sha };
+  const pack = {
+    subject: { id: 's1', title: 'S' },
+    activities: {
+      items: [{ id: 'mug', runtime: 'tool-task@1', workspace: { image: 'blender', blobs: { 'mug.blend': { sha256: sha, bytes: 10 } } } }],
+    },
+  };
+  assert.ok((await a.publish(pack, {}, { files: [tool] })).ok);
+  const key = `noema-public/u1/s1/tool-files/${sha}`;
+  assert.ok(f.objects.has(key));
+  // the same version again, its file not uploaded this time: the copy that works stays
+  assert.ok((await a.publish(pack, {}, {})).ok);
+  assert.ok(f.objects.has(key), 'still named by the task: kept');
+  // a version whose task no longer names it: it goes
+  assert.ok((await a.publish({ subject: { id: 's1', title: 'S' } }, {}, {})).ok);
+  assert.ok(!f.objects.has(key));
 });
 
 test('files of any size: stored in parts of chunkBytes and read back whole', async () => {
@@ -245,4 +309,50 @@ test('an activity file whose hash fails is not kept unchecked, and the failure i
   assert.equal(kept, false);
   assert.equal(device.size, 0);
   assert.ok(errors.journal().some(j => j.where === 'files.sha256'));
+});
+
+test('phase 5: a pack’s tool files for publishing come from its site, checked by size and sha256; a wrong one refuses the publish (review P2)', async () => {
+  const scene = new Uint8Array([9, 8, 7, 6]);
+  const sha = createHash('sha256').update(scene).digest('hex');
+  const site = new Map<string, Blob>([
+    ['https://site/p/activities/mug/files/mug.blend', new Blob([scene])],
+    ['https://site/p/activities/dns/files/dns.pcapng', new Blob(['not the capture'])],
+  ]);
+  const { sf, errors } = files(memoryFileHost(site));
+  const pack = {
+    subject: { id: 'three-d' },
+    activities: {
+      items: [
+        { id: 'mug', runtime: 'tool-task@1', workspace: { image: 'blender', blobs: { 'mug.blend': { sha256: sha, bytes: 4 } } } },
+        {
+          id: 'dns',
+          runtime: 'tool-task@1',
+          workspace: { image: 'wireshark', blobs: { 'dns.pcapng': { sha256: 'c'.repeat(64), bytes: 15 } } },
+        },
+        { id: 'bad', runtime: 'tool-task@1', workspace: { blobs: { '../x.blend': { sha256: sha, bytes: 4 } } } },
+      ],
+    },
+  };
+  assert.deepEqual(
+    sf.toolBlobs(pack).map(b => b.entry),
+    ['activities/mug/files/mug.blend', 'activities/dns/files/dns.pcapng'],
+  );
+  const none = await sf.forSharing('u_u1', 'three-d', { pack, sources: false, base: 'https://site/p/' });
+  assert.equal(none.length, 0, 'only with tools');
+  // review P2: one cannot be had: publishing is refused, naming it (never a course without a file its task opens)
+  let refused: { code?: string; params?: Record<string, unknown> } = {};
+  try {
+    await sf.forSharing('u_u1', 'three-d', { pack, sources: false, base: 'https://site/p/', tools: true });
+  } catch (e) {
+    refused = e as typeof refused;
+  }
+  assert.equal(refused.code, 'files.tool_missing');
+  assert.equal(refused.params?.['files'], 'activities/dns/files/dns.pcapng');
+  assert.ok(errors.journal().some(j => j.where === 'files.tool.missing'));
+  const one = { ...pack, activities: { items: pack.activities.items.slice(0, 1) } };
+  const out = await sf.forSharing('u_u1', 'three-d', { pack: one, sources: false, base: 'https://site/p/', tools: true });
+  assert.deepEqual(
+    out.map(f => [f.srcId, f.name, f.tool]),
+    [['tool:' + sha, 'mug.blend', sha]],
+  );
 });

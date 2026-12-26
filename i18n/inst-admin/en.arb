@@ -956,6 +956,10 @@
   "@inst.admin.retention.cat.tutor_ledger": {
     "description": "A kind of record kept for a number of days (a field label): the tutoring practice's charges and payments."
   },
+  "inst.admin.retention.cat.oral_checks": "Oral checks of work (days)",
+  "@inst.admin.retention.cat.oral_checks": {
+    "description": "A kind of record kept for a number of days (a field label): the short talks with a learner about a piece of work, with the teacher’s notes and judgement, counted from the day a talk was closed."
+  },
   "inst.admin.members.people": "People",
   "@inst.admin.members.people": {
     "description": "Heading: the institution's members"
@@ -1063,6 +1067,18 @@
   "inst.admin.why.code.sponsor_gone": "the person responsible for the account has left",
   "@inst.admin.why.code.sponsor_gone": {
     "description": "Reason refused: the person who vouched for the account left"
+  },
+  "inst.admin.why.code.unit_role": "as {role} in {unit}{depth, plural, =0 {} one { (one level up)} other { (# levels up)}}",
+  "@inst.admin.why.code.unit_role": {
+    "description": "Reason allowed: a role given in this unit or above. {role}: its name, {unit}: where it was given, {depth}: levels above"
+  },
+  "inst.admin.why.code.not_in_unit": "as {role} in {unit}, but they don’t learn in that part of the school",
+  "@inst.admin.why.code.not_in_unit": {
+    "description": "Reason refused: the role holds but the learner is outside the unit's subtree"
+  },
+  "inst.admin.why.code.role_elsewhere": "your role {role} is given in {unit}, which is below or beside this one: it doesn’t reach here",
+  "@inst.admin.why.code.role_elsewhere": {
+    "description": "Reason refused: a role given below or beside does not reach"
   },
   "inst.admin.rel.title": "Guardians and co-teachers",
   "@inst.admin.rel.title": {

@@ -1,8 +1,9 @@
 /**
  * #/inst/teaching/training/rehearse[?plan=<planId>] — rehearse a lesson before teaching it (docs/adr/062 §The screens):
- * one of the lesson plans the teacher may read (plan.list_lesson_plans; ?plan= puts that one first, as the plan's own
- * page links here), or a lesson named by its title alone (folded); tdev.start_rehearsal makes the rehearsal and opens
- * it. Below, the teacher's latest rehearsals (tdev.get_rehearsal), each opening again.
+ * one of the teacher's own lesson plans (plan.list_lesson_plans mine: round 3 S3R3-06) or a published plan of a class they
+ * teach, a co-teacher's too, every page of each (round 4 R4-12; ?plan= puts that one first, as the plan's own page links
+ * here), or a lesson named by its title alone (folded); tdev.start_rehearsal makes the rehearsal and opens it. Below, the
+ * teacher's latest rehearsals (tdev.get_rehearsal), each opening again.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanListLessonPlansOutput, TdevGetRehearsalOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -13,14 +14,65 @@ import { btn, muted, row, TrainScreen } from './inst-base.ts';
 
 type Plan = PlanListLessonPlansOutput['plans'][number];
 type Rehearsal = NonNullable<TdevGetRehearsalOutput['rehearsals']>[number];
+type PlanQuery = Omit<Parameters<InstContext['ops']['planListLessonPlans']>[0], 'tenantId' | 'cursor' | 'limit'>;
+
+/** the most plans the list reads, over every page */
+const MAX_PLANS = 1000;
+
+/** every page of a list of plans, up to `cap` (R4-12: an own plan older than the newest page can be chosen too) */
+async function allPlans(ctx: InstContext, q: PlanQuery, cap = MAX_PLANS): Promise<Plan[]> {
+  const out: Plan[] = [];
+  let cursor: string | undefined;
+  do {
+    const r = await ctx.ops.planListLessonPlans({ tenantId: ctx.tenant.id, ...q, limit: 200, ...(cursor ? { cursor } : {}) });
+    out.push(...r.plans);
+    cursor = r.next;
+  } while (cursor && out.length < cap);
+  return out;
+}
+
+/**
+ * The plans the person may rehearse: their own (drafts and published), then the published plans of the classes they
+ * teach that someone else wrote (a co-teacher's), class by class, newest change first (round 4 R4-12).
+ */
+async function rehearsable(ctx: InstContext): Promise<Plan[]> {
+  const [own, spaces] = await Promise.all([
+    allPlans(ctx, { mine: true }),
+    ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(
+      r => r.spaces.filter(s => s.teacher),
+      () => [],
+    ),
+  ]);
+  const seen = new Set(own.map(p => p.id));
+  const taught: Plan[] = [];
+  for (const s of spaces) {
+    if (own.length + taught.length >= MAX_PLANS) break;
+    for (const p of await allPlans(ctx, { classId: s.id, status: 'published' }, MAX_PLANS - own.length - taught.length))
+      if (!seen.has(p.id)) {
+        seen.add(p.id);
+        taught.push(p);
+      }
+  }
+  return [...own, ...taught];
+}
 
 export class TrainingRehearse extends TrainScreen {
   #data = new InstLoad(this, async ctx => {
-    const [plans, training] = await Promise.all([
-      ctx.ops.planListLessonPlans({ tenantId: ctx.tenant.id, limit: 50 }),
+    const wanted = ctx.query['plan'];
+    // "Your lesson plans": the person's own, chosen by the server (plan.list_lesson_plans mine; round 3 S3R3-06), the
+    // published plans of the classes they teach (R4-12), every page, and the plan the page was opened for (?plan=)
+    const [plans, training, asked] = await Promise.all([
+      rehearsable(ctx),
       ctx.ops.tdevGetRehearsal({ tenantId: ctx.tenant.id, locale: this.locale }),
+      wanted
+        ? ctx.ops.planGetLessonPlan({ tenantId: ctx.tenant.id, planId: wanted }).then(
+            p => p,
+            () => null,
+          )
+        : Promise.resolve(null),
     ]);
-    return { plans: plans.plans, rehearsals: training.rehearsals ?? [] };
+    const own = plans.filter(p => p.id !== asked?.id);
+    return { plans: asked && asked.status !== 'discarded' ? [asked, ...own] : own, rehearsals: training.rehearsals ?? [] };
   });
 
   async #start(c: InstContext, what: string, input: { planId?: string; title?: string }): Promise<void> {

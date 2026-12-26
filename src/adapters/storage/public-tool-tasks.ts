@@ -15,6 +15,8 @@ import { err, ok, type AsyncResult } from '../../kernel/result.ts';
 import { sha256Hex, utf8Bytes, utf8Text } from '../../kernel/bytes.ts';
 import type { Assertion } from '../../contracts/tool-task.ts';
 import { readQueries } from '../../contracts/tool-sql.ts';
+import { SHA256_RE, WORKSPACE_LIM, type WorkspaceBlob } from '../../contracts/workspaces.ts';
+import { readCaptureQueries } from '../../contracts/probe-wireshark.ts';
 import type { PublishedToolTask, ToolTaskSource } from '../../ports/tool.ts';
 
 export const PUBLISHER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -65,17 +67,49 @@ const versionOf = (pack: unknown): string | undefined => {
   return typeof v === 'string' && v && v.length <= 64 ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : undefined;
 };
 
-/** a workspace task's "workspace" ({image, files?, cwd?}: terminal@1, desktop@1), as far as it is well formed; the validator
-    (src/features/content/domain/activities/tool-task.ts) checked the rest when the pack was built, and the API checks the
-    image and the files again before it opens anything */
+/** a workspace task's "workspace" ({image, files?, cwd?, blobs?, open?, probe?}: terminal@1, desktop@1, blender@1,
+    wireshark@1), as far as it is well formed; the validator (src/features/content/domain/activities/tool-task.ts) checked the
+    rest when the pack was built, and the API and the runner check the image, the files, the blobs and the probe targets again
+    before they are used */
 function workspaceOf(w: unknown): PublishedToolTask['workspace'] | undefined {
   if (!isO(w) || typeof w.image !== 'string') return undefined;
   const files: Record<string, string> = {};
   if (isO(w.files)) for (const [k, v] of Object.entries(w.files)) if (typeof v === 'string') files[k] = v;
+  const blobs: Record<string, WorkspaceBlob> = {};
+  if (isO(w.blobs))
+    for (const [k, v] of Object.entries(w.blobs).slice(0, WORKSPACE_LIM.blobs))
+      if (isO(v) && typeof v.sha256 === 'string' && SHA256_RE.test(v.sha256) && Number.isInteger(v.bytes) && (v.bytes as number) >= 0)
+        blobs[k] = { sha256: v.sha256, bytes: v.bytes as number };
+  const p = isO(w.probe) ? w.probe : null;
+  const targets = p && Array.isArray(p.targets) ? (p.targets as unknown[]).filter((t): t is string => typeof t === 'string') : null;
+  const queries = p ? readCaptureQueries(p.queries) : [];
   return {
     image: w.image,
     ...(Object.keys(files).length ? { files } : {}),
     ...(typeof w.cwd === 'string' ? { cwd: w.cwd } : {}),
+    ...(Object.keys(blobs).length ? { blobs } : {}),
+    ...(typeof w.open === 'string' ? { open: w.open } : {}),
+    ...(targets ? { probe: { targets, ...(queries.length ? { queries } : {}) } } : {}),
+  };
+}
+
+/** a task's "local" ({folder?, blobs?, open?, probe?, minVersion?}: a task on the learner's own computer, docs/adr/084), as
+    far as it is well formed (the validator checked the rest when the pack was built) */
+function localOf(l: unknown): PublishedToolTask['local'] | undefined {
+  if (!isO(l)) return undefined;
+  const blobs: Record<string, WorkspaceBlob> = {};
+  if (isO(l.blobs))
+    for (const [k, v] of Object.entries(l.blobs).slice(0, WORKSPACE_LIM.blobs))
+      if (isO(v) && typeof v.sha256 === 'string' && SHA256_RE.test(v.sha256) && Number.isInteger(v.bytes) && (v.bytes as number) >= 0)
+        blobs[k] = { sha256: v.sha256, bytes: v.bytes as number };
+  const p = isO(l.probe) ? l.probe : null;
+  const targets = p && Array.isArray(p.targets) ? (p.targets as unknown[]).filter((t): t is string => typeof t === 'string') : null;
+  return {
+    ...(typeof l.folder === 'string' ? { folder: l.folder } : {}),
+    ...(Object.keys(blobs).length ? { blobs } : {}),
+    ...(typeof l.open === 'string' ? { open: l.open } : {}),
+    ...(targets ? { probe: { targets } } : {}),
+    ...(typeof l.minVersion === 'string' ? { minVersion: l.minVersion } : {}),
   };
 }
 
@@ -87,10 +121,16 @@ function published(a: O, packSha256: string, packVersion?: string): PublishedToo
     ? (a.steps as unknown[]).reduce<number>((n, st) => n + (isO(st) && Array.isArray(st.hints) ? st.hints.length : 0), 0)
     : 0;
   const workspace = workspaceOf(a.workspace);
+  const local = localOf(a.local);
+  const environments = Array.isArray(a.environments)
+    ? (a.environments as unknown[]).filter((e): e is string => typeof e === 'string').slice(0, 8)
+    : null;
   return {
     tool: a.tool,
+    ...(environments ? { environments } : {}),
     assertions: (a.checks as unknown[]).filter(isO) as unknown as Assertion[],
     ...(workspace ? { workspace } : {}),
+    ...(local ? { local } : {}),
     ...(typeof a.pass === 'number' ? { pass: a.pass } : {}),
     ...(queries.length ? { queries } : {}),
     hints,

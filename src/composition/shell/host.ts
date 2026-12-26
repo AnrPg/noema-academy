@@ -269,11 +269,15 @@ export function createHost(core: HostCore) {
   }
   /** the spaces a person has beside My learning (src/composition/inst-door.ts; docs/adr/073); null: none */
   let SPACES: ShellSpaces | null = null;
+  /** the space the tabs were last drawn for (its key): a move to another space draws them again */
+  let spaceDrawn: string | null = null;
   function registerSpaces(p: ShellSpaces): void {
     SPACES = p;
     if (mounted) drawTabs();
   }
   function drawTabs(): void {
+    // whoever draws the tabs (the area's report too) draws them for this address's space, so leaving it redraws them
+    spaceDrawn = SPACES?.key(location.hash) ?? null;
     const sp = SPACES?.here(location.hash) ?? null;
     const any = SPACES?.any() ?? false;
     setModel({
@@ -520,7 +524,6 @@ export function createHost(core: HostCore) {
 
   /* ======================= routing ======================= */
   let routedHash: string | null = null;
-  let spaceDrawn: string | null = null;
   function route(): void {
     if (!mounted) return;
     // a menu closes when the learner goes elsewhere, not when the same page is drawn again

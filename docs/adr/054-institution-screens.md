@@ -126,6 +126,10 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   the person has put the focus in a field meanwhile; the area's first screen leaves the focus where it was. The page's
   title takes the heading's words (screen · tenant). An address that does not open here is a page of its own, with a
   heading, a title and the focus. Escape closes the folded menu and gives the focus back to its button.
+  A screen that cannot be read, or names nothing the person may open, keeps the screen's name (the registry's `title`,
+  `InstContext.title`) as its h1 above the error, and that heading takes the focus as after any move (phase-3 review
+  S3R3-08). A change of the address's query alone (`?tab=`, `?whose=all`) is no move: the focus stays where it was, is
+  given back to the element that had it when the move took it away, or else goes to the heading (S3R3-17).
 - A one-tutor practice (kind `tutor`) shows assignments and grades, and classes to its learners and guardians, only once
   it has a class; its admin area is called "My practice". "Get started" leaves the nav once every setup step is done.
 - People's names are read by 50 ids at most; a batch that fails is said once above the screen, with Try again. A member
@@ -280,15 +284,20 @@ code as words when a rule has no name yet). Each follows the owner's choice:
   there are some); `?whose=all` opens on all. A plan someone else wrote names its author: their display name
   (`iam.get_people`, as every screen reads names), else "by another teacher"; `plan.list_lesson_plans` already answers
   `madeBy`, so its result did not change.
-- **The editor** (`teaching/plans/:planId`, B): tabs Phases, Outcomes, Pedagogy, Check (`?tab=`), one row at 320 px (the
-  tabs not selected show their icon alone: `noema-tabs compact`); Publish (Approve and publish for Claude's draft, once
+- **The editor** (`teaching/plans/:planId`, B): tabs Phases, Outcomes, Pedagogy, Check (`?tab=`), one row at 320 px (each
+  tab keeps its name, smaller, under its icon: `noema-tabs compact stacked`, phase-3 review S3R3-13); Publish (Approve and publish for Claude's draft, once
   its review was done: ADR 061) only when the check lets it and nothing is unsaved, and it asks first who will see the
   plan and that publishing is final. Another teacher's draft by Claude has no Approve and publish for a manager who
   neither wrote it nor teaches its class: a line says that only its author or a teacher of its class publishes it
   (ADR 061, S3-08). Unsaved phases are never dropped (phase-3 review S3-02): a line above the tabs says
   so with Save and Discard; an outcome change or a check's fix saves them with it, a change of the pedagogy keeps them,
   they are kept for the browser tab when the person goes elsewhere and brought back, and the browser asks before the
-  page is closed with them. Minutes are whole numbers from 1 to 600, checked with their own message (S3-15). An
+  page is closed with them. The kept phases are two records, each `{ revision, phases }` (`kept-phases.ts`, review rounds
+  3 and 4, S3R3-02 and R4-02): the live one, removed on a successful save and on Discard; and the phases set aside,
+  edited on an older revision than the plan read (it was saved elsewhere since) or on a plan no longer a draft. A live
+  record of the revision read comes back as unsaved; any other moves aside. Set-aside phases are offered once — Keep
+  mine, Copy, Take the saved ones — and removed after the choice; edits made meanwhile are live ones and never
+  overwrite them, and Keep mine waits until those edits are saved or discarded. Minutes are whole numbers from 1 to 600, checked with their own message (S3-15). An
   exercise is picked by name among those the other phases, the person's other plans (of the plan's subject) and the
   class picture know, or given by hand with its name (S3-03); a ⋮ menu to the draft review,
   the predictions (a plan of a class), the policy and the outcomes. The check (A) shows each finding to fix as a card

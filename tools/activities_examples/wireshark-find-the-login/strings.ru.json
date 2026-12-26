@@ -1,0 +1,20 @@
+{
+ "t.title": "Найдите вход",
+ "t.goal": "Кто-то вошёл в интернет-магазин по незашифрованному HTTP. Найдите отправку формы в captures/login.pcapng, сохраните её в отдельный файл захвата и сохраните картинку, которую загрузила страница.",
+ "s.column": "Добавьте столбец с хостом каждого HTTP-запроса (поле http.host).",
+ "h.column1": "Откройте пакет с HTTP-запросом, разверните Hypertext Transfer Protocol и найдите строку Host.",
+ "h.column2": "Щёлкните правой кнопкой по строке Host › Apply as Column. Wireshark сохранит столбец в вашем профиле.",
+ "s.button": "Создайте кнопку фильтра, которая показывает только отправки форм: http.request.method == \"POST\".",
+ "h.button1": "Кнопку добавляет + справа на панели фильтра отображения.",
+ "h.button2": "Подпись Logins, фильтр http.request.method == \"POST\", OK. Нажмите её, чтобы проверить.",
+ "s.export": "Когда на экране только отправки, сохраните их как exports/logins.pcapng.",
+ "h.export1": "File › Export Specified Packets сохраняет пакеты, которые показывает фильтр.",
+ "h.export2": "Выберите All packets › Displayed, папку exports (создайте её, если нужно), имя logins.pcapng, формат pcapng.",
+ "s.object": "Сохраните картинку logo.png, которую загрузила страница, как exports/logo.png.",
+ "h.object1": "File › Export Objects › HTTP показывает все файлы, переданные по HTTP в этом захвате.",
+ "h.object2": "Выберите logo.png, Save и положите его в папку exports под тем же именем.",
+ "c.column": "в вашем профиле есть столбец http.host",
+ "c.button": "кнопка фильтра показывает запросы POST",
+ "c.logins": "в exports/logins.pcapng ровно отправка формы",
+ "c.logo": "exports/logo.png — картинка из захвата"
+}

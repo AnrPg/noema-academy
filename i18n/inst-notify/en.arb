@@ -136,6 +136,46 @@
   "@inst.notify.kind.tutor.reminder.name": {
     "description": "The kind tutor.reminder as a row of the settings (a short name of what is told)."
   },
+  "inst.notify.kind.comm.announcement.title": "A new announcement",
+  "@inst.notify.kind.comm.announcement.title": {
+    "description": "A notification of kind comm.announcement in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.comm.announcement.name": "Announcements",
+  "@inst.notify.kind.comm.announcement.name": {
+    "description": "The kind comm.announcement as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.comm.message.title": "A new message",
+  "@inst.notify.kind.comm.message.title": {
+    "description": "A notification of kind comm.message in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.comm.message.name": "Messages",
+  "@inst.notify.kind.comm.message.name": {
+    "description": "The kind comm.message as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.office.booked.title": "A booking of office hours",
+  "@inst.notify.kind.office.booked.title": {
+    "description": "A notification of kind office.booked in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.office.booked.name": "Office hours: bookings",
+  "@inst.notify.kind.office.booked.name": {
+    "description": "The kind office.booked as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.office.cancelled.title": "A booking of office hours was cancelled",
+  "@inst.notify.kind.office.cancelled.title": {
+    "description": "A notification of kind office.cancelled in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.office.cancelled.name": "Office hours: cancellings",
+  "@inst.notify.kind.office.cancelled.name": {
+    "description": "The kind office.cancelled as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.office.reminder.title": "Office hours soon",
+  "@inst.notify.kind.office.reminder.title": {
+    "description": "A notification of kind office.reminder in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.office.reminder.name": "Office hours: reminders",
+  "@inst.notify.kind.office.reminder.name": {
+    "description": "The kind office.reminder as a row of the settings (a short name of what is told)."
+  },
   "inst.notify.delivery.email.pending": "E-mail: on its way",
   "@inst.notify.delivery.email.pending": {
     "description": "Short line on a notification: what became of its email (pending)."
@@ -523,5 +563,13 @@
   "inst.notify.inbox.showAll": "Show all",
   "@inst.notify.inbox.showAll": {
     "description": "Notifications inbox: the menu entry that shows every notification again after \"Unread only\"."
+  },
+  "inst.notify.kind.grades.report.title": "A progress report was sent to you",
+  "@inst.notify.kind.grades.report.title": {
+    "description": "A notification of kind grades.report in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.grades.report.name": "Progress reports",
+  "@inst.notify.kind.grades.report.name": {
+    "description": "The kind grades.report as a row of the settings (a short name of what is told)."
   }
 }

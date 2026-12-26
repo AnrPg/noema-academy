@@ -1,0 +1,15 @@
+{
+  "login.pcapng": {
+    "digest": "9635482d44a3be7e39d2227340f07605c83c029fe49fb443150fe35f893444bd",
+    "frames": 34
+  },
+  "logo.png": {
+    "bytes": 146,
+    "sha256": "d412bf928c227db72d0cf34f4d7dc6185856960ade43c00602981524e1bc393d"
+  },
+  "post-only": {
+    "digest": "f1291b4025f4572570892b6f4f91d05ff2abd23a931bb30c2dc8165cc12eb246",
+    "filter": "http.request.method == \"POST\"",
+    "frames": 1
+  }
+}

@@ -17,11 +17,26 @@ import type { PeerStore } from './peer.ts';
 import type { TutoringStore } from './tutoring.ts';
 import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
+import type { GradesStore } from './grades.ts';
+import type { PortfolioStore } from './portfolio.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
 import type { LessonPlanStore } from './planning.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
+import type { SchoolStore } from './school.ts';
+import type { SchoolLibraryStore } from './school-library.ts';
+import type { SsoStore } from './sso.ts';
+import type { RosterStore } from './roster.ts';
+import type { ScheduleStore } from './schedule.ts';
+import type { ExamStore } from './exams.ts';
+import type { MarkingStore } from './marking.ts';
+import type { ExamDiagnosisStore } from './exam-diagnosis.ts';
+import type { LessonStore } from './lessons.ts';
+import type { MessagingStore } from './messaging.ts';
+import type { CalendarFeedStore } from './calendar.ts';
+import type { WorkloadStore } from './workload.ts';
+import type { OfficeStore } from './office.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -147,6 +162,36 @@ export interface TenancyTx {
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
+  /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
+  readonly school: SchoolStore;
+  /** the institution's library, its versions and the course copies made into classes (S1-LIB, docs/adr/078) */
+  readonly library: SchoolLibraryStore;
+  /** SSO connections, SCIM tokens, children's sign-in cards and classes' sign-in pages (S1-SSO, docs/adr/079) */
+  readonly sso: SsoStore;
+  /** roster sources, runs and the ExternalIdMap (S1-SSO, docs/adr/079) */
+  readonly roster: RosterStore;
+  /** a class's dated syllabus, publication schedule, timetable and meetings (D1-SYL, docs/adr/080) */
+  readonly schedule: ScheduleStore;
+  /** a class's groups, video links, live lessons and attendance (S1-CLS, docs/adr/081) */
+  readonly lessons: LessonStore;
+  /** a school's announcements, conversations and messaging rules (TH1-COMM, docs/adr/082) */
+  readonly messaging: MessagingStore;
+  /** each person's calendar feed (L4-ICS, docs/adr/085) */
+  readonly calendar: CalendarFeedStore;
+  /** load limits, learners' load across classes, work published over a limit and oral checks (S1-ASG, docs/adr/086) */
+  readonly workload: WorkloadStore;
+  /** a school's item bank, exams, variants, sittings and oral sheets (S1-ASM, docs/adr/087) */
+  readonly exams: ExamStore;
+  /** marking an exam: scripts under codes, responses, scores, appeals, item analysis (S1-MARK, docs/adr/089) */
+  readonly marking: MarkingStore;
+  /** an exam's diagnosis map and each learner's diagnosis after the score is final (LX-EXAM, docs/adr/090) */
+  readonly examDiagnosis: ExamDiagnosisStore;
+  /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
+  readonly office: OfficeStore;
+  /** a school's rules for grades, reviews of early warnings, progress reports, normalisation runs (S1-GRD, docs/adr/091) */
+  readonly grades: GradesStore;
+  /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
+  readonly portfolio: PortfolioStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

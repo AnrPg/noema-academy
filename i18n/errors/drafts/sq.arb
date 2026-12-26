@@ -1,0 +1,12 @@
+{
+  "@@locale": "sq",
+  "err.companion.absent": "Noema Helper nuk po përgjigjet në këtë kompjuter. Niseni, pastaj provoni përsëri.",
+  "err.companion.blocked": "Shfletuesi juaj nuk e lejon këtë sajt të arrijë te Noema Helper. Lejoni “Aplikacionet dhe shërbimet në këtë pajisje” për këtë sajt, pastaj provoni përsëri.",
+  "err.companion.unpaired": "Ky shfletues nuk është çiftuar me Noema Helper në këtë kompjuter. Çiftojeni përsëri nga detyra ose te Cilësimet › Pajisjet.",
+  "err.companion.outdated": "Noema Helper në këtë kompjuter është shumë i vjetër për këtë faqe. Merrni përditësimin, pastaj provoni përsëri.",
+  "err.companion.denied": "Thatë jo në dritaren e Noema Helper, prandaj nuk ndryshoi asgjë.",
+  "err.companion.program_missing": "Programi që i duhet kësaj detyre nuk u gjet në këtë kompjuter, ose është më i vjetër se ç’duhet.",
+  "err.companion.bridge_missing": "Shtesa Noema nuk është e lidhur me Fusion. Instalojeni nga detyra, ose hapni Fusion, pastaj provoni përsëri.",
+  "err.companion.pair_code": "{left, plural, =0 {Ky kod nuk është ai që tregon Noema Helper dhe nuk ka më prova. Shtypni Lidhu për të filluar nga e para.} one {Ky kod nuk është ai që tregon Noema Helper. Ka mbetur # provë.} other {Ky kod nuk është ai që tregon Noema Helper. Kanë mbetur # prova.}}",
+  "err.companion.pair_expired": "Ky kod ka skaduar. Shtypni Lidhu për të marrë një të ri."
+}

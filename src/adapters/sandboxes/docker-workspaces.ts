@@ -15,6 +15,9 @@
  *           goes to the exec's stdin as it is, its stdout comes back demultiplexed
  * Flow control (attach, tunnel): write answers the socket's own write, pause and resume pause its reading, so a reader that
  * falls behind makes the Engine's copy, then the TTY or the streamer, wait
+ *   upload  an exec without a TTY of `noema-put <path> <sha256> <bytes>` with stdin (phase 5): the file written in chunks with
+ *           the socket's flow control, then its write side closed (the Engine closes the exec's stdin); noema-put's exit code
+ *           from GET /exec/{id}/json
  *   remove  DELETE …?force=1&v=1; list: the runner's label and the workspace kind
  * A desktop (spec.network "stream") joins NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK, an internal network of the TURN server
  * (docker network create --internal); without that setting it has no network either.
@@ -36,10 +39,19 @@ import {
   type Workspaces,
   type WorkspaceSpec,
 } from '../../ports/workspaces.ts';
-import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE, readyCommand } from '../../contracts/workspaces.ts';
+import {
+  TERMINAL_COMMAND,
+  WORKSPACE_HOME,
+  WORKSPACE_ID_RE,
+  WORKSPACE_KEEPALIVE,
+  WORKSPACE_LIM,
+  putCommand,
+  readyCommand,
+} from '../../contracts/workspaces.ts';
 import { tunnelCommand } from '../../contracts/desktops.ts';
 import { Demux } from './docker.ts';
 import { tarOf } from './tar.ts';
+import { pump, putOutcome, uploadProblem } from './upload.ts';
 
 export interface DockerWorkspaceOptions {
   readonly socketPath?: string;
@@ -453,6 +465,91 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
         close: end,
       };
       return ok(t);
+    },
+
+    async upload(id, path, bytes, u) {
+      const bad = uploadProblem(path, bytes, u.sha256);
+      if (bad) return err(bad);
+      const e = await makeExec(id, putCommand(path, u.sha256, bytes.length, u.replace), false, {}, undefined, true);
+      if (!e.ok) return e;
+      let socket: Socket;
+      try {
+        socket = await startExec(e.value, false);
+      } catch (er) {
+        return err(failed('upload', er));
+      }
+      const errs: Buffer[] = [];
+      const demux = new Demux((s, p) => {
+        if (s === 2 && errs.length < 16) errs.push(Buffer.from(p.subarray(0, 1024)));
+      });
+      let ended = false;
+      // what runs when the exec ends; a drain wait takes its own entry out once the drain came (review P19)
+      const ends = new Set<() => void>();
+      const end = (): void => {
+        if (ended) return;
+        ended = true;
+        const all = [...ends];
+        ends.clear();
+        for (const l of all) l();
+      };
+      socket.on('data', (c: Buffer) => {
+        demux.push(c);
+      });
+      socket.on('end', end);
+      socket.on('close', end);
+      socket.on('error', end);
+      const finished = new Promise<void>(r => {
+        if (ended) r();
+        else ends.add(r);
+      });
+      const timeoutMs = u.timeoutMs ?? WORKSPACE_LIM.uploadMs;
+      const timedOut = await new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => {
+          socket.destroy();
+          resolve(true);
+        }, timeoutMs);
+        void (async () => {
+          const sent = await pump(
+            bytes,
+            b => (ended ? true : socket.write(b)),
+            () =>
+              new Promise<boolean>(r => {
+                if (ended) {
+                  r(false);
+                  return;
+                }
+                const stop = (): void => {
+                  socket.off('drain', go);
+                  r(false);
+                };
+                const go = (): void => {
+                  ends.delete(stop);
+                  r(!ended);
+                };
+                socket.once('drain', go);
+                ends.add(stop);
+              }),
+          );
+          // the write side closed: the Engine closes noema-put's stdin (it reads exactly `bytes` anyway)
+          if (sent && !ended) socket.end();
+          await finished;
+          clearTimeout(timer);
+          resolve(false);
+        })();
+      });
+      let exitCode: number | null = null;
+      if (!timedOut)
+        for (let i = 0; i < 40; i++) {
+          const seen = await step('upload', 'GET', `/exec/${e.value}/json`, [200]);
+          if (!seen.ok) return seen;
+          const st = jsonOf<{ Running?: boolean; ExitCode?: number | null }>(seen.value);
+          if (!st.Running) {
+            exitCode = typeof st.ExitCode === 'number' ? st.ExitCode : null;
+            break;
+          }
+          await new Promise(r => setTimeout(r, 50));
+        }
+      return putOutcome(exitCode, timedOut, path, Buffer.concat(errs).toString('utf8'));
     },
 
     async remove(id) {

@@ -288,7 +288,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'pedagogy.publish_policy',
     context: 'C17',
     summary:
-      'Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (the setting pedagogy.policy_version at the tenant’s level; event SettingChanged): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.',
+      'Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (derived from the tenant’s published policies, its last one; event PedagogyPolicyPublished, no setting is written): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.',
     audiences: ['admin', 'agent'],
     risk: OVERSIGHT,
     input: obj(
@@ -302,7 +302,8 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     ),
     description:
       'Published again with the same name@version, release and draft (a retry), it answers the first publish (already: true) with the first event’s id; a retry that names no release is compared with the release the first publish used, even if a newer one was imported since. A published policy is read where it is named (pedagogy.list_bindings, pedagogy.get_coverage take its id), and the last one published is the tenant’s policy in force, on which the preview and the explanation run by default. The agents on a learner’s own device keep their own setting (they see no tenant’s policies; docs/adr/064).',
-    version: '1.1.0',
+    // 1.2.0: emits no SettingChanged (the policy in force is derived; the settings hold no tenant level), round 3 S2-3-10
+    version: '1.2.0',
     output: obj({ id: POLICY_ID, release: RELEASE, coverage: coverageCounts, complete: bool(), publishedAt: WHEN, already: bool() }, [
       'id',
       'release',
@@ -311,9 +312,9 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
       'publishedAt',
     ]),
     errors: ['state.not_found', 'input.constraint'],
-    emits: ['PedagogyPolicyPublished', 'SettingChanged'],
+    emits: ['PedagogyPolicyPublished'],
     runs: 'server',
-    nextActions: ['pedagogy.list_bindings', 'pedagogy.preview_plan', 'platform.set_setting'],
+    nextActions: ['pedagogy.list_bindings', 'pedagogy.preview_plan'],
     examples: [
       { title: 'The school’s first policy', audience: 'admin', input: { tenantId: EXAMPLE_TENANT, name: 'school', version: '1.0.0' } },
     ],

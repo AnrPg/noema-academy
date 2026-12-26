@@ -34,6 +34,16 @@
   "inst.notify.kind.tutor.report.name": "Αναφορές προόδου",
   "inst.notify.kind.tutor.reminder.title": "Πλησιάζει ένα μάθημα",
   "inst.notify.kind.tutor.reminder.name": "Υπενθυμίσεις μαθημάτων",
+  "inst.notify.kind.comm.announcement.title": "Νέα ανακοίνωση",
+  "inst.notify.kind.comm.announcement.name": "Ανακοινώσεις",
+  "inst.notify.kind.comm.message.title": "Νέο μήνυμα",
+  "inst.notify.kind.comm.message.name": "Μηνύματα",
+  "inst.notify.kind.office.booked.title": "Κράτηση σε ώρες γραφείου",
+  "inst.notify.kind.office.booked.name": "Ώρες γραφείου: κρατήσεις",
+  "inst.notify.kind.office.cancelled.title": "Ακυρώθηκε μια κράτηση σε ώρες γραφείου",
+  "inst.notify.kind.office.cancelled.name": "Ώρες γραφείου: ακυρώσεις",
+  "inst.notify.kind.office.reminder.title": "Ώρες γραφείου σύντομα",
+  "inst.notify.kind.office.reminder.name": "Ώρες γραφείου: υπενθυμίσεις",
   "inst.notify.delivery.email.pending": "Email: σε αναμονή",
   "inst.notify.delivery.email.sending": "Email: αποστέλλεται",
   "inst.notify.delivery.email.sent": "Email: εστάλη",
@@ -130,5 +140,7 @@
   "inst.notify.inbox.actions": "Ενέργειες ειδοποιήσεων",
   "inst.notify.inbox.today": "Σήμερα",
   "inst.notify.inbox.yesterday": "Χθες",
-  "inst.notify.inbox.showAll": "Εμφάνιση όλων"
+  "inst.notify.inbox.showAll": "Εμφάνιση όλων",
+  "inst.notify.kind.grades.report.title": "Σου στάλθηκε αναφορά προόδου",
+  "inst.notify.kind.grades.report.name": "Αναφορές προόδου"
 }

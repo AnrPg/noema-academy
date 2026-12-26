@@ -253,7 +253,7 @@ describe('names and members (R2-S3-02, R2-S3-03)', () => {
     p.move('#/inst');
     await until(() => p.area().tenant);
     const ctx = (p.host().querySelector('noema-inst-home') as HTMLElement & { ctx: InstContext }).ctx;
-    const orig = ctx.ops.iamGetPeople;
+    const orig = ctx.ops.iamGetPeople.bind(ctx.ops);
     (ctx.ops as { iamGetPeople: unknown }).iamGetPeople = () =>
       Promise.reject(Object.assign(new Error('x'), { code: 'dependency.unavailable' }));
     await ctx.people.load(['3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0aaa']);

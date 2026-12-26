@@ -6,12 +6,13 @@
 import { command, query } from '../define.ts';
 import { arr, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
-import { ACTIONS, RELATIONS } from '../../authz.ts';
+import { ACTIONS, RELATIONS, UNIT_ACTIONS } from '../../authz.ts';
 import { ROLES } from '../../tenancy.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const SP_ID = str({ pattern: '^sp_[A-Za-z0-9_-]{6,64}$' });
 const GRANT_ID = str({ pattern: '^gr_[A-Za-z0-9_-]{6,64}$' });
+const UNIT_ID = str({ pattern: '^ou_[A-Za-z0-9_-]{6,64}$' });
 // an ISO 8601 time with its zone (e.g. 2027-06-30T00:00:00Z)
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const action = oneOf([...ACTIONS]);
@@ -42,9 +43,9 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.list_roles',
     context: 'C1',
     summary:
-      'The built-in roles and what each may do: everywhere in the tenant, or only towards the people it stands in a relation to (teacher_of, guardian_of, co_teacher).',
+      'The built-in roles and what each may do: everywhere in the tenant, or only towards the people it stands in a relation to (teacher_of, guardian_of, co_teacher). With tenantId, also the roles that may be given in a unit of that school — the built-in unit roles and the tenant’s own (iam.define_role) — with the unit actions each allows there and below.',
     audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
-    input: obj({}),
+    input: obj({ tenantId: TENANT_ID }),
     output: obj(
       {
         roles: arr(
@@ -55,6 +56,18 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
               permissions: arr(obj({ action, via: arr(oneOf([...RELATIONS])) }, ['action'])),
             },
             ['role', 'summary', 'permissions'],
+          ),
+        ),
+        unitRoles: arr(
+          obj(
+            {
+              role: str({ pattern: '^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$' }),
+              name: str(),
+              builtin: { type: 'boolean' },
+              actions: arr(oneOf([...UNIT_ACTIONS])),
+              revision: int({ minimum: 1 }),
+            },
+            ['role', 'name', 'builtin', 'actions'],
           ),
         ),
       },
@@ -339,7 +352,7 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.explain_access',
     context: 'C1',
     summary:
-      'Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.',
+      'Why the caller may or may not do an action in a tenant (towards a person, with a purpose; in a unit of a school): the decision, its reasons, the caller’s roles and the relations they hold there. In a unit, the roles given there or above count (a reason unit_role names the role and the unit it was given in, inherited down), and a role given below or beside is named as not reaching (role_elsewhere); the unit’s path from the root comes with it, so the answer can be said in plain words. With subjectId, an owner or admin asks the same about another member.',
     audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
     input: obj(
       {
@@ -348,6 +361,7 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
         personId: PERSON,
         purpose: oneOf(['teaching', 'assessment', 'care', 'support', 'self']),
         subjectId: PERSON,
+        unitId: UNIT_ID,
       },
       ['tenantId', 'action'],
     ),
@@ -355,9 +369,24 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
       {
         allow: { type: 'boolean' },
         action,
-        reasons: arr(obj({ code: str(), role, path: arr(relationKind) }, ['code'])),
+        reasons: arr(
+          obj(
+            {
+              code: str(),
+              role,
+              path: arr(relationKind),
+              unitRole: str(),
+              unitRoleName: str(),
+              fromUnitId: UNIT_ID,
+              fromUnitName: str(),
+              depth: int({ minimum: 0 }),
+            },
+            ['code'],
+          ),
+        ),
         roles: arr(role),
         relations: arr(obj({ kind: relationKind, to: PERSON }, ['kind', 'to'])),
+        unit: obj({ id: UNIT_ID, path: arr(obj({ id: UNIT_ID, name: str() }, ['id', 'name'])) }, ['id', 'path']),
       },
       ['allow', 'action', 'reasons', 'roles', 'relations'],
     ),
@@ -367,6 +396,11 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
         title: 'May I see Ana’s work?',
         audience: 'teacher',
         input: { tenantId: 'tn_abc123', action: 'learner.view', personId: 'p_ana', purpose: 'teaching' },
+      },
+      {
+        title: 'May I keep the physics department’s calendar?',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', action: 'calendar.manage', unitId: 'ou_phys001' },
       },
     ],
     runs: 'server',

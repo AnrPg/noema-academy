@@ -4,9 +4,17 @@
    owner's picks) draw this state; nothing here asks an AI or runs code of the learner or the author. */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
-import { TOOL_CATALOG, type Assertion, type ToolCheckReport, type ToolCost, type ToolEnvironment } from '../../contracts/tool-task.ts';
+import {
+  TOOL_CATALOG,
+  readSavedFile,
+  type Assertion,
+  type SavedFile,
+  type ToolCheckReport,
+  type ToolCost,
+  type ToolEnvironment,
+} from '../../contracts/tool-task.ts';
 import { readQueries, type ToolQuery } from '../../contracts/tool-sql.ts';
-import type { PrepareReceipt, ToolGateway } from '../../ports/tool.ts';
+import type { PrepareReceipt, ToolCheckRequest, ToolGateway } from '../../ports/tool.ts';
 
 export interface TaskStep {
   readonly id: string;
@@ -47,6 +55,20 @@ export interface TaskModel {
   readonly workspace: TaskWorkspace | null;
   /** the workspace is a streamed desktop (desktop@1, docs/TOOL_TASKS.md §20) */
   readonly desktop: boolean;
+  /** environment companion (docs/adr/084): the task folder's name and what Blender's probe reads there, as the pack says */
+  readonly local: TaskLocal | null;
+}
+
+/** a task's `local` (docs/adr/084 "The pack's local"): the folder inside the learner's granted folder (default the activity's
+    id) and the probe's targets in it */
+export interface TaskLocal {
+  readonly folder: string | null;
+  readonly targets: readonly string[];
+  /** its starting files (the built pack's local.blobs: path → sha256 and size), put into the task folder by the Helper before
+      the learner starts (phase 6 review 1, C3) */
+  readonly blobs: Readonly<Record<string, { readonly sha256: string; readonly bytes: number }>>;
+  /** the file the program opens (Open in Blender), or null */
+  readonly open: string | null;
 }
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -87,12 +109,35 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     workspace:
       desc.workspace && w
         ? {
-            image: typeof w.image === 'string' ? w.image : desc.desktop ? 'desktop' : 'workspace',
+            image: typeof w.image === 'string' ? w.image : (desc.images?.[0] ?? (desc.desktop ? 'desktop' : 'workspace')),
             files: Object.fromEntries(Object.entries(wfiles).filter((e): e is [string, string] => typeof e[1] === 'string')),
             cwd: typeof w.cwd === 'string' && w.cwd ? w.cwd : null,
           }
         : null,
     desktop: !!desc.desktop,
+    local: readLocal(act.local),
+  };
+}
+
+function readLocal(v: unknown): TaskLocal | null {
+  if (!isObj(v)) return null;
+  const probe = isObj(v.probe) ? v.probe : {};
+  const blobs: Record<string, { sha256: string; bytes: number }> = {};
+  if (isObj(v.blobs))
+    for (const [k, b] of Object.entries(v.blobs))
+      if (
+        isObj(b) &&
+        typeof b.sha256 === 'string' &&
+        /^[0-9a-f]{64}$/.test(b.sha256) &&
+        Number.isInteger(b.bytes) &&
+        (b.bytes as number) >= 0
+      )
+        blobs[k] = { sha256: b.sha256, bytes: b.bytes as number };
+  return {
+    folder: typeof v.folder === 'string' && v.folder ? v.folder : null,
+    targets: strs(probe.targets),
+    blobs,
+    open: typeof v.open === 'string' && v.open ? v.open : null,
   };
 }
 
@@ -114,11 +159,20 @@ export interface LastCheck extends ToolCheckReport {
   /** graded with a published pack that is not this device's copy of the course (review 2 U6): the course has a newer version,
       and the learner is asked to update it; its results close no step (the steps and their checks are the copy's) */
   readonly packDiffers?: true;
+  /** a program's task (blender@1, wireshark@1): the saved file the check read and when it was saved (Q2 A of phase 5); kept in
+      the page's memory only, like `got` */
+  readonly saved?: SavedFile;
 }
 
 /** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
 export function lastOf(r: ToolCheckReport, now: number): LastCheck {
-  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown; readonly packDiffers?: unknown };
+  const x = r as ToolCheckReport & {
+    readonly partial?: unknown;
+    readonly observedAt?: unknown;
+    readonly packDiffers?: unknown;
+    readonly saved?: unknown;
+  };
+  const saved = readSavedFile(x.saved);
   const partial = Array.isArray(x.partial)
     ? x.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
     : [];
@@ -131,6 +185,7 @@ export function lastOf(r: ToolCheckReport, now: number): LastCheck {
     ...(partial.length ? { partial: partial.map(p => ({ key: p.key, code: p.code })) } : {}),
     at: Number.isFinite(seen) ? seen : now,
     ...(x.packDiffers === true ? { packDiffers: true as const } : {}),
+    ...(saved ? { saved } : {}),
   };
 }
 
@@ -221,8 +276,9 @@ export interface TaskSession {
   /** make the task's starting state (LocalStack only: Noema creates nothing in a learner's own account) */
   prepare(): AsyncResult<PrepareReceipt>;
   /** observe the tool and grade every check: closes the steps whose checks hold and moves to the first open one */
-  /** scope: where inside the tool to look (terminal@1: the learner's workspace) */
-  check(o?: { readonly scope?: string }): AsyncResult<LastCheck>;
+  /** scope: where inside the tool to look (terminal@1: the learner's workspace); local: the task folder on the learner's
+      computer (environment companion: Blender's targets are read there) */
+  check(o?: { readonly scope?: string; readonly local?: ToolCheckRequest['local'] }): AsyncResult<LastCheck>;
   /** remove what prepare made */
   reset(): AsyncResult<void>;
   /** the state to keep (the activity protocol's "state") and to start from again */
@@ -321,6 +377,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
           environment,
           ...(task.region ? { region: task.region } : {}),
           ...(o.scope ? { scope: o.scope } : {}),
+          ...(o.local ? { local: o.local } : {}),
           assertions: graded,
           ...(task.queries.length ? { queries: task.queries } : {}),
           hintsUsed: used(),

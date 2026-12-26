@@ -105,6 +105,9 @@
   "inst.space.sec.org": "Organisation",
   "inst.space.sec.practice": "Verwaltung",
   "inst.space.sec.teaching": "Unterricht",
+  "inst.space.tab.plans": "Pläne",
+  "inst.space.tab.catalog": "Katalog",
+  "inst.space.tab.training": "Training",
   "inst.space.sec.work": "Aufgaben",
   "inst.term.class": "Klasse",
   "inst.term.class.tutor": "Gruppe",
@@ -148,5 +151,7 @@
   "inst.term.lesson.university": "Vorlesung",
   "inst.term.lessons": "Stunden",
   "inst.term.lessons.university": "Vorlesungen",
+  "inst.err.input.constraint.ai_draft_unpublished": "Claudes Entwurf wartet auf seine Prüfung: Er wird erst kopiert, wenn du ihn veröffentlichst, und erst archiviert, wenn du über ihn entschieden hast.",
+  "inst.err.input.constraint.ai_draft_discarded": "Ein verworfener Entwurf von Claude wird nie kopiert: Er wurde nie veröffentlicht.",
   "inst.err.auth.forbidden.ai_draft_author": "Nur wer Claude um diesen Entwurf gebeten hat oder eine Lehrkraft seiner Klasse kann ihn veröffentlichen."
 }

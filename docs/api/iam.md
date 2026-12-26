@@ -100,6 +100,769 @@ Example (admin): Eleni is Ana’s mother
 {"tenantId":"tn_abc123","kind":"guardian_of","from":"p_eleni","to":"p_ana"}
 ```
 
+## `iam.assign_role`
+
+Give a member a role in a unit: a built-in unit role (admin, teacher, staff) or one of the tenant’s roles. It holds in that unit and every unit below it, never above it or beside it. Whoever may give roles there (a manager, or a role given there or above), and only a role allowing no more than they may do there themselves. Giving it again changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/assign-role` |
+| MCP | `noema_iam_assign_role` |
+| Scopes | `iam:write` |
+| Emits | `RoleAssigned` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "personId",
+    "role"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ur_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+    },
+    "roleName": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
+        ]
+      }
+    },
+    "grantedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "grantedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revokedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "unitId",
+    "personId",
+    "role",
+    "actions",
+    "grantedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Maria heads the maths department
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_maths01","personId":"p_maria","role":"rl_head0001"}
+```
+
+## `iam.child_sign_in`
+
+A child signs in without a password: on the class’s page with their card and picture code, or by showing their QR card. Five wrong codes in a row lock the card (15 minutes, doubling); thirty wrong tries in ten minutes pause the class’s page. The answer is a Supabase Auth session for the child.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/child-sign-in` |
+| MCP | — |
+| Scopes |  |
+| Emits | `ChildSignedIn` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+    },
+    "card": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "apple",
+          "ball",
+          "bird",
+          "boat",
+          "car",
+          "cat",
+          "dog",
+          "fish",
+          "flower",
+          "hat",
+          "house",
+          "kite",
+          "moon",
+          "star",
+          "sun",
+          "tree"
+        ]
+      },
+      "minItems": 3,
+      "maxItems": 6
+    },
+    "qr": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22}$"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "accessToken": {
+      "type": "string"
+    },
+    "refreshToken": {
+      "type": "string"
+    },
+    "expiresAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "accessToken",
+    "refreshToken",
+    "expiresAt",
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (public): Lena’s pictures
+
+```json
+{"code":"K7M4Q2XH","card":"0123456789abcdef","pictures":["cat","sun","boat","tree"]}
+```
+
+## `iam.child_sign_in_page`
+
+A class’s sign-in page by its code, before anyone is signed in: the class’s name, the children’s cards (a reference and the name on the card, and whether it is locked now), the pictures to choose from, and whether the page is paused after many wrong tries.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/child-sign-in-page` |
+| MCP | — |
+| Scopes |  |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classTitle": {
+      "type": "string"
+    },
+    "pausedUntil": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card",
+          "cardName",
+          "locked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "apple",
+          "ball",
+          "bird",
+          "boat",
+          "car",
+          "cat",
+          "dog",
+          "fish",
+          "flower",
+          "hat",
+          "house",
+          "kite",
+          "moon",
+          "star",
+          "sun",
+          "tree"
+        ]
+      }
+    }
+  },
+  "required": [
+    "classTitle",
+    "cards",
+    "pictures"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (public): The poster on 1A’s wall
+
+```json
+{"code":"K7M4Q2XH"}
+```
+
+## `iam.configure_sso`
+
+Add or change a single sign-on connection of a school: Google, Microsoft (Entra ID), SAML 2.0 (its metadata URL or document) or OpenID Connect (issuer, client id, a client secret kept sealed). It names the e-mail domains the school owns (each proved by a DNS TXT record, checked by iam.test_sso; never a public mail service) and the role a person it brings gets. scim issue gives a SCIM 2.0 token once (shown only now) for provisioning from the identity provider; scim revoke ends them. An owner or admin; refused when the revision moved on.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/configure-sso` |
+| MCP | `noema_iam_configure_sso` |
+| Scopes | `iam:write` |
+| Emits | `SsoConfigured` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "connectionId": {
+      "type": "string",
+      "pattern": "^sso_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "kind": {
+      "enum": [
+        "google",
+        "microsoft",
+        "saml",
+        "oidc"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 253
+      },
+      "maxItems": 20
+    },
+    "defaultRole": {
+      "enum": [
+        "learner",
+        "teacher",
+        "staff"
+      ]
+    },
+    "saml": {
+      "type": "object",
+      "properties": {
+        "metadataUrl": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^https://\\S+$"
+        },
+        "metadataXml": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000
+        }
+      },
+      "additionalProperties": false
+    },
+    "oidc": {
+      "type": "object",
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^https://\\S+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "clientSecret": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "issuer",
+        "clientId"
+      ],
+      "additionalProperties": false
+    },
+    "google": {
+      "type": "object",
+      "properties": {
+        "hostedDomain": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 253
+        }
+      },
+      "additionalProperties": false
+    },
+    "microsoft": {
+      "type": "object",
+      "properties": {
+        "directoryTenant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9.-]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scim": {
+      "enum": [
+        "issue",
+        "revoke"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "kind",
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^sso_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "google",
+        "microsoft",
+        "saml",
+        "oidc"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "record": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "TXT"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "verifiedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "domain",
+          "verified",
+          "record"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "defaultRole": {
+      "enum": [
+        "learner",
+        "teacher",
+        "staff"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "providerId": {
+      "type": "string"
+    },
+    "providerOn": {
+      "type": "boolean"
+    },
+    "saml": {
+      "type": "object",
+      "properties": {
+        "metadataUrl": {
+          "type": "string"
+        },
+        "metadataGiven": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "oidc": {
+      "type": "object",
+      "properties": {
+        "issuer": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "secretKept": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "issuer",
+        "clientId",
+        "secretKept"
+      ],
+      "additionalProperties": false
+    },
+    "hostedDomain": {
+      "type": "string"
+    },
+    "directoryTenant": {
+      "type": "string"
+    },
+    "lastTest": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "warning",
+                  "failed"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "code",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "at",
+        "ok",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "scim": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "lastUsedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "revokedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              }
+            },
+            "required": [
+              "prefix",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "tokens"
+      ],
+      "additionalProperties": false
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "kind",
+    "name",
+    "status",
+    "domains",
+    "defaultRole",
+    "provider",
+    "providerOn",
+    "scim",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Microsoft for the school’s domain
+
+```json
+{"tenantId":"tn_abc123","kind":"microsoft","name":"Microsoft 365","domains":["lyceum.edu.gr"],"defaultRole":"learner"}
+```
+
+Example (admin): A SAML provider with SCIM provisioning
+
+```json
+{"tenantId":"tn_abc123","kind":"saml","name":"Our SAML IdP","domains":["lyceum.edu.gr"],"saml":{"metadataUrl":"https://idp.lyceum.edu.gr/metadata.xml"},"scim":"issue"}
+```
+
 ## `iam.create_service_principal`
 
 Create a service principal for a tenant (an identity for a scheduled job or an agent of the institution). Only an owner or admin, who becomes its sponsor; it may do nothing until granted.
@@ -205,6 +968,139 @@ Example (admin): An identity for the nightly class report
 {"tenantId":"tn_abc123","name":"Nightly class report"}
 ```
 
+## `iam.define_role`
+
+Define a role of the tenant (a name and the unit actions it allows: manage units, give roles, keep the calendar, keep or reserve rooms, add class staff, see or assess the unit’s learners), or change one (roleId with its revision): every unit where it is given follows at once. An owner or admin; a name is used once.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/define-role` |
+| MCP | `noema_iam_define_role` |
+| Scopes | `iam:write` |
+| Emits | `RoleDefined` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roleId": {
+      "type": "string",
+      "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 12
+    }
+  },
+  "required": [
+    "tenantId",
+    "name",
+    "actions"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
+        ]
+      }
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "name",
+    "actions",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Head of department
+
+```json
+{"tenantId":"tn_abc123","name":"Head of department","actions":["unit.manage","role.assign","learner.view"]}
+```
+
 ## `iam.disable_service_principal`
 
 Disable a service principal: from now on every action it tries is refused. Only an owner or admin of its tenant.
@@ -306,7 +1202,7 @@ Example (admin): Stop the nightly report
 
 ## `iam.explain_access`
 
-Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.
+Why the caller may or may not do an action in a tenant (towards a person, with a purpose; in a unit of a school): the decision, its reasons, the caller’s roles and the relations they hold there. In a unit, the roles given there or above count (a reason unit_role names the role and the unit it was given in, inherited down), and a role given below or beside is named as not reaching (role_elsewhere); the unit’s path from the root comes with it, so the answer can be said in plain words. With subjectId, an owner or admin asks the same about another member.
 
 | | |
 |---|---|
@@ -348,7 +1244,17 @@ Input:
         "dpa.sign",
         "retention.manage",
         "erasure.request",
-        "webhook.manage"
+        "webhook.manage",
+        "unit.manage",
+        "role.assign",
+        "calendar.manage",
+        "resource.manage",
+        "resource.reserve",
+        "class.staff",
+        "enrolment.manage",
+        "record.support",
+        "library.approve",
+        "announcement.publish"
       ]
     },
     "personId": {
@@ -369,6 +1275,10 @@ Input:
       "type": "string",
       "minLength": 1,
       "maxLength": 200
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
     }
   },
   "required": [
@@ -406,7 +1316,17 @@ Output:
         "dpa.sign",
         "retention.manage",
         "erasure.request",
-        "webhook.manage"
+        "webhook.manage",
+        "unit.manage",
+        "role.assign",
+        "calendar.manage",
+        "resource.manage",
+        "resource.reserve",
+        "class.staff",
+        "enrolment.manage",
+        "record.support",
+        "library.approve",
+        "announcement.publish"
       ]
     },
     "reasons": {
@@ -436,6 +1356,23 @@ Output:
                 "co_teacher"
               ]
             }
+          },
+          "unitRole": {
+            "type": "string"
+          },
+          "unitRoleName": {
+            "type": "string"
+          },
+          "fromUnitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "fromUnitName": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -481,6 +1418,40 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -498,6 +1469,88 @@ Example (teacher): May I see Ana’s work?
 
 ```json
 {"tenantId":"tn_abc123","action":"learner.view","personId":"p_ana","purpose":"teaching"}
+```
+
+Example (teacher): May I keep the physics department’s calendar?
+
+```json
+{"tenantId":"tn_abc123","action":"calendar.manage","unitId":"ou_phys001"}
+```
+
+## `iam.find_sso`
+
+Which sign-in an e-mail address uses, before anyone is signed in: the provider of the school that verified its domain (google, azure, a SAML provider’s id, oidc), or none (a password or Google as before). It names no school.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/find-sso` |
+| MCP | — |
+| Scopes |  |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 320,
+      "pattern": "^[^\\s@]+@[^\\s@]+$"
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "found": {
+      "type": "boolean"
+    },
+    "kind": {
+      "enum": [
+        "google",
+        "microsoft",
+        "saml",
+        "oidc"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "providerId": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "found"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (public): A teacher of a school with Microsoft
+
+```json
+{"email":"m.papadopoulou@lyceum.edu.gr"}
 ```
 
 ## `iam.get_consents`
@@ -824,6 +1877,500 @@ Example (teacher): Names for my gradebook
 {"tenantId":"tn_abc123","personIds":["p_ana","p_ben"]}
 ```
 
+## `iam.get_sso_status`
+
+A school’s sign-in: each SSO connection with its domains (verified or the DNS record still to add), whether the server has its provider switched on, its last test, and its SCIM address and tokens (their first characters only). An owner or admin.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/get-sso-status` |
+| MCP | `noema_iam_get_sso_status` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^sso_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "kind": {
+            "enum": [
+              "google",
+              "microsoft",
+              "saml",
+              "oidc"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "verified": {
+                  "type": "boolean"
+                },
+                "record": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "TXT"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                }
+              },
+              "required": [
+                "domain",
+                "verified",
+                "record"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaultRole": {
+            "enum": [
+              "learner",
+              "teacher",
+              "staff"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "providerOn": {
+            "type": "boolean"
+          },
+          "saml": {
+            "type": "object",
+            "properties": {
+              "metadataUrl": {
+                "type": "string"
+              },
+              "metadataGiven": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "oidc": {
+            "type": "object",
+            "properties": {
+              "issuer": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "secretKept": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "issuer",
+              "clientId",
+              "secretKept"
+            ],
+            "additionalProperties": false
+          },
+          "hostedDomain": {
+            "type": "string"
+          },
+          "directoryTenant": {
+            "type": "string"
+          },
+          "lastTest": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "ok",
+                        "warning",
+                        "failed"
+                      ]
+                    },
+                    "params": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "at",
+              "ok",
+              "checks"
+            ],
+            "additionalProperties": false
+          },
+          "scim": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "tokens": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "lastUsedAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "revokedAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    }
+                  },
+                  "required": [
+                    "prefix",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "token": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "tokens"
+            ],
+            "additionalProperties": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "kind",
+          "name",
+          "status",
+          "domains",
+          "defaultRole",
+          "provider",
+          "providerOn",
+          "scim",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "providersOn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "connections",
+    "providersOn"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): How do our people sign in?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `iam.issue_child_credentials`
+
+Give the learners of a class their sign-in cards: a picture code (a few pictures in order, 4 of 16 by default) and a QR card each, and the class its sign-in page (a code for its poster). Learners who have a card keep it; the name on a card is a first name and an initial (from the roster or the member’s name, or given). A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/issue-child-credentials` |
+| MCP | `noema_iam_issue_child_credentials` |
+| Scopes | `iam:write` |
+| Emits | `ChildCredentialsIssued` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 60
+    },
+    "pictures": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 6
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cardName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "personId",
+          "cardName"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 60
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+    },
+    "issued": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "pictures": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "apple",
+                "ball",
+                "bird",
+                "boat",
+                "car",
+                "cat",
+                "dog",
+                "fish",
+                "flower",
+                "hat",
+                "house",
+                "kite",
+                "moon",
+                "star",
+                "sun",
+                "tree"
+              ]
+            }
+          },
+          "qrPath": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "lockedUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "personId",
+          "cardName",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kept": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "signInPath": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "classId",
+    "code",
+    "issued",
+    "kept",
+    "signInPath"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Cards for class 1A
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
 ## `iam.issue_grant`
 
 Allow a service principal some actions in its tenant, until a time. Only an owner or admin, and only actions the issuer may do themselves.
@@ -870,11 +2417,21 @@ Input:
           "dpa.sign",
           "retention.manage",
           "erasure.request",
-          "webhook.manage"
+          "webhook.manage",
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
         ]
       },
       "minItems": 1,
-      "maxItems": 17
+      "maxItems": 27
     },
     "expiresAt": {
       "type": "string",
@@ -923,7 +2480,17 @@ Output:
           "dpa.sign",
           "retention.manage",
           "erasure.request",
-          "webhook.manage"
+          "webhook.manage",
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
         ]
       }
     },
@@ -1299,7 +2866,7 @@ Example (admin): Whose guardian is Eleni?
 
 ## `iam.list_roles`
 
-The built-in roles and what each may do: everywhere in the tenant, or only towards the people it stands in a relation to (teacher_of, guardian_of, co_teacher).
+The built-in roles and what each may do: everywhere in the tenant, or only towards the people it stands in a relation to (teacher_of, guardian_of, co_teacher). With tenantId, also the roles that may be given in a unit of that school — the built-in unit roles and the tenant’s own (iam.define_role) — with the unit actions each allows there and below.
 
 | | |
 |---|---|
@@ -1318,7 +2885,12 @@ Input:
 ```json
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
   "additionalProperties": false
 }
 ```
@@ -1370,7 +2942,17 @@ Output:
                     "dpa.sign",
                     "retention.manage",
                     "erasure.request",
-                    "webhook.manage"
+                    "webhook.manage",
+                    "unit.manage",
+                    "role.assign",
+                    "calendar.manage",
+                    "resource.manage",
+                    "resource.reserve",
+                    "class.staff",
+                    "enrolment.manage",
+                    "record.support",
+                    "library.approve",
+                    "announcement.publish"
                   ]
                 },
                 "via": {
@@ -1398,6 +2980,54 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "unitRoles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "unit.manage",
+                "role.assign",
+                "calendar.manage",
+                "resource.manage",
+                "resource.reserve",
+                "class.staff",
+                "learner.view",
+                "learner.assess",
+                "enrolment.manage",
+                "record.support",
+                "library.approve",
+                "announcement.publish"
+              ]
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "role",
+          "name",
+          "builtin",
+          "actions"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -1411,6 +3041,156 @@ Example (guardian): What may a guardian see?
 
 ```json
 {}
+```
+
+## `iam.print_login_cards`
+
+A class’s sign-in cards to print: per child the name, the pictures of the code in order and the QR card’s address (the app draws the QR), with the class’s code and page. Reading them is audited. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/print-login-cards` |
+| MCP | `noema_iam_print_login_cards` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 60
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classTitle": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+    },
+    "signInPath": {
+      "type": "string"
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "pictures": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "apple",
+                "ball",
+                "bird",
+                "boat",
+                "car",
+                "cat",
+                "dog",
+                "fish",
+                "flower",
+                "hat",
+                "house",
+                "kite",
+                "moon",
+                "star",
+                "sun",
+                "tree"
+              ]
+            }
+          },
+          "qrPath": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "lockedUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "personId",
+          "cardName",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "classId",
+    "classTitle",
+    "code",
+    "signInPath",
+    "cards"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Print 1A’s cards
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
 ```
 
 ## `iam.record_consent`
@@ -1832,6 +3612,129 @@ Example (admin): Ask a parent
 {"tenantId":"tn_abc123","learnerId":"p_learner","guardianId":"p_parent","purposes":["learning_data"],"adultOn":"2029-09-01"}
 ```
 
+## `iam.reset_child_credential`
+
+A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/reset-child-credential` |
+| MCP | `noema_iam_reset_child_credential` |
+| Scopes | `iam:write` |
+| Emits | `ChildCredentialReset` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "what": {
+      "enum": [
+        "picture",
+        "qr",
+        "both"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "cardName": {
+      "type": "string"
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "apple",
+          "ball",
+          "bird",
+          "boat",
+          "car",
+          "cat",
+          "dog",
+          "fish",
+          "flower",
+          "hat",
+          "house",
+          "kite",
+          "moon",
+          "star",
+          "sun",
+          "tree"
+        ]
+      }
+    },
+    "qrPath": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "lockedUntil": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "lastSignInAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "personId",
+    "cardName",
+    "version"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): A lost QR card
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","personId":"p-123","what":"qr"}
+```
+
 ## `iam.revoke_grant`
 
 Take back a grant of a service principal at once: from now on it no longer allows its actions. Only an owner or admin of its tenant; revoking twice changes nothing.
@@ -1905,7 +3808,17 @@ Output:
           "dpa.sign",
           "retention.manage",
           "erasure.request",
-          "webhook.manage"
+          "webhook.manage",
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
         ]
       }
     },
@@ -1937,6 +3850,127 @@ Example (admin): The report may no longer read the tenant
 
 ```json
 {"servicePrincipalId":"sp_abc123","grantId":"gr_abc123"}
+```
+
+## `iam.revoke_role`
+
+End a role given in a unit: from now on it allows nothing, there or below. Whoever may give roles in that unit; ending it twice changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/revoke-role` |
+| MCP | `noema_iam_revoke_role` |
+| Scopes | `iam:write` |
+| Emits | `RoleRevoked` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitRoleId": {
+      "type": "string",
+      "pattern": "^ur_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitRoleId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ur_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+    },
+    "roleName": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess",
+          "enrolment.manage",
+          "record.support",
+          "library.approve",
+          "announcement.publish"
+        ]
+      }
+    },
+    "grantedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "grantedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revokedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "unitId",
+    "personId",
+    "role",
+    "actions",
+    "grantedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Maria no longer heads maths
+
+```json
+{"tenantId":"tn_abc123","unitRoleId":"ur_abc12345"}
 ```
 
 ## `iam.set_display_name`
@@ -2206,6 +4240,353 @@ Example (teacher): Switch to my school
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `iam.test_sso`
+
+Test a connection before people rely on it: the server has its provider switched on; a SAML provider’s metadata answers with an entity id, an https sign-in address and a signing certificate that has not ended (a warning 30 days before); an OpenID provider’s discovery names the same issuer and https endpoints; each domain’s TXT record is there (a domain found is verified from now on). A SAML provider is registered with Supabase Auth when it passes. An owner or admin.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/test-sso` |
+| MCP | `noema_iam_test_sso` |
+| Scopes | `iam:write` |
+| Emits | `SsoTested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "connectionId": {
+      "type": "string",
+      "pattern": "^sso_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "connectionId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "connectionId": {
+      "type": "string",
+      "pattern": "^sso_[A-Za-z0-9_-]{6,64}$"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "warning",
+              "failed"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "connection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^sso_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "google",
+            "microsoft",
+            "saml",
+            "oidc"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "record": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "TXT"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "verifiedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              }
+            },
+            "required": [
+              "domain",
+              "verified",
+              "record"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "defaultRole": {
+          "enum": [
+            "learner",
+            "teacher",
+            "staff"
+          ]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "providerId": {
+          "type": "string"
+        },
+        "providerOn": {
+          "type": "boolean"
+        },
+        "saml": {
+          "type": "object",
+          "properties": {
+            "metadataUrl": {
+              "type": "string"
+            },
+            "metadataGiven": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "oidc": {
+          "type": "object",
+          "properties": {
+            "issuer": {
+              "type": "string"
+            },
+            "clientId": {
+              "type": "string"
+            },
+            "secretKept": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "issuer",
+            "clientId",
+            "secretKept"
+          ],
+          "additionalProperties": false
+        },
+        "hostedDomain": {
+          "type": "string"
+        },
+        "directoryTenant": {
+          "type": "string"
+        },
+        "lastTest": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "ok": {
+              "type": "boolean"
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "warning",
+                      "failed"
+                    ]
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "code",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "at",
+            "ok",
+            "checks"
+          ],
+          "additionalProperties": false
+        },
+        "scim": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "tokens": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "lastUsedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "revokedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "prefix",
+                  "createdAt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "token": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "tokens"
+          ],
+          "additionalProperties": false
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "kind",
+        "name",
+        "status",
+        "domains",
+        "defaultRole",
+        "provider",
+        "providerOn",
+        "scim",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "connectionId",
+    "ok",
+    "at",
+    "checks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Does our SAML sign-in work?
+
+```json
+{"tenantId":"tn_abc123","connectionId":"sso_abc123"}
 ```
 
 ## `iam.withdraw_consent`

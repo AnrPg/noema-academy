@@ -131,10 +131,13 @@ export class CatalogScreen extends InstScreen {
     };
   }
 
-  /** a read's state: loading; failed (what happened, Try again, and the catalogue's home when not found); ready */
-  protected loaded<T>(load: InstLoad<T>, ready: (value: T) => TemplateResult): TemplateResult {
+  /**
+   * a read's state: loading; failed (what happened, Try again, and the catalogue's home when not found); ready. `whole`:
+   * the read is the whole screen, whose heading comes with its data, so a failure shows the screen's name as its h1 (S3R3-08)
+   */
+  protected loaded<T>(load: InstLoad<T>, ready: (value: T) => TemplateResult, whole = false): TemplateResult {
     const s = load.state;
-    if (s.kind === 'error') return this.failed(s.error, () => void load.reload());
+    if (s.kind === 'error') return html`${whole ? this.failedHead() : nothing}${this.failed(s.error, () => void load.reload())}`;
     if (s.kind !== 'ready') return instLoading((k, p) => this.t(k, p));
     return ready(s.value);
   }

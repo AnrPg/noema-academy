@@ -25,6 +25,20 @@ import { PEDAGOGY_RUNTIME_OPERATIONS } from './pedagogy-runtime.ts';
 import { TOOL_OPERATIONS } from './tools.ts';
 import { TDEV_OPERATIONS } from './tdev.ts';
 import { CODE_OPERATIONS } from './code.ts';
+import { SCHOOL_OPERATIONS } from './school.ts';
+import { SCHOOL_LIBRARY_OPERATIONS } from './school-library.ts';
+import { SSO_OPERATIONS } from './sso.ts';
+import { ROSTER_OPERATIONS } from './roster.ts';
+import { SCHEDULE_OPERATIONS } from './schedule.ts';
+import { LESSON_OPERATIONS } from './lessons.ts';
+import { MESSAGING_OPERATIONS } from './messaging.ts';
+import { CALENDAR_OPERATIONS } from './calendar.ts';
+import { WORKLOAD_OPERATIONS } from './workload.ts';
+import { ASSESS_OPERATIONS } from './assess.ts';
+import { MARKING_OPERATIONS } from './marking.ts';
+import { OFFICE_OPERATIONS } from './office.ts';
+import { EXAM_DIAGNOSIS_OPERATIONS } from './exam-diagnosis.ts';
+import { GRADES_OPERATIONS } from './grades.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -55,4 +69,18 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...TDEV_OPERATIONS,
   ...CODE_OPERATIONS,
   ...WORKSPACE_OPERATIONS,
+  ...SCHOOL_OPERATIONS,
+  ...SCHOOL_LIBRARY_OPERATIONS,
+  ...SSO_OPERATIONS,
+  ...ROSTER_OPERATIONS,
+  ...SCHEDULE_OPERATIONS,
+  ...LESSON_OPERATIONS,
+  ...MESSAGING_OPERATIONS,
+  ...CALENDAR_OPERATIONS,
+  ...WORKLOAD_OPERATIONS,
+  ...ASSESS_OPERATIONS,
+  ...MARKING_OPERATIONS,
+  ...OFFICE_OPERATIONS,
+  ...EXAM_DIAGNOSIS_OPERATIONS,
+  ...GRADES_OPERATIONS,
 ];

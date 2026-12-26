@@ -77,3 +77,21 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [071](071-subject-engine-and-account-pages.md) | The open subject's engine in TypeScript, held by the study bridge, and the account pages as a lazy piece | accepted |
 | [072](072-server-runner.md) | The server runner: languages the browser cannot run, one sealed container per run | accepted |
 | [073](073-spaces-staff-workspace.md) | Spaces: My learning, a workspace for an institution's staff, a school space for its learners, a Family space | accepted |
+| [074](074-desktop-tool-probes.md) | Blender and Wireshark: desktop tools checked by probes | proposed |
+| [075](075-school-units-and-unit-roles.md) | A school's units and the roles given in them | accepted |
+| [076](076-calendar-branding-rooms.md) | A school's calendar, its branding and own domain, rooms and reservations, a class's staff | accepted |
+| [077](077-applications-lifecycle-student-record.md) | Applications and the waitlist, the enrolment lifecycle, the student record | accepted |
+| [078](078-school-library-and-course-copy.md) | The institution's library with approved versions, course templates and copying a course to a new term | accepted |
+| [079](079-school-sign-in-and-rosters.md) | A school's single sign-on, children's cards and rosters that keep in sync | accepted |
+| [080](080-class-schedule.md) | A class's schedule: a dated syllabus, a publication schedule in the tenant's time, a timetable with meetings | accepted |
+| [081](081-class-groups-live-attendance.md) | A class at work: standing groups, video links, live lessons with one shared state, attendance | accepted |
+| [082](082-school-announcements-and-conversations.md) | A school's announcements and conversations, under the school's and the guardians' rules | accepted |
+| [083](083-noema-companion.md) | The Noema Companion: a local helper on the learner's computer, its API, pairing and limits | accepted |
+| [084](084-programs-on-the-learners-computer.md) | `fusion@1` and programs on the learner's computer (environment `companion`) | accepted |
+| [085](085-calendar-feed.md) | A person's calendar feed: a secret address to the iCalendar of what they may read | accepted |
+| [086](086-homework-load-and-oral-checks.md) | Homework load across a learner's classes, and a short oral check instead of proctoring | accepted |
+| [087](087-school-exams-bank-blueprint-variants.md) | A school's exams: an item bank, blueprints, variants from a seed, accommodations and oral sheets | accepted |
+| [088](088-office-hours-bookings-and-staff-profiles.md) | Office hours, their bookings and the staff's public profiles | accepted |
+| [089](089-marking-blind-appeals-item-analysis.md) | Marking a school's exams: blind marking, moderation, release, appeals and item analysis | accepted |
+| [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |
+| [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |

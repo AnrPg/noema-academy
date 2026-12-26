@@ -31,7 +31,7 @@ export class CatalogAxis extends CatalogScreen {
 
   override render(): TemplateResult {
     if (!this.ctx) return html``;
-    return html`<section class="ia-page ia-cat pc-axis-page">${this.loaded(this.#data, d => this.#page(d))}</section>`;
+    return html`<section class="ia-page ia-cat pc-axis-page">${this.loaded(this.#data, d => this.#page(d), true)}</section>`;
   }
 
   #page(d: PedagogyGetAxisOutput): TemplateResult {

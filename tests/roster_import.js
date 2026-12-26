@@ -1,0 +1,403 @@
+#!/usr/bin/env node
+// Gate of plan S1-SSO (docs/adr/079): a school's accounts and rosters over the operation bus, in memory, offline (fakes for
+// Supabase Auth's admin API, the DNS and the remote sources). Roster import from a CSV of the school's own: see what will
+// change before it does (preview → apply), an apply of a plan that moved on is refused, a second import of the same data
+// changes nothing (the ExternalIdMap), a person left out is removed, one back is restored. OneRoster 1.2 as CSV files and
+// over REST, a source that keeps in sync and a sync that would remove too much waits for a person. Single sign-on: a
+// connection with the school's own domains (never a public mail service), proved by a DNS record, found by an address
+// before anyone is signed in. SCIM 2.0 provisioning from the identity provider with a token shown once. Children sign in
+// without a password: a picture code and a QR card each, five wrong codes lock a card, many wrong tries pause the class's
+// page, a card can be rotated. The tenant's switch `sso`. Every command emits its event and is audited; every rule has
+// its words in five languages.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const src = f => import(path.join(ROOT, 'src', f));
+
+let fails = 0,
+  passes = 0;
+const ok = (cond, what) => {
+  if (cond) passes++;
+  else {
+    fails++;
+    console.log('  ❌ ' + what);
+  }
+};
+
+(async () => {
+  const { defaultRegistry } = await src('contracts/operations/index.ts');
+  const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
+  const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
+  const { handleDpaOperations } = await src('features/compliance/application/dpa.ts');
+  const { handleConsentOperations } = await src('features/identity/application/consent.ts');
+  const { handleInvitationOperations } = await src('features/enrolment/application/invitations.ts');
+  const { handleClassroomOperations } = await src('features/classroom/application/spaces.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
+  const { handleAccessOperations } = await src('features/identity/application/access.ts');
+  const { handleMemberOperations } = await src('features/identity/application/members.ts');
+  const { handleUnitRoleOperations } = await src('features/identity/application/unit-roles.ts');
+  const { handleSchoolOperations } = await src('features/org/application/school.ts');
+  const { handleSsoOperations } = await src('features/identity/application/sso.ts');
+  const { handleRosterOperations, syncDue, noMailAddress } = await src('features/integrations/application/roster.ts');
+  const { handleEnrolmentLifeOperations } = await src('features/enrolment/application/life.ts');
+  const { scimEndpoint } = await src('features/integrations/application/roster-scim.ts');
+  const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
+  const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
+  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { memoryAuthAdmin } = await src('adapters/memory/auth-admin.ts');
+  const { aesSecretBox } = await src('adapters/crypto/secret-box.ts');
+  const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
+  const { ROSTER_END_REASON } = await src('contracts/enrolment.ts');
+  const { rosterConnector } = await src('adapters/roster/index.ts');
+  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { SSO_RULES, PICTURES } = await src('contracts/sso.ts');
+  const { ROSTER_RULES } = await src('contracts/roster.ts');
+
+  const D = (m, d, h = 10) => Date.UTC(2027, m - 1, d, h);
+  let now = D(1, 4, 9);
+  let n = 0;
+  const clock = () => now;
+  const newId = () => `id${String(++n).padStart(6, '0')}`;
+  const outbox = memoryOutbox(clock);
+  const store = memoryTenancy(outbox);
+  const deps = { transact: store.transact, now: clock, newId };
+  const random = k => require('crypto').randomBytes(k);
+  const dns = fixedDns();
+  const auth = memoryAuthAdmin({ now: clock });
+  const secrets = aesSecretBox(new Uint8Array(32).fill(7));
+
+  // a OneRoster 1.2 REST server, offline: its token and three lists, which the test changes between syncs
+  const sis = {
+    users: [],
+    classes: [],
+    enrollments: [],
+    secret: 'sis-secret',
+    down: false,
+  };
+  const calls = [];
+  const fetch = async (url, init) => {
+    calls.push(url);
+    const answer = (status, body) => ({ status, text: async () => JSON.stringify(body) });
+    if (sis.down) throw new Error('connect ECONNREFUSED');
+    if (url === 'https://sis.example.edu/oauth/token') {
+      const basic = Buffer.from(`noema:${sis.secret}`).toString('base64');
+      return init.headers.authorization === `Basic ${basic}` ? answer(200, { access_token: 'tok' }) : answer(401, {});
+    }
+    const m = /^https:\/\/sis\.example\.edu\/ims\/oneroster\/rostering\/v1p2\/(users|classes|enrollments)\?limit=(\d+)&offset=(\d+)$/.exec(url);
+    if (m && init.headers.authorization === 'Bearer tok') return answer(200, { [m[1]]: sis[m[1]].slice(Number(m[3]), Number(m[3]) + Number(m[2])) });
+    return answer(404, {});
+  };
+  const connector = rosterConnector({ fetch, now: clock });
+
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
+  handleTenancyOperations(bus, deps);
+  handleDpaOperations(bus, deps);
+  handleConsentOperations(bus, deps);
+  handleInvitationOperations(bus, { ...deps, random });
+  handleClassroomOperations(bus, deps);
+  handleFeatureSwitchOperations(bus, deps);
+  handleAccessOperations(bus, deps);
+  handleMemberOperations(bus, deps);
+  handleUnitRoleOperations(bus, deps);
+  handleSchoolOperations(bus, { ...deps, random, dns });
+  const { metadataReader } = await src('adapters/sso/metadata.ts');
+  handleSsoOperations(bus, { ...deps, random, dns, auth, secrets, metadata: metadataReader(fetch), scimUrl: 'https://api.example.test/scim/v2' });
+  const cipher = ephemeralCipher();
+  const rosters = handleRosterOperations(bus, { ...deps, connector, auth, secrets, cipher });
+  handleEnrolmentLifeOperations(bus, { ...deps, random, cipher });
+  const scim = scimEndpoint({ ...deps, service: rosters });
+
+  const who = (id, kind = 'teacher') =>
+    id === 'anonymous'
+      ? { principal: { id, kind: 'learner', scopes: [] }, correlationId: `corr-anon-${++n}` }
+      : { principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` };
+  const commands = new Set(defaultRegistry().list().filter(d => d.kind === 'command').map(d => d.name));
+  const emitted = new Map();
+  const run = async (op, input, asker) => {
+    const r = await bus.call(op, input, who(asker));
+    if (r.ok && commands.has(op) && r.value.receipt.events.length) emitted.set(op, (emitted.get(op) ?? 0) + r.value.receipt.events.length);
+    return r;
+  };
+  const code = r => (r.ok ? 'ok' : r.error.code);
+  const why = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
+  const data = r => (r.ok ? r.value.data : null);
+  const all = async () => (await outbox.pending(100000)).map(r => r.event);
+  const arb = (comp, loc) => JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', comp, loc === 'en' ? 'en.arb' : `drafts/${loc}.arb`), 'utf8'));
+  const LOCS = ['en', 'el', 'ru', 'de', 'fr'];
+  const members = tenantId => store.transact('o', tx => tx.tenancy.members(tenantId, { limit: 10000 }));
+  const active = async tenantId => (await members(tenantId)).filter(m => m.status === 'active');
+  const acct = email => auth.accounts.get(email.toLowerCase());
+
+  /* a school whose owner o is there; t teaches by hand */
+  const tenantId = 'tn_lyceum1';
+  await store.transact('o', tx =>
+    tx.tenancy.createTenant(
+      { id: tenantId, kind: 'school', name: 'Lyceum', country: 'GR', status: 'active', enabled: true, maxMembers: 3000, structure: 'units', createdBy: 'o', createdAt: now, updatedAt: now, revision: 1 },
+      { tenantId, personId: 'o', roles: ['owner', 'admin'], status: 'active', createdAt: now, updatedAt: now },
+    ),
+  );
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 't', roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }));
+  const root = data(await run('org.create_unit', { tenantId, kind: 'school', name: 'Lyceum of Athens' }, 'o'));
+  const upper = data(await run('org.create_unit', { tenantId, parentId: root.id, kind: 'section', name: 'Upper school' }, 'o'));
+
+  /* 1 · a CSV of the school's own: preview, then apply */
+  ok(why(await run('integ.connect_roster_source', { tenantId, kind: 'csv', name: 'Office CSV' }, 't')) === 'auth.forbidden', 'a teacher connects no source');
+  ok(why(await run('integ.connect_roster_source', { tenantId, kind: 'csv', name: 'Office CSV', parentUnitId: 'ou_nothere1' }, 'o')) === 'unit_unknown', 'new classes go under a unit of the tree');
+  const csvSrc = data(await run('integ.connect_roster_source', { tenantId, kind: 'csv', name: 'Office CSV', parentUnitId: upper.id }, 'o'));
+  ok(csvSrc && csvSrc.kind === 'csv' && csvSrc.secretKept === false, 'the owner connects the office’s CSV (RosterSourceConnected)');
+  const CSV1 = [
+    'id;role;given_name;family_name;email;grade;class_id;class;guardian_of',
+    'L1;learner;Lena;Kara;lena@school.example.org;2;C2B;2B maths;',
+    'L2;learner;Nikos;Papas;nikos@school.example.org;2;C2B;2B maths;',
+    'L2;learner;Nikos;Papas;nikos@school.example.org;2;CGR;Greek A;',
+    'L3;pupil;Maria;Ioannou;;2;CGR;Greek A;',
+    'T1;teacher;Eleni;Dimou;eleni@school.example.org;;C2B;2B maths;',
+    'G1;parent;Anna;Kara;anna@mail.example.com;;;;L1',
+    'X1;learner;Bad;Mail;not-an-address;;C2B;2B maths;',
+    'Y1;wizard;Merlin;Old;merlin@school.example.org;;;;',
+  ].join('\n');
+  const pre1 = await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o');
+  const p1 = data(pre1);
+  ok(p1 && p1.status === 'previewed' && p1.counts.add >= 7, `the preview says what will be added (${JSON.stringify(p1?.counts)})`);
+  ok(p1 && p1.problems.some(x => x.code === 'bad_email') && p1.problems.some(x => x.code === 'bad_role'), `a bad address and an unknown role are problems, not changes (${JSON.stringify(p1?.problems)})`);
+  ok(p1 && p1.changes.some(c => c.kind === 'class' && c.action === 'add' && c.label === '2B maths'), 'a class to add is named in the preview');
+  ok((await active(tenantId)).length === 2 && auth.accounts.size === 0, 'a preview changes nothing: no member, no account');
+  ok(why(await run('integ.apply_roster_import', { tenantId, runId: p1.id, digest: p1.digest }, 'o')) === 'no_dpa', 'no import before the school signed the DPA');
+  await run('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
+  ok(why(await run('integ.apply_roster_import', { tenantId, runId: p1.id, digest: 'f'.repeat(64) }, 'o')) === 'plan_changed', 'an apply of another plan than the one seen is refused');
+  const ap1 = await run('integ.apply_roster_import', { tenantId, runId: p1.id, digest: p1.digest }, 'o');
+  ok(code(ap1) === 'ok' && data(ap1).status === 'applied', 'the plan seen is applied (RosterImported)');
+  const lena = acct('lena@school.example.org');
+  const eleni = acct('eleni@school.example.org');
+  ok(lena && eleni && auth.accounts.size === 5, `an account for each person with or without an address (${auth.accounts.size})`);
+  ok((await active(tenantId)).length === 7, `five new members (${(await active(tenantId)).length - 2})`);
+  const spaces = await store.transact('o', tx => tx.classroom.spaces(tenantId));
+  const c2b = spaces.find(s => s.title === '2B maths');
+  const cgr = spaces.find(s => s.title === 'Greek A');
+  ok(c2b && cgr, 'its classes are there');
+  const tree = data(await run('org.get_tree', { tenantId }, 'o'));
+  ok(tree && tree.units.filter(u => u.kind === 'class' && u.parentId === upper.id).length === 2, 'under the unit the source names');
+  const inC2b = await store.transact('o', tx => tx.classroom.members(c2b.id));
+  ok(inC2b.some(e => e.personId === lena && e.role === 'learner') && inC2b.some(e => e.personId === eleni && e.role === 'teacher'), 'learners and the teacher enrolled in 2B');
+  const anna = acct('anna@mail.example.com');
+  const rel = await store.transact('o', tx => tx.access.relations(tenantId));
+  ok(rel.some(r => r.subjectId === anna && r.relation === 'guardian_of' && r.objectId === lena), 'the guardian is Lena’s guardian');
+  ok(why(await run('integ.apply_roster_import', { tenantId, runId: p1.id, digest: p1.digest }, 'o')) === 'run_closed', 'a run is applied once');
+
+  /* 2 · the same data again changes nothing */
+  const p2 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+  ok(p2 && p2.counts.add === 0 && p2.counts.update === 0 && p2.counts.remove === 0 && p2.counts.unchanged > 0, `a second import of the same data changes nothing (${JSON.stringify(p2?.counts)})`);
+  const ap2 = await run('integ.apply_roster_import', { tenantId, runId: p2.id, digest: p2.digest }, 'o');
+  ok(code(ap2) === 'ok' && (await active(tenantId)).length === 7 && auth.accounts.size === 5, 'and applying it changes nothing');
+
+  /* 3 · a learner left out is removed; one back is restored; a grade changes */
+  const CSV2 = CSV1.split('\n').filter(l => !l.startsWith('L3;')).map(l => l.replace('L2;learner;Nikos;Papas;nikos@school.example.org;2;', 'L2;learner;Nikos;Papas;nikos@school.example.org;3;')).join('\n');
+  const p3 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV2 }, 'o'));
+  ok(p3 && p3.counts.remove >= 1 && p3.counts.update >= 1, `Maria left out: removed; Nikos’s grade: updated (${JSON.stringify(p3?.counts)})`);
+  await run('integ.apply_roster_import', { tenantId, runId: p3.id, digest: p3.digest }, 'o');
+  ok((await active(tenantId)).length === 6, 'Maria’s membership ended');
+  {
+    // S1-ENR: every change of an enrolment has a reason and a line of history, a source's end too (withdraw, roster_sync)
+    const maria = acct(noMailAddress(tenantId, csvSrc.id, 'L3'));
+    const history = await store.transact('o', tx => tx.enrolment.changes(tenantId, maria));
+    const ends = history.filter(c => c.action === 'withdraw' && c.toState === 'withdrawn' && c.changedBy === 'o');
+    const reasons = await Promise.all(ends.map(async c => JSON.parse(await cipher.open(c.reasonSealed, `${tenantId}|${c.id}|reason`))));
+    ok(ends.length === 1 && ends[0].fromState === 'active' && reasons[0] === ROSTER_END_REASON, `Maria’s enrolment ended by the source keeps its line of history, reason ${ROSTER_END_REASON} (${JSON.stringify(history.map(c => [c.action, c.fromState, c.toState]))})`);
+    const record = data(await run('enrol.get_history', { tenantId, personId: maria }, 'o'));
+    ok(record?.changes?.some?.(c => c.action === 'withdraw' && c.reason === ROSTER_END_REASON), `enrol.get_history shows it with its reason (${JSON.stringify(record)?.slice(0, 200)})`);
+  }
+  const p4 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+  ok(p4 && p4.counts.restore >= 1, `Maria back: restored (${JSON.stringify(p4?.counts)})`);
+  // the plan moved on: an older preview no longer applies
+  const p4b = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+  await run('integ.apply_roster_import', { tenantId, runId: p4b.id, digest: p4b.digest }, 'o');
+  ok(why(await run('integ.apply_roster_import', { tenantId, runId: p4.id, digest: p4.digest }, 'o')) === 'plan_changed', 'a preview older than an apply is refused (plan_changed)');
+  ok((await active(tenantId)).length === 7 && auth.accounts.size === 5, 'Maria is a member again, with the same account');
+  const report = data(await run('integ.get_import_report', { tenantId, runId: p1.id }, 'o'));
+  ok(report && report.status === 'applied' && Array.isArray(report.changes) && report.changes.length > 0, 'the report of a run names its changes');
+
+  /* 4 · OneRoster 1.2 CSV files */
+  const orSrc = data(await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_csv', name: 'SIS export' }, 'o'));
+  const files = {
+    'users.csv': 'sourcedId,status,enabledUser,role,givenName,familyName,email,grades,agentSourcedIds\nu1,active,true,student,Petros,Alexiou,petros@school.example.org,05,\nu2,active,true,teacher,Sofia,Nikolaou,sofia@school.example.org,,\nu3,tobedeleted,true,student,Old,Gone,old@school.example.org,05,\n',
+    'classes.csv': 'sourcedId,status,title\nk1,active,5A science\n',
+    'enrollments.csv': 'sourcedId,status,classSourcedId,userSourcedId,role\ne1,active,k1,u1,student\ne2,active,k1,u2,teacher\n',
+  };
+  const or1 = await run('integ.sync_oneroster', { tenantId, sourceId: orSrc.id, files }, 'o');
+  ok(code(or1) === 'ok' && ['previewed', 'applied'].includes(data(or1).status), `OneRoster CSV files are read (${data(or1)?.status})`);
+  if (data(or1)?.status === 'previewed') await run('integ.apply_roster_import', { tenantId, runId: data(or1).id, digest: data(or1).digest }, 'o');
+  ok(acct('petros@school.example.org') && !acct('old@school.example.org'), 'a user to be deleted is not brought');
+  const or2 = data(await run('integ.sync_oneroster', { tenantId, sourceId: orSrc.id, files }, 'o'));
+  ok(or2 && or2.counts.add === 0 && or2.counts.remove === 0, 'the same files again change nothing');
+
+  /* 5 · OneRoster REST that keeps in sync */
+  ok(why(await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'SIS', baseUrl: 'https://sis.example.edu', tokenUrl: 'https://sis.example.edu/oauth/token', clientId: 'noema' }, 'o')) === 'secret_missing', 'a remote source needs its secret');
+  const restSrc = data(
+    await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'SIS', baseUrl: 'https://sis.example.edu', tokenUrl: 'https://sis.example.edu/oauth/token', clientId: 'noema', secret: 'sis-secret', everyHours: 6, autoApply: true }, 'o'),
+  );
+  ok(restSrc && restSrc.secretKept && !JSON.stringify(restSrc).includes('sis-secret'), 'its secret is kept sealed and never shown');
+  for (let i = 1; i <= 20; i++) sis.users.push({ sourcedId: `r${i}`, status: 'active', roles: [{ roleType: 'primary', role: 'student' }], givenName: `Kid${i}`, familyName: 'Rest', email: `kid${i}@school.example.org`, grades: ['04'] });
+  sis.classes.push({ sourcedId: 'rk1', status: 'active', title: '4C' });
+  for (let i = 1; i <= 20; i++) sis.enrollments.push({ sourcedId: `re${i}`, status: 'active', role: 'student', class: { sourcedId: 'rk1' }, user: { sourcedId: `r${i}` } });
+  const s1 = await run('integ.sync_roster', { tenantId, sourceId: restSrc.id }, 'o');
+  ok(code(s1) === 'ok' && data(s1).status === 'applied' && data(s1).counts.add === 41, `a sync applies by itself: 20 people, a class, 20 enrolments (${JSON.stringify(data(s1)?.counts ?? s1.error)})`);
+  const s2 = data(await run('integ.sync_roster', { tenantId, sourceId: restSrc.id }, 'o'));
+  ok(s2 && s2.counts.add === 0 && s2.counts.update === 0 && s2.counts.remove === 0, 'a second sync of the same data changes nothing');
+  sis.users.splice(0, 15);
+  const s3 = data(await run('integ.sync_roster', { tenantId, sourceId: restSrc.id }, 'o'));
+  ok(s3 && s3.status === 'held' && s3.heldFor, `a sync that would remove too much waits for a person (${s3?.status})`);
+  ok(acct('kid1@school.example.org') && (await active(tenantId)).some(m => m.personId === acct('kid1@school.example.org')), 'and removed nobody');
+  const status = data(await run('integ.get_sync_status', { tenantId }, 'o'));
+  const restView = status.sources.find(s => s.id === restSrc.id);
+  ok(restView && restView.waiting.length === 1 && restView.nextSyncAt, 'the sync status shows the run that waits and the next sync');
+  await run('integ.apply_roster_import', { tenantId, runId: s3.id, digest: s3.digest }, 'o');
+  ok(!(await active(tenantId)).some(m => m.personId === acct('kid1@school.example.org')), 'a person applies it');
+  sis.down = true;
+  const s4 = await run('integ.sync_roster', { tenantId, sourceId: restSrc.id }, 'o');
+  ok(why(s4) === 'source_unreachable', 'a source that does not answer: source_unreachable');
+  ok(data(await run('integ.get_sync_status', { tenantId }, 'o')).sources.find(s => s.id === restSrc.id).lastError, 'its last error is shown');
+  sis.down = false;
+  now += 7 * 3_600_000;
+  const due = { due: async (at, limit) => (await store.transact('o', tx => tx.roster.sources(tenantId))).filter(s => s.everyHours && (s.lastSyncAt ?? 0) + s.everyHours * 3_600_000 <= at).slice(0, limit).map(s => ({ tenantId: s.tenantId, sourceId: s.id, connectedBy: s.connectedBy })) };
+  const before = calls.length;
+  ok((await syncDue(rosters, due, now)) === 1 && calls.length > before, 'the schedule syncs a source that is due');
+
+  /* 6 · single sign-on */
+  ok(why(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['gmail.com'] }, 'o')) === 'domain_public', 'a public mail service is nobody’s domain');
+  ok(why(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['not a domain'] }, 'o')) === 'domain_invalid', 'a domain is a host name');
+  ok(code(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['school.example.org'] }, 't')) === 'auth.forbidden', 'a teacher configures no sign-in');
+  const g = data(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['School.Example.org'], defaultRole: 'learner' }, 'o'));
+  ok(g && g.domains[0].domain === 'school.example.org' && g.domains[0].verified === false && g.domains[0].record.name === '_noema-verify.school.example.org', 'the domain waits for its DNS record (SsoConfigured)');
+  ok(!data(await run('iam.find_sso', { email: 'lena@school.example.org' }, 'anonymous')).found, 'an unproved domain signs nobody in');
+  const t1 = data(await run('iam.test_sso', { tenantId, connectionId: g.id }, 'o'));
+  ok(t1 && t1.checks.some(c => c.code === 'domain' && c.status === 'warning') && t1.checks.some(c => c.code === 'no_verified_domain'), 'the test says the record is missing (SsoTested)');
+  dns.records.set(g.domains[0].record.name, [g.domains[0].record.value]);
+  const t2 = data(await run('iam.test_sso', { tenantId, connectionId: g.id }, 'o'));
+  ok(t2 && t2.ok && t2.connection.domains[0].verified, 'the record found: the domain is proved');
+  const f = data(await run('iam.find_sso', { email: 'Lena@School.example.org' }, 'anonymous'));
+  ok(f && f.found && f.provider === 'google', 'an address of the domain finds Google, before anyone signs in');
+  const other = 'tn_lyceum2';
+  await store.transact('p', tx =>
+    tx.tenancy.createTenant(
+      { id: other, kind: 'school', name: 'Other', country: 'GR', status: 'active', enabled: true, maxMembers: 3000, structure: 'single', createdBy: 'p', createdAt: now, updatedAt: now, revision: 1 },
+      { tenantId: other, personId: 'p', roles: ['owner', 'admin'], status: 'active', createdAt: now, updatedAt: now },
+    ),
+  );
+  const claim = data(await run('iam.configure_sso', { tenantId: other, kind: 'microsoft', name: 'Entra', domains: ['school.example.org'] }, 'p'));
+  dns.records.set(g.domains[0].record.name, [g.domains[0].record.value, claim.domains[0].record.value]);
+  ok(why(await run('iam.test_sso', { tenantId: other, connectionId: claim.id }, 'p')) === 'domain_taken', 'a domain proved by one school is no other’s, even with its record');
+  ok(data(await run('iam.find_sso', { email: 'lena@school.example.org' }, 'anonymous')).provider === 'google', 'it still signs in with the first');
+  ok(why(await run('iam.configure_sso', { tenantId, connectionId: g.id, revision: t2.connection.revision, kind: 'saml', name: 'x' }, 'o')) === 'kind_changed', 'a connection keeps its kind');
+  ok(code(await run('iam.configure_sso', { tenantId, connectionId: g.id, revision: 1, kind: 'google', name: 'x' }, 'o')) === 'state.stale_revision', 'a stale revision is refused');
+  ok(why(await run('iam.configure_sso', { tenantId, kind: 'saml', name: 'ADFS' }, 'o')) === 'metadata_missing', 'SAML needs its metadata');
+  const saml = data(await run('iam.configure_sso', { tenantId, kind: 'saml', name: 'ADFS', saml: { metadataUrl: 'https://idp.example.org/metadata' } }, 'o'));
+  ok(saml && saml.kind === 'saml', 'a SAML connection by its metadata address');
+  const oidc = data(await run('iam.configure_sso', { tenantId, kind: 'oidc', name: 'Keycloak', oidc: { issuer: 'https://id.example.org/realms/s', clientId: 'noema', clientSecret: 'oidc-secret' } }, 'o'));
+  ok(oidc && oidc.oidc.secretKept && !JSON.stringify(oidc).includes('oidc-secret'), 'an OIDC client secret is kept sealed');
+  const st = data(await run('iam.get_sso_status', { tenantId }, 'o'));
+  ok(st && st.connections.length === 3 && st.providersOn.includes('google'), 'the status lists the connections and the providers switched on');
+
+  /* 7 · SCIM 2.0 */
+  const sc = data(await run('iam.configure_sso', { tenantId, connectionId: g.id, revision: t2.connection.revision, kind: 'google', name: 'Google', scim: 'issue' }, 'o'));
+  const token = sc?.scim?.token;
+  ok(typeof token === 'string' && token.startsWith('nscim_'), 'a SCIM token is shown once');
+  ok(!JSON.stringify(data(await run('iam.get_sso_status', { tenantId }, 'o'))).includes(token), 'and never again');
+  const req = (method, p, body, bearer = token) =>
+    scim(new Request(`https://api.example.test/scim/v2${p}`, { method, headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/scim+json' }, ...(body ? { body: JSON.stringify(body) } : {}) }));
+  ok((await req('GET', '/Users', null, 'nscim_wrong')).status === 401, 'a wrong token: 401');
+  ok((await req('GET', '/ServiceProviderConfig')).status === 200, 'the service provider’s configuration');
+  const u1 = await req('POST', '/Users', { schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: 'zoe@school.example.org', externalId: 'z-1', name: { givenName: 'Zoe', familyName: 'Mavro' }, emails: [{ value: 'zoe@school.example.org', primary: true }], active: true });
+  ok(u1.status === 201, `a user is provisioned (${u1.status})`);
+  const zoe = acct('zoe@school.example.org');
+  ok(zoe && (await active(tenantId)).some(m => m.personId === zoe && m.roles.includes('learner')), 'with an account and a membership of the connection’s role');
+  const list = await (await req('GET', '/Users?filter=' + encodeURIComponent('userName eq "zoe@school.example.org"'))).json();
+  ok(list.totalResults === 1 && list.Resources[0].id === 'z-1', 'found by a filter');
+  ok((await req('POST', '/Users', { schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: 'zoe@school.example.org', externalId: 'z-1' })).status === 409, 'twice: 409');
+  const grp = await req('POST', '/Groups', { schemas: ['urn:ietf:params:scim:schemas:core:2.0:Group'], displayName: '6D', members: [{ value: 'z-1' }] });
+  ok(grp.status === 201, `a group becomes a class (${grp.status})`);
+  ok((await store.transact('o', tx => tx.classroom.spaces(tenantId))).some(s => s.title === '6D'), 'the class is there');
+  const off = await req('PATCH', '/Users/z-1', { schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'], Operations: [{ op: 'replace', path: 'active', value: false }] });
+  ok(off.status === 200 && !(await active(tenantId)).some(m => m.personId === zoe), 'active false ends the membership');
+  ok((await req('DELETE', '/Groups/nothere')).status === 404, 'an unknown group: 404');
+
+  /* 8 · children's cards */
+  const t = await run('iam.issue_child_credentials', { tenantId, classId: cgr.id }, 't');
+  ok(['auth.forbidden', 'state.not_found'].includes(code(t)), 'a teacher of another class gives no cards (as if it were not there)');
+  const cardsR = await run('iam.issue_child_credentials', { tenantId, classId: c2b.id }, eleni);
+  const cards = data(cardsR);
+  ok(cards && cards.issued.length === 2 && cards.code && cards.signInPath.includes(cards.code), `the class’s teacher gives its learners their cards (${cards?.issued.length})`);
+  const lc = cards.issued.find(c => c.personId === lena);
+  ok(lc && lc.cardName === 'Lena K.' && lc.pictures.length === 4 && lc.pictures.every(p => PICTURES.includes(p)), 'a first name and an initial, four pictures of sixteen');
+  const again = await run('iam.issue_child_credentials', { tenantId, classId: c2b.id }, eleni);
+  ok(code(again) === 'ok' && data(again).issued.length === 0 && data(again).kept === 2, 'learners who have a card keep it');
+  ok(why(await run('iam.issue_child_credentials', { tenantId, classId: c2b.id, personIds: [anna] }, eleni)) === 'not_in_class', 'cards only for the class’s learners');
+  const printed = data(await run('iam.print_login_cards', { tenantId, classId: c2b.id }, eleni));
+  ok(printed && printed.cards.length === 2 && printed.cards.every(c => c.qrPath), 'the cards to print, each with its QR address');
+  const page = data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous'));
+  ok(page && page.classTitle === '2B maths' && page.cards.length === 2 && !JSON.stringify(page).includes(lena), 'the class’s page shows names on cards, never ids');
+  const ref = page.cards.find(c => c.cardName === 'Lena K.').card;
+  const wrong = PICTURES.filter(p => !lc.pictures.includes(p)).slice(0, 4);
+  for (let i = 0; i < 4; i++) await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: wrong }, 'anonymous');
+  const fifth = await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: wrong }, 'anonymous');
+  ok(why(fifth) === 'wrong_code' && fifth.error.params.lockedUntil, 'the fifth wrong code locks the card');
+  ok(why(await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: lc.pictures }, 'anonymous')) === 'locked', 'locked: even the right code waits');
+  now += 16 * 60_000;
+  const inn = await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: lc.pictures }, 'anonymous');
+  ok(code(inn) === 'ok' && data(inn).accessToken && auth.sessions.at(-1).personId === lena, 'after the lock, the right code signs Lena in (ChildSignedIn)');
+  const qr = new URL(lc.qrPath, 'https://x.test').hash.split('t=')[1];
+  ok(code(await run('iam.child_sign_in', { code: cards.code, qr }, 'anonymous')) === 'ok', 'her QR card signs her in');
+  const reset = data(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'qr' }, eleni));
+  ok(reset && reset.version === 2, 'a lost card is rotated (ChildCredentialReset)');
+  ok(why(await run('iam.child_sign_in', { code: cards.code, qr }, 'anonymous')) !== 'ok', 'the old QR card no longer signs in');
+  const ref2 = data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).cards.find(c => c.cardName === 'Lena K.').card;
+  ok(ref2 !== ref && code(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'ok', 'the pictures kept still sign in on the new card');
+  const nikos = acct('nikos@school.example.org');
+  let paused = null;
+  for (let i = 0; i < 40 && !paused; i++) {
+    const r = await run('iam.child_sign_in', { code: cards.code, ...(i % 2 ? { qr: 'A'.repeat(22) } : { card: 'f'.repeat(16), pictures: wrong }) }, 'anonymous');
+    if (why(r) === 'paused') paused = r;
+  }
+  ok(paused && data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'many wrong tries pause the class’s page');
+  ok(why(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'paused', 'paused: even the right code waits');
+  now += 11 * 60_000;
+  ok(code(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'ok', 'ten minutes later the page is open again');
+  ok(nikos, 'Nikos has an account');
+
+  /* 9 · the switch `sso` */
+  ok(code(await run('org.set_feature', { tenantId, feature: 'sso', enabled: false }, 'o')) === 'ok', 'the owner switches sign-in and rosters off');
+  ok(why(await run('integ.get_sync_status', { tenantId }, 'o')) === 'switched_off', 'off: no sync status');
+  ok(why(await run('iam.issue_child_credentials', { tenantId, classId: c2b.id }, eleni)) === 'switched_off', 'off: no cards');
+  ok(!data(await run('iam.find_sso', { email: 'lena@school.example.org' }, 'anonymous')).found, 'off: the domain signs nobody in');
+  ok(code(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')) === 'state.not_found', 'off: no class page');
+  ok((await req('GET', '/Users')).status === 401, 'off: no SCIM');
+  await run('org.set_feature', { tenantId, feature: 'sso', enabled: true }, 'o');
+  ok(data(await run('iam.find_sso', { email: 'lena@school.example.org' }, 'anonymous')).found, 'on again: as it was');
+
+  /* every command emits its event, of the type the catalogue names */
+  const ops = ['integ.connect_roster_source', 'integ.preview_roster_import', 'integ.apply_roster_import', 'integ.sync_roster', 'integ.sync_oneroster', 'iam.configure_sso', 'iam.test_sso', 'iam.issue_child_credentials', 'iam.reset_child_credential', 'iam.child_sign_in'];
+  ok(ops.every(op => emitted.get(op) > 0), 'every command emitted an event: ' + ops.filter(op => !emitted.get(op)).join(', '));
+  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/contracts/events/catalog.json'), 'utf8')).events;
+  const types = new Set((await all()).map(e => e.type));
+  const named = ops.flatMap(op => catalog.filter(e => e.from.includes(op)).map(e => e.type));
+  ok(named.length >= ops.length && named.every(x => types.has(x)), 'each of their events in the catalogue was emitted: ' + named.filter(x => !types.has(x)).join(', '));
+  const leaky = (await all()).filter(e => /Sso|Roster|Child|OneRoster/.test(e.type) && /lena@|Kara|Lena|sis-secret|oidc-secret|nscim_/.test(JSON.stringify(e.data)));
+  ok(!leaky.length, 'the events carry ids and counts, not names, addresses or secrets: ' + leaky.map(e => e.type).join(', '));
+  const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 5000 }));
+  const audited = ['integ.connect_roster_source', 'integ.apply_roster_import', 'iam.configure_sso', 'iam.test_sso', 'iam.issue_child_credentials', 'iam.print_login_cards', 'iam.reset_child_credential'];
+  ok(audited.every(op => audit.some(r => r.action === op && r.outcome === 'ok')), 'every change, and every print of cards, is audited: ' + audited.filter(op => !audit.some(r => r.action === op && r.outcome === 'ok')).join(', '));
+  // every rule has its words
+  for (const loc of LOCS) {
+    const cat = arb('inst-sso', loc);
+    const absent = [...SSO_RULES, ...ROSTER_RULES].filter(r => typeof cat[`inst.sso.problem.${r}`] !== 'string');
+    ok(!absent.length, `${loc}: every rule of sign-in and rosters has its message (${absent.join(', ')})`);
+    const pics = PICTURES.filter(p => typeof cat[`inst.sso.picture.${p}`] !== 'string');
+    ok(!pics.length, `${loc}: every picture has its name (${pics.join(', ')})`);
+  }
+
+  console.log(`roster_import: ${passes} passed, ${fails} failed`);
+  process.exit(fails ? 1 : 0);
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

@@ -1,7 +1,9 @@
 /**
  * The policy decision point (plan I1-AUTHZ, docs/adr/015, decision Α3): ONE function decides every action on an
  * institution's data, from three kinds of rule —
- *   · RBAC: the built-in roles and the permissions each holds (BUILTIN_ROLES; custom roles per unit come in S1-HIER, docs/adr/049);
+ *   · RBAC: the built-in roles and the permissions each holds (BUILTIN_ROLES), tenant-wide; and roles given in a unit of a
+ *     school (S1-HIER, docs/adr/075): a built-in unit role or one the tenant defines, holding in that unit and every unit
+ *     below it, never above or beside it (facts.unit: the roles given in the resource's unit and the units above it);
  *   · ReBAC: relations between people (teacher_of, guardian_of, co_teacher) for actions on a person;
  *   · ABAC: the tenant's state (suspended: read only; switched off: managers only), the purpose of a look at a learner,
  *     the clock (a service principal and its grants expire).
@@ -9,7 +11,7 @@
  * always "no". Pure: the caller loads the facts (memberships, relations, grants) through the stores, under row-level
  * security that is generated from the same rules (src/contracts/authz.ts).
  */
-import { ACTIONS, type Action, type Relation } from '../../../contracts/authz.ts';
+import { ACTIONS, type Action, type Relation, type UnitAction } from '../../../contracts/authz.ts';
 import type { Membership, Role, Tenant } from '../../../contracts/tenancy.ts';
 
 export { ACTIONS, RELATIONS } from '../../../contracts/authz.ts';
@@ -44,17 +46,18 @@ export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
   },
   {
     role: 'teacher',
-    summary: 'Teaches: sees and assesses the learners they teach, and those of a teacher they co-teach with.',
+    summary: 'Teaches: sees and assesses the learners they teach, and those of a teacher they co-teach with; reserves rooms.',
     permissions: [
-      ...all(['tenant.read', 'role.list']),
+      ...all(['tenant.read', 'role.list', 'resource.reserve']),
       { action: 'learner.view', via: ['teacher_of', 'co_teacher'] },
       { action: 'learner.assess', via: ['teacher_of', 'co_teacher'] },
     ],
   },
   {
     role: 'staff',
-    summary: 'Office work: sees the tenant and who belongs to it.',
-    permissions: all(['tenant.read', 'role.list', 'member.list']),
+    summary:
+      'Office work: sees the tenant and who belongs to it, reserves rooms, and keeps applications, enrolments and the office part of learners’ records.',
+    permissions: all(['tenant.read', 'role.list', 'member.list', 'resource.reserve', 'enrolment.manage']),
   },
   { role: 'learner', summary: 'Learns: sees the tenant and their own data.', permissions: all(['tenant.read', 'role.list']) },
   {
@@ -82,6 +85,21 @@ export interface GrantFact {
   readonly revokedAt: number | null;
 }
 
+/** A role given to the asker in the resource's unit or a unit above it (depth: how many steps above; 0 the unit itself). */
+export interface UnitGrantFact {
+  readonly unitId: string;
+  readonly depth: number;
+  /** a built-in unit role (admin, teacher, staff) or a custom role's id */
+  readonly role: string;
+  readonly actions: readonly UnitAction[];
+}
+/** A role given to the asker in a unit that is not above the resource's (below it or beside it): it does not reach. */
+export interface UnitElsewhereFact {
+  readonly unitId: string;
+  readonly role: string;
+  readonly actions: readonly UnitAction[];
+}
+
 export interface AccessFacts {
   /** the tenant, as the asker may read it (null: not found for them) */
   readonly tenant: Pick<Tenant, 'id' | 'status' | 'enabled'> | null;
@@ -92,6 +110,17 @@ export interface AccessFacts {
   /** for a service principal: itself and its grants */
   readonly servicePrincipal?: ServicePrincipalFact | null;
   readonly grants?: readonly GrantFact[];
+  /**
+   * For a resource in a unit (S1-HIER): the roles given to the asker that hold there (in it and above it), those given
+   * elsewhere (to explain why they do not reach), and whether the person the action is about is a learner of the unit's
+   * subtree. Absent: no unit roles count (the tenant has no units, or its school feature is off).
+   */
+  readonly unit?: {
+    readonly unitId: string;
+    readonly grants: readonly UnitGrantFact[];
+    readonly elsewhere: readonly UnitElsewhereFact[];
+    readonly learnerInUnit: boolean;
+  };
 }
 
 export interface Asker {
@@ -102,6 +131,8 @@ export interface Resource {
   readonly tenantId: string;
   /** the person the action is about (learner.view, learner.assess) */
   readonly personId?: string;
+  /** the unit of a school the action is in (S1-HIER): roles given there and above count */
+  readonly unitId?: string;
 }
 export interface AccessContext {
   readonly now: number;
@@ -122,12 +153,22 @@ export type ReasonCode =
   | 'no_grant'
   | 'principal_disabled'
   | 'principal_expired'
-  | 'sponsor_gone';
+  | 'sponsor_gone'
+  /** a role given in the unit or a unit above it allows it (S1-HIER) */
+  | 'unit_role'
+  /** a role given in the unit or above allows it, but the person is no learner of that part of the school */
+  | 'not_in_unit'
+  /** a role that would allow it is given in a unit below or beside: it does not reach this unit */
+  | 'role_elsewhere';
 export interface AccessReason {
   readonly code: ReasonCode;
   readonly role?: Role;
   /** the relations that link the asker to the person (e.g. ["co_teacher", "teacher_of"]) */
   readonly path?: readonly Relation[];
+  /** a unit role's reason: the role (built-in name or custom role id), the unit it was given in and its steps above */
+  readonly unitRole?: string;
+  readonly fromUnitId?: string;
+  readonly depth?: number;
 }
 export interface Decision {
   readonly allow: boolean;
@@ -188,6 +229,19 @@ export function authorize(asker: Asker, action: Action, resource: Resource, fact
       missing.push({ code: 'no_relation', role });
     }
   }
+  // roles given in a unit: in the resource's unit or above it, never below or beside (S1-HIER, docs/adr/075)
+  const u = facts.unit;
+  if (u && resource.unitId === u.unitId) {
+    for (const g of [...u.grants].sort((a, b) => a.depth - b.depth)) {
+      if (!(g.actions as readonly string[]).includes(action)) continue;
+      const reason: AccessReason = { code: 'unit_role', unitRole: g.role, fromUnitId: g.unitId, depth: g.depth };
+      if (!about || (resource.personId && u.learnerInUnit)) return { allow: true, action, reasons: [reason] };
+      missing.push({ ...reason, code: 'not_in_unit' });
+    }
+    for (const e of u.elsewhere)
+      if ((e.actions as readonly string[]).includes(action))
+        missing.push({ code: 'role_elsewhere', unitRole: e.role, fromUnitId: e.unitId });
+  }
   return no(action, ...(missing.length ? missing : [{ code: 'no_permission' as const }]));
 }
 
@@ -245,6 +299,37 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   // retention periods: any member reads them, a manager sets them (M2-RET)
   'audit.get_retention': 'tenant.read',
   'audit.set_retention': 'retention.manage',
+  // a school's structure (S1-HIER, docs/adr/075, 076): any member reads the tree, a unit, its calendar and the rooms; a
+  // change is checked in the unit it is about (the parent for a new unit, the unit itself, the room's unit), so a role
+  // given there or above allows it; defining a role is a manager's
+  'org.get_tree': 'tenant.read',
+  'org.get_unit': 'tenant.read',
+  'org.create_unit': 'unit.manage',
+  'org.move_unit': 'unit.manage',
+  'org.archive_unit': 'unit.manage',
+  'org.get_calendar': 'tenant.read',
+  'org.define_calendar': 'calendar.manage',
+  'org.open_term': 'calendar.manage',
+  'org.close_term': 'calendar.manage',
+  'org.add_resource': 'resource.manage',
+  'org.list_resources': 'tenant.read',
+  'org.find_free_resource': 'tenant.read',
+  'org.list_reservations': 'tenant.read',
+  'org.reserve_resource': 'resource.reserve',
+  // the person who reserved cancels their own; anyone else needs resource.manage in the room's unit
+  'org.cancel_reservation': 'resource.reserve',
+  'iam.define_role': 'member.manage',
+  'iam.assign_role': 'role.assign',
+  'iam.revoke_role': 'role.assign',
+  // a school's sign-in (S1-SSO, docs/adr/079): its connections and SCIM tokens are a manager's; a class's children's
+  // cards are read and changed by its teachers or a manager (any member passes here, the class's standing and the row
+  // rules of child_credentials decide)
+  'iam.configure_sso': 'tenant.update',
+  'iam.get_sso_status': 'tenant.update',
+  'iam.test_sso': 'tenant.update',
+  'iam.issue_child_credentials': 'tenant.read',
+  'iam.print_login_cards': 'tenant.read',
+  'iam.reset_child_credential': 'tenant.read',
   // webhooks: the tenant's managers (P0-HOOK)
   'hooks.subscribe': 'webhook.manage',
   'hooks.unsubscribe': 'webhook.manage',
@@ -275,4 +360,9 @@ export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   // an open request that stopped (phase-2 review S1-13): whoever sees it (the person who asked, or a manager)
   'audit.resume_erasure',
   'audit.request_export',
+  // before anyone is signed in (S1-SSO, docs/adr/079): which sign-in an address uses, a class's sign-in page, a child's
+  // sign-in with a card; they name no tenant until the answer
+  'iam.find_sso',
+  'iam.child_sign_in_page',
+  'iam.child_sign_in',
 ]);

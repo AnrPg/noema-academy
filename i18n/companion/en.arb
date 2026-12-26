@@ -1,0 +1,434 @@
+{
+  "@@locale": "en",
+  "helper.title": "Noema Helper",
+  "@helper.title": {
+    "description": "Name of the small desktop program that lets the Noema website check work in Fusion and Blender on the learner’s computer (owner’s pick O1: “Noema Helper”). Window and tray title. Keep the name as it is unless your language needs another script."
+  },
+  "helper.pair.title": "Pair with a site",
+  "@helper.pair.title": {
+    "description": "Title of the dialog that shows a pairing code: a Noema page in the browser wants to pair with the Noema Helper on this computer. Use the same verb as the web page’s “Pair” button."
+  },
+  "helper.pair.body": "{origin} wants to pair with the Noema Helper on this computer. If you started this, type this code on that page:",
+  "@helper.pair.body": {
+    "description": "Text above the 6-digit pairing code. {origin} = the web address of the page that asks, e.g. https://noema.anr.4kq.net (shown in bold).",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.pair.device": "From: {device}",
+  "@helper.pair.device": {
+    "description": "Under the pairing text: the name the page gave for the browser or device. {device} = e.g. “Firefox on Windows”.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.pair.codeLabel": "The code: {digits}",
+  "@helper.pair.codeLabel": {
+    "description": "Read by screen readers instead of the big code: {digits} = the six digits with spaces between them (“4 8 2 9 1 3”).",
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.pair.expires": "The code works for {time} more.",
+  "@helper.pair.expires": {
+    "description": "Countdown under the pairing code. {time} = minutes:seconds, e.g. 1:45.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.pair.key": "Helper key: {fingerprint}",
+  "@helper.pair.key": {
+    "description": "Under the code: this Noema Helper’s key, as four groups of four letters and digits ({fingerprint}, e.g. 3F2A 91C0 7B1E 0D44). The page shows the same key next to the code field.",
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.pair.keyCheck": "The page shows the same key. If it differs, press Deny.",
+  "@helper.pair.keyCheck": {
+    "description": "Under the key: the learner compares it with the key the page shows. “Deny” is the button helper.pair.refuse."
+  },
+  "helper.pair.wrong": "{left, plural, =0 {Wrong code. No tries are left; start again on the page.} one {Wrong code. # try left.} other {Wrong code. # tries left.}}",
+  "@helper.pair.wrong": {
+    "description": "Shown after a wrong code was typed on the page. {left} = how many tries remain.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "helper.pair.notYou": "Didn’t start this yourself? Press Deny.",
+  "@helper.pair.notYou": {
+    "description": "Under the code: what to do if the learner did not start the pairing. “Deny” is the button helper.pair.refuse."
+  },
+  "helper.pair.refuse": "Deny",
+  "@helper.pair.refuse": {
+    "description": "Button: refuse the pairing."
+  },
+  "helper.pair.done": "Paired with {origin}.",
+  "@helper.pair.done": {
+    "description": "The pairing dialog after the page typed the right code. {origin} = the site’s web address.",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.pair.over": "This code no longer works. To pair, start again on the page.",
+  "@helper.pair.over": {
+    "description": "The pairing dialog when the code expired, was refused or had too many wrong tries."
+  },
+  "helper.addin.title": "Install the Fusion add-in?",
+  "@helper.addin.title": {
+    "description": "Title of the consent card: a Noema page asks to install the Companion’s add-in into Autodesk Fusion."
+  },
+  "helper.addin.titleUpdate": "Update the Fusion add-in?",
+  "@helper.addin.titleUpdate": {
+    "description": "Title of the consent card when an older version of the add-in is installed."
+  },
+  "helper.addin.body": "{origin} asks to add a small add-in to Autodesk Fusion. It lets Noema look at the design you have open when you check a task. It doesn’t change your designs and doesn’t go online.",
+  "@helper.addin.body": {
+    "description": "Consent text. {origin} = the web address of the page that asks (shown in bold).",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.addin.restart": "If Fusion is open, restart it once afterwards.",
+  "@helper.addin.restart": {
+    "description": "Hint under the consent text: Fusion loads the add-in at start."
+  },
+  "helper.addin.allow": "Install",
+  "@helper.addin.allow": {
+    "description": "Button: install the Fusion add-in."
+  },
+  "helper.addin.allowUpdate": "Update",
+  "@helper.addin.allowUpdate": {
+    "description": "Button: update the Fusion add-in."
+  },
+  "helper.addin.deny": "Not now",
+  "@helper.addin.deny": {
+    "description": "Button: do not install the add-in now (the page may ask again later)."
+  },
+  "helper.addin.done": "The add-in is installed. If Fusion is open, restart it once so it loads the add-in.",
+  "@helper.addin.done": {
+    "description": "The add-in dialog after a successful install."
+  },
+  "helper.addin.failed": "The add-in could not be installed. Close Fusion, then try again from the page.",
+  "@helper.addin.failed": {
+    "description": "The add-in dialog when the install failed (usually Fusion holds the add-ins folder open)."
+  },
+  "helper.grant.title": "Choose a folder",
+  "@helper.grant.title": {
+    "description": "Title of the card where a Noema page asks for a folder on this computer for its task files."
+  },
+  "helper.grant.body": "{origin} asks for a folder for {purpose}.",
+  "@helper.grant.body": {
+    "description": "The folder dialog’s text. {origin} = the site’s web address (bold); {purpose} = what the folder is for: one of the helper.grant.purpose.* phrases, or the page’s own words in quotes (helper.grant.purposeOther). Write it so the purpose phrases fit.",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.grant.purpose.tasks": "tasks on this computer",
+  "@helper.grant.purpose.tasks": {
+    "description": "{purpose} in helper.grant.body: the folder is for tasks done in programs on this computer. Use the form that fits helper.grant.body."
+  },
+  "helper.grant.purpose.blender-tasks": "Blender tasks",
+  "@helper.grant.purpose.blender-tasks": {
+    "description": "{purpose} in helper.grant.body: the folder is for Blender tasks. Use the form that fits helper.grant.body."
+  },
+  "helper.grant.purpose.fusion-tasks": "Fusion tasks",
+  "@helper.grant.purpose.fusion-tasks": {
+    "description": "{purpose} in helper.grant.body: the folder is for Fusion tasks. Use the form that fits helper.grant.body."
+  },
+  "helper.grant.purposeOther": "“{purpose}”",
+  "@helper.grant.purposeOther": {
+    "description": "{purpose} in helper.grant.body when the page sent a purpose the Helper does not know: the page’s words in your language’s quotation marks.",
+    "placeholders": {
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.grant.only": "Noema can read and save files only inside the folder you choose, and you can remove it here at any time.",
+  "@helper.grant.only": {
+    "description": "Explanation on the folder request card."
+  },
+  "helper.grant.suggest": "Suggested: {folder}",
+  "@helper.grant.suggest": {
+    "description": "The folder the page suggests. {folder} = a path such as ~/Noema.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.grant.choose": "Choose folder…",
+  "@helper.grant.choose": {
+    "description": "Button: opens the system’s folder picker."
+  },
+  "helper.grant.deny": "Refuse",
+  "@helper.grant.deny": {
+    "description": "Button: refuse the folder request."
+  },
+  "helper.grant.tooWide": "Please choose a folder of its own, not your whole home folder or a whole drive.",
+  "@helper.grant.tooWide": {
+    "description": "Error under the folder request when the learner picked the home folder, a drive or the root."
+  },
+  "helper.grant.done": "Noema may now use the folder you chose. You can remove it under Folders… in the tray menu.",
+  "@helper.grant.done": {
+    "description": "The folder dialog after the learner chose a folder. “Folders…” is the tray menu item helper.tray.folders."
+  },
+  "helper.devices.title": "Sites and devices",
+  "@helper.devices.title": {
+    "description": "Title of the window that lists the sites paired with this Noema Helper (opened from the tray menu)."
+  },
+  "helper.devices.none": "No site is paired yet.",
+  "@helper.devices.none": {
+    "description": "The list of paired sites is empty."
+  },
+  "helper.devices.lastUsed": "last used {date}",
+  "@helper.devices.lastUsed": {
+    "description": "In the list of connected browsers: when it last called the Companion. {date} = date and time, already formatted for the language.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.devices.folders": "{n, plural, =0 {no folders} one {# folder} other {# folders}}",
+  "@helper.devices.folders": {
+    "description": "In the list of connected browsers: how many folders this connection may use.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "helper.devices.forget": "Unpair",
+  "@helper.devices.forget": {
+    "description": "Button: unpair this site (the same verb as the web page’s “Unpair”)."
+  },
+  "helper.devices.forgetSite": "Unpair {origin}",
+  "@helper.devices.forgetSite": {
+    "description": "Accessible name of the Unpair button (helper.devices.forget) in one row of “Sites and devices”: a screen reader says which site it unpairs. Start with the same word(s) as helper.devices.forget. {origin} = the site’s web address.",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.devices.confirm": "Unpair {origin}? That site will need a new code to use this computer again.",
+  "@helper.devices.confirm": {
+    "description": "Asked before unpairing. {origin} = the site’s web address (bold).",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.devices.cancel": "Cancel",
+  "@helper.devices.cancel": {
+    "description": "Button: keep the pairing."
+  },
+  "helper.devices.unpaired": "Unpaired {origin}.",
+  "@helper.devices.unpaired": {
+    "description": "Said after unpairing. {origin} = the site’s web address.",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.devices.key": "This Helper’s key: {fingerprint}",
+  "@helper.devices.key": {
+    "description": "Under the list: this Noema Helper’s key ({fingerprint}: four groups of four letters and digits), as the page showed it when pairing.",
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.folders.title": "Folders Noema may use",
+  "@helper.folders.title": {
+    "description": "Title of the list of folders the learner has given to Noema pages."
+  },
+  "helper.folders.none": "No folders yet.",
+  "@helper.folders.none": {
+    "description": "Empty list of folders."
+  },
+  "helper.folders.remove": "Remove",
+  "@helper.folders.remove": {
+    "description": "Button: Noema may no longer use this folder (nothing is deleted from the disk)."
+  },
+  "helper.folders.removeFolder": "Remove {folder}",
+  "@helper.folders.removeFolder": {
+    "description": "Accessible name of the Remove button (helper.folders.remove) in one row of the Folders window: a screen reader says which folder it removes. Start with the same word(s) as helper.folders.remove. {folder} = the folder’s name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.folders.removed": "Removed {folder}.",
+  "@helper.folders.removed": {
+    "description": "Said after removing a folder. {folder} = the folder’s name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.programs.title": "Programs",
+  "@helper.programs.title": {
+    "description": "Title of the list of programs the Companion found on this computer (Autodesk Fusion, Blender)."
+  },
+  "helper.programs.found": "{program} {version}",
+  "@helper.programs.found": {
+    "description": "A program that was found. {program} = Autodesk Fusion or Blender; {version} = its version number. Change only the order or spacing if your language needs it.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.programs.missing": "{program}: not found",
+  "@helper.programs.missing": {
+    "description": "A program that is not installed or was not found. {program} = Autodesk Fusion or Blender.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.programs.addin.connected": "Add-in connected",
+  "@helper.programs.addin.connected": {
+    "description": "State of the Fusion add-in: running in Fusion and connected to the Companion."
+  },
+  "helper.programs.addin.installed": "Add-in installed; it connects when Fusion is running",
+  "@helper.programs.addin.installed": {
+    "description": "State of the Fusion add-in: installed, Fusion is closed (or needs a restart)."
+  },
+  "helper.programs.addin.absent": "Add-in not installed",
+  "@helper.programs.addin.absent": {
+    "description": "State of the Fusion add-in: not installed (a Noema page will ask before installing it)."
+  },
+  "helper.programs.addin.outdated": "Add-in out of date",
+  "@helper.programs.addin.outdated": {
+    "description": "State of the Fusion add-in: an older version is installed."
+  },
+  "helper.programs.chooseBlender": "Locate Blender…",
+  "@helper.programs.chooseBlender": {
+    "description": "Button: the learner shows the Companion where Blender is installed (opens a file picker)."
+  },
+  "helper.programs.notBlender": "That isn’t Blender 4.2 or newer.",
+  "@helper.programs.notBlender": {
+    "description": "Error after the learner picked a file that is not a Blender the Companion can use."
+  },
+  "helper.settings.autostart": "Start at login",
+  "@helper.settings.autostart": {
+    "description": "Tray menu item with a check mark: start the Noema Helper when the learner signs in to this computer."
+  },
+  "helper.settings.secretsFallback": "This computer has no system keychain, so the Noema Helper keeps its keys in a file that only your user account can read.",
+  "@helper.settings.secretsFallback": {
+    "description": "Warning in the Sites and devices window when the computer has no system keychain."
+  },
+  "helper.about.version": "Version {version}",
+  "@helper.about.version": {
+    "description": "Footer: the Companion’s version. {version} = e.g. 0.1.0.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.close": "Close",
+  "@helper.close": {
+    "description": "Button: hide the window (the Companion keeps running in the tray / menu bar)."
+  },
+  "helper.tray.about": "Noema Helper {version}",
+  "@helper.tray.about": {
+    "description": "First line of the tray menu (greyed out). {version} = the version number.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "helper.tray.status": "Paired sites: {n} · reachable from this computer only",
+  "@helper.tray.status": {
+    "description": "Second line of the tray menu (greyed out). {n} = the number of paired sites.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "helper.tray.portTaken": "Another program uses port 47613, so pages may take a little longer to find the Noema Helper.",
+  "@helper.tray.portTaken": {
+    "description": "Tray menu and Sites window: the Helper’s first port is used by another program."
+  },
+  "helper.tray.keyNotKept": "Couldn’t read the Noema Helper’s key from your keychain, so sites need to pair again. Unlock your keychain and restart the Noema Helper to keep your pairings.",
+  "@helper.tray.keyNotKept": {
+    "description": "Tray menu line and warning in “Sites and devices” when the system keychain (macOS Keychain, Windows Credential Manager, the Linux login keyring) was locked or refused access at start: this run uses a new key, so paired pages ask to pair again; after a restart with the keychain unlocked, the old pairings work again."
+  },
+  "helper.tray.waiting": "Waiting for you: {n}…",
+  "@helper.tray.waiting": {
+    "description": "Tray menu item when pairing codes or requests wait: opens their dialogs. {n} = how many.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "helper.tray.sites": "Sites and devices…",
+  "@helper.tray.sites": {
+    "description": "Tray menu item: opens the window of paired sites."
+  },
+  "helper.tray.folders": "Folders…",
+  "@helper.tray.folders": {
+    "description": "Tray menu item: opens the window of folders Noema may use."
+  },
+  "helper.tray.quit": "Quit Noema Helper",
+  "@helper.tray.quit": {
+    "description": "Tray menu item: quit the Noema Helper."
+  },
+  "helper.welcome.title": "The Noema Helper is running",
+  "@helper.welcome.title": {
+    "description": "Heading of the small window that opens when the learner starts the Noema Helper by hand (not at login): it confirms that the program started, since it has no main window."
+  },
+  "helper.welcome.tray": "Its icon sits by the clock (on a Mac, in the menu bar at the top of the screen; on Windows it may hide under the ^ arrow). Click it to see your sites, folders and programs.",
+  "@helper.welcome.tray": {
+    "description": "Welcome window: where the Noema Helper’s tray icon is. Keep “^” (the arrow that shows hidden tray icons in Windows)."
+  },
+  "helper.welcome.noTray": "This desktop has no tray area for the Noema Helper’s icon.",
+  "@helper.welcome.noTray": {
+    "description": "Welcome window, instead of helper.welcome.tray, on a desktop without a tray (e.g. GNOME without an extension)."
+  },
+  "helper.welcome.again": "You can close this window: the Noema Helper keeps running. To see your sites, folders and programs later, open the Noema Helper again.",
+  "@helper.welcome.again": {
+    "description": "Welcome window, below helper.welcome.tray or helper.welcome.noTray: opening the program again shows “Sites and devices”."
+  },
+  "helper.welcome.ok": "OK",
+  "@helper.welcome.ok": {
+    "description": "Welcome window: the button that closes it."
+  }
+}

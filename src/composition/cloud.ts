@@ -182,6 +182,15 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       },
       ...(cfg.storageChunkBytes ? { chunkBytes: cfg.storageChunkBytes } : {}),
       i18n: r.get(I18N),
+      // WebCrypto's sha256 for a tool task's starting files at publish (review P7), where the page has it
+      ...(page.crypto?.subtle
+        ? {
+            sha256: async (b: Blob) =>
+              [...new Uint8Array(await (page.crypto as Crypto).subtle.digest('SHA-256', await b.arrayBuffer()))]
+                .map(x => x.toString(16).padStart(2, '0'))
+                .join(''),
+          }
+        : {}),
     }));
 
   const session = (): LegacySession | null => {

@@ -167,6 +167,38 @@ export const h5pItems = (p: PackLike | null | undefined): H5pItem[] =>
       /^activities\/[^]+\.h5p$/.test(a.entry ?? '') &&
       !String(a.entry).split('/').includes('..'),
   );
+/** A workspace task's starting file (phase 5, docs/adr/072: workspace.blobs {path: {sha256, bytes}}, built by
+    tools/noema_lib.py from activities/<id>/files/<path>): published content-addressed beside the pack. */
+export interface ToolBlob {
+  readonly activityId: string;
+  readonly path: string;
+  /** where it is in the pack's folder: activities/<id>/files/<path> */
+  readonly entry: string;
+  readonly sha256: string;
+  readonly bytes: number;
+}
+const BLOB_PATH = /^(?!\.noema(?:\/|$))(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)*$/;
+/** The pack's tool tasks' starting files (each sha256 once). */
+export const toolBlobs = (p: PackLike | null | undefined): ToolBlob[] => {
+  const out: ToolBlob[] = [];
+  const seen = new Set<string>();
+  for (const a of (p?.activities?.items ?? []) as readonly (H5pItemLike & { readonly workspace?: unknown; readonly local?: unknown })[]) {
+    if (a.runtime !== 'tool-task@1' || !/^[a-z0-9][a-z0-9-]{1,60}$/.test(a.id)) continue;
+    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/084)
+    const all = [a.workspace, a.local].flatMap(x => {
+      const w = x && typeof x === 'object' ? (x as { readonly blobs?: unknown }) : null;
+      return Object.entries(w?.blobs && typeof w.blobs === 'object' && !Array.isArray(w.blobs) ? (w.blobs as Record<string, unknown>) : {});
+    });
+    for (const [path, v] of all) {
+      const b = v && typeof v === 'object' ? (v as { readonly sha256?: unknown; readonly bytes?: unknown }) : {};
+      if (!BLOB_PATH.test(path) || typeof b.sha256 !== 'string' || !SHA.test(b.sha256) || typeof b.bytes !== 'number') continue;
+      if (seen.has(b.sha256)) continue;
+      seen.add(b.sha256);
+      out.push({ activityId: a.id, path, entry: `activities/${a.id}/files/${path}`, sha256: b.sha256, bytes: b.bytes });
+    }
+  }
+  return out;
+};
 /** The key of an item's .h5p file on this device. */
 export const actKey = (acc: string, subj: string, sha: string): string => `act|${acc}|${subj}|${sha}`;
 /** Its path in the account's folder (after `<user>/`; = src/connector/services/packfiles.ts actPath). */

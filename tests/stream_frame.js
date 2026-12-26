@@ -142,7 +142,7 @@ const server = http.createServer((q, r) => {
 
 /* ---------- the API and the streams, faked ---------- */
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': '*' };
-const API = { calls: [], n: 0, ws: null, closed: new Set(), selkies: 'error', kasm: 'rfb', rfb: [], signals: [], peer: null, iceLife: 600000, restart: 'answer' };
+const API = { calls: [], n: 0, ws: null, closed: new Set(), selkies: 'error', kasm: 'rfb', rfb: [], signals: [], peer: null, iceLife: 600000, restart: 'answer', saved: null, checkError: null };
 const wsId = () => ('dk' + String(++API.n).padStart(18, '0'));
 async function routes(ctx) {
   await ctx.route('https://api.noema.test/**', async route => {
@@ -169,8 +169,15 @@ async function routes(ctx) {
     if (op === '/v1/code/stream-ice') return send(API.iceLife < 600000 ? { iceServers: [{ urls: ['stun:127.0.0.1:9'] }], iceTransportPolicy: 'all', expiresAt: Date.now() + API.iceLife } : { iceServers: [], iceTransportPolicy: 'all', expiresAt: Date.now() + 600000 });
     if (op === '/v1/code/close-workspace') { API.closed.add(input.workspaceId); return send({ closed: true }); }
     if (op === '/v1/learn/check-tool-task') {
+      // review P13: an image probe's refusal, with its reason
+      // (review 2 P13: 'dependency.timeout:<reason>' is a timeout, with that reason or none)
+      if (API.checkError) {
+        const [code, reason] = API.checkError.startsWith('dependency.timeout:') ? API.checkError.split(':') : ['workspace.probe', API.checkError];
+        return route.fulfill({ status: 502, headers: { ...CORS, 'content-type': 'application/problem+json' }, body: JSON.stringify({ type: 'about:blank', title: code, status: 502, code, detail: 'x', params: reason ? { reason } : {}, retryable: true }) });
+      }
       const results = (input.assertions || []).map(a => ({ id: a.id, label: a.label ?? null, ok: true, weight: 1, found: 1 }));
-      return send({ score: 1, passed: true, detail: '', results, observedAt: new Date().toISOString(), assertionsFrom: 'device' });
+      // Q2 A of phase 5: a program's check names the saved file it read (API.saved: {file, at?, problem?})
+      return send({ score: 1, passed: true, detail: '', results, observedAt: new Date().toISOString(), assertionsFrom: 'device', ...(API.saved ? { saved: API.saved } : {}) });
     }
     return problem(404, 'state.not_found');
   });
@@ -349,6 +356,62 @@ async function fallback(browser, base) {
   const chk = opsOf('/v1/learn/check-tool-task').pop();
   ok(chk && chk.input.tool === 'desktop@1' && chk.input.environment === 'workspace' && chk.input.scope === API.ws, 'the check: desktop@1, environment workspace, the workspace as scope');
   ok(/mug.blend is saved/.test(await text(p, '.tt-checkarea')), 'the result list names the conditions');
+  ok(!(await p.$('.tt-checkarea .tt-saved')), 'no “Checked … as saved at” line when the answer names no saved file');
+  // Q2 A: “Checked <file> as saved at <time>” at the top of the result, shaded when that save is old; a file not saved yet says so
+  const checkAgain = async () => {
+    const n = opsOf('/v1/learn/check-tool-task').length;
+    await p.click('.tt-checkarea [data-k=check]');
+    for (let i = 0; i < 80 && opsOf('/v1/learn/check-tool-task').length === n; i++) await sleep(100);
+    await sleep(150);
+    await waitFor(p, () => !document.querySelector('.tt-checkarea .tt-live[aria-busy=true]') && !!document.querySelector('.tt-checkarea .tt-saved'), null, 8000);
+    return { line: await text(p, '.tt-checkarea .tt-saved'), old: await p.evaluate(() => document.querySelector('.tt-checkarea .tt-saved').classList.contains('old')), tip: await p.evaluate(() => document.querySelector('.tt-checkarea .tt-saved .tt-infob')?.getAttribute('data-tip') || ''), lines: await p.evaluate(() => document.querySelectorAll('.tt-checkarea .tt-saved').length) };
+  };
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 60000).toISOString() };
+  let sv = await checkAgain();
+  ok(/^Checked mug\/mug\.blend as saved at .+\.$/.test(sv.line.trim()) && !sv.old && sv.lines === 1, 'a fresh save: one line “Checked mug/mug.blend as saved at …”, not shaded — ' + sv.line.trim());
+  ok(/file on disk, not the program window/.test(sv.tip), 'its ⓘ says the check reads the saved file, not the window');
+  await shot(p, '/stream_desktop_saved.png');
+  // an old save is told in words too, not by the shading alone (review 2 Q7); a save of today names its time only
+  const today = new Date();
+  const earlier = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 5).getTime();
+  API.saved = { file: 'mug/mug.blend', at: new Date(Math.min(earlier, Date.now() - 11 * 60000)).toISOString() };
+  sv = await checkAgain();
+  ok(/^Checked mug\/mug\.blend as saved (at|on) .+\. This save is over 10 minutes old: if you changed the file since, save it, then check again\.$/.test(sv.line.trim()) && sv.old, 'an old save: shaded, and its line says it is over 10 minutes old — ' + sv.line.trim());
+  // review 2 Q8: a save of another day names its date and its time apart
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 2 * 86400000).toISOString() };
+  sv = await checkAgain();
+  ok(/^Checked mug\/mug\.blend as saved on .+ at .+\. This save is over 10 minutes old/.test(sv.line.trim()) && sv.old, 'a save of another day: “… as saved on <date> at <time>.” — ' + sv.line.trim());
+  API.saved = { file: 'mug/mug.blend', problem: 'missing' };
+  sv = await checkAgain();
+  ok(sv.line.trim() === 'We found no saved mug/mug.blend. Save it in the program, then check again.' && sv.old, 'no saved file: “We found no saved mug/mug.blend. Save it in the program, then check again.”');
+  // review 2 P13: the other targets that could not be read get a line each
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 60000).toISOString(), others: [{ file: 'big.blend', problem: 'too-big' }, { file: 'exports/x.pcapng', problem: 'not-read' }] };
+  sv = await checkAgain();
+  const others = await p.evaluate(() => [...document.querySelectorAll('.tt-checkarea .tt-saved')].map(e => e.textContent.trim()));
+  ok(sv.lines === 3 && /^big\.blend is too large to check here/.test(others[1]) && /^There was no time to read exports\/x\.pcapng in this check/.test(others[2]), 'the other targets: “big.blend is too large…”, “There was no time to read exports/x.pcapng…” — ' + others.join(' | '));
+  API.saved = null;
+  // review P13: a probe whose output was cut is “too large to check”, never “save it again”; its other refusals say so
+  const errorOf = async reason => {
+    API.checkError = reason;
+    const n = opsOf('/v1/learn/check-tool-task').length;
+    await p.click('.tt-checkarea [data-k=check]');
+    for (let i = 0; i < 80 && opsOf('/v1/learn/check-tool-task').length === n; i++) await sleep(100);
+    await sleep(300);
+    await waitFor(p, () => !document.querySelector('.tt-checkarea .tt-live[aria-busy=true]'), null, 8000);
+    API.checkError = null;
+    return (await text(p, '.tt-checkarea')).replace(/\s+/g, ' ');
+  };
+  let et = await errorOf('truncated');
+  ok(/Your saved work is too large to check here/.test(et) && !/Save it again/.test(et), 'a cut probe output: “Your saved work is too large to check here…”');
+  et = await errorOf('missing');
+  ok(/Your saved work could not be checked on our server/.test(et), 'a probe that gave no line: “…could not be checked on our server…”, not “save it again”');
+  // review 2 P13: a probe out of its time is the saved work taking long; any other timeout is the server's
+  et = await errorOf('dependency.timeout:probe');
+  ok(/Reading your saved work took too long/.test(et), 'a probe out of its time: “Reading your saved work took too long…”');
+  et = await errorOf('dependency.timeout:');
+  ok(/Our server took too long to answer this check/.test(et) && !/Reading your saved work/.test(et), 'another timeout: “Our server took too long to answer this check…”');
+  await p.click('.tt-checkarea [data-k=check]');
+  await waitFor(p, () => /All checks pass|2 of 2/.test(document.querySelector('.tt-checkarea').innerText), null, 8000);
   await shot(p, '/stream_desktop_check.png');
   await p.click('[data-k=to-program]');
   await p.click('[data-k=close]');

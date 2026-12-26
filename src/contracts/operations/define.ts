@@ -12,6 +12,11 @@ interface Common {
   readonly version?: string;
   readonly audiences?: readonly Audience[];
   readonly scope?: string;
+  /**
+   * callers who are nobody yet may call it (audience `public`): it needs no scope, and answers only what a stranger may
+   * know (which sign-in an address uses, a class's sign-in page, a child's sign-in: S1-SSO, docs/adr/079)
+   */
+  readonly anonymous?: boolean;
   readonly relation?: string;
   readonly purpose?: string;
   readonly input: JsonSchema;
@@ -32,8 +37,13 @@ interface Change extends Common {
   readonly emits: readonly string[];
   readonly idempotent?: boolean;
   readonly expectedRevision?: boolean;
-  /** a service-only command's larger body limit (capabilities.maxBodyBytes, docs/adr/055) */
+  /**
+   * the command's own body limit (capabilities.maxBodyBytes): a service-only command's larger one (docs/adr/055), or, on
+   * one that people call, its largest valid input with a margin (docs/adr/029, phase-3 review R4-01)
+   */
   readonly maxBodyBytes?: number;
+  /** its input carries bulk data: the large body limits apply to it (capabilities.bulkBody, docs/adr/029) */
+  readonly bulkBody?: boolean;
 }
 
 const area = (name: string): string => name.split('.')[0] ?? name;
@@ -48,7 +58,7 @@ function base(c: Common, kind: OperationDescriptor['kind'], read: boolean): Omit
     ...(c.description ? { description: c.description } : {}),
     audiences: c.audiences ?? ['learner', 'agent'],
     authorization: {
-      scopes: { match: 'all', required: [c.scope ?? `${area(c.name)}:${read ? 'read' : 'write'}`] },
+      scopes: { match: 'all', required: c.anonymous ? [] : [c.scope ?? `${area(c.name)}:${read ? 'read' : 'write'}`] },
       ...(c.relation ? { relation: c.relation } : { relation: 'self' }),
       ...(c.purpose ? { purpose: c.purpose } : {}),
     },
@@ -93,6 +103,7 @@ export const command = (c: Change): OperationDescriptor =>
       costClass: c.costClass ?? 'low',
       consistency: 'strong' as const,
       ...(c.maxBodyBytes !== undefined ? { maxBodyBytes: c.maxBodyBytes } : {}),
+      ...(c.bulkBody ? { bulkBody: true } : {}),
     },
     ...(c.expectedRevision ? { concurrency: { expectedRevision: true } } : {}),
   });

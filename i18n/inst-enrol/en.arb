@@ -1,0 +1,343 @@
+{
+  "@@locale": "en",
+  "inst.enrol.problem.not_learner": "Only a learner’s enrolment has this lifecycle.",
+  "@inst.enrol.problem.not_learner": {
+    "description": "Refusal: the lifecycle is a learner's"
+  },
+  "inst.enrol.problem.already_suspended": "This enrolment is suspended already.",
+  "@inst.enrol.problem.already_suspended": {
+    "description": "Refusal: suspended already"
+  },
+  "inst.enrol.problem.not_suspended": "Only a suspended enrolment can be resumed.",
+  "@inst.enrol.problem.not_suspended": {
+    "description": "Refusal: resume needs a suspended enrolment"
+  },
+  "inst.enrol.problem.suspended_first": "This enrolment is suspended: resume it first, then try again.",
+  "@inst.enrol.problem.suspended_first": {
+    "description": "Refusal: resume first (graduate, transfer, change section)"
+  },
+  "inst.enrol.problem.ended": "This enrolment has ended, so it can’t change. Enrol the learner again if they come back.",
+  "@inst.enrol.problem.ended": {
+    "description": "Refusal: the enrolment has ended"
+  },
+  "inst.enrol.problem.archived": "This enrolment is archived: nothing in it changes any more.",
+  "@inst.enrol.problem.archived": {
+    "description": "Refusal: archived"
+  },
+  "inst.enrol.problem.still_running": "This enrolment still runs: withdraw, graduate or transfer the learner before it is archived.",
+  "@inst.enrol.problem.still_running": {
+    "description": "Refusal: archive needs an ended enrolment"
+  },
+  "inst.enrol.problem.reason_missing": "Say why: every change needs a reason.",
+  "@inst.enrol.problem.reason_missing": {
+    "description": "Refusal: every change needs a reason"
+  },
+  "inst.enrol.problem.same_class": "The learner is in that {classWord} already.",
+  "@inst.enrol.problem.same_class": {
+    "description": "Refusal: the learner is in that class already"
+  },
+  "inst.enrol.problem.other_part": "The two {classWord} are in different parts of the school: transfer the learner instead.",
+  "@inst.enrol.problem.other_part": {
+    "description": "Refusal: a change of section stays within one part of the school"
+  },
+  "inst.enrol.problem.class_unknown": "There is no such {classWord} here.",
+  "@inst.enrol.problem.class_unknown": {
+    "description": "Refusal: no such class"
+  },
+  "inst.enrol.problem.no_target": "Say where: a part of the school or a {classWord} here, or the school the learner goes to.",
+  "@inst.enrol.problem.no_target": {
+    "description": "Refusal: say where (an intake: a unit or a class; a transfer: a class or another school)"
+  },
+  "inst.enrol.problem.until_past": "A suspension ends in the future, not in the past.",
+  "@inst.enrol.problem.until_past": {
+    "description": "Refusal: a suspension ends in the future"
+  },
+  "inst.enrol.problem.intake_closed": "This intake takes no applications now.",
+  "@inst.enrol.problem.intake_closed": {
+    "description": "Refusal: the intake takes no applications"
+  },
+  "inst.enrol.problem.no_place": "No place is free in this intake: put the application on the waitlist instead.",
+  "@inst.enrol.problem.no_place": {
+    "description": "Refusal: no free place: waitlist instead"
+  },
+  "inst.enrol.problem.application_closed": "This application can’t take that decision now (it is {status, select, offered {offered a place already} enrolled {enrolled} declined {declined} lapsed {lapsed} other {decided}}).",
+  "@inst.enrol.problem.application_closed": {
+    "description": "Refusal: the application takes no such decision now"
+  },
+  "inst.enrol.problem.already_waitlisted": "This application is on the waitlist already.",
+  "@inst.enrol.problem.already_waitlisted": {
+    "description": "Refusal: on the waitlist already"
+  },
+  "inst.enrol.problem.class_outside": "That {classWord} is not in the part of the school this intake admits to.",
+  "@inst.enrol.problem.class_outside": {
+    "description": "Refusal: the class is not in the intake's part of the school"
+  },
+  "inst.enrol.problem.too_many_intakes": "This institution has as many intakes as it may ({max}).",
+  "@inst.enrol.problem.too_many_intakes": {
+    "description": "Refusal: the most intakes"
+  },
+  "inst.enrol.problem.details_invalid": "Some details are not right: check the field that is marked.",
+  "@inst.enrol.problem.details_invalid": {
+    "description": "Refusal: a detail is not right (params.path)"
+  },
+  "inst.enrol.problem.accommodation_invalid": "An accommodation is not right: each kind needs its amount (extra time 5–200 %, text 110–400 %, breaks 1–30 minutes an hour).",
+  "@inst.enrol.problem.accommodation_invalid": {
+    "description": "Refusal: an accommodation is not right (params.path)"
+  },
+  "inst.enrol.problem.plan_invalid": "The individual plan is not right: it needs its kind and the learner’s needs.",
+  "@inst.enrol.problem.plan_invalid": {
+    "description": "Refusal: the individual plan is not right (params.path)"
+  },
+  "inst.enrol.problem.guardian_unknown": "That person is not a guardian in this institution, or is linked to this learner already.",
+  "@inst.enrol.problem.guardian_unknown": {
+    "description": "Refusal: not a guardian here (or linked already)"
+  },
+  "inst.enrol.problem.no_key": "Learners’ records can’t be opened on this server right now. Tell your administrator.",
+  "@inst.enrol.problem.no_key": {
+    "description": "Refusal: the server has no key for records"
+  },
+  "inst.enrol.problem.erasing": "Your data in this institution is being erased: nothing is written in your name now.",
+  "@inst.enrol.problem.erasing": {
+    "description": "Refusal: the caller's data is being erased"
+  },
+  "inst.enrol.state.active": "Active",
+  "@inst.enrol.state.active": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.state.suspended": "Suspended",
+  "@inst.enrol.state.suspended": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.state.withdrawn": "Withdrawn",
+  "@inst.enrol.state.withdrawn": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.state.graduated": "Graduated",
+  "@inst.enrol.state.graduated": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.state.transferred": "Transferred",
+  "@inst.enrol.state.transferred": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.state.moved": "Moved to another {classWord}",
+  "@inst.enrol.state.moved": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.state.archived": "Archived",
+  "@inst.enrol.state.archived": {
+    "description": "An enrolment's state (ENROLMENT_STATES)"
+  },
+  "inst.enrol.action.suspend": "Suspend",
+  "@inst.enrol.action.suspend": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.resume": "Resume",
+  "@inst.enrol.action.resume": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.withdraw": "Withdraw",
+  "@inst.enrol.action.withdraw": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.graduate": "Graduate",
+  "@inst.enrol.action.graduate": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.transfer": "Transfer",
+  "@inst.enrol.action.transfer": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.change_section": "Change {classWord}",
+  "@inst.enrol.action.change_section": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.archive": "Archive",
+  "@inst.enrol.action.archive": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.action.enrol": "Enrolled",
+  "@inst.enrol.action.enrol": {
+    "description": "A change of an enrolment (LIFECYCLE_ACTIONS, and the start: enrol)"
+  },
+  "inst.enrol.application.submitted": "Submitted",
+  "@inst.enrol.application.submitted": {
+    "description": "An application's status (APPLICATION_STATUSES)"
+  },
+  "inst.enrol.application.waitlisted": "On the waitlist",
+  "@inst.enrol.application.waitlisted": {
+    "description": "An application's status (APPLICATION_STATUSES)"
+  },
+  "inst.enrol.application.offered": "Place offered",
+  "@inst.enrol.application.offered": {
+    "description": "An application's status (APPLICATION_STATUSES)"
+  },
+  "inst.enrol.application.enrolled": "Enrolled",
+  "@inst.enrol.application.enrolled": {
+    "description": "An application's status (APPLICATION_STATUSES)"
+  },
+  "inst.enrol.application.declined": "Declined",
+  "@inst.enrol.application.declined": {
+    "description": "An application's status (APPLICATION_STATUSES)"
+  },
+  "inst.enrol.application.lapsed": "Offer ran out",
+  "@inst.enrol.application.lapsed": {
+    "description": "An application's status (APPLICATION_STATUSES)"
+  },
+  "inst.enrol.decision.offer": "Offer a place",
+  "@inst.enrol.decision.offer": {
+    "description": "A decision on an application (APPLICATION_DECISIONS)"
+  },
+  "inst.enrol.decision.waitlist": "Put on the waitlist",
+  "@inst.enrol.decision.waitlist": {
+    "description": "A decision on an application (APPLICATION_DECISIONS)"
+  },
+  "inst.enrol.decision.decline": "Decline",
+  "@inst.enrol.decision.decline": {
+    "description": "A decision on an application (APPLICATION_DECISIONS)"
+  },
+  "inst.enrol.accommodation.extra_time": "Extra time ({percent} %)",
+  "@inst.enrol.accommodation.extra_time": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.larger_text": "Larger text ({percent} %)",
+  "@inst.enrol.accommodation.larger_text": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.reader": "A reader",
+  "@inst.enrol.accommodation.reader": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.scribe": "A scribe",
+  "@inst.enrol.accommodation.scribe": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.separate_room": "A separate room",
+  "@inst.enrol.accommodation.separate_room": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.rest_breaks": "Rest breaks ({minutes, plural, one {# minute} other {# minutes}} an hour)",
+  "@inst.enrol.accommodation.rest_breaks": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.assistive_technology": "Assistive technology",
+  "@inst.enrol.accommodation.assistive_technology": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.alternative_format": "Another format",
+  "@inst.enrol.accommodation.alternative_format": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.accommodation.other": "Other",
+  "@inst.enrol.accommodation.other": {
+    "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
+  },
+  "inst.enrol.construct.reading": "reading",
+  "@inst.enrol.construct.reading": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.construct.writing": "writing",
+  "@inst.enrol.construct.writing": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.construct.spelling": "spelling",
+  "@inst.enrol.construct.spelling": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.construct.calculation": "calculation",
+  "@inst.enrol.construct.calculation": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.construct.speaking": "speaking",
+  "@inst.enrol.construct.speaking": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.construct.listening": "listening",
+  "@inst.enrol.construct.listening": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.construct.speed": "speed",
+  "@inst.enrol.construct.speed": {
+    "description": "What an assessment measures that an accommodation may change (CONSTRUCTS)"
+  },
+  "inst.enrol.alters": "Changes what is measured: {constructs}",
+  "@inst.enrol.alters": {
+    "description": "An accommodation's flag: it changes what an assessment measures"
+  },
+  "inst.enrol.plan.learning_support": "Learning support",
+  "@inst.enrol.plan.learning_support": {
+    "description": "An individual plan's kind (PLAN_KINDS)"
+  },
+  "inst.enrol.plan.iep": "Individual education plan",
+  "@inst.enrol.plan.iep": {
+    "description": "An individual plan's kind (PLAN_KINDS)"
+  },
+  "inst.enrol.plan.behaviour": "Behaviour",
+  "@inst.enrol.plan.behaviour": {
+    "description": "An individual plan's kind (PLAN_KINDS)"
+  },
+  "inst.enrol.plan.health": "Health",
+  "@inst.enrol.plan.health": {
+    "description": "An individual plan's kind (PLAN_KINDS)"
+  },
+  "inst.enrol.plan.language": "Language",
+  "@inst.enrol.plan.language": {
+    "description": "An individual plan's kind (PLAN_KINDS)"
+  },
+  "inst.enrol.plan.other": "Other",
+  "@inst.enrol.plan.other": {
+    "description": "An individual plan's kind (PLAN_KINDS)"
+  },
+  "inst.enrol.audience.support": "Support staff only",
+  "@inst.enrol.audience.support": {
+    "description": "Who sees the individual plan (PLAN_AUDIENCES)"
+  },
+  "inst.enrol.audience.teachers": "Also the learner’s teachers",
+  "@inst.enrol.audience.teachers": {
+    "description": "Who sees the individual plan (PLAN_AUDIENCES)"
+  },
+  "inst.enrol.relationship.parent": "Parent",
+  "@inst.enrol.relationship.parent": {
+    "description": "A guardian's relationship to the learner (GUARDIAN_RELATIONSHIPS)"
+  },
+  "inst.enrol.relationship.legal_guardian": "Legal guardian",
+  "@inst.enrol.relationship.legal_guardian": {
+    "description": "A guardian's relationship to the learner (GUARDIAN_RELATIONSHIPS)"
+  },
+  "inst.enrol.relationship.carer": "Carer",
+  "@inst.enrol.relationship.carer": {
+    "description": "A guardian's relationship to the learner (GUARDIAN_RELATIONSHIPS)"
+  },
+  "inst.enrol.relationship.grandparent": "Grandparent",
+  "@inst.enrol.relationship.grandparent": {
+    "description": "A guardian's relationship to the learner (GUARDIAN_RELATIONSHIPS)"
+  },
+  "inst.enrol.relationship.sibling": "Sibling",
+  "@inst.enrol.relationship.sibling": {
+    "description": "A guardian's relationship to the learner (GUARDIAN_RELATIONSHIPS)"
+  },
+  "inst.enrol.relationship.other": "Other",
+  "@inst.enrol.relationship.other": {
+    "description": "A guardian's relationship to the learner (GUARDIAN_RELATIONSHIPS)"
+  },
+  "inst.enrol.part.details": "Details",
+  "@inst.enrol.part.details": {
+    "description": "A part of the student record (RECORD_PARTS and guardians)"
+  },
+  "inst.enrol.part.accommodations": "Accommodations",
+  "@inst.enrol.part.accommodations": {
+    "description": "A part of the student record (RECORD_PARTS and guardians)"
+  },
+  "inst.enrol.part.plan": "Individual plan",
+  "@inst.enrol.part.plan": {
+    "description": "A part of the student record (RECORD_PARTS and guardians)"
+  },
+  "inst.enrol.part.guardians": "Guardians",
+  "@inst.enrol.part.guardians": {
+    "description": "A part of the student record (RECORD_PARTS and guardians)"
+  },
+  "inst.enrol.history.reason.roster_sync": "Ended by a sync of the school’s roster",
+  "@inst.enrol.history.reason.roster_sync": {
+    "description": "The reason in an enrolment’s history when a roster source (SIS, OneRoster, SCIM…) ended it (src/contracts/enrolment.ts ROSTER_END_REASON)"
+  }
+}

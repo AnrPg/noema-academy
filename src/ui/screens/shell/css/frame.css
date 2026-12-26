@@ -595,10 +595,34 @@ body.ns-on .srcdeck {
   }
 }
 @media (max-width: 759px) {
-  body.celeon .ns-fab {
+  body.celeon .ns-fab,
+  /* the tutor never covers what the person types (phase-3 review S3R3-15): it steps aside while a field has the focus */
+  body:has(#ns-main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='file'], [type='color']), textarea, select, [contenteditable='true']):focus) .ns-fab {
     opacity: 0;
     transform: translateY(14px) scale(0.8);
     pointer-events: none;
+  }
+  /* a space's pages (docs/adr/073) are forms and lists: the tutor is its face alone, smaller (its name stays its
+     accessible name), and the page ends clear of it (src/ui/screens/inst/area.ts) (S3R3-15) */
+  body:has(noema-inst-area) .ns-fab.full .ns-fabface {
+    width: 52px;
+    height: 48px;
+  }
+  body:has(noema-inst-area) .ns-fab.full .nm {
+    display: none;
+  }
+  /* … and while its place would sit over a control of the page, it tucks to the screen's edge: a 20-px strip of its face
+     over the page's margin, still a button (frame.ts #tuck), whole again when it has the focus (S3R3-15) */
+  .ns-fab.ns-tuck {
+    transform: translateX(calc(100% + 8px - 20px));
+    opacity: 0.85;
+  }
+  .ns-fab.ns-tuck:dir(rtl) {
+    transform: translateX(calc(-100% - 8px + 20px));
+  }
+  .ns-fab.ns-tuck:focus-visible {
+    transform: none;
+    opacity: 1;
   }
 }
 
@@ -810,6 +834,37 @@ body.ns-on .srcdeck {
   flex: none;
   color: var(--ink3);
   font-size: 0.8rem;
+}
+/* narrow phones (320–420 px): the top bar's buttons a little smaller and closer, so the space's name stays readable
+   (S3R3-03: "Demo School" whole at 320 px; an ellipsis only for a long name) and the crumbs keep their room */
+@media (max-width: 420px) {
+  .ns-top {
+    gap: 2px;
+    padding-inline: 6px 8px;
+  }
+  .ns-top .ns-iconbtn,
+  .ns-top #ns-topme {
+    width: 34px;
+    height: 34px;
+  }
+  .ns-top .ns-iconbtn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .ns-top .ns-back {
+    width: 32px;
+    height: 32px;
+  }
+  .ns-top .ns-acts {
+    gap: 2px;
+  }
+  .ns-space {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .ns-space b {
+    font-size: 0.95rem;
+  }
 }
 /* phones: "More" stands for the sections past the fourth; the rail shows them all */
 .ns-moretab {

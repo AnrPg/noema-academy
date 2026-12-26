@@ -755,5 +755,249 @@
   "inst.grades.board.excused": "Excused",
   "@inst.grades.board.excused": {
     "description": "Pending-work board: pill of a piece of work the learner was excused from (neither late nor missing)."
+  },
+  "inst.grades.problem.erasing": "Your data at this school is being erased: nothing is written in your name now.",
+  "@inst.grades.problem.erasing": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the caller’s data in the tenant is being erased."
+  },
+  "inst.grades.problem.unit_unknown": "There’s no such {unitWord} at your school.",
+  "@inst.grades.problem.unit_unknown": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the unit named is not in the school’s tree. {unitWord}: the school’s word for a unit."
+  },
+  "inst.grades.problem.thresholds": "Each threshold is a whole number within its range.",
+  "@inst.grades.problem.thresholds": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a threshold of the early warnings is out of range."
+  },
+  "inst.grades.problem.no_warning": "There’s no warning about this learner now.",
+  "@inst.grades.problem.no_warning": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the learner has no early warning now."
+  },
+  "inst.grades.problem.warning_changed": "The warning changed since you opened it: look at it again.",
+  "@inst.grades.problem.warning_changed": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the signals the person saw are not the current ones."
+  },
+  "inst.grades.problem.action_needed": "Say what you will do when you decide to act, and only then.",
+  "@inst.grades.problem.action_needed": {
+    "description": "Refusal (S1-GRD, docs/adr/091): an action goes with the decision “act” only."
+  },
+  "inst.grades.problem.period": "The period ends after it starts and lasts at most 400 days.",
+  "@inst.grades.problem.period": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a report’s period is invalid."
+  },
+  "inst.grades.problem.no_gradebook": "Set up the gradebook of this {classWord} first.",
+  "@inst.grades.problem.no_gradebook": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the class has no gradebook. {classWord}: the school’s word for a class."
+  },
+  "inst.grades.problem.not_learner": "Only learners of this {classWord} get its reports.",
+  "@inst.grades.problem.not_learner": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a person named is not a learner of the class."
+  },
+  "inst.grades.problem.report_sent": "A sent report never changes.",
+  "@inst.grades.problem.report_sent": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the report was sent already."
+  },
+  "inst.grades.problem.report_step": "The report can’t take that step from where it is.",
+  "@inst.grades.problem.report_step": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the review step does not fit the report’s status."
+  },
+  "inst.grades.problem.comment_missing": "Write the comment before you approve the report.",
+  "@inst.grades.problem.comment_missing": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a report is approved with a comment only."
+  },
+  "inst.grades.problem.not_approved": "Only approved reports are sent.",
+  "@inst.grades.problem.not_approved": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a report not approved was named for sending."
+  },
+  "inst.grades.problem.scope": "Name one assessment: one category, and an assignment or a span of days.",
+  "@inst.grades.problem.scope": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a normalisation’s scope is not one assessment."
+  },
+  "inst.grades.problem.group_too_small": "A group needs at least {min, plural, one {# learner} other {# learners}}: smaller groups are never compared.",
+  "@inst.grades.problem.group_too_small": {
+    "description": "Refusal (S1-GRD, docs/adr/091): fewer learners than the minimum group size. {min}: the minimum (5)."
+  },
+  "inst.grades.problem.one_entry_each": "Each learner has one grade in the assessment: narrow it down.",
+  "@inst.grades.problem.one_entry_each": {
+    "description": "Refusal (S1-GRD, docs/adr/091): some learner has two grades in the scope."
+  },
+  "inst.grades.problem.already_normalised": "Some of these grades are adjusted by a run in force: undo it first.",
+  "@inst.grades.problem.already_normalised": {
+    "description": "Refusal (S1-GRD, docs/adr/091): an entry already has an adjusted value of an active run."
+  },
+  "inst.grades.problem.no_spread": "All these grades are the same: there is nothing to normalise.",
+  "@inst.grades.problem.no_spread": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the grades have no spread."
+  },
+  "inst.grades.problem.curve_lowers": "A curve never lowers a grade: the top is below the best grade.",
+  "@inst.grades.problem.curve_lowers": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the curve’s top is below the best grade."
+  },
+  "inst.grades.problem.params": "These settings don’t fit the method.",
+  "@inst.grades.problem.params": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the method’s parameters are invalid."
+  },
+  "inst.grades.problem.irt_no_responses": "The exam has no item responses yet.",
+  "@inst.grades.problem.irt_no_responses": {
+    "description": "Refusal (S1-GRD, docs/adr/091): IRT found no responses to the exam’s items."
+  },
+  "inst.grades.problem.irt_items": "IRT needs at least two items with answers in more than one category.",
+  "@inst.grades.problem.irt_items": {
+    "description": "Refusal (S1-GRD, docs/adr/091): too few informative items for IRT."
+  },
+  "inst.grades.problem.irt_no_convergence": "The estimation did not settle: try the other model or more data.",
+  "@inst.grades.problem.irt_no_convergence": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the IRT estimation did not converge."
+  },
+  "inst.grades.problem.irt_dichotomous": "The 2PL model takes right-or-wrong items only: use Rasch for partial credit.",
+  "@inst.grades.problem.irt_dichotomous": {
+    "description": "Refusal (S1-GRD, docs/adr/091): 2PL was asked for items with partial credit."
+  },
+  "inst.grades.problem.run_reverted": "That adjustment was undone already.",
+  "@inst.grades.problem.run_reverted": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the normalisation run was reverted already."
+  },
+  "inst.grades.problem.piece_ref": "A piece of work points at an assignment you were set, an exam piece at an exam you sat.",
+  "@inst.grades.problem.piece_ref": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a portfolio piece’s reference is not the learner’s."
+  },
+  "inst.grades.problem.piece_hidden": "Comments go on pieces shown to the school.",
+  "@inst.grades.problem.piece_hidden": {
+    "description": "Refusal (S1-GRD, docs/adr/091): the piece is not shown to the school."
+  },
+  "inst.grades.problem.url": "Links start with https:// and carry no password.",
+  "@inst.grades.problem.url": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a portfolio link is not https or carries credentials."
+  },
+  "inst.grades.signal.attendance_rate": "Attendance below the school’s threshold in {days, plural, one {the last day} other {the last # days}}",
+  "@inst.grades.signal.attendance_rate": {
+    "description": "An early warning’s signal (S1-GRD, docs/adr/091), shown to staff only. {days}: the days looked back on."
+  },
+  "inst.grades.signal.absences": "{count, plural, one {# unexcused absence} other {# unexcused absences}} in {days, plural, one {the last day} other {the last # days}}",
+  "@inst.grades.signal.absences": {
+    "description": "An early warning’s signal (S1-GRD, docs/adr/091), shown to staff only. {count}: absences; {days}: the days looked back on."
+  },
+  "inst.grades.signal.late_arrivals": "{count, plural, one {# late arrival} other {# late arrivals}} in {days, plural, one {the last day} other {the last # days}}",
+  "@inst.grades.signal.late_arrivals": {
+    "description": "An early warning’s signal (S1-GRD, docs/adr/091), shown to staff only. {count}: late arrivals."
+  },
+  "inst.grades.signal.missing_work": "{count, plural, one {# piece of work missing} other {# pieces of work missing}}",
+  "@inst.grades.signal.missing_work": {
+    "description": "An early warning’s signal (S1-GRD, docs/adr/091), shown to staff only. {count}: pieces of work past due and not handed in."
+  },
+  "inst.grades.signal.late_work": "{count, plural, one {# piece of work late} other {# pieces of work late}}",
+  "@inst.grades.signal.late_work": {
+    "description": "An early warning’s signal (S1-GRD, docs/adr/091), shown to staff only. {count}: pieces of work handed in late or overdue."
+  },
+  "inst.grades.signal.grade_drop": "Grades fell in {days, plural, one {the last day} other {the last # days}}",
+  "@inst.grades.signal.grade_drop": {
+    "description": "An early warning’s signal (S1-GRD, docs/adr/091), shown to staff only. {days}: the days looked back on."
+  },
+  "inst.grades.decision.act": "I’ll act",
+  "@inst.grades.decision.act": {
+    "description": "An early warning’s review (S1-GRD): a decision a person makes."
+  },
+  "inst.grades.decision.seen": "Seen",
+  "@inst.grades.decision.seen": {
+    "description": "An early warning’s review (S1-GRD): a decision a person makes."
+  },
+  "inst.grades.decision.not_a_concern": "Not a concern",
+  "@inst.grades.decision.not_a_concern": {
+    "description": "An early warning’s review (S1-GRD): a decision a person makes."
+  },
+  "inst.grades.action.talk_with_learner": "Talk with the learner",
+  "@inst.grades.action.talk_with_learner": {
+    "description": "An early warning’s review (S1-GRD): what the person will do themselves."
+  },
+  "inst.grades.action.contact_family": "Contact the family",
+  "@inst.grades.action.contact_family": {
+    "description": "An early warning’s review (S1-GRD): what the person will do themselves."
+  },
+  "inst.grades.action.refer_support": "Refer to support",
+  "@inst.grades.action.refer_support": {
+    "description": "An early warning’s review (S1-GRD): what the person will do themselves."
+  },
+  "inst.grades.action.adjust_teaching": "Adjust the teaching",
+  "@inst.grades.action.adjust_teaching": {
+    "description": "An early warning’s review (S1-GRD): what the person will do themselves."
+  },
+  "inst.grades.action.other": "Something else",
+  "@inst.grades.action.other": {
+    "description": "An early warning’s review (S1-GRD): what the person will do themselves."
+  },
+  "inst.grades.warning.new": "New",
+  "@inst.grades.warning.new": {
+    "description": "Pill: an early warning’s status (S1-GRD)."
+  },
+  "inst.grades.warning.reviewed": "Reviewed",
+  "@inst.grades.warning.reviewed": {
+    "description": "Pill: an early warning’s status (S1-GRD)."
+  },
+  "inst.grades.report.status.draft": "Draft",
+  "@inst.grades.report.status.draft": {
+    "description": "Pill: a progress report’s status (S1-GRD)."
+  },
+  "inst.grades.report.status.in_review": "In review",
+  "@inst.grades.report.status.in_review": {
+    "description": "Pill: a progress report’s status (S1-GRD)."
+  },
+  "inst.grades.report.status.approved": "Approved",
+  "@inst.grades.report.status.approved": {
+    "description": "Pill: a progress report’s status (S1-GRD)."
+  },
+  "inst.grades.report.status.sent": "Sent",
+  "@inst.grades.report.status.sent": {
+    "description": "Pill: a progress report’s status (S1-GRD)."
+  },
+  "inst.grades.report.aiDrafted": "Drafted by AI: check and edit",
+  "@inst.grades.report.aiDrafted": {
+    "description": "Pill on a progress report whose comment an AI drafted (S1-GRD, AI Act transparency)."
+  },
+  "inst.grades.method.z": "z score",
+  "@inst.grades.method.z": {
+    "description": "A normalisation method (S1-GRD)."
+  },
+  "inst.grades.method.t": "T score",
+  "@inst.grades.method.t": {
+    "description": "A normalisation method (S1-GRD)."
+  },
+  "inst.grades.method.percentile": "Percentile rank",
+  "@inst.grades.method.percentile": {
+    "description": "A normalisation method (S1-GRD)."
+  },
+  "inst.grades.method.curve": "Curve",
+  "@inst.grades.method.curve": {
+    "description": "A normalisation method (S1-GRD)."
+  },
+  "inst.grades.method.irt": "Item response theory (IRT)",
+  "@inst.grades.method.irt": {
+    "description": "A normalisation method (S1-GRD)."
+  },
+  "inst.grades.piece.kind.work": "Work",
+  "@inst.grades.piece.kind.work": {
+    "description": "A portfolio piece’s kind (S1-GRD), a filter of the timeline."
+  },
+  "inst.grades.piece.kind.exam": "Exam",
+  "@inst.grades.piece.kind.exam": {
+    "description": "A portfolio piece’s kind (S1-GRD), a filter of the timeline."
+  },
+  "inst.grades.piece.kind.project": "Project",
+  "@inst.grades.piece.kind.project": {
+    "description": "A portfolio piece’s kind (S1-GRD), a filter of the timeline."
+  },
+  "inst.grades.piece.kind.evidence": "Evidence",
+  "@inst.grades.piece.kind.evidence": {
+    "description": "A portfolio piece’s kind (S1-GRD), a filter of the timeline."
+  },
+  "inst.grades.piece.visibility.self": "Only me",
+  "@inst.grades.piece.visibility.self": {
+    "description": "Who reads a portfolio piece (S1-GRD), the learner’s choice."
+  },
+  "inst.grades.piece.visibility.school": "Me and the school",
+  "@inst.grades.piece.visibility.school": {
+    "description": "Who reads a portfolio piece (S1-GRD), the learner’s choice."
+  },
+  "inst.grades.piece.visibility.family": "Me, the school and my family",
+  "@inst.grades.piece.visibility.family": {
+    "description": "Who reads a portfolio piece (S1-GRD), the learner’s choice."
   }
 }

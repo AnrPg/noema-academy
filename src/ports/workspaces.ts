@@ -11,6 +11,11 @@
  *   tunnel(id, port) a byte stream to a TCP port on the sandbox's own loopback (phase 4c: a desktop's streamers), made by
  *                   an exec of `socat STDIO TCP:127.0.0.1:<port>` inside it, so the sandbox needs no ingress; it ends when
  *                   either side closes
+ *   upload(id, path, bytes, o)  a file into the home (phase 5: a task's binary starting files, workspace.blobs): an exec of
+ *                   `noema-put <path> <sha256> <bytes>` (NOEMA_PUT) with the bytes on its stdin, with flow control; noema-put
+ *                   writes a temp file, checks its size and sha256, then moves it into place. A wrong sha256 or size is
+ *                   input.invalid and leaves nothing behind; an existing file is input.constraint (rule workspace.exists)
+ *                   unless o.replace; a workspace that is gone is workspace.closed
  *   remove(id)      gone, with everything it held; removing one that is gone is fine
  *   list()          every workspace of this runner still there (by label, WORKSPACE_RUNNER_LABEL), for the sweeper: what is
  *                   not one of the runner's sessions was left by a runner that stopped (one runner per backend and
@@ -19,7 +24,7 @@
  * src/ports/contract/workspaces.contract.ts.
  */
 import type { AsyncResult } from '../kernel/result.ts';
-import type { WorkspaceSnapshot, WorkspaceState } from '../contracts/workspaces.ts';
+import type { ProbeOptions, WorkspaceSnapshot, WorkspaceState } from '../contracts/workspaces.ts';
 
 export interface WorkspaceSpec {
   /** [a-z0-9]{20}: the sandbox is named noema-ws-<id> and labelled noema.run/id=<id>, noema.run/kind=workspace */
@@ -76,6 +81,16 @@ export interface ExecResult {
   readonly timedOut: boolean;
 }
 
+/** how a file goes into a workspace (Workspaces.upload) */
+export interface UploadOptions {
+  /** the bytes' sha256 in hex: noema-put checks it before the file is moved into place */
+  readonly sha256: string;
+  /** the upload is given up past this (default WORKSPACE_LIM.uploadMs) */
+  readonly timeoutMs?: number;
+  /** an existing file is replaced (default: refused) */
+  readonly replace?: boolean;
+}
+
 export interface WorkspaceInfo {
   readonly id: string;
   readonly deadlineAt: number;
@@ -89,6 +104,7 @@ export interface Workspaces {
   ): AsyncResult<TerminalStream>;
   exec(id: string, argv: readonly string[], o: { readonly timeoutMs: number; readonly maxBytes: number }): AsyncResult<ExecResult>;
   tunnel(id: string, port: number): AsyncResult<ByteStream>;
+  upload(id: string, path: string, bytes: Uint8Array, o: UploadOptions): AsyncResult<void>;
   remove(id: string): AsyncResult<void>;
   list(): AsyncResult<readonly WorkspaceInfo[]>;
 }
@@ -123,8 +139,27 @@ export interface WorkspaceRunner {
     readonly streams?: readonly ('selkies' | 'kasmvnc')[];
     /** close it this long after it opened, if sooner than the 2 h cap (the test desktop of Test my connection) */
     readonly capMs?: number;
+    /** a desktop: the file its program opens at start (home-relative: workspace.open, phase 5) */
+    readonly open?: string;
+    /** a desktop: how many files the API will upload after the open (workspace.blobs); its program starts once they are
+        there (~/.noema/uploaded, UPLOADED_MARK). 0 or none: at once */
+    readonly uploads?: number;
   }): AsyncResult<WorkspaceState>;
   state(id: string, owner: string): AsyncResult<WorkspaceState>;
   close(id: string, owner: string): AsyncResult<void>;
-  probe(id: string, owner: string): AsyncResult<WorkspaceSnapshot>;
+  /** the snapshot (files, history, git; an image with a probe of its own also its parts: blender, wireshark and captures).
+      targets: the PUBLISHED task's probe targets (workspace.probe), checked again on the runner (probeTargetsProblem);
+      parts: the snapshot's keys the checks read (the image's own probe runs only for its parts: needsImageProbe); hashFirst:
+      the files hashed before the others (ProbeOptions) */
+  probe(id: string, owner: string, opts?: ProbeOptions): AsyncResult<WorkspaceSnapshot>;
+  /** a file into the workspace's home (a task's blob, after the open): its sha256 is checked on the runner too; after the
+      open's last one the runner marks the uploads done (UPLOADED_MARK). A path uploaded already with the same sha256 is ok
+      (an open that sends the files again: review P8). o.timeoutMs: the call is given up past it (what is left of the open's
+      budget, review P10; the adapter's own cap still holds) */
+  upload(
+    id: string,
+    owner: string,
+    file: { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array },
+    o?: { readonly timeoutMs?: number },
+  ): AsyncResult<void>;
 }

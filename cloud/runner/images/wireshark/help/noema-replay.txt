@@ -1,0 +1,16 @@
+Lesson traffic (noema-replay)
+
+This desktop has no network and cannot capture live traffic. Each capture file of the lesson in ~/captures/live/ is
+shown as an interface "Lesson traffic: <file>". Capturing on it replays the file's packets with their original gaps,
+as if they arrived now.
+
+Options (the gear next to the interface):
+  Speed            1 = the original gaps, 2 = twice as fast, 0.5 = half as fast
+  Loop             start again from the first packet at the end of the file
+  Longest pause    a longer gap between two packets is shortened to this many seconds
+
+The replay sends at most 2,000 packets a second, and a loop pauses at least 0.1 s before it starts again.
+One capture stops after 100,000 packets or 64 MB of packets; start the capture again to replay more.
+
+Capture filters are not supported: the replay has no packet filter. Leave the capture filter empty and use a display
+filter (the bar above the packet list) instead.

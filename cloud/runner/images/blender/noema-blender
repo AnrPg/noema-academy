@@ -1,0 +1,17 @@
+#!/bin/bash
+# noema-blender: the program of the Blender desktop (NOEMA_DESKTOP_APP, started by noema-desktop and started again when it
+# exits). It gives the learner the image's preferences and start file when the home has none (/etc/noema/blender, made at
+# build time by prefs.py), makes the autosave folder, then runs Blender with the arguments it was given. Beside it,
+# noema-expose maps Blender's window if its map request was lost and asks for Expose events once it shows, so its first
+# paint reaches the desktop (review W8: the screen stayed black until a resize). Blender is exec'd, so it is noema-expose's
+# parent: the helper exits when Blender does, even before its window mapped (review 2 Q3).
+set -u
+H=${HOME:-/home/learner}
+ver=$(sed -n 's/^Blender \([0-9]*\.[0-9]*\)\..*/\1/p' /opt/blender/SOURCE.txt)
+cfg=$H/.config/blender/${ver:-5.2}/config
+mkdir -p "$cfg" "$H/.noema/blender-autosave"
+for f in userpref.blend startup.blend; do
+  [ -e "$cfg/$f" ] || cp /etc/noema/blender/$f "$cfg/$f"
+done
+[ -n "${DISPLAY:-}" ] && { /usr/local/bin/noema-expose blender 300 $$ >/dev/null 2>&1 & }
+exec /opt/blender/blender "$@"

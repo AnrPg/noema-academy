@@ -309,6 +309,323 @@ begin
       execute 'update inst.feature_switches set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('feature_switches_set_by', n);
     end if;
+    -- a school's structure (042_school.sql): the roles given to the person in units and their places as a class's
+    -- co-teacher or assistant go; the units, roles, calendars, branding, rooms and reservations they made or changed stay
+    -- for the tenant, anonymised
+    if to_regclass('inst.org_units') is not null then
+      execute 'delete from inst.unit_roles where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('unit_roles', n);
+      execute 'delete from inst.class_staff where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('class_staff', n);
+      execute 'update inst.unit_roles set granted_by = $3 where tenant_id = $1 and granted_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('unit_roles_granted_by', n);
+      execute 'update inst.unit_roles set revoked_by = $3 where tenant_id = $1 and revoked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('unit_roles_revoked_by', n);
+      execute 'update inst.class_staff set added_by = $3 where tenant_id = $1 and added_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_staff_added_by', n);
+      execute 'update inst.org_units set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('org_units_created_by', n);
+      execute 'update inst.role_definitions set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('role_definitions_created_by', n);
+      execute 'update inst.calendars set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('calendars_updated_by', n);
+      execute 'update inst.branding set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('branding_updated_by', n);
+      execute 'update inst.resources set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('resources_created_by', n);
+      execute 'update inst.reservations set reserved_by = $3 where tenant_id = $1 and reserved_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('reservations_reserved_by', n);
+      execute 'update inst.reservations set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('reservations_cancelled_by', n);
+    end if;
+    -- enrolment and the student record (043_enrolment_life.sql): the person's history, the applications they made or that
+    -- enrolled them, the parts of their record and their guardians go; what they changed for others stays, anonymised
+    if to_regclass('inst.intakes') is not null then
+      execute 'delete from inst.enrolment_changes where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('enrolment_changes', n);
+      execute 'delete from inst.applications where tenant_id = $1 and (applicant_id = $2 or learner_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('applications', n);
+      execute 'delete from inst.student_records where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('student_records', n);
+      execute 'delete from inst.accommodations where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('accommodations', n);
+      execute 'delete from inst.individual_plans where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('individual_plans', n);
+      execute 'delete from inst.guardian_links where tenant_id = $1 and (learner_id = $2 or guardian_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('guardian_links', n);
+      execute 'update inst.enrolment_changes set changed_by = $3 where tenant_id = $1 and changed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('enrolment_changes_changed_by', n);
+      execute 'update inst.applications set decided_by = $3 where tenant_id = $1 and decided_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('applications_decided_by', n);
+      execute 'update inst.applications set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('applications_updated_by', n);
+      execute 'update inst.intakes set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('intakes_updated_by', n);
+      execute 'update inst.student_records set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('student_records_updated_by', n);
+      execute 'update inst.accommodations set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('accommodations_updated_by', n);
+      execute 'update inst.individual_plans set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('individual_plans_updated_by', n);
+      execute 'update inst.guardian_links set linked_by = $3 where tenant_id = $1 and linked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('guardian_links_linked_by', n);
+    end if;
+    -- the institution's library (044_school_library.sql): the items, versions and course copies the person made, decided
+    -- on or published stay for the tenant, anonymised
+    if to_regclass('inst.library_items') is not null then
+      execute 'update inst.library_items set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_items_created_by', n);
+      execute 'update inst.library_versions set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_versions_made_by', n);
+      execute 'update inst.library_versions set decided_by = $3 where tenant_id = $1 and decided_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_versions_decided_by', n);
+      execute 'update inst.library_versions set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_versions_published_by', n);
+      execute 'update inst.course_copies set copied_by = $3 where tenant_id = $1 and copied_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('course_copies_copied_by', n);
+    end if;
+    -- sign-in and rosters (045_sso_roster.sql): the person's sign-in cards, what the sources said about them (the map's
+    -- entries, and the planned changes about them or their enrolments and guardians) go, and every open preview of the
+    -- tenant is discarded (it holds a whole roster); the connections, tokens, pages, sources and runs they made stay for
+    -- the tenant, anonymised. A source that still lists the person brings them back as new at its next import.
+    if to_regclass('inst.external_ids') is not null then
+      execute 'delete from inst.child_credentials where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('child_credentials', n);
+      execute 'delete from inst.roster_changes c where c.tenant_id = $1 and (c.person_id = $2 or exists (
+                 select 1 from inst.external_ids x where x.tenant_id = $1 and x.kind = ''person'' and x.person_id = $2
+                    and x.external_id in (split_part(c.external_id, ''|'', 1), split_part(c.external_id, ''|'', 2))))'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('roster_changes', n);
+      execute 'delete from inst.external_ids where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('external_ids', n);
+      execute 'update inst.roster_runs set status = ''discarded'', roster = null where tenant_id = $1 and status in (''previewed'', ''held'')' using r.tenant_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('roster_runs_open', n);
+      execute 'update inst.child_credentials set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('child_credentials_issued_by', n);
+      execute 'update inst.class_sign_ins set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_sign_ins_created_by', n);
+      execute 'update inst.sso_connections set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('sso_connections_updated_by', n);
+      execute 'update inst.scim_tokens set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('scim_tokens_created_by', n);
+      execute 'update inst.roster_sources set connected_by = $3 where tenant_id = $1 and connected_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('roster_sources_connected_by', n);
+      execute 'update inst.roster_runs set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('roster_runs_created_by', n);
+      execute 'update inst.roster_runs set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('roster_runs_applied_by', n);
+    end if;
+    -- the person's calendar feed in the tenant (049_calendar_feeds.sql) goes: its address stops answering
+    if to_regclass('inst.calendar_feeds') is not null then
+      execute 'delete from inst.calendar_feeds where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('calendar_feeds', n);
+    end if;
+    -- a class's schedule (046_schedule.sql): what the person dated, released or timetabled stays for the class,
+    -- anonymised; the lessons they teach keep their place with the teacher anonymised
+    if to_regclass('inst.meetings') is not null then
+      execute 'update inst.class_syllabi set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_syllabi_updated_by', n);
+      execute 'update inst.content_releases set scheduled_by = $3 where tenant_id = $1 and scheduled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('content_releases_scheduled_by', n);
+      execute 'update inst.timetables set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('timetables_set_by', n);
+      execute 'update inst.timetables t set slots = (select jsonb_agg(case when x->>''teacherId'' = $2 then jsonb_set(x, ''{teacherId}'', to_jsonb($3::text)) else x end order by k)
+                 from jsonb_array_elements(t.slots) with ordinality as e(x, k))
+               where t.tenant_id = $1 and t.slots @> jsonb_build_array(jsonb_build_object(''teacherId'', $2::text))' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('timetables_teacher', n);
+      execute 'update inst.meetings set teacher_id = $3 where tenant_id = $1 and teacher_id = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('meetings_teacher_id', n);
+      execute 'update inst.meetings set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('meetings_cancelled_by', n);
+    end if;
+    -- a class at work (047_lessons.sql): the learner's own live answers and devices, their attendance marks and the
+    -- excuses for them go, and they leave the class's groups (a group of them alone goes); the groups, links, live
+    -- sessions, questions, lessons, marks and excuses the person made stay for the class, anonymised
+    if to_regclass('inst.class_groups') is not null then
+      execute 'delete from inst.live_answers where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('live_answers', n);
+      execute 'delete from inst.live_participants where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('live_participants', n);
+      execute 'delete from inst.attendance_records where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('attendance_records', n);
+      execute 'delete from inst.absence_excuses where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('absence_excuses', n);
+      execute 'delete from inst.class_groups where tenant_id = $1 and members = array[$2]::text[]' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('class_groups', n);
+      execute 'update inst.class_groups set members = array_remove(members, $2) where tenant_id = $1 and $2 = any (members)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('class_groups_members', n);
+      execute 'update inst.class_groups set formed_by = $3 where tenant_id = $1 and formed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_groups_formed_by', n);
+      execute 'update inst.class_groups set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_groups_updated_by', n);
+      execute 'update inst.class_video_links set added_by = $3 where tenant_id = $1 and added_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_video_links_added_by', n);
+      execute 'update inst.class_video_links set removed_by = $3 where tenant_id = $1 and removed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_video_links_removed_by', n);
+      execute 'update inst.live_sessions set started_by = $3 where tenant_id = $1 and started_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('live_sessions_started_by', n);
+      execute 'update inst.live_sessions set ended_by = $3 where tenant_id = $1 and ended_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('live_sessions_ended_by', n);
+      execute 'update inst.live_questions set asked_by = $3 where tenant_id = $1 and asked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('live_questions_asked_by', n);
+      execute 'update inst.attendance_lessons set opened_by = $3 where tenant_id = $1 and opened_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('attendance_lessons_opened_by', n);
+      execute 'update inst.attendance_records set marked_by = $3 where tenant_id = $1 and marked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('attendance_records_marked_by', n);
+      execute 'update inst.absence_excuses set given_by = $3 where tenant_id = $1 and given_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('absence_excuses_given_by', n);
+    end if;
+    -- a school's announcements and conversations (048_messaging.sql): the messages the person wrote, their read marks,
+    -- the announcements that reached them and their rules as a guardian (or a guardian's for them) go; the conversations
+    -- they were in, the announcements they made and the school's rules they set stay, anonymised
+    if to_regclass('inst.conversations') is not null then
+      execute 'delete from inst.conversation_messages where tenant_id = $1 and author_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('conversation_messages', n);
+      execute 'delete from inst.conversation_reads where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('conversation_reads', n);
+      execute 'delete from inst.announcement_recipients where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('announcement_recipients', n);
+      execute 'delete from inst.guardian_messaging_rules where tenant_id = $1 and (guardian_id = $2 or ward_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('guardian_messaging_rules', n);
+      execute 'update inst.conversations set party_a = case when party_a = $2 then $3 else party_a end, party_b = case when party_b = $2 then $3 else party_b end where tenant_id = $1 and (party_a = $2 or party_b = $2)' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('conversations_party', n);
+      execute 'update inst.conversations set minor_id = null where tenant_id = $1 and minor_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('conversations_minor_id', n);
+      execute 'update inst.conversations set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('conversations_created_by', n);
+      execute 'update inst.announcements set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('announcements_created_by', n);
+      execute 'update inst.announcements set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('announcements_updated_by', n);
+      execute 'update inst.announcement_recipients set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('announcement_recipients_published_by', n);
+      execute 'update inst.messaging_rules set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('messaging_rules_updated_by', n);
+    end if;
+    -- homework load and oral checks (050_workload.sql): the oral checks of the learner's work go (with their notes); the
+    -- checks the person asked for, scheduled, recorded or called off, the limits they set and the work they published
+    -- over a limit stay for the school, anonymised
+    if to_regclass('inst.oral_checks') is not null then
+      execute 'delete from inst.oral_checks where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('oral_checks', n);
+      execute 'update inst.oral_checks set requested_by = $3 where tenant_id = $1 and requested_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_requested_by', n);
+      execute 'update inst.oral_checks set scheduled_by = $3 where tenant_id = $1 and scheduled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_scheduled_by', n);
+      execute 'update inst.oral_checks set recorded_by = $3 where tenant_id = $1 and recorded_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_recorded_by', n);
+      execute 'update inst.oral_checks set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_cancelled_by', n);
+      execute 'update inst.load_limits set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('load_limits_set_by', n);
+      execute 'update inst.load_overrides set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('load_overrides_published_by', n);
+    end if;
+    -- marking (053_marking.sql): the learner's appeals, scripts, answers and marks go (before their sittings, which would take
+    -- them along uncounted); the marks the person gave, the setups, reviews and analyses they made and their place among
+    -- an exam's markers stay for the school, anonymised
+    if to_regclass('inst.exam_scripts') is not null then
+      execute 'delete from inst.exam_appeals where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_appeals', n);
+      execute 'delete from inst.exam_scores s using inst.exam_scripts x where s.tenant_id = $1 and x.tenant_id = $1 and x.learner_id = $2 and s.exam_id = x.exam_id and s.code = x.code' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_scores', n);
+      execute 'delete from inst.exam_responses s using inst.exam_scripts x where s.tenant_id = $1 and x.tenant_id = $1 and x.learner_id = $2 and s.exam_id = x.exam_id and s.code = x.code' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_responses', n);
+      execute 'delete from inst.exam_scripts where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_scripts', n);
+      execute 'update inst.exam_marking set revealed_by = $3 where tenant_id = $1 and revealed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marking_revealed_by', n);
+      execute 'update inst.exam_marking set finalised_by = $3 where tenant_id = $1 and finalised_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marking_finalised_by', n);
+      execute 'update inst.exam_marking set released_by = $3 where tenant_id = $1 and released_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marking_released_by', n);
+      execute 'update inst.exam_marking set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marking_updated_by', n);
+      execute 'update inst.exam_marking set markers = array_replace(markers, $2, $3) where tenant_id = $1 and $2 = any(markers)' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marking_markers', n);
+      execute 'update inst.exam_marking set rules = (select coalesce(jsonb_agg(jsonb_set(x, ''{markers}'', coalesce((select jsonb_agg(case when m = to_jsonb($2::text) then to_jsonb($3::text) else m end) from jsonb_array_elements(x->''markers'') m), ''[]''::jsonb))), ''[]''::jsonb) from jsonb_array_elements(rules) x) where tenant_id = $1 and rules::text like ''%'' || $2 || ''%''' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marking_rules', n);
+      execute 'update inst.exam_scripts set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_scripts_updated_by', n);
+      execute 'update inst.exam_responses set recorded_by = $3 where tenant_id = $1 and recorded_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_responses_recorded_by', n);
+      execute 'update inst.exam_responses set markers = array_replace(markers, $2, $3) where tenant_id = $1 and $2 = any(markers)' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_responses_markers', n);
+      execute 'update inst.exam_scores set marked_by = $3 where tenant_id = $1 and marked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_scores_marked_by', n);
+      execute 'update inst.exam_scores set markers = array_replace(markers, $2, $3) where tenant_id = $1 and $2 = any(markers)' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_scores_markers', n);
+      execute 'update inst.exam_appeals set filed_by = $3 where tenant_id = $1 and filed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_appeals_filed_by', n);
+      execute 'update inst.exam_appeals set reviewer_id = $3 where tenant_id = $1 and reviewer_id = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_appeals_reviewer_id', n);
+      execute 'update inst.exam_appeals set decided_by = $3 where tenant_id = $1 and decided_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_appeals_decided_by', n);
+      execute 'update inst.exam_appeals set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_appeals_updated_by', n);
+      execute 'update inst.exam_item_analyses set computed_by = $3 where tenant_id = $1 and computed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_item_analyses_computed_by', n);
+      execute 'update inst.exam_item_flags set raised_by = $3 where tenant_id = $1 and raised_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_item_flags_raised_by', n);
+      execute 'update inst.exam_item_flags set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_item_flags_reviewed_by', n);
+    end if;
+    -- a school's exams (051_exams.sql): the learner's sittings and the marks of their sheets go; the items, versions, exams,
+    -- plans and variants the person made, and the sittings and marks they recorded for others, stay, anonymised
+    if to_regclass('inst.exam_sittings') is not null then
+      execute 'delete from inst.exam_marks where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_marks', n);
+      execute 'delete from inst.exam_sittings where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_sittings', n);
+      execute 'update inst.exam_items set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_items_created_by', n);
+      execute 'update inst.exam_items set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_items_updated_by', n);
+      execute 'update inst.exam_item_versions set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_item_versions_made_by', n);
+      execute 'update inst.exams set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exams_created_by', n);
+      execute 'update inst.exams set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exams_updated_by', n);
+      execute 'update inst.exam_plans set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_plans_updated_by', n);
+      execute 'update inst.exam_variants set generated_by = $3 where tenant_id = $1 and generated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_variants_generated_by', n);
+      execute 'update inst.exam_sittings set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_sittings_updated_by', n);
+      execute 'update inst.exam_marks set marked_by = $3 where tenant_id = $1 and marked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_marks_marked_by', n);
+    end if;
+    -- the diagnosis after an exam's score is final (054_exam_diagnosis.sql): the learner's diagnoses go; the maps and what
+    -- the person computed, approved or changed for others stay, anonymised
+    if to_regclass('inst.exam_diagnoses') is not null then
+      execute 'delete from inst.exam_diagnoses where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_diagnoses', n);
+      execute 'update inst.exam_diagnosis_maps set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnosis_maps_updated_by', n);
+      execute 'update inst.exam_diagnoses set computed_by = $3 where tenant_id = $1 and computed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnoses_computed_by', n);
+      execute 'update inst.exam_diagnoses set approved_by = $3 where tenant_id = $1 and approved_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnoses_approved_by', n);
+      execute 'update inst.exam_diagnoses set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnoses_updated_by', n);
+    end if;
+    -- office hours and the public profile (052_office_hours.sql): the person's office hours, the bookings they come to or
+    -- hold as staff, and their profile go; their name on the bookings they made or cancelled for others stays, anonymised
+    if to_regclass('inst.office_bookings') is not null then
+      execute 'delete from inst.office_bookings where tenant_id = $1 and (attendee_id = $2 or staff_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('office_bookings', n);
+      execute 'delete from inst.office_hours where tenant_id = $1 and staff_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('office_hours', n);
+      execute 'delete from inst.staff_profile_parts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('staff_profile_parts', n);
+      execute 'delete from inst.staff_profiles where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('staff_profiles', n);
+      execute 'update inst.office_bookings set booked_by = $3 where tenant_id = $1 and booked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('office_bookings_booked_by', n);
+      execute 'update inst.office_bookings set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('office_bookings_cancelled_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then
@@ -330,6 +647,42 @@ begin
       get diagnostics n = row_count; a := a || jsonb_build_object('gradebooks_set_by', n);
       execute 'update inst.grade_scales set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('grade_scales_created_by', n);
+    end if;
+    -- early warnings, progress reports, normalisation and the portfolio (055_grades_reports.sql): the reviews of warnings
+    -- about the learner, their reports, adjusted marks and portfolio (with its comments) go, and the comments the person
+    -- wrote; their name on the rules, reviews, reports and runs that stay is anonymised (a guardian leaves the recipients)
+    if to_regclass('inst.progress_reports') is not null then
+      execute 'delete from inst.warning_reviews where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('warning_reviews', n);
+      execute 'delete from inst.progress_reports where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('progress_reports', n);
+      execute 'delete from inst.normalised_marks where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('normalised_marks', n);
+      execute 'delete from inst.portfolio_comments where tenant_id = $1 and (learner_id = $2 or author_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('portfolio_comments', n);
+      execute 'delete from inst.portfolio_pieces where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('portfolio_pieces', n);
+      execute 'update inst.grade_rules set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('grade_rules_set_by', n);
+      execute 'update inst.warning_reviews set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('warning_reviews_reviewed_by', n);
+      execute 'update inst.progress_reports set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('progress_reports_created_by', n);
+      execute 'update inst.progress_reports set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('progress_reports_updated_by', n);
+      execute 'update inst.progress_reports set approved_by = $3 where tenant_id = $1 and approved_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('progress_reports_approved_by', n);
+      execute 'update inst.progress_reports set sent_by = $3 where tenant_id = $1 and sent_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('progress_reports_sent_by', n);
+      execute 'update inst.progress_reports set recipients = array_remove(recipients, $2) where tenant_id = $1 and $2 = any (recipients)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('progress_reports_recipients', n);
+      execute 'update inst.normalisation_runs set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('normalisation_runs_applied_by', n);
+      execute 'update inst.normalisation_runs set reverted_by = $3 where tenant_id = $1 and reverted_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('normalisation_runs_reverted_by', n);
+      execute 'update inst.normalised_marks set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('normalised_marks_applied_by', n);
     end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
@@ -615,6 +968,18 @@ begin
               limit $2)'
       using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('class_posts', n);
+  end if;
+  -- oral checks (050_workload.sql), counted from the day a check was closed (an open one stays); one of work that
+  -- goes went with it already (the foreign key's cascade)
+  if to_regclass('inst.oral_checks') is not null then
+    execute 'delete from inst.oral_checks d where d.ctid in (
+              select x.ctid from inst.oral_checks x
+              where x.state in (''done'', ''cancelled'')
+                and coalesce(x.recorded_at, x.cancelled_at, x.requested_at) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''oral_checks''), 365)
+              limit $2)'
+      using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('oral_checks', n);
   end if;
   -- an erased client kept for its money (the erasure's tutoring step), once its newest entry is old enough: it goes
   -- with its ledger, packages and bookings (the foreign keys' cascade)

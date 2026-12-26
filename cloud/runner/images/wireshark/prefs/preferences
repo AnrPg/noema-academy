@@ -1,0 +1,12 @@
+# Wireshark preferences of a noema desktop (cloud/runner/images/wireshark): copied to ~/.config/wireshark/ at start when
+# the learner has none. No name resolution (no network in the sandbox: lookups would only wait), no update checks.
+nameres.mac_name: FALSE
+nameres.transport_name: FALSE
+nameres.network_name: FALSE
+nameres.dns_pkt_addr_resolution: FALSE
+nameres.use_external_name_resolver: FALSE
+nameres.maxmind_geoip: FALSE
+gui.update.enabled: FALSE
+# the interfaces nobody can capture on here (no capabilities): only "Lesson traffic" shows
+# (Capture ▸ Options ▸ Manage Interfaces can show them again)
+capture.devices_hide: any,lo,eth0,bluetooth-monitor,dbus-system,dbus-session

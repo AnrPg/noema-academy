@@ -101,6 +101,711 @@ Example (learner): Join a class
 {"code":"K7MX3QPA"}
 ```
 
+## `enrol.archive`
+
+Archive an enrolment that has ended (withdrawn, graduated, transferred or moved), with a reason; it is kept for the record and changes no more.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/archive` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentArchived` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Close the file
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"End of the school year"}
+```
+
+## `enrol.change_section`
+
+Move a learner to another section (class) in the same part of the school, with a reason: this enrolment ends as moved and a new one in the other class continues it. Classes in different parts: transfer instead.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/change-section` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentChanged`, `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision",
+    "toClassId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): From 2B to 2C
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"Timetable clash with music","toClassId":"cl_abc124"}
+```
+
 ## `enrol.create_invitation`
 
 Invite people into the tenant with one role (and a class, when given): a link, an 8-character code and a QR code the app draws from the link. A manager invites to any role but owner and admin, a teacher invites learners. At most 500 uses and 90 days.
@@ -239,6 +944,255 @@ Example (teacher): Invite a class of learners
 
 ```json
 {"tenantId":"tn_abc123","role":"learner","maxUses":25,"days":14}
+```
+
+## `enrol.decide_application`
+
+Decide an application, with a reason: offer a place (a one-use learner invitation the family accepts; with classId, into that class of the intake’s unit), put it on the waitlist (the line is the order applications join it), or decline it (an open offer is taken back). An offer with no free place is refused: waitlist instead. A person decides; nothing is decided automatically except offering a freed place to the first in line.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/decide-application` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `ApplicationDecided`, `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+    },
+    "decision": {
+      "enum": [
+        "offer",
+        "waitlist",
+        "decline"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "applicationId",
+    "decision",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "applicantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "submitted",
+        "waitlisted",
+        "offered",
+        "enrolled",
+        "declined",
+        "lapsed"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "learner": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "dateOfBirth": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "currentSchool": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "guardian": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "relationship": {
+              "enum": [
+                "parent",
+                "legal_guardian",
+                "carer",
+                "grandparent",
+                "sibling",
+                "other"
+              ]
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 254
+            }
+          },
+          "required": [
+            "name",
+            "relationship"
+          ],
+          "additionalProperties": false
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "learner",
+        "guardian"
+      ],
+      "additionalProperties": false
+    },
+    "submittedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "waitlistPosition": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "decidedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "decidedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "offer": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+        },
+        "path": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "code",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "intakeId",
+    "applicantId",
+    "status",
+    "submittedAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Offer Maria a place
+
+```json
+{"tenantId":"tn_abc123","applicationId":"ap_abc123","decision":"offer","reason":"Sibling already at the school","revision":1}
 ```
 
 ## `enrol.export_my_learning`
@@ -586,6 +1540,261 @@ Example (learner): The next page
 {"tenantId":"tn_abc123","cursor":"sc_abc123|001766400000000-00000-dev1|ev_abc123"}
 ```
 
+## `enrol.get_history`
+
+A learner’s enrolments (each with its state and the actions it allows now) and every change, oldest first, with who changed it and why. The learner, their guardians, the office and roles in the learner’s unit.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/get-history` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "enrolments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "staff",
+              "learner",
+              "guardian"
+            ]
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "suspended",
+              "withdrawn",
+              "graduated",
+              "transferred",
+              "moved",
+              "archived"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "suspendedUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+          },
+          "previousId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "suspend",
+                "resume",
+                "withdraw",
+                "graduate",
+                "transfer",
+                "change_section",
+                "archive"
+              ]
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "personId",
+          "role",
+          "state",
+          "from",
+          "allowed",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "action": {
+            "enum": [
+              "enrol",
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          },
+          "fromState": {
+            "enum": [
+              "active",
+              "suspended",
+              "withdrawn",
+              "graduated",
+              "transferred",
+              "moved",
+              "archived"
+            ]
+          },
+          "toState": {
+            "enum": [
+              "active",
+              "suspended",
+              "withdrawn",
+              "graduated",
+              "transferred",
+              "moved",
+              "archived"
+            ]
+          },
+          "fromClassId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "toClassId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "nextEnrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "changedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "changedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "enrolmentId",
+          "action",
+          "toState",
+          "changedBy",
+          "changedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "enrolments",
+    "changes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): What happened to Maria’s enrolment?
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria"}
+```
+
 ## `enrol.get_invitation`
 
 An invitation: by its code, what it leads to (the tenant’s name and kind, the role, whether it can still be used), for anyone signed in; by its id, the whole invitation, for the one who made it or a manager.
@@ -760,6 +1969,1499 @@ Example (learner): Where does this code lead?
 {"code":"K7MX-3QPA"}
 ```
 
+## `enrol.get_record`
+
+A learner’s record, each part only for the people it is for: the details and guardians for the learner, their guardians and the office; the accommodations also for the learner’s teachers; the individual plan for support staff, and for the teachers only when it is shared with them. `readable` and `writable` name the parts the caller may read and change.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/get-record` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "object",
+          "properties": {
+            "legalName": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "preferredName": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "dateOfBirth": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "studentNumber": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "address": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 254
+            },
+            "homeLanguages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "maxItems": 20
+            },
+            "emergencyContacts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "additionalProperties": false
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "value",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "accommodations": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+              },
+              "kind": {
+                "enum": [
+                  "extra_time",
+                  "larger_text",
+                  "reader",
+                  "scribe",
+                  "separate_room",
+                  "rest_breaks",
+                  "assistive_technology",
+                  "alternative_format",
+                  "other"
+                ]
+              },
+              "extraTimePercent": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 200
+              },
+              "textScalePercent": {
+                "type": "integer",
+                "minimum": 110,
+                "maximum": 400
+              },
+              "breakMinutesPerHour": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "tool": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "appliesTo": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "exams",
+                    "classwork"
+                  ]
+                },
+                "maxItems": 2
+              },
+              "alters": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "reading",
+                    "writing",
+                    "spelling",
+                    "calculation",
+                    "speaking",
+                    "listening",
+                    "speed"
+                  ]
+                },
+                "maxItems": 7
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "basis": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "value",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "learning_support",
+                "iep",
+                "behaviour",
+                "health",
+                "language",
+                "other"
+              ]
+            },
+            "needs": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "goals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "by": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            },
+            "strategies": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "maxItems": 20
+            },
+            "reviewOn": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "contact": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "kind",
+            "needs"
+          ],
+          "additionalProperties": false
+        },
+        "audience": {
+          "enum": [
+            "support",
+            "teachers"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "value",
+        "audience",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "guardians": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^gl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "guardianId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "relationship": {
+            "enum": [
+              "parent",
+              "legal_guardian",
+              "carer",
+              "grandparent",
+              "sibling",
+              "other"
+            ]
+          },
+          "responsibility": {
+            "type": "boolean"
+          },
+          "receivesReports": {
+            "type": "boolean"
+          },
+          "emergency": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 254
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "learnerId",
+          "relationship",
+          "responsibility",
+          "receivesReports",
+          "emergency",
+          "priority",
+          "contact",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "enrolments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "staff",
+              "learner",
+              "guardian"
+            ]
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "suspended",
+              "withdrawn",
+              "graduated",
+              "transferred",
+              "moved",
+              "archived"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "suspendedUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+          },
+          "previousId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "suspend",
+                "resume",
+                "withdraw",
+                "graduate",
+                "transfer",
+                "change_section",
+                "archive"
+              ]
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "personId",
+          "role",
+          "state",
+          "from",
+          "allowed",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "readable": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "details",
+          "accommodations",
+          "plan",
+          "guardians"
+        ]
+      }
+    },
+    "writable": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "details",
+          "accommodations",
+          "plan",
+          "guardians"
+        ]
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "readable",
+    "writable"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Maria’s record
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria"}
+```
+
+## `enrol.graduate`
+
+Graduate a learner: the enrolment ends as completed, with a reason (resume a suspended one first).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/graduate` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `StudentGraduated`, `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Finished year 6
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"Completed primary school"}
+```
+
+## `enrol.link_guardian`
+
+Link a guardian to a learner’s record: their contact (sealed), relationship, parental responsibility, whether they receive reports and are an emergency contact, and the order to call them. With guardianId (a member of the tenant) they also get the relation guardian_of. With linkId, a change at its revision. The office, or a role in the learner’s unit.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/link-guardian` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `GuardianLinked` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "linkId": {
+      "type": "string",
+      "pattern": "^gl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "guardianId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "relationship": {
+      "enum": [
+        "parent",
+        "legal_guardian",
+        "carer",
+        "grandparent",
+        "sibling",
+        "other"
+      ]
+    },
+    "responsibility": {
+      "type": "boolean"
+    },
+    "receivesReports": {
+      "type": "boolean"
+    },
+    "emergency": {
+      "type": "boolean"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "learnerId",
+    "contact",
+    "relationship"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^gl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "guardianId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "relationship": {
+      "enum": [
+        "parent",
+        "legal_guardian",
+        "carer",
+        "grandparent",
+        "sibling",
+        "other"
+      ]
+    },
+    "responsibility": {
+      "type": "boolean"
+    },
+    "receivesReports": {
+      "type": "boolean"
+    },
+    "emergency": {
+      "type": "boolean"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "learnerId",
+    "relationship",
+    "responsibility",
+    "receivesReports",
+    "emergency",
+    "priority",
+    "contact",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Maria’s mother
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_maria","guardianId":"p_eleni","contact":{"name":"Eleni P.","phone":"+30 210 000 0000"},"relationship":"parent"}
+```
+
+## `enrol.list_applications`
+
+Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/list-applications` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "submitted",
+        "waitlisted",
+        "offered",
+        "enrolled",
+        "declined",
+        "lapsed"
+      ]
+    },
+    "mine": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "applications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "intakeId": {
+            "type": "string",
+            "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+          },
+          "applicantId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "status": {
+            "enum": [
+              "submitted",
+              "waitlisted",
+              "offered",
+              "enrolled",
+              "declined",
+              "lapsed"
+            ]
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "learner": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "\\S"
+                  },
+                  "dateOfBirth": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "currentSchool": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "guardian": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "\\S"
+                  },
+                  "relationship": {
+                    "enum": [
+                      "parent",
+                      "legal_guardian",
+                      "carer",
+                      "grandparent",
+                      "sibling",
+                      "other"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  }
+                },
+                "required": [
+                  "name",
+                  "relationship"
+                ],
+                "additionalProperties": false
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "learner",
+              "guardian"
+            ],
+            "additionalProperties": false
+          },
+          "submittedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "waitlistPosition": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "decidedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "decidedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+              },
+              "path": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              }
+            },
+            "required": [
+              "code",
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "intakeId",
+          "applicantId",
+          "status",
+          "submittedAt",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "applications"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The waitlist of year 1
+
+```json
+{"tenantId":"tn_abc123","intakeId":"in_abc123","status":"waitlisted"}
+```
+
+## `enrol.list_intakes`
+
+The intakes of a tenant: every one, with places taken, free and waiting, for its members; the open ones (name and target only) for anyone signed in, so a family can see where to apply.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/list-intakes` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "places": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taken": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "free": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "offerDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "name",
+          "places",
+          "open",
+          "offerDays",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "intakes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): Where can we apply?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `enrol.portability_preview`
 
 What the server holds of the caller’s learning in a tenant (enrolments, share contracts, shared events) before they take it with them; their own learning log stays theirs on their device whatever happens.
@@ -832,6 +3534,440 @@ Example (learner): Before I leave the school
 {"tenantId":"tn_abc123"}
 ```
 
+## `enrol.promote_from_waitlist`
+
+Offer the free places of an intake to the first on its waitlist, in order (offers that ran out lapse first and free their place). The same happens by itself when a place frees up (a withdrawal, a graduation, a transfer, more places); this asks for it now.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/promote-from-waitlist` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "intakeId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "lapsed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "free": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "intakeId",
+    "offered",
+    "lapsed",
+    "free"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Fill the free places of year 1
+
+```json
+{"tenantId":"tn_abc123","intakeId":"in_abc123"}
+```
+
+## `enrol.resume`
+
+Resume a suspended enrolment, with a reason.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/resume` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentChanged` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Back at school
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"Recovered"}
+```
+
 ## `enrol.revoke_invitation`
 
 Stop an invitation: nobody joins with it any more (who joined stays). Its maker or a manager.
@@ -902,4 +4038,3009 @@ Example (teacher): Close the link
 
 ```json
 {"tenantId":"tn_abc123","invitationId":"iv_abc123"}
+```
+
+## `enrol.set_accommodation`
+
+Add, change or remove one accommodation of a learner’s record at the revision of its accommodations (0 for the first): without an id a new one; with the id of one kept, its new form; remove: the id to take away. Structured as an exam applies it (S1-ASM): extra time in percent, text size, rest breaks, a reader, a scribe, a separate room… with where it applies and what of the measured skill it may change. Support staff (record.support) or a manager. Sealed like the rest of the record.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/set-accommodation` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `AccommodationChanged` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "accommodation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "extra_time",
+            "larger_text",
+            "reader",
+            "scribe",
+            "separate_room",
+            "rest_breaks",
+            "assistive_technology",
+            "alternative_format",
+            "other"
+          ]
+        },
+        "extraTimePercent": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 200
+        },
+        "textScalePercent": {
+          "type": "integer",
+          "minimum": 110,
+          "maximum": 400
+        },
+        "breakMinutesPerHour": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "tool": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "appliesTo": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "exams",
+              "classwork"
+            ]
+          },
+          "maxItems": 2
+        },
+        "alters": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "reading",
+              "writing",
+              "spelling",
+              "calculation",
+              "speaking",
+              "listening",
+              "speed"
+            ]
+          },
+          "maxItems": 7
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "basis": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "remove": {
+      "type": "string",
+      "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "record": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "details": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "object",
+              "properties": {
+                "legalName": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "preferredName": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "dateOfBirth": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "studentNumber": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "address": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "phone": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                "homeLanguages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "maxItems": 20
+                },
+                "emergencyContacts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "phone": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "relationship": {
+                        "type": "string",
+                        "maxLength": 60
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "phone"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 20
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 4000
+                }
+              },
+              "additionalProperties": false
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updatedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "value",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "accommodations": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "extra_time",
+                      "larger_text",
+                      "reader",
+                      "scribe",
+                      "separate_room",
+                      "rest_breaks",
+                      "assistive_technology",
+                      "alternative_format",
+                      "other"
+                    ]
+                  },
+                  "extraTimePercent": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 200
+                  },
+                  "textScalePercent": {
+                    "type": "integer",
+                    "minimum": 110,
+                    "maximum": 400
+                  },
+                  "breakMinutesPerHour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "tool": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "appliesTo": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "exams",
+                        "classwork"
+                      ]
+                    },
+                    "maxItems": 2
+                  },
+                  "alters": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "reading",
+                        "writing",
+                        "spelling",
+                        "calculation",
+                        "speaking",
+                        "listening",
+                        "speed"
+                      ]
+                    },
+                    "maxItems": 7
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "until": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updatedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "value",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "plan": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "learning_support",
+                    "iep",
+                    "behaviour",
+                    "health",
+                    "language",
+                    "other"
+                  ]
+                },
+                "needs": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "goals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "by": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 20
+                },
+                "strategies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "maxItems": 20
+                },
+                "reviewOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "contact": {
+                  "type": "string",
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "kind",
+                "needs"
+              ],
+              "additionalProperties": false
+            },
+            "audience": {
+              "enum": [
+                "support",
+                "teachers"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updatedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "value",
+            "audience",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "guardians": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gl_[A-Za-z0-9_-]{6,64}$"
+              },
+              "learnerId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "guardianId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "relationship": {
+                "enum": [
+                  "parent",
+                  "legal_guardian",
+                  "carer",
+                  "grandparent",
+                  "sibling",
+                  "other"
+                ]
+              },
+              "responsibility": {
+                "type": "boolean"
+              },
+              "receivesReports": {
+                "type": "boolean"
+              },
+              "emergency": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "\\S"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "learnerId",
+              "relationship",
+              "responsibility",
+              "receivesReports",
+              "emergency",
+              "priority",
+              "contact",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "enrolments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+              },
+              "tenantId": {
+                "type": "string",
+                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+              },
+              "personId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "role": {
+                "enum": [
+                  "teacher",
+                  "staff",
+                  "learner",
+                  "guardian"
+                ]
+              },
+              "classId": {
+                "type": "string",
+                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+              },
+              "unitId": {
+                "type": "string",
+                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "suspended",
+                  "withdrawn",
+                  "graduated",
+                  "transferred",
+                  "moved",
+                  "archived"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "suspendedUntil": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "applicationId": {
+                "type": "string",
+                "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+              },
+              "previousId": {
+                "type": "string",
+                "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+              },
+              "allowed": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "suspend",
+                    "resume",
+                    "withdraw",
+                    "graduate",
+                    "transfer",
+                    "change_section",
+                    "archive"
+                  ]
+                }
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "tenantId",
+              "personId",
+              "role",
+              "state",
+              "from",
+              "allowed",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "readable": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "details",
+              "accommodations",
+              "plan",
+              "guardians"
+            ]
+          }
+        },
+        "writable": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "details",
+              "accommodations",
+              "plan",
+              "guardians"
+            ]
+          }
+        }
+      },
+      "required": [
+        "tenantId",
+        "personId",
+        "readable",
+        "writable"
+      ],
+      "additionalProperties": false
+    },
+    "accommodationId": {
+      "type": "string",
+      "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+    },
+    "change": {
+      "enum": [
+        "added",
+        "changed",
+        "removed"
+      ]
+    }
+  },
+  "required": [
+    "record",
+    "accommodationId",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): A quarter more time in exams
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria","accommodation":{"kind":"extra_time","extraTimePercent":25,"appliesTo":["exams"],"basis":"Report of 2026-11-02"},"revision":0}
+```
+
+## `enrol.set_intake`
+
+Open, change or close an intake: the places a class or a unit (a year group, a section) offers, whether families may apply to it, and how many days an offered place waits. The office, or a role in the unit that allows managing enrolments. Without intakeId a new one; with it, the change at its revision. More places offer them to the waitlist at once.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/set-intake` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `IntakeSet`, `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "places": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "offerDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "places",
+    "open"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "intake": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "places": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "taken": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "free": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "waiting": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "offerDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "name",
+        "places",
+        "open",
+        "offerDays",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "intake"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Twenty-five places in year 1, open to applications
+
+```json
+{"tenantId":"tn_abc123","name":"Year 1, 2027","unitId":"ou_abc123","places":25,"open":true}
+```
+
+## `enrol.submit_application`
+
+A family applies online for a place in an open intake: the learner (name, date of birth, current school), the guardian (name, relationship, phone or email) and notes. Anyone signed in; they need not belong to the tenant. The details are sealed and read only by the family and the office.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/submit-application` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `ApplicationSubmitted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "learner": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "dateOfBirth": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "currentSchool": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "guardian": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "relationship": {
+              "enum": [
+                "parent",
+                "legal_guardian",
+                "carer",
+                "grandparent",
+                "sibling",
+                "other"
+              ]
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 254
+            }
+          },
+          "required": [
+            "name",
+            "relationship"
+          ],
+          "additionalProperties": false
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "learner",
+        "guardian"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "intakeId",
+    "details"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "intakeId": {
+      "type": "string",
+      "pattern": "^in_[A-Za-z0-9_-]{6,64}$"
+    },
+    "applicantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "submitted",
+        "waitlisted",
+        "offered",
+        "enrolled",
+        "declined",
+        "lapsed"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "learner": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "dateOfBirth": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "currentSchool": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "guardian": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "relationship": {
+              "enum": [
+                "parent",
+                "legal_guardian",
+                "carer",
+                "grandparent",
+                "sibling",
+                "other"
+              ]
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 254
+            }
+          },
+          "required": [
+            "name",
+            "relationship"
+          ],
+          "additionalProperties": false
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "learner",
+        "guardian"
+      ],
+      "additionalProperties": false
+    },
+    "submittedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "waitlistPosition": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "decidedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "decidedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "offer": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$"
+        },
+        "path": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "code",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "intakeId",
+    "applicantId",
+    "status",
+    "submittedAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): Apply for Maria
+
+```json
+{"tenantId":"tn_abc123","intakeId":"in_abc123","details":{"learner":{"name":"Maria P.","dateOfBirth":"2020-03-14"},"guardian":{"name":"Eleni P.","relationship":"parent","email":"eleni@example.org"}}}
+```
+
+## `enrol.suspend`
+
+Suspend a learner’s enrolment for a while (until, when known), with a reason; they stay on the roster. Only an active one.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/suspend` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentSuspended` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "until": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Suspend for two weeks
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"Hospital stay","until":"2027-02-01T00:00:00Z"}
+```
+
+## `enrol.transfer`
+
+Transfer a learner, with a reason: to a class in another part of the school (toClassId; a new enrolment continues this one, and the caller may manage enrolments there too), or out to another school (destination; the enrolment ends).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/transfer` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentTransferred`, `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "destination": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): To the upper school
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"Moves up","toClassId":"cl_abc123"}
+```
+
+## `enrol.update_record`
+
+Change one part of a learner’s record at its revision (0 for a new one): the details (the office), the accommodations (support staff: structured, so an exam applies them — extra time in percent, text size, a reader, a scribe — each with what of the measured skill it may change) or the individual plan (support staff; audience support, or teachers to share it with the learner’s teachers).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/update-record` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `StudentRecordUpdated` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "part": {
+      "enum": [
+        "details",
+        "accommodations",
+        "plan"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "legalName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "preferredName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "studentNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "homeLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "maxItems": 20
+        },
+        "emergencyContacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "relationship": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "additionalProperties": false
+    },
+    "accommodations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+          },
+          "kind": {
+            "enum": [
+              "extra_time",
+              "larger_text",
+              "reader",
+              "scribe",
+              "separate_room",
+              "rest_breaks",
+              "assistive_technology",
+              "alternative_format",
+              "other"
+            ]
+          },
+          "extraTimePercent": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 200
+          },
+          "textScalePercent": {
+            "type": "integer",
+            "minimum": 110,
+            "maximum": 400
+          },
+          "breakMinutesPerHour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "tool": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "appliesTo": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "exams",
+                "classwork"
+              ]
+            },
+            "maxItems": 2
+          },
+          "alters": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "reading",
+                "writing",
+                "spelling",
+                "calculation",
+                "speaking",
+                "listening",
+                "speed"
+              ]
+            },
+            "maxItems": 7
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "basis": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "learning_support",
+            "iep",
+            "behaviour",
+            "health",
+            "language",
+            "other"
+          ]
+        },
+        "needs": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "by": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 20
+        },
+        "reviewOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "kind",
+        "needs"
+      ],
+      "additionalProperties": false
+    },
+    "audience": {
+      "enum": [
+        "support",
+        "teachers"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "part",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "object",
+          "properties": {
+            "legalName": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "preferredName": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "dateOfBirth": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "studentNumber": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "address": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 254
+            },
+            "homeLanguages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "maxItems": 20
+            },
+            "emergencyContacts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "additionalProperties": false
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "value",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "accommodations": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ac_[A-Za-z0-9_-]{6,64}$"
+              },
+              "kind": {
+                "enum": [
+                  "extra_time",
+                  "larger_text",
+                  "reader",
+                  "scribe",
+                  "separate_room",
+                  "rest_breaks",
+                  "assistive_technology",
+                  "alternative_format",
+                  "other"
+                ]
+              },
+              "extraTimePercent": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 200
+              },
+              "textScalePercent": {
+                "type": "integer",
+                "minimum": 110,
+                "maximum": 400
+              },
+              "breakMinutesPerHour": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "tool": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "appliesTo": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "exams",
+                    "classwork"
+                  ]
+                },
+                "maxItems": 2
+              },
+              "alters": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "reading",
+                    "writing",
+                    "spelling",
+                    "calculation",
+                    "speaking",
+                    "listening",
+                    "speed"
+                  ]
+                },
+                "maxItems": 7
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "basis": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "value",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "learning_support",
+                "iep",
+                "behaviour",
+                "health",
+                "language",
+                "other"
+              ]
+            },
+            "needs": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "goals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "by": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            },
+            "strategies": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "maxItems": 20
+            },
+            "reviewOn": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "contact": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "kind",
+            "needs"
+          ],
+          "additionalProperties": false
+        },
+        "audience": {
+          "enum": [
+            "support",
+            "teachers"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "value",
+        "audience",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "guardians": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^gl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "guardianId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "relationship": {
+            "enum": [
+              "parent",
+              "legal_guardian",
+              "carer",
+              "grandparent",
+              "sibling",
+              "other"
+            ]
+          },
+          "responsibility": {
+            "type": "boolean"
+          },
+          "receivesReports": {
+            "type": "boolean"
+          },
+          "emergency": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 254
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "learnerId",
+          "relationship",
+          "responsibility",
+          "receivesReports",
+          "emergency",
+          "priority",
+          "contact",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "enrolments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "staff",
+              "learner",
+              "guardian"
+            ]
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "suspended",
+              "withdrawn",
+              "graduated",
+              "transferred",
+              "moved",
+              "archived"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "suspendedUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+          },
+          "previousId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "suspend",
+                "resume",
+                "withdraw",
+                "graduate",
+                "transfer",
+                "change_section",
+                "archive"
+              ]
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "personId",
+          "role",
+          "state",
+          "from",
+          "allowed",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "readable": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "details",
+          "accommodations",
+          "plan",
+          "guardians"
+        ]
+      }
+    },
+    "writable": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "details",
+          "accommodations",
+          "plan",
+          "guardians"
+        ]
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "readable",
+    "writable"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): A quarter more time and a reader in exams
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria","part":"accommodations","accommodations":[{"kind":"extra_time","extraTimePercent":25},{"kind":"reader","appliesTo":["exams"]}],"revision":0}
+```
+
+## `enrol.withdraw`
+
+Withdraw a learner (the enrolment ends now), with a reason. A place freed in an intake goes to the first on its waitlist.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/withdraw` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `EnrolmentWithdrawn`, `WaitlistPromoted` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "enrolmentId",
+    "reason",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "enum": [
+            "teacher",
+            "staff",
+            "learner",
+            "guardian"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+        },
+        "previousId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "suspend",
+              "resume",
+              "withdraw",
+              "graduate",
+              "transfer",
+              "change_section",
+              "archive"
+            ]
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "personId",
+        "role",
+        "state",
+        "from",
+        "allowed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ec_[A-Za-z0-9_-]{6,64}$"
+        },
+        "enrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "action": {
+          "enum": [
+            "enrol",
+            "suspend",
+            "resume",
+            "withdraw",
+            "graduate",
+            "transfer",
+            "change_section",
+            "archive"
+          ]
+        },
+        "fromState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "toState": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn",
+            "graduated",
+            "transferred",
+            "moved",
+            "archived"
+          ]
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "nextEnrolmentId": {
+          "type": "string",
+          "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "changedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "enrolmentId",
+        "action",
+        "toState",
+        "changedBy",
+        "changedAt"
+      ],
+      "additionalProperties": false
+    },
+    "offered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "enrolment",
+    "change"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The family moves away
+
+```json
+{"tenantId":"tn_abc123","enrolmentId":"en_abc123","revision":1,"reason":"The family moves abroad"}
 ```

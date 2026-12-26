@@ -6,7 +6,13 @@
  *                                              (made or reused; streams and capMs: a desktop's, phase 4c)
  *   GET    /v1/workspaces/{id}?owner=…         → 200 {workspace}; gone or not the owner's: 410 workspace.closed
  *   DELETE /v1/workspaces/{id}?owner=…         → 204 (also when it is gone)
- *   POST   /v1/workspaces/{id}/probe?owner=…   → 200 {snapshot} (terminal@1's observation)
+ *   POST   /v1/workspaces/{id}/probe?owner=…   {targets?: {targets, queries?}, parts?, hashFirst?} → 200 {snapshot} (terminal@1's
+ *                                              observation; phase 5: the published task's probe targets, the parts its checks
+ *                                              read and the files hashed first; body ≤ MAX_PROBE_BODY)
+ *   PUT    /v1/workspaces/{id}/files?owner=…&path=…&sha256=…   the raw bytes of one file (phase 5: a task's blob, ≤ 32 MB,
+ *                                              at most MAX_UPLOADS read at once on this runner) → 204; signed with an EMPTY
+ *                                              body and verified before the body is read (review P6: the signed path names the
+ *                                              sha256); the sha256 is checked here and again by noema-put in the sandbox
  *   GET    /v1/workspaces/{id}/terminal?owner=…&cols=…&rows=…   upgraded to a WebSocket: binary frames are the terminal's
  *                                              bytes, text frames JSON control messages (resize, stay; state, closed)
  *   GET    /v1/workspaces/{id}/stream/{selkies|kasmvnc}?owner=…   (phase 4c) upgraded to a WebSocket that is the desktop's
@@ -25,7 +31,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { NoemaError } from '../kernel/errors.ts';
 import { toProblem } from '../kernel/failure.ts';
-import { WORKSPACE_ID_RE, WORKSPACE_LIM, readClientMessage } from '../contracts/workspaces.ts';
+import { WORKSPACE_ID_RE, WORKSPACE_LIM, probeOptionsProblem, readClientMessage, type ProbeTargets } from '../contracts/workspaces.ts';
 import type { TerminalSink, WorkspaceManager } from '../features/code-runner/application/workspaces.ts';
 import {
   acceptHandshake,
@@ -42,7 +48,14 @@ import { SIGNATURE_HEADER, signatureLooksFresh, verifyRequest, type ReplayCache 
 export const WORKSPACES_PATH = '/v1/workspaces';
 /** a workspace create body is the task's files (≤ 256 KB) and a little more */
 export const MAX_WORKSPACE_BODY = 512 * 1024;
-const ROUTE = /^\/v1\/workspaces(?:\/([a-z0-9]{20})(?:\/(probe|terminal|stream\/(?:selkies|kasmvnc)))?)?$/;
+/** a probe's body: the task's probe targets (8 paths) and dissections (5 filters of 200 characters with their fields), the
+    parts and the files hashed first (16 paths) */
+export const MAX_PROBE_BODY = 16 * 1024;
+/** one uploaded file (WORKSPACE_LIM.blobBytes), and how many the runner reads at once (each is held in memory until noema-put
+    has it); past that: runner.busy, retryable */
+export const MAX_UPLOAD_BODY = WORKSPACE_LIM.blobBytes;
+export const MAX_UPLOADS = 4;
+const ROUTE = /^\/v1\/workspaces(?:\/([a-z0-9]{20})(?:\/(probe|files|terminal|stream\/(?:selkies|kasmvnc)))?)?$/;
 
 export interface WorkspaceRoutes {
   /** true when the request was a workspace route (answered here) */
@@ -76,7 +89,9 @@ export function workspaceRoutes(o: {
       o.seen,
     );
   };
-  const read = (req: IncomingMessage): Promise<Buffer | null> => readBounded(req, MAX_WORKSPACE_BODY);
+  const limitOf = (req: IncomingMessage, sub: string | undefined): number =>
+    sub === 'files' && req.method === 'PUT' ? MAX_UPLOAD_BODY : sub === 'probe' ? MAX_PROBE_BODY : MAX_WORKSPACE_BODY;
+  let uploading = 0;
   const ownerOf = (url: URL): string => url.searchParams.get('owner') ?? '';
 
   async function answer(req: IncomingMessage, res: ServerResponse, m: RegExpExecArray, url: URL): Promise<void> {
@@ -88,12 +103,44 @@ export function workspaceRoutes(o: {
       refuseUnread(req, res, early.error);
       return;
     }
-    const body = await read(req);
+    const upload = m[2] === 'files' && req.method === 'PUT';
+    // an upload is signed over its method and path with an empty body (the path names the bytes' sha256, which the manager
+    // and noema-put check): it is verified whole before its body is read or a slot is taken (review P6), so a caller without
+    // the secret never holds an upload slot nor the runner's memory
+    if (upload) {
+      const v = signed(req, Buffer.alloc(0));
+      if (!v.ok) {
+        o.log('warn', 'noema.runner.refused', { why: String(v.error.params['why'] ?? '') });
+        refuseUnread(req, res, v.error);
+        return;
+      }
+    }
+    if (upload && uploading >= MAX_UPLOADS) {
+      refuseUnread(
+        req,
+        res,
+        new NoemaError('runner.busy', 'the runner is taking other files: try again in a moment', {
+          retryable: true,
+          params: { retryAfterMs: 2000 },
+        }),
+      );
+      return;
+    }
+    if (upload) uploading++;
+    try {
+      await answerBody(req, res, m, url, upload);
+    } finally {
+      if (upload) uploading--;
+    }
+  }
+
+  async function answerBody(req: IncomingMessage, res: ServerResponse, m: RegExpExecArray, url: URL, verified: boolean): Promise<void> {
+    const body = await readBounded(req, limitOf(req, m[2]));
     if (!body) {
       refuseUnread(req, res, new NoemaError('input.invalid', 'body too large', { params: { path: '/' }, status: 413 }));
       return;
     }
-    const s = signed(req, body);
+    const s = verified ? { ok: true as const } : signed(req, body);
     if (!s.ok) {
       o.log('warn', 'noema.runner.refused', { why: String(s.error.params['why'] ?? '') });
       problem(res, s.error);
@@ -114,6 +161,8 @@ export function workspaceRoutes(o: {
         cwd?: unknown;
         streams?: unknown;
         capMs?: unknown;
+        open?: unknown;
+        uploads?: unknown;
       };
       try {
         input = JSON.parse(body.toString('utf8')) as typeof input;
@@ -129,6 +178,8 @@ export function workspaceRoutes(o: {
         ...(typeof input.cwd === 'string' ? { cwd: input.cwd } : {}),
         ...(Array.isArray(input.streams) ? { streams: input.streams.filter(isStreamKind) } : {}),
         ...(typeof input.capMs === 'number' && Number.isInteger(input.capMs) && input.capMs > 0 ? { capMs: input.capMs } : {}),
+        ...(typeof input.open === 'string' ? { open: input.open } : {}),
+        ...(typeof input.uploads === 'number' ? { uploads: input.uploads } : {}),
       });
       if (!r.ok) {
         // the backend's own words stay here, in the log: the API and the learner get a fixed text (review R14)
@@ -161,9 +212,63 @@ export function workspaceRoutes(o: {
       return;
     }
     if (sub === 'probe' && req.method === 'POST') {
-      const r = await o.manager.probe(id, owner);
+      // the published task's probe targets (the manager checks them again: probeTargetsProblem, wiresharkQueriesProblem)
+      let targets: ProbeTargets | undefined;
+      let more: { parts?: readonly string[]; hashFirst?: readonly string[] } = {};
+      if (body.length) {
+        let input: { targets?: { targets?: unknown; queries?: unknown } | null; parts?: unknown; hashFirst?: unknown } | null;
+        try {
+          input = JSON.parse(body.toString('utf8')) as typeof input;
+        } catch {
+          problem(res, new NoemaError('input.invalid', 'the body is not JSON', { params: { path: '/' } }));
+          return;
+        }
+        const t = input?.targets;
+        if (t !== undefined) {
+          if (!t || typeof t !== 'object' || !Array.isArray(t.targets) || !t.targets.every(x => typeof x === 'string')) {
+            problem(res, new NoemaError('input.invalid', 'targets is {targets: [path…], queries?}', { params: { path: '/targets' } }));
+            return;
+          }
+          targets = {
+            targets: t.targets,
+            ...(t.queries !== undefined ? { queries: t.queries as NonNullable<ProbeTargets['queries']> } : {}),
+          };
+        }
+        // the parts the checks read and the files hashed first (the manager checks them: probeOptionsProblem)
+        const opt = { parts: input?.parts, hashFirst: input?.hashFirst };
+        const why = probeOptionsProblem(opt);
+        if (why) {
+          problem(res, new NoemaError('input.invalid', why, { params: { path: '/parts' } }));
+          return;
+        }
+        more = {
+          ...(Array.isArray(opt.parts) ? { parts: opt.parts as string[] } : {}),
+          ...(Array.isArray(opt.hashFirst) ? { hashFirst: opt.hashFirst as string[] } : {}),
+        };
+      }
+      const r = await o.manager.probe(id, owner, { ...(targets ? { targets } : {}), ...more });
       if (r.ok) send(res, 200, { snapshot: r.value });
-      else problem(res, r.error);
+      else {
+        if (r.error.code === 'workspace.probe')
+          o.log('warn', 'noema.runner.probe_refused', { reason: String(r.error.params['reason'] ?? '') });
+        problem(res, r.error);
+      }
+      return;
+    }
+    if (sub === 'files' && req.method === 'PUT') {
+      const path = url.searchParams.get('path') ?? '';
+      const sha256 = url.searchParams.get('sha256') ?? '';
+      const r = await o.manager.upload(id, owner, { path, sha256, bytes: new Uint8Array(body.buffer, body.byteOffset, body.length) });
+      if (r.ok) {
+        res.writeHead(204, { 'cache-control': 'no-store' });
+        res.end();
+      } else {
+        o.log(r.error.code === 'sandbox.failed' ? 'error' : 'info', 'noema.runner.upload_failed', {
+          'error.code': r.error.code,
+          message: r.error.message.slice(0, 300),
+        });
+        problem(res, r.error);
+      }
       return;
     }
     problem(res, new NoemaError('state.not_found', 'no such route', { status: 404 }));

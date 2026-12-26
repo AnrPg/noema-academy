@@ -244,7 +244,7 @@ ok(
 }
 // the register (S3-04): the app speaks to the person informally (du, tu, ты, εσύ); these components are checked
 {
-  const REGISTER_CHECKED = ['inst-pedagogy', 'inst-tdev'];
+  const REGISTER_CHECKED = ['inst-pedagogy', 'inst-tdev', 'inst-school', 'inst-enrol', 'inst-library', 'inst-sso', 'inst-comm', 'inst-calendar', 'inst-exam', 'inst-diagnosis'];
   const FORMAL = {
     de: /(?<!\p{L})(Sie|Ihr|Ihre[mnrs]?|Ihnen)(?!\p{L})/u,
     fr: /(?<!\p{L})(vous|votre|vos)(?!\p{L})/iu,
@@ -260,6 +260,24 @@ ok(
         if (!k.startsWith('@') && typeof v === 'string' && re.test(v)) formal.push(`${c}/${lang} ${k}: ${v}`);
     }
   ok(!formal.length, `the informal register in ${REGISTER_CHECKED.join(', ')}${formal.length ? ' — formal: ' + formal.join(' | ') : ''}`);
+}
+// one word per concept in the Teaching screens (phase-3 review S3R3-10): a lesson plan is el «σχέδιο» (round 4 R4-08: never
+// «πλάνο»); its draft is el «προσχέδιο»; its outcomes are el «(μαθησιακά) αποτελέσματα», ru «результаты (обучения)»; its
+// phases are ru «этапы»; the words below drift
+{
+  const DRIFT = {
+    el: [/(?<!\p{L})(πρόχειρ|προχείρ)\p{L}*/iu, /(?<!\p{L})μαθησιακ\p{L}* στόχ\p{L}*/iu, /(?<!\p{L})πλάν\p{L}*/iu],
+    ru: [/(?<!\p{L})фаз\p{L}*/iu, /(?<!\p{L})цел\p{L}* обучения/iu],
+  };
+  const drift = [];
+  for (const c of ['inst-plan', 'inst-teach', 'inst-pedagogy', 'inst-tdev'])
+    for (const [lang, res] of Object.entries(DRIFT)) {
+      const f = path.join(ROOT, 'i18n', c, 'drafts', lang + '.arb');
+      if (!fs.existsSync(f)) continue;
+      for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8'))))
+        if (!k.startsWith('@') && typeof v === 'string' && res.some(re => re.test(v))) drift.push(`${c}/${lang} ${k}: ${v}`);
+    }
+  ok(!drift.length, `one word per concept in the Teaching screens (plan, draft, outcome, phase)${drift.length ? ' — drifts: ' + drift.join(' | ') : ''}`);
 }
 const icu = require(path.join(ROOT, 'tools/i18n/check.js'));
 ok(

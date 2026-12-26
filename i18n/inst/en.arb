@@ -420,6 +420,18 @@
   "@inst.space.sec.teaching": {
     "description": "Section (tab) of the workspace: lesson plans, the pedagogy catalogue and teacher training."
   },
+  "inst.space.tab.plans": "Plans",
+  "@inst.space.tab.plans": {
+    "description": "The Teaching section's sub-tab “Lesson plans” on a phone, under its icon: one short word taken from the full name (which stays the link's accessible name)."
+  },
+  "inst.space.tab.catalog": "Catalogue",
+  "@inst.space.tab.catalog": {
+    "description": "The Teaching section's sub-tab “Pedagogy catalogue” on a phone, under its icon: one short word taken from the full name (which stays the link's accessible name)."
+  },
+  "inst.space.tab.training": "Training",
+  "@inst.space.tab.training": {
+    "description": "The Teaching section’s Training sub-tab, its short name under its icon on a phone (S3R3-13: «Тренировка» broke over two lines at 320 px)."
+  },
   "inst.space.sec.work": "Work",
   "@inst.space.sec.work": {
     "description": "Section (tab) of the workspace: assignments and exams to set and grade."
@@ -591,6 +603,14 @@
   "inst.term.lessons.university": "Lectures",
   "@inst.term.lessons.university": {
     "description": "Word for \"lessons\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.err.input.constraint.ai_draft_unpublished": "Claude’s draft is waiting for review: it’s copied only once you publish it, and archived only once you’ve decided on it.",
+  "@inst.err.input.constraint.ai_draft_unpublished": {
+    "description": "Server refusal input.constraint, rule ai_draft_unpublished: Claude’s draft not yet published was duplicated or archived (ADR 060, 061)."
+  },
+  "inst.err.input.constraint.ai_draft_discarded": "Claude’s discarded draft is never copied: it was never published.",
+  "@inst.err.input.constraint.ai_draft_discarded": {
+    "description": "Server refusal input.constraint, rule ai_draft_discarded: Claude’s draft that a person discarded was duplicated; it is never copied (ADR 061, phase-3 review R4-07)."
   },
   "inst.err.auth.forbidden.ai_draft_author": "Only the person who asked Claude for this draft, or a teacher of its class, can publish it.",
   "@inst.err.auth.forbidden.ai_draft_author": {

@@ -111,6 +111,14 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'An erased client’s charges, payments, refunds and packages are kept, anonymised, as tax law requires (in Greece at least five years from the end of the tax year), counted from the newest entry (GDPR art. 17(3)(b)).',
   },
+  {
+    id: 'oral_checks',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis:
+      'A short talk about a piece of work, with the teacher’s notes and judgement, is kept, counted from the day it was closed, while the grade of that work may be questioned (GDPR art. 5(1)(c), 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);
@@ -219,5 +227,60 @@ export const EXPORT_PARTS = [
   'tdev_simulations',
   // C5 a teacher's predictions (LX-PED)
   'class_predictions',
+  // C1, C2 a school's structure (S1-HIER): the roles given to the person in units, their places in classes' staff, the
+  // rooms they reserved
+  'unit_roles',
+  'class_staff',
+  'reservations',
+  // C3 enrolment and the student record (S1-ENR, docs/adr/077): the history of the person's enrolments, the applications
+  // they made or that enrolled them, the parts of their record (sealed) and their guardians
+  'enrolment_changes',
+  'applications',
+  'student_records',
+  'accommodations',
+  'individual_plans',
+  'guardian_links',
+  // C1/C20 sign-in and rosters (S1-SSO): the person's sign-in cards (never the code or the QR secret) and what the
+  // school's sources said about them
+  'child_credentials',
+  'external_ids',
+  // C4 a class at work (S1-CLS): the person's groups, live answers, attendance marks and excuses
+  'class_groups',
+  'live_answers',
+  'attendance_records',
+  'absence_excuses',
+  // C11 a school's conversations and announcements (TH1-COMM): the conversations the person is in, the messages they
+  // wrote, the announcements that reached them, their rules as a guardian or a guardian's for them
+  'conversations',
+  'conversation_messages',
+  'announcement_recipients',
+  'guardian_messaging_rules',
+  // C13 homework load and authenticity (S1-ASG, docs/adr/086): the oral checks of the person's work, with the
+  // teacher's notes and judgement
+  'oral_checks',
+  // C8 a school's exams (S1-ASM): the learner's sittings (without the sealed accommodations: the record's part holds them)
+  // and the marks of their oral and practical sheets
+  'exam_sittings',
+  'exam_marks',
+  // C8 marking (S1-MARK, docs/adr/089): the learner's scripts (their code, results and whether released), their answers
+  // and marks (with the marker's id), and the appeals they or their guardian filed
+  'exam_scripts',
+  'exam_responses',
+  'exam_scores',
+  'exam_appeals',
+  // C11/C12 office hours and the public profile (S1-OFF): the person's office hours, the bookings they hold, come to or
+  // made, and their profile's settings (its parts as others read them are in it)
+  'office_hours',
+  'office_bookings',
+  'staff_profiles',
+  // C8/C15 the diagnosis after an exam's score is final (LX-EXAM): the learner's diagnoses, drafts and approved ones
+  'exam_diagnoses',
+  // C9/C19 progress reports, normalisation and the portfolio (S1-GRD): the learner's reports, their adjusted marks, their
+  // portfolio and the comments on it or written by the person (the reviews of early warnings are the staff's suggestions,
+  // never shown to the learner: docs/adr/091)
+  'progress_reports',
+  'normalised_marks',
+  'portfolio_pieces',
+  'portfolio_comments',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

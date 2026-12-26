@@ -38,6 +38,14 @@ const PATHS: Readonly<Record<string, string>> = {
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   wifioff: '<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.4-1.7M12 20h.01"/>',
+  laptop: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  plug: '<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/>',
+  pop: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>',
+  popin: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 9l-5 5M10 10v4h4"/>',
+  skip: '<path d="M5 5l9 7-9 7zM18 5v14"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
 };
 /* i18n-ignore-end */
@@ -62,4 +70,7 @@ export const TOOL_ICON: Readonly<Record<string, string>> = {
   'foundry@1': 'hex',
   'terminal@1': 'term',
   'desktop@1': 'monitor',
+  'blender@1': 'monitor',
+  'wireshark@1': 'monitor',
+  'fusion@1': 'cube',
 };

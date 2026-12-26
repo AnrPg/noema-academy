@@ -6,6 +6,8 @@
 * **See:** ADR 052 (code@1), 056 (the code workshop), 057 (tool tasks: the API calls a provider for the learner), 004 and 012
   (NoemaError and the failure classes); docs/INTERACTIVE_CODE.md "The server runner"; cloud/runner/ (the images and the
   Kubernetes manifests).
+* **See also:** ADR 074 (phase 5: the Blender and Wireshark images, their probes, `Workspaces.upload` and the starting files by sha256).
+* **See also:** ADR 083 and 084 (phase 6: the same Blender probe run by the Noema Companion on the learner's computer, a probe line graded with a nonce).
 
 ## Context
 
@@ -419,6 +421,8 @@ crash, terminal input without flow control, a scrollback that cost a JS object p
   restarts nothing and asks no more. A browser-initiated ICE restart against a real Selkies is still not tested.
 - **`code.open_workspace` publishes 160 s (S8)**, above the API's own 150 s wait; `cloud/runner/README.md` asks the
   cluster admin for at least 160 s on `/v1/ops` in any ingress or proxy in front of the API.
+  Phase 5: opening now needs at least 250 s at the ingress, since `code.open_workspace` publishes 250 s (the open, then
+  the uploads of a desktop's starting files within 90 s), and `learn.check_tool_task` needs 45 s (review P17 of phase 5).
 - **The TURN server in a namespace of its own (S9, R10).** In the runner's namespace the runner's Role (create pods,
   pods/exec) could read coturn's secret, by exec into coturn's pod or by a pod of its own that mounts the Secret
   `noema-turn`, and then mint TURN credentials for anyone. `cloud/runner/k8s/turn/` is now a kustomization of its own,

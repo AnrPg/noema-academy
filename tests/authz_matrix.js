@@ -50,6 +50,21 @@ const ok = (cond, what) => {
     'erasure.request': ['owner', 'admin'],
     // webhooks (P0-HOOK)
     'webhook.manage': ['owner', 'admin'],
+    // a school's structure (S1-HIER): tenant-wide, the managers; a role given in a unit allows them there and below
+    'unit.manage': ['owner', 'admin'],
+    'role.assign': ['owner', 'admin'],
+    'calendar.manage': ['owner', 'admin'],
+    'resource.manage': ['owner', 'admin'],
+    'resource.reserve': ['owner', 'admin', 'teacher', 'staff'],
+    'class.staff': ['owner', 'admin'],
+    // enrolment and the student record (S1-ENR): the office (owner, admin, staff) tenant-wide; the support part, the managers;
+    // a role given in a unit allows them there and below
+    'enrolment.manage': ['owner', 'admin', 'staff'],
+    'record.support': ['owner', 'admin'],
+    // the institution's library (S1-LIB): tenant-wide, the managers decide on a version; a role given in a unit, there and below
+    'library.approve': ['owner', 'admin'],
+    // a school's announcements (TH1-COMM): tenant-wide, the managers; a role given in a unit allows it there and below
+    'announcement.publish': ['owner', 'admin'],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {
@@ -77,6 +92,38 @@ const ok = (cond, what) => {
     }
   }
   console.log(`  ✅ ${cells} cells of role × action × relation`);
+
+  // roles given in a unit (S1-HIER, docs/adr/075): they hold in that unit and below, never above or beside. The asker is a
+  // teacher of the tenant with the built-in unit role "admin" given in maths (root → upper → maths → 2B; lang beside maths)
+  {
+    const { UNIT_BUILTIN_ROLES } = await src('contracts/authz.ts');
+    const given = { unitId: 'maths', role: 'admin', actions: UNIT_BUILTIN_ROLES.admin };
+    // the facts as access.ts unitFacts loads them for a resource in `unit`: the grants above it, the others elsewhere
+    const above = { root: ['root'], upper: ['upper', 'root'], maths: ['maths', 'upper', 'root'], '2B': ['2B', 'maths', 'upper', 'root'], lang: ['lang', 'upper', 'root'] };
+    const factsIn = (unit, learnerInUnit = false) => {
+      const at = above[unit].indexOf(given.unitId);
+      return {
+        tenant,
+        membership: membership('me', 'teacher'),
+        relations: [],
+        unit: { unitId: unit, grants: at >= 0 ? [{ ...given, depth: at }] : [], elsewhere: at >= 0 ? [] : [given], learnerInUnit },
+      };
+    };
+    const UNITS = { maths: true, '2B': true, upper: false, root: false, lang: false };
+    for (const [unit, want] of Object.entries(UNITS))
+      for (const action of ['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'class.staff', 'enrolment.manage', 'record.support', 'library.approve', 'announcement.publish']) {
+        const d = authorize(me, action, { tenantId: T, unitId: unit }, factsIn(unit), { now });
+        ok(d.allow === want, `unit admin of maths × ${action} in ${unit}: expected ${want ? 'allow' : 'deny'} (${d.reasons.map(r => r.code)})`);
+        if (want) ok(d.reasons.some(r => r.code === 'unit_role' && r.fromUnitId === 'maths' && r.depth === above[unit].indexOf('maths')), `… in ${unit} the reason names the role, where it was given and how far up`);
+        else ok(d.reasons.some(r => r.code === 'role_elsewhere' && r.fromUnitId === 'maths'), `… in ${unit} the reason says the role does not reach`);
+        cells++;
+      }
+    const sees = (unit, inUnit) => authorize(me, 'learner.view', { tenantId: T, unitId: unit, personId: 'L' }, factsIn(unit, inUnit), { now, purpose: 'teaching' });
+    ok(sees('2B', true).allow, 'a unit admin sees a learner of a class below');
+    ok(!sees('2B', false).allow && sees('2B', false).reasons.some(r => r.code === 'not_in_unit'), '… not a learner outside it (not_in_unit)');
+    ok(!sees('lang', true).allow, '… nor in a unit beside');
+    ok(!authorize(me, 'unit.manage', { tenantId: T, unitId: 'maths' }, { ...factsIn('maths'), unit: undefined }, { now }).allow, 'the school feature off (no unit facts): the unit role counts nowhere');
+  }
 
   // every tenant-scoped operation names its action
   const ops = defaultRegistry().list().map(d => d.name).filter(n => /^(org|iam|audit|hooks)\./.test(n));
