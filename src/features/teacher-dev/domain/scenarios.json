@@ -2414,6 +2414,7 @@
       "version": "1.0.0",
       "engine": "dialogue@1",
       "audience": "any",
+      "partner": "parent",
       "minutes": 6,
       "title": {
         "en": "An upset parent about a grade",
@@ -2757,6 +2758,7 @@
       "version": "1.0.0",
       "engine": "dialogue@1",
       "audience": "any",
+      "partner": "learner",
       "minutes": 5,
       "title": {
         "en": "A discouraged learner",
@@ -3101,6 +3103,7 @@
       "version": "1.0.0",
       "engine": "dialogue@1",
       "audience": "any",
+      "partner": "colleague",
       "minutes": 6,
       "title": {
         "en": "A colleague who disagrees",

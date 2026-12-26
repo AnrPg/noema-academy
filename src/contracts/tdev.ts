@@ -37,6 +37,9 @@ export const REHEARSAL_ENGINES: readonly EngineId[] = ['dialogue@1', 'diagnosis@
 /** whom a scenario fits: a class teacher (a school class), a tutor (one learner or a few), anyone (docs/adr/098) */
 export const AUDIENCES = ['class', 'tutor', 'any'] as const;
 export type Audience = (typeof AUDIENCES)[number];
+/** whom a difficult conversation is with (a `dialogue@1` scenario that has `partner` is one; docs/adr/098) */
+export const CONVERSATION_PARTNERS = ['parent', 'learner', 'colleague'] as const;
+export type ConversationPartner = (typeof CONVERSATION_PARTNERS)[number];
 /** a seed: an unsigned 32-bit integer */
 export const MAX_SEED = 4_294_967_295;
 /** the most actions one simulation takes (a beat's move, a probe, a segment's move of a virtual class, a week's plan of
@@ -92,6 +95,8 @@ export interface DialogueBeat {
 }
 export interface DialogueScenario extends ScenarioBase {
   readonly engine: 'dialogue@1';
+  /** a difficult conversation: whom it is with (the conversations' screen lists these; the others are classroom moments) */
+  readonly partner?: ConversationPartner;
   readonly criteria: readonly { readonly id: string; readonly label: Text }[];
   readonly beats: readonly DialogueBeat[];
 }

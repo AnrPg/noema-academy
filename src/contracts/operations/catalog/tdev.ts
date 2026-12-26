@@ -27,6 +27,7 @@ import {
 } from '../../tdev-reflection.ts';
 import {
   AUDIENCES,
+  CONVERSATION_PARTNERS,
   DIAGNOSTIC_CRITERIA,
   ENGINE_IDS,
   MAX_ACTIONS,
@@ -171,6 +172,10 @@ const scenarioCard = obj(
     audience: str({
       enum: [...AUDIENCES],
       description: 'Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any.',
+    }),
+    partner: str({
+      enum: [...CONVERSATION_PARTNERS],
+      description: 'A difficult conversation (a dialogue@1 scenario): whom it is with. Absent: not a conversation.',
     }),
   },
   ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes', 'audience'],
@@ -351,7 +356,10 @@ const side = obj(
     range: RANGE,
   },
   ['lessons', 'counted', 'learners', 'n'],
-  { description: 'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.' },
+  {
+    description:
+      'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.',
+  },
 );
 const optionTag = obj(
   {
@@ -620,7 +628,14 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Partly; adjust next time',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', lessonId: 'al_abc123', planId: 'lp_abc123', went: 'partly', next: 'adjust', note: 'The warm-up ran long.' },
+        input: {
+          tenantId: 'tn_abc123',
+          lessonId: 'al_abc123',
+          planId: 'lp_abc123',
+          went: 'partly',
+          next: 'adjust',
+          note: 'The warm-up ran long.',
+        },
       },
     ],
     runs: 'server',
@@ -719,7 +734,10 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
         advisor: obj(
           { agent: str(), version: str(), rollout: str(), measured: COUNT, followed: COUNT },
           ['agent', 'version', 'rollout', 'measured', 'followed'],
-          { description: 'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.' },
+          {
+            description:
+              'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.',
+          },
         ),
       },
       ['week', 'timeZone', 'weekStart', 'weekEnd', 'advisor'],

@@ -23,3 +23,4 @@ inst.tdev.progress.*     # the progress screen of UI-6 (docs/adr/100)
 inst.tdev.badge.*        # the badges of UI-6
 inst.tdev.obs.*          # the observation screens of UI-6
 inst.tdev.group.*        # the practice groups of UI-6
+inst.tdev.t6sim.*       # the simulation screens of UI-6 (a virtual class, a practicum, difficult conversations): keys built from codes — move kinds, levels, criteria, traits, partners, views
