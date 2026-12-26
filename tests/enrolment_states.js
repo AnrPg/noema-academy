@@ -238,7 +238,7 @@ const ok = (cond, what) => {
   ok(code(await run('enrol.update_record', { tenantId, personId: L, part: 'accommodations', accommodations: [{ kind: 'reader' }], revision: 0 }, 's')) === 'auth.forbidden', '… not the accommodations');
   ok(why(await run('enrol.update_record', { tenantId, personId: L, part: 'accommodations', accommodations: [{ kind: 'extra_time' }], revision: 0 }, 'k')) === 'accommodation_invalid', 'extra time needs its amount (accommodation_invalid)');
   const acc = data(await run('enrol.update_record', { tenantId, personId: L, part: 'accommodations', accommodations: [{ kind: 'extra_time', extraTimePercent: 25 }, { kind: 'reader', appliesTo: ['exams'], basis: 'Report of 2026-10' }, { kind: 'larger_text', textScalePercent: 150 }], revision: 0 }, 'k'));
-  ok(acc?.accommodations?.value.length === 3 && acc.accommodations.value.every(a => /^ac_/.test(a.id)), 'support staff (a role given at the school) record three accommodations (AccommodationChanged)');
+  ok(acc?.accommodations?.value.length === 3 && acc.accommodations.value.every(a => /^ac_/.test(a.id)), 'support staff (a role given at the school) record three accommodations (StudentRecordUpdated)');
   const plan = data(await run('enrol.update_record', { tenantId, personId: L, part: 'plan', plan: { kind: 'learning_support', needs: 'Reading fluency', goals: [{ text: 'Reads a page aloud', by: '2027-06-30' }], strategies: ['Paired reading'] }, revision: 0 }, 'k'));
   ok(plan?.plan?.audience === 'support', 'the individual plan, for support staff only');
   const asTeacher = data(await run('enrol.get_record', { tenantId, personId: L }, 't'));
@@ -279,7 +279,7 @@ const ok = (cond, what) => {
   ok(graduate?.enrolment.state === 'graduated' && emitted.get('enrol.graduate') > 0, 'l graduates from 3A (StudentGraduated)');
   const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/contracts/events/catalog.json'), 'utf8')).events;
   const types = new Set((await all()).map(e => e.type));
-  const named = ['IntakeSet', 'ApplicationSubmitted', 'ApplicationDecided', 'WaitlistPromoted', 'EnrolmentSuspended', 'EnrolmentChanged', 'EnrolmentWithdrawn', 'StudentGraduated', 'EnrolmentTransferred', 'EnrolmentArchived', 'StudentRecordUpdated', 'AccommodationChanged', 'GuardianLinked'].map(x => catalog.find(e => e.name === x)?.type);
+  const named = ['IntakeSet', 'ApplicationSubmitted', 'ApplicationDecided', 'WaitlistPromoted', 'EnrolmentSuspended', 'EnrolmentChanged', 'EnrolmentWithdrawn', 'StudentGraduated', 'EnrolmentTransferred', 'EnrolmentArchived', 'StudentRecordUpdated', 'GuardianLinked'].map(x => catalog.find(e => e.name === x)?.type);
   ok(named.every(t => t && types.has(t)), 'each event was emitted: ' + named.filter(t => !types.has(t)).join(', '));
   const leaky = (await all()).filter(e => /enrol/.test(e.type) && JSON.stringify(e.data).match(/Anna|Boris|Chloe|Dora|Emil|Hospital|abroad|Reading|reader|Eleni|example\.org/));
   ok(!leaky.length, 'the events carry ids, not names, reasons or needs: ' + leaky.map(e => e.type).join());

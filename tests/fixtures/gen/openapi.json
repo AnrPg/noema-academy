@@ -27830,8 +27830,7 @@
         "x-noema-context": "C3",
         "x-noema-version": "1.0.0",
         "x-noema-emits": [
-          "StudentRecordUpdated",
-          "AccommodationChanged"
+          "StudentRecordUpdated"
         ],
         "security": [
           {

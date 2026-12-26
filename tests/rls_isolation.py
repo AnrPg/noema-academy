@@ -818,11 +818,12 @@ try:
     # enrolment and the student record (043_enrolment_life.sql, docs/adr/077): the office keeps intakes, the lifecycle and
     # the record's details; the support part is record.support's; the other tenant sees none of it; a family applies only
     # through inst.submit_application, to an open intake while the switch `enrolment` is on
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'm', '{learner}')")
     psql("insert into inst.intakes (id, tenant_id, name, unit_id, class_id, places, open, offer_days, updated_by, updated_at) values ('in_b000001', 'tn_b', 'Year 1', 'ou_bschool', null, 2, true, 14, 's', 1)", 's')
     ok(psql("insert into inst.intakes (id, tenant_id, name, unit_id, class_id, places, open, offer_days, updated_by, updated_at) values ('in_b000002', 'tn_b', 'Year 2', 'ou_bschool', null, 2, true, 14, 't', 1)", 't', expect_error=True), 'a teacher opens no intake')
     ok(psql("select count(*) from inst.intakes", 'a') == ['1'] and psql("select count(*) from inst.intakes", 'x') == ['1'], 'anyone signed in sees an open intake (to apply)')
     psql("update inst.intakes set open = false where id = 'in_b000001'", 's')
-    ok((psql("select count(*) from inst.intakes", 'x'), psql("select count(*) from inst.intakes", 'l')) == (['0'], ['1']), '… a closed one only the members of B ' + str((psql("select count(*) from inst.intakes", 'x'), psql("select open from inst.intakes", 'l'))))
+    ok((psql("select count(*) from inst.intakes", 'x'), psql("select count(*) from inst.intakes", 'm')) == (['0'], ['1']), '… a closed one only the members of B')
     ok(psql("select inst.submit_application('ap_bx00009', 'tn_b', 'in_b000001', 'fe1.k.x', 2)", 'x') == ['closed'], 'nobody applies to a closed intake')
     psql("update inst.intakes set open = true where id = 'in_b000001'", 's')
     ok(psql("select inst.submit_application('ap_bx00001', 'tn_b', 'in_b000001', 'fe1.k.x', 2)", 'x') == ['ok'], 'a family applies to an open intake')
@@ -831,13 +832,13 @@ try:
     psql("insert into inst.feature_switches (tenant_id, feature, enabled, set_by, set_at) values ('tn_b', 'enrolment', false, 'b', 3)", 'b')
     ok(psql("select inst.submit_application('ap_bx00003', 'tn_b', 'in_b000001', 'fe1.k.x', 4)", 'x') == ['closed'], 'the switch off: nobody applies')
     psql("update inst.feature_switches set enabled = true where tenant_id = 'tn_b' and feature = 'enrolment'", 'b')
-    psql("insert into inst.student_records (tenant_id, person_id, details_sealed, updated_by, updated_at) values ('tn_b', 'l', 'fe1.k.d', 's', 1)", 's')
-    ok(psql("insert into inst.accommodations (tenant_id, person_id, sealed, updated_by, updated_at) values ('tn_b', 'l', 'fe1.k.a', 's', 1)", 's', expect_error=True), 'the office keeps no accommodations (record.support)')
-    psql("insert into inst.accommodations (tenant_id, person_id, sealed, updated_by, updated_at) values ('tn_b', 'l', 'fe1.k.a', 'b', 1)", 'b')
-    ok(psql("select count(*) from inst.student_records", 'l') == ['1'] and psql("select count(*) from inst.student_records", 'g') == ['0'] and psql("select count(*) from inst.student_records", 'a') == ['0'], 'the learner reads their details; a guardian of someone else and the other tenant do not')
+    psql("insert into inst.student_records (tenant_id, person_id, details_sealed, updated_by, updated_at) values ('tn_b', 'm', 'fe1.k.d', 's', 1)", 's')
+    ok(psql("insert into inst.accommodations (tenant_id, person_id, sealed, updated_by, updated_at) values ('tn_b', 'm', 'fe1.k.a', 's', 1)", 's', expect_error=True), 'the office keeps no accommodations (record.support)')
+    psql("insert into inst.accommodations (tenant_id, person_id, sealed, updated_by, updated_at) values ('tn_b', 'm', 'fe1.k.a', 'b', 1)", 'b')
+    ok(psql("select count(*) from inst.student_records", 'm') == ['1'] and psql("select count(*) from inst.student_records", 'g') == ['0'] and psql("select count(*) from inst.student_records", 'a') == ['0'], 'the learner reads their details; a guardian of someone else and the other tenant do not')
     ok(psql("select count(*) from inst.accommodations", 'a') == ['0'] and psql("select count(*) from inst.accommodations", 's') == ['0'], 'nor the accommodations: the other tenant, the office')
-    ok(psql("update inst.student_records set details_sealed = 'fe1.z' where person_id = 'l' returning 1", 't') == [], 'a teacher changes no details')
-    psql("delete from inst.accommodations; delete from inst.student_records; delete from inst.applications; delete from inst.intakes; delete from inst.feature_switches where feature = 'enrolment'")
+    ok(psql("update inst.student_records set details_sealed = 'fe1.z' where person_id = 'm' returning 1", 't') == [], 'a teacher changes no details')
+    psql("delete from inst.accommodations; delete from inst.student_records; delete from inst.applications; delete from inst.intakes; delete from inst.feature_switches where feature = 'enrolment'; delete from inst.memberships where person_id = 'm'")
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

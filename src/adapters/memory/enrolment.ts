@@ -235,7 +235,7 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
       ? { m: db.t.studentRecords, p: P.details }
       : part === 'accommodations'
         ? { m: db.t.accommodations, p: P.acc }
-        : { m: db.t.individualPlans as Map<string, SealedPart | SealedPlan>, p: P.plan };
+        : { m: db.t.individualPlans, p: P.plan };
   const holds = (tenant: string): boolean => f.holds(tenant);
   const fresh = (e: Enrolment): Enrolment => withUnit(db, e);
 

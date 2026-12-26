@@ -58,6 +58,7 @@ tasks here in the same way before it closes.
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
 | S1-HIER | no AI system | yes | low | P19 |
+| S1-ENR | no AI system | yes | medium | P20 |
 
 ## Tasks
 
@@ -348,3 +349,13 @@ tasks here in the same way before it closes.
   only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
   and `iam.explain_access` says why in plain words.
 - **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.
+
+### S1-ENR
+
+- **AI Act:** no AI system. Applications, the waitlist, the enrolment lifecycle and the student record (ADR 077): fixed
+  rules; a freed place goes to the first on the waitlist; nothing is inferred about anyone.
+- **Personal data:** yes, including special-category data: accommodations and individual plans may rest on a learner's
+  health; applications name children and their families.
+- **Risk:** medium. Sealed under a key the database never sees, each part shown only to the people who need it, every
+  change with a reason in the audit log, events with ids only.
+- **Oversight:** a person decides every application and every change of enrolment; the waitlist only offers a place.

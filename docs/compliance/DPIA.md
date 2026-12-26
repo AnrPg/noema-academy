@@ -362,3 +362,17 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   erasure a person's roles and class places are deleted and their name on everything else anonymised; the roles,
   bookings and class places are part of their export; the tenant's switch `school` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-ENR
+
+- **Processing:** a family's application and its decision; the waitlist; every change of a learner's enrolment with its
+  reason; the student record: details, accommodations, individual plan, guardians and their contacts (ADR 077).
+- **Risks:** accommodations and plans often rest on health (art. 9 GDPR) and would harm the learner if read by people who
+  do not need them; a family's application read by other families; a change of enrolment made without a reason.
+  **Measures:** details, accommodations, plans, contacts and applications are sealed with AES-256-GCM under a key the
+  database never sees, bound to their tenant, row and part; each part is shown only to the people its audience names
+  (office, support, the class's teachers for what they must apply, the learner and guardians for their own); events carry
+  ids only; every change needs a reason and an invalid one is refused in plain words; erasure deletes the person's
+  parts and anonymises their name on the rest; all of it is part of their export; the tenant's switch `enrolment` hides
+  it all.
+- **Residual:** low. **Decision:** go.

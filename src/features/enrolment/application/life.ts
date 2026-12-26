@@ -1022,6 +1022,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const p: SealedPart | SealedPlan = input.part === 'plan' ? { ...base, audience } : base;
         if (!(await tx.enrolment.saveRecordPart(input.part, p, input.revision))) return err(stale(input.revision));
         await audited(tx, ctx, now, input.tenantId, op, input.personId, [input.part]);
+        // an exam (S1-ASM) listens for part `accommodations` and reads them with readAccommodations (ids only here)
         const es = [
           event(ctx, 'StudentRecordUpdated', input.personId, input.tenantId, {
             tenantId: input.tenantId,
@@ -1030,15 +1031,6 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
             revision: p.revision,
           }),
         ];
-        // an exam (S1-ASM) listens: the accommodations changed (ids only: what they are is read with readAccommodations)
-        if (input.part === 'accommodations')
-          es.push(
-            event(ctx, 'AccommodationChanged', input.personId, input.tenantId, {
-              tenantId: input.tenantId,
-              personId: input.personId,
-              revision: p.revision,
-            }),
-          );
         const events = await emit(tx, es);
         return ok({ data: await recordOf(tx, input.tenantId, input.personId, await standing(tx, ctx.principal.id, input.tenantId, input.personId)), events });
       }),

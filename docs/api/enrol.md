@@ -5222,7 +5222,7 @@ Change one part of a learner’s record at its revision (0 for a new one): the d
 | HTTP | `POST /v1/enrol/update-record` |
 | MCP | — |
 | Scopes | `enrol:write` |
-| Emits | `StudentRecordUpdated`, `AccommodationChanged` |
+| Emits | `StudentRecordUpdated` |
 | Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
 | Runs | server |
 

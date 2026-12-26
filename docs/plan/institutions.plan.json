@@ -3431,7 +3431,8 @@
     "C3"
    ],
    "adrs": [
-    "010"
+    "010",
+    "077"
    ],
    "patterns": [
     "State machine",
@@ -3456,7 +3457,10 @@
     "enrol.graduate",
     "enrol.link_guardian",
     "enrol.list_applications",
+    "enrol.list_intakes",
     "enrol.promote_from_waitlist",
+    "enrol.resume",
+    "enrol.set_intake",
     "enrol.submit_application",
     "enrol.suspend",
     "enrol.transfer",
@@ -3472,6 +3476,7 @@
     "EnrolmentTransferred",
     "EnrolmentWithdrawn",
     "GuardianLinked",
+    "IntakeSet",
     "StudentGraduated",
     "StudentRecordUpdated",
     "WaitlistPromoted"
@@ -3480,7 +3485,7 @@
    "gate_fixture": "tests/enrolment_states.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-LIB",

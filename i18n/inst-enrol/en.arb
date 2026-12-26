@@ -216,7 +216,7 @@
   "@inst.enrol.accommodation.separate_room": {
     "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
   },
-  "inst.enrol.accommodation.rest_breaks": "Rest breaks ({minutes} min an hour)",
+  "inst.enrol.accommodation.rest_breaks": "Rest breaks ({minutes, plural, one {# minute} other {# minutes}} an hour)",
   "@inst.enrol.accommodation.rest_breaks": {
     "description": "An accommodation's kind (ACCOMMODATION_KINDS); percent and minutes are its amount"
   },

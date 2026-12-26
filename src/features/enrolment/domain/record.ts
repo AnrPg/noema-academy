@@ -219,7 +219,7 @@ export function cleanAccommodations(v: unknown, newId: () => string): Cleaned<Ac
           from,
           until,
           basis: opt(o, 'basis', y => block(y, L.maxText), p),
-        }) as Accommodation;
+        });
       },
       '',
     ),

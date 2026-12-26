@@ -31,7 +31,7 @@
       "name": "AccommodationChanged",
       "type": "noema.enrol.AccommodationChanged.v1",
       "context": "C3",
-      "from": ["enrol.update_record"],
+      "from": ["enrol.set_accommodation"],
       "process": false,
       "codes": ["Β9"],
       "privacy": "sensitive_encrypted",

@@ -603,7 +603,7 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       ),
       output: record,
       errors: [...errors],
-      emits: ['StudentRecordUpdated', 'AccommodationChanged'],
+      emits: ['StudentRecordUpdated'],
       expectedRevision: true,
       examples: [
         {

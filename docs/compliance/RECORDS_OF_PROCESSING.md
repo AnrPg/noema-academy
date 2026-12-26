@@ -212,3 +212,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   role, a calendar, the branding or a room.
 - **Retention:** with the tenant; on a person's erasure their unit roles and class places are deleted and their name on
   the rest is anonymised; their roles, reservations and class places are part of their export.
+
+### P20 · Applications, the enrolment lifecycle and the student record
+
+- **Tasks:** S1-ENR.
+- **Subjects and data:** applicants and their families: the application (the child's name and birth date, the family's
+  name and contact, a note), its decision and reason, the place on the waitlist; learners: every change of their
+  enrolment (from, to, why, who, when), the student record's details, accommodations (special-category data when they
+  rest on health), individual plan and guardians with their contacts; who made or changed any of it.
+- **Retention:** with the tenant; an application closes with its decision and is kept with the learner's enrolment
+  history. On a person's erasure their applications, record parts, accommodations, plans and guardian links are deleted
+  and their name on the rest is anonymised; all of it is part of their export.
