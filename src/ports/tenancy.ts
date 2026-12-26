@@ -190,7 +190,7 @@ export interface TenancyTx {
   readonly marking: MarkingStore;
   /** an exam's diagnosis map and each learner's diagnosis after the score is final (LX-EXAM, docs/adr/090) */
   readonly examDiagnosis: ExamDiagnosisStore;
-  /** the school's learning aggregates, worked out by the worker (LX-INST, docs/adr/093) */
+  /** the school's learning aggregates, worked out by the worker (LX-INST, docs/adr/096) */
   readonly programme: ProgrammeStore;
   /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
   readonly office: OfficeStore;
@@ -198,11 +198,11 @@ export interface TenancyTx {
   readonly grades: GradesStore;
   /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
   readonly portfolio: PortfolioStore;
-  /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/092) */
+  /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/095) */
   readonly schoolReports: SchoolReportsStore;
-  /** a school's learning record store: its configuration and the record of what was sent (S1-LRS, docs/adr/094) */
+  /** a school's learning record store: its configuration and the record of what was sent (S1-LRS, docs/adr/097) */
   readonly lrs: LrsStore;
-  /** wellbeing thresholds, alerts and their history, for the counsellor and the wellbeing alert reviewer (S1-LRS, docs/adr/094) */
+  /** wellbeing thresholds, alerts and their history, for the counsellor and the wellbeing alert reviewer (S1-LRS, docs/adr/097) */
   readonly wellbeing: WellbeingStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;

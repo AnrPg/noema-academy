@@ -264,7 +264,7 @@ export const SCHOOL_RULES = [
   'role_not_member',
   'role_actions',
   'role_name_taken',
-  // a tenant's own role may not allow the wellbeing actions: only the counsellor and the wellbeing alert reviewer (docs/adr/094)
+  // a tenant's own role may not allow the wellbeing actions: only the counsellor and the wellbeing alert reviewer (docs/adr/097)
   'wellbeing_roles',
   'period_dates',
   'period_too_long',

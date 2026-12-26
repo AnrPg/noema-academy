@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The LrsStore and LrsQueue contracts (plan S1-LRS, docs/adr/094): every adapter passes them, with the same answers as
- * cloud/sql/institutions/058_lrs_wellbeing.sql and the generated policies. A school's managers keep the configuration and
+ * The LrsStore and LrsQueue contracts (plan S1-LRS, docs/adr/097): every adapter passes them, with the same answers as
+ * cloud/sql/institutions/060_lrs_wellbeing.sql and the generated policies. A school's managers keep the configuration and
  * read the record; the sealed secrets are written, never read back by a person; the worker's queue turns a learning event
  * into one statement per learner (the same event once), only for an active LRS that wants its kind, claims what is due with
  * the secrets, and records what became of each try (a stopped worker's late word changes nothing).

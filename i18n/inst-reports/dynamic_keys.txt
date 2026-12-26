@@ -1,4 +1,4 @@
-inst.reports.problem.*   # S1-REP rules of input.constraint (REPORTS_RULES, src/contracts/school-reports.ts; docs/adr/092)
+inst.reports.problem.*   # S1-REP rules of input.constraint (REPORTS_RULES, src/contracts/school-reports.ts; docs/adr/095)
 inst.reports.kind.*      # the tabs of the school's reports (REPORT_KINDS)
 inst.reports.column.*    # a report's columns (src/features/analytics/domain/school-reports.ts SPECS, WORKLOAD_COLUMNS)
 inst.reports.level.*     # a report row's level (ROW_LEVELS)

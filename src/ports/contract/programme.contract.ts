@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The ProgrammeStore and ProgrammeWork contract (plan LX-INST, docs/adr/093): every adapter passes it, with the same
- * answers as cloud/sql/institutions/057_programme_learning.sql and the generated policies. The worker finds the tenants
+ * The ProgrammeStore and ProgrammeWork contract (plan LX-INST, docs/adr/096): every adapter passes it, with the same
+ * answers as cloud/sql/institutions/059_programme_learning.sql and the generated policies. The worker finds the tenants
  * due a run (a school structure, the switches not off, no run, an old one, or a refresh asked for), reads their structure
  * and evidence (only shared raw answers on mapped items, in the window), and saves; the managers read every unit's rows,
  * a role allowing learning.overview in a unit that unit's and those below it, the staff the run; a learner, a teacher

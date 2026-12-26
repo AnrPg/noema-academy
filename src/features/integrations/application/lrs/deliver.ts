@@ -1,5 +1,5 @@
 /**
- * The worker's side of a school's learning record store (plan S1-LRS, docs/adr/094).
+ * The worker's side of a school's learning record store (plan S1-LRS, docs/adr/097).
  *
  *  · lrsConsumer: the subscriber of the learning events (LRS_EVENT_TYPES): each becomes the statements of the schools whose
  *    LRS is active and wants their kind (LrsQueue.enqueue decides, as the database does).
@@ -16,7 +16,7 @@ import type { LrsQueue, LrsSender } from '../../../../ports/lrs.ts';
 import type { SecretBox } from '../../../../ports/sso.ts';
 import { outcomeOf, statementOf } from '../../domain/lrs/statements.ts';
 
-/** The worker's subscriber of the learning events (its pgmq queue is made by 058_lrs_wellbeing.sql). */
+/** The worker's subscriber of the learning events (its pgmq queue is made by 060_lrs_wellbeing.sql). */
 export const LRS_SUBSCRIBER: Subscriber = { id: 'integrations_lrs', kind: 'context', events: LRS_EVENT_TYPES.map(eventName) };
 
 export const lrsConsumer =

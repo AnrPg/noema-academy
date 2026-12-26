@@ -1,5 +1,5 @@
 -- noema-api: a school's reports, its staff's workload, the anonymous course evaluation and the exports (plan S1-REP,
--- docs/adr/092). The reports are worked out by the API from the tables of earlier files (attendance of 047, the gradebook
+-- docs/adr/095). The reports are worked out by the API from the tables of earlier files (attendance of 047, the gradebook
 -- of 022, the homework load of 050, the exams of 051 and 053, office hours of 052, meetings of 046); a report kept when
 -- refreshed is a snapshot of numbers that already passed the minimum group of five (no learner named). The evaluation:
 -- a school's questionnaires; a questionnaire opened for a class for a window; who answered (the ledger: a person and an

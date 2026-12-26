@@ -1,4 +1,4 @@
-# ADR 092 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
+# ADR 095 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
 
 * **Status:** accepted (2026-12-26); plan task S1-REP of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, codes Κ1, Κ2, Κ3, Κ5);
   the owner's decisions for phase 4 (aggregate views and anonymous evaluations need groups of at least five; teachers are
@@ -99,7 +99,7 @@
   value and allowed by the check of `inst.report_exports.kind`.
 - Wired at the merge of phase 4: LX-INST's `programme_learning` is a report kind (its `REPORT_SOURCES` entry reads the
   worker's last run for whoever may overview the unit, `learning.overview`, behind `school` and `programme_learning`, its
-  snapshots read by the audience `learning`, which 057 adds to the checks), so it is kept, refreshed and exported as the
+  snapshots read by the audience `learning`, which 059 adds to the checks), so it is kept, refreshed and exported as the
   other tabs; and S1-LRS's integ.export_xapi keeps its receipt through `keepExport` and is made again through
   `ExportDeps.regenerate` for the kind `xapi`.
 
@@ -123,7 +123,7 @@
   `{unitWord}`).
 - Erasure and export: a person's lines in the ledger go; their name as who refreshed, wrote, opened, closed, reviewed or
   exported something is anonymised, and they leave the teachers of an evaluation; the answers and approved texts hold no
-  name and stay. Their ledger lines and export receipts are part of their export. Record of processing P33.
+  name and stay. Their ledger lines and export receipts are part of their export. Record of processing P34.
 
 ## Consequences
 

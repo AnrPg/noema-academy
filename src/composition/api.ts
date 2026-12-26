@@ -713,23 +713,23 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleGradesOperations(own, { transact: tenancy, now, newId, itemResponses: combinedResponses(examSheetResponses, markedResponses) });
     // each learner's portfolio (docs/adr/091)
     handlePortfolioOperations(own, { transact: tenancy, now, newId });
-    // the school's reports and its staff's workload, the anonymous course evaluation, the exports (docs/adr/092);
+    // the school's reports and its staff's workload, the anonymous course evaluation, the exports (docs/adr/095);
     // S1-LRS adds its xAPI export kind with `regenerate` (and keepExport) of the exports
     handleSchoolReportOperations(own, { transact: tenancy, now, newId });
     handleEvaluationOperations(own, { transact: tenancy, now, newId });
     const xapiDeps = { transact: tenancy, now, newId, secrets, hmac: hmacHex };
     handleExportOperations(own, { transact: tenancy, now, newId, regenerate: { xapi: xapiRegenerate(xapiDeps) } });
-    // the xAPI export of a class (S1-LRS, docs/adr/094): the LRS's statements as a file, a receipt among the exports
+    // the xAPI export of a class (S1-LRS, docs/adr/097): the LRS's statements as a file, a receipt among the exports
     handleXapiExportOperations(own, xapiDeps);
-    // a school's learning record store (S1-LRS, docs/adr/094): its credentials sealed with NOEMA_SECRETS_KEY
+    // a school's learning record store (S1-LRS, docs/adr/097): its credentials sealed with NOEMA_SECRETS_KEY
     handleLrsOperations(own, { transact: tenancy, now, newId, secrets, random: n => crypto.getRandomValues(new Uint8Array(n)) });
-    // wellbeing alerts for the counsellor and the wellbeing alert reviewer only (docs/adr/094)
+    // wellbeing alerts for the counsellor and the wellbeing alert reviewer only (docs/adr/097)
     handleWellbeingOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
     // the class picture and reteaching lessons (docs/adr/047)
     handleInsightOperations(own, { transact: tenancy, now, newId });
-    // the school's learning aggregates the worker works out (docs/adr/093)
+    // the school's learning aggregates the worker works out (docs/adr/096)
     handleProgrammeOperations(own, { transact: tenancy, now });
     // content quality from mistakes: the statistics the worker keeps (docs/adr/048)
     handleQualityOperations(own, { transact: tenancy, now });

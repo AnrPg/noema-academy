@@ -44,10 +44,10 @@ export const ACTIONS = [
   'library.approve',
   // a school's announcements (TH1-COMM, docs/adr/082): to the school, a unit (and every unit below it) or a class
   'announcement.publish',
-  // the school's learning aggregates (LX-INST, docs/adr/093): a unit's coverage of outcomes and its learners' results,
+  // the school's learning aggregates (LX-INST, docs/adr/096): a unit's coverage of outcomes and its learners' results,
   // counted, never a learner's own
   'learning.overview',
-  // wellbeing alerts (S1-LRS, docs/adr/094): read and review the alerts about the learners of a unit's subtree; and, the
+  // wellbeing alerts (S1-LRS, docs/adr/097): read and review the alerts about the learners of a unit's subtree; and, the
   // counsellor's alone, take one further (contact the learner, the family or the teachers). Held only by the two built-in
   // unit roles below (counsellor, wellbeing_reviewer): never by a manager, a unit's admin or a role the tenant defines
   'wellbeing.review',
@@ -79,7 +79,7 @@ export const UNIT_ACTIONS = [
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
 /**
- * The wellbeing actions (S1-LRS, docs/adr/094): strict access — only the two built-in roles that hold them see a wellbeing
+ * The wellbeing actions (S1-LRS, docs/adr/097): strict access — only the two built-in roles that hold them see a wellbeing
  * alert. A tenant's owner and admin do not hold them tenant-wide (authorize()), a unit's admin role does not hold them, and
  * a role the tenant defines may not allow them (iam.define_role refuses: rule wellbeing_roles). A manager gives the two
  * roles (iam.assign_role) without holding their actions.
@@ -99,7 +99,7 @@ export const UNIT_BUILTIN_ROLES: Readonly<
   admin: UNIT_ACTIONS.filter(a => !isWellbeingAction(a)),
   teacher: ['resource.reserve', 'learner.view', 'learner.assess'],
   staff: ['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage', 'announcement.publish'],
-  // wellbeing alerts (S1-LRS, docs/adr/094): the school counsellor reviews alerts and decides whether and whom to contact;
+  // wellbeing alerts (S1-LRS, docs/adr/097): the school counsellor reviews alerts and decides whether and whom to contact;
   // the wellbeing alert reviewer only reviews them and hands them to a counsellor. Nothing else.
   counsellor: ['wellbeing.review', 'wellbeing.counsel'],
   wellbeing_reviewer: ['wellbeing.review'],
@@ -172,7 +172,7 @@ export type RowRule =
   /**
    * the person holds a wellbeing role (counsellor or wellbeing_reviewer, nothing else: no manager) that allows `action`,
    * given in a unit at or above one of the running enrolments of the learner in column `person` of that tenant
-   * (inst.person_wellbeing_for_learner, docs/adr/094); a null column: never
+   * (inst.person_wellbeing_for_learner, docs/adr/097); a null column: never
    */
   | {
       readonly wellbeingFor: {
@@ -255,7 +255,7 @@ const snapshotReader: RowRule = {
       ],
     },
     { all: [{ is: { column: 'audience', value: 'staff' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
-    // LX-INST's programme learning (docs/adr/093): whoever may overview the unit's learning
+    // LX-INST's programme learning (docs/adr/096): whoever may overview the unit's learning
     {
       all: [
         { is: { column: 'audience', value: 'learning' } },
@@ -272,7 +272,7 @@ const gradeRulesWriter: RowRule = {
   ],
 };
 
-/** S1-LRS: a counsellor or a wellbeing alert reviewer whose role reaches the learner in `learner_id` (docs/adr/094) */
+/** S1-LRS: a counsellor or a wellbeing alert reviewer whose role reaches the learner in `learner_id` (docs/adr/097) */
 const wellbeingReviewer: RowRule = { wellbeingFor: { tenant: 'tenant_id', person: 'learner_id', action: 'wellbeing.review' } };
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
@@ -823,7 +823,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { is: { column: 'kind', value: 'office.cancelled' } },
             // … and the worker reminds in the staff member's name (inst.office_remind; in memory, as that person)
             { all: [{ is: { column: 'kind', value: 'office.reminder' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
-            // wellbeing alerts (docs/adr/094): a member of the staff (a counsellor or a reviewer) hands an alert to the
+            // wellbeing alerts (docs/adr/097): a member of the staff (a counsellor or a reviewer) hands an alert to the
             // counsellors, and a counsellor invites someone to talk; neither names a signal or a note
             { all: [{ is: { column: 'kind', value: 'wellbeing.escalated' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'wellbeing.contact' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
@@ -1196,8 +1196,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
     insert: { any: [] },
   },
-  // the school's learning aggregates (LX-INST, docs/adr/093): a read model only the worker writes (its functions in
-  // 057_programme_learning.sql). The run (its window and counts) is the tenant's staff's; a unit's coverage and results
+  // the school's learning aggregates (LX-INST, docs/adr/096): a read model only the worker writes (its functions in
+  // 059_programme_learning.sql). The run (its window and counts) is the tenant's staff's; a unit's coverage and results
   // the managers' and whoever's role in the unit or above it allows learning.overview. No row names a learner.
   { table: 'programme_runs', select: { member: { tenant: 'tenant_id', roles: STAFF } }, insert: { any: [] } },
   {
@@ -2429,7 +2429,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
     insert: { all: [{ self: 'author_id' }, seesLearner] },
   },
-  // S1-REP (docs/adr/092): a report kept when refreshed — numbers past the minimum group, no learner named. A report about
+  // S1-REP (docs/adr/095): a report kept when refreshed — numbers past the minimum group, no learner named. A report about
   // learners is read and refreshed by whoever may see the unit's learners (learner.view), the staff's workload by whoever
   // may manage the unit; the whole school's (no unit) by a manager
   {
@@ -2483,8 +2483,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ self: 'requested_by' }, manager('tenant_id')] },
     insert: { all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
   },
-  // a school's learning record store (S1-LRS, docs/adr/094): the managers keep it (its credentials are never read back:
-  // column grants of 058); the send queue is written by the worker alone, read and put back in the queue by the managers
+  // a school's learning record store (S1-LRS, docs/adr/097): the managers keep it (its credentials are never read back:
+  // column grants of 060); the send queue is written by the worker alone, read and put back in the queue by the managers
   {
     table: 'lrs_configs',
     select: manager('tenant_id'),
@@ -2499,7 +2499,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { any: [] },
     update: manager('tenant_id'),
   },
-  // wellbeing alerts (S1-LRS, docs/adr/094): strict access — only a counsellor or a wellbeing alert reviewer whose role
+  // wellbeing alerts (S1-LRS, docs/adr/097): strict access — only a counsellor or a wellbeing alert reviewer whose role
   // reaches the learner reads or writes an alert and its history; no manager, teacher, learner, family. The thresholds are
   // read by any member (they say nothing about anyone) and set by a manager or the school's counsellor (at the root unit)
   {
@@ -2631,7 +2631,7 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'comm_announcement_failed',
   // reminders of office hours (docs/adr/088)
   'office_remind',
-  // a school's learning record store: the send queue (docs/adr/094)
+  // a school's learning record store: the send queue (docs/adr/097)
   'lrs_enqueue',
   'lrs_claim',
   'lrs_finish',

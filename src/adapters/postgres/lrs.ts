@@ -1,5 +1,5 @@
 /**
- * LrsStore and LrsQueue over cloud/sql/institutions/058_lrs_wellbeing.sql (plan S1-LRS, docs/adr/094). The store runs in
+ * LrsStore and LrsQueue over cloud/sql/institutions/060_lrs_wellbeing.sql (plan S1-LRS, docs/adr/097). The store runs in
  * the tenancy transaction (row-level security names the person; the sealed credentials and pseudonym key are written,
  * never selected: the API's role may not read those columns). The queue is the worker's: the security-definer functions
  * inst.lrs_enqueue, lrs_claim and lrs_finish (which refuse inside a person's unit of work). Statements are parameterised;

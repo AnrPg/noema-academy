@@ -38,7 +38,7 @@ export interface RoleDefinition {
 
 const all = (as: readonly Action[]): Permission[] => as.map(action => ({ action }));
 export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
-  // the wellbeing actions are held only by the two unit roles that read wellbeing alerts (docs/adr/094), never tenant-wide
+  // the wellbeing actions are held only by the two unit roles that read wellbeing alerts (docs/adr/097), never tenant-wide
   {
     role: 'owner',
     summary: 'Answers for the tenant: everything an admin does, and signs the DPA.',

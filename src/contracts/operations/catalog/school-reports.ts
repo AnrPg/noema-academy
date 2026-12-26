@@ -1,5 +1,5 @@
 /**
- * A school's reports, its staff's workload, the anonymous course evaluation and the exports (plan S1-REP, docs/adr/092),
+ * A school's reports, its staff's workload, the anonymous course evaluation and the exports (plan S1-REP, docs/adr/095),
  * on the server (noema-api). Each behind its tenant's switch (school_reports, course_evaluation, report_exports;
  * docs/adr/016): off, refused with the reason switched_off, and the data stays.
  *

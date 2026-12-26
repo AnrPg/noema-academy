@@ -362,7 +362,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
 
-### P33 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
+### P34 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
 
 - **Tasks:** S1-REP.
 - **Subjects and data:** learners: aggregates of their attendance (P24), grades (P10), work (P9) and exams (P27) past the
@@ -376,7 +376,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   evaluations of their course); the answers and the approved free text hold no name and stay; their ledger lines and
   export receipts are part of their export.
 
-### P34 · The school's learning aggregates
+### P35 · The school's learning aggregates
 
 - **Tasks:** LX-INST.
 - **Subjects and data:** learners: their shared answers on items mapped to outcomes (P11) and their approved exam
@@ -386,7 +386,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; replaced whole by each run (daily); on a learner's erasure the next run is asked for at
   once and drops them; nothing here is part of an export (it holds no person).
 
-### P35 · A school's learning record store and its wellbeing alerts
+### P36 · A school's learning record store and its wellbeing alerts
 
 - **Tasks:** S1-LRS.
 - **Subjects and data:** learners: statements about their hand-ins (P9), attendance (P24) and grades (P10) — ids, a

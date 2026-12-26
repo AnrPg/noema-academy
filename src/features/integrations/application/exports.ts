@@ -1,5 +1,5 @@
 /**
- * The school's exports on the operation bus (plan S1-REP, docs/adr/092): integ.export_report (a report as CSV or as rows
+ * The school's exports on the operation bus (plan S1-REP, docs/adr/095): integ.export_report (a report as CSV or as rows
  * ready for a spreadsheet), integ.export_oneroster_results (a class's results as OneRoster 1.2 CSV), integ.list_exports
  * and integ.get_export.
  *
@@ -13,7 +13,7 @@
  *
  * Extension point (S1-LRS, xAPI): `keepExport` records a receipt, its audit entry and its event for any export kind, and
  * `ExportDeps.regenerate` adds how an export kind is worked out again for integ.get_export (the kind `xapi` is reserved in
- * EXPORT_KINDS and in 056's check). S1-LRS's integ.export_xapi (src/features/integrations/application/lrs/export.ts) uses
+ * EXPORT_KINDS and in 058's check). S1-LRS's integ.export_xapi (src/features/integrations/application/lrs/export.ts) uses
  * both.
  */
 import { err, ok, type Result } from '../../../kernel/result.ts';

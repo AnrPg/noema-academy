@@ -19,10 +19,10 @@
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
  * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091),
  * the school's reports and its staff's workload (`school_reports`), the anonymous course evaluation (`course_evaluation`)
- * and the exports of reports (`report_exports`, all docs/adr/092),
- * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/093; it needs
+ * and the exports of reports (`report_exports`, all docs/adr/095),
+ * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/096; it needs
  *   `school` on too), and
- * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/094).
+ * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/097).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -363,9 +363,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.comment_portfolio_piece',
     'report.export_portfolio',
   ],
-  // the school's reports and its staff's workload (docs/adr/092); off, the snapshots stay
+  // the school's reports and its staff's workload (docs/adr/095); off, the snapshots stay
   school_reports: ['report.get_institution_report', 'report.get_teacher_workload', 'report.refresh'],
-  // the anonymous course evaluation (docs/adr/092); off, the questionnaires, evaluations and answers stay
+  // the anonymous course evaluation (docs/adr/095); off, the questionnaires, evaluations and answers stay
   course_evaluation: [
     'report.save_evaluation_form',
     'report.list_evaluation_forms',
@@ -378,11 +378,11 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.list_evaluation_comments',
     'report.moderate_evaluation_comment',
   ],
-  // the exports of reports and OneRoster results (docs/adr/092); off, the receipts stay
+  // the exports of reports and OneRoster results (docs/adr/095); off, the receipts stay
   report_exports: ['integ.export_report', 'integ.export_oneroster_results', 'integ.list_exports', 'integ.get_export'],
-  // the school's learning aggregates (docs/adr/093); off, nothing is read and the worker works out no run, the last run stays
+  // the school's learning aggregates (docs/adr/096); off, nothing is read and the worker works out no run, the last run stays
   programme_learning: ['report.get_programme_learning'],
-  // a school's learning record store (docs/adr/094); off, nothing is queued or sent, the record and the settings stay
+  // a school's learning record store (docs/adr/097); off, nothing is queued or sent, the record and the settings stay
   lrs: [
     'integ.configure_lrs',
     'integ.get_lrs_status',
@@ -393,7 +393,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     // the xAPI export of a class (S1-REP's exports): needs report_exports on too
     'integ.export_xapi',
   ],
-  // wellbeing alerts to the counsellor (docs/adr/094); off, no scan runs and the alerts stay until their retention
+  // wellbeing alerts to the counsellor (docs/adr/097); off, no scan runs and the alerts stay until their retention
   wellbeing_alerts: [
     'agents.set_wellbeing_rules',
     'agents.get_wellbeing_rules',

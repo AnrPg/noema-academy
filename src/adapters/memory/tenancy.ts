@@ -474,7 +474,7 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
     // office hours (052_office_hours.sql)
     guardianSees: guardianSeesFor(db, person),
-    // wellbeing alerts (058_lrs_wellbeing.sql)
+    // wellbeing alerts (060_lrs_wellbeing.sql)
     wellbeingFor: wellbeingForFor(db, person),
   };
   return facts;
@@ -1300,7 +1300,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         let recounted = 0;
         db.t.itemStatsScopes = db.t.itemStatsScopes.map(x => (x.tenantId === t ? (recounted++, { ...x, through: -1 }) : x));
         anonymised['item_stats_recounted'] = recounted;
-        // the school's learning aggregates (docs/adr/093) hold no learner, only counts: a refresh is asked for, so the next
+        // the school's learning aggregates (docs/adr/096) hold no learner, only counts: a refresh is asked for, so the next
         // run (within the hour) leaves the person's evidence out
         let reruns = 0;
         const run = db.t.programmeRuns.get(t);
@@ -1993,11 +1993,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grades = eraseGrades(db, t, who, anon);
           Object.assign(erased, grades.erased);
           Object.assign(anonymised, grades.anonymised);
-          // the evaluations a person answered, and their name on reports, forms, evaluations and exports (056_school_reports.sql)
+          // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
           const reports = eraseSchoolReports(db, t, who, anon);
           Object.assign(erased, reports.erased);
           Object.assign(anonymised, reports.anonymised);
-          // the learning record store and wellbeing alerts (058_lrs_wellbeing.sql)
+          // the learning record store and wellbeing alerts (060_lrs_wellbeing.sql)
           for (const part of [eraseLrs(db, t, who, anon), eraseWellbeing(db, t, who, anon)]) {
             Object.assign(erased, part.erased);
             Object.assign(anonymised, part.anonymised);
@@ -3320,7 +3320,7 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
 
-/** The worker's learning aggregates over a memory tenancy, as the functions of 057_programme_learning.sql: a save and
+/** The worker's learning aggregates over a memory tenancy, as the functions of 059_programme_learning.sql: a save and
  *  its event commit together (in a unit of work run as the worker). */
 export const memoryProgrammeWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ProgrammeWork =>
   programmeWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));

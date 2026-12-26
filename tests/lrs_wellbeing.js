@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan S1-LRS (docs/adr/094): a school's learning record store and its wellbeing alerts over the operation bus, in
+// Gate of plan S1-LRS (docs/adr/097): a school's learning record store and its wellbeing alerts over the operation bus, in
 // memory, with the worker's side as noema-worker wires it.
 //  · The LRS: the managers configure it (an https public address, the key and secret sealed and never shown back), choose
 //    what is sent and how a learner is named (a pseudonym of the school by default); the learning events become xAPI

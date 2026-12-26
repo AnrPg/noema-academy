@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates (plan LX-INST, docs/adr/093), on the server (noema-api): for a school's managers and
+ * The school's learning aggregates (plan LX-INST, docs/adr/096), on the server (noema-api): for a school's managers and
  * the heads of its units, how the unit's classes cover each learning outcome and where its learners stand on it, as a
  * goal coverage table (A, the default), a heat map of units × outcomes (B) and a trend over the term (C). Counts only,
  * worked out by the worker; a cell under 5 learners, one teacher's alone, or one that would give a small group away by

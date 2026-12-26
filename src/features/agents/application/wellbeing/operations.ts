@@ -1,5 +1,5 @@
 /**
- * Wellbeing alerts on the operation bus (plan S1-LRS, docs/adr/094): agents.set_wellbeing_rules, agents.get_wellbeing_rules,
+ * Wellbeing alerts on the operation bus (plan S1-LRS, docs/adr/097): agents.set_wellbeing_rules, agents.get_wellbeing_rules,
  * agents.scan_wellbeing, agents.list_wellbeing_alerts, agents.get_wellbeing_alert, agents.review_wellbeing_alert and
  * agents.route_wellbeing_alert. Every call runs as the signed-in person in one unit of work, so row-level security applies
  * and a change commits with its event and its audit entry (codes only: never a note, never a signal's numbers).

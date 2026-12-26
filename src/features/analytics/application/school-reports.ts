@@ -1,5 +1,5 @@
 /**
- * The school's reports and its staff's workload on the operation bus (plan S1-REP, docs/adr/092):
+ * The school's reports and its staff's workload on the operation bus (plan S1-REP, docs/adr/095):
  * report.get_institution_report, report.get_teacher_workload and report.refresh. Every call runs as the signed-in person
  * in one unit of work, so row-level security applies and a refresh commits with its event and its audit entry.
  *
@@ -18,7 +18,7 @@
  *
  * Extension point (LX-INST): a new kind adds its entry to REPORT_SOURCES below (a `compute` from the resolved scope and the
  * permission it needs) and to REPORT_KINDS; refresh, the snapshots and the exports then take it as they are.
- *  · `programme_learning` (LX-INST, docs/adr/093) is PROGRAMME_REPORT's tab: read from the worker's last run (the read
+ *  · `programme_learning` (LX-INST, docs/adr/096) is PROGRAMME_REPORT's tab: read from the worker's last run (the read
  *    model of report.get_programme_learning), for whoever may overview the unit's learning (learning.overview), behind the
  *    switches `school` and `programme_learning`; report.refresh of it keeps the snapshot and asks the worker for the next
  *    run (requestProgrammeRefresh).
@@ -232,7 +232,7 @@ export const REPORT_SOURCES: Readonly<Record<ReportKind, ReportSource>> = {
   },
 };
 
-/** LX-INST's tab from the worker's last run (docs/adr/093): its coverage and its cells of every outcome together. */
+/** LX-INST's tab from the worker's last run (docs/adr/096): its coverage and its cells of every outcome together. */
 async function programmeTable(tx: TenancyTx, tenantId: string, r: ResolvedScope): Promise<ReportTable> {
   const units = await tx.school.units(tenantId, { archived: false });
   const rootId = units.find(u => u.parentId === null && u.kind !== 'class')?.id ?? null;

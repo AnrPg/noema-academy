@@ -1,5 +1,5 @@
 /**
- * WellbeingStore over cloud/sql/institutions/058_lrs_wellbeing.sql (plan S1-LRS, docs/adr/094), in the tenancy transaction:
+ * WellbeingStore over cloud/sql/institutions/060_lrs_wellbeing.sql (plan S1-LRS, docs/adr/097), in the tenancy transaction:
  * row-level security names the person and lets only a counsellor or a wellbeing alert reviewer whose role reaches the
  * learner read or write an alert and its history; the learners within reach, their facts, the counsellors and the people
  * to invite are answered by the security-definer functions inst.wellbeing_learners, wellbeing_facts, wellbeing_counsellors

@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates (plan LX-INST, docs/adr/093). Two ports over cloud/sql/institutions/057_programme_learning.sql:
+ * The school's learning aggregates (plan LX-INST, docs/adr/096). Two ports over cloud/sql/institutions/059_programme_learning.sql:
  *
  *  · ProgrammeStore runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level
  *    security (TABLE_POLICIES in src/contracts/authz.ts) lets the tenant's managers read every unit's coverage and

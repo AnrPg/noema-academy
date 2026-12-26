@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan S1-REP (docs/adr/092): the school's reports, the staff's workload, the anonymous course evaluation and the
+// Gate of plan S1-REP (docs/adr/095): the school's reports, the staff's workload, the anonymous course evaluation and the
 // exports over the operation bus, in memory. The tabs (attendance, results, homework load, exam calendar) read a unit's
 // subtree and a term; no number stands on fewer than five learners (suppressed, small bins merged). The workload is a fact
 // sheet listed by person, never a ranking and never beside their learners' results; a member of the staff reads their own

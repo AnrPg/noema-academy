@@ -1,5 +1,5 @@
 /**
- * The anonymous course evaluation on the operation bus (plan S1-REP, docs/adr/092): a school's questionnaires
+ * The anonymous course evaluation on the operation bus (plan S1-REP, docs/adr/095): a school's questionnaires
  * (report.save_evaluation_form, list_evaluation_forms), opened for a class for a window (report.open_evaluation,
  * close_evaluation), answered by its learners (report.list_evaluations, get_evaluation, submit_evaluation), read once
  * closed (report.get_evaluation_results) and its free text reviewed by a person (report.list_evaluation_comments,
@@ -10,7 +10,7 @@
  *    answer; the event and the audit entry of a submission name the evaluation only, never what was answered; free text
  *    is kept apart from the rest of the same learner's answers.
  *  · Results are shown once the evaluation is closed (by a person, or its window passed) and at least five learners
- *    answered (the database gives the answers only then, 056); a question fewer than five answered shows no numbers. The
+ *    answered (the database gives the answers only then, 058); a question fewer than five answered shows no numbers. The
  *    course's teachers read their own course's results; a manager and whoever may manage the unit read them too and the
  *    pooled results of a questionnaire over a part of the school (never course beside course: no ranking of teachers).
  *  · Free text reaches the teacher only once a person (a manager, or whoever may manage the unit — never a teacher of that

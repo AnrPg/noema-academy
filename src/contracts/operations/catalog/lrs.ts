@@ -1,5 +1,5 @@
 /**
- * A school's learning record store (plan S1-LRS, docs/adr/094; code Λ3), on the server (noema-api), context C20: the LRS's
+ * A school's learning record store (plan S1-LRS, docs/adr/097; code Λ3), on the server (noema-api), context C20: the LRS's
  * address, xAPI version and credentials (sealed with the server's key, never shown back), who the actor is (a pseudonym per
  * school by default), which kinds of statement go and on what basis; its status and the record of what was sent; pausing,
  * removing, trying again. The worker sends (docs/API_SERVER.md). The tenant's managers only, people only (an agent's call is

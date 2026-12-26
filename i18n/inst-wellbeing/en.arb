@@ -2,7 +2,7 @@
   "@@locale": "en",
   "inst.wellbeing.problem.thresholds": "Each threshold is a whole number in its range.",
   "@inst.wellbeing.problem.thresholds": {
-    "description": "Refusal (S1-LRS, docs/adr/094): a wellbeing threshold is out of its range."
+    "description": "Refusal (S1-LRS, docs/adr/097): a wellbeing threshold is out of its range."
   },
   "inst.wellbeing.problem.not_root": "Only the counsellor of the whole school sets its thresholds.",
   "@inst.wellbeing.problem.not_root": {

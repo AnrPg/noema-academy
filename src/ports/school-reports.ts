@@ -1,8 +1,8 @@
 /**
- * SchoolReportsStore (plan S1-REP, docs/adr/092): report snapshots (the read model of the school's reports), the school's
+ * SchoolReportsStore (plan S1-REP, docs/adr/095): report snapshots (the read model of the school's reports), the school's
  * questionnaires, evaluations opened for classes, who answered (the ledger), the anonymous answers and free text, and
  * the receipts of exports. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there;
- * row-level security (TABLE_POLICIES in src/contracts/authz.ts) and cloud/sql/institutions/056_school_reports.sql decide:
+ * row-level security (TABLE_POLICIES in src/contracts/authz.ts) and cloud/sql/institutions/058_school_reports.sql decide:
  *  · a snapshot about learners is read and kept by whoever may see the unit's learners, the staff's workload by whoever
  *    may manage the unit, the whole school's by a manager;
  *  · a questionnaire is read by the staff and written by a manager (a unit's: also whoever may manage the unit);

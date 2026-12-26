@@ -1,5 +1,5 @@
 /**
- * The minimum group of the school's numbers about learners (plan S1-REP, docs/adr/092; the owner's decision for phase 4:
+ * The minimum group of the school's numbers about learners (plan S1-REP, docs/adr/095; the owner's decision for phase 4:
  * at least five). Pure. Shared by the school's reports, the course evaluation and — as their extension point — LX-INST's
  * programme reports: a number about fewer than MIN_GROUP learners is not shown, a distribution's small bins are merged,
  * and a second cell is suppressed beside a lone suppressed one so that it cannot be worked out from the parent's total.

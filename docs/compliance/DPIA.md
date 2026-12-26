@@ -567,7 +567,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's
   workload sheet, the anonymous course evaluation (questionnaires, who answered, the answers, the free text and its review)
-  and the exports of reports and of grades as OneRoster results, with their receipts (ADR 092).
+  and the exports of reports and of grades as OneRoster results, with their receipts (ADR 095).
 - **Risks:** a learner re-identified from a small cell, by difference between rows or between pools of evaluations; an
   answer linked to its learner through a key, a time or the order of rows; free text naming or hurting someone reaching the
   teacher, or summarised by an AI unseen; teachers ranked by their workload or their learners' results; exports carrying
@@ -588,7 +588,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** the school's learning aggregates per unit and learning outcome: coverage (how many classes have it in
   their syllabus, plan, teach, assign and examine it) and results (how many learners mastered, are developing or have not
   yet reached it, week by week), worked out daily by the worker from the learners' shared answers and person-approved exam
-  diagnoses (ADR 093).
+  diagnoses (ADR 096).
 - **Risks:** re-identifying a learner in a small group or by subtracting overlapping units; judging or ranking a teacher by
   their learners' results; reading a class's results on their own; an aggregate read beyond the consent a learner gave.
   **Measures:** only answers a learner shares through their own share contract and only diagnoses a person approved are
@@ -603,7 +603,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 - **Processing:** statements about a learner's hand-ins, attendance and grades sent to the school's own learning record
   store and the record of their sending; wellbeing alerts worked out from the times of hand-ins and the marks of
-  attendance, their reviews, notes and invitations to talk (ADR 094).
+  attendance, their reviews, notes and invitations to talk (ADR 097).
 - **Risks:** learning data of minors leaving for a third party with names, without a basis or after the school stopped;
   the LRS's secrets read back; a minor profiled by a pattern; an alert read by staff with no business with it, or reaching
   the learner, the family or the teachers unchecked; signals that infer emotions or read private messages.

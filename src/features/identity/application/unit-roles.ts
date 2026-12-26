@@ -57,7 +57,7 @@ const givenView = (r: UnitRole, custom: ReadonlyMap<string, CustomRole>): Record
 
 /**
  * The unit actions someone may do in a unit: for a manager of the tenant all of them but the wellbeing actions (held only by
- * the counsellor and the wellbeing alert reviewer, docs/adr/094), else those of the roles holding there.
+ * the counsellor and the wellbeing alert reviewer, docs/adr/097), else those of the roles holding there.
  */
 export function heldUnitActions(facts: AccessFacts): ReadonlySet<UnitAction> {
   if (isManagerOf(facts)) return new Set(UNIT_ACTIONS.filter(a => !isWellbeingAction(a)));
@@ -119,7 +119,7 @@ export function handleUnitRoleOperations(bus: OperationBus, d: UnitRoleDeps): vo
         const name = input.name.trim().replace(/\s+/g, ' ');
         const actions = UNIT_ACTIONS.filter(a => input.actions.includes(a));
         if (!actions.length) return err(rule('role_actions'));
-        // wellbeing alerts are read only through the two built-in roles (docs/adr/094): a tenant's own role never allows them
+        // wellbeing alerts are read only through the two built-in roles (docs/adr/097): a tenant's own role never allows them
         if (actions.some(isWellbeingAction)) {
           await denied(tx, ctx, input.tenantId, op, input.roleId ?? null, 'wellbeing_roles');
           return err(rule('wellbeing_roles'));

@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates (plan LX-INST, docs/adr/093), shared by the operation's schemas
+ * The school's learning aggregates (plan LX-INST, docs/adr/096), shared by the operation's schemas
  * (catalog/programme.ts), the ProgrammeStore and ProgrammeWork ports and their adapters, and the analytics feature.
  *
  *  · What a school's managers and the heads of its units see: per learning outcome (PD2-PLAN, lo_…), how many classes of a
@@ -8,7 +8,7 @@
  *    person-approved diagnoses of final exams (LX-EXAM) and the answers learners share under their share contracts
  *    (E1-SHARE, as the class picture reads them), mapped to outcomes by the school's outcome maps; with its progress week
  *    by week over the term and the gaps it shows.
- *  · A read model the worker works out (057_programme_learning.sql): counts only, never a learner's id. Results are kept
+ *  · A read model the worker works out (059_programme_learning.sql): counts only, never a learner's id. Results are kept
  *    per unit above the classes (the school, its sections, departments and other units), never per class or per
  *    teacher, so no teacher is ranked or compared by their learners' results.
  *  · Every result cell needs K learners (5) and evidence from classes no single teacher teaches all of; a cell that would

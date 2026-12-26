@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The SchoolReportsStore contract (plan S1-REP, docs/adr/092): every adapter passes it, with the same answers as
- * cloud/sql/institutions/056_school_reports.sql and the generated policies. A snapshot about learners kept and read by the
+ * The SchoolReportsStore contract (plan S1-REP, docs/adr/095): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/058_school_reports.sql and the generated policies. A snapshot about learners kept and read by the
  * managers; questionnaires written by the managers and read by the staff; an evaluation opened by a manager and read by
  * its class; one answer per learner, recorded apart from who answered; the answers given only once the evaluation is
  * closed and at least five learners answered, and only to the course's teachers and the managers; texts reviewed once by

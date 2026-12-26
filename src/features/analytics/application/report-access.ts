@@ -1,5 +1,5 @@
 /**
- * What the operations of S1-REP share (docs/adr/092): events, refusals, the gate of every call (a member of the tenant, the
+ * What the operations of S1-REP share (docs/adr/095): events, refusals, the gate of every call (a member of the tenant, the
  * feature's switch on, a person where one must act, a writer not being erased), and the scope of a report — a unit's
  * subtree (or the whole school) and a term of its calendar, read by whoever may: a manager anywhere; in a unit, a role
  * allowing `learner.view` (reports about learners) or `unit.manage` (the staff's workload) there or above.

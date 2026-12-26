@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates over cloud/sql/institutions/057_programme_learning.sql (plan LX-INST, docs/adr/093).
+ * The school's learning aggregates over cloud/sql/institutions/059_programme_learning.sql (plan LX-INST, docs/adr/096).
  * pgProgrammeStore reads the run, coverage and cells in the tenancy transaction (row-level security names the person) and
  * asks for a refresh through inst.programme_request_refresh; pgProgrammeWork is the worker's, through the functions
  * refused to a person, and saves a run with its event in one transaction. Statements are parameterised; rows travel as JSON.

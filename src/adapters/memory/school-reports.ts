@@ -1,5 +1,5 @@
 /**
- * SchoolReportsStore in memory, as cloud/sql/institutions/056_school_reports.sql: the generated row rules (policyOf), the
+ * SchoolReportsStore in memory, as cloud/sql/institutions/058_school_reports.sql: the generated row rules (policyOf), the
  * triggers (an answer or a text only while the evaluation is open and never more than the learners who answered; a text
  * reviewed once; an evaluation keeps its class and questions, a closed one never changes) and the security-definer answers
  * inst.evaluation_answer_count, evaluation_answer_rows and evaluation_comment_rows, worked out from the tables. Its tables

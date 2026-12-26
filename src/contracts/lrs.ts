@@ -1,5 +1,5 @@
 /**
- * A school's learning record store (plan S1-LRS, docs/adr/094; proposal code Λ3), context C20: shared by the operations'
+ * A school's learning record store (plan S1-LRS, docs/adr/097; proposal code Λ3), context C20: shared by the operations'
  * schemas (catalog/lrs.ts), the LrsStore and LrsQueue ports and their adapters, and the feature
  * (src/features/integrations/{domain,application}/lrs).
  *

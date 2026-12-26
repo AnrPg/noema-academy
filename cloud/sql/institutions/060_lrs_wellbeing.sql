@@ -1,4 +1,4 @@
--- noema-api / noema-worker: a school's learning record store and its wellbeing alerts (plan S1-LRS, docs/adr/094).
+-- noema-api / noema-worker: a school's learning record store and its wellbeing alerts (plan S1-LRS, docs/adr/097).
 --
 --  · The learning record store (LRS): a tenant's managers give the address of the school's LRS (xAPI 1.0.3 or 2.0), its
 --    key and secret and what to send; the worker turns the learning events (a hand-in, attendance, a grade) into xAPI

@@ -1,7 +1,7 @@
 /**
- * WellbeingStore (plan S1-LRS, docs/adr/094): a school's wellbeing thresholds, its wellbeing alerts and their history. It
+ * WellbeingStore (plan S1-LRS, docs/adr/097): a school's wellbeing thresholds, its wellbeing alerts and their history. It
  * runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in
- * src/contracts/authz.ts) and cloud/sql/institutions/058_lrs_wellbeing.sql decide: an alert and its history are read and
+ * src/contracts/authz.ts) and cloud/sql/institutions/060_lrs_wellbeing.sql decide: an alert and its history are read and
  * written only by a counsellor or a wellbeing alert reviewer whose role (given in a unit) reaches the learner — never a
  * manager, a teacher, the learner, the family; an invitation to talk is the counsellor's alone. The answers that read past
  * row-level security (the learners within reach, their facts, the counsellors and the people to invite) are security

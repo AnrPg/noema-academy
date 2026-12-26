@@ -1,4 +1,4 @@
-# ADR 093 · The school's learning aggregates: coverage of outcomes and results by unit, k-anonymous, no teacher ranked
+# ADR 096 · The school's learning aggregates: coverage of outcomes and results by unit, k-anonymous, no teacher ranked
 
 * **Status:** accepted (2026-12-26); plan task LX-INST of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, code Ξ29); the owner's
   rules for phase 4 (at least 5 learners in every aggregate; teachers are never ranked by their learners' results; no
@@ -8,7 +8,7 @@
 * **See:** ADR 010 (context C19, analytics), 013 (events), 015 (authorisation), 016 and 039 (the switch
   `programme_learning`), 018 (share contracts), 023 (retention and erasure), 030 (the worker), 047 (the class picture,
   LX-CLASS: K = 5), 048 (voided exercises, the worker's read model), 060 (learning outcomes and their maps), 075 (units and
-  roles per unit), 080 (a class's syllabus), 087 (exam blueprints), 090 (approved diagnoses); S1-REP (ADR 092: the school's
+  roles per unit), 080 (a class's syllabus), 087 (exam blueprints), 090 (approved diagnoses); S1-REP (ADR 095: the school's
   reports area, whose `report.refresh` asks for a refresh of these).
 
 ## Context
@@ -35,7 +35,7 @@ the view above the classes.
   refresh asked for at least an hour after the last run (`PROGRAMME_LIMITS.refreshEveryMs`, `minGapMs`). A run replaces
   the tenant's rows whole, with the event `ProgrammeLearningRefreshed` (counts only) in the same transaction; a refresh
   asked for while a run was worked out stays asked for. One tenant's failure does not stop the others.
-- **Tables** (`057_programme_learning.sql`): `inst.programme_runs` (one per tenant: the window, counts, `cut`,
+- **Tables** (`059_programme_learning.sql`): `inst.programme_runs` (one per tenant: the window, counts, `cut`,
   `computed_at`, `requested_at`), `inst.programme_coverage` (unit × outcome), `inst.programme_cells` (unit × outcome or `''`
   × week). No column names a learner or a person. The API's role only reads them.
 
@@ -122,7 +122,7 @@ A cell is held back — it keeps only its reason, and every week of it with it �
   worker answers within the hour. Its `ReportRefreshed` event stays S1-REP's.
 - Wired at the merge of phase 4: `programme_learning` is in `REPORT_KINDS` and `REPORT_SOURCES` (one row per unit of the
   scope, no class row: the school's outcomes, those taught and examined, and the learners and their shares on every outcome
-  together as the last run kept them, a cell the run held back suppressed), 057 adds the kind and the audience `learning`
+  together as the last run kept them, a cell the run held back suppressed), 059 adds the kind and the audience `learning`
   to the checks of `inst.report_snapshots`, and `report.refresh` of it calls `requestProgrammeRefresh`.
 
 ### Erasure, export, retention
@@ -133,12 +133,12 @@ A cell is held back — it keeps only its reason, and every week of it with it �
 
 ## Consequences
 
-- Migration `057_programme_learning.sql` (three tables under row-level security, the worker's functions also moved to
+- Migration `059_programme_learning.sql` (three tables under row-level security, the worker's functions also moved to
   `noema_worker` when it exists, the switch and the unit action in the lists other files check), the generated policies in
   `090_policies.sql`; ProgrammeStore and ProgrammeWork with memory and postgres adapters and their contract; one operation,
   one event of the worker; the unit action `learning.overview`; i18n `inst-programme`; the gate `tests/school_learning.js`.
 - Compliance: RISK_MAP (no AI system; aggregates informing a school's teaching, Annex III point 3 context), DPIA §6,
-  record P34.
+  record P35.
 - Screens come with UI-4.
 - Not covered: syllabus steps that are not subjects of mapped items, assignments from the item bank (their items carry
   outcomes in S1-ASM's bank, not in outcome maps) and the misconceptions of a programme across classes (LX-EXAM keeps them per

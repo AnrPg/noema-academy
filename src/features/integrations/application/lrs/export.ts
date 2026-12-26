@@ -1,5 +1,5 @@
 /**
- * integ.export_xapi (plan S1-LRS, docs/adr/094, in S1-REP's exports, docs/adr/092): a class's learning over a term of the
+ * integ.export_xapi (plan S1-LRS, docs/adr/097, in S1-REP's exports, docs/adr/095): a class's learning over a term of the
  * school's calendar as xAPI statements, a file the school takes to its learning record store or keeps.
  *
  *  · The same statements the LRS's send queue makes (`statementOf`, src/features/integrations/domain/lrs/statements.ts),

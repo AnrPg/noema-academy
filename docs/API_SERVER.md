@@ -276,22 +276,22 @@ learner's diagnosis, a draft for its staff until a person approves it; the featu
 `051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
 `assess.*` operations of the diagnosis are the person's own (an agent's change is refused) and read an exam's final results
 through the narrow port `FinalResultsSource` (S1-MARK's release plugs in there).
-`056_school_reports.sql` (the school's reports, the staff's workload, the anonymous course evaluation and the exports,
-docs/adr/092: kept report snapshots, questionnaires, evaluations, the ledger of who answered apart from the answers and the
+`058_school_reports.sql` (the school's reports, the staff's workload, the anonymous course evaluation and the exports,
+docs/adr/095: kept report snapshots, questionnaires, evaluations, the ledger of who answered apart from the answers and the
 free text, which are read only through security-definer functions once an evaluation is closed with at least five answers,
 and the receipts of exports; the features `school_reports`, `course_evaluation` and `report_exports`) runs after
 `055_grades_reports.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and
 export); answering an evaluation and reviewing its free text are a person's own (an agent's call is refused).
-`057_programme_learning.sql` (the school's learning aggregates, docs/adr/093: coverage of learning outcomes and results per
+`059_programme_learning.sql` (the school's learning aggregates, docs/adr/096: coverage of learning outcomes and results per
 unit, at least five learners in every cell shown; the feature `programme_learning` and the unit action `learning.overview`)
-runs after `056_school_reports.sql` and before `090_policies.sql`, with `006_retention.sql` again (a learner's erasure asks
+runs after `058_school_reports.sql` and before `090_policies.sql`, with `006_retention.sql` again (a learner's erasure asks
 for the next run); only the worker writes it, through functions that refuse a person, every quarter of an hour for the
 schools that are due (a day after the last run, or an hour after a refresh was asked for: `noema.worker.programme`).
-`058_lrs_wellbeing.sql` (a school's learning record store and its wellbeing alerts, docs/adr/094: the LRS configuration with
+`060_lrs_wellbeing.sql` (a school's learning record store and its wellbeing alerts, docs/adr/097: the LRS configuration with
 its sealed credentials and pseudonym key, which the API's role writes and never reads, the send queue and record of
 statements, the worker's queue `integrations_lrs`, the wellbeing thresholds, alerts and their history, the unit roles
 `counsellor` and `wellbeing_reviewer`, the features `lrs` and `wellbeing_alerts`, the notification kinds
-`wellbeing.escalated` and `wellbeing.contact`) runs after `057_programme_learning.sql` and before `090_policies.sql`, with
+`wellbeing.escalated` and `wellbeing.contact`) runs after `059_programme_learning.sql` and before `090_policies.sql`, with
 `006_retention.sql`, `031_platform_r2.sql` (the retention categories `wellbeing_alerts` and `lrs_statements`) and
 `028_iam.sql` again; `integ.configure_lrs` needs `NOEMA_SECRETS_KEY` on noema-api (without it: `no_secrets`).
 
@@ -334,7 +334,7 @@ Every quarter of an hour it syncs the roster sources that are due (docs/adr/079)
 `NOEMA_AUTH_SERVICE_KEY` and `NOEMA_SECRETS_KEY`, and needs `NOEMA_RECORD_KEYS` (the same key ring as the API's): an
 enrolment a source ends keeps its line of history, its reason sealed with it, and without it a sync that would end one is
 refused (`no_key`).
-It also sends the statements due to each school's learning record store (docs/adr/094), in its own loop, opening the
+It also sends the statements due to each school's learning record store (docs/adr/097), in its own loop, opening the
 schools' credentials and pseudonym keys with `NOEMA_SECRETS_KEY` (the same key as the API's; without it nothing is sent
 and what waits stays waiting); it calls no LRS whose name resolves to a private or cluster address.
 

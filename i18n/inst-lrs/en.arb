@@ -2,7 +2,7 @@
   "@@locale": "en",
   "inst.lrs.problem.endpoint": "The address of the LRS must be https and a public name.",
   "@inst.lrs.problem.endpoint": {
-    "description": "Refusal (S1-LRS, docs/adr/094): the LRS address is not https or not a public name."
+    "description": "Refusal (S1-LRS, docs/adr/097): the LRS address is not https or not a public name."
   },
   "inst.lrs.problem.home_page": "The home page must be an https address.",
   "@inst.lrs.problem.home_page": {

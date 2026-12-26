@@ -71,9 +71,9 @@ tasks here in the same way before it closes.
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
 | S1-GRD | high-risk | yes | high | P32 |
-| S1-REP | no AI system | yes | medium | P33 |
-| LX-INST | no AI system | yes | medium | P34 |
-| S1-LRS | high-risk | yes | high | P35 |
+| S1-REP | no AI system | yes | medium | P34 |
+| LX-INST | no AI system | yes | medium | P35 |
+| S1-LRS | high-risk | yes | high | P36 |
 
 ## Tasks
 
@@ -562,7 +562,7 @@ tasks here in the same way before it closes.
 ### S1-REP
 
 - **AI Act:** no AI system. The school's reports, the staff's workload, the anonymous course evaluation and the exports
-  (ADR 092; codes Κ1, Κ2, Κ3, Κ5) are counts, shares, means and binned distributions worked out by fixed rules; nothing is
+  (ADR 095; codes Κ1, Κ2, Κ3, Κ5) are counts, shares, means and binned distributions worked out by fixed rules; nothing is
   generated, predicted or inferred by a model, and no AI summarises the free text of an evaluation (an agent never receives
   it). Should a later task let a model read evaluations or rank anything, that task is classed again.
 - **Personal data:** yes. Reports aggregate learners' attendance (P24), grades (P10) and work (P9) and the exams' calendar
@@ -583,7 +583,7 @@ tasks here in the same way before it closes.
 
 ### LX-INST
 
-- **AI Act:** no AI system. The school's learning aggregates (ADR 093): fixed rules count, per unit of the school and
+- **AI Act:** no AI system. The school's learning aggregates (ADR 096): fixed rules count, per unit of the school and
   learning outcome, how many classes plan, teach, assign and examine it and how many learners reached each state (from a
   person-approved exam diagnosis, else from their shared practice); nothing is generated, predicted or inferred by a model,
   nobody is ranked, and nothing reaches anyone as a conclusion. Should a later task let a model read the aggregates or
@@ -601,13 +601,13 @@ tasks here in the same way before it closes.
   below); written only by the worker's functions, which refuse a person; every refusal is audited; the tenant's switch
   `programme_learning` hides it all.
 - **Residual:** low (a determined reader comparing runs across days could still learn of a learner who left or joined: the
-  run is replaced whole and ADR 093 records the residual). **Decision:** go.
+  run is replaced whole and ADR 096 records the residual). **Decision:** go.
 
 ### S1-LRS
 
 - **AI Act:** high-risk (Annex III point 3(b); code Μ5). Wellbeing alerts compare patterns of a learner's hand-ins and
   attendance with the school's thresholds and suggest that a counsellor act; an agent may compute them, its output always
-  a draft (ADR 094). No model, no emotion inference. The learning record store (Λ3) uses no AI.
+  a draft (ADR 097). No model, no emotion inference. The learning record store (Λ3) uses no AI.
 - **Personal data:** yes. The times of hand-ins and the marks of attendance read for signals; alerts, their reviews and
   notes, invitations to talk; statements about learning events sent to the school's LRS (pseudonymous by default) and the
   record of what was sent; the LRS's sealed key and secret.

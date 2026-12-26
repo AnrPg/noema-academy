@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates (plan LX-INST, feature Ξ29, docs/adr/093).
+ * The school's learning aggregates (plan LX-INST, feature Ξ29, docs/adr/096).
  *
  *  · refreshProgrammeLearning (the worker): each tenant with a school structure and the switches on gets a run once a
  *    day, or within the hour of a refresh being asked for: the window (the term), the coverage of every outcome and the
@@ -10,7 +10,7 @@
  *    when refused); behind the switches `school` and `programme_learning`. Read straight from the stored rows: no filter
  *    reaches the evidence, so no question can isolate a learner; outcomes in the school's order, units by name, never by a
  *    result.
- *  · requestProgrammeRefresh: the hook S1-REP's `report.refresh` calls (docs/adr/093, "What the integrator wires").
+ *  · requestProgrammeRefresh: the hook S1-REP's `report.refresh` calls (docs/adr/096, "What the integrator wires").
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';

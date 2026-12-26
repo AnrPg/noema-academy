@@ -1,5 +1,5 @@
 /**
- * LrsStore and LrsQueue in memory, as cloud/sql/institutions/058_lrs_wellbeing.sql: the generated row rules (policyOf), the
+ * LrsStore and LrsQueue in memory, as cloud/sql/institutions/060_lrs_wellbeing.sql: the generated row rules (policyOf), the
  * column grants (the sealed credentials and pseudonym key are written, never read back by a person's store) and the worker's
  * functions inst.lrs_enqueue, lrs_claim and lrs_finish, worked out from the tables. Its tables live in the memory tenancy's
  * (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.

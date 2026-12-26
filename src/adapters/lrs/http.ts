@@ -1,5 +1,5 @@
 /**
- * The worker's LRS sender (plan S1-LRS, docs/adr/094): one POST of a batch of xAPI statements to `<endpoint>/statements`,
+ * The worker's LRS sender (plan S1-LRS, docs/adr/097): one POST of a batch of xAPI statements to `<endpoint>/statements`,
  * with HTTP Basic (the school's key and secret) and the X-Experience-API-Version header. It goes through the pinned fetch
  * (src/adapters/tool-http/pinned-fetch.ts): https on 443 to a public name only, connected to the address it checked, no
  * redirect followed; it gives up after `timeoutMs`. Only the status of the answer counts.

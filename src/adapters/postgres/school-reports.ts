@@ -1,5 +1,5 @@
 /**
- * SchoolReportsStore over cloud/sql/institutions/056_school_reports.sql (plan S1-REP, docs/adr/092), in the tenancy
+ * SchoolReportsStore over cloud/sql/institutions/058_school_reports.sql (plan S1-REP, docs/adr/095), in the tenancy
  * transaction: row-level security names the person; the answers and the approved texts are given by the security-definer
  * functions inst.evaluation_answer_rows and evaluation_comment_rows (only once shown), how many answered by
  * inst.evaluation_answer_count; the triggers keep one answer per learner who answered, while the evaluation is open, and

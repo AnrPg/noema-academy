@@ -1,4 +1,4 @@
--- noema-api: the school's learning aggregates (plan LX-INST, docs/adr/093): per unit of the school and learning outcome,
+-- noema-api: the school's learning aggregates (plan LX-INST, docs/adr/096): per unit of the school and learning outcome,
 -- how many of its classes teach, set work on and examine the outcome, and where the unit's learners stand on it week by
 -- week over the term — counts only, worked out by the worker from the school's structure, the answers learners share
 -- under their share contracts (009_share.sql) and the person-approved diagnoses of final exams (054_exam_diagnosis.sql).
@@ -267,7 +267,7 @@ begin
   execute 'alter table inst.role_definitions drop constraint if exists role_definitions_actions_check';
   execute format('alter table inst.role_definitions add constraint role_definitions_actions_check check (cardinality(actions) between 1 and %s and actions <@ array[%s]::text[])',
                  cardinality(v), (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
-  -- S1-REP's kept reports (056): this file's tab `programme_learning`, read by whoever may overview the unit's learning
+  -- S1-REP's kept reports (058): this file's tab `programme_learning`, read by whoever may overview the unit's learning
   -- (audience `learning`); added to what the checks hold, so that every kind stays whatever order the files run in
   if to_regclass('inst.report_snapshots') is not null then
     v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.report_snapshots', 'report_snapshots_kind_check')

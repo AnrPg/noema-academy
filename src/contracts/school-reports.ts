@@ -1,5 +1,5 @@
 /**
- * A school's reports, its staff's workload, the anonymous course evaluation and the exports (plan S1-REP, docs/adr/092),
+ * A school's reports, its staff's workload, the anonymous course evaluation and the exports (plan S1-REP, docs/adr/095),
  * shared by the operations' schemas, the SchoolReportsStore port, its adapters and the features of src/features/analytics
  * and src/features/integrations (exports.ts, export-formats.ts).
  *
@@ -55,9 +55,9 @@ export const SCHOOL_REPORT_LIMITS = Object.freeze({
 
 /**
  * The tabs of the school's reports. A report kind added later (LX-INST's programme learning) is added here, to the
- * sources of src/features/analytics/application/school-reports.ts and to the SQL check of 056_school_reports.sql.
- * `programme_learning` is LX-INST's (docs/adr/093): PROGRAMME_REPORT's tab, kept and exported as the others are, its check
- * extended by 057_programme_learning.sql.
+ * sources of src/features/analytics/application/school-reports.ts and to the SQL check of 058_school_reports.sql.
+ * `programme_learning` is LX-INST's (docs/adr/096): PROGRAMME_REPORT's tab, kept and exported as the others are, its check
+ * extended by 059_programme_learning.sql.
  */
 export const REPORT_KINDS = ['attendance', 'results', 'homework', 'exams', 'workload', 'programme_learning'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
@@ -231,7 +231,7 @@ export const evaluationClosed = (e: Pick<Evaluation, 'status' | 'closesAt'>, now
 
 /**
  * What an export is: a report as CSV or as rows ready for a spreadsheet (XLSX), a class's results as OneRoster 1.2 CSV;
- * `xapi` is kept for S1-LRS (statements to a learning record store, docs/adr/092 "Extension points").
+ * `xapi` is kept for S1-LRS (statements to a learning record store, docs/adr/095 "Extension points").
  */
 export const EXPORT_KINDS = ['report_csv', 'report_sheet', 'oneroster_results', 'xapi'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];

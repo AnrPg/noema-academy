@@ -1546,7 +1546,7 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-GRD`.
-- Contexts: C19, C20. ADR: 010, 092. Μοτίβα: Read model, k-anonymity.
+- Contexts: C19, C20. ADR: 010, 095. Μοτίβα: Read model, k-anonymity.
 - Αρχεία: `src/features/analytics`, `src/features/integrations/application/exports.ts`, `src/features/integrations/domain/export-formats.ts`.
 - Λειτουργίες (17): `integ.export_oneroster_results`, `integ.export_report`, `integ.get_export`, `integ.list_exports`, `report.close_evaluation`, `report.get_evaluation`, `report.get_evaluation_results`, `report.get_institution_report`, `report.get_teacher_workload`, `report.list_evaluation_comments`, `report.list_evaluation_forms`, `report.list_evaluations`, `report.moderate_evaluation_comment`, `report.open_evaluation`, `report.refresh`, `report.save_evaluation_form`, `report.submit_evaluation`.
 - Γεγονότα (8): `EvaluationClosed`, `EvaluationCommentModerated`, `EvaluationFormSaved`, `EvaluationOpened`, `EvaluationSubmitted`, `OneRosterExportRequested`, `ReportExportRequested`, `ReportRefreshed`.
@@ -1560,7 +1560,7 @@ flowchart TB
 
 - Φάση 4, πακέτο LX, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-REP`, `LX-CLASS`.
-- Contexts: C19. ADR: 018, 023, 093. Μοτίβα: Read model, k-anonymity.
+- Contexts: C19. ADR: 018, 023, 096. Μοτίβα: Read model, k-anonymity.
 - Αρχεία: `src/features/analytics/application/programme.ts`, `src/features/analytics/domain/programme.ts`, `src/features/analytics/domain/programme.test.ts`.
 - Λειτουργίες (1): `report.get_programme_learning`.
 - Γεγονότα (1): `ProgrammeLearningRefreshed`.
@@ -1574,7 +1574,7 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `integrations`, μέγεθος M, κίνδυνος H.
 - Προαπαιτεί: `S1-REP`, `L2-AGT`.
-- Contexts: C20, C16, C11. ADR: 021, 024, 094. Μοτίβα: Adapter, Escalation.
+- Contexts: C20, C16, C11. ADR: 021, 024, 097. Μοτίβα: Adapter, Escalation.
 - Αρχεία: `src/features/integrations/lrs`, `src/features/agents/wellbeing`.
 - Λειτουργίες (14): `agents.get_wellbeing_alert`, `agents.get_wellbeing_rules`, `agents.list_wellbeing_alerts`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`, `agents.scan_wellbeing`, `agents.set_wellbeing_rules`, `integ.configure_lrs`, `integ.export_xapi`, `integ.get_lrs_status`, `integ.list_lrs_statements`, `integ.remove_lrs`, `integ.retry_lrs_statements`, `integ.set_lrs_sending`.
 - Γεγονότα (9): `LrsConfigured`, `LrsRemoved`, `LrsSendingSet`, `LrsStatementsRetried`, `WellbeingAlertReviewed`, `WellbeingAlertRouted`, `WellbeingRulesSet`, `WellbeingScanned`, `XapiExportRequested`.

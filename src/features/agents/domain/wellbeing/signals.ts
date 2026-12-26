@@ -1,5 +1,5 @@
 /**
- * The signals of a wellbeing alert (plan S1-LRS, docs/adr/094): explainable patterns that are not sensitive in themselves,
+ * The signals of a wellbeing alert (plan S1-LRS, docs/adr/097): explainable patterns that are not sensitive in themselves,
  * worked out from the times of a learner's hand-ins and the marks of their lessons against the school's thresholds — each
  * with what was measured, the threshold and the records it rests on, so a person sees why. Pure: the caller passes the facts,
  * the time and the school's time zone. Nothing here infers a feeling, reads a camera, a microphone or a voice, or reads what

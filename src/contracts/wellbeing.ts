@@ -1,5 +1,5 @@
 /**
- * Wellbeing alerts (plan S1-LRS, docs/adr/094; proposal code Μ5), context C16 with C11: shared by the operations' schemas
+ * Wellbeing alerts (plan S1-LRS, docs/adr/097; proposal code Μ5), context C16 with C11: shared by the operations' schemas
  * (catalog/wellbeing.ts), the WellbeingStore port and its adapters, and the feature
  * (src/features/agents/{domain,application}/wellbeing).
  *

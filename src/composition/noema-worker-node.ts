@@ -50,7 +50,7 @@ const randomFill = (buf: Uint8Array): Uint8Array => {
   return buf;
 };
 
-/** HMAC-SHA-256 of a message under a key given as hex, as hex (a learner's pseudonym in a school's LRS, docs/adr/094) */
+/** HMAC-SHA-256 of a message under a key given as hex, as hex (a learner's pseudonym in a school's LRS, docs/adr/097) */
 export async function hmacHex(keyHex: string, message: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', Buffer.from(keyHex, 'hex'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))).toString('hex');
@@ -108,7 +108,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: WEBHOOK_SUBSCRIBER, kind: 'webhook', events: WEBHOOK_EVENTS },
     webhookConsumer({ queue: hooks.queue, now: Date.now }),
   );
-  // S1-LRS: the learning events become the statements of the schools whose learning record store is active (docs/adr/094);
+  // S1-LRS: the learning events become the statements of the schools whose learning record store is active (docs/adr/097);
   // subscribed before the erasure saga, as the webhooks are
   const lrsQueue = pgLrsQueue(sql);
   worker.subscribe(LRS_SUBSCRIBER, lrsConsumer({ queue: lrsQueue, now: Date.now }));
@@ -262,7 +262,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       run: () => publishDueAnnouncements({ transact: tenancy, now: Date.now, newId, due: pgDueAnnouncements(sql) }),
     },
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
-    // LX-INST: the school's learning aggregates, once a day per tenant or within the hour of a refresh asked for (docs/adr/093)
+    // LX-INST: the school's learning aggregates, once a day per tenant or within the hour of a refresh asked for (docs/adr/096)
     { id: 'noema.worker.programme', every: 900_000, run: () => refreshProgrammeLearning(programme) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },

@@ -299,7 +299,7 @@ export const EXPORT_PARTS = [
   'portfolio_pieces',
   'portfolio_comments',
   // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
-  // answers name no one, docs/adr/092), and the receipts of the exports they made
+  // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',
   'report_exports',
 ] as const;

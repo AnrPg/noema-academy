@@ -449,7 +449,7 @@ begin
        limit $2)' using p_now, lim;
     get diagnostics n = row_count; out := out || jsonb_build_object('oral_checks', n);
   end if;
-  -- wellbeing alerts (058_lrs_wellbeing.sql), with their history, counted from their last change (dynamic: later table)
+  -- wellbeing alerts (060_lrs_wellbeing.sql), with their history, counted from their last change (dynamic: later table)
   if 'wellbeing_alerts' = any (run) and to_regclass('inst.wellbeing_alerts') is not null then
     execute 'delete from inst.wellbeing_alerts d where d.ctid in (
       select x.ctid from inst.wellbeing_alerts x
@@ -458,7 +458,7 @@ begin
        limit $2)' using p_now, lim;
     get diagnostics n = row_count; out := out || jsonb_build_object('wellbeing_alerts', n);
   end if;
-  -- the record of the learning record store (058_lrs_wellbeing.sql), what no longer waits, from its making
+  -- the record of the learning record store (060_lrs_wellbeing.sql), what no longer waits, from its making
   if 'lrs_statements' = any (run) and to_regclass('inst.lrs_statements') is not null then
     execute 'delete from inst.lrs_statements d where d.ctid in (
       select x.ctid from inst.lrs_statements x

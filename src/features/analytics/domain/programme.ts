@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates, worked out (plan LX-INST, docs/adr/093). Pure: the worker hands in the school's
+ * The school's learning aggregates, worked out (plan LX-INST, docs/adr/096). Pure: the worker hands in the school's
  * structure (ProgrammeSources) and the evidence of the window (ProgrammeEvidence) and keeps what comes out.
  *
  *  · The window: the term of the school's calendar that holds today (an open one first), else the last one that ended,

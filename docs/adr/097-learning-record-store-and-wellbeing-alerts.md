@@ -1,4 +1,4 @@
-# ADR 094 · A school's learning record store and its wellbeing alerts
+# ADR 097 · A school's learning record store and its wellbeing alerts
 
 * **Status:** accepted (2026-12-26); plan task S1-LRS of phase 4 (docs/plan/INSTITUTIONS_PLAN.md, codes Λ3, Μ5); the owner's
   decisions for phase 4 (wellbeing alerts are read by two roles only — the school counsellor and a role only for them, the
@@ -11,7 +11,7 @@
 * **See:** ADR 010 (contexts: C20 integrations, C16 learning agents), 016 and 039 (the switches), 019 and 024 (L2-AGT: codes
   with params, human oversight), 034 (webhooks: the worker's send queue and its address checks), 075 (S1-HIER: the tree and
   the unit roles), 077 (S1-ENR: guardian links), 079 (S1-SSO: sealed secrets, roster ids), 081 (S1-CLS: attendance),
-  091 (S1-GRD: early warnings, the pattern followed here), 092 (S1-REP: reports and exports), TH1-NOT (notifications).
+  091 (S1-GRD: early warnings, the pattern followed here), 095 (S1-REP: reports and exports), TH1-NOT (notifications).
 
 ## Decision
 
@@ -23,7 +23,7 @@
   hand-ins and attendance), how a learner is named (`LRS_ACTORS`) and on what basis (`LRS_BASES`), sending or paused.
 - The key and secret of the LRS are sealed by the server's secret box (`NOEMA_SECRETS_KEY`, as the roster sources' and SSO
   secrets) and kept with a key of the school's pseudonyms (32 random bytes, sealed too). The API's role may write these
-  two columns and never read them (column grants of 058); the card shows the first characters of the key only. Without the
+  two columns and never read them (column grants of 060); the card shows the first characters of the key only. Without the
   server's key nothing is configured (`no_secrets`).
 - Data minimisation: a learner is, by default, a pseudonym of the school — the HMAC-SHA-256 of their id under the school's
   key, made by the worker when it sends, never stored — as the account name of an xAPI Agent whose homePage is the
@@ -47,7 +47,7 @@
 - The managers alone (an owner or admin of the tenant) configure and read it, as people (an agent or a service is refused:
   `person_acts`). Operations: integ.configure_lrs, integ.get_lrs_status, integ.set_lrs_sending, integ.remove_lrs,
   integ.list_lrs_statements, integ.retry_lrs_statements.
-- The screen "Exports and learning record store" (UI-4): A, two cards — S1-REP's exports (ADR 092) and the LRS
+- The screen "Exports and learning record store" (UI-4): A, two cards — S1-REP's exports (ADR 095) and the LRS
   (integ.get_lrs_status; its actions the commands above); B and C read the same. The mapping of a learning event to a
   statement is one pure function (`statementOf` in src/features/integrations/domain/lrs/statements.ts) that an xAPI export
   of S1-REP may use as it is.
@@ -87,7 +87,7 @@
   the explanation (`inst.wellbeing.explain`, `inst.wellbeing.explain_not`), the history and what the reader may do.
 - Classed as high-risk under the AI Act's Annex III (education: it monitors learners, minors among them) though no model
   is used: the conservative reading, as the early warnings of ADR 091. docs/compliance: RISK_MAP S1-LRS, DPIA §6,
-  record P35, TECHNICAL_FILE and INSTRUCTIONS_FOR_USE (Μ5).
+  record P36, TECHNICAL_FILE and INSTRUCTIONS_FOR_USE (Μ5).
 
 ### Data, audit, retention, erasure
 
@@ -104,7 +104,7 @@
 
 ## Consequences
 
-- 058_lrs_wellbeing.sql: the five tables and their policies (090), the two roles in `unit_roles`, the trigger that keeps
+- 060_lrs_wellbeing.sql: the five tables and their policies (090), the two roles in `unit_roles`, the trigger that keeps
   wellbeing actions out of defined roles, the security-definer answers, the worker's functions, the queue
   `integrations_lrs`, the lists of features, notification kinds and unit actions; 006 and 031 sweep and erase.
 - noema-worker runs a loop that sends what is due (needs `NOEMA_SECRETS_KEY`; without it nothing is sent).

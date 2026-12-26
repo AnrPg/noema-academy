@@ -1,5 +1,5 @@
 /**
- * Wellbeing alerts (plan S1-LRS, docs/adr/094; code Μ5), on the server (noema-api), context C16 with C11. Two roles, and
+ * Wellbeing alerts (plan S1-LRS, docs/adr/097; code Μ5), on the server (noema-api), context C16 with C11. Two roles, and
  * only they, see an alert: the school counsellor and the wellbeing alert reviewer (unit roles `counsellor` and
  * `wellbeing_reviewer`), for the learners at or below the unit their role is given in; to anyone else an alert does not exist.
  * Signals are explainable patterns that are not sensitive in themselves (a drop of handed-in work, a drop of attendance,

@@ -1,5 +1,5 @@
 /**
- * The school's learning aggregates in memory (plan LX-INST, docs/adr/093), as cloud/sql/institutions/057_programme_learning.sql:
+ * The school's learning aggregates in memory (plan LX-INST, docs/adr/096), as cloud/sql/institutions/059_programme_learning.sql:
  * the run, coverage and result cells read by the generated row rules (policyOf), a refresh asked for by a manager or
  * whoever may overview the root unit, and the worker's functions (the tenants due, their structure and evidence, saving a
  * run). Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.

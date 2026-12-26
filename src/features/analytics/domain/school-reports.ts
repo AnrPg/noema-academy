@@ -1,5 +1,5 @@
 /**
- * The school's reports worked out (plan S1-REP, docs/adr/092). Pure.
+ * The school's reports worked out (plan S1-REP, docs/adr/095). Pure.
  *
  *  · A report is a table over a part of the school's tree: its top row (the school, or the unit asked for), each unit
  *    below it and each class, in the tree's order (units and classes by name) — never ordered by a number.
@@ -391,7 +391,7 @@ export function weeklyMinutes(windows: readonly { readonly start: string; readon
   return windows.reduce((s, w) => s + Math.max(0, m(w.end) - m(w.start)), 0);
 }
 
-/* ── the school's learning aggregates as a tab (LX-INST, docs/adr/093) ──────────────────────────────────────────────── */
+/* ── the school's learning aggregates as a tab (LX-INST, docs/adr/096) ──────────────────────────────────────────────── */
 
 /**
  * The tab of programme learning (PROGRAMME_REPORT): per unit of the scope (no class row: a class's results are never shown

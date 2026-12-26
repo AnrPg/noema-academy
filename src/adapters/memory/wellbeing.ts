@@ -1,5 +1,5 @@
 /**
- * WellbeingStore in memory, as cloud/sql/institutions/058_lrs_wellbeing.sql: the generated row rules (policyOf, with
+ * WellbeingStore in memory, as cloud/sql/institutions/060_lrs_wellbeing.sql: the generated row rules (policyOf, with
  * inst.person_wellbeing_for_learner answered by wellbeingForFor), the triggers (a review is of its alert's learner; an alert
  * keeps its learner and how it was raised) and the security-definer answers (inst.wellbeing_learners, wellbeing_facts,
  * wellbeing_counsellors, wellbeing_contacts), worked out from the tables. Its tables live in the memory tenancy's

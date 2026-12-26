@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * The WellbeingStore contract (plan S1-LRS, docs/adr/094): every adapter passes it, with the same answers as
- * cloud/sql/institutions/058_lrs_wellbeing.sql and the generated policies. Strict access: an alert and its history are
+ * The WellbeingStore contract (plan S1-LRS, docs/adr/097): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/060_lrs_wellbeing.sql and the generated policies. Strict access: an alert and its history are
  * read and written only by a counsellor or a wellbeing alert reviewer whose role (given in a unit) reaches the learner —
  * never the tenant's owner, a teacher, the learner; an invitation to talk is the counsellor's alone; the learners within
  * reach, their facts, the counsellors and the people to invite are answered only to whom the role reaches.

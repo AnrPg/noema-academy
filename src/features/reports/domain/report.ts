@@ -70,7 +70,7 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 // calendar: a person's calendar feed (i18n/inst-calendar, docs/adr/085);
 // exam: a school's exams, item bank, variants and oral sheets (i18n/inst-exam, docs/adr/087);
 // diagnosis: the diagnosis after an exam's score is final (i18n/inst-diagnosis, docs/adr/090);
-// programme: the school's learning aggregates (i18n/inst-programme, docs/adr/093)
+// programme: the school's learning aggregates (i18n/inst-programme, docs/adr/096)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',

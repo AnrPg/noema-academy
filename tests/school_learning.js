@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan LX-INST (docs/adr/093): the school's learning aggregates, over the operation bus, in memory.
+// Gate of plan LX-INST (docs/adr/096): the school's learning aggregates, over the operation bus, in memory.
 // A school with a section, two departments and four classes; learners share their answers (share contracts, E1-SHARE),
 // lesson plans name outcomes, an exam diagnosis approved by a person outranks practice (a draft one counts for nothing).
 // The worker works the read model out (ProgrammeWork over the memory tables) and emits ProgrammeLearningRefreshed; the
@@ -70,7 +70,7 @@ const ok = (cond, what) => {
   handleSchoolOperations(bus, { ...deps, random, dns: fixedDns() });
   handleUnitRoleOperations(bus, deps);
   handleProgrammeOperations(bus, { transact: store.transact, now: clock });
-  // S1-REP's reports and exports, where this report is a tab (docs/adr/092, 093)
+  // S1-REP's reports and exports, where this report is a tab (docs/adr/095, 096)
   handleSchoolReportOperations(bus, deps);
   handleExportOperations(bus, deps);
   const work = memoryProgrammeWork(store);
@@ -349,7 +349,7 @@ const ok = (cond, what) => {
   now += 4 * DAY;
   ok(data(await get({}, 'o')).run?.stale === true, 'a run older than three days is stale');
 
-  /* S1-REP's tab (docs/adr/092): kept as a report snapshot, exported, and its refresh asks the worker for the next run */
+  /* S1-REP's tab (docs/adr/095): kept as a report snapshot, exported, and its refresh asks the worker for the next run */
   const cal = data(
     await run(
       'org.define_calendar',

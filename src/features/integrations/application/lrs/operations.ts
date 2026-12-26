@@ -1,5 +1,5 @@
 /**
- * A school's learning record store on the operation bus (plan S1-LRS, docs/adr/094): integ.configure_lrs,
+ * A school's learning record store on the operation bus (plan S1-LRS, docs/adr/097): integ.configure_lrs,
  * integ.get_lrs_status, integ.set_lrs_sending, integ.remove_lrs, integ.list_lrs_statements, integ.retry_lrs_statements.
  * Every call runs as the signed-in person in one unit of work, so row-level security applies and a change commits with its
  * event and its audit entry.

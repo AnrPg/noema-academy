@@ -1,5 +1,5 @@
 /**
- * The anonymous course evaluation worked out (plan S1-REP, docs/adr/092). Pure.
+ * The anonymous course evaluation worked out (plan S1-REP, docs/adr/095). Pure.
  *
  *  · A questionnaire holds 1 to 30 questions: Likert (1 to 5), a choice among 2 to 10 options (one, or several), free text.
  *  · A learner's answers are checked against the questions they answer; free text goes apart from the rest.

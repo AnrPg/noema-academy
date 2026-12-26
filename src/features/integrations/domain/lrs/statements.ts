@@ -1,5 +1,5 @@
 /**
- * The app's learning events as xAPI statements (plan S1-LRS, docs/adr/094): one mapping, used by the worker's send queue
+ * The app's learning events as xAPI statements (plan S1-LRS, docs/adr/097): one mapping, used by the worker's send queue
  * and open to the xAPI export of S1-REP (integ.export_xapi), so both say the same thing the same way. Pure.
  *
  *  · The actor is an account of the school's homePage: a pseudonym (an HMAC of the learner's id under the school's key, made

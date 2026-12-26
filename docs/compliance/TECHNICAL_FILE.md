@@ -188,7 +188,7 @@ It is no AI system and takes no decision about a person.
 
 ### Μ5
 
-- **Status:** built (S1-LRS, phase 4, ADR 094). Wellbeing alerts (`agents.scan_wellbeing`, `agents.list_wellbeing_alerts`,
+- **Status:** built (S1-LRS, phase 4, ADR 097). Wellbeing alerts (`agents.scan_wellbeing`, `agents.list_wellbeing_alerts`,
   `agents.get_wellbeing_alert`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`): a sudden drop of
   hand-ins, a sudden drop of attendance and many hand-ins late at night, over the school's window and against its
   thresholds (`src/features/agents/domain/wellbeing/signals.ts`). Counts and shares with fixed thresholds, no model; each

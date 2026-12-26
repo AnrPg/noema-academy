@@ -574,7 +574,7 @@
   },
   "inst.notify.kind.wellbeing.escalated.title": "A wellbeing alert was handed to you",
   "@inst.notify.kind.wellbeing.escalated.title": {
-    "description": "A notification of kind wellbeing.escalated in the list (what happened): a wellbeing alert was handed to the counsellor (S1-LRS, docs/adr/094). One short sentence; to the counsellor only."
+    "description": "A notification of kind wellbeing.escalated in the list (what happened): a wellbeing alert was handed to the counsellor (S1-LRS, docs/adr/097). One short sentence; to the counsellor only."
   },
   "inst.notify.kind.wellbeing.escalated.name": "Wellbeing alerts handed to you",
   "@inst.notify.kind.wellbeing.escalated.name": {

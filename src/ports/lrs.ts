@@ -1,8 +1,8 @@
 /**
- * A school's learning record store (plan S1-LRS, docs/adr/094).
+ * A school's learning record store (plan S1-LRS, docs/adr/097).
  *
  *  · LrsStore runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level security
- *    (TABLE_POLICIES in src/contracts/authz.ts) and cloud/sql/institutions/058_lrs_wellbeing.sql decide: the tenant's
+ *    (TABLE_POLICIES in src/contracts/authz.ts) and cloud/sql/institutions/060_lrs_wellbeing.sql decide: the tenant's
  *    managers keep the configuration and read the record; the sealed credentials and the pseudonym key are written, never
  *    read back (column grants).
  *  · LrsQueue is the worker's: it turns a learning event into statements for a school whose LRS is active and wants their
