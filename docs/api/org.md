@@ -1585,7 +1585,8 @@ Output:
               "programme_learning",
               "lrs",
               "wellbeing_alerts",
-              "graduation"
+              "graduation",
+              "credentials"
             ]
           },
           "enabled": {
@@ -3309,7 +3310,8 @@ Input:
         "programme_learning",
         "lrs",
         "wellbeing_alerts",
-        "graduation"
+        "graduation",
+        "credentials"
       ]
     },
     "enabled": {
@@ -3365,7 +3367,8 @@ Output:
         "programme_learning",
         "lrs",
         "wellbeing_alerts",
-        "graduation"
+        "graduation",
+        "credentials"
       ]
     },
     "enabled": {

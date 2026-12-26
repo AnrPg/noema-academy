@@ -832,6 +832,9 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // counsellors, and a counsellor invites someone to talk; neither names a signal or a note
             { all: [{ is: { column: 'kind', value: 'wellbeing.escalated' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'wellbeing.contact' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // credentials (docs/adr/104, 105): the office tells a holder of a credential issued to them, or revoked
+            { all: [{ is: { column: 'kind', value: 'cred.issued' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            { all: [{ is: { column: 'kind', value: 'cred.revoked' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],

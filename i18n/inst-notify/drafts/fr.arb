@@ -148,5 +148,9 @@
   "inst.notify.kind.wellbeing.escalated.title": "Une alerte de bien-être t’a été transmise",
   "inst.notify.kind.wellbeing.escalated.name": "Alertes de bien-être qui te sont transmises",
   "inst.notify.kind.wellbeing.contact.title": "Un conseiller aimerait te parler",
-  "inst.notify.kind.wellbeing.contact.name": "Invitations du conseiller à parler"
+  "inst.notify.kind.wellbeing.contact.name": "Invitations du conseiller à parler",
+  "inst.notify.kind.cred.issued.title": "Tu as une nouvelle attestation",
+  "inst.notify.kind.cred.issued.name": "Certificats et attestations délivrés pour toi",
+  "inst.notify.kind.cred.revoked.title": "Une de tes attestations a été révoquée",
+  "inst.notify.kind.cred.revoked.name": "Révocations de tes attestations"
 }

@@ -335,6 +335,15 @@ export const SETTINGS: readonly SettingDescriptor[] = [
     directionFrom: T,
     codes: ['Η1', 'Η2', 'Η3'],
   }),
+  // certificates, verifiable credentials, micro-credentials and wallet offers (docs/adr/104, 105)
+  def('credentials.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Η4', 'Η5', 'Η6', 'Η7'],
+  }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured
