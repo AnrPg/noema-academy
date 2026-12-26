@@ -98,6 +98,18 @@ export async function meetingsOfPerson(tx: TenancyTx, tenantId: string, personId
   return [...all.values()].sort((a, b) => a.startsAt - b.startsAt || a.id.localeCompare(b.id));
 }
 
+/**
+ * The Roadmaps of a class held back from the person at `now`: those whose whole-Roadmap release has not opened yet.
+ * None for the class's teachers and the tenant's managers, who prepare them. Whatever the switch `schedule` says: content
+ * held back stays held back while the feature is off (docs/adr/080). Run it in a unit of work as that person.
+ */
+export async function heldBackRoadmaps(tx: TenancyTx, tenantId: string, classId: string, now: number): Promise<ReadonlySet<string>> {
+  const [standing, membership] = await Promise.all([tx.classroom.standing(tenantId, classId), tx.tenancy.myMembership(tenantId)]);
+  if (standing.teacher || holds(membership, MANAGERS)) return new Set();
+  const releases = await tx.schedule.releases(tenantId, classId);
+  return new Set(releases.filter(r => r.stepId === null && !isOpen(r.opensAt, now)).map(r => r.roadmapId));
+}
+
 /** Where the class's calendar is read: its own unit, else the class space's unit, else the school's root (null: none). */
 async function calendarUnitOf(tx: TenancyTx, space: ClassSpace): Promise<string | null> {
   const own = await tx.school.unitOfClass(space.tenantId, space.id);

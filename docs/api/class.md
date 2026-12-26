@@ -377,6 +377,101 @@ Example (teacher): A class for Year 2
 {"tenantId":"tn_abc123","title":"Physics, Year 2"}
 ```
 
+## `class.export_ics`
+
+The same lessons as class.get_timetable as an iCalendar file (RFC 5545, times in UTC) to import into a calendar app once. A calendar that stays up to date is a feed of its own (integ.get_feed_url).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C4 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/class/export-ics` |
+| MCP | `noema_class_export_ics` |
+| Scopes | `class:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "teacherId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "resourceId": {
+      "type": "string",
+      "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "filename": {
+      "type": "string"
+    },
+    "contentType": {
+      "enum": [
+        "text/calendar"
+      ]
+    },
+    "ics": {
+      "type": "string"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "filename",
+    "contentType",
+    "ics",
+    "count"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My lessons into my calendar
+
+```json
+{"tenantId":"tn_abc123","from":"2027-01-11","to":"2027-02-28"}
+```
+
 ## `class.get_space`
 
 A class: its title, its vault folder, the Roadmaps attached to it (each member’s app adds them to their library) and its members (the caller alone, unless a teacher of it or a manager).
@@ -761,6 +856,247 @@ Example (learner): What is new in my class
 {"tenantId":"tn_abc123","classId":"cl_abc123"}
 ```
 
+## `class.get_timetable`
+
+A week (or any span up to 62 days) of lessons: the caller’s own (the classes they learn or teach in and the lessons they teach) by default; a class’s (its members and the managers; with its timetable), a teacher’s (themselves and the tenant’s staff) or a room’s (any member). Each lesson with its day and times in the tenant’s time zone, the exact instants, its teacher and its room.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C4 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/class/get-timetable` |
+| MCP | `noema_class_get_timetable` |
+| Scopes | `class:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "teacherId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "resourceId": {
+      "type": "string",
+      "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "view": {
+      "enum": [
+        "me",
+        "class",
+        "teacher",
+        "room"
+      ]
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "meetings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^mt_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classTitle": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "starts": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "ends": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "teacherId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "resourceId": {
+            "type": "string",
+            "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+          },
+          "room": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "day",
+          "starts",
+          "ends",
+          "from",
+          "to",
+          "teacherId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "timetable": {
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ts_[A-Za-z0-9_-]{6,64}$"
+              },
+              "weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "starts": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "ends": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "teacherId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "resourceId": {
+                "type": "string",
+                "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+              }
+            },
+            "required": [
+              "id",
+              "weekday",
+              "starts",
+              "ends",
+              "teacherId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "classId",
+        "timeZone",
+        "revision",
+        "slots"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "view",
+    "timeZone",
+    "from",
+    "to",
+    "meetings"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My week
+
+```json
+{"tenantId":"tn_abc123","from":"2027-01-11","to":"2027-01-17"}
+```
+
+Example (admin): Room 12 this week
+
+```json
+{"tenantId":"tn_abc123","from":"2027-01-11","to":"2027-01-17","resourceId":"rs_room012"}
+```
+
 ## `class.list_spaces`
 
 The classes of a tenant the caller belongs to: a learner’s, a guardian’s or a teacher’s own; every class for a manager. Newest first.
@@ -1118,4 +1454,204 @@ Example (teacher): Announce the next topic
 
 ```json
 {"tenantId":"tn_abc123","classId":"cl_abc123","body":"Next week: Newton’s laws. Read chapter 3 first.","pinned":true}
+```
+
+## `class.set_timetable`
+
+Set a class’s weekly timetable from a day until a day: its slots (a weekday, a start and an end in the tenant’s time zone, the teacher — one of the class’s teachers, the caller by default — and the room). It gives a lesson for each slot on every school day of the class’s calendar (holidays and days outside a term are skipped); each lesson with a room reserves it. Lessons that already began stay; later ones of the old timetable go and give their rooms back. Refused when a teacher teaches elsewhere then (teacher_clash) or a room is taken (room_clash), naming the first clash. A teacher of the class or a manager. Refused when the revision moved on (0: the first).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C4 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/class/set-timetable` |
+| MCP | `noema_class_set_timetable` |
+| Scopes | `class:write` |
+| Emits | `TimetableChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "until": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "starts": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "ends": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "teacherId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "resourceId": {
+            "type": "string",
+            "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+          }
+        },
+        "required": [
+          "weekday",
+          "starts",
+          "ends"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 40
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "revision",
+    "from",
+    "until",
+    "slots"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "timetable": {
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ts_[A-Za-z0-9_-]{6,64}$"
+              },
+              "weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "starts": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "ends": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "teacherId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "resourceId": {
+                "type": "string",
+                "pattern": "^rs_[A-Za-z0-9_-]{6,64}$"
+              }
+            },
+            "required": [
+              "id",
+              "weekday",
+              "starts",
+              "ends",
+              "teacherId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "classId",
+        "timeZone",
+        "revision",
+        "slots"
+      ],
+      "additionalProperties": false
+    },
+    "meetings": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "replaced": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skippedDays": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "timetable",
+    "meetings",
+    "replaced",
+    "skippedDays"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Maths on Monday and Thursday mornings in room 12
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","revision":0,"from":"2027-01-11","until":"2027-06-15","slots":[{"weekday":1,"starts":"08:15","ends":"09:00","resourceId":"rs_room012"},{"weekday":4,"starts":"10:10","ends":"10:55","resourceId":"rs_room012"}]}
 ```

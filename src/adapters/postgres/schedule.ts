@@ -13,7 +13,7 @@ import type { SqlClient } from '../../ports/sql.ts';
 type Num = number | string;
 const num = (v: Num | null): number | null => (v === null ? null : Number(v));
 const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
-const json = <T>(v: unknown): T => (typeof v === 'string' ? (JSON.parse(v) as T) : (v as T));
+const json = (v: unknown): unknown => (typeof v === 'string' ? (JSON.parse(v) as unknown) : v);
 
 interface SyllabusRow {
   tenant_id: string;
@@ -31,7 +31,7 @@ const syllabusOf = (r: SyllabusRow): Syllabus =>
     classId: r.class_id,
     roadmapId: r.roadmap_id,
     steps: Object.freeze(
-      json<SyllabusStep[]>(r.steps).map(s => Object.freeze({ stepId: s.stepId, title: s.title, on: s.on ?? null })),
+      (json(r.steps) as SyllabusStep[]).map(s => Object.freeze({ stepId: s.stepId, title: s.title, on: s.on ?? null })),
     ),
     updatedBy: r.updated_by,
     updatedAt: Number(r.updated_at),
@@ -85,10 +85,10 @@ const timetableOf = (r: TimetableRow): Timetable =>
     from: day(r.from_day),
     until: day(r.until_day),
     slots: Object.freeze(
-      json<TimetableSlot[]>(r.slots).map(s =>
+      (json(r.slots) as TimetableSlot[]).map(s =>
         Object.freeze({
           id: s.id,
-          weekday: Number(s.weekday),
+          weekday: s.weekday,
           starts: s.starts,
           ends: s.ends,
           teacherId: s.teacherId,
@@ -156,12 +156,12 @@ export function pgScheduleStore(tx: SqlClient): ScheduleStore {
       const rows =
         expected === 0
           ? await tx.query<{ class_id: string }>(
-              `insert into inst.class_syllabi (${SYLLABUS}) values ($1, $2, $3, $4::jsonb, $5, $6, 1)
+              `insert into inst.class_syllabi (${SYLLABUS}) values ($1, $2, $3, ($4::text)::jsonb, $5, $6, 1)
                on conflict (tenant_id, class_id, roadmap_id) do nothing returning class_id`,
               [s.tenantId, s.classId, s.roadmapId, steps, s.updatedBy, s.updatedAt],
             )
           : await tx.query<{ class_id: string }>(
-              `update inst.class_syllabi set steps = $4::jsonb, updated_by = $5, updated_at = $6, revision = $7 + 1
+              `update inst.class_syllabi set steps = ($4::text)::jsonb, updated_by = $5, updated_at = $6, revision = $7 + 1
                 where tenant_id = $1 and class_id = $2 and roadmap_id = $3 and revision = $7 returning class_id`,
               [s.tenantId, s.classId, s.roadmapId, steps, s.updatedBy, s.updatedAt, expected],
             );
@@ -204,12 +204,12 @@ export function pgScheduleStore(tx: SqlClient): ScheduleStore {
       const rows =
         expected === 0
           ? await tx.query<{ class_id: string }>(
-              `insert into inst.timetables (${TIMETABLE}) values ($1, $2, $3, $4::date, $5::date, $6::jsonb, $7, $8, 1)
+              `insert into inst.timetables (${TIMETABLE}) values ($1, $2, $3, $4::date, $5::date, ($6::text)::jsonb, $7, $8, 1)
                on conflict (tenant_id, class_id) do nothing returning class_id`,
               [t.tenantId, t.classId, t.timeZone, t.from, t.until, slots, t.setBy, t.setAt],
             )
           : await tx.query<{ class_id: string }>(
-              `update inst.timetables set time_zone = $3, from_day = $4::date, until_day = $5::date, slots = $6::jsonb, set_by = $7,
+              `update inst.timetables set time_zone = $3, from_day = $4::date, until_day = $5::date, slots = ($6::text)::jsonb, set_by = $7,
                       set_at = $8, revision = $9 + 1
                 where tenant_id = $1 and class_id = $2 and revision = $9 returning class_id`,
               [t.tenantId, t.classId, t.timeZone, t.from, t.until, slots, t.setBy, t.setAt, expected],

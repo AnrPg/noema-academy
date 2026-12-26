@@ -222,14 +222,17 @@ const ok = (cond, what) => {
   ok(!whole.open && whole.stepId === undefined, 'the whole Roadmap can be held back too');
   const syl = data(await run('plan.get_syllabus', { tenantId, classId: c2b }, 'l')).syllabi[0];
   ok(!syl.open && syl.steps.every(s => !s.open) && syl.steps[1].opensAt === new Date(UTC(1, 25, 6)).toISOString(), 'held back as a whole: every step waits for it, even one whose own time passed');
+  const listed = async who => (data(await run('class.get_space', { tenantId, classId: c2b }, who)).roadmaps ?? []).map(r => r.roadmapId).join();
+  ok((await listed('l')) === '' && (await listed('t')) === 'cmaths01', 'held back as a whole: the learner’s class does not list it yet; its teacher sees it');
   ok(why(await run('plan.schedule_release', { tenantId, classId: c2b, roadmapId: 'cmaths01', on: '2027-02-30', at: '08:00' }, 't')) === 'release_time', 'a real day');
-  ok(why(await run('plan.schedule_release', { tenantId, classId: c2b, roadmapId: 'cmaths01', stepId: 'decimals', on: '2027-01-18', at: '24:00' }, 't')) === 'input.invalid', 'a real time');
+  ok(code(await run('plan.schedule_release', { tenantId, classId: c2b, roadmapId: 'cmaths01', stepId: 'decimals', on: '2027-01-18', at: '24:00' }, 't')) === 'input.invalid', 'a real time');
   const sched = data(await run('plan.get_release_schedule', { tenantId, classId: c2b }, 'l'));
   ok(sched.releases.map(r => r.stepId ?? '*').join() === 'decimals,*,percent,algebra' && sched.next === new Date(UTC(1, 25, 6)).toISOString(), `the schedule in the order things open, with what opens next: ${sched.releases.map(r => r.stepId ?? '*').join()}`);
   ok(code(await run('plan.get_release_schedule', { tenantId, classId: c2b }, 'm')) === 'state.not_found', "another class's learner reads nothing");
   const cleared = await run('plan.schedule_release', { tenantId, classId: c2b, roadmapId: 'cmaths01', clear: true }, 't');
   ok(code(cleared) === 'ok' && data(cleared).cleared && data(await run('plan.get_syllabus', { tenantId, classId: c2b }, 'l')).syllabi[0].open, 'cleared: open at once');
   ok(code(await run('plan.schedule_release', { tenantId, classId: c2b, roadmapId: 'cmaths01', clear: true }, 't')) === 'ok', 'cleared again: nothing to do');
+  ok((await listed('l')) === 'cmaths01', 'and the learner’s class lists it');
 
   // a second tenant in another zone: the same wall-clock time, its own instant
   const tutor = 'tn_london01';
@@ -254,16 +257,18 @@ const ok = (cond, what) => {
   ok(pw[0]?.from === new Date(UTC(3, 26, 17)).toISOString() && pw[1]?.from === new Date(UTC(4, 2, 16)).toISOString() && pw.every(m => m.starts === '17:00'), '17:00 London before and after its change to summer time');
 
   /* 5 · a new timetable mid-term: lessons given stay, later ones go and give their rooms back */
+  // Monday 15 February, 14:00 in Athens: that morning's lesson was given; 7 Mondays and 7 Thursdays (25 March aside) are
+  // still to come, and the new timetable gives the 8 Wednesdays from 17 February to 7 April
   now = UTC(2, 15, 12);
   const re = await run(
     'class.set_timetable',
     { tenantId, classId: c2b, revision: 1, from: '2027-01-11', until: '2027-04-08', slots: [{ weekday: 3, starts: '11:00', ends: '11:45', resourceId: room }] },
     't',
   );
-  ok(code(re) === 'ok' && data(re).replaced === 15 && data(re).meetings === 7 && data(re).timetable.revision === 2, `from 15 February on: 15 lessons replaced by 7 on Wednesdays: ${data(re).replaced}, ${data(re).meetings}`);
+  ok(code(re) === 'ok' && data(re).replaced === 14 && data(re).meetings === 8 && data(re).timetable.revision === 2, `from 15 February, 14:00 on: 14 lessons replaced by 8 on Wednesdays: ${data(re).replaced}, ${data(re).meetings}`);
   const jan = week(await run('class.get_timetable', { tenantId, classId: c2b, from: '2027-01-11', to: '2027-01-17' }, 't'));
   const feb = week(await run('class.get_timetable', { tenantId, classId: c2b, from: '2027-02-15', to: '2027-02-21' }, 't'));
-  ok(jan.length === 2 && feb.length === 1 && feb[0].day === '2027-02-17', 'January keeps its lessons; from 15 February, Wednesdays only');
+  ok(jan.length === 2 && feb.map(m => m.day).join() === '2027-02-15,2027-02-17', `January and that Monday morning keep their lessons; then Wednesdays only: ${feb.map(m => m.day).join()}`);
   ok(code(await run('org.reserve_resource', { tenantId, resourceId: room, from: '2027-02-18T08:30:00Z', to: '2027-02-18T09:00:00Z', title: 'Meeting' }, 's')) === 'ok', 'Thursday’s room is free again');
 
   /* 6 · the switch: off hides it all, the data stays */

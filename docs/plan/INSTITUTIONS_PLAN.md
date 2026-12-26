@@ -1406,7 +1406,7 @@ flowchart TB
 
 - Φάση 4, πακέτο D1, ροή εργασίας `planning`, μέγεθος M, κίνδυνος L.
 - Προαπαιτεί: `C4-SPACE`, `S1-HIER`.
-- Contexts: C5, C6. ADR: 010. Μοτίβα: Scheduler.
+- Contexts: C5, C6. ADR: 010, 080. Μοτίβα: Scheduler.
 - Αρχεία: `src/features/planning`.
 - Λειτουργίες (8): `class.export_ics`, `class.get_timetable`, `class.set_timetable`, `plan.attach_roadmap`, `plan.get_release_schedule`, `plan.get_syllabus`, `plan.schedule_release`, `plan.schedule_steps`.
 - Γεγονότα (4): `ContentReleaseScheduled`, `PlanRoadmapAttached`, `StepsScheduled`, `TimetableChanged`.

@@ -46,12 +46,12 @@ test('a syllabus: steps in order, once, days kept; dated by hand; spread over le
   assert.equal(syllabusSteps([{ id: 'a', title: '  ' }]), null, 'no title');
   const before = [{ stepId: 'b', title: 'B', on: '2027-01-12' }];
   const steps = syllabusSteps([{ id: 'a', title: ' Fractions  one ' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }], before);
+  assert.ok(steps);
   assert.deepEqual(steps, [
     { stepId: 'a', title: 'Fractions one', on: null },
     { stepId: 'b', title: 'B', on: '2027-01-12' },
     { stepId: 'c', title: 'C', on: null },
   ]);
-  if (!steps) return;
   assert.deepEqual(dateSteps(steps, [{ stepId: 'z', on: null }]), { rule: 'step_unknown', stepId: 'z' });
   assert.deepEqual(dateSteps(steps, [{ stepId: 'a', on: '2027-02-30' }]), { rule: 'release_time', stepId: 'a' });
   const dated = dateSteps(steps, [{ stepId: 'a', on: '2027-01-11' }, { stepId: 'b', on: null }]);

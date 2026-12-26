@@ -126,7 +126,7 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.schedule.saveSyllabus(syllabus('t'), 0)), false, 'there already');
       const read = await run('l', tx => tx.schedule.syllabus(TN, CL, RM));
       assert.equal(read?.revision, 1);
-      assert.deepEqual(read?.steps, syllabus('t').steps);
+      assert.deepEqual(read.steps, syllabus('t').steps);
       assert.equal(await run('m', tx => tx.schedule.syllabus(TN, CL, RM)), null, 'a learner of no such class');
       assert.equal(await run('u', tx => tx.schedule.syllabus(TN, CL, RM)), null, 'a teacher of another class');
       const next = syllabus('o', { steps: [{ stepId: 's1', title: 'Fractions', on: '2027-01-11' }], revision: 2 });
@@ -135,7 +135,7 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
       const again = await run('t', tx => tx.schedule.syllabi(TN, CL));
       assert.equal(again.length, 1);
       assert.equal(again[0]?.revision, 2);
-      assert.equal(again[0]?.steps[0]?.on, '2027-01-11');
+      assert.equal(again[0].steps[0]?.on, '2027-01-11');
     });
 
     test('releases: one per Roadmap and step, replaced, dropped; read in the order they open', async () => {
@@ -152,7 +152,7 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
         [`s2@${String(3 * H)}`, `*@${String(5 * H)}`],
       );
       assert.equal(seen[0]?.on, '2027-01-11');
-      assert.equal(seen[0]?.at, '08:00');
+      assert.equal(seen[0].at, '08:00');
       assert.deepEqual(await run('m', tx => tx.schedule.releases(TN, CL)), []);
       assert.equal(await run('l', tx => tx.schedule.dropRelease(TN, CL, RM, 's2')), false, 'a learner drops nothing');
       assert.equal(await run('t', tx => tx.schedule.dropRelease(TN, CL, RM, 's2')), true);

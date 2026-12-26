@@ -338,6 +338,24 @@ begin
       execute 'update inst.reservations set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('reservations_cancelled_by', n);
     end if;
+    -- a class's schedule (046_schedule.sql): what the person dated, released or timetabled stays for the class,
+    -- anonymised; the lessons they teach keep their place with the teacher anonymised
+    if to_regclass('inst.meetings') is not null then
+      execute 'update inst.class_syllabi set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_syllabi_updated_by', n);
+      execute 'update inst.content_releases set scheduled_by = $3 where tenant_id = $1 and scheduled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('content_releases_scheduled_by', n);
+      execute 'update inst.timetables set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('timetables_set_by', n);
+      execute 'update inst.timetables t set slots = (select jsonb_agg(case when x->>''teacherId'' = $2 then jsonb_set(x, ''{teacherId}'', to_jsonb($3::text)) else x end order by k)
+                 from jsonb_array_elements(t.slots) with ordinality as e(x, k))
+               where t.tenant_id = $1 and t.slots @> jsonb_build_array(jsonb_build_object(''teacherId'', $2::text))' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('timetables_teacher', n);
+      execute 'update inst.meetings set teacher_id = $3 where tenant_id = $1 and teacher_id = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('meetings_teacher_id', n);
+      execute 'update inst.meetings set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('meetings_cancelled_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then
