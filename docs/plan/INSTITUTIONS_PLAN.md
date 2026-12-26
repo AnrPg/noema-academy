@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 457 λειτουργίες API/MCP, 273 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 458 λειτουργίες API/MCP, 274 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1576,8 +1576,8 @@ flowchart TB
 - Προαπαιτεί: `S1-REP`, `L2-AGT`.
 - Contexts: C20, C16, C11. ADR: 021, 024, 094. Μοτίβα: Adapter, Escalation.
 - Αρχεία: `src/features/integrations/lrs`, `src/features/agents/wellbeing`.
-- Λειτουργίες (13): `agents.get_wellbeing_alert`, `agents.get_wellbeing_rules`, `agents.list_wellbeing_alerts`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`, `agents.scan_wellbeing`, `agents.set_wellbeing_rules`, `integ.configure_lrs`, `integ.get_lrs_status`, `integ.list_lrs_statements`, `integ.remove_lrs`, `integ.retry_lrs_statements`, `integ.set_lrs_sending`.
-- Γεγονότα (8): `LrsConfigured`, `LrsRemoved`, `LrsSendingSet`, `LrsStatementsRetried`, `WellbeingAlertReviewed`, `WellbeingAlertRouted`, `WellbeingRulesSet`, `WellbeingScanned`.
+- Λειτουργίες (14): `agents.get_wellbeing_alert`, `agents.get_wellbeing_rules`, `agents.list_wellbeing_alerts`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`, `agents.scan_wellbeing`, `agents.set_wellbeing_rules`, `integ.configure_lrs`, `integ.export_xapi`, `integ.get_lrs_status`, `integ.list_lrs_statements`, `integ.remove_lrs`, `integ.retry_lrs_statements`, `integ.set_lrs_sending`.
+- Γεγονότα (9): `LrsConfigured`, `LrsRemoved`, `LrsSendingSet`, `LrsStatementsRetried`, `WellbeingAlertReviewed`, `WellbeingAlertRouted`, `WellbeingRulesSet`, `WellbeingScanned`, `XapiExportRequested`.
 - Παραδοτέα: xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review).
 - Αποδοχή: Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.
 - Πύλη: tests/lrs_wellbeing.js

@@ -386,6 +386,60 @@ begin
 end $$;
 revoke all on function inst.lrs_finish(text, jsonb, text, bigint, bigint, integer, text) from public;
 
+-- an xAPI export of a class (integ.export_xapi, S1-REP's exports): its learning facts over [p_from, p_to) as the queue would
+-- make them — the kinds the school chose, no learner an erasure is under way for, on the basis of consent only learners
+-- whose learning_data consent is given — each with the roster's id, the first p_limit in time; with the school's actor,
+-- homePage and sealed pseudonym key (the server's key opens it; the credentials are never read). The tenant's managers
+-- only: nothing for anyone else, nor for a school without an LRS.
+create or replace function inst.lrs_export(p_tenant text, p_class text, p_from bigint, p_to bigint, p_limit integer)
+returns table (actor text, home_page text, pseudonym_key text, facts jsonb)
+  language plpgsql stable security definer set search_path = pg_catalog, inst as $$
+declare
+  c inst.lrs_configs;
+begin
+  if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return; end if;
+  select * into c from inst.lrs_configs l where l.tenant_id = p_tenant;
+  if c.tenant_id is null then return; end if;
+  return query
+  select c.actor, c.home_page, c.pseudonym_key, coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'id', y.id, 'learnerId', y.learner_id, 'classId', y.class_id, 'kind', y.kind, 'object', y.object,
+             'objectId', y.object_id, 'score', y.score, 'occurredAt', y.occurred_at,
+             'rosterId', (select min(e.external_id) from inst.external_ids e
+                           where e.tenant_id = p_tenant and e.kind = 'person' and e.internal_id = y.learner_id and e.state = 'active'))
+             order by y.occurred_at, y.id)
+      from (
+        select inst.lrs_statement_id(p_tenant || '|' || x.kind || '|' || x.object_id || '|' || x.learner_id || '|' || x.version::text) as id,
+               x.*
+          from (
+            select 'submitted' as kind, s.learner_id, s.class_id, 'assignment' as object, s.assignment_id as object_id,
+                   null::integer as score, s.submitted_at as occurred_at, s.version::integer as version
+              from inst.submissions s
+             where 'submitted' = any (c.kinds) and s.tenant_id = p_tenant and s.class_id = p_class and s.status = 'submitted'
+               and s.submitted_at >= p_from and s.submitted_at < p_to
+            union all
+            select 'attended', a.learner_id, a.class_id, 'lesson', a.lesson_id, null::integer, a.lesson_at, 1
+              from inst.attendance_records a
+             where 'attended' = any (c.kinds) and a.tenant_id = p_tenant and a.class_id = p_class and a.mark in ('present', 'late')
+               and a.lesson_at >= p_from and a.lesson_at < p_to
+            union all
+            select 'scored', g.learner_id, g.class_id, 'grade', g.id, g.score, g.taken_at, 1
+              from inst.grade_entries g
+             where 'scored' = any (c.kinds) and g.tenant_id = p_tenant and g.class_id = p_class
+               and g.taken_at >= p_from and g.taken_at < p_to
+               and not exists (select 1 from inst.grade_entries r where r.tenant_id = p_tenant and r.replaces = g.id)
+          ) x
+         where not exists (select 1 from inst.erasure_requests r
+                            where r.tenant_id = p_tenant and r.subject_id = x.learner_id and r.status in ('requested', 'running'))
+           and (c.basis = 'school' or exists (select 1 from inst.consents q
+                                                where q.tenant_id = p_tenant and q.subject_id = x.learner_id
+                                                  and q.purpose = 'learning_data' and q.status = 'given'))
+         order by x.occurred_at, 1
+         limit greatest(0, p_limit)
+      ) y), '[]'::jsonb);
+end $$;
+revoke all on function inst.lrs_export(text, text, bigint, bigint, integer) from public;
+
 -- a write in the name of a person whose data in the tenant is being erased is refused (042's check)
 do $$
 declare
@@ -473,6 +527,7 @@ do $$ begin
     execute 'revoke update on inst.wellbeing_reviews from noema_app';
     execute 'grant execute on function inst.person_wellbeing_for_learner(text, text, text), inst.wellbeing_learners(text), inst.wellbeing_facts(text, text[], bigint, bigint), inst.wellbeing_counsellors(text, text), inst.wellbeing_contacts(text, text, text) to noema_app';
     execute 'grant execute on function inst.lrs_enqueue(jsonb, bigint), inst.lrs_claim(bigint, integer), inst.lrs_finish(text, jsonb, text, bigint, bigint, integer, text) to noema_app';
+    execute 'grant execute on function inst.lrs_export(text, text, bigint, bigint, integer) to noema_app';
   end if;
   -- the worker's queue of the learning events (pgmq.create needs the owner: created here, not by the worker)
   if exists (select 1 from pg_extension where extname = 'pgmq') then

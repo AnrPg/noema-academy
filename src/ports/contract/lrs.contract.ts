@@ -156,6 +156,44 @@ export function lrsContract(name: string, make: LrsFactory): void {
       assert.deepEqual(await run('o', tx => tx.lrs.counts(TN, T0)), { pending: 0, sent: 1, failed: 0, cancelled: 0 });
     });
 
+    test('an export: a class’s facts as the queue would say them, for its managers alone, with consent as the school asks', async () => {
+      const { transact, queue } = await make();
+      const run = await gradeSchool(() => transact);
+      await run('t', tx => tx.gradebook.record(entry('ge_lrsx00001', 'l', 8000)));
+      await run('t', tx => tx.gradebook.record(entry('ge_lrsx00002', 'm', 4000)));
+      const window = (who: string) => run(who, tx => tx.lrs.exportSource(TN, 'cl_tclass1', T0, T0 + 10_000, 100));
+      assert.equal(await window('o'), null, 'no LRS: nothing');
+      await run('o', tx => tx.lrs.saveConfig(config('o', { kinds: ['submitted'] }), SEALED, 0));
+      const none = await window('o');
+      assert.ok(none);
+      assert.deepEqual(
+        [none.actor, none.homePage, none.pseudonymKey, none.facts],
+        ['pseudonym', defaultHomePage(TN), SEALED.pseudonymKey, []],
+      );
+      assert.equal('credentials' in none, false, 'never the credentials');
+      await run('o', tx => tx.lrs.saveConfig(config('o', { revision: 2 }), { credentials: null, pseudonymKey: null }, 1));
+      const got = await window('o');
+      assert.deepEqual((got?.facts ?? []).map(f => [f.kind, f.object, f.objectId, f.learnerId, f.score, f.occurredAt, f.rosterId]).sort(), [
+        ['scored', 'grade', 'ge_lrsx00001', 'l', 8000, T0 + 1000, null],
+        ['scored', 'grade', 'ge_lrsx00002', 'm', 4000, T0 + 1000, null],
+      ]);
+      assert.equal(got?.facts.length, 2);
+      assert.equal((await run('o', tx => tx.lrs.exportSource(TN, 'cl_tclass1', T0, T0 + 10_000, 1)))?.facts.length, 1, 'at most the limit');
+      assert.deepEqual(
+        (await run('o', tx => tx.lrs.exportSource(TN, 'cl_tclass1', T0 + 2000, T0 + 10_000, 100)))?.facts,
+        [],
+        'outside the window',
+      );
+      assert.equal(await window('t'), null, 'a teacher exports nothing');
+      // the same statement the queue makes, by id
+      assert.equal(await queue.enqueue(graded('ev_x1', 'ge_lrsx00001'), T0 + 10), 1);
+      const queued = (await run('o', tx => tx.lrs.statements(TN, { limit: 10 })))[0];
+      assert.ok(queued);
+      assert.equal(got.facts.find(f => f.objectId === 'ge_lrsx00001')?.id, queued.id);
+      await run('o', tx => tx.lrs.saveConfig(config('o', { basis: 'consent', revision: 3 }), { credentials: null, pseudonymKey: null }, 2));
+      assert.deepEqual((await window('o'))?.facts, [], 'on the basis of consent: only learners who gave it');
+    });
+
     test('paused: nothing is added or sent; removed: what waits is cancelled, the record stays', async () => {
       const { transact, queue } = await make();
       const run = await gradeSchool(() => transact);

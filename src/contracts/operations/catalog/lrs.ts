@@ -22,6 +22,9 @@ import {
   LRS_STATUSES,
   XAPI_VERSIONS,
 } from '../../lrs.ts';
+import { CLASS_ID_PATTERN } from '../../classroom.ts';
+import { PERIOD_ID_PATTERN } from '../../school.ts';
+import { EXPORT_RECEIPT } from './school-reports.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const PERSON = str({ minLength: 1, maxLength: 200 });
@@ -72,6 +75,36 @@ const statement = obj(
 );
 
 export const LRS_OPERATIONS: readonly OperationDescriptor[] = [
+  command({
+    name: 'integ.export_xapi',
+    context: 'C20',
+    summary:
+      'Export a class’s learning over a term of the school’s calendar as xAPI statements (JSON), made as the school’s learning record store sends them: its actor (a pseudonym per school, or the learner’s id in the roster: a learner without one is left out and counted), the kinds of statement it chose, no learner whose erasure is under way and, on the basis of consent, only learners who gave it; no name or e-mail. Audited, with a receipt (rows, sha-256), never the content; integ.get_export makes it again. A manager, a person; needs the switches report_exports and lrs and a connected LRS.',
+    audiences: [...MANAGERS],
+    input: obj({ tenantId: TENANT_ID, classId: str({ pattern: CLASS_ID_PATTERN }), termId: str({ pattern: PERIOD_ID_PATTERN }) }, [
+      'tenantId',
+      'classId',
+      'termId',
+    ]),
+    output: obj(
+      {
+        receipt: EXPORT_RECEIPT,
+        content: str(),
+        mediaType: oneOf(['application/json']),
+        statements: int({ minimum: 0 }),
+        withoutRosterId: int({ minimum: 0 }),
+      },
+      ['receipt', 'content', 'mediaType', 'statements', 'withoutRosterId'],
+    ),
+    errors: [...errors, 'state.not_found'],
+    emits: ['XapiExportRequested'],
+    idempotent: false,
+    examples: [
+      { title: 'A class’s term as xAPI', audience: 'admin', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', termId: 'cp_term0001' } },
+    ],
+    nextActions: ['integ.get_export', 'integ.list_exports'],
+    runs: 'server',
+  }),
   command({
     name: 'integ.configure_lrs',
     context: 'C20',

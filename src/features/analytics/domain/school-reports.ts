@@ -390,3 +390,84 @@ export function weeklyMinutes(windows: readonly { readonly start: string; readon
   };
   return windows.reduce((s, w) => s + Math.max(0, m(w.end) - m(w.start)), 0);
 }
+
+/* ── the school's learning aggregates as a tab (LX-INST, docs/adr/093) ──────────────────────────────────────────────── */
+
+/**
+ * The tab of programme learning (PROGRAMME_REPORT): per unit of the scope (no class row: a class's results are never shown
+ * on their own), how many outcomes its classes teach and examine, and where its learners stand on every outcome together at
+ * the end of the run's window. The numbers come as the worker kept them: a result held back there (fewer than five
+ * learners, one teacher, differencing) is suppressed here, so no new figure about learners is worked out.
+ */
+export const PROGRAMME_COLUMNS: readonly ReportColumn[] = [
+  col('outcomes', 'count', false),
+  col('outcomesTaught', 'count', false),
+  col('outcomesExamined', 'count', false),
+  col('learners', 'count', true),
+  col('mastered', 'bp', true),
+  col('developing', 'bp', true),
+  col('notYet', 'bp', true),
+  col('computed', 'day', false),
+];
+
+/** What the run kept for a unit: its coverage rows, and its cell of every outcome together at the window's last week. */
+export interface ProgrammeUnitFacts {
+  readonly coverage: readonly { readonly taught: number; readonly examined: number }[];
+  readonly all: {
+    readonly n: number;
+    readonly counted: number;
+    readonly mastered: number;
+    readonly developing: number;
+    readonly notYet: number;
+    readonly hidden: string | null;
+  } | null;
+}
+
+export function programmeReport(
+  scope: Scope,
+  span: Span,
+  /** the school's root unit: the top row of the whole school */
+  rootId: string | null,
+  run: { readonly outcomes: number; readonly computed: string } | null,
+  facts: ReadonlyMap<string, ProgrammeUnitFacts>,
+): ReportTable {
+  const whole = scope.unitId === null;
+  const tree = treeRows({ ...scope, classes: [] })
+    // the whole school's top row is its root unit's: the root's own row is not repeated
+    .filter((r, i) => !(i > 0 && whole && r.id === rootId))
+    .map(r => (whole && r.parentId === rootId ? { ...r, parentId: null } : r));
+  const aboutLearners = PROGRAMME_COLUMNS.filter(c => c.learners).map(c => c.key);
+  const rows: ReportRow[] = tree.map((r, i) => {
+    const f = facts.get((i === 0 ? (scope.unitId ?? rootId) : r.id) ?? '');
+    const all = f?.all ?? null;
+    const off = all === null || all.hidden !== null;
+    return {
+      level: r.level,
+      id: r.id,
+      parentId: r.parentId,
+      label: r.label,
+      learners: off ? 0 : all.n,
+      cells: {
+        outcomes: run?.outcomes ?? 0,
+        outcomesTaught: (f?.coverage ?? []).filter(c => c.taught > 0).length,
+        outcomesExamined: (f?.coverage ?? []).filter(c => c.examined > 0).length,
+        learners: off ? null : all.n,
+        mastered: off ? null : shareOf(all.mastered, all.counted),
+        developing: off ? null : shareOf(all.developing, all.counted),
+        notYet: off ? null : shareOf(all.notYet, all.counted),
+        computed: run?.computed ?? null,
+      },
+      suppressed: off ? aboutLearners : [],
+    };
+  });
+  return {
+    kind: 'programme_learning',
+    unitId: scope.unitId,
+    termId: span.termId,
+    from: span.from,
+    to: span.to,
+    minGroup: MIN_GROUP,
+    columns: PROGRAMME_COLUMNS,
+    rows,
+  };
+}

@@ -17,6 +17,7 @@ import type {
   LrsBatch,
   LrsConfig,
   LrsCounts,
+  LrsExportSource,
   LrsSecrets,
   LrsStatement,
   LrsStatementStatus,
@@ -40,6 +41,13 @@ export interface LrsStore {
   counts(tenantId: string, since: number): Promise<LrsCounts>;
   /** Put failed (and cancelled, with `cancelled`) statements back in the queue, due at `at`: how many. */
   retry(tenantId: string, at: number, o: { readonly cancelled: boolean; readonly limit: number }): Promise<number>;
+  /**
+   * What an xAPI export of a class over [from, to) holds (integ.export_xapi, S1-REP's exports): the statements its learning
+   * facts give as the queue would make them — the kinds the school chose, no learner an erasure is under way for and, on the
+   * basis of consent, only learners whose consent to learning_data is given — with the school's actor, homePage and sealed
+   * pseudonym key (never the credentials). At most `limit` facts, the first in time. Null: no LRS, or not a manager's.
+   */
+  exportSource(tenantId: string, classId: string, from: number, to: number, limit: number): Promise<LrsExportSource | null>;
 }
 
 export interface LrsQueue {

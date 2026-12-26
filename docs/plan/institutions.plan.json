@@ -4479,6 +4479,7 @@
     "agents.scan_wellbeing",
     "agents.set_wellbeing_rules",
     "integ.configure_lrs",
+    "integ.export_xapi",
     "integ.get_lrs_status",
     "integ.list_lrs_statements",
     "integ.remove_lrs",
@@ -4493,7 +4494,8 @@
     "WellbeingAlertReviewed",
     "WellbeingAlertRouted",
     "WellbeingRulesSet",
-    "WellbeingScanned"
+    "WellbeingScanned",
+    "XapiExportRequested"
    ],
    "acceptance": "Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.",
    "gate_fixture": "tests/lrs_wellbeing.js",

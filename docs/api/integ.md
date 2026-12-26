@@ -1508,7 +1508,8 @@ Input:
         "results",
         "homework",
         "exams",
-        "workload"
+        "workload",
+        "programme_learning"
       ]
     },
     "format": {
@@ -1640,6 +1641,148 @@ Example (admin): Attendance as CSV
 
 ```json
 {"tenantId":"tn_abc123","report":"attendance","termId":"cp_term0001","format":"csv"}
+```
+
+## `integ.export_xapi`
+
+Export a class’s learning over a term of the school’s calendar as xAPI statements (JSON), made as the school’s learning record store sends them: its actor (a pseudonym per school, or the learner’s id in the roster: a learner without one is left out and counted), the kinds of statement it chose, no learner whose erasure is under way and, on the basis of consent, only learners who gave it; no name or e-mail. Audited, with a receipt (rows, sha-256), never the content; integ.get_export makes it again. A manager, a person; needs the switches report_exports and lrs and a connected LRS.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/export-xapi` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `XapiExportRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "termId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "report_csv",
+            "report_sheet",
+            "oneroster_results",
+            "xapi"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "snapshotId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "requestedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "params",
+        "snapshotId",
+        "rows",
+        "sha256",
+        "requestedBy",
+        "requestedAt"
+      ],
+      "additionalProperties": false
+    },
+    "content": {
+      "type": "string"
+    },
+    "mediaType": {
+      "enum": [
+        "application/json"
+      ]
+    },
+    "statements": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "withoutRosterId": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "receipt",
+    "content",
+    "mediaType",
+    "statements",
+    "withoutRosterId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): A class’s term as xAPI
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","termId":"cp_term0001"}
 ```
 
 ## `integ.get_export`

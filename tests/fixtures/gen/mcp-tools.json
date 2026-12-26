@@ -1044,6 +1044,126 @@
     }
   },
   {
+    "name": "noema_agents_scan_wellbeing",
+    "title": "agents.scan_wellbeing",
+    "description": "Look for wellbeing signals among the learners your wellbeing role reaches (a counsellor or a wellbeing alert reviewer, or an agent for them): from the times of hand-ins and the marks of attendance only, against the school’s thresholds. A learner with signals gets a new alert — a draft until a person reviews it, marked as an agent’s when an agent scanned — or their open alert is updated. Answers counts only. No emotion, camera, voice or text is read.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "learners": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "raised": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "updated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "learners",
+            "raised",
+            "updated",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_assess_check_blueprint",
     "title": "assess.check_blueprint",
     "description": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.",
@@ -6397,7 +6517,9 @@
                       "grades",
                       "class_posts",
                       "tutor_ledger",
-                      "oral_checks"
+                      "oral_checks",
+                      "wellbeing_alerts",
+                      "lrs_statements"
                     ]
                   },
                   "days": {
@@ -10208,7 +10330,7 @@
         },
         "role": {
           "type": "string",
-          "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+          "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
         }
       },
       "required": [
@@ -10252,7 +10374,7 @@
             },
             "role": {
               "type": "string",
-              "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+              "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
             },
             "roleName": {
               "type": "string"
@@ -10273,7 +10395,9 @@
                   "record.support",
                   "library.approve",
                   "announcement.publish",
-                  "learning.overview"
+                  "learning.overview",
+                  "wellbeing.review",
+                  "wellbeing.counsel"
                 ]
               }
             },
@@ -11012,11 +11136,13 @@
               "record.support",
               "library.approve",
               "announcement.publish",
-              "learning.overview"
+              "learning.overview",
+              "wellbeing.review",
+              "wellbeing.counsel"
             ]
           },
           "minItems": 1,
-          "maxItems": 13
+          "maxItems": 15
         }
       },
       "required": [
@@ -11067,7 +11193,9 @@
                   "record.support",
                   "library.approve",
                   "announcement.publish",
-                  "learning.overview"
+                  "learning.overview",
+                  "wellbeing.review",
+                  "wellbeing.counsel"
                 ]
               }
             },
@@ -11339,7 +11467,9 @@
             "record.support",
             "library.approve",
             "announcement.publish",
-            "learning.overview"
+            "learning.overview",
+            "wellbeing.review",
+            "wellbeing.counsel"
           ]
         },
         "personId": {
@@ -11418,7 +11548,9 @@
                 "record.support",
                 "library.approve",
                 "announcement.publish",
-                "learning.overview"
+                "learning.overview",
+                "wellbeing.review",
+                "wellbeing.counsel"
               ]
             },
             "reasons": {
@@ -12667,11 +12799,13 @@
               "record.support",
               "library.approve",
               "announcement.publish",
-              "learning.overview"
+              "learning.overview",
+              "wellbeing.review",
+              "wellbeing.counsel"
             ]
           },
           "minItems": 1,
-          "maxItems": 28
+          "maxItems": 30
         },
         "expiresAt": {
           "type": "string",
@@ -12737,7 +12871,9 @@
                   "record.support",
                   "library.approve",
                   "announcement.publish",
-                  "learning.overview"
+                  "learning.overview",
+                  "wellbeing.review",
+                  "wellbeing.counsel"
                 ]
               }
             },
@@ -13388,7 +13524,9 @@
                             "record.support",
                             "library.approve",
                             "announcement.publish",
-                            "learning.overview"
+                            "learning.overview",
+                            "wellbeing.review",
+                            "wellbeing.counsel"
                           ]
                         },
                         "via": {
@@ -13448,7 +13586,9 @@
                         "record.support",
                         "library.approve",
                         "announcement.publish",
-                        "learning.overview"
+                        "learning.overview",
+                        "wellbeing.review",
+                        "wellbeing.counsel"
                       ]
                     }
                   },
@@ -14250,7 +14390,9 @@
                   "record.support",
                   "library.approve",
                   "announcement.publish",
-                  "learning.overview"
+                  "learning.overview",
+                  "wellbeing.review",
+                  "wellbeing.counsel"
                 ]
               }
             },
@@ -14395,7 +14537,7 @@
             },
             "role": {
               "type": "string",
-              "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+              "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
             },
             "roleName": {
               "type": "string"
@@ -14416,7 +14558,9 @@
                   "record.support",
                   "library.approve",
                   "announcement.publish",
-                  "learning.overview"
+                  "learning.overview",
+                  "wellbeing.review",
+                  "wellbeing.counsel"
                 ]
               }
             },
@@ -21840,7 +21984,12 @@
                       "progress_reports",
                       "normalisation",
                       "portfolio",
-                      "programme_learning"
+                      "school_reports",
+                      "course_evaluation",
+                      "report_exports",
+                      "programme_learning",
+                      "lrs",
+                      "wellbeing_alerts"
                     ]
                   },
                   "enabled": {
@@ -22889,7 +23038,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+                    "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
                   },
                   "roleName": {
                     "type": "string"
@@ -22910,7 +23059,9 @@
                         "record.support",
                         "library.approve",
                         "announcement.publish",
-                        "learning.overview"
+                        "learning.overview",
+                        "wellbeing.review",
+                        "wellbeing.counsel"
                       ]
                     }
                   },
@@ -22964,7 +23115,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+                    "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
                   },
                   "roleName": {
                     "type": "string"
@@ -22985,7 +23136,9 @@
                         "record.support",
                         "library.approve",
                         "announcement.publish",
-                        "learning.overview"
+                        "learning.overview",
+                        "wellbeing.review",
+                        "wellbeing.counsel"
                       ]
                     }
                   },

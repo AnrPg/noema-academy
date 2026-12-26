@@ -67,6 +67,9 @@ const ok = (cond, what) => {
     'announcement.publish': ['owner', 'admin'],
     // the school's learning aggregates (LX-INST): tenant-wide, the managers; a role given in a unit allows it there and below
     'learning.overview': ['owner', 'admin'],
+    // wellbeing alerts (S1-LRS): never tenant-wide, not even the managers; only the two built-in unit roles hold them
+    'wellbeing.review': [],
+    'wellbeing.counsel': [],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {

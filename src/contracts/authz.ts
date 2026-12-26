@@ -255,6 +255,13 @@ const snapshotReader: RowRule = {
       ],
     },
     { all: [{ is: { column: 'audience', value: 'staff' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+    // LX-INST's programme learning (docs/adr/093): whoever may overview the unit's learning
+    {
+      all: [
+        { is: { column: 'audience', value: 'learning' } },
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } },
+      ],
+    },
   ],
 };
 /** S1-GRD: who sets grade rules — the school's a manager, a unit's also whoever may manage the unit */

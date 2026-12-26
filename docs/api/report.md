@@ -2076,7 +2076,8 @@ Output:
             "results",
             "homework",
             "exams",
-            "workload"
+            "workload",
+            "programme_learning"
           ]
         },
         "unitId": {
@@ -3820,7 +3821,8 @@ Output:
             "results",
             "homework",
             "exams",
-            "workload"
+            "workload",
+            "programme_learning"
           ]
         },
         "unitId": {
@@ -4850,7 +4852,8 @@ Input:
         "results",
         "homework",
         "exams",
-        "workload"
+        "workload",
+        "programme_learning"
       ]
     }
   },
@@ -4878,7 +4881,8 @@ Output:
             "results",
             "homework",
             "exams",
-            "workload"
+            "workload",
+            "programme_learning"
           ]
         },
         "unitId": {

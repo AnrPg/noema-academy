@@ -120,6 +120,10 @@ A cell is held back â€” it keeps only its reason, and every week of it with it â
 - S1-REP's `report.refresh` calls `requestProgrammeRefresh(tx, tenantId, now)` (src/features/analytics/application/
   programme.ts): it asks for the next run (a manager, or whoever may overview the root unit; false otherwise), and the
   worker answers within the hour. Its `ReportRefreshed` event stays S1-REP's.
+- Wired at the merge of phase 4: `programme_learning` is in `REPORT_KINDS` and `REPORT_SOURCES` (one row per unit of the
+  scope, no class row: the school's outcomes, those taught and examined, and the learners and their shares on every outcome
+  together as the last run kept them, a cell the run held back suppressed), 057 adds the kind and the audience `learning`
+  to the checks of `inst.report_snapshots`, and `report.refresh` of it calls `requestProgrammeRefresh`.
 
 ### Erasure, export, retention
 

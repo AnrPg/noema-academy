@@ -13,7 +13,8 @@
  *
  * Extension point (S1-LRS, xAPI): `keepExport` records a receipt, its audit entry and its event for any export kind, and
  * `ExportDeps.regenerate` adds how an export kind is worked out again for integ.get_export (the kind `xapi` is reserved in
- * EXPORT_KINDS and in 056's check).
+ * EXPORT_KINDS and in 056's check). S1-LRS's integ.export_xapi (src/features/integrations/application/lrs/export.ts) uses
+ * both.
  */
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
@@ -34,10 +35,12 @@ export interface ExportContent {
   readonly files?: readonly CsvFile[];
   readonly rows: number;
   readonly snapshotId: string | null;
+  /** the text's media type (default text/csv; S1-LRS's xAPI statements: application/json) */
+  readonly mediaType?: 'text/csv' | 'application/json';
 }
 
 /** The text an export's hash is taken of. */
-export const hashedText = (c: Omit<ExportContent, 'rows' | 'snapshotId'>): string =>
+export const hashedText = (c: Omit<ExportContent, 'rows' | 'snapshotId' | 'mediaType'>): string =>
   c.content ?? (c.sheet ? JSON.stringify(c.sheet) : (c.files ?? []).map(f => `${f.name}\n${f.content}`).join('\n'));
 
 /** How an export kind is worked out again from its receipt (for integ.get_export). */
@@ -92,7 +95,7 @@ export async function keepExport(
   return { receipt, events: await k.emit(tx, [e]) };
 }
 
-const receiptView = (r: ExportReceipt): Record<string, unknown> => ({
+export const receiptView = (r: ExportReceipt): Record<string, unknown> => ({
   id: r.id,
   kind: r.kind,
   params: r.params,
@@ -102,8 +105,8 @@ const receiptView = (r: ExportReceipt): Record<string, unknown> => ({
   requestedBy: r.requestedBy,
   requestedAt: iso(r.requestedAt),
 });
-const contentView = (c: ExportContent): Record<string, unknown> => ({
-  ...(c.content !== undefined ? { content: c.content, mediaType: 'text/csv' } : {}),
+export const contentView = (c: ExportContent): Record<string, unknown> => ({
+  ...(c.content !== undefined ? { content: c.content, mediaType: c.mediaType ?? 'text/csv' } : {}),
   ...(c.sheet !== undefined ? { sheet: c.sheet, mediaType: 'application/json' } : {}),
   ...(c.files !== undefined ? { files: c.files, mediaType: 'text/csv' } : {}),
 });

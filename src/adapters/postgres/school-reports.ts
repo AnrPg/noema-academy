@@ -20,6 +20,7 @@ import type {
   ReportSnapshot,
   ReportTable,
 } from '../../contracts/school-reports.ts';
+import { snapshotAudience } from '../../contracts/school-reports.ts';
 import type { SchoolReportsStore } from '../../ports/school-reports.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -179,17 +180,7 @@ export function pgSchoolReportsStore(tx: SqlClient): SchoolReportsStore {
         `insert into inst.report_snapshots (${SNAPSHOT}, audience) values ($1, $2, $3, $4, $5, ($6::text)::jsonb, $7, $8, $9)
          on conflict (tenant_id, kind, coalesce(unit_id, ''), term_id)
          do update set id = excluded.id, report = excluded.report, refreshed_by = excluded.refreshed_by, refreshed_at = excluded.refreshed_at`,
-        [
-          s.id,
-          s.tenantId,
-          s.kind,
-          s.unitId,
-          s.termId,
-          JSON.stringify(s.table),
-          s.refreshedBy,
-          s.refreshedAt,
-          s.kind === 'workload' ? 'staff' : 'learners',
-        ],
+        [s.id, s.tenantId, s.kind, s.unitId, s.termId, JSON.stringify(s.table), s.refreshedBy, s.refreshedAt, snapshotAudience(s.kind)],
       );
     },
     async snapshot(tenantId, kind, unitId, termId) {

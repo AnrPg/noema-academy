@@ -67,6 +67,7 @@ import { handleReportOperations } from '../features/tutoring/application/reports
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
 import { handleGradesOperations } from '../features/gradebook/application/grades.ts';
 import { handleLrsOperations } from '../features/integrations/application/lrs/operations.ts';
+import { handleXapiExportOperations, xapiRegenerate } from '../features/integrations/application/lrs/export.ts';
 import { handleWellbeingOperations } from '../features/agents/application/wellbeing/operations.ts';
 import { combinedResponses, examSheetResponses } from '../features/gradebook/application/item-responses.ts';
 import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
@@ -716,7 +717,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // S1-LRS adds its xAPI export kind with `regenerate` (and keepExport) of the exports
     handleSchoolReportOperations(own, { transact: tenancy, now, newId });
     handleEvaluationOperations(own, { transact: tenancy, now, newId });
-    handleExportOperations(own, { transact: tenancy, now, newId });
+    const xapiDeps = { transact: tenancy, now, newId, secrets, hmac: hmacHex };
+    handleExportOperations(own, { transact: tenancy, now, newId, regenerate: { xapi: xapiRegenerate(xapiDeps) } });
+    // the xAPI export of a class (S1-LRS, docs/adr/094): the LRS's statements as a file, a receipt among the exports
+    handleXapiExportOperations(own, xapiDeps);
     // a school's learning record store (S1-LRS, docs/adr/094): its credentials sealed with NOEMA_SECRETS_KEY
     handleLrsOperations(own, { transact: tenancy, now, newId, secrets, random: n => crypto.getRandomValues(new Uint8Array(n)) });
     // wellbeing alerts for the counsellor and the wellbeing alert reviewer only (docs/adr/094)

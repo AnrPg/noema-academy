@@ -390,6 +390,8 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'integ.remove_lrs',
     'integ.list_lrs_statements',
     'integ.retry_lrs_statements',
+    // the xAPI export of a class (S1-REP's exports): needs report_exports on too
+    'integ.export_xapi',
   ],
   // wellbeing alerts to the counsellor (docs/adr/094); off, no scan runs and the alerts stay until their retention
   wellbeing_alerts: [

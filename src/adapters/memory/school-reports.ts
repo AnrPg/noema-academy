@@ -6,7 +6,7 @@
  * live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { MIN_GROUP, evaluationClosed } from '../../contracts/school-reports.ts';
+import { MIN_GROUP, evaluationClosed, snapshotAudience } from '../../contracts/school-reports.ts';
 import type {
   Evaluation,
   EvaluationAnswer,
@@ -58,7 +58,7 @@ const ledgerKey = (evaluationId: string, person: string): string => `${evaluatio
 const snapshotRow = (s: ReportSnapshot) => ({
   tenant_id: s.tenantId,
   unit_id: s.unitId,
-  audience: s.kind === 'workload' ? 'staff' : 'learners',
+  audience: snapshotAudience(s.kind),
   refreshed_by: s.refreshedBy,
 });
 const formRow = (f: EvaluationForm) => ({

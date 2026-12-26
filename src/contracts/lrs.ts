@@ -166,6 +166,33 @@ export interface LrsBatch {
   readonly statements: readonly (LrsStatement & { readonly rosterId: string | null })[];
 }
 
+/** One statement of an xAPI export (integ.export_xapi): what the queue would say of a learning fact, with its learner's roster id. */
+export interface LrsExportFact {
+  /** the id the queue gives the same statement (inst.lrs_statement_id): an LRS that has it keeps it once */
+  readonly id: string;
+  readonly learnerId: string;
+  readonly classId: string | null;
+  readonly kind: LrsKind;
+  readonly object: LrsObject;
+  readonly objectId: string;
+  readonly score: number | null;
+  readonly occurredAt: number;
+  /** the learner's id in the school's roster (null: none) */
+  readonly rosterId: string | null;
+}
+
+/**
+ * What an xAPI export of a class reads (LrsStore.exportSource, a manager's): the school's actor and homePage, its pseudonym
+ * key still sealed (opened by the API only to make the pseudonyms; the credentials are never read), and the facts.
+ */
+export interface LrsExportSource {
+  readonly actor: LrsActor;
+  readonly homePage: string;
+  readonly pseudonymKey: string;
+  /** in order of when they happened, at most the limit asked for */
+  readonly facts: readonly LrsExportFact[];
+}
+
 /** A statement as xAPI has it (the part this app writes). */
 export interface XapiStatement {
   readonly id: string;

@@ -56,9 +56,19 @@ export const SCHOOL_REPORT_LIMITS = Object.freeze({
 /**
  * The tabs of the school's reports. A report kind added later (LX-INST's programme learning) is added here, to the
  * sources of src/features/analytics/application/school-reports.ts and to the SQL check of 056_school_reports.sql.
+ * `programme_learning` is LX-INST's (docs/adr/093): PROGRAMME_REPORT's tab, kept and exported as the others are, its check
+ * extended by 057_programme_learning.sql.
  */
-export const REPORT_KINDS = ['attendance', 'results', 'homework', 'exams', 'workload'] as const;
+export const REPORT_KINDS = ['attendance', 'results', 'homework', 'exams', 'workload', 'programme_learning'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
+/**
+ * Who reads a kept report (inst.report_snapshots.audience): reports about learners whoever may see the unit's learners,
+ * the staff's workload whoever may manage the unit, the school's learning aggregates whoever may overview its learning.
+ */
+export const SNAPSHOT_AUDIENCES = ['learners', 'staff', 'learning'] as const;
+export type SnapshotAudience = (typeof SNAPSHOT_AUDIENCES)[number];
+export const snapshotAudience = (kind: ReportKind): SnapshotAudience =>
+  kind === 'workload' ? 'staff' : kind === 'programme_learning' ? 'learning' : 'learners';
 /** the kinds about learners (report.get_institution_report); `workload` is report.get_teacher_workload's */
 export const LEARNER_REPORT_KINDS = ['attendance', 'results', 'homework', 'exams'] as const satisfies readonly ReportKind[];
 export type LearnerReportKind = (typeof LEARNER_REPORT_KINDS)[number];

@@ -43,6 +43,8 @@ const ok = (cond, what) => {
   const { handleLrsOperations } = await src('features/integrations/application/lrs/operations.ts');
   const { deliverLrs, LRS_SUBSCRIBER, lrsConsumer } = await src('features/integrations/application/lrs/deliver.ts');
   const { handleWellbeingOperations } = await src('features/agents/application/wellbeing/operations.ts');
+  const { handleExportOperations } = await src('features/integrations/application/exports.ts');
+  const { handleXapiExportOperations, xapiRegenerate } = await src('features/integrations/application/lrs/export.ts');
   const { eventName } = await src('features/platform/application/dispatch.ts');
   const { memoryFiles } = await src('adapters/storage/memory-files.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
@@ -82,6 +84,10 @@ const ok = (cond, what) => {
   handleSubmissionOperations(bus, { ...deps, files: memoryFiles() });
   handleLrsOperations(bus, { ...deps, secrets, random });
   handleWellbeingOperations(bus, deps);
+  // the xAPI export (S1-LRS in S1-REP's exports): integ.export_xapi, and integ.get_export makes it again
+  const xdeps = { ...deps, secrets, hmac };
+  handleExportOperations(bus, { ...deps, regenerate: { xapi: xapiRegenerate(xdeps) } });
+  handleXapiExportOperations(bus, xdeps);
 
   const who = (id, kind = 'person') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const call = (op, input, asker, kind) => bus.call(op, input, who(asker, kind));
@@ -277,6 +283,47 @@ const ok = (cond, what) => {
   );
   ok(code(await run('integ.retry_lrs_statements', { tenantId: 'tn_nowhere' }, 'o')) === 'state.not_found', 'another tenant’s record is not there');
 
+  /* 3b · the xAPI export of a class: the LRS's own statements as a file, a receipt among S1-REP's exports */
+  const cal = data(
+    await call(
+      'org.define_calendar',
+      { tenantId, unitId: root, revision: 0, periods: [{ kind: 'term', name: 'Second term', startsOn: '2027-01-01', endsOn: '2027-03-31' }] },
+      'o',
+    ),
+  );
+  const termId = cal?.periods.find(p => p.kind === 'term')?.id;
+  ok(!!termId, 'the school’s calendar has its term');
+  const xIn = { tenantId, classId: c3b, termId };
+  refused(await run('integ.export_xapi', xIn, 't'), 'not_allowed', 'a teacher exports no learning records');
+  refused(await run('integ.export_xapi', xIn, 'o', 'agent'), 'person_acts', 'an agent exports none: a person does');
+  refused(await run('integ.export_xapi', { ...xIn, termId: 'cp_nowhere1' }, 'o'), 'term_unknown', 'a term the calendar does not have');
+  const xp = await run('integ.export_xapi', xIn, 'o');
+  const xs = xp.ok ? JSON.parse(data(xp).content) : [];
+  const ofClass = queued.filter(q => q.classId === c3b);
+  ok(
+    code(xp) === 'ok' && data(xp).mediaType === 'application/json' && data(xp).statements === 10 && data(xp).withoutRosterId === 0,
+    `o exports 3B’s term: its ten hand-ins as xAPI statements (XapiExportRequested) (${String(data(xp)?.statements)})`,
+  );
+  ok(xs.length === ofClass.length && xs.every(x => ofClass.some(q => q.id === x.id)), 'the same statements, with the same ids, as the LRS’s queue');
+  const sentName = new Map(sent[1].statements.map(x => [x.id, x.actor.account.name]));
+  ok(xs.every(x => sentName.get(x.id) === x.actor.account.name), 'each learner under the same pseudonym of the school as the LRS has them');
+  ok(!/"(l1|l2|m)"/.test(data(xp)?.content ?? '') && !(data(xp)?.content ?? '').includes('Work by'), 'no learner’s id, name or work in the file');
+  ok(data(xp)?.receipt.kind === 'xapi' && data(xp)?.receipt.rows === 10 && /^[0-9a-f]{64}$/.test(data(xp)?.receipt.sha256), 'a receipt: rows and sha-256');
+  const again = await run('integ.get_export', { tenantId, exportId: data(xp)?.receipt.id }, 'o');
+  ok(code(again) === 'ok' && data(again).same === true && data(again).mediaType === 'application/json', 'made again from its receipt: the same');
+  const conf2 = await store.transact('o', tx => tx.lrs.config(tenantId));
+  await run('integ.configure_lrs', { ...lrsIn, basis: 'consent', revision: conf2.revision }, 'o');
+  const asked = await run('integ.export_xapi', xIn, 'o');
+  ok(code(asked) === 'ok' && data(asked).statements === 0, 'on the basis of consent: nobody who did not give it');
+  ok(data(await run('integ.get_export', { tenantId, exportId: data(xp)?.receipt.id }, 'o')).same === false, 'made again now: not the same');
+  const conf3 = await store.transact('o', tx => tx.lrs.config(tenantId));
+  await run('integ.configure_lrs', { ...lrsIn, basis: 'school', revision: conf3.revision }, 'o');
+  for (const f of ['report_exports', 'lrs']) {
+    await run('org.set_feature', { tenantId, feature: f, enabled: false }, 'o');
+    refused(await run('integ.export_xapi', xIn, 'o'), 'switched_off', `${f} off: no xAPI export`);
+    await run('org.set_feature', { tenantId, feature: f, enabled: true }, 'o');
+  }
+
   /* 4 · wellbeing: the thresholds */
   refused(await run('agents.set_wellbeing_rules', { tenantId, thresholds: { lateNights: 4 }, revision: 0 }, 't'), 'not_allowed', 'a teacher sets no thresholds');
   refused(await run('agents.set_wellbeing_rules', { tenantId, thresholds: { lateNights: 4 }, revision: 0 }, 'r'), 'not_allowed', 'nor a reviewer');
@@ -385,6 +432,7 @@ const ok = (cond, what) => {
     'integ.configure_lrs',
     'integ.set_lrs_sending',
     'integ.remove_lrs',
+    'integ.export_xapi',
     'agents.set_wellbeing_rules',
     'agents.scan_wellbeing',
     'agents.review_wellbeing_alert',

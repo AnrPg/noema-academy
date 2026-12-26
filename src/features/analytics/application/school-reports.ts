@@ -18,9 +18,15 @@
  *
  * Extension point (LX-INST): a new kind adds its entry to REPORT_SOURCES below (a `compute` from the resolved scope and the
  * permission it needs) and to REPORT_KINDS; refresh, the snapshots and the exports then take it as they are.
+ *  · `programme_learning` (LX-INST, docs/adr/093) is PROGRAMME_REPORT's tab: read from the worker's last run (the read
+ *    model of report.get_programme_learning), for whoever may overview the unit's learning (learning.overview), behind the
+ *    switches `school` and `programme_learning`; report.refresh of it keeps the snapshot and asks the worker for the next
+ *    run (requestProgrammeRefresh).
  */
-import { ok, type Result } from '../../../kernel/result.ts';
+import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { UnitAction } from '../../../contracts/authz.ts';
+import type { FeatureId } from '../../../contracts/features.ts';
+import { PROGRAMME_LIMITS, PROGRAMME_REPORT } from '../../../contracts/programme.ts';
 import { MARKING_LIMITS } from '../../../contracts/marking.ts';
 import { type LearnerReportKind, type ReportKind, type ReportSnapshot, type ReportTable } from '../../../contracts/school-reports.ts';
 import type { TenancyTx } from '../../../ports/tenancy.ts';
@@ -30,7 +36,17 @@ import { statusOf } from '../../classroom/domain/attendance.ts';
 import { finalGrade } from '../../gradebook/domain/book.ts';
 import { builtinScale, passes } from '../../gradebook/domain/scales.ts';
 import { stateOf } from '../../assessment/domain/marks.ts';
-import { learnerReport, weeklyMinutes, workloadReport, type FactsOf, type StaffFacts } from '../domain/school-reports.ts';
+import { featureOn, switchedOff } from '../../org/application/features.ts';
+import {
+  learnerReport,
+  programmeReport,
+  weeklyMinutes,
+  workloadReport,
+  type FactsOf,
+  type ProgrammeUnitFacts,
+  type StaffFacts,
+} from '../domain/school-reports.ts';
+import { requestProgrammeRefresh } from './programme.ts';
 import { iso, mayInUnit, reportKit, reportScope, safeId, type ReportKit, type ReportsDeps, type ResolvedScope } from './report-access.ts';
 
 /** the learners of a class now */
@@ -190,6 +206,8 @@ export async function staffFacts(
 export interface ReportSource {
   /** what the caller must be allowed in the unit or above */
   readonly action: UnitAction;
+  /** switches it needs besides `school_reports` (off: switched_off) */
+  readonly features?: readonly FeatureId[];
   compute(tx: TenancyTx, tenantId: string, r: ResolvedScope, now: number): Promise<ReportTable>;
 }
 
@@ -207,7 +225,30 @@ export const REPORT_SOURCES: Readonly<Record<ReportKind, ReportSource>> = {
     action: 'unit.manage',
     compute: async (tx, tenantId, r, now) => workloadReport(r.scope, r.span, await staffFacts(tx, tenantId, r, now, null)),
   },
+  [PROGRAMME_REPORT.id]: {
+    action: 'learning.overview',
+    features: ['school', 'programme_learning'],
+    compute: async (tx, tenantId, r) => programmeTable(tx, tenantId, r),
+  },
 };
+
+/** LX-INST's tab from the worker's last run (docs/adr/093): its coverage and its cells of every outcome together. */
+async function programmeTable(tx: TenancyTx, tenantId: string, r: ResolvedScope): Promise<ReportTable> {
+  const units = await tx.school.units(tenantId, { archived: false });
+  const rootId = units.find(u => u.parentId === null && u.kind !== 'class')?.id ?? null;
+  const run = await tx.programme.run(tenantId);
+  if (!run) return programmeReport(r.scope, r.span, rootId, null, new Map());
+  const ids = [...new Set([r.scope.unitId ?? rootId, ...r.scope.units.map(u => u.id)].filter((x): x is string => x !== null))];
+  const outcomeIds = (await tx.plans.outcomes(tenantId, { limit: PROGRAMME_LIMITS.maxOutcomes })).map(o => o.id);
+  const [coverage, cells] = await Promise.all([
+    outcomeIds.length ? tx.programme.coverage(tenantId, ids, outcomeIds) : Promise.resolve([]),
+    tx.programme.cells(tenantId, ids, [''], run.weeks),
+  ]);
+  const facts = new Map<string, ProgrammeUnitFacts>(
+    ids.map(id => [id, { coverage: coverage.filter(c => c.unitId === id), all: cells.find(c => c.unitId === id) ?? null }]),
+  );
+  return programmeReport(r.scope, r.span, rootId, { outcomes: run.outcomes, computed: iso(run.computedAt).slice(0, 10) }, facts);
+}
 
 export interface ReportInput {
   readonly tenantId: string;
@@ -230,6 +271,11 @@ export async function readReport(
   now: number,
 ): Promise<Result<{ readonly table: ReportTable; readonly snapshot: ReportSnapshot | null }>> {
   const source = REPORT_SOURCES[input.kind];
+  for (const f of source.features ?? [])
+    if (!(await featureOn(tx, input.tenantId, f))) {
+      await k.denied(tx, ctx, input.tenantId, op, null, 'switched_off');
+      return err(switchedOff(op));
+    }
   const r = await reportScope(tx, ctx, k, op, input, source.action);
   if (!r.ok) return r;
   if (!input.fresh) {
@@ -309,6 +355,8 @@ export function handleSchoolReportOperations(bus: OperationBus, d: ReportsDeps):
         refreshedAt: now,
       };
       await tx.schoolReports.saveSnapshot(s);
+      // LX-INST's tab: the worker is asked for its next run too (within the hour); its kept numbers are this snapshot's
+      if (input.kind === PROGRAMME_REPORT.id) await requestProgrammeRefresh(tx, input.tenantId, now);
       await audited(tx, ctx, now, input.tenantId, op, s.id, [input.kind]);
       const ids = await k.emit(tx, [
         k.event(ctx, 'noema.report.ReportRefreshed.v1', s.id, input.tenantId, {

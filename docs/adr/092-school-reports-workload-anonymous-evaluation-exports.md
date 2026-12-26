@@ -97,6 +97,11 @@
 - S1-LRS: `keepExport` (src/features/integrations/application/exports.ts) keeps a receipt, audits and emits for any
   export kind; `ExportDeps.regenerate` takes a kind's way to work an export out again; `xapi` is already an `EXPORT_KINDS`
   value and allowed by the check of `inst.report_exports.kind`.
+- Wired at the merge of phase 4: LX-INST's `programme_learning` is a report kind (its `REPORT_SOURCES` entry reads the
+  worker's last run for whoever may overview the unit, `learning.overview`, behind `school` and `programme_learning`, its
+  snapshots read by the audience `learning`, which 057 adds to the checks), so it is kept, refreshed and exported as the
+  other tabs; and S1-LRS's integ.export_xapi keeps its receipt through `keepExport` and is made again through
+  `ExportDeps.regenerate` for the kind `xapi`.
 
 ### The contract
 

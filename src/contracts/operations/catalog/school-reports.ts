@@ -133,7 +133,8 @@ const result = obj(
   },
   ['questionId', 'kind', 'answered', 'suppressed'],
 );
-const receipt = obj(
+/** an export's receipt (S1-LRS's integ.export_xapi gives it too) */
+export const EXPORT_RECEIPT = obj(
   {
     id: EXPORT_ID,
     kind: oneOf(EXPORT_KINDS),
@@ -148,6 +149,7 @@ const receipt = obj(
 );
 const sheet = { type: 'object', description: 'noema.sheet.v1: typed columns and rows per sheet, ready for an XLSX file' };
 const files = arr(obj({ name: str({ maxLength: 60 }), content: str() }, ['name', 'content']));
+const receipt = EXPORT_RECEIPT;
 const exportOut = obj({ receipt, same: bool(), content: str(), sheet, files, mediaType: oneOf(['text/csv', 'application/json']) }, [
   'receipt',
 ]);

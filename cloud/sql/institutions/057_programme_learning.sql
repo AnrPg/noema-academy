@@ -267,6 +267,22 @@ begin
   execute 'alter table inst.role_definitions drop constraint if exists role_definitions_actions_check';
   execute format('alter table inst.role_definitions add constraint role_definitions_actions_check check (cardinality(actions) between 1 and %s and actions <@ array[%s]::text[])',
                  cardinality(v), (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
+  -- S1-REP's kept reports (056): this file's tab `programme_learning`, read by whoever may overview the unit's learning
+  -- (audience `learning`); added to what the checks hold, so that every kind stays whatever order the files run in
+  if to_regclass('inst.report_snapshots') is not null then
+    v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.report_snapshots', 'report_snapshots_kind_check')
+      || array['attendance', 'results', 'homework', 'exams', 'workload', 'programme_learning']) x);
+    execute 'alter table inst.report_snapshots drop constraint if exists report_snapshots_kind_check';
+    execute format('alter table inst.report_snapshots add constraint report_snapshots_kind_check check (kind = any (array[%s]::text[]))',
+                   (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
+    v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.report_snapshots', 'report_snapshots_audience_check')
+      || array['learners', 'staff', 'learning']) x);
+    execute 'alter table inst.report_snapshots drop constraint if exists report_snapshots_audience_check';
+    execute format('alter table inst.report_snapshots add constraint report_snapshots_audience_check check (audience = any (array[%s]::text[]))',
+                   (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
+    execute 'alter table inst.report_snapshots drop constraint if exists report_snapshots_learning_audience';
+    execute 'alter table inst.report_snapshots add constraint report_snapshots_learning_audience check ((audience = ''learning'') = (kind = ''programme_learning''))';
+  end if;
 end $$;
 
 alter table inst.programme_runs enable row level security;

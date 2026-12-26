@@ -10,6 +10,7 @@ import type {
   LrsBasis,
   LrsBatch,
   LrsConfig,
+  LrsExportFact,
   LrsKind,
   LrsObject,
   LrsStatement,
@@ -242,6 +243,22 @@ export function pgLrsStore(tx: SqlClient): LrsStore {
         [tenantId, at, o.cancelled, o.limit],
       );
       return Number(rows[0]?.n ?? 0);
+    },
+    async exportSource(tenantId, classId, from, to, limit) {
+      // inst.lrs_export: a manager's; the sealed pseudonym key comes back, the credentials never
+      const rows = await tx.query<{ actor: LrsActor; home_page: string; pseudonym_key: string; facts: LrsExportFact[] }>(
+        'select actor, home_page, pseudonym_key, facts from inst.lrs_export($1, $2, $3, $4, $5)',
+        [tenantId, classId, from, to, limit],
+      );
+      const r = rows[0];
+      if (!r) return null;
+      return {
+        actor: r.actor,
+        homePage: r.home_page,
+        pseudonymKey: r.pseudonym_key,
+        // jsonb numbers come back as numbers
+        facts: r.facts,
+      };
     },
   };
 }

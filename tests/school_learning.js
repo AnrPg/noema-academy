@@ -40,6 +40,9 @@ const ok = (cond, what) => {
   const { handleProgrammeOperations, refreshProgrammeLearning, requestProgrammeRefresh } = await src(
     'features/analytics/application/programme.ts',
   );
+  const { handleSchoolReportOperations } = await src('features/analytics/application/school-reports.ts');
+  const { handleExportOperations } = await src('features/integrations/application/exports.ts');
+  const { REPORT_KINDS } = await src('contracts/school-reports.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy, memoryProgrammeWork } = await src('adapters/memory/tenancy.ts');
@@ -67,6 +70,9 @@ const ok = (cond, what) => {
   handleSchoolOperations(bus, { ...deps, random, dns: fixedDns() });
   handleUnitRoleOperations(bus, deps);
   handleProgrammeOperations(bus, { transact: store.transact, now: clock });
+  // S1-REP's reports and exports, where this report is a tab (docs/adr/092, 093)
+  handleSchoolReportOperations(bus, deps);
+  handleExportOperations(bus, deps);
   const work = memoryProgrammeWork(store);
   const refresh = () => refreshProgrammeLearning({ work, now: clock, newId });
 
@@ -342,6 +348,44 @@ const ok = (cond, what) => {
   ok(data(await get({}, 'o')).run?.refreshAsked === false, 'and the request is done');
   now += 4 * DAY;
   ok(data(await get({}, 'o')).run?.stale === true, 'a run older than three days is stale');
+
+  /* S1-REP's tab (docs/adr/092): kept as a report snapshot, exported, and its refresh asks the worker for the next run */
+  const cal = data(
+    await run(
+      'org.define_calendar',
+      { tenantId, unitId: root, revision: 0, periods: [{ kind: 'term', name: 'Spring term', startsOn: '2027-01-11', endsOn: '2027-06-30' }] },
+      'o',
+    ),
+  );
+  const termId = cal.periods?.find(p => p.kind === 'term')?.id;
+  ok(!!termId && REPORT_KINDS.includes(PROGRAMME_REPORT.id), 'S1-REP lists this report as a tab; the school has a term');
+  const tab = await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'o');
+  const table = data(tab).report;
+  ok(code(tab) === 'ok' && table?.kind === 'programme_learning' && table.rows[0]?.level === 'school', 'o keeps the tab of the whole school');
+  const mathsRow = table?.rows.find(r => r.id === maths);
+  const mathsAll = mathsLo1.all;
+  ok(
+    mathsRow?.cells.outcomes === 3 && mathsRow?.cells.learners === (mathsAll && mathsAll.hidden === undefined ? mathsAll.n : null),
+    'the department’s row: the school’s outcomes and its learners as the worker kept them',
+  );
+  ok(table?.rows.find(r => r.id === science)?.suppressed.includes('mastered'), 'a unit the worker held back is suppressed in the tab');
+  ok(!table?.rows.some(r => r.level === 'class') && table?.rows.filter(r => r.id === root).length === 0, 'no class row, the root once (as the school)');
+  ok(
+    (table?.rows ?? []).every(r => r.cells.learners === null || r.cells.learners >= 5),
+    'every number about learners stands on at least five',
+  );
+  ok(data(await get({}, 'o')).run?.refreshAsked === true, 'refreshing the tab asks the worker for its next run');
+  ok(code(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, unitId: maths, termId }, 'hd')) === 'ok', 'the head keeps their department’s');
+  ok(why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, unitId: upper, termId }, 'hd')) === 'not_allowed', 'not the section above');
+  ok(why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'tch_one')) === 'not_allowed', 'a teacher keeps none');
+  const exp = await run('integ.export_report', { tenantId, report: PROGRAMME_REPORT.id, termId, format: 'csv' }, 'o');
+  ok(code(exp) === 'ok' && data(exp).receipt?.snapshotId === data(tab).snapshot?.id && data(exp).receipt?.rows > 0, 'exported from the kept tab, with a receipt');
+  ok(data(await run('integ.get_export', { tenantId, exportId: data(exp).receipt?.id }, 'o')).same === true, 'made again: the same');
+  const tabText = JSON.stringify([table, data(exp).content]);
+  ok(!ALL.some(p => tabText.includes(p)) && !TEACHERS.some(p => tabText.includes(p)), 'no learner’s and no teacher’s id in the tab or its export');
+  await run('org.set_feature', { tenantId, feature: 'programme_learning', enabled: false }, 'o');
+  ok(why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'o')) === 'switched_off', 'the tab follows this switch');
+  await run('org.set_feature', { tenantId, feature: 'programme_learning', enabled: true }, 'o');
 
   /* the switch */
   ok(

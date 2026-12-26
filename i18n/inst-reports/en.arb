@@ -92,6 +92,10 @@
   "@inst.reports.kind.workload": {
     "description": "Tab: the staff’s workload (a fact sheet, never a ranking)."
   },
+  "inst.reports.kind.programme_learning": "Learning by outcome",
+  "@inst.reports.kind.programme_learning": {
+    "description": "Tab: the school’s learning aggregates (coverage of learning outcomes and where learners stand), units only, never a class or a teacher alone."
+  },
   "inst.reports.column.classes": "{classWord}: how many",
   "@inst.reports.column.classes": {
     "description": "Number of classes ({classWord} in the school’s words)."
@@ -195,6 +199,34 @@
   "inst.reports.column.staff": "Staff",
   "@inst.reports.column.staff": {
     "description": "How many staff the sheet lists."
+  },
+  "inst.reports.column.outcomes": "Learning outcomes",
+  "@inst.reports.column.outcomes": {
+    "description": "How many learning outcomes the school has (programme learning tab)."
+  },
+  "inst.reports.column.outcomesTaught": "Outcomes taught",
+  "@inst.reports.column.outcomesTaught": {
+    "description": "Outcomes taught by at least one class of the unit (its syllabus or a lesson plan)."
+  },
+  "inst.reports.column.outcomesExamined": "Outcomes examined",
+  "@inst.reports.column.outcomesExamined": {
+    "description": "Outcomes examined by at least one class of the unit."
+  },
+  "inst.reports.column.mastered": "Mastered",
+  "@inst.reports.column.mastered": {
+    "description": "Share of learners who mastered the outcomes (every outcome together)."
+  },
+  "inst.reports.column.developing": "Developing",
+  "@inst.reports.column.developing": {
+    "description": "Share of learners still developing the outcomes."
+  },
+  "inst.reports.column.notYet": "Not yet",
+  "@inst.reports.column.notYet": {
+    "description": "Share of learners who have not yet reached the outcomes."
+  },
+  "inst.reports.column.computed": "Worked out on",
+  "@inst.reports.column.computed": {
+    "description": "The day the school’s learning aggregates were last worked out."
   },
   "inst.reports.level.school": "Whole school",
   "@inst.reports.level.school": {

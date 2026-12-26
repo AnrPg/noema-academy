@@ -66,7 +66,7 @@ const plain = (s: Row): LrsStatement => {
 };
 const waiting = (s: LrsStatement): boolean => s.status === 'pending' || s.status === 'sending';
 
-export function lrsFor(db: { t: LrsTables }, f: RowFacts): LrsStore {
+export function lrsFor(db: { t: LrsWorld }, f: RowFacts): LrsStore {
   const P = { cfg: policyOf('lrs_configs'), st: policyOf('lrs_statements') };
   const may = (r: Parameters<typeof rowAllowed>[0] | undefined, row: Record<string, unknown>): boolean => !!r && rowAllowed(r, row, f);
   const seen = (s: LrsStatement): boolean => may(P.st.select, statementRow(s));
@@ -135,6 +135,28 @@ export function lrsFor(db: { t: LrsTables }, f: RowFacts): LrsStore {
       });
       return Promise.resolve(n);
     },
+    exportSource(tenantId, classId, from, to, limit) {
+      // inst.lrs_export: a manager's (as reading the configuration), the facts read as the queue reads them
+      const t = db.t;
+      const c = t.lrsConfigs.get(tenantId);
+      if (!c || !may(P.cfg.select, configRow(c))) return Promise.resolve(null);
+      const facts = classFacts(t, tenantId, classId, from, to, c.kinds)
+        .filter(([, x]) => sendable(t, tenantId, c, x.learnerId))
+        .map(([kind, x]) => ({
+          id: statementIdOf(tenantId, kind, x),
+          learnerId: x.learnerId,
+          classId: x.classId,
+          kind,
+          object: x.object,
+          objectId: x.objectId,
+          score: x.score,
+          occurredAt: x.occurredAt,
+          rosterId: rosterIdOf(t, tenantId, x.learnerId),
+        }))
+        .sort((a, b) => a.occurredAt - b.occurredAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, Math.max(0, limit));
+      return Promise.resolve({ actor: c.actor, homePage: c.homePage, pseudonymKey: c.pseudonymKey, facts });
+    },
   };
 }
 
@@ -191,6 +213,80 @@ function factsOf(t: LrsWorld, tenant: string, kind: LrsKind, data: Readonly<Reco
     }));
 }
 
+/** a learner's statements may go: no erasure under way for them and, on the basis of consent, their consent given */
+const sendable = (t: LrsWorld, tenant: string, c: LrsConfig, learnerId: string): boolean =>
+  ![...t.erasures.values()].some(
+    r => r.tenantId === tenant && r.subjectId === learnerId && (r.status === 'requested' || r.status === 'running'),
+  ) &&
+  (c.basis !== 'consent' ||
+    t.consents.some(q => q.tenantId === tenant && q.subjectId === learnerId && q.purpose === 'learning_data' && q.status === 'given'));
+
+/** as inst.lrs_statement_id: the same statement, the same id */
+const statementIdOf = (tenant: string, kind: LrsKind, x: Fact): string =>
+  uuidOfHash(sha256Hex(statementKey({ tenantId: tenant, kind, objectId: x.objectId, learnerId: x.learnerId }, x.version)));
+
+/** the learner's first active id in the school's roster */
+const rosterIdOf = (t: LrsWorld, tenant: string, learnerId: string): string | null =>
+  [...t.externalIds.values()]
+    .filter(x => x.tenantId === tenant && x.kind === 'person' && x.internalId === learnerId && x.state === 'active')
+    .map(x => x.externalId)
+    .sort()[0] ?? null;
+
+/** a class's learning facts over [from, to) of the kinds asked for (as inst.lrs_export's union) */
+function classFacts(t: LrsWorld, tenant: string, classId: string, from: number, to: number, kinds: readonly LrsKind[]): [LrsKind, Fact][] {
+  const out: [LrsKind, Fact][] = [];
+  const within = (at: number) => at >= from && at < to;
+  if (kinds.includes('submitted'))
+    for (const s of t.submissions.values())
+      if (s.tenantId === tenant && s.classId === classId && s.status === 'submitted' && s.submittedAt !== null && within(s.submittedAt))
+        out.push([
+          'submitted',
+          {
+            learnerId: s.learnerId,
+            classId: s.classId,
+            object: 'assignment',
+            objectId: s.assignmentId,
+            score: null,
+            occurredAt: s.submittedAt,
+            version: s.version,
+          },
+        ]);
+  if (kinds.includes('attended'))
+    for (const a of t.attendanceRecords)
+      if (a.tenantId === tenant && a.classId === classId && (a.mark === 'present' || a.mark === 'late') && within(a.lessonAt))
+        out.push([
+          'attended',
+          {
+            learnerId: a.learnerId,
+            classId: a.classId,
+            object: 'lesson',
+            objectId: a.lessonId,
+            score: null,
+            occurredAt: a.lessonAt,
+            version: 1,
+          },
+        ]);
+  if (kinds.includes('scored')) {
+    // the standing entries: one that a later entry corrects is left out
+    const replaced = new Set(t.gradeEntries.filter(g => g.tenantId === tenant && g.replaces !== null).map(g => g.replaces));
+    for (const g of t.gradeEntries)
+      if (g.tenantId === tenant && g.classId === classId && !replaced.has(g.id) && within(g.takenAt))
+        out.push([
+          'scored',
+          {
+            learnerId: g.learnerId,
+            classId: g.classId,
+            object: 'grade',
+            objectId: g.id,
+            score: g.score,
+            occurredAt: g.takenAt,
+            version: 1,
+          },
+        ]);
+  }
+  return out;
+}
+
 export function memoryLrsQueueOver(db: { t: LrsWorld }): LrsQueue {
   return {
     enqueue(e: CloudEvent, now) {
@@ -204,18 +300,8 @@ export function memoryLrsQueueOver(db: { t: LrsWorld }): LrsQueue {
       const data = (e.data ?? {}) as Readonly<Record<string, unknown>>;
       let n = 0;
       for (const x of factsOf(t, tenant, kind, data)) {
-        const erasing = [...t.erasures.values()].some(
-          r => r.tenantId === tenant && r.subjectId === x.learnerId && (r.status === 'requested' || r.status === 'running'),
-        );
-        if (erasing) continue;
-        if (
-          c.basis === 'consent' &&
-          !t.consents.some(
-            q => q.tenantId === tenant && q.subjectId === x.learnerId && q.purpose === 'learning_data' && q.status === 'given',
-          )
-        )
-          continue;
-        const id = uuidOfHash(sha256Hex(statementKey({ tenantId: tenant, kind, objectId: x.objectId, learnerId: x.learnerId }, x.version)));
+        if (!sendable(t, tenant, c, x.learnerId)) continue;
+        const id = statementIdOf(tenant, kind, x);
         if (t.lrsStatements.some(s => s.tenantId === tenant && s.id === id)) continue;
         t.lrsStatements.push({
           id,
@@ -253,12 +339,8 @@ export function memoryLrsQueueOver(db: { t: LrsWorld }): LrsQueue {
         const i = t.lrsStatements.indexOf(s);
         const next: Row = { ...s, status: 'sending', claimedAt: now, attempts: s.attempts + 1 };
         t.lrsStatements[i] = next;
-        const ids = [...t.externalIds.values()]
-          .filter(x => x.tenantId === s.tenantId && x.kind === 'person' && x.internalId === s.learnerId && x.state === 'active')
-          .map(x => x.externalId)
-          .sort();
         const list = byTenant.get(s.tenantId) ?? [];
-        list.push({ ...plain(next), rosterId: ids[0] ?? null });
+        list.push({ ...plain(next), rosterId: rosterIdOf(t, s.tenantId, s.learnerId) });
         byTenant.set(s.tenantId, list);
       }
       const out: LrsBatch[] = [];
