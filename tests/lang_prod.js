@@ -171,7 +171,7 @@ console.log('— the AI: prompts, checks of its text, the tutor context');
 let BROWSER = null;   // closed in the end whatever happened (a failed step must not leave it open: node would never exit)
 (async () => {
   let chromium; try { ({ chromium } = require(process.env.PW || 'playwright')); } catch (e) { console.log('  (playwright not installed: the browser part is skipped)'); return finish(); }
-  if (!fs.existsSync(path.join(ROOT, 'engine', 'langui.js'))) { console.log('  (not built: run tools/build.py)'); fails++; return finish(); }
+  if (!fs.existsSync(path.join(ROOT, 'build', 'lang-activities.js'))) { console.log('  (not built: run tools/build.py)'); fails++; return finish(); }
   console.log('— the browser (Gemini mocked)');
   const browser = BROWSER = await chromium.launch();
   const AI = { calls: [] };

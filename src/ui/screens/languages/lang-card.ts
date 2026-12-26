@@ -174,7 +174,7 @@ export class WordsElement extends NoemaScreen {
   }
 }
 
-/** A tile made by the course's older views (engine/lang/55_lesson.js, until its port). */
+/** A tile made by the course's older views (formerly engine/lang/55_lesson.js). */
 export class NoemaLangTile extends WordsElement {
   static override properties = { ...WordsElement.properties, cid: { type: String }, lex: { type: String } };
   declare cid: string;

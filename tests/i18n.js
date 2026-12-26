@@ -194,17 +194,11 @@ ok(
       'src/composition/tutor-page.ts',
       'src/composition/study-area.ts',
     ];
-  // the older scripts still on the page (engine/lang/*.js), while they are there (P2 ports them)
-  const older = f => fs.existsSync(path.join(ROOT, 'engine', f));
-  const files = []
-    .concat(
-      ...['lang'].filter(older).map(d =>
-        fs
-          .readdirSync(path.join(ROOT, 'engine', d))
-          .filter(f => f.endsWith('.js'))
-          .map(f => `engine/${d}/${f}`),
-      ),
-    )
+  // the language course's runtime and its legacy adapter (formerly engine/lang/*.js, P2: src/adapters/lang-legacy)
+  const files = fs
+    .readdirSync(path.join(ROOT, 'src', 'adapters', 'lang-legacy'))
+    .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+    .map(f => `src/adapters/lang-legacy/${f}`)
     // the machine translation, the 文A bridge and the viewer are typed src code now (TD-13 C); so is the Roadmap builder (TD-13)
     // the library, sharing and Explore, and the study area's frame are typed src code now (TD-13 A/B)
     // … and the language courses' runtime (lcX / lcU …: src/features/languages/domain, formerly engine/langcore.js)

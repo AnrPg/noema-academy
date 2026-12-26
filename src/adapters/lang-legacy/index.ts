@@ -1,7 +1,7 @@
 /**
  * THE LEGACY ADAPTER of the language course's screens (P2 of the redesign, docs/TECH_DEBT.md TD-12): every port of
  * LangScreenPorts (src/ports/lang-screens/views.ts) answered over the older course runtime (window.NoemaLang and the
- * course state engine/lang hands over as window.NoemaLangUI.rt, runtime.ts). One module per group of views beside this
+ * course runtime of the page, base.ts; typed by runtime.ts). One module per group of views beside this
  * one; each group adds its line below. When the languages feature's domain is ready (P1), this adapter is pointed at it
  * and then goes.
  */
@@ -23,13 +23,15 @@ import { legacyPolyProd } from './polyprod.ts';
 import { legacyPolyEx } from './polyprod-ex.ts';
 import { legacyRuns, showRunOn, type RunItem } from './runs.ts';
 import { legacyShell, type LegacyShell, type ShellRuntime } from './shell.ts';
-import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
+import { legacyRuntime } from './base.ts';
+import type { LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping, registerScriptWidgets, scriptStepEl } from './script.ts';
 import { legacySpeech, registerSpeechWidgets, sessionSpeechSteps, type CourseSpeech, type SpeechRuntime } from './speech.ts';
 import { legacyWords } from './words.ts';
 import { paramsBlock, registerDeepWidgets, scriptInput, type ItemWidgets, type PortsNow } from './parts.ts';
 
-export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
+export { langUiGlobal, legacyRuntime } from './base.ts';
+export type { LegacyLangRuntime } from './runtime.ts';
 
 const made = new WeakMap<LegacyLangRuntime, LangScreenPorts>();
 
@@ -80,7 +82,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     fold: (x: string) => aspects.fold(x),
   });
   const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port, P) });
-  const own = rt as SpeechRuntime, // the names of engine/lang/99zz_rt.js the script and speech groups read (script.ts, speech.ts)
+  const own = rt as SpeechRuntime, // the runtime's names the script and speech groups read (script.ts, speech.ts)
     typing = legacyTyping(own);
   const words = Object.freeze(legacyWords(rt, P)),
     claude = legacyClaude(rt, claudePageOf(win));
@@ -106,9 +108,8 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   return ports;
 }
 
-/** The page shell of the open course over a page (engine/lang/00_base.js's doors call it: NoemaShell.area5's langShell). */
-export const legacyShellOf = (win: Window): LegacyShell =>
-  legacyShell(legacyRuntime(win) as ShellRuntime, win, () => legacyLangPortsOf(win));
+/** The page shell of the open course over a page (the runtime's doors call it, base.ts: NoemaShell.area5's langShell). */
+export const legacyShellOf = (win: Window): LegacyShell => legacyShell(legacyRuntime(win), win, () => legacyLangPortsOf(win));
 
 /** The languages' speech service of the page (NoemaCore.languages.speech: one Speech port and one browser adapter, ADR 058). */
 function pageSpeech(win: Window): CourseSpeech {
@@ -129,5 +130,5 @@ const wordPort = (c: WordPort): WordPort => ({
   },
 });
 
-/** The same, over a page (window.NoemaLangUI.rt). */
+/** The same, over the course runtime of a page (base.ts). */
 export const legacyLangPortsOf = (win: Window): LangScreenPorts => legacyLangPorts(legacyRuntime(win), win);

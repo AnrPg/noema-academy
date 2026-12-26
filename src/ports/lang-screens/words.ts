@@ -565,7 +565,7 @@ export interface WordsPort {
   deepCurrent(item: DeepItem | null): void;
   /** a set starts: the 🆕 words met are counted again */
   deepStart(): void;
-  /** the end of a set: the words met before they were learned (engine/lang/00_base.js newWordsList until its port) */
+  /** the end of a set: the words met before they were learned (the course runtime's newWordsList, src/adapters/lang-legacy/base-words.ts) */
   deepEnd(): Node | null;
   /** the 🆕 words of an item are counted for the end of the set */
   noteNew(code: string, lex: readonly string[]): void;

@@ -555,7 +555,7 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   current(it: PolyItem | null, wrap: boolean): void;
   /** the words met before they were taught are listed from here on */
   clearNew(): void;
-  /** those words, as the course lists them (engine/lang/00_base.js newWordsList; null: none) */
+  /** those words, as the course lists them (the course runtime's newWordsList, src/adapters/lang-legacy/base-words.ts; null: none) */
   newWords(title?: string): Node | null;
   save(now?: boolean): void;
   writeLane(code: string): WriteLane;

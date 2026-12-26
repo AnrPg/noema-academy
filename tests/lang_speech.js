@@ -216,7 +216,7 @@ const VOICES = [{ name: 'Anna', lang: 'de-DE' }, { name: 'Markus', lang: 'de-DE'
 let BROWSER = null;
 (async () => {
   let chromium; try { ({ chromium } = require(process.env.PW || 'playwright')); } catch (e) { console.log('  (playwright not installed: the browser part is skipped)'); return finish(); }
-  if (!fs.existsSync(path.join(ROOT, 'engine', 'langui.js'))) { console.log('  (not built: run tools/build.py)'); fails++; return finish(); }
+  if (!fs.existsSync(path.join(ROOT, 'build', 'lang-activities.js'))) { console.log('  (not built: run tools/build.py)'); fails++; return finish(); }
   console.log('— the browser (speech services mocked)');
   const browser = BROWSER = await chromium.launch();
   const newCtx = async (opts, mock) => { const ctx = await browser.newContext(opts); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, r => r.fulfill({ status: 200, body: '' })); await ctx.addInitScript(mockSpeech, mock); return ctx; };

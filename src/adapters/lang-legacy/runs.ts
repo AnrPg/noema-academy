@@ -42,10 +42,10 @@ type Known = { readonly state: Readonly<Record<string, string>>; readonly R?: un
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    innerHash(): string;
+    innerHash(): string | null;
     /** the languages a page shows (14_screens.js) */
     scopeLangs(): readonly string[];
-    /** the session's letters and characters in the first weeks (00_base.js: the home counts them too) */
+    /** the session's letters and characters in the first weeks (base.ts: the home counts them too) */
     scriptSessionSteps(): RunItem[];
   }
   interface LangCore {

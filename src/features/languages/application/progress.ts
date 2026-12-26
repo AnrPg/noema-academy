@@ -1,5 +1,5 @@
 /**
- * The language courses' progress on the learning log: what the course runtime calls (engine/lang/00_base.js and langcore's
+ * The language courses' progress on the learning log: what the course runtime calls (src/adapters/lang-legacy/base-learner.ts and langcore's
  * review / introduce / recordCheck / recordStep / practiceFunction), over the log of the account in use.
  *
  *  • open(account) — moves the old KV records of every course of the account into the log (once: content ids; the old
@@ -16,7 +16,7 @@
  *    an event draft in meta:langfb:journal and recorded at the next good open, after the migration: answers on top of the
  *    log's history, fields of the settings over the log's own — never the stale copy as a newer record (P1-R2-01).
  * Events of other devices arrive through the log (the sync's events channel) and are folded here as they come; onChange tells
- * the open course (engine/lang/00_base.js) which courses changed by events it did not record itself.
+ * the open course (src/adapters/lang-legacy/base-learner.ts) which courses changed by events it did not record itself.
  *
  * progressHook(progress, live) is the runtime's ProgressHook (lang-learner.ts): the page's composition installs it, so the
  * runtime's review / introduce / recordCheck / recordStep / practiceFunction / reviewGlyph / introduceGlyph record here.
@@ -174,7 +174,7 @@ export class LanguageProgress {
     return out;
   }
 
-  /** The page's save while the progress is not open (engine/lang/00_base.js save(): langcore toKV and prefs, or only the
+  /** The page's save while the progress is not open (src/adapters/lang-legacy/base-learner.ts save(): langcore toKV and prefs, or only the
       records given): kept on this device (meta:langfb:…, never the s:lang: rows the next open would take for newer), and a
       field of the settings or prefs that changed kept as the change the app records, for the next open → how many changes
       were kept. A course's first save without a stored settings record only sets what later saves compare with. */

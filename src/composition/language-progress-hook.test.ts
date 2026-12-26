@@ -81,7 +81,7 @@ function before(): Learner {
 test('the runtime records through the hook: a reload and another device read the same learner, a copy records nothing', async () => {
   const A = device('dA'),
     B = device('dB');
-  // the old records of the device (what 00_base.js save() wrote before the log)
+  // the old records of the device (what the course runtime's save() wrote before the log)
   const old = N.toKV(C, before());
   old['prefs'] = { translit: true };
   for (const [k, v] of Object.entries(old)) value(A.kv.set(`noema1:${ACC}:s:lang:${C.id}:${k}`, JSON.stringify(v)));

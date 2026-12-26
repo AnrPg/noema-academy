@@ -45,7 +45,7 @@ const value = <T>(r: { ok: true; value: T } | { ok: false; error: Error }): T =>
   return r.value;
 };
 
-/* what engine/lang/00_base.js save() stored for a course (langcore toKV + prefs), SM-2 tracks */
+/* what the course runtime's save() (src/adapters/lang-legacy/base-learner.ts) stored for a course (langcore toKV + prefs), SM-2 tracks */
 const RECORDS: Record<string, unknown> = {
   settings: { languages: ['de', 'zh'], depth: { de: 3 }, batch: 12 },
   prefs: { translit: false },
@@ -135,7 +135,7 @@ test('a progress that cannot be read stays closed: the KV path stays, nothing is
   const P = new LanguageProgress({ log: failing(A.log, { events: true }), kv: A.kv, errors: A.errors });
   const r = await P.open('anr');
   assert.ok(!r.ok && r.error.code === 'languages.unavailable', 'the failure is returned (the loader tells the learner)');
-  assert.equal(P.isOpen('anr'), false, 'not open: engine/lang/00_base.js keeps the KV records');
+  assert.equal(P.isOpen('anr'), false, 'not open: the course runtime keeps the KV records');
   assert.equal(P.account, null);
   assert.deepEqual(P.records('poly'), {});
   assert.ok(!P.review('poly', ITEM, 'r', true).ok, 'nothing is recorded on an empty fold');

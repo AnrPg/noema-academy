@@ -16,15 +16,15 @@ export interface CourseRuntime extends LegacyLangRuntime {
   aspectPage(code: string, aspect: string): AspectPage | null;
   /** folds a text as the search does (13_aspects.js) */
   searchFold(text: string): string;
-  /** ⫴ the lanes (36_lanes.js, until its port) */
+  /** ⫴ the lanes (base.ts) */
   lanesModel(): LanesModel;
   laneInfo(code: string, node: string): LaneInfo;
   laneOpen(code: string, node: string): void;
-  /** "In other languages" under a word (80_poly.js, until its port) */
+  /** "In other languages" under a word (base.ts) */
   polyConceptStrip(concept: string): Node | null;
-  /** a foreign word as the element draws it (00_base.js) */
+  /** a foreign word as the element draws it (base.ts) */
   wordView(code: string, text: string, o: object): WordView | null;
-  /** the card of a word over the page (00_base.js) */
+  /** the card of a word over the page (base.ts) */
   wordPopup(code: string, lex: string): void;
   hasTranslit(): boolean;
   setTranslit(on: boolean): void;

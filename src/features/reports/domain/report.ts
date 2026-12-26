@@ -88,7 +88,7 @@ const CODE: Readonly<Record<string, string>> = {
   practice: 'src/features/study/ui/screens/chapter.ts',
   cards: 'src/features/study/ui/screens/cards.ts',
   drill: 'src/features/study/ui/screens/cards.ts',
-  lang: 'engine/lang/*.js (→ engine/langui.js)',
+  lang: 'src/ui/screens/languages/*.ts (src/adapters/lang-legacy)',
   vault: 'src/features/vault/ui/page.ts',
   people: 'src/features/social/ui/home.ts',
   chat: 'src/features/social/ui/chat.ts',

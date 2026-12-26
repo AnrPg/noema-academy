@@ -25,7 +25,7 @@ interface LegacySentence {
 /** The runtime as this group reads it (script.ts ScriptRuntime and the names of its own). */
 export interface SpeechRuntime extends ScriptRuntime {
   readonly N: ScriptRuntime['N'] & SpeechCore;
-  /** a run of exercises with its bar and result in place of the page (00_base.js runProd) */
+  /** a run of exercises with its bar and result in place of the page (base.ts runProd) */
   runProd(items: readonly unknown[], o: { title: string; back: string; lang: string }): void;
 }
 /** What the group uses of the language runtime (window.NoemaLang) for speech. */

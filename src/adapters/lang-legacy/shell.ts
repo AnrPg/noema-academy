@@ -5,8 +5,7 @@
  * #/lang/<course>/…), the page it draws each view into, the frame's ⋮ and crumbs, the hosts of the Lit screens, the classic
  * home and top bar (src/ports/lang-screens/shell.ts) and the doors into the runs.
  *
- * The older files that are left call these by name through thin doors at the end of engine/lang/00_base.js (until they go);
- * the adapter's other modules read them as `rt.<name>` (runtime.ts), the same doors.
+ * The adapter's other modules read these as `rt.<name>` (runtime.ts): the course runtime's doors into the shell (base.ts).
  */
 import type { CoursePort, RailModel } from '../../ports/lang-screens/course.ts';
 import type { CourseHomeModel, CourseShellPort, HomeLang, TopbarModel } from '../../ports/lang-screens/shell.ts';
@@ -24,7 +23,7 @@ interface FacadeStatus {
 /** A facade as it is loaded (NOEMA_LANGEXPL[course][locale]). */
 type Facade = FacadeStatus & { readonly locale?: string; readonly [key: string]: unknown };
 
-/** The course's state as the shell keeps it (UI of 00_base.js). */
+/** The course's state as the shell keeps it (UI of base.ts). */
 export interface ShellUiState extends LegacyUiState {
   /** the course's content as it was opened */
   data: { readonly course: { readonly masterLang?: string; readonly explainLang?: string; readonly [key: string]: unknown } } | null;
@@ -38,7 +37,7 @@ export interface ShellUiState extends LegacyUiState {
   railPick?: ((code: string) => void) | undefined;
 }
 
-/** The frame's state as the shell keeps it (FR of 00_base.js). */
+/** The frame's state as the shell keeps it (FR of base.ts). */
 export interface ShellFrame {
   on: boolean;
   base: string;
@@ -70,7 +69,7 @@ export interface ShellCore extends LangCore {
   conceptState(C: LegacyCourse, L: LegacyLearner, code: string, cid: string): string;
 }
 
-/** What the shell uses of the runtime besides runtime.ts's names (00_base.js; the older files of other groups, until their ports). */
+/** What the shell uses of the runtime besides runtime.ts's names (base.ts). */
 export interface ShellRuntime extends CourseRuntime {
   readonly UI: ShellUiState;
   readonly FR: LegacyLangRuntimeFrame;
@@ -78,20 +77,20 @@ export interface ShellRuntime extends CourseRuntime {
   loadLearner(): LegacyLearner;
   /** D21: the languages studied of this course's (none: none of them is in it) */
   studyChoice(data?: unknown): { readonly langs: readonly string[]; readonly none?: boolean };
-  innerHash(full?: string): string;
-  /** the frame keeps the course plain while it redraws (99z_frame.js, until its port) */
+  innerHash(full?: string): string | null;
+  /** the frame keeps the course plain while it redraws (base.ts) */
   frameWatch(host: HTMLElement | null): void;
-  /** tidies a view in the frame's style → the actions for its ⋮ (99z_frame.js, until its port) */
+  /** tidies a view in the frame's style → the actions for its ⋮ (base.ts) */
   frameTidy(v: HTMLElement, r: CourseRoute): ViewAct[];
-  /** D21: "Which languages do you want to study?" (20_cards.js, until its port) */
+  /** D21: "Which languages do you want to study?" (base.ts) */
   studyAsk(none?: boolean): HTMLElement | null;
-  /** D19: "Your native language?" (20_cards.js, until its port) */
+  /** D19: "Your native language?" (base.ts) */
   nativeAsk(): HTMLElement | null;
-  /** P6: today's languages and the polyglot drills on the home (80_poly.js, until its port) */
+  /** P6: today's languages and the polyglot drills on the home (base.ts) */
   polyHome(): HTMLElement;
-  /** the script drills on the home (90_script.js, until its port) */
+  /** the script drills on the home (base.ts) */
   scriptHomeButtons(): HTMLElement[];
-  /** P5: the 📐 grammar lane on the home (70_grammar2.js, until its port) */
+  /** P5: the 📐 grammar lane on the home (base.ts) */
   grammarLaneHome(): HTMLElement;
 }
 type LegacyLangRuntimeFrame = ShellFrame;
@@ -193,7 +192,7 @@ export const inScopeOf = (inner: string, c: string, isLang: (x: string) => boole
     .map(x => (isLang(x) ? c : x))
     .join('/');
 
-/** The shell's names the older files and the adapter's modules call (engine/lang/00_base.js doors, runtime.ts). */
+/** The shell's names the adapter's modules call (base.ts doors, runtime.ts). */
 export interface LegacyShell {
   start(o: StartOptions): void;
   render(): void;

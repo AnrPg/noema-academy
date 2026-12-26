@@ -1,7 +1,7 @@
 /**
  * The aspects of a language (D29, docs/LANGUAGE_RULES.md): the sides of a language one studies — sounds, writing, grammar,
  * meaning, use, idioms, etymology, culture … A grammar point belongs to one by its category (morphology and syntax are both
- * grammar: aspectOf, engine/lang/00_base.js); the others are read from what the word profiles hold (etymology, phrases, fun
+ * grammar: aspectOf, base.ts); the others are read from what the word profiles hold (etymology, phrases, fun
  * facts, registers). Each lesson's grammar card carries its aspect as a label; #/aspects/<code>/<aspect> is the page of one
  * (CoursePort.aspect, src/ui/screens/languages/lang-aspect.ts). Over the older course runtime (moved from 13_aspects.js).
  */
@@ -13,7 +13,7 @@ import { notesTools } from './words-notes.ts';
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    /** the aspect of a grammar function by its category, or null (00_base.js: the language's home reads it too) */
+    /** the aspect of a grammar function by its category, or null (base.ts: the language's home reads it too) */
     aspectOf(fn: string): string | null;
   }
 }

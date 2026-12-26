@@ -18,7 +18,7 @@ import {
   type PartOptions,
 } from '../ui/screens/languages-activities.ts';
 import { languagesPort, type CoreForScreens } from './lang-activities-ports.ts';
-import { legacyLangPortsOf, legacyRuntime, legacyShellOf } from '../adapters/lang-legacy/index.ts';
+import { langUiGlobal, legacyLangPortsOf, legacyRuntime, legacyShellOf } from '../adapters/lang-legacy/index.ts';
 import type { LegacyShell } from '../adapters/lang-legacy/shell.ts';
 import { drawCourseHome } from '../ui/screens/languages/lang-course-home.ts';
 import { claudePageOf, legacyNewCourse } from '../adapters/lang-legacy/claude.ts';
@@ -58,8 +58,10 @@ export interface ScreensApi {
   /** the home of all the open course's languages, drawn at once into `host` (the frame tidies it right after); false: a page
       of one language */
   courseHome(host: HTMLElement): boolean;
-  /** the open course's page shell: its router, its start (the course runtime's doors, engine/lang/00_base.js) */
+  /** the open course's page shell: its router, its start (the course runtime's doors, src/adapters/lang-legacy/base.ts) */
   langShell(): LegacyShell;
+  /** the course runtime on the page, once: its sheet (the language courses' CSS) and window.NoemaLangUI (base.ts) */
+  langUI(): void;
   /** keeps the course drawn into `host` (inside the frame) plain while it redraws itself (languages/frame-plain.ts): the
       course before it stops being watched */
   framePlain(host: HTMLElement): void;
@@ -75,7 +77,12 @@ export interface LangActivitiesOptions {
   readonly win?: Window;
   readonly services?: UiServices;
   readonly core?: CoreForScreens;
+  /** the language courses' sheet (src/ui/screens/languages/css, lang-css.ts): put into the page when a course runtime starts */
+  readonly langCss?: string;
 }
+
+/** The id of the language courses' sheet in the page. */
+const LANG_CSS_ID = 'noema-langui-css';
 
 /** The screens' mount function over a page (window, its NoemaCore and NoemaI18n). */
 export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
@@ -156,6 +163,16 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       return drawCourseHome(host, coursePorts().shell, (k, p) => services.i18n.t(k, p));
     },
     langShell: () => legacyShellOf(win),
+    langUI(): void {
+      const doc = win.document;
+      if (o.langCss && !doc.getElementById(LANG_CSS_ID)) {
+        const st = doc.createElement('style');
+        st.id = LANG_CSS_ID;
+        st.textContent = o.langCss;
+        doc.head.append(st);
+      }
+      langUiGlobal(win);
+    },
     framePlain(host: HTMLElement): void {
       unwatch?.();
       unwatch = watchFramePlain(host);

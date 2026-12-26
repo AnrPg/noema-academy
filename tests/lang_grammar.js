@@ -228,7 +228,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
 // ======================= 3. the browser =======================
 (async () => {
   let chromium; try { ({ chromium } = require(process.env.PW || 'playwright')); } catch (e) { console.log('  ⏭  browser part skipped (no Playwright)'); return done(); }
-  if (!fs.existsSync(path.join(ROOT, 'engine', 'langui.js')) || !fs.readFileSync(path.join(ROOT, 'engine', 'langui.js'), 'utf8').includes('grammarLaneHome')) { ok(false, 'the UI bundle is built (python3 tools/build.py)'); return done(); }
+  if (!fs.existsSync(path.join(ROOT, 'build', 'lang-activities.js')) || !fs.readFileSync(path.join(ROOT, 'build', 'lang-activities.js'), 'utf8').includes('grammarLaneHome')) { ok(false, 'the UI bundle is built (python3 tools/build.py)'); return done(); }
   console.log('— in the browser (pilot course)');
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });

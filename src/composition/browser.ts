@@ -176,7 +176,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // the language courses before any course is loaded (src/features/languages): the Languages tab, Today, the loader
   languagesBridge,
   // the interface-language runtime (src/features/i18n/application/runtime.ts): NoemaCore.i18nRuntime, also window.NoemaI18n
-  // for the older scripts (engine/lang); the typed code of the other bundles reads it here (src/composition/page-core.ts)
+  // for the older scripts and the course runtime (src/adapters/lang-legacy/base.ts); the typed code of the other bundles reads it here (src/composition/page-core.ts)
   { name: 'i18nRuntime', build: r => r.get(I18N_RUNTIME) },
   // NoemaCore.studyUi: the study area's pages (area 2), mounted by the older page for the open subject: src/composition/study-ui.ts
   ...studyUiBridge(r => r.get(CONTENT)),
@@ -457,7 +457,7 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   const core = buildBridge(container, BRIDGE_EXTENSIONS);
   Object.defineProperty(page, 'NoemaCore', { value: core, writable: false, enumerable: false, configurable: false });
   publishAliases(page, core);
-  // the interface language under its older name, for the older scripts (engine/lang, langcore, cloud.js …)
+  // the interface language under its older name, for the older scripts (the course runtime, langcore, cloud.js …)
   const p = page as { NoemaI18n?: I18nRuntime };
   p.NoemaI18n ??= container.get(I18N_RUNTIME);
   return core;

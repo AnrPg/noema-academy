@@ -35,7 +35,7 @@ interface ClaudeCourseData {
 /*
  * What this module uses of the runtime besides runtime.ts's names. Typed as interfaces of their own (not by augmenting
  * LegacyLangRuntime / LangCore, which would make every other group's fake runtime in its tests miss them); the runtime
- * object (engine/lang/99zz_rt.js) has them.
+ * object (base.ts) has them.
  */
 export interface ClaudeUiState extends LegacyUiState {
   /** the course's content as it was opened (packages and refills laid over it) */

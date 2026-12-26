@@ -620,7 +620,7 @@ export function fromConvos(conversations: unknown): CatalogRecord[] {
     const cx = obj(r.context),
       o = obj(cx.origin),
       subject = obj(r.subject);
-    // the language tutor (engine/langui.js) files its conversations under the subject "lang:<course>"
+    // the language tutor (build/lang-activities.js) files its conversations under the subject "lang:<course>"
     const lc = /^lang:(.+)$/.exec(text(subject.id))?.[1] || null;
     const cxId = text(cx.id);
     out.push(

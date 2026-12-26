@@ -72,7 +72,7 @@ interface Concept {
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    /** §5.5: Arabic and Hebrew words show their transliteration until the letters are known (00_base.js) */
+    /** §5.5: Arabic and Hebrew words show their transliteration until the letters are known (base.ts) */
     needTranslit(code: string): boolean;
   }
   interface LangCore {

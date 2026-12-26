@@ -8,8 +8,6 @@ config.local.js
 /engine/engine.js
 /engine/engine.css
 /engine/tokens.css
-/engine/langui.js
-/engine/langui.css
 /engine/activity_author_schemas.js
 /engine/i18n/
 /library/registry.js

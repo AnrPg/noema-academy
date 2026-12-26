@@ -31,7 +31,7 @@
  *   open(acc) → Promise<{ migrated, unknown }> (the old s:lang: records moved into the log, once) · isOpen(acc) · account()
  *   · records(course) → the course's records as langcore toKV wrote them, prefs included (a copy: langcore fromKV reads it)
  *   · saveSettings(course, settings, prefs) → how many changed · migrate(acc) · onChange(f(courses)) → unsubscribe
- *   · live(pred, acc) — which learner the page keeps and its account (engine/lang/00_base.js: L => L === UI.L, () => UI.acc)
+ *   · live(pred, acc) — which learner the page keeps and its account (src/adapters/lang-legacy/base-learner.ts: L => L === UI.L, () => UI.acc)
  *   · hook — the runtime's ProgressHook (lang-learner.ts), installed into window.NoemaLang by src/composition/langcore-progress.ts
  *   · offlineRecords(acc, course) · offlineSave(acc, course, records) — while it is not open: this device's copy, and every
  *     change made then kept for the next open (P1-R2-01)

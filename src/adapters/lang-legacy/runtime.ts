@@ -1,7 +1,7 @@
 /**
- * THE OLDER COURSE RUNTIME as the legacy adapter sees it (P2 of the redesign, docs/TECH_DEBT.md TD-12): the state of the
- * open course and the base helpers of engine/lang/00_base.js (the shell's names through its doors: shell.ts),
- * which engine/lang/99zz_rt.js hands over as window.NoemaLangUI.rt, plus the course logic of engine/langcore.js
+ * THE COURSE RUNTIME as the legacy adapter sees it (P2 of the redesign, docs/TECH_DEBT.md TD-12): the state of the
+ * open course and the base helpers that base.ts builds (formerly engine/lang/00_base.js, handed over by the bridge
+ * engine/lang/99zz_rt.js; the shell's names through its doors: shell.ts), plus the course logic of engine/langcore.js
  * (window.NoemaLang, `N`).
  *
  * Only the adapter (src/adapters/lang-legacy) reads it; screens never do. A group of views ported to Lit moves its own
@@ -13,8 +13,8 @@
  *     interface LangCore { principalParts(C: LegacyCourse, code: string, x: LegacyLexeme): [string, string, string][] }
  *   }
  *
- * When the last old file goes, these names move into TS here (the same interface: the group modules do not change); when
- * the languages feature's domain is ready (P1), the adapter is pointed at it and this file goes.
+ * The names are TS now (base.ts, base-words.ts, base-learner.ts build them behind this same interface: the group modules
+ * did not change); when the languages feature's domain is ready (P1), the adapter is pointed at it and this file goes.
  *
  * A name that more than one group reads is declared once, here (below "read by more than one group"), with its most precise
  * type; a group's module declares only the names that are its own.
@@ -82,7 +82,7 @@ export interface LegacyLearner {
   readonly [key: string]: unknown;
 }
 
-/** The page's course state (UI of 00_base.js): mutable, shared with the old views while they last. */
+/** The page's course state (UI of base.ts): mutable, shared by the adapter's modules. */
 export interface LegacyUiState {
   acc: string | null;
   id: string | null;
@@ -98,7 +98,7 @@ export interface LegacyUiState {
   current?: unknown;
 }
 
-/** The frame state (FR of 00_base.js). */
+/** The frame state (FR of base.ts). */
 export interface LegacyFrame {
   on: boolean;
   base: string;
@@ -156,7 +156,7 @@ export interface LegacyFeasibility {
 /** A word's card as langcore makes it (wordCard). */
 export type LegacyWordCard = RawCard & { readonly examples: readonly { readonly text: string; readonly tr?: string }[] };
 
-/** A view function of the older runtime (VIEWS[name]: 00_base.js, filled by the older files; shell.ts render). */
+/** A view function of the older runtime (VIEWS[name]: base.ts; shell.ts render). */
 export type LegacyView = (v: HTMLElement, r: CourseRoute) => void;
 
 /** What the adapter uses of engine/langcore.js (window.NoemaLang); groups augment it. */
@@ -204,7 +204,7 @@ export interface LangCore {
   contrastFor(notes: readonly unknown[], native: unknown, opts?: Record<string, unknown>): RawContrast;
 }
 
-/** The older runtime's state and base helpers (engine/lang/99zz_rt.js); groups augment it. */
+/** The runtime's state and base helpers (base.ts builds them); groups augment it. */
 export interface LegacyLangRuntime {
   readonly UI: LegacyUiState;
   readonly FR: LegacyFrame;
@@ -232,7 +232,7 @@ export interface LegacyLangRuntime {
   /** a message of the course's catalog (lang.*) */
   LT(key: string, params?: Record<string, unknown>): string;
 
-  /* ---- read by more than one group (00_base.js and its doors into shell.ts, unless marked) ---- */
+  /* ---- read by more than one group (base.ts and its doors into shell.ts, unless marked) ---- */
   /** a message of the course's catalog in the explanation language (lang.expl.*, lc.expl.*) */
   LE(key: string, params?: Record<string, unknown>): string;
   /** a list of names in the UI locale ("a, b and c") */
@@ -267,15 +267,4 @@ export interface LegacyLangRuntime {
   todayLangs(): readonly string[];
   /** a word of a language as the course draws it (its reading, its 🔊, its card on tap) */
   word(code: string, text: string, o?: { lex?: unknown; sub?: boolean; marks?: string | null }): Node;
-}
-
-interface RuntimeWindow {
-  readonly NoemaLangUI?: { readonly rt?: LegacyLangRuntime };
-}
-
-/** The older runtime of the page (it is loaded before a course opens: src/composition/shell/languages.ts loadLangUI). */
-export function legacyRuntime(win: Window): LegacyLangRuntime {
-  const rt = (win as Window & RuntimeWindow).NoemaLangUI?.rt;
-  if (!rt) throw new Error('the language course runtime is not loaded (engine/langui.js)');
-  return rt;
 }

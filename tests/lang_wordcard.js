@@ -56,7 +56,7 @@ ok(!bad.length, `every word of the pilot course gets its parameters (${bad.slice
 // ---------------- the card in a browser ----------------
 (async () => {
   let chromium; try { ({ chromium } = require(process.env.PW || 'playwright')); } catch (e) { console.log('  (playwright not installed — the browser part is skipped)'); return done(); }
-  if (!fs.existsSync(path.join(PILOT, 'course.pack.js')) || !fs.existsSync(path.join(ROOT, 'engine', 'langui.js'))) { console.log('  (not built — run python3 tools/build.py; the browser part is skipped)'); return done(); }
+  if (!fs.existsSync(path.join(PILOT, 'course.pack.js')) || !fs.existsSync(path.join(ROOT, 'build', 'lang-activities.js'))) { console.log('  (not built — run python3 tools/build.py; the browser part is skipped)'); return done(); }
   console.log('— the card');
   const SUBJ = 'lang:polyglot-semitic-zh-de', url = await appUrl(ROOT);
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });

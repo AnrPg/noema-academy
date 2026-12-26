@@ -108,7 +108,7 @@ export interface PolyRuntime extends LegacyLangRuntime {
   readonly N: PolyCore;
   wantRoman(code: string): boolean;
   romanTok(code: string, text: string, lex: string | null): string | null;
-  /** a word's text with its vowel marks as far as the learner reads them (00_base.js) */
+  /** a word's text with its vowel marks as far as the learner reads them (base.ts) */
   shownMarks(code: string, text: string, lex: unknown, force?: string | null): string;
 }
 
@@ -173,7 +173,7 @@ export function polyText(base: LegacyLangRuntime, win: Window) {
     else W.NoemaCore?.storage.kv.set('noema-device:geminiKey:' + (rt.UI.acc ?? ''), v);
   };
 
-  /** A bank sentence, word by word (engine/lang/00_base.js sentenceView). */
+  /** A bank sentence, word by word (base.ts sentenceView). */
   const sentence = (c: string, s: LegacySentence | undefined, unknown: readonly string[] = []): Sentence => {
     const XL = X(c),
       un = new Set(unknown),

@@ -3,15 +3,15 @@
  * courses there are (NoemaCore.languages, src/features/languages/application/courses.ts), loading a course's data (the
  * account course from the device / the cloud, a library course with the learner's packages and private refills:
  * NoemaCore.languages.courseJobs, course-jobs.ts) and its word profiles, opening a course inside the frame (#/lang/<course or
- * code>/…: the course runtime engine/lang draws it under the frame's top bar), Today's card, the ⋮ of the tab and of a
+ * code>/…: the course runtime (src/adapters/lang-legacy) draws it under the frame's top bar), Today's card, the ⋮ of the tab and of a
  * course, the ✨ new language course dialog (a Lit part of area 5: languages/lang-claude.ts) and the 🌍 overlay of the
  * subject picker.
  *
  * What other areas use of it: Noema.app.langAccount · pickLanguage · langCtx (engine/app/library.js),
  * Noema.langCourses() · langData(meta) (the search, src/composition/community-host.ts), Noema.boot.wanted · langBoot ·
  * startLanguage (the start, ui-root.ts), NoemaShell.WORLDS.lang (Today, Me › Me), and window.NoemaLangUI.claude /
- * newCourse once the course runtime is loaded (engine/lang/10_shell.js activateAdded, 99z_frame.js removeAdded, the
- * browser suites).
+ * newCourse once the course runtime is loaded (the page shell's start: src/adapters/lang-legacy/shell.ts activateAdded,
+ * the home's removeAdded, the browser suites).
  */
 import type { CourseJobs } from '../../features/languages/application/course-jobs.ts';
 import type { CoursesService } from '../../features/languages/application/courses.ts';
@@ -73,7 +73,6 @@ interface LangUiGlobal {
   newCourse?: unknown;
 }
 interface PageGlobals {
-  NOEMA_ENGINE_BASE?: string;
   NOEMA_LANGPACKS?: Record<string, unknown>;
   NOEMA_LANGPROFILES?: Record<string, unknown>;
   NoemaLang?: unknown;
@@ -120,22 +119,6 @@ function loadScript(src: string, tr: LangNoema['tr']): Promise<void> {
     document.head.append(s);
   });
 }
-/** A style sheet (a missing one leaves the page as it is). */
-function loadCSS(href: string): Promise<void> {
-  return new Promise(res => {
-    const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = href;
-    l.onload = () => {
-      res();
-    };
-    l.onerror = () => {
-      res(); // the course draws without its sheet rather than not at all
-    };
-    document.head.append(l);
-  });
-}
-
 /** Registers the Languages tab, a course in the frame, Today's card and the course parts of the start. */
 export function registerLanguages(shell: Host, N0: unknown): void {
   const N = N0 as LangNoema;
@@ -188,8 +171,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     if (st && codes.some(c => !st.includes(c))) LS().setStudy(acc, [...st, ...codes]);
   };
 
-  /* ---------------- the course runtime (engine/langui.js) and a course's data ---------------- */
-  let langCSS: Promise<void> | null = null;
+  /* ---------------- the course runtime (build/lang-activities.js: src/adapters/lang-legacy/base.ts) and a course's data ---------------- */
   const ports = (): LangScreenPorts | null => {
     const api: ScreensApi | null = W().NoemaShell?.area5?.now() ?? null;
     return api ? api.langPorts() : null;
@@ -211,11 +193,9 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     };
   }
   async function loadLangUI(): Promise<void> {
-    const base = W().NOEMA_ENGINE_BASE ?? 'engine/';
-    await (langCSS ??= loadCSS(base + 'langui.css'));
     if (!W().NoemaLang) await W().NoemaCore.languages.runtime(); // the runtime: build/langcore.js (NoemaCore.languages.runtime)
-    if (!W().NoemaLangUI) await loadScript(base + 'langui.js', N.tr);
-    await area5().load().catch(N.caught('loader.screens')); // the course's new screens (build/lang-activities.js)
+    await area5().load().catch(N.caught('loader.screens')); // the course's screens and its runtime (build/lang-activities.js)
+    area5().now()?.langUI(); // the course's sheet and window.NoemaLangUI, once
     exposeLegacy();
   }
   /** A course's content: an account course from the device / the cloud; a library course with the learner's packages and refills. */

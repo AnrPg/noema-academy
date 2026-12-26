@@ -1,4 +1,4 @@
-/* P5v — vocabulary depth (docs/LANGUAGES.md §6.2 “Deepening”): the item widgets and views of engine/lang/75_vocab2.js */
+/* P5v — vocabulary depth (docs/LANGUAGES.md §6.2 “Deepening”): the item widgets and views (formerly engine/lang/75_vocab2.js) */
 .lx-deep .lx-prompt {
   overflow-wrap: anywhere;
 }

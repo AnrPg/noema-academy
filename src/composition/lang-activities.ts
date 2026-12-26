@@ -5,6 +5,7 @@
  * lang-activities-root.ts instead.
  */
 import { langActivities } from './lang-activities-root.ts';
+import { LANG_CSS } from './lang-css.ts';
 import { AREA5_PIECE_KEY } from './pieces.ts';
 
-(globalThis as Record<string, unknown>)[AREA5_PIECE_KEY] = langActivities();
+(globalThis as Record<string, unknown>)[AREA5_PIECE_KEY] = langActivities({ langCss: LANG_CSS });

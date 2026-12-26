@@ -57,7 +57,7 @@ interface KnownFull extends Known {
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    /** runs a session (50_session.js, until its port) */
+    /** runs a session (base.ts) */
     runSession(plan: unknown, opts?: { only?: string }): void;
     /** the course's settings of the account (a:settings) */
     accSettings(): Record<string, unknown>;
@@ -68,9 +68,9 @@ declare module './runtime.ts' {
     applyExplanationLocale(): void;
     explanationLocales(): string[];
     uiLangName(code: string): string;
-    /** a part of a page of area 5 into a new host appended to v (14_screens.js, until its port) */
+    /** a part of a page of area 5 into a new host appended to v (base.ts) */
     screenPart(v: HTMLElement, name: string, cls: string, options: Record<string, unknown>): HTMLElement;
-    /** D21: the course again with the languages the learner chose (10_shell.js, until its port) */
+    /** D21: the course again with the languages the learner chose (base.ts) */
     restudy(): void;
   }
   interface LangCore {
