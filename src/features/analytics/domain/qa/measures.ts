@@ -20,7 +20,8 @@ export interface Measured {
 export type Measures = Partial<Record<QaMeasure, Measured>>;
 
 const plain = (value: QaValue): Measured => ({ value, learners: 0 });
-const about = (value: QaValue, learners: number): Measured => ({ value: learners > 0 ? value : null, learners });
+/** a measure about learners: a count may be 0 (nobody), a rate or a mean with nothing under it is null */
+const about = (value: QaValue, learners: number): Measured => ({ value, learners });
 /** ECTS to the nearest tenth (credits come in halves; a mean may not) */
 const tenth = (x: number): number => Math.round(x * 10) / 10;
 /** the median of whole numbers, rounded (null: none) */
@@ -99,8 +100,15 @@ export function registrationMeasures(
       }
     }
   }
+  if (sections === 0)
+    return {
+      sections_offered: plain(null),
+      course_registrations: about(null, 0),
+      course_completion_rate: about(null, 0),
+      ects_earned_per_learner: about(null, 0),
+    };
   return {
-    sections_offered: plain(sections > 0 ? sections : null),
+    sections_offered: plain(sections),
     course_registrations: about(registrations, registered.size),
     course_completion_rate: about(shareOf(completed, ended), endedBy.size),
     ects_earned_per_learner: about(registered.size ? tenth(ects / registered.size) : null, registered.size),
@@ -120,7 +128,7 @@ export function resultsMeasures(finals: readonly FinalOf[]): Measures {
   const judged = finals.filter(f => f.passes !== null);
   const bins: QaBin[] = mergeBins(binned(finals.map(f => f.final)));
   return {
-    final_grades: about(finals.length, learners),
+    final_grades: about(finals.length ? finals.length : null, learners),
     pass_rate: about(shareOf(judged.filter(f => f.passes).length, judged.length), new Set(judged.map(f => f.learnerId)).size),
     grade_mean: about(meanOf(finals.map(f => f.final)), learners),
     grade_distribution: about(finals.length ? bins : null, learners),
@@ -169,7 +177,7 @@ export function evaluationMeasures(evaluations: readonly EvaluationFacts[]): Mea
   return {
     evaluations_held: plain(evaluations.length > 0 ? evaluations.length : null),
     evaluations_shown: plain(evaluations.length > 0 ? shown.length : null),
-    evaluation_answers: about(answers, answers),
+    evaluation_answers: about(shown.length ? answers : null, answers),
     evaluation_likert_mean: about(points.length ? Math.round((points.reduce((s, p) => s + p, 0) * 100) / points.length) : null, answers),
   };
 }

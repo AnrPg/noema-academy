@@ -132,8 +132,7 @@ const example = {
   termIds: ['cp_autumn26', 'cp_spring27'],
   asOf: '2027-06-30',
 };
-const WHO =
-  'A manager, or a role allowing unit.manage, learner.view and enrolment.manage in the programme’s unit or above (the unit’s admin).';
+const WHO = 'The institution’s managers (who read every source whole, so a pack is the same whoever of them makes it).';
 
 export const QA_EXPORT_OPERATIONS: readonly OperationDescriptor[] = [
   query({
@@ -190,7 +189,7 @@ export const QA_EXPORT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.list_qa_exports',
     context: 'C19',
     summary:
-      'The history of quality-assurance packs, newest first (of one programme when given): what each was made of (template, programme, terms, as-of day), how many fields, its checksum (the manifest’s sha-256), who and when. One’s own; a manager’s, everyone’s.',
+      'The history of quality-assurance packs, newest first (of one programme when given): what each was made of (template, programme, terms, as-of day), how many fields, its checksum (the manifest’s sha-256), who and when. The institution’s managers.',
     audiences: ['admin', 'agent'],
     input: obj({ tenantId: TENANT_ID, programmeId: PROGRAMME, limit: int({ minimum: 1, maximum: L.maxList }) }, ['tenantId']),
     output: obj(

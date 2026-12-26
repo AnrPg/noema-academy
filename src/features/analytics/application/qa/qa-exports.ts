@@ -11,9 +11,9 @@
  *  · As of the day: nothing that happened after the as-of day counts (the data stops at the start of the next day in the
  *    institution's time zone), and the pack holds no instant of the clock, so the same request on the same data gives
  *    the same bytes.
- *  · Who: a manager, or a role allowing unit.manage, learner.view and enrolment.manage in the programme's unit or above
- *    (the unit's admin). Behind the switch `qa_exports` (and `programmes`); a source whose feature is off is a gap
- *    (switched_off).
+ *  · Who: the institution's managers (owner, admin) — the only readers who see every source whole (the gradebook's grades
+ *    are its managers', a class's teachers' and the learner's), so a pack is the same whoever of them makes it. Behind
+ *    the switch `qa_exports` (and `programmes`); a source whose feature is off is a gap (switched_off).
  *  · The export: report.export_qa_pack checks the request, is audited and queues a job (QaPackExportRequested); the
  *    worker (`qaPackJob`) makes the pack as the person who asked, keeps S1-REP's receipt (kind qa_pack, the manifest's
  *    sha-256 as its checksum, never the content), audits it, emits ExportReady and leaves the pack as the job's result.
@@ -46,7 +46,7 @@ import { timeZoneOf } from '../../../assignments/application/workload.ts';
 import type { JobHandler } from '../../../platform/application/jobs.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { keepExport, receiptView, type Regenerate } from '../../../integrations/application/exports.ts';
-import { iso, isManager, mayInUnit, reportKit, safeId, type ReportKit, type ReportsDeps } from '../report-access.ts';
+import { iso, isManager, reportKit, safeId, type ReportKit, type ReportsDeps } from '../report-access.ts';
 import { classFacts, teachersOf } from '../school-reports.ts';
 import {
   attendanceMeasures,
@@ -95,8 +95,6 @@ export const SOURCE_FEATURES: Readonly<Record<QaSource, readonly FeatureId[]>> =
   'graduation.rules': ['graduation'],
   manual: [],
 };
-/** what a reader of a programme's pack must be allowed in its unit or above (a manager: anywhere) */
-const READER_ACTIONS = ['unit.manage', 'learner.view', 'enrolment.manage'] as const;
 
 const qaRule = (rule: QaRule, message: string, extra: Record<string, unknown> = {}): NoemaError =>
   new NoemaError('input.constraint', message, { params: { rule, ...extra } });
@@ -139,13 +137,6 @@ async function qaGate(tx: TenancyTx, ctx: CallContext, k: ReportKit, op: string,
   return ok(null);
 }
 
-/** Whether the caller may read a programme's pack: a manager, or the programme's unit's admin (or above). */
-async function mayReadProgramme(tx: TenancyTx, person: string, tenantId: string, unitId: string | null): Promise<boolean> {
-  if (await isManager(tx, tenantId)) return true;
-  for (const a of READER_ACTIONS) if (!(await mayInUnit(tx, person, tenantId, unitId, a))) return false;
-  return true;
-}
-
 /** Check a request and work out its window. */
 async function resolve(
   tx: TenancyTx,
@@ -156,14 +147,13 @@ async function resolve(
   input: QaRequest,
   now: number,
 ): Promise<Result<Resolved>> {
+  if (!(await isManager(tx, input.tenantId))) return k.notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
   const template = await d.templates.get(input.templateId);
   if (!template)
     return refuse(tx, ctx, k, input.tenantId, op, input.templateId, 'template_unknown', 'There’s no such quality-assurance template.');
   const programme = (await tx.programmes.programmes(input.tenantId, [input.programmeId]))[0];
   if (!programme)
     return refuse(tx, ctx, k, input.tenantId, op, input.programmeId, 'programme_unknown', 'There’s no such programme at your institution.');
-  if (!(await mayReadProgramme(tx, ctx.principal.id, input.tenantId, programme.unitId)))
-    return k.notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
   const ids = [...new Set(input.termIds)].sort();
   const terms: CalendarPeriod[] = [];
   for (const id of ids) {
@@ -442,6 +432,7 @@ export function handleQaOperations(bus: OperationBus, d: QaOperationDeps): void 
     return d.transact(ctx.principal.id, async tx => {
       const g = await qaGate(tx, ctx, k, op, input.tenantId);
       if (!g.ok) return g;
+      if (!(await isManager(tx, input.tenantId))) return k.notAllowed(tx, ctx, input.tenantId, op, null);
       const all = await tx.schoolReports.exports(input.tenantId, QA_LIMITS.maxList, 'qa_pack');
       const mine = all.filter(r => input.programmeId === undefined || r.params['programmeId'] === input.programmeId);
       return ok({ data: { exports: mine.slice(0, input.limit ?? 50).map(historyView) } });
