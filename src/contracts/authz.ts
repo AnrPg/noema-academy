@@ -36,6 +36,8 @@ export const ACTIONS = [
   'resource.manage',
   'resource.reserve',
   'class.staff',
+  // the institution's library (S1-LIB, docs/adr/083): approve or return a version of an item shared in a unit
+  'library.approve',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -52,6 +54,7 @@ export const UNIT_ACTIONS = [
   'class.staff',
   'learner.view',
   'learner.assess',
+  'library.approve',
 ] as const satisfies readonly Action[];
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
@@ -125,6 +128,8 @@ export interface TablePolicy {
 const MANAGE: readonly Role[] = ['owner', 'admin'];
 /** who keeps clients and bookings as a tutor (docs/adr/042) */
 const TUTORS: readonly Role[] = ['owner', 'admin', 'teacher'];
+/** the institution's staff: who uses its library (docs/adr/083) */
+const STAFF: readonly Role[] = ['owner', 'admin', 'teacher', 'staff'];
 const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
@@ -1124,6 +1129,66 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
     updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  // the institution's library (S1-LIB, docs/adr/083): its staff (owner, admin, teacher, staff) read the items and their
+  // published versions and make items and versions in their own name; a draft or a returned version is its maker's and
+  // of those who may approve in the item's unit (library.approve there or above), who decide on what is sent; the
+  // workflow and four eyes are the triggers' of 044_school_library.sql. Learners and guardians never see the library
+  {
+    table: 'library_items',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: {
+      any: [
+        { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'library.approve' } },
+      ],
+    },
+  },
+  {
+    table: 'library_versions',
+    select: {
+      any: [
+        {
+          all: [
+            { member: { tenant: 'tenant_id', roles: STAFF } },
+            { any: [{ is: { column: 'status', value: 'published' } }, { is: { column: 'status', value: 'superseded' } }] },
+          ],
+        },
+        { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'library.approve' } },
+      ],
+    },
+    insert: {
+      all: [{ self: 'made_by' }, { is: { column: 'status', value: 'draft' } }, { member: { tenant: 'tenant_id', roles: STAFF } }],
+    },
+    update: {
+      any: [
+        { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'library.approve' } },
+      ],
+    },
+  },
+  {
+    // a course copy: seen by who made it, the target class's teachers and the managers; made in one's own name by a
+    // teacher of the target class or a manager
+    table: 'course_copies',
+    select: {
+      any: [
+        { all: [{ self: 'copied_by' }, { member: { tenant: 'tenant_id' } }] },
+        { inClass: { tenant: 'tenant_id', class: 'to_class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'copied_by' },
+        { any: [manager('tenant_id'), { inClass: { tenant: 'tenant_id', class: 'to_class_id', teacher: true } }] },
+      ],
+    },
   },
   {
     // a class's co-teachers and assistants: seen by the class's members and the managers; added by its teachers, a

@@ -54,6 +54,8 @@ import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { orgFor } from './org.ts';
 import { copySchoolTables, emptySchoolTables, mayInUnitFor, schoolFor } from './school.ts';
+import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './school-library.ts';
+import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -211,6 +213,10 @@ interface Tables {
   resources: Map<string, Resource>;
   reservations: Map<string, Reservation>;
   classStaff: ClassStaff[];
+  /** the institution's library and course copies (044_school_library.sql) */
+  libraryItems: Map<string, LibraryItem>;
+  libraryVersions: LibraryVersion[];
+  courseCopies: CourseCopy[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -287,6 +293,7 @@ const copy = (t: Tables): Tables => ({
   comments: [...t.comments],
   webhookDeliveries: [...t.webhookDeliveries],
   ...copySchoolTables(t),
+  ...copyLibraryTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1313,6 +1320,38 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           'reservations_cancelled_by',
         ])
           anonymised[k] = tallies[k] ?? 0;
+        // the institution's library (044_school_library.sql): the items, versions and course copies a person made, sent,
+        // decided on or published stay for the tenant, anonymised
+        {
+          const n = { items: 0, made: 0, decided: 0, published: 0, copied: 0 };
+          for (const [k, i] of db.t.libraryItems)
+            if (i.tenantId === t && i.createdBy === who) {
+              n.items++;
+              db.t.libraryItems.set(k, { ...i, createdBy: anon });
+            }
+          db.t.libraryVersions = db.t.libraryVersions.map(v => {
+            if (v.tenantId !== t) return v;
+            if (v.madeBy === who) n.made++;
+            if (v.decidedBy === who) n.decided++;
+            if (v.publishedBy === who) n.published++;
+            return {
+              ...v,
+              madeBy: v.madeBy === who ? anon : v.madeBy,
+              decidedBy: v.decidedBy === who ? anon : v.decidedBy,
+              publishedBy: v.publishedBy === who ? anon : v.publishedBy,
+            };
+          });
+          db.t.courseCopies = db.t.courseCopies.map(c => {
+            if (c.tenantId !== t || c.copiedBy !== who) return c;
+            n.copied++;
+            return { ...c, copiedBy: anon };
+          });
+          anonymised['library_items_created_by'] = n.items;
+          anonymised['library_versions_made_by'] = n.made;
+          anonymised['library_versions_decided_by'] = n.decided;
+          anonymised['library_versions_published_by'] = n.published;
+          anonymised['course_copies_copied_by'] = n.copied;
+        }
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2605,6 +2644,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     grades: [],
     comments: [],
     ...emptySchoolTables(),
+    ...emptyLibraryTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2651,6 +2691,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             school: schoolFor(db, factsFor(db, person)),
+            library: schoolLibraryFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

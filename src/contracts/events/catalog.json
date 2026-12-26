@@ -1608,6 +1608,30 @@
       }
     },
     {
+      "name": "LibraryItemArchived",
+      "type": "noema.library.LibraryItemArchived.v1",
+      "context": "C6",
+      "from": ["library.archive_item"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemCreated",
+      "type": "noema.library.LibraryItemCreated.v1",
+      "context": "C6",
+      "from": ["library.create_item"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LibraryItemPublished",
       "type": "noema.library.LibraryItemPublished.v1",
       "context": "C6",
@@ -1636,6 +1660,30 @@
       "type": "noema.library.LibraryItemSubmitted.v1",
       "context": "C6",
       "from": ["library.submit_for_approval"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemUsed",
+      "type": "noema.library.LibraryItemUsed.v1",
+      "context": "C6",
+      "from": ["library.use_item"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryVersionSaved",
+      "type": "noema.library.LibraryVersionSaved.v1",
+      "context": "C6",
+      "from": ["library.save_version"],
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",

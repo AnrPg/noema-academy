@@ -3,7 +3,8 @@
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
  * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
- * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081).
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081) — and
+ * the institution's library with its course templates and course copies (`library`, docs/adr/083).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -13,7 +14,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'library'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -99,6 +100,23 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.add_coteacher',
     'class.add_assistant',
     'class.list_staff',
+  ],
+  // off, the library and course copies are hidden; its items, versions and the record of copies stay. What a copy or a
+  // use already made (draft plans, assignments, attached Roadmaps) belongs to its class and stays usable
+  library: [
+    'library.create_item',
+    'library.save_version',
+    'library.submit_for_approval',
+    'library.approve',
+    'library.reject',
+    'library.publish',
+    'library.archive_item',
+    'library.search',
+    'library.get_item',
+    'library.list_reviews',
+    'library.use_item',
+    'plan.preview_copy',
+    'plan.copy_course_to_term',
   ],
 };
 

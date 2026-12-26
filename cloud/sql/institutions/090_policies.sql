@@ -6,7 +6,7 @@
 create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean
   language sql immutable set search_path = inst, pg_temp as $$
   select case p_role
-    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess'])
+    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess', 'library.approve'])
     when 'teacher' then p_action = any (array['resource.reserve', 'learner.view', 'learner.assess'])
     when 'staff' then p_action = any (array['calendar.manage', 'resource.manage', 'resource.reserve'])
     else false end
@@ -787,6 +787,38 @@ drop policy if exists reservations_own on inst.reservations;
 create policy reservations_read on inst.reservations for select using (inst.person_holds(tenant_id));
 create policy reservations_create on inst.reservations for insert with check (reserved_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'resource.reserve')));
 create policy reservations_change on inst.reservations for update using (status = 'active' and ((reserved_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'resource.manage'))) with check (status = 'cancelled' and cancelled_by = inst.current_person());
+
+-- library_items
+alter table inst.library_items enable row level security;
+drop policy if exists library_items_read on inst.library_items;
+drop policy if exists library_items_create on inst.library_items;
+drop policy if exists library_items_change on inst.library_items;
+drop policy if exists library_items_remove on inst.library_items;
+drop policy if exists library_items_own on inst.library_items;
+create policy library_items_read on inst.library_items for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy library_items_create on inst.library_items for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy library_items_change on inst.library_items for update using ((created_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'library.approve')) with check ((created_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'library.approve'));
+
+-- library_versions
+alter table inst.library_versions enable row level security;
+drop policy if exists library_versions_read on inst.library_versions;
+drop policy if exists library_versions_create on inst.library_versions;
+drop policy if exists library_versions_change on inst.library_versions;
+drop policy if exists library_versions_remove on inst.library_versions;
+drop policy if exists library_versions_own on inst.library_versions;
+create policy library_versions_read on inst.library_versions for select using ((inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']) and (status = 'published' or status = 'superseded')) or (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'library.approve'));
+create policy library_versions_create on inst.library_versions for insert with check (made_by = inst.current_person() and status = 'draft' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy library_versions_change on inst.library_versions for update using ((made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'library.approve')) with check ((made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'library.approve'));
+
+-- course_copies
+alter table inst.course_copies enable row level security;
+drop policy if exists course_copies_read on inst.course_copies;
+drop policy if exists course_copies_create on inst.course_copies;
+drop policy if exists course_copies_change on inst.course_copies;
+drop policy if exists course_copies_remove on inst.course_copies;
+drop policy if exists course_copies_own on inst.course_copies;
+create policy course_copies_read on inst.course_copies for select using ((copied_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_in_class(tenant_id, to_class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy course_copies_create on inst.course_copies for insert with check (copied_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, to_class_id, true)));
 
 -- class_staff
 alter table inst.class_staff enable row level security;

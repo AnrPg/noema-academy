@@ -4071,7 +4071,8 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "library.approve"
                 ]
               }
             },
@@ -4352,11 +4353,12 @@
               "resource.reserve",
               "class.staff",
               "learner.view",
-              "learner.assess"
+              "learner.assess",
+              "library.approve"
             ]
           },
           "minItems": 1,
-          "maxItems": 8
+          "maxItems": 9
         }
       },
       "required": [
@@ -4402,7 +4404,8 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "library.approve"
                 ]
               }
             },
@@ -4669,7 +4672,8 @@
             "calendar.manage",
             "resource.manage",
             "resource.reserve",
-            "class.staff"
+            "class.staff",
+            "library.approve"
           ]
         },
         "personId": {
@@ -4743,7 +4747,8 @@
                 "calendar.manage",
                 "resource.manage",
                 "resource.reserve",
-                "class.staff"
+                "class.staff",
+                "library.approve"
               ]
             },
             "reasons": {
@@ -5399,11 +5404,12 @@
               "calendar.manage",
               "resource.manage",
               "resource.reserve",
-              "class.staff"
+              "class.staff",
+              "library.approve"
             ]
           },
           "minItems": 1,
-          "maxItems": 23
+          "maxItems": 24
         },
         "expiresAt": {
           "type": "string",
@@ -5464,7 +5470,8 @@
                   "calendar.manage",
                   "resource.manage",
                   "resource.reserve",
-                  "class.staff"
+                  "class.staff",
+                  "library.approve"
                 ]
               }
             },
@@ -6110,7 +6117,8 @@
                             "calendar.manage",
                             "resource.manage",
                             "resource.reserve",
-                            "class.staff"
+                            "class.staff",
+                            "library.approve"
                           ]
                         },
                         "via": {
@@ -6165,7 +6173,8 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "library.approve"
                       ]
                     }
                   },
@@ -6595,7 +6604,8 @@
                   "calendar.manage",
                   "resource.manage",
                   "resource.reserve",
-                  "class.staff"
+                  "class.staff",
+                  "library.approve"
                 ]
               }
             },
@@ -6756,7 +6766,8 @@
                   "resource.reserve",
                   "class.staff",
                   "learner.view",
-                  "learner.assess"
+                  "learner.assess",
+                  "library.approve"
                 ]
               }
             },
@@ -8224,6 +8235,595 @@
           },
           "required": [
             "hypotheses"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_library_get_item",
+    "title": "library.get_item",
+    "description": "A library item with the versions the caller may read: the published and superseded ones for the staff; a draft or returned one for its maker and those who may approve in the item’s unit, who also see those sent and approved; with its unit’s path.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "itemId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+                },
+                "tenantId": {
+                  "type": "string",
+                  "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                },
+                "unitId": {
+                  "type": "string",
+                  "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                },
+                "unitName": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "lesson_plan",
+                    "assignment",
+                    "roadmap",
+                    "course"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "status": {
+                  "enum": [
+                    "active",
+                    "archived"
+                  ]
+                },
+                "publishedVersion": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200
+                },
+                "inherited": {
+                  "type": "boolean"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "createdAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "plans": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "assignments": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "roadmaps": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "plans",
+                    "assignments",
+                    "roadmaps"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "tenantId",
+                "kind",
+                "title",
+                "status",
+                "createdBy",
+                "createdAt",
+                "updatedAt",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "itemId": {
+                    "type": "string",
+                    "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "status": {
+                    "enum": [
+                      "draft",
+                      "submitted",
+                      "returned",
+                      "approved",
+                      "published",
+                      "superseded"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "madeBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "madeAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "submittedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "decidedBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "decidedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "decisionNote": {
+                    "type": "string"
+                  },
+                  "publishedBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "publishedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "counts": {
+                    "type": "object",
+                    "properties": {
+                      "plans": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "assignments": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "roadmaps": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "plans",
+                      "assignments",
+                      "roadmaps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "content": {
+                    "type": "object",
+                    "description": "The content: {kind: lesson_plan, plan} | {kind: assignment, assignment} | {kind: roadmap, roadmap} | {kind: course, course: {termDays, plans, roadmaps, assignments}}"
+                  }
+                },
+                "required": [
+                  "itemId",
+                  "version",
+                  "status",
+                  "madeBy",
+                  "madeAt",
+                  "counts"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "path": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "mayApprove": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "item",
+            "versions",
+            "path",
+            "mayApprove"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_library_search",
+    "title": "library.search",
+    "description": "The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "unitId": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "q": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "lesson_plan",
+            "assignment",
+            "roadmap",
+            "course"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+        },
+        "mine": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "unitId": {
+                    "type": "string",
+                    "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "unitName": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "lesson_plan",
+                      "assignment",
+                      "roadmap",
+                      "course"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "archived"
+                    ]
+                  },
+                  "publishedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "inherited": {
+                    "type": "boolean"
+                  },
+                  "createdBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "counts": {
+                    "type": "object",
+                    "properties": {
+                      "plans": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "assignments": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "roadmaps": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "plans",
+                      "assignments",
+                      "roadmaps"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "tenantId",
+                  "kind",
+                  "title",
+                  "status",
+                  "createdBy",
+                  "createdAt",
+                  "updatedAt",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "next": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "items"
           ],
           "additionalProperties": false
         },
@@ -10491,7 +11091,8 @@
                       "tdev",
                       "plan",
                       "pedagogy",
-                      "school"
+                      "school",
+                      "library"
                     ]
                   },
                   "enabled": {
@@ -11556,7 +12157,8 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "library.approve"
                       ]
                     }
                   },
@@ -11626,7 +12228,8 @@
                         "resource.reserve",
                         "class.staff",
                         "learner.view",
-                        "learner.assess"
+                        "learner.assess",
+                        "library.approve"
                       ]
                     }
                   },
@@ -19754,6 +20357,312 @@
     },
     "annotations": {
       "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_plan_preview_copy",
+    "title": "plan.preview_copy",
+    "description": "What copying a course into a class for a term would make, before anything is made: the plans (as drafts), the Roadmaps (and whether the class follows one already), the assignments (as drafts) with each due day moved to the same day of the new term — the next school day when that one is not, the term’s last school day when past its end — and the rubrics. It names what never copies: everything about learners (learners: always 0).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "fromClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "fromTermId": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "toClassId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "toTermId": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "toClassId",
+        "toTermId"
+      ],
+      "additionalProperties": false,
+      "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "toClassId": {
+              "type": "string",
+              "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+            },
+            "toTerm": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "startsOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "endsOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "startsOn",
+                "endsOn"
+              ],
+              "additionalProperties": false
+            },
+            "fromTerm": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "startsOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "endsOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "startsOn",
+                "endsOn"
+              ],
+              "additionalProperties": false
+            },
+            "timeZone": {
+              "type": "string"
+            },
+            "plans": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "minutes": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "roadmaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "roadmapId": {
+                    "type": "string",
+                    "pattern": "^c[a-z0-9]{2,30}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "attached": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "roadmapId",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "assignments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "dueAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "adjusted": {
+                    "enum": [
+                      "after_term",
+                      "before_term",
+                      "not_school_day"
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "to",
+                  "dueAt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "rubrics": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "never": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "enrolments",
+                  "guardians",
+                  "posts",
+                  "submissions",
+                  "grades",
+                  "feedback",
+                  "variants",
+                  "extensions",
+                  "groups",
+                  "peer_reviews",
+                  "reteaching",
+                  "predictions",
+                  "class_picture"
+                ]
+              }
+            },
+            "learners": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 0
+            },
+            "copiedBefore": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "toClassId",
+            "toTerm",
+            "timeZone",
+            "plans",
+            "roadmaps",
+            "assignments",
+            "never",
+            "learners"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false

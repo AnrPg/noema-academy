@@ -426,9 +426,13 @@ Input:
           "LessonPlanUnarchived",
           "LessonPlanUpdated",
           "LibraryItemApproved",
+          "LibraryItemArchived",
+          "LibraryItemCreated",
           "LibraryItemPublished",
           "LibraryItemRejected",
           "LibraryItemSubmitted",
+          "LibraryItemUsed",
+          "LibraryVersionSaved",
           "LiveAnswerSubmitted",
           "LiveQuestionPushed",
           "LiveSessionEnded",
@@ -533,7 +537,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 204
+      "maxItems": 208
     },
     "description": {
       "type": "string",

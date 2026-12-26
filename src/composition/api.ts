@@ -15,6 +15,7 @@ import { handleFeatureSwitchOperations } from '../features/org/application/featu
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
 import { handleSchoolOperations } from '../features/org/application/school.ts';
+import { handleSchoolLibraryOperations } from '../features/library/application/school-library.ts';
 import { nodeDns } from '../adapters/dns/node-dns.ts';
 import type { DnsTxt } from '../ports/dns.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
@@ -239,6 +240,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'plan:read',
   'plan:write',
   'library:read',
+  // the institution's library: items, versions and their approval, using them in a class (docs/adr/083)
+  'library:write',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',
   'pedagogy:write',
@@ -419,6 +422,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
     });
+    // the institution's library, course templates and course copies (S1-LIB)
+    handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {
