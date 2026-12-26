@@ -31,7 +31,8 @@ import { MAX_PLAN_MINUTES, MAX_PLAN_TITLE } from '../../../contracts/planning.ts
 import type { IconName } from '../../../ui/kit/icons.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instMenu } from '../../../ui/screens/inst/kit.ts';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
+import { opens, type InstContext } from '../../../ui/screens/inst/registry.ts';
+import { TRAINING_SCREENS } from '../../teacher-dev/ui/inst.ts';
 import {
   btn,
   CatalogWords,
@@ -188,6 +189,11 @@ export class TeachPlan extends PlanScreen {
   #className = '';
   /** the person teaches the plan's class (class.get_space) */
   #teaches = false;
+  /**
+   * the person may ask for an observation here: they may open the training screen that asks (its roles and kinds) and
+   * training (the switch `tdev`) is on in the tenant (org.get_features; unread: off, the entry stays hidden; review R1-14)
+   */
+  #observes = false;
 
   async #load(): Promise<void> {
     const c = this.ctx;
@@ -202,6 +208,10 @@ export class TeachPlan extends PlanScreen {
         ),
       ]);
       this.outcomes = outcomes;
+      const training = c.ops.orgGetFeatures({ tenantId: c.tenant.id }).then(
+        r => r.features.some(f => f.feature === 'tdev' && f.enabled),
+        () => false,
+      );
       // the class's name for the header (a class the person may not open shows no name)
       const space = plan.classId
         ? await c.ops.classGetSpace({ tenantId: c.tenant.id, classId: plan.classId }).then(
@@ -211,6 +221,8 @@ export class TeachPlan extends PlanScreen {
         : null;
       this.#className = space?.title ?? '';
       this.#teaches = space?.teacher ?? false;
+      const ask = TRAINING_SCREENS.find(s => s.id === 'training.observe-ask');
+      this.#observes = !!ask && opens(ask, c.tenant) && (await training);
       this.#took(plan, this.#kept(c, plan), false);
       void this.#exercises(c, plan);
     } catch (e) {
@@ -590,8 +602,9 @@ export class TeachPlan extends PlanScreen {
         ? [{ label: this.t('inst.plan.predict.title'), icon: 'target' as const, href: c.href('teach.predict', { planId: p.id }) }]
         : []),
       { label: this.t('inst.plan.policy.title'), icon: 'info', href: c.href('teach.policy', { planId: p.id }) },
-      // UI-6: a colleague or a mentor observes the lesson of this plan (docs/adr/100); the training screen asks
-      ...(p.status === 'discarded'
+      // UI-6: a colleague or a mentor observes the lesson of this plan (docs/adr/100); the training screen asks — only
+      // where the person trains and training is on (review R1-14)
+      ...(p.status === 'discarded' || !this.#observes
         ? []
         : [
             {

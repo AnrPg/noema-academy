@@ -323,3 +323,31 @@ describe('the notification of an observation says what happened (review R1-13)',
     }
   });
 });
+
+describe('the plan’s “Ask for an observation” (review R1-14)', () => {
+  test('offered where training is on; hidden once the tenant switches it off', async () => {
+    const tenantId = demo.school.id;
+    const plan = await fake.client(DEMO.teacher).planCreateLessonPlan({ tenantId, classId: demo.classId, title: 'Observed', minutes: 30 });
+    const open = async () => {
+      const el = await mountInstScreen(
+        'teach.plan',
+        await fake.context(DEMO.teacher, tenantId, { params: { planId: plan.id } }),
+        instServices('en'),
+      );
+      await until(() => el.querySelector('.ia-menu-w'));
+      await settle();
+      return el;
+    };
+    const on = await open();
+    assert.ok(on.querySelector('.lp-mobserve'), 'training on: the entry is there');
+    on.remove();
+    await fake.client(DEMO.owner).orgSetFeature({ tenantId, feature: 'tdev', enabled: false });
+    try {
+      const off = await open();
+      assert.equal(off.querySelector('.lp-mobserve'), null, 'training off: no entry that leads to a refusal');
+      off.remove();
+    } finally {
+      await fake.client(DEMO.owner).orgSetFeature({ tenantId, feature: 'tdev', enabled: true });
+    }
+  });
+});
