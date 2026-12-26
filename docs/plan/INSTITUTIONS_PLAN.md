@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 396 λειτουργίες API/MCP, 237 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 397 λειτουργίες API/MCP, 238 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -536,7 +536,7 @@ flowchart TB
 | **D1-SYL** Ύλη με ημερομηνίες, προγραμματισμένη δημοσίευση, ωρολόγιο | C4-SPACE, S1-HIER | Δ1, Δ6, Γ4 | Roadmap με ημερομηνίες; PublicationSchedule; Timetable, Meeting | Περιεχόμενο εμφανίζεται ακριβώς στην ώρα του tenant. Πύλη: tests/release_schedule.js (ζώνες ώρας, LocalDay) | M, L |
 | **S1-CLS** Ομάδες, live, παρουσίες, video | C4-SPACE, S1-HIER | Γ2, Γ5, Γ6, Γ7 | Group σταθερή/αυτόματη; VideoLink; LiveSession; Attendance, QR check-in, Excuse | Live με 30 συσκευές κρατά κοινή κατάσταση. Πύλη: tests/live_session.js | L, M |
 | **TH1-COMM** Ανακοινώσεις και μηνύματα | TH1-NOT, S1-HIER | Θ1, Θ2 | Announcement με προγραμματισμό; Conversation με κανόνες SOCIAL.md | Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος. Πύλη: tests/messaging_rules.js | M, M |
-| **L4-ICS** Ημερολόγιο ICS | D1-SYL | Λ4 | ICS feed ανά πρόσωπο | Το feed περνά validator iCalendar. Πύλη: tests/ics.js | S, L |
+| **L4-ICS** Ημερολόγιο ICS | D1-SYL | Λ4 | ICS feed ανά πρόσωπο | Το feed περνά validator iCalendar. Πύλη: tests/ics_feed.js | S, L |
 | **S1-ASG** Φόρτος ανάμεσα στα μαθήματα και αυθεντικότητα | A1-ASG, S1-CLS | Ε8, Ε9 | WorkloadCalendar με προειδοποίηση; AuthenticityCheck (προφορικός έλεγχος, όχι proctoring) | Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση. Πύλη: tests/workload.js | L, M |
 | **S1-ASM** ★ Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις | S1-ENR, A1-ASG | ΣΤ1, ΣΤ2, ΣΤ3, ΣΤ4, ΣΤ8 | Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές | Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint. Πύλη: tests/variants_blueprint.js | XL, H |
 | **S1-OFF** Ώρες γραφείου και δημόσιο προφίλ | TH1-COMM, T1-TUT | Θ4, Ι5 | OfficeHours, Booking; PublicProfile | Κράτηση ώρας γραφείου σέβεται το ημερολόγιο. Πύλη: tests/office_hours.js | S, L |
@@ -1448,13 +1448,13 @@ flowchart TB
 
 - Φάση 4, πακέτο L4, ροή εργασίας `integrations`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `D1-SYL`.
-- Contexts: C20. ADR: 021. Μοτίβα: Adapter.
-- Αρχεία: `src/features/integrations/calendar`.
-- Λειτουργίες (2): `integ.connect_calendar`, `integ.get_feed_url`.
-- Γεγονότα (1): `CalendarConnected`.
+- Contexts: C20. ADR: 021, 083. Μοτίβα: Adapter.
+- Αρχεία: `src/features/integrations`.
+- Λειτουργίες (3): `integ.connect_calendar`, `integ.disconnect_calendar`, `integ.get_feed_url`.
+- Γεγονότα (2): `CalendarConnected`, `CalendarDisconnected`.
 - Παραδοτέα: ICS feed ανά πρόσωπο.
 - Αποδοχή: Το feed περνά validator iCalendar.
-- Πύλη: tests/ics.js
+- Πύλη: tests/ics_feed.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

@@ -1,0 +1,95 @@
+{
+  "@@locale": "en",
+  "inst.calendar.feed.name": "{tenant} · Noema Academy",
+  "@inst.calendar.feed.name": {
+    "description": "The name of a person’s calendar feed in their calendar app. {tenant}: the school’s (tenant’s) name."
+  },
+  "inst.calendar.feed.description": "Your lessons, syllabus, due dates and school calendar, kept up to date by Noema Academy.",
+  "@inst.calendar.feed.description": {
+    "description": "The description of a person’s calendar feed in their calendar app."
+  },
+  "inst.calendar.kind.lessons": "Lessons",
+  "@inst.calendar.kind.lessons": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
+  "inst.calendar.kind.syllabus": "Syllabus",
+  "@inst.calendar.kind.syllabus": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
+  "inst.calendar.kind.releases": "Content opens",
+  "@inst.calendar.kind.releases": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
+  "inst.calendar.kind.assignments": "Due dates",
+  "@inst.calendar.kind.assignments": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
+  "inst.calendar.kind.school_calendar": "School calendar",
+  "@inst.calendar.kind.school_calendar": {
+    "description": "What a calendar feed can hold (src/contracts/calendar.ts CALENDAR_KINDS): a choice on the feed’s screen, and the category of its events in the calendar app."
+  },
+  "inst.calendar.item.step": "{step} · {class}",
+  "@inst.calendar.item.step": {
+    "description": "A day of the syllabus in the calendar: a step (topic) of a Roadmap taught that day. {step}: the step’s title; {class}: the class’s title."
+  },
+  "inst.calendar.item.opens": "Opens: {what} · {class}",
+  "@inst.calendar.item.opens": {
+    "description": "The moment content opens to a class, in the calendar. {what}: the step’s or the Roadmap’s title; {class}: the class’s title."
+  },
+  "inst.calendar.item.due": "Due: {title} · {class}",
+  "@inst.calendar.item.due": {
+    "description": "An assignment’s due time, in the calendar. {title}: the assignment’s title; {class}: the class’s title."
+  },
+  "inst.calendar.item.ward": "{name}: {summary}",
+  "@inst.calendar.item.ward": {
+    "description": "An event of a guardian’s child, in the guardian’s calendar. {name}: the child’s name; {summary}: the event as the child would see it."
+  },
+  "inst.calendar.item.ward_unnamed": "Your child",
+  "@inst.calendar.item.ward_unnamed": {
+    "description": "The child’s name in a guardian’s calendar when the child has no name the guardian can see."
+  },
+  "inst.calendar.period.term": "Term",
+  "@inst.calendar.period.term": {
+    "description": "The category of a period of the school’s calendar (src/contracts/school.ts PERIOD_KINDS) in a calendar app."
+  },
+  "inst.calendar.period.holiday": "Holiday",
+  "@inst.calendar.period.holiday": {
+    "description": "The category of a period of the school’s calendar (src/contracts/school.ts PERIOD_KINDS) in a calendar app."
+  },
+  "inst.calendar.period.exam_period": "Exam period",
+  "@inst.calendar.period.exam_period": {
+    "description": "The category of a period of the school’s calendar (src/contracts/school.ts PERIOD_KINDS) in a calendar app."
+  },
+  "inst.calendar.period.event": "School event",
+  "@inst.calendar.period.event": {
+    "description": "The category of a period of the school’s calendar (src/contracts/school.ts PERIOD_KINDS) in a calendar app."
+  },
+  "inst.calendar.state.none": "No calendar feed yet",
+  "@inst.calendar.state.none": {
+    "description": "Where a person’s calendar feed stands (src/contracts/calendar.ts FEED_STATES)."
+  },
+  "inst.calendar.state.connected": "Connected",
+  "@inst.calendar.state.connected": {
+    "description": "Where a person’s calendar feed stands (src/contracts/calendar.ts FEED_STATES)."
+  },
+  "inst.calendar.state.disconnected": "Disconnected",
+  "@inst.calendar.state.disconnected": {
+    "description": "Where a person’s calendar feed stands (src/contracts/calendar.ts FEED_STATES)."
+  },
+  "inst.calendar.state.key_changed": "This address no longer works: make a new one",
+  "@inst.calendar.state.key_changed": {
+    "description": "Where a person’s calendar feed stands (src/contracts/calendar.ts FEED_STATES)."
+  },
+  "inst.calendar.problem.erasing": "Your data in this school is being erased, so the calendar feed can’t be changed.",
+  "@inst.calendar.problem.erasing": {
+    "description": "A refusal of a calendar-feed operation (src/contracts/calendar.ts CALENDAR_RULES, error params.rule)."
+  },
+  "inst.calendar.problem.not_a_person": "Only you can make or change your calendar feed, not an assistant acting for you.",
+  "@inst.calendar.problem.not_a_person": {
+    "description": "A refusal of a calendar-feed operation (src/contracts/calendar.ts CALENDAR_RULES, error params.rule)."
+  },
+  "inst.calendar.problem.no_kinds": "Choose at least one thing for the calendar feed to hold.",
+  "@inst.calendar.problem.no_kinds": {
+    "description": "A refusal of a calendar-feed operation (src/contracts/calendar.ts CALENDAR_RULES, error params.rule)."
+  }
+}

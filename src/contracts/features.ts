@@ -9,7 +9,8 @@
  * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
  * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
  * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
- * a school's announcements and conversations (`comm`, docs/adr/082).
+ * a school's announcements and conversations (`comm`, docs/adr/082), and
+ * each person's calendar feed (`calendar`, docs/adr/083).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -19,7 +20,19 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm'] as const;
+export const FEATURES = [
+  'tdev',
+  'plan',
+  'pedagogy',
+  'school',
+  'enrolment',
+  'library',
+  'sso',
+  'schedule',
+  'lessons',
+  'comm',
+  'calendar',
+] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -215,6 +228,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'comm.set_messaging_rules',
     'comm.set_guardian_rules',
   ],
+  // off, no feed is made, shown or changed and every feed's address answers 404 (the feeds stay, and answer again when
+  // it is on)
+  calendar: ['integ.connect_calendar', 'integ.get_feed_url', 'integ.disconnect_calendar'],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

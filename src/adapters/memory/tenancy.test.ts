@@ -28,6 +28,7 @@ import { featuresContract } from '../../ports/contract/features.contract.ts';
 import { schoolContract } from '../../ports/contract/school.contract.ts';
 import { schoolLibraryContract } from '../../ports/contract/school-library.contract.ts';
 import { ssoContract } from '../../ports/contract/sso.contract.ts';
+import { calendarContract } from '../../ports/contract/calendar.contract.ts';
 import { scheduleContract } from '../../ports/contract/schedule.contract.ts';
 import { lessonsContract } from '../../ports/contract/lessons.contract.ts';
 import { messagingContract } from '../../ports/contract/messaging.contract.ts';
@@ -117,6 +118,7 @@ featuresContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact)
 schoolContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 schoolLibraryContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 ssoContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+calendarContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 scheduleContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 lessonsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 messagingContract('memory', () => {

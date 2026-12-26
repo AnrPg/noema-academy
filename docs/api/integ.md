@@ -247,6 +247,144 @@ Example (admin): Apply what I saw
 {"tenantId":"tn_abc123","runId":"rrun_abc123","digest":"0000000000000000000000000000000000000000000000000000000000000000"}
 ```
 
+## `integ.connect_calendar`
+
+Make the signed-in person’s calendar feed in a tenant, or change it: a secret address (url, webcalUrl) to subscribe to in a calendar app (Google, Apple, Outlook), which keeps their lessons, the days of their syllabus, when content opens, due times and the school’s calendar up to date — as they may read them; a guardian’s holds their wards’ lessons, due times and school calendar too. kinds chooses what it holds (all by default). reset: a new address, and the old one stops working at once. A disconnected feed comes back with a new address. The address is a secret: keep it like a password.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/connect-calendar` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `CalendarConnected` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "lessons",
+          "syllabus",
+          "releases",
+          "assignments",
+          "school_calendar"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "reset": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "state": {
+      "enum": [
+        "none",
+        "connected",
+        "disconnected",
+        "key_changed"
+      ]
+    },
+    "feedId": {
+      "type": "string",
+      "pattern": "^cf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://\\S+\\.ics$"
+    },
+    "webcalUrl": {
+      "type": "string",
+      "pattern": "^webcal://\\S+\\.ics$"
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "lessons",
+          "syllabus",
+          "releases",
+          "assignments",
+          "school_calendar"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "lastReadAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "disconnectedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My calendar in my phone
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+Example (teacher): Lessons and due dates only
+
+```json
+{"tenantId":"tn_abc123","kinds":["lessons","assignments"]}
+```
+
+Example (guardian): Someone saw my address: a new one
+
+```json
+{"tenantId":"tn_abc123","reset":true}
+```
+
 ## `integ.connect_roster_source`
 
 Connect a roster source of the school, or change one: a CSV of its own, OneRoster 1.2 CSV files, OneRoster 1.2 REST (base URL, token URL, client id and secret), Google Classroom (a service account’s key with domain-wide delegation), or Microsoft School Data Sync (an Entra app’s directory, client id and secret). A secret is kept sealed and never shown again. A remote source keeps in sync every few hours when everyHours is set; autoApply lets a sync apply by itself (one that removes too much still waits). New classes go under parentUnitId in the school’s tree. An owner or admin.
@@ -843,6 +981,224 @@ Example (admin): OneRoster from our SIS, every night
 
 ```json
 {"tenantId":"tn_abc123","kind":"oneroster_rest","name":"SIS","baseUrl":"https://sis.example.edu","tokenUrl":"https://sis.example.edu/oauth/token","clientId":"noema","secret":"…","everyHours":24,"autoApply":true}
+```
+
+## `integ.disconnect_calendar`
+
+Stop the signed-in person’s calendar feed in a tenant: its address answers nothing from now on (a calendar app that subscribed keeps what it had, and gets nothing new). integ.connect_calendar makes a new address.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/disconnect-calendar` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `CalendarDisconnected` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "state": {
+      "enum": [
+        "none",
+        "connected",
+        "disconnected",
+        "key_changed"
+      ]
+    },
+    "feedId": {
+      "type": "string",
+      "pattern": "^cf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://\\S+\\.ics$"
+    },
+    "webcalUrl": {
+      "type": "string",
+      "pattern": "^webcal://\\S+\\.ics$"
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "lessons",
+          "syllabus",
+          "releases",
+          "assignments",
+          "school_calendar"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "lastReadAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "disconnectedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): No more calendar feed
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `integ.get_feed_url`
+
+The signed-in person’s calendar feed in a tenant: whether it is connected, its address (url, webcalUrl) to subscribe to, what it holds and when a calendar app last fetched it (null: not set up in one yet). state none: never made; disconnected; key_changed: the server’s key changed and the address no longer works (integ.connect_calendar makes a new one).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/get-feed-url` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "state": {
+      "enum": [
+        "none",
+        "connected",
+        "disconnected",
+        "key_changed"
+      ]
+    },
+    "feedId": {
+      "type": "string",
+      "pattern": "^cf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://\\S+\\.ics$"
+    },
+    "webcalUrl": {
+      "type": "string",
+      "pattern": "^webcal://\\S+\\.ics$"
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "lessons",
+          "syllabus",
+          "releases",
+          "assignments",
+          "school_calendar"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "lastReadAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "disconnectedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My calendar address
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `integ.get_import_report`

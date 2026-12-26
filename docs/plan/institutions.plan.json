@@ -3851,7 +3851,8 @@
     "C20"
    ],
    "adrs": [
-    "021"
+    "021",
+    "083"
    ],
    "patterns": [
     "Adapter"
@@ -3859,23 +3860,25 @@
    "complexity": "S",
    "risk": "L",
    "allowed_paths": [
-    "src/features/integrations/calendar"
+    "src/features/integrations"
    ],
    "deliverables": [
     "ICS feed ανά πρόσωπο"
    ],
    "operations": [
     "integ.connect_calendar",
+    "integ.disconnect_calendar",
     "integ.get_feed_url"
    ],
    "events": [
-    "CalendarConnected"
+    "CalendarConnected",
+    "CalendarDisconnected"
    ],
    "acceptance": "Το feed περνά validator iCalendar.",
-   "gate_fixture": "tests/ics.js",
+   "gate_fixture": "tests/ics_feed.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-ASG",

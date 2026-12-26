@@ -336,7 +336,52 @@
       "codes": ["Λ4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "feedId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reset": {
+            "type": "boolean"
+          }
+        },
+        "required": ["tenantId", "feedId", "version", "kinds", "reset"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "CalendarDisconnected",
+      "type": "noema.integ.CalendarDisconnected.v1",
+      "context": "C20",
+      "from": ["integ.disconnect_calendar"],
+      "process": false,
+      "codes": ["Λ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "feedId": {
+            "type": "string"
+          }
+        },
+        "required": ["tenantId", "feedId"],
+        "additionalProperties": false
       }
     },
     {

@@ -1222,6 +1222,17 @@ create policy guardian_messaging_rules_read on inst.guardian_messaging_rules for
 create policy guardian_messaging_rules_create on inst.guardian_messaging_rules for insert with check (guardian_id = inst.current_person() and inst.person_related(tenant_id, 'guardian_of', ward_id));
 create policy guardian_messaging_rules_change on inst.guardian_messaging_rules for update using (guardian_id = inst.current_person()) with check (guardian_id = inst.current_person() and inst.person_related(tenant_id, 'guardian_of', ward_id));
 
+-- calendar_feeds
+alter table inst.calendar_feeds enable row level security;
+drop policy if exists calendar_feeds_read on inst.calendar_feeds;
+drop policy if exists calendar_feeds_create on inst.calendar_feeds;
+drop policy if exists calendar_feeds_change on inst.calendar_feeds;
+drop policy if exists calendar_feeds_remove on inst.calendar_feeds;
+drop policy if exists calendar_feeds_own on inst.calendar_feeds;
+create policy calendar_feeds_read on inst.calendar_feeds for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy calendar_feeds_create on inst.calendar_feeds for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy calendar_feeds_change on inst.calendar_feeds for update using (person_id = inst.current_person() and inst.person_holds(tenant_id)) with check (person_id = inst.current_person() and inst.person_holds(tenant_id));
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$
