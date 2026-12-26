@@ -21,6 +21,8 @@ interface Row {
   readonly ico: TemplateResult;
   readonly badge?: string;
   readonly node?: string;
+  /** what the row does, for the tests and the page's own scripts (99z_frame.js's key: remove-<language> …) */
+  readonly act?: string;
   run(): void;
 }
 
@@ -76,6 +78,7 @@ export class NoemaLangFrameHome extends NoemaScreen {
           html`<button
             class="ns-item"
             data-node=${r.node ?? nothing}
+            data-act=${r.act ?? nothing}
             @click=${() => {
               close?.();
               r.run();
@@ -167,6 +170,7 @@ export class NoemaLangFrameHome extends NoemaScreen {
               label: this.t('lang.frame.removeLang'),
               sub: this.t('lang.frame.removeLangSub'),
               ico: this.#ico('trash'),
+              act: 'remove-' + a.code,
               run: () => {
                 P.removeAdded(a.code);
               },
