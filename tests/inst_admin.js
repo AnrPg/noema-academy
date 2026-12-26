@@ -178,7 +178,8 @@ const SCREENS = [
       await page.waitForSelector('noema-inst-area nav.ia-sub a', { timeout: 20000 }).catch(() => null);
       return page.$$eval('noema-inst-area nav.ia-sub a', as => as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()));
     };
-    const nav = [...(await subs('#/inst/admin')), ...(await subs('#/inst/admin/consent')), ...(await subs('#/inst'))];
+    // since phase 4 Organisation's sub-tabs come in two groups (Setup · People, spaces.ts): People's row holds the members
+    const nav = [...(await subs('#/inst/admin')), ...(await subs('#/inst/admin/members')), ...(await subs('#/inst/admin/consent')), ...(await subs('#/inst'))];
     const heads = [];
     for (const [p, sel] of SCREENS) {
       await go(page, '#/inst/' + p, sel);
