@@ -38,7 +38,7 @@ const check = obj(
   {
     code: str(),
     status: oneOf(['ok', 'warning', 'failed']),
-    params: obj({}, [], { additionalProperties: { type: ['string', 'number'] } }),
+    params: obj({}, [], { additionalProperties: str() }),
   },
   ['code', 'status'],
 );

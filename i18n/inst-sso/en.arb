@@ -16,7 +16,7 @@
   "@inst.sso.problem.too_many_connections": {
     "description": "Refusal: the most sign-in connections a school keeps"
   },
-  "inst.sso.problem.too_many_domains": "One connection takes at most {max} domains.",
+  "inst.sso.problem.too_many_domains": "Too many domains for one connection (at most {max}).",
   "@inst.sso.problem.too_many_domains": {
     "description": "Refusal: the most domains of one connection"
   },
@@ -48,7 +48,7 @@
   "@inst.sso.problem.card_name": {
     "description": "Refusal: no name for a child’s card"
   },
-  "inst.sso.problem.too_many_cards": "At most {max} cards at once.",
+  "inst.sso.problem.too_many_cards": "Too many cards at once (at most {max}).",
   "@inst.sso.problem.too_many_cards": {
     "description": "Refusal: too many cards at once"
   },

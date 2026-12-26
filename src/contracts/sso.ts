@@ -99,7 +99,7 @@ export type SsoCheckStatus = 'ok' | 'warning' | 'failed';
 export interface SsoCheck {
   readonly code: string;
   readonly status: SsoCheckStatus;
-  readonly params?: Readonly<Record<string, string | number>>;
+  readonly params?: Readonly<Record<string, string>>;
 }
 export interface SsoTest {
   readonly at: number;

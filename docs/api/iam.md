@@ -758,10 +758,7 @@ Output:
                 "type": "object",
                 "properties": {},
                 "additionalProperties": {
-                  "type": [
-                    "string",
-                    "number"
-                  ]
+                  "type": "string"
                 }
               }
             },
@@ -2063,10 +2060,7 @@ Output:
                       "type": "object",
                       "properties": {},
                       "additionalProperties": {
-                        "type": [
-                          "string",
-                          "number"
-                        ]
+                        "type": "string"
                       }
                     }
                   },
@@ -4279,10 +4273,7 @@ Output:
             "type": "object",
             "properties": {},
             "additionalProperties": {
-              "type": [
-                "string",
-                "number"
-              ]
+              "type": "string"
             }
           }
         },
@@ -4450,10 +4441,7 @@ Output:
                     "type": "object",
                     "properties": {},
                     "additionalProperties": {
-                      "type": [
-                        "string",
-                        "number"
-                      ]
+                      "type": "string"
                     }
                   }
                 },
