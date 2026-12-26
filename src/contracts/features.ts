@@ -70,6 +70,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.replay',
     'tdev.get_diagnostic_profile',
     'tdev.get_training_suggestions',
+    'tdev.record_reflection',
+    'tdev.get_insights',
+    'tdev.get_weekly_suggestion',
   ],
   plan: [
     'plan.define_outcome',

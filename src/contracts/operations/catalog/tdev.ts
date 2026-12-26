@@ -10,6 +10,21 @@ import { arr, bool, int, obj, open, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { PEDAGOGY_ID_PATTERN } from '../../pedagogy.ts';
 import { LESSON_PLAN_ID_PATTERN } from '../../planning.ts';
+import { CLASS_ID_PATTERN } from '../../classroom.ts';
+import { LESSON_ID_PATTERN } from '../../lessons.ts';
+import { CHOICE_PATTERN, LOG_KEY_PATTERN, MAX_TAGS, MISCONCEPTION_PATTERN } from '../../insight.ts';
+import {
+  ADVICE_ID_PATTERN,
+  HELD_BACK_REASONS,
+  INSIGHT_COMPARISONS,
+  INSIGHT_MEASURES,
+  ISO_WEEK_PATTERN,
+  MAX_REFLECTION_NOTE,
+  REFLECTION_ID_PATTERN,
+  REFLECTION_NEXT,
+  REFLECTION_WENT,
+  TRAINING_PATTERNS,
+} from '../../tdev-reflection.ts';
 import {
   DIAGNOSTIC_CRITERIA,
   ENGINE_IDS,
@@ -38,9 +53,10 @@ const SEED = int({ minimum: 0, maximum: MAX_SEED });
 const BP = int({ minimum: 0, maximum: 10_000 });
 const COUNT = int({ minimum: 0 });
 const FAILURE = str({ pattern: '^[a-z][a-z0-9_]{0,63}$' });
-const SUGGESTION = str({
-  enum: ['misconceptions_in_class', 'stuck_items', 'learners_need_help', ...DIAGNOSTIC_CRITERIA.map(c => `diagnostic_${c}`), 'first_steps'],
-});
+const SUGGESTION = str({ enum: [...TRAINING_PATTERNS] });
+const AXIS = str({ pattern: '^[a-z][a-z0-9-]{1,79}$' });
+/** a technique to learn: a catalogue term and the unit that teaches it (the catalogue axis it belongs to) */
+const technique = obj({ term: TERM, unit: obj({ axis: AXIS, term: TERM }, ['axis', 'term']) }, ['term', 'unit']);
 
 const result = obj({ criteria: obj(Object.fromEntries(DIAGNOSTIC_CRITERIA.map(c => [c, BP]))), total: BP }, ['total'], {
   description: 'Each criterion of the scenario 0 … 10 000, and their mean.',
@@ -129,6 +145,57 @@ const scenarioCard = obj(
   ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes'],
 );
 const ids = { tenantId: TENANT_ID, simulationId: SIM_ID };
+
+/* ── reflection with data and the teacher's advisor (TD1-SIM, docs/adr/093) ── */
+const REFLECTION_ID = str({ pattern: REFLECTION_ID_PATTERN });
+const BP_SIGNED = int({ minimum: -10_000, maximum: 10_000 });
+const RANGE = arr(BP, { minItems: 2, maxItems: 2, description: '95 % interval, basis points' });
+const reflection = obj(
+  {
+    id: REFLECTION_ID,
+    tenantId: TENANT_ID,
+    classId: str({ pattern: CLASS_ID_PATTERN }),
+    lessonId: str({ pattern: LESSON_ID_PATTERN }),
+    planId: PLAN_ID,
+    taughtAt: WHEN,
+    subject: str({ pattern: LOG_KEY_PATTERN }),
+    terms: arr(TERM),
+    went: str({ enum: [...REFLECTION_WENT] }),
+    next: str({ enum: [...REFLECTION_NEXT] }),
+    note: str({ minLength: 1, maxLength: MAX_REFLECTION_NOTE, description: 'your private note: yours alone' }),
+    createdAt: WHEN,
+    updatedAt: WHEN,
+    revision: int({ minimum: 1 }),
+  },
+  ['id', 'tenantId', 'taughtAt', 'terms', 'went', 'next', 'createdAt', 'updatedAt', 'revision'],
+);
+const wentCounts = obj(Object.fromEntries(REFLECTION_WENT.map(w => [w, COUNT])), [...REFLECTION_WENT]);
+const nextCounts = obj(Object.fromEntries(REFLECTION_NEXT.map(w => [w, COUNT])), [...REFLECTION_NEXT]);
+const taps = obj({ lessons: COUNT, went: wentCounts, next: nextCounts }, ['lessons', 'went', 'next'], {
+  description: 'your taps: how many lessons, how they went, what you will do next time',
+});
+const side = obj(
+  {
+    lessons: COUNT,
+    counted: COUNT,
+    learners: COUNT,
+    n: COUNT,
+    rate: BP,
+    range: RANGE,
+  },
+  ['lessons', 'counted', 'learners', 'n'],
+  { description: 'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.' },
+);
+const optionTag = obj(
+  {
+    subject: str({ pattern: LOG_KEY_PATTERN }),
+    item: str({ pattern: LOG_KEY_PATTERN }),
+    choice: str({ pattern: CHOICE_PATTERN }),
+    misconception: str({ pattern: MISCONCEPTION_PATTERN }),
+    failure: FAILURE,
+  },
+  ['item', 'choice'],
+);
 
 export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -341,10 +408,12 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
               code: SUGGESTION,
               scenarios: arr(obj({ id: SCENARIO, title: str() }, ['id', 'title'])),
               terms: arr(TERM),
+              technique,
               classes: COUNT,
               cells: COUNT,
+              evidence: COUNT,
             },
-            ['code', 'scenarios', 'terms', 'classes', 'cells'],
+            ['code', 'scenarios', 'terms', 'classes', 'cells', 'evidence'],
           ),
         ),
         classes: COUNT,
@@ -354,6 +423,143 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found'],
     nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
     examples: [{ title: 'What should I practise?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.record_reflection',
+    context: 'C18',
+    summary:
+      'After a lesson, two taps — how it went (as planned, partly, not as planned) and what you will do next time (keep, adjust, change) — and an optional private note (up to 500 characters; yours alone, never in an event, an audit entry or a log). On a lesson of a class you teach (its attendance lesson), on a lesson plan you made or one of a class you teach, or both; the plan’s pedagogy terms and subject are kept with it. One per lesson: recording again replaces yours (its revision moves on; give expectedRevision to be sure you replace the one you read). Only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        lessonId: str({ pattern: LESSON_ID_PATTERN }),
+        planId: PLAN_ID,
+        taughtAt: WHEN,
+        went: str({ enum: [...REFLECTION_WENT] }),
+        next: str({ enum: [...REFLECTION_NEXT] }),
+        note: str({ maxLength: MAX_REFLECTION_NOTE, description: 'empty: no note' }),
+        expectedRevision: int({ minimum: 1 }),
+      },
+      ['tenantId', 'went', 'next'],
+      { description: 'A lessonId, a planId or both; taughtAt only without a lesson (default: now).' },
+    ),
+    output: reflection,
+    emits: ['ReflectionRecorded'],
+    errors: ['state.not_found', 'input.constraint', 'state.stale_revision'],
+    nextActions: ['tdev.get_insights', 'tdev.get_weekly_suggestion'],
+    examples: [
+      {
+        title: 'Partly; adjust next time',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', lessonId: 'al_abc123', planId: 'lp_abc123', went: 'partly', next: 'adjust', note: 'The warm-up ran long.' },
+      },
+    ],
+    runs: 'server',
+    expectedRevision: true,
+  }),
+  query({
+    name: 'tdev.get_insights',
+    context: 'C18',
+    summary:
+      'For the lessons you reflected on in the classes you teach (the last 26 weeks): each pedagogy term of their plans against what happened afterwards in the class — retention at about 7 days (the share right of each learner’s first answer to the lesson’s items 5 to 10 days later), errors (the share wrong of the first answers on the lesson’s day; with the pack’s option tags, their failure subtypes) and engagement (the share of the class’s learners who answered in the week after) — the lessons with the term against those without, each side with its sample and 95 % interval and the difference with its interval. An indication, not a cause: nothing is shown when a side has fewer than 2 lessons counted over at least 5 learners (heldBack says why). With your own taps alongside. Worked out when you ask; never stored; only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, tags: arr(optionTag, { maxItems: MAX_TAGS }), locale: LOCALE }, ['tenantId']),
+    output: obj(
+      {
+        notice: str({ description: 'the i18n key of the words every indication carries: an indication, not a cause' }),
+        classes: COUNT,
+        lessons: COUNT,
+        from: WHEN,
+        cut: bool({ description: 'a class had more answers than one read takes: the newest were kept' }),
+        indications: arr(
+          obj(
+            {
+              term: TERM,
+              measure: str({ enum: [...INSIGHT_MEASURES] }),
+              comparison: str({ enum: [...INSIGHT_COMPARISONS] }),
+              shown: bool(),
+              with: side,
+              without: side,
+              difference: BP_SIGNED,
+              differenceRange: arr(BP_SIGNED, { minItems: 2, maxItems: 2 }),
+              heldBack: str({ enum: [...HELD_BACK_REASONS] }),
+              notice: str(),
+            },
+            ['term', 'measure', 'comparison', 'shown', 'with', 'without', 'notice'],
+          ),
+        ),
+        errorTags: arr(obj({ failure: FAILURE, family: str(), learners: COUNT, answers: COUNT }, ['failure', 'learners', 'answers'])),
+        hiddenTags: COUNT,
+        reflections: obj(
+          {
+            taps,
+            byTerm: arr(obj({ term: TERM, lessons: COUNT, went: wentCounts, next: nextCounts }, ['term', 'lessons', 'went', 'next'])),
+            recent: arr(reflection, { maxItems: 10 }),
+          },
+          ['taps', 'byTerm', 'recent'],
+        ),
+      },
+      ['notice', 'classes', 'lessons', 'from', 'cut', 'indications', 'errorTags', 'hiddenTags', 'reflections'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.record_reflection', 'tdev.get_weekly_suggestion'],
+    examples: [{ title: 'What did my choices go with?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.get_weekly_suggestion',
+    context: 'C18',
+    summary:
+      'Your advisor’s one technique for this ISO week (Monday to Sunday in your tenant’s time zone, UTC when it has none): the pattern in your own data that led to it and how much evidence shows it, the catalogue term and the unit that teaches it, and a scenario to practise it. The same all week: it is kept once made, from data up to the week’s start. The advisor proposes and never grades you: no score, rank or grade, and it changes nothing (it runs observe-only). With how often its earlier suggestions were taken up — a measure of the advisor, not of you. Only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, locale: LOCALE }, ['tenantId']),
+    output: obj(
+      {
+        week: str({ pattern: ISO_WEEK_PATTERN }),
+        timeZone: str(),
+        weekStart: WHEN,
+        weekEnd: WHEN,
+        suggestion: obj(
+          {
+            id: str({ pattern: ADVICE_ID_PATTERN }),
+            pattern: SUGGESTION,
+            reason: obj(
+              { code: SUGGESTION, key: str(), evidence: obj({ size: int({ minimum: 1 }), classes: COUNT }, ['size', 'classes']) },
+              ['code', 'key', 'evidence'],
+            ),
+            technique,
+            scenario: obj({ id: SCENARIO, title: str(), minutes: COUNT }, ['id', 'title', 'minutes']),
+            evidenceIds: arr(str({ pattern: '^[a-z]{2,4}_[A-Za-z0-9_-]{6,64}$' }), { maxItems: 50 }),
+            engineVersion: str({ pattern: '^advisor@\\d+\\.\\d+\\.\\d+$' }),
+            decision: obj(
+              {
+                id: str(),
+                agent: str(),
+                version: str(),
+                rollout: str({ enum: ['observe_only', 'soft_block', 'hard_block'] }),
+                status: str({ enum: ['applied', 'observed', 'deferred', 'rejected'] }),
+                outcome: obj({ measure: str(), due: str({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }) }, ['measure', 'due']),
+              },
+              ['id', 'agent', 'version', 'rollout', 'status', 'outcome'],
+            ),
+            createdAt: WHEN,
+          },
+          ['id', 'pattern', 'reason', 'technique', 'scenario', 'evidenceIds', 'engineVersion', 'decision', 'createdAt'],
+        ),
+        none: str({ enum: ['no_pattern'], description: 'why there is no suggestion this week' }),
+        advisor: obj(
+          { agent: str(), version: str(), rollout: str(), measured: COUNT, followed: COUNT },
+          ['agent', 'version', 'rollout', 'measured', 'followed'],
+          { description: 'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.' },
+        ),
+      },
+      ['week', 'timeZone', 'weekStart', 'weekEnd', 'advisor'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
+    examples: [{ title: 'This week’s technique', audience: 'teacher', input: { tenantId: 'tn_abc123', locale: 'el' } }],
     runs: 'server',
   }),
 ];

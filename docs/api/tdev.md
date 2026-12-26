@@ -486,6 +486,555 @@ Example (teacher): How do I diagnose?
 {"tenantId":"tn_abc123"}
 ```
 
+## `tdev.get_insights`
+
+For the lessons you reflected on in the classes you teach (the last 26 weeks): each pedagogy term of their plans against what happened afterwards in the class — retention at about 7 days (the share right of each learner’s first answer to the lesson’s items 5 to 10 days later), errors (the share wrong of the first answers on the lesson’s day; with the pack’s option tags, their failure subtypes) and engagement (the share of the class’s learners who answered in the week after) — the lessons with the term against those without, each side with its sample and 95 % interval and the difference with its interval. An indication, not a cause: nothing is shown when a side has fewer than 2 lessons counted over at least 5 learners (heldBack says why). With your own taps alongside. Worked out when you ask; never stored; only you read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C18 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tdev/get-insights` |
+| MCP | — |
+| Scopes | `tdev:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "item": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "choice": {
+            "type": "string",
+            "pattern": "^[^\\u0000-\\u001f]{1,100}$"
+          },
+          "misconception": {
+            "type": "string",
+            "pattern": "^[^\\u0000-\\u001f]{1,120}$"
+          },
+          "failure": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          }
+        },
+        "required": [
+          "item",
+          "choice"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "locale": {
+      "type": "string",
+      "enum": [
+        "en",
+        "el",
+        "ru",
+        "de",
+        "fr"
+      ]
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string",
+      "description": "the i18n key of the words every indication carries: an indication, not a cause"
+    },
+    "classes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lessons": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cut": {
+      "type": "boolean",
+      "description": "a class had more answers than one read takes: the newest were kept"
+    },
+    "indications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "measure": {
+            "type": "string",
+            "enum": [
+              "retention_7d",
+              "errors",
+              "engagement"
+            ]
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "with_vs_without"
+            ]
+          },
+          "shown": {
+            "type": "boolean"
+          },
+          "with": {
+            "type": "object",
+            "properties": {
+              "lessons": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "counted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "learners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rate": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "range": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "95 % interval, basis points"
+              }
+            },
+            "required": [
+              "lessons",
+              "counted",
+              "learners",
+              "n"
+            ],
+            "additionalProperties": false,
+            "description": "One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval."
+          },
+          "without": {
+            "type": "object",
+            "properties": {
+              "lessons": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "counted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "learners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rate": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "range": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "95 % interval, basis points"
+              }
+            },
+            "required": [
+              "lessons",
+              "counted",
+              "learners",
+              "n"
+            ],
+            "additionalProperties": false,
+            "description": "One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval."
+          },
+          "difference": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "differenceRange": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "heldBack": {
+            "type": "string",
+            "enum": [
+              "too_few_lessons",
+              "too_few_learners",
+              "no_comparison"
+            ]
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "measure",
+          "comparison",
+          "shown",
+          "with",
+          "without",
+          "notice"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "errorTags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "failure": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "family": {
+            "type": "string"
+          },
+          "learners": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "answers": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "failure",
+          "learners",
+          "answers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "hiddenTags": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reflections": {
+      "type": "object",
+      "properties": {
+        "taps": {
+          "type": "object",
+          "properties": {
+            "lessons": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "went": {
+              "type": "object",
+              "properties": {
+                "as_planned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "partly": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "not_as_planned": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "as_planned",
+                "partly",
+                "not_as_planned"
+              ],
+              "additionalProperties": false
+            },
+            "next": {
+              "type": "object",
+              "properties": {
+                "keep": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "adjust": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "change": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "keep",
+                "adjust",
+                "change"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "lessons",
+            "went",
+            "next"
+          ],
+          "additionalProperties": false,
+          "description": "your taps: how many lessons, how they went, what you will do next time"
+        },
+        "byTerm": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "maxLength": 80
+              },
+              "lessons": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "went": {
+                "type": "object",
+                "properties": {
+                  "as_planned": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "partly": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "not_as_planned": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "as_planned",
+                  "partly",
+                  "not_as_planned"
+                ],
+                "additionalProperties": false
+              },
+              "next": {
+                "type": "object",
+                "properties": {
+                  "keep": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "adjust": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "change": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "keep",
+                  "adjust",
+                  "change"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "term",
+              "lessons",
+              "went",
+              "next"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "recent": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^rf_[A-Za-z0-9_-]{6,64}$"
+              },
+              "tenantId": {
+                "type": "string",
+                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+              },
+              "classId": {
+                "type": "string",
+                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+              },
+              "lessonId": {
+                "type": "string",
+                "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+              },
+              "planId": {
+                "type": "string",
+                "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+              },
+              "taughtAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "subject": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "maxLength": 80
+                }
+              },
+              "went": {
+                "type": "string",
+                "enum": [
+                  "as_planned",
+                  "partly",
+                  "not_as_planned"
+                ]
+              },
+              "next": {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "adjust",
+                  "change"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "your private note: yours alone"
+              },
+              "createdAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "updatedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "tenantId",
+              "taughtAt",
+              "terms",
+              "went",
+              "next",
+              "createdAt",
+              "updatedAt",
+              "revision"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "taps",
+        "byTerm",
+        "recent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "notice",
+    "classes",
+    "lessons",
+    "from",
+    "cut",
+    "indications",
+    "errorTags",
+    "hiddenTags",
+    "reflections"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What did my choices go with?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `tdev.get_rehearsal`
 
 One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, rehearsals, minutes, terms practised, best and last score per scenario), your runs not yet over (the latest first) and the scenarios there are. Only you read it.
@@ -1172,7 +1721,13 @@ Output:
               "diagnostic_probing",
               "diagnostic_reconstruction",
               "diagnostic_assessment",
-              "first_steps"
+              "first_steps",
+              "misconception_after_reteach",
+              "plans_without_retrieval",
+              "unused_distractors",
+              "feedback_self_level",
+              "predictions_off",
+              "lessons_off_plan"
             ]
           },
           "scenarios": {
@@ -1203,11 +1758,49 @@ Output:
               "maxLength": 80
             }
           },
+          "technique": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "maxLength": 80
+              },
+              "unit": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,79}$"
+                  },
+                  "term": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "axis",
+                  "term"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "term",
+              "unit"
+            ],
+            "additionalProperties": false
+          },
           "classes": {
             "type": "integer",
             "minimum": 0
           },
           "cells": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "evidence": {
             "type": "integer",
             "minimum": 0
           }
@@ -1217,7 +1810,8 @@ Output:
           "scenarios",
           "terms",
           "classes",
-          "cells"
+          "cells",
+          "evidence"
         ],
         "additionalProperties": false
       }
@@ -1239,6 +1833,519 @@ Example (teacher): What should I practise?
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `tdev.get_weekly_suggestion`
+
+Your advisor’s one technique for this ISO week (Monday to Sunday in your tenant’s time zone, UTC when it has none): the pattern in your own data that led to it and how much evidence shows it, the catalogue term and the unit that teaches it, and a scenario to practise it. The same all week: it is kept once made, from data up to the week’s start. The advisor proposes and never grades you: no score, rank or grade, and it changes nothing (it runs observe-only). With how often its earlier suggestions were taken up — a measure of the advisor, not of you. Only you read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C18 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tdev/get-weekly-suggestion` |
+| MCP | — |
+| Scopes | `tdev:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "locale": {
+      "type": "string",
+      "enum": [
+        "en",
+        "el",
+        "ru",
+        "de",
+        "fr"
+      ]
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "week": {
+      "type": "string",
+      "pattern": "^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "weekStart": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "weekEnd": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "suggestion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^adv_[A-Za-z0-9_-]{6,64}$"
+        },
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "misconceptions_in_class",
+            "stuck_items",
+            "learners_need_help",
+            "diagnostic_accuracy",
+            "diagnostic_probing",
+            "diagnostic_reconstruction",
+            "diagnostic_assessment",
+            "first_steps",
+            "misconception_after_reteach",
+            "plans_without_retrieval",
+            "unused_distractors",
+            "feedback_self_level",
+            "predictions_off",
+            "lessons_off_plan"
+          ]
+        },
+        "reason": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "misconceptions_in_class",
+                "stuck_items",
+                "learners_need_help",
+                "diagnostic_accuracy",
+                "diagnostic_probing",
+                "diagnostic_reconstruction",
+                "diagnostic_assessment",
+                "first_steps",
+                "misconception_after_reteach",
+                "plans_without_retrieval",
+                "unused_distractors",
+                "feedback_self_level",
+                "predictions_off",
+                "lessons_off_plan"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "object",
+              "properties": {
+                "size": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "classes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "size",
+                "classes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "code",
+            "key",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "technique": {
+          "type": "object",
+          "properties": {
+            "term": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 80
+            },
+            "unit": {
+              "type": "object",
+              "properties": {
+                "axis": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,79}$"
+                },
+                "term": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "axis",
+                "term"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "term",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "scenario": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{2,60}$"
+            },
+            "title": {
+              "type": "string"
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "minutes"
+          ],
+          "additionalProperties": false
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,4}_[A-Za-z0-9_-]{6,64}$"
+          },
+          "maxItems": 50
+        },
+        "engineVersion": {
+          "type": "string",
+          "pattern": "^advisor@\\d+\\.\\d+\\.\\d+$"
+        },
+        "decision": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "agent": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "rollout": {
+              "type": "string",
+              "enum": [
+                "observe_only",
+                "soft_block",
+                "hard_block"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "applied",
+                "observed",
+                "deferred",
+                "rejected"
+              ]
+            },
+            "outcome": {
+              "type": "object",
+              "properties": {
+                "measure": {
+                  "type": "string"
+                },
+                "due": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "measure",
+                "due"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "agent",
+            "version",
+            "rollout",
+            "status",
+            "outcome"
+          ],
+          "additionalProperties": false
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "pattern",
+        "reason",
+        "technique",
+        "scenario",
+        "evidenceIds",
+        "engineVersion",
+        "decision",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "none": {
+      "type": "string",
+      "enum": [
+        "no_pattern"
+      ],
+      "description": "why there is no suggestion this week"
+    },
+    "advisor": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "rollout": {
+          "type": "string"
+        },
+        "measured": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "followed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "agent",
+        "version",
+        "rollout",
+        "measured",
+        "followed"
+      ],
+      "additionalProperties": false,
+      "description": "The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days."
+    }
+  },
+  "required": [
+    "week",
+    "timeZone",
+    "weekStart",
+    "weekEnd",
+    "advisor"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): This week’s technique
+
+```json
+{"tenantId":"tn_abc123","locale":"el"}
+```
+
+## `tdev.record_reflection`
+
+After a lesson, two taps — how it went (as planned, partly, not as planned) and what you will do next time (keep, adjust, change) — and an optional private note (up to 500 characters; yours alone, never in an event, an audit entry or a log). On a lesson of a class you teach (its attendance lesson), on a lesson plan you made or one of a class you teach, or both; the plan’s pedagogy terms and subject are kept with it. One per lesson: recording again replaces yours (its revision moves on; give expectedRevision to be sure you replace the one you read). Only you read it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C18 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tdev/record-reflection` |
+| MCP | — |
+| Scopes | `tdev:write` |
+| Emits | `ReflectionRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "taughtAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "went": {
+      "type": "string",
+      "enum": [
+        "as_planned",
+        "partly",
+        "not_as_planned"
+      ]
+    },
+    "next": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "adjust",
+        "change"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "empty: no note"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "went",
+    "next"
+  ],
+  "additionalProperties": false,
+  "description": "A lessonId, a planId or both; taughtAt only without a lesson (default: now)."
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rf_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "taughtAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 80
+      }
+    },
+    "went": {
+      "type": "string",
+      "enum": [
+        "as_planned",
+        "partly",
+        "not_as_planned"
+      ]
+    },
+    "next": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "adjust",
+        "change"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "your private note: yours alone"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "taughtAt",
+    "terms",
+    "went",
+    "next",
+    "createdAt",
+    "updatedAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Partly; adjust next time
+
+```json
+{"tenantId":"tn_abc123","lessonId":"al_abc123","planId":"lp_abc123","went":"partly","next":"adjust","note":"The warm-up ran long."}
 ```
 
 ## `tdev.replay`
