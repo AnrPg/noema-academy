@@ -485,8 +485,8 @@ begin
    where c.conrelid = 'inst.feature_switches'::regclass and c.conname = 'feature_switches_feature_check';
   if not ('lessons' = any (v)) then
     alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
-    execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (%L::text[]))',
-                   v || array['lessons']);
+    execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature in (%s))',
+                   (select string_agg(quote_literal(x), ', ' order by x) from unnest(v || array['lessons']) as x));
   end if;
 end $$;
 

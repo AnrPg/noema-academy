@@ -310,10 +310,33 @@ revoke all on function inst.enrolment_ended_state() from public;
 drop trigger if exists enrolments_ended_state on inst.enrolments;
 create trigger enrolments_ended_state before update of until_ms on inst.enrolments for each row execute function inst.enrolment_ended_state();
 
--- ── the feature switch `enrolment` (039) ─────────────────────────────────────────────────────────────────────────────
-alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
-alter table inst.feature_switches add constraint feature_switches_feature_check
-  check (feature in ('tdev', 'plan', 'pedagogy', 'school', 'enrolment'));
+-- ── the feature switch `enrolment` (039), added to what the switches accept now (the others' features stay) ─────────
+do $$
+declare
+  vals text[];
+begin
+  vals := array(select distinct x from unnest(array(
+            select m[1] from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)''', 'g') as m
+             where c.conrelid = 'inst.feature_switches'::regclass and c.conname = 'feature_switches_feature_check') || array['enrolment']::text[]) as x);
+  execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
+  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature in (%s))',
+                 (select string_agg(quote_literal(x), ', ' order by x) from unnest(vals) as x));
+end $$;
+
+-- ── the unit actions enrolment.manage and record.support (docs/adr/075's list grows by two): a tenant's own role may
+-- allow them; the check is rebuilt from what it allows now, so another file's actions stay
+do $$
+declare
+  vals text[];
+begin
+  vals := array(select distinct x from unnest(array(
+            select m[1] from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)''', 'g') as m
+             where c.conrelid = 'inst.role_definitions'::regclass and c.conname = 'role_definitions_actions_check')
+            || array['enrolment.manage', 'record.support']::text[]) as x);
+  execute 'alter table inst.role_definitions drop constraint if exists role_definitions_actions_check';
+  execute format('alter table inst.role_definitions add constraint role_definitions_actions_check check (cardinality(actions) between 1 and %s and actions <@ array[%s]::text[])',
+                 cardinality(vals), (select string_agg(quote_literal(x), ', ' order by x) from unnest(vals) as x));
+end $$;
 
 -- ── nobody writes in their own name while their data in the tenant is being erased (042's trigger) ──────────────────
 do $$

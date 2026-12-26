@@ -344,19 +344,24 @@ do $$
 declare
   v text[];
 begin
-  -- the tenant's feature switch (docs/adr/016): feature 'comm'
-  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.feature_switches', 'feature_switches_feature_check') || array['comm']) x);
+  -- the tenant's feature switch (docs/adr/016): feature 'comm' — and every feature of phase 4, so that the list is whole
+  -- whatever order the files ran in (each list is written as ARRAY[...], which every file's reading of it understands)
+  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.feature_switches', 'feature_switches_feature_check')
+    || array['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm']) x);
   execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
-  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (%L::text[]))', v);
+  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (array[%s]::text[]))',
+                 (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
   -- the kinds of notification (TH1-NOT): comm.announcement, comm.message
   v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check') || array['comm.announcement', 'comm.message']) x);
   execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
-  execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (%L::text[]))', v);
-  -- the unit actions a tenant's own role may allow (S1-HIER): announcement.publish
-  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.role_definitions', 'role_definitions_actions_check') || array['announcement.publish']) x);
+  execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (array[%s]::text[]))',
+                 (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
+  -- the unit actions a tenant's own role may allow (S1-HIER): announcement.publish, and those of 043 and 044
+  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.role_definitions', 'role_definitions_actions_check')
+    || array['enrolment.manage', 'record.support', 'library.approve', 'announcement.publish']) x);
   execute 'alter table inst.role_definitions drop constraint if exists role_definitions_actions_check';
-  execute format('alter table inst.role_definitions add constraint role_definitions_actions_check check (cardinality(actions) between 1 and %s and actions <@ %L::text[])',
-                 cardinality(v), v);
+  execute format('alter table inst.role_definitions add constraint role_definitions_actions_check check (cardinality(actions) between 1 and %s and actions <@ array[%s]::text[])',
+                 cardinality(v), (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
 end $$;
 
 -- a notification gets its deliveries from the person's own choices (010_notify.sql), now with the kinds of this file:
