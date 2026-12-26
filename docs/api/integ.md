@@ -1992,6 +1992,499 @@ Example (admin): Are our sources in sync?
 {"tenantId":"tn_abc123"}
 ```
 
+## `integ.lti_deep_link`
+
+Answer a teacher’s deep-linking request from a learning platform with what to place in the course: the class itself, or assignments of it (each may ask the platform for a gradebook column, scoreMaximum points). The answer is the response signed with the tool’s key (jwt) and the platform’s return URL it is posted to (returnUrl; formUrl posts it for the app). Once per request, within an hour.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/lti-deep-link` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LtiDeepLinkCreated` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "launchId": {
+      "type": "string",
+      "pattern": "^ll_[A-Za-z0-9_-]{6,64}$"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "class",
+              "assignment"
+            ]
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "lineItem": {
+            "type": "boolean"
+          },
+          "scoreMaximum": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20
+    }
+  },
+  "required": [
+    "tenantId",
+    "launchId",
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "launchId": {
+      "type": "string",
+      "pattern": "^ll_[A-Za-z0-9_-]{6,64}$"
+    },
+    "returnUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?://\\S+$"
+    },
+    "formUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?://\\S+$"
+    },
+    "jwt": {
+      "type": "string"
+    },
+    "items": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "launchId",
+    "returnUrl",
+    "formUrl",
+    "jwt",
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Link the essay
+
+```json
+{"tenantId":"tn_abc123","launchId":"ll_abcdef12","items":[{"kind":"assignment","assignmentId":"as_essay01","lineItem":true}]}
+```
+
+## `integ.lti_launch`
+
+Take a launch from a learning platform, as the person it signed in (the launch page of /lti/v1/launch gives its launchId with their session): they join the class linked to the platform’s course (made the first time) with the role the platform gives them (teacher or learner, never a manager), the course’s grade and roster services are noted, and the answer says where to go — the class, one of its assignments, or, for a teacher’s deep-linking request, the choice of what to link (integ.lti_deep_link). A launch is taken once, within 10 minutes.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/lti-launch` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LtiLaunched` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "launchId": {
+      "type": "string",
+      "pattern": "^ll_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "launchId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "launchId": {
+      "type": "string",
+      "pattern": "^ll_[A-Za-z0-9_-]{6,64}$"
+    },
+    "messageType": {
+      "enum": [
+        "LtiResourceLinkRequest",
+        "LtiDeepLinkingRequest"
+      ]
+    },
+    "role": {
+      "enum": [
+        "teacher",
+        "learner"
+      ]
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "class",
+            "assignment",
+            "home"
+          ]
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "assignmentId": {
+          "type": "string",
+          "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "deepLinking": {
+      "type": "object",
+      "properties": {
+        "acceptTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "acceptMultiple": {
+          "type": "boolean"
+        },
+        "deadline": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "acceptTypes",
+        "acceptMultiple",
+        "deadline"
+      ],
+      "additionalProperties": false
+    },
+    "returnUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?://\\S+$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "launchId",
+    "messageType",
+    "role",
+    "target"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Opened from the LMS
+
+```json
+{"tenantId":"tn_abc123","launchId":"ll_abcdef12"}
+```
+
+## `integ.lti_members`
+
+Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner, their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/lti-members` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "platformId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "contextId": {
+      "type": "string",
+      "pattern": "^[\\x21-\\x7e]{1,255}$"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          },
+          "status": {
+            "enum": [
+              "Active",
+              "Inactive",
+              "Deleted"
+            ]
+          },
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "enrolled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "role",
+          "status",
+          "enrolled"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "platformId",
+    "contextId",
+    "members",
+    "complete"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Who is in the Moodle course
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_maths01"}
+```
+
+## `integ.lti_post_score`
+
+Send an assignment’s released grades to the learning platform’s gradebook (LTI AGS scores): for each learner of the class who came from the platform (or those named), their latest grade of the assignment in the gradebook goes out; the platform’s column is the one deep linking made, or one made for it. The worker sends them and tries again when the platform does not answer. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/lti-post-score` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `ScorePosted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "assignmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lineItemId": {
+      "type": "string",
+      "pattern": "^lli_[A-Za-z0-9_-]{6,64}$"
+    },
+    "queued": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "assignmentId",
+    "lineItemId",
+    "queued",
+    "skipped"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Grades of the essay to Moodle
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_maths01","assignmentId":"as_essay01"}
+```
+
 ## `integ.preview_roster_import`
 
 See what an import would change before it does: read the source (a CSV given here, OneRoster CSV files given here, or a remote source read now), compare it with what this source brought before (the ExternalIdMap), and keep the plan as a run — people, classes, enrolments and guardians to add, update, remove or bring back, the lines that could not be read, and the plan’s digest. Nothing changes until integ.apply_roster_import. An owner or admin.
@@ -2242,6 +2735,214 @@ Example (admin): This year’s list from the office
 
 ```json
 {"tenantId":"tn_abc123","sourceId":"rsrc_abc123","csv":"id,role,given_name,family_name,email,class_id,class\ns1,learner,Lena,K,,c1,1A\nt1,teacher,Maria,P,maria@lyceum.edu.gr,c1,1A"}
+```
+
+## `integ.register_lti_platform`
+
+Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the manager who registers it last (people, classes and enrolments the launches make). disabled: no launch is taken, the links stay. A tenant’s owner or admin.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/register-lti-platform` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LtiPlatformRegistered` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "platformId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "clientId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "\\S"
+    },
+    "authLoginUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https://\\S+$"
+    },
+    "authTokenUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https://\\S+$"
+    },
+    "jwksUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https://\\S+$"
+    },
+    "tokenAudience": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "deploymentIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[\\x21-\\x7e]{1,255}$"
+      },
+      "minItems": 1,
+      "maxItems": 50
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "issuer",
+    "clientId",
+    "authLoginUrl",
+    "authTokenUrl",
+    "jwksUrl",
+    "deploymentIds"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "platformId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "issuer": {
+      "type": "string"
+    },
+    "clientId": {
+      "type": "string"
+    },
+    "authLoginUrl": {
+      "type": "string"
+    },
+    "authTokenUrl": {
+      "type": "string"
+    },
+    "jwksUrl": {
+      "type": "string"
+    },
+    "tokenAudience": {
+      "type": "string"
+    },
+    "deploymentIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "loginUrl": {
+          "type": "string"
+        },
+        "launchUrl": {
+          "type": "string"
+        },
+        "deepLinkUrl": {
+          "type": "string"
+        },
+        "jwksUrl": {
+          "type": "string"
+        },
+        "redirectUris": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keysReady": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "loginUrl",
+        "launchUrl",
+        "deepLinkUrl",
+        "jwksUrl",
+        "redirectUris",
+        "keysReady"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "platformId",
+    "tenantId",
+    "issuer",
+    "clientId",
+    "deploymentIds",
+    "status",
+    "revision",
+    "tool"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The university’s Moodle
+
+```json
+{"tenantId":"tn_abc123","issuer":"https://moodle.uni.example","clientId":"Xy12abCD","authLoginUrl":"https://moodle.uni.example/mod/lti/auth.php","authTokenUrl":"https://moodle.uni.example/mod/lti/token.php","jwksUrl":"https://moodle.uni.example/mod/lti/certs.php","deploymentIds":["1"]}
 ```
 
 ## `integ.sync_oneroster`

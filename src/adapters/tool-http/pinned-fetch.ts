@@ -16,13 +16,21 @@ export interface PinnedFetchOptions {
   /** tests: name → addresses (default: the system's resolver) */
   readonly resolve?: (host: string) => Promise<readonly string[]>;
   /** tests: the request itself (default: node:https to the checked address) */
-  readonly send?: (u: URL, address: string, init: Parameters<ToolFetch>[1]) => Promise<{ status: number; body: string }>;
+  readonly send?: (
+    u: URL,
+    address: string,
+    init: Parameters<ToolFetch>[1],
+  ) => Promise<{ status: number; body: string; headers?: Readonly<Record<string, string | string[] | undefined>> }>;
 }
 
 const systemResolve = async (host: string): Promise<readonly string[]> =>
   (await lookup(host, { all: true, order: 'verbatim' })).map(a => a.address);
 
-function httpsSend(u: URL, address: string, init: Parameters<ToolFetch>[1]): Promise<{ status: number; body: string }> {
+function httpsSend(
+  u: URL,
+  address: string,
+  init: Parameters<ToolFetch>[1],
+): Promise<{ status: number; body: string; headers: Readonly<Record<string, string | string[] | undefined>> }> {
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -45,13 +53,17 @@ function httpsSend(u: URL, address: string, init: Parameters<ToolFetch>[1]): Pro
           size += c.length;
           if (size > MAX_ANSWER + 1) {
             res.destroy();
-            resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') + ' '.repeat(MAX_ANSWER) });
+            resolve({
+              status: res.statusCode ?? 0,
+              body: Buffer.concat(chunks).toString('utf8') + ' '.repeat(MAX_ANSWER),
+              headers: res.headers,
+            });
             return;
           }
           chunks.push(c);
         });
         res.on('end', () => {
-          resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') });
+          resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8'), headers: res.headers });
         });
         res.on('error', reject);
       },
@@ -83,7 +95,16 @@ export function pinnedFetch(o: PinnedFetchOptions = {}): ToolFetch {
     for (const address of addresses) {
       try {
         const r = await send(u, address, init);
-        return { status: r.status, text: () => Promise.resolve(r.body) };
+        const headers = r.headers ?? {};
+        return {
+          status: r.status,
+          text: () => Promise.resolve(r.body),
+          // a header of the answer (the last of a repeated one joined with ", ", as fetch does): LTI NRPS pages by Link
+          header: (name: string) => {
+            const v = headers[name.toLowerCase()];
+            return v === undefined ? null : Array.isArray(v) ? v.join(', ') : v;
+          },
+        };
       } catch (e) {
         last = e;
         const code = (e as { code?: unknown } | null)?.code;

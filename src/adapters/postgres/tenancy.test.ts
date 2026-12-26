@@ -14,6 +14,7 @@ import { pgAuditAnchors } from './audit.ts';
 import { consentContract } from '../../ports/contract/consent.contract.ts';
 import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
+import { programmesContract } from '../../ports/contract/programmes.contract.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
 import { notifyContract } from '../../ports/contract/notify.contract.ts';
@@ -47,6 +48,8 @@ import { examFinalResults } from '../exam-results/final-results.ts';
 import { pgDueAnnouncements } from './messaging.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
+import { ltiContract } from '../../ports/contract/lti.contract.ts';
+import { pgLtiScoreQueue } from './lti.ts';
 import { pgOfficeReminders } from './office.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { pgItemStatsWork } from './quality.ts';
@@ -62,7 +65,7 @@ if (!url) {
   const fresh = async () => {
     const admin = pgClient(process.env['NOEMA_TEST_ADMIN_URL'] ?? url, { application: 'noema-test-admin' });
     await admin.query(
-      'truncate inst.portfolio_comments, inst.portfolio_pieces, inst.normalised_marks, inst.normalisation_runs, inst.progress_reports, inst.warning_reviews, inst.grade_rules, inst.exam_diagnoses, inst.exam_diagnosis_maps, inst.exam_item_flags, inst.exam_item_analyses, inst.exam_appeals, inst.exam_scores, inst.exam_responses, inst.exam_scripts, inst.exam_marking, inst.calendar_feeds, inst.oral_checks, inst.load_overrides, inst.load_limits, inst.exam_marks, inst.exam_sittings, inst.exam_variants, inst.exam_plans, inst.exams, inst.exam_item_versions, inst.exam_items, inst.staff_profile_parts, inst.staff_profiles, inst.office_bookings, inst.office_hours, inst.guardian_links, inst.individual_plans, inst.accommodations, inst.student_records, inst.enrolment_changes, inst.applications, inst.intakes, inst.course_copies, inst.library_versions, inst.library_items, inst.external_ids, inst.roster_changes, inst.roster_runs, inst.roster_sources, inst.child_credentials, inst.class_sign_ins, inst.scim_tokens, inst.sso_domains, inst.sso_connections, inst.meetings, inst.timetables, inst.content_releases, inst.class_syllabi, inst.reservations, inst.resources, inst.branding, inst.calendar_periods, inst.calendars, inst.class_staff, inst.unit_roles, inst.role_definitions, inst.org_unit_paths, inst.org_units, inst.class_predictions, inst.pedagogy_policies, inst.pedagogy_bindings, inst.tdev_simulations, inst.tdev_rehearsals, inst.feature_switches, inst.lesson_plans, inst.outcome_maps, inst.learning_outcomes, inst.outcome_frameworks, inst.org_settings, inst.class_reteach, inst.item_stats, inst.item_stats_scopes, inst.grade_entries, inst.grade_scales, inst.gradebooks, inst.tutor_reports, inst.tutor_ledger, inst.tutor_packages, inst.tutor_bookings, inst.tutor_client_notes, inst.tutor_availability, inst.tutor_clients, inst.peer_reviews, inst.assignment_groups, inst.submission_comments, inst.submission_grades, inst.assignment_rubrics, inst.file_garbage, inst.submission_versions, inst.submission_parts, inst.submissions, inst.assignment_extensions, inst.assignment_variants, inst.assignments, inst.push_subscriptions, inst.webhook_deliveries, inst.webhook_subscriptions, inst.notification_deliveries, inst.notifications, inst.notify_prefs, inst.shared_events, inst.share_contracts, inst.class_roadmaps, inst.class_posts, inst.class_spaces, inst.enrolments, inst.invitations, inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
+'truncate inst.lti_scores, inst.lti_launches, inst.lti_line_items, inst.lti_contexts, inst.lti_users, inst.lti_deployments, inst.lti_platforms, inst.case_links, inst.registration_settings, inst.course_sections, inst.programme_members, inst.programmes, inst.courses, inst.portfolio_comments, inst.portfolio_pieces, inst.normalised_marks, inst.normalisation_runs, inst.progress_reports, inst.warning_reviews, inst.grade_rules, inst.exam_diagnoses, inst.exam_diagnosis_maps, inst.exam_item_flags, inst.exam_item_analyses, inst.exam_appeals, inst.exam_scores, inst.exam_responses, inst.exam_scripts, inst.exam_marking, inst.calendar_feeds, inst.oral_checks, inst.load_overrides, inst.load_limits, inst.exam_marks, inst.exam_sittings, inst.exam_variants, inst.exam_plans, inst.exams, inst.exam_item_versions, inst.exam_items, inst.staff_profile_parts, inst.staff_profiles, inst.office_bookings, inst.office_hours, inst.guardian_links, inst.individual_plans, inst.accommodations, inst.student_records, inst.enrolment_changes, inst.applications, inst.intakes, inst.course_copies, inst.library_versions, inst.library_items, inst.external_ids, inst.roster_changes, inst.roster_runs, inst.roster_sources, inst.child_credentials, inst.class_sign_ins, inst.scim_tokens, inst.sso_domains, inst.sso_connections, inst.meetings, inst.timetables, inst.content_releases, inst.class_syllabi, inst.reservations, inst.resources, inst.branding, inst.calendar_periods, inst.calendars, inst.class_staff, inst.unit_roles, inst.role_definitions, inst.org_unit_paths, inst.org_units, inst.class_predictions, inst.pedagogy_policies, inst.pedagogy_bindings, inst.tdev_simulations, inst.tdev_rehearsals, inst.feature_switches, inst.lesson_plans, inst.outcome_maps, inst.learning_outcomes, inst.outcome_frameworks, inst.org_settings, inst.class_reteach, inst.item_stats, inst.item_stats_scopes, inst.grade_entries, inst.grade_scales, inst.gradebooks, inst.tutor_reports, inst.tutor_ledger, inst.tutor_packages, inst.tutor_bookings, inst.tutor_client_notes, inst.tutor_availability, inst.tutor_clients, inst.peer_reviews, inst.assignment_groups, inst.submission_comments, inst.submission_grades, inst.assignment_rubrics, inst.file_garbage, inst.submission_versions, inst.submission_parts, inst.submissions, inst.assignment_extensions, inst.assignment_variants, inst.assignments, inst.push_subscriptions, inst.webhook_deliveries, inst.webhook_subscriptions, inst.notification_deliveries, inst.notifications, inst.notify_prefs, inst.shared_events, inst.share_contracts, inst.class_roadmaps, inst.class_posts, inst.class_spaces, inst.enrolments, inst.invitations, inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
     );
     await admin.end();
     return pgTenancyTx(db);
@@ -73,6 +76,7 @@ if (!url) {
   consentContract('postgres', fresh);
   retentionContract('postgres', fresh);
   enrolmentContract('postgres', fresh);
+  programmesContract('postgres', fresh);
   classroomContract('postgres', fresh);
   shareContract('postgres', fresh);
   notifyContract('postgres', fresh);
@@ -105,6 +109,7 @@ if (!url) {
   qualityContract('postgres', async () => ({ transact: await fresh(), work: pgItemStatsWork(db) }));
   officeContract('postgres', async () => ({ transact: await fresh(), reminders: pgOfficeReminders(db) }));
   gradesContract('postgres', fresh);
+  ltiContract('postgres', fresh, () => pgLtiScoreQueue(db));
   tutorReportsContract('postgres', fresh);
   auditAnchorContract('postgres', async () => ({ transact: await fresh(), queue: pgAuditAnchors(db) }));
 }

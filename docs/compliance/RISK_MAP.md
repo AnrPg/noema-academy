@@ -71,6 +71,7 @@ tasks here in the same way before it closes.
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
 | S1-GRD | high-risk | yes | high | P32 |
+| U1-LTI | no AI system | yes | medium | P33, P10 |
 
 ## Tasks
 
@@ -555,3 +556,19 @@ tasks here in the same way before it closes.
 - **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
   normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
   audit log.
+
+### U1-LTI
+
+- **AI Act:** no AI system. LTI 1.3 Advantage (ADR 092): a school's learning platform launches the app, a teacher places
+  classes and assignments in it by deep linking, released grades go to its gradebook when a teacher asks, and its course
+  roster is read; by fixed rules, nothing is inferred about anyone, and none of it is offered to agents.
+- **Personal data:** yes. The platform's user id of each person who came from it and the person it is linked to; the
+  launch's facts (name, address, roles, course) for 10 minutes; the course's link to a class; queued and sent scores
+  (learner, grade, when, the platform's answer); the course roster read from the platform on request and not kept.
+- **Risk:** medium. A forged or replayed launch signing someone in, or making them a manager; a platform naming someone
+  else's address to take over their account; grades leaving to the wrong course or person. Every launch's signature,
+  issuer, audience, deployment, nonce and time are checked, a nonce is used once, the state is bound to the browser; an
+  address is trusted only on a domain the school proved, otherwise the account is the platform's own; nobody becomes a
+  manager through LTI; scores leave only when a teacher asks, only for learners linked to that course's platform.
+- **Oversight:** a manager registers each platform and its deployments and can switch LTI off; teachers decide what is
+  deep-linked and when grades are sent; every change and refusal is in the audit log.

@@ -21,7 +21,12 @@ export type ToolFetch = (
     readonly body?: string;
     readonly signal?: AbortSignal;
   },
-) => Promise<{ readonly status: number; text(): Promise<string> }>;
+) => Promise<{
+  readonly status: number;
+  text(): Promise<string>;
+  /** a header of the answer (null: absent); a fetch that does not give headers leaves it out */
+  header?(name: string): string | null;
+}>;
 
 /** an answer larger than this is not read as JSON (a list the adapter asks for is bounded far below it) */
 export const MAX_ANSWER = 4 * 1024 * 1024;

@@ -1,0 +1,4 @@
+inst.lti.launch.*    # inst.lti.launch.<rule>: why a launch from a learning platform was refused (src/contracts/lti.ts LAUNCH_RULES; the launch page of src/features/integrations/application/lti/endpoints.ts)
+inst.lti.problem.*   # inst.lti.problem.<rule>: a refusal of an LTI operation (LTI_RULES, error params.rule)
+inst.lti.page.*      # inst.lti.page.<refused_title|try_again>: the refused launch page (endpoints.ts)
+inst.lti.deeplink.*  # inst.lti.deeplink.<title|sending|continue>: the page that posts a deep-linking response on (endpoints.ts)

@@ -27,6 +27,8 @@ import { pgMessagingStore } from './messaging.ts';
 import { pgWorkloadStore } from './workload.ts';
 import { pgOfficeStore } from './office.ts';
 import { pgGradesStore, pgPortfolioStore } from './grades.ts';
+import { pgLtiStore } from './lti.ts';
+import { pgCaseLinkStore, pgProgrammeStore } from './programmes.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -310,6 +312,9 @@ export const pgTenancyTx =
         office: pgOfficeStore(tx),
         grades: pgGradesStore(tx),
         portfolio: pgPortfolioStore(tx),
+        lti: pgLtiStore(tx),
+        programmes: pgProgrammeStore(tx),
+        caseLinks: pgCaseLinkStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),

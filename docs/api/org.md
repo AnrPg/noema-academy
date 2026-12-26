@@ -1576,7 +1576,9 @@ Output:
               "early_warning",
               "progress_reports",
               "normalisation",
-              "portfolio"
+              "portfolio",
+              "lti",
+              "programmes"
             ]
           },
           "enabled": {
@@ -1735,7 +1737,11 @@ Output:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
@@ -3281,7 +3287,9 @@ Input:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "lti",
+        "programmes"
       ]
     },
     "enabled": {
@@ -3328,7 +3336,9 @@ Output:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "lti",
+        "programmes"
       ]
     },
     "enabled": {
@@ -3449,7 +3459,11 @@ Input:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
@@ -3560,7 +3574,11 @@ Output:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {

@@ -23,6 +23,12 @@ import { handleRosterOperations } from '../features/integrations/application/ros
 import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/roster-scim.ts';
 import { calendarFeedEndpoint, handleCalendarOperations, type CalendarDeps } from '../features/integrations/application/calendar.ts';
 import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts';
+import { handleLtiOperations, type LtiDeps } from '../features/integrations/application/lti/lti.ts';
+import { ltiEndpoints } from '../features/integrations/application/lti/endpoints.ts';
+import { LTI_PREFIX } from '../contracts/lti.ts';
+import { ephemeralLtiKeys, lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
+import { ltiAdvantage } from '../adapters/lti/advantage.ts';
+import type { LtiToolKeys } from '../ports/lti.ts';
 import type { Catalogs } from '../features/communication/application/deliver.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +50,7 @@ import { handleClassroomOperations } from '../features/classroom/application/spa
 import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { handleProgrammeOperations } from '../features/enrolment/application/programmes.ts';
 import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { handleMarkingOperations } from '../features/assessment/application/marking.ts';
 import { handleExamDiagnosisOperations } from '../features/assessment/application/postfinal/diagnosis.ts';
@@ -221,6 +228,16 @@ export interface ApiEnv {
   readonly NOEMA_CALENDAR_KEY?: string;
   /** the reviewed words of the calendar feeds (default: i18n/inst-calendar beside src/) */
   readonly NOEMA_CALENDAR_I18N_DIR?: string;
+  /**
+   * The LTI tool's private keys (docs/adr/092): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits (tools/lti-key.mjs
+   * makes one); the first signs, every one is published at /lti/v1/jwks (a new key goes second, then first once the
+   * platforms read it). Unset: a production server takes no launch (keys_unset); a development one a key of this process.
+   */
+  readonly NOEMA_LTI_KEYS?: string;
+  /** the app's address (a launch from a learning platform goes on there signed in; default https://noema-academy.com) */
+  readonly NOEMA_SITE_URL?: string;
+  /** the reviewed words of the LTI launch pages (default: i18n/inst-lti beside src/) */
+  readonly NOEMA_LTI_I18N_DIR?: string;
 }
 
 /** the published packs' tool tasks from their public bucket: streamed with a byte cap and cached a few minutes by
@@ -373,8 +390,8 @@ const hmacBase64Url = async (key: Uint8Array<ArrayBuffer>, message: string): Pro
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(message)));
   return Buffer.from(mac).toString('base64url');
 };
-/** the calendar feeds' words, as the worker's e-mail words are read (reviewed catalogues only); none found: English keys */
-const calendarWordsFrom = (dir: string): Catalogs => {
+/** the calendar feeds' and the LTI pages' words, as the worker's e-mail words are read (reviewed catalogues only); none found: English keys */
+const reviewedWordsFrom = (dir: string): Catalogs => {
   try {
     return loadEmailCatalogs(dir);
   } catch {
@@ -426,6 +443,10 @@ export interface ApiParts {
   readonly calendarWords?: Catalogs;
   /** Supabase Auth's admin API (default: from NOEMA_AUTH_URL and NOEMA_AUTH_SERVICE_KEY, else in memory) */
   readonly authAdmin?: AuthAdmin;
+  /** the LTI tool's keys (default: from NOEMA_LTI_KEYS; none in production, a key of this process in development) */
+  readonly ltiKeys?: LtiToolKeys | null;
+  /** the LTI launch pages' words (default: the reviewed catalogues of i18n/inst-lti) */
+  readonly ltiWords?: Catalogs;
   /** the sealing of tenants' secrets (default: from NOEMA_SECRETS_KEY, or none) */
   readonly secrets?: SecretBox | null;
   /** the roster sources' connectors (default: the standards' anti-corruption layers over the pinned fetch) */
@@ -511,6 +532,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let calendarFeed: ((req: Request) => Promise<Response>) | null = null;
   /** no NOEMA_CALENDAR_KEY: the feeds' addresses last as long as this process */
   let calendarKeyUnset = false;
+  /** the LTI tool's endpoints (U1-LTI): null when the caller wired its own bus */
+  let lti: ((req: Request) => Promise<Response>) | null = null;
+  /** no NOEMA_LTI_KEYS: production takes no launch; development signs with a key of this process */
+  let ltiKeysUnset = false;
   /** no server runner configured: code.run_server answers runner.unavailable */
   let runnerUnset = false;
   /** learn.tool_nonce's key, shared by the replicas (review C12): NOEMA_TOOL_NONCE_SECRET, else the runner's; null: this
@@ -616,13 +641,42 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       feedBase: `${(env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com').replace(/\/+$/, '')}${CALENDAR_FEED_PREFIX}`,
       words:
         parts.calendarWords ??
-        calendarWordsFrom(
+        reviewedWordsFrom(
           env.NOEMA_CALENDAR_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-calendar'),
         ),
       limiter: memoryRateLimiter({ name: 'calendar_feeds', limit: CALENDAR_LIMITS.fetchesPerHour, windowSec: 3600 }, now),
     };
     handleCalendarOperations(own, calendarDeps);
     calendarFeed = calendarFeedEndpoint(calendarDeps);
+    // LTI 1.3 Advantage (U1-LTI, docs/adr/092): learning platforms launch the app, take deep links, receive scores and
+    // share their members; the tool's keys from NOEMA_LTI_KEYS, the platforms' services over the pinned fetch
+    const ltiKeys: LtiToolKeys | null =
+      parts.ltiKeys !== undefined
+        ? parts.ltiKeys
+        : env.NOEMA_LTI_KEYS
+          ? lazyLtiToolKeys(() => parseLtiKeys(env.NOEMA_LTI_KEYS ?? ''))
+          : productionEnv(env)
+            ? null
+            : lazyLtiToolKeys(ephemeralLtiKeys);
+    ltiKeysUnset = parts.ltiKeys === undefined && !env.NOEMA_LTI_KEYS;
+    const ltiDeps: LtiDeps = {
+      transact: tenancy,
+      now,
+      newId,
+      keys: ltiKeys,
+      advantage: ltiKeys ? ltiAdvantage({ fetch: ssoFetch, keys: ltiKeys, now, newId }) : null,
+      auth: authAdmin,
+      apiBase: env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com',
+      appUrl: env.NOEMA_SITE_URL ?? 'https://noema-academy.com',
+    };
+    handleLtiOperations(own, ltiDeps);
+    lti = ltiEndpoints({
+      ...ltiDeps,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      words:
+        parts.ltiWords ??
+        reviewedWordsFrom(env.NOEMA_LTI_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-lti')),
+    });
     // a class at work: groups, video links, live lessons, attendance (S1-CLS)
     handleLessonOperations(own, {
       transact: tenancy,
@@ -662,6 +716,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       cipher: recordCipher,
     });
+    // programmes, ECTS and course registration in a window (U1-PROG, docs/adr/093)
+    handleProgrammeOperations(own, { transact: tenancy, now, newId, cipher: recordCipher });
     // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
     handleExamOperations(own, {
       transact: tenancy,
@@ -831,6 +887,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // (input.constraint, rule tool.published, reason no-source); only a learner's own local pack can be checked
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
   if (calendarKeyUnset) tracer.log('warn', 'noema.api.calendar', { 'error.type': 'calendar_key_unset' });
+  if (ltiKeysUnset) tracer.log('warn', 'noema.api.lti', { 'error.type': productionEnv(env) ? 'lti_keys_unset' : 'lti_keys_ephemeral' });
   if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
   // a nonce issued by one replica is "forged" on another unless they share a key (review C12)
   if (!nonceSecret)
@@ -890,6 +947,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
       // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
       if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
+      // LTI 1.3 (docs/adr/092): the login, the launch, the tool's JWKS and the deep-linking return page
+      if (lti && path.startsWith(`${LTI_PREFIX}/`)) return lti(req);
       return http.handle(req);
     },
   };

@@ -10,6 +10,7 @@
  *  · Its state: active, revoked by a manager, or (derived) used up or expired.
  */
 import type { Role } from './tenancy.ts';
+import { CATALOGUE_RULES, REGISTRATION_RULES } from './programmes.ts';
 
 /** The code's characters: no 0/O, 1/I/L, so a code read aloud or copied by hand is not mistaken. */
 export const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -79,9 +80,10 @@ export interface Enrolment {
 /**
  * The states of an enrolment. `active` and `suspended` run (the learner is on the class's roster); the others have ended:
  * `withdrawn`, `graduated`, `transferred` (to another part of the school or another school), `moved` (to another section,
- * by a change of section) — and `archived`, the end of the road, which only an ended enrolment reaches.
+ * by a change of section), `dropped` (a course's section left within its drop period, U1-PROG, docs/adr/093: it never
+ * counts as taken) — and `archived`, the end of the road, which only an ended enrolment reaches.
  */
-export const ENROLMENT_STATES = ['active', 'suspended', 'withdrawn', 'graduated', 'transferred', 'moved', 'archived'] as const;
+export const ENROLMENT_STATES = ['active', 'suspended', 'withdrawn', 'graduated', 'transferred', 'moved', 'dropped', 'archived'] as const;
 export type EnrolmentState = (typeof ENROLMENT_STATES)[number];
 export const RUNNING_STATES: readonly EnrolmentState[] = ['active', 'suspended'];
 export const isRunning = (s: EnrolmentState): boolean => RUNNING_STATES.includes(s);
@@ -89,8 +91,8 @@ export const isRunning = (s: EnrolmentState): boolean => RUNNING_STATES.includes
 /** What may happen to an enrolment; each asks for a reason. */
 export const LIFECYCLE_ACTIONS = ['suspend', 'resume', 'withdraw', 'graduate', 'transfer', 'change_section', 'archive'] as const;
 export type LifecycleAction = (typeof LIFECYCLE_ACTIONS)[number];
-/** a line of the history: a lifecycle action, or the enrolment's start */
-export type HistoryAction = LifecycleAction | 'enrol';
+/** a line of the history: a lifecycle action, the enrolment's start, or a section dropped (U1-PROG, docs/adr/093) */
+export type HistoryAction = LifecycleAction | 'enrol' | 'drop';
 
 /**
  * Why a change is refused, in the domain's words (input.constraint with params.rule; the words are
@@ -125,6 +127,9 @@ export const ENROL_RULES = [
   'guardian_unknown',
   'no_key',
   'erasing',
+  // programmes, courses and registration (U1-PROG, docs/adr/093)
+  ...REGISTRATION_RULES,
+  ...CATALOGUE_RULES,
 ] as const;
 export type EnrolRule = (typeof ENROL_RULES)[number];
 
@@ -207,6 +212,12 @@ export interface Intake {
  */
 export const APPLICATION_STATUSES = ['submitted', 'waitlisted', 'offered', 'enrolled', 'declined', 'lapsed'] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+/**
+ * What an application is: a family's application for a place (`admission`), or a learner of the tenant waiting for a
+ * seat of a full course section (`registration`, U1-PROG, docs/adr/093: its details are empty, its applicant the learner).
+ */
+export const APPLICATION_KINDS = ['admission', 'registration'] as const;
+export type ApplicationKind = (typeof APPLICATION_KINDS)[number];
 export const APPLICATION_DECISIONS = ['offer', 'waitlist', 'decline'] as const;
 export type ApplicationDecision = (typeof APPLICATION_DECISIONS)[number];
 export const isFinalApplication = (s: ApplicationStatus): boolean => s === 'enrolled' || s === 'declined' || s === 'lapsed';
@@ -215,7 +226,8 @@ export interface Application {
   readonly id: string;
   readonly tenantId: string;
   readonly intakeId: string;
-  /** the person who applied (a family member, signed in; not a member of the tenant yet) */
+  readonly kind: ApplicationKind;
+  /** the person who applied (a family member, signed in; not a member of the tenant yet; a registration: the learner) */
   readonly applicantId: string;
   readonly unitId: string | null;
   readonly classId: string | null;

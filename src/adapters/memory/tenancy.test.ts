@@ -7,6 +7,7 @@ import { auditAnchorContract, auditContract } from '../../ports/contract/audit.c
 import { consentContract } from '../../ports/contract/consent.contract.ts';
 import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
+import { programmesContract } from '../../ports/contract/programmes.contract.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
 import { notifyContract } from '../../ports/contract/notify.contract.ts';
@@ -39,6 +40,8 @@ import { examDiagnosisContract } from '../../ports/contract/exam-diagnosis.contr
 import { examFinalResults } from '../exam-results/final-results.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
+import { ltiContract } from '../../ports/contract/lti.contract.ts';
+import { memoryLtiScoreQueue } from './lti.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
@@ -104,6 +107,7 @@ auditContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 consentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 retentionContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 enrolmentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+programmesContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 classroomContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 shareContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 notifyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
@@ -141,6 +145,18 @@ officeContract('memory', () => {
   return Promise.resolve({ transact: t.transact, reminders: memoryOfficeReminders(t) });
 });
 gradesContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));
+{
+  // the worker's queue reads the tables of the store the test made last
+  let lastLti = memoryTenancy(memoryOutbox(() => T0));
+  ltiContract(
+    'memory',
+    () => {
+      lastLti = memoryTenancy(memoryOutbox(() => T0));
+      return lastLti.transact;
+    },
+    () => memoryLtiScoreQueue(lastLti.db),
+  );
+}
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 qualityContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));

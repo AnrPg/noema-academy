@@ -39,7 +39,9 @@ import { MARKING_OPERATIONS } from './marking.ts';
 import { OFFICE_OPERATIONS } from './office.ts';
 import { EXAM_DIAGNOSIS_OPERATIONS } from './exam-diagnosis.ts';
 import { GRADES_OPERATIONS } from './grades.ts';
+import { PROGRAMME_OPERATIONS } from './programmes.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
+import { LTI_OPERATIONS } from './lti.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
   ...FOUNDATION_OPERATIONS,
@@ -83,4 +85,6 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...OFFICE_OPERATIONS,
   ...EXAM_DIAGNOSIS_OPERATIONS,
   ...GRADES_OPERATIONS,
+  ...LTI_OPERATIONS,
+  ...PROGRAMME_OPERATIONS,
 ];

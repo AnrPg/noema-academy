@@ -295,6 +295,60 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     runs: 'server',
   }),
   command({
+    name: 'plan.import_case_framework',
+    context: 'C5',
+    summary:
+      'Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. By a manager.',
+    audiences: ['admin'],
+    // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
+    bulkBody: true,
+    input: obj({ tenantId: TENANT_ID, package: { type: 'object', description: 'a CASE 1.1 CFPackage' } }, ['tenantId', 'package']),
+    output: obj(
+      {
+        framework,
+        status: oneOf(['created', 'unchanged']),
+        outcomes: COUNT,
+        associations: COUNT,
+        mapped: COUNT,
+      },
+      ['framework', 'status', 'outcomes', 'associations'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['FrameworkImported'],
+    idempotent: true,
+    nextActions: ['plan.list_outcomes', 'plan.get_outcome_coverage'],
+    examples: [
+      {
+        title: 'A CASE framework with one item',
+        audience: 'admin',
+        input: {
+          tenantId: 'tn_abc123',
+          package: {
+            CFDocument: {
+              identifier: '9b2f1c3e-0000-4000-8000-000000000001',
+              uri: 'https://case.example.org/uri/9b2f1c3e-0000-4000-8000-000000000001',
+              creator: 'Ministry',
+              title: 'Mathematics, upper secondary',
+              lastChangeDateTime: '2026-06-01T00:00:00+00:00',
+              version: '2026',
+            },
+            CFItems: [
+              {
+                identifier: '9b2f1c3e-0000-4000-8000-000000000002',
+                uri: 'https://case.example.org/uri/9b2f1c3e-0000-4000-8000-000000000002',
+                fullStatement: 'Solve linear equations in one unknown',
+                humanCodingScheme: 'M.1.1',
+                lastChangeDateTime: '2026-06-01T00:00:00+00:00',
+              },
+            ],
+            CFAssociations: [],
+          },
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
     name: 'plan.map_outcome',
     context: 'C5',
     summary:

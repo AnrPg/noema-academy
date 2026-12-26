@@ -628,6 +628,18 @@
       }
     },
     {
+      "name": "CourseDefined",
+      "type": "noema.enrol.CourseDefined.v1",
+      "context": "C3",
+      "from": ["enrol.define_course"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "GroupChanged",
       "type": "noema.class.GroupChanged.v1",
       "context": "C4",
@@ -688,6 +700,54 @@
       }
     },
     {
+      "name": "ProgrammeAdmitted",
+      "type": "noema.enrol.ProgrammeAdmitted.v1",
+      "context": "C3",
+      "from": ["enrol.admit_to_programme"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgrammeDefined",
+      "type": "noema.enrol.ProgrammeDefined.v1",
+      "context": "C3",
+      "from": ["enrol.define_programme"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RegistrationSettingSet",
+      "type": "noema.enrol.RegistrationSettingSet.v1",
+      "context": "C3",
+      "from": ["enrol.set_registration_setting"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RegistrationWaitlisted",
+      "type": "noema.enrol.RegistrationWaitlisted.v1",
+      "context": "C3",
+      "from": ["enrol.enrol_in_section"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ResponsesRecorded",
       "type": "noema.assess.ResponsesRecorded.v1",
       "context": "C8",
@@ -706,6 +766,18 @@
       "from": ["assess.release_results"],
       "process": false,
       "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SectionOffered",
+      "type": "noema.enrol.SectionOffered.v1",
+      "context": "C3",
+      "from": ["enrol.offer_section"],
+      "process": false,
+      "codes": ["Β7"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -1404,7 +1476,7 @@
       "name": "FrameworkImported",
       "type": "noema.plan.FrameworkImported.v1",
       "context": "C5",
-      "from": ["plan.import_framework"],
+      "from": ["plan.import_framework", "plan.import_case_framework"],
       "process": false,
       "codes": ["Δ2"],
       "privacy": "ids_only",
@@ -2069,7 +2141,36 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "launchId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lineItems": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "platformId",
+          "launchId",
+          "items",
+          "lineItems"
+        ]
       }
     },
     {
@@ -2081,7 +2182,55 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "launchId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "messageType": {
+            "type": "string",
+            "enum": [
+              "LtiResourceLinkRequest",
+              "LtiDeepLinkingRequest"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          },
+          "classId": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "class",
+              "assignment",
+              "home"
+            ]
+          }
+        },
+        "required": [
+          "tenantId",
+          "platformId",
+          "launchId",
+          "personId",
+          "messageType",
+          "role",
+          "target"
+        ]
       }
     },
     {
@@ -2093,7 +2242,37 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "deployments": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "platformId",
+          "revision",
+          "status",
+          "deployments"
+        ]
       }
     },
     {
@@ -3456,7 +3635,41 @@
       "codes": ["Λ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "lineItemId": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "queued": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "classId",
+          "assignmentId",
+          "lineItemId",
+          "platformId",
+          "queued",
+          "skipped"
+        ]
       }
     },
     {

@@ -1,0 +1,371 @@
+/**
+ * LTI 1.3 Advantage (plan U1-LTI, docs/adr/092), context C20: shared by the operations' schemas (catalog/lti.ts), the
+ * LtiStore and LtiScoreQueue ports and their adapters, the LTI anti-corruption layer (src/adapters/lti) and the
+ * integrations feature (src/features/integrations/{domain,application}/lti).
+ *
+ * Noema Academy is an LTI 1.3 **tool**. A tenant registers each learning platform (an LMS: Moodle, Canvas, Blackboard,
+ * Brightspace…) that launches it: the platform's issuer and client id, its OIDC authorisation endpoint, its OAuth 2.0
+ * token endpoint and its JWKS, and the deployment ids the tenant answers for (LtiPlatform, LtiDeployment). The wire
+ * formats are those of 1EdTech LTI Core 1.3, Deep Linking 2.0, Assignment and Grade Services 2.0 and Names and Role
+ * Provisioning Services 2.0, with the 1EdTech Security Framework 1.0 (OIDC third-party login, id_token JWTs signed with
+ * RS256 and checked with the platform's JWKS, the client-credentials grant with a JWT bearer assertion). None of them
+ * enters a domain: src/adapters/lti reads and writes them, and src/features/integrations/domain/lti turns a launch's
+ * claims into the canonical LaunchFacts below.
+ *
+ *  · A launch's person: the platform's user (its `sub`) is linked to one person of the tenant (LtiUser), made the first
+ *    time through Supabase Auth's admin API (S1-SSO's AuthAdmin). An address is trusted only on a domain the tenant has
+ *    proved (S1-SSO's verified domains): then the account is that address's, as a school's sign-in would make it; any
+ *    other launch gets an account of its own at NO_MAIL_DOMAIN, so a platform can never take over an account elsewhere.
+ *  · A launch's course (the `context`) is linked to one class of the tenant (LtiContext), made the first time; the
+ *    person is enrolled in it with the role the launch's roles map to (teacher or learner, never a manager).
+ *  · A line item (LineItem) ties an assignment of a class to the platform's AGS line item; scores go out through an
+ *    outbox of their own (LtiScore) that the worker sends, with retry.
+ */
+import { NO_MAIL_DOMAIN } from './roster.ts';
+
+export { NO_MAIL_DOMAIN };
+
+export const LTI_PLATFORM_ID_PATTERN = '^lp_[A-Za-z0-9_-]{6,64}$';
+export const LTI_LAUNCH_ID_PATTERN = '^ll_[A-Za-z0-9_-]{6,64}$';
+export const LTI_LINE_ITEM_ID_PATTERN = '^lli_[A-Za-z0-9_-]{6,64}$';
+export const LTI_SCORE_ID_PATTERN = '^lsc_[A-Za-z0-9_-]{6,64}$';
+/** a deployment id, a context id, a user's sub, a resource link id: the specs allow up to 255 ASCII characters */
+export const LTI_ID_PATTERN = '^[\\x21-\\x7e]{1,255}$';
+
+/** Where the tool's endpoints are served on noema-api. */
+export const LTI_PREFIX = '/lti/v1';
+export const LTI_PATHS = Object.freeze({
+  login: `${LTI_PREFIX}/login`,
+  launch: `${LTI_PREFIX}/launch`,
+  jwks: `${LTI_PREFIX}/jwks`,
+  deepLinkReturn: `${LTI_PREFIX}/deep-link-return`,
+});
+
+/** The claims and values of LTI 1.3 and its services (1EdTech LTI Core 1.3 §5, DL 2.0, AGS 2.0, NRPS 2.0). */
+export const LTI = Object.freeze({
+  version: '1.3.0',
+  claim: {
+    messageType: 'https://purl.imsglobal.org/spec/lti/claim/message_type',
+    version: 'https://purl.imsglobal.org/spec/lti/claim/version',
+    deploymentId: 'https://purl.imsglobal.org/spec/lti/claim/deployment_id',
+    targetLinkUri: 'https://purl.imsglobal.org/spec/lti/claim/target_link_uri',
+    resourceLink: 'https://purl.imsglobal.org/spec/lti/claim/resource_link',
+    roles: 'https://purl.imsglobal.org/spec/lti/claim/roles',
+    context: 'https://purl.imsglobal.org/spec/lti/claim/context',
+    custom: 'https://purl.imsglobal.org/spec/lti/claim/custom',
+    launchPresentation: 'https://purl.imsglobal.org/spec/lti/claim/launch_presentation',
+    deepLinkingSettings: 'https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings',
+    contentItems: 'https://purl.imsglobal.org/spec/lti-dl/claim/content_items',
+    data: 'https://purl.imsglobal.org/spec/lti-dl/claim/data',
+    agsEndpoint: 'https://purl.imsglobal.org/spec/lti-ags/claim/endpoint',
+    nrpsService: 'https://purl.imsglobal.org/spec/lti-nrps/claim/namesroleservice',
+  },
+  message: {
+    resourceLink: 'LtiResourceLinkRequest',
+    deepLinkingRequest: 'LtiDeepLinkingRequest',
+    deepLinkingResponse: 'LtiDeepLinkingResponse',
+  },
+  scope: {
+    lineItem: 'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem',
+    lineItemRead: 'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem.readonly',
+    resultRead: 'https://purl.imsglobal.org/spec/lti-ags/scope/result.readonly',
+    score: 'https://purl.imsglobal.org/spec/lti-ags/scope/score',
+    members: 'https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly',
+  },
+  media: {
+    lineItem: 'application/vnd.ims.lis.v2.lineitem+json',
+    lineItems: 'application/vnd.ims.lis.v2.lineitemcontainer+json',
+    score: 'application/vnd.ims.lis.v1.score+json',
+    members: 'application/vnd.ims.lti-nrps.v2.membershipcontainer+json',
+  },
+  /** the client assertion type of the JWT bearer grant (RFC 7523) */
+  assertionType: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+  /** the custom parameter our deep-linked resource links carry: what they open */
+  targetParam: 'noema_target',
+});
+
+export const LTI_MESSAGE_TYPES = [LTI.message.resourceLink, LTI.message.deepLinkingRequest] as const;
+export type LtiMessageType = (typeof LTI_MESSAGE_TYPES)[number];
+
+/**
+ * Why a launch is refused at the wire (the launch page names it, words inst.lti.launch.<rule>): the 1EdTech
+ * certification's known bad payloads each have theirs.
+ */
+export const LAUNCH_RULES = [
+  'no_platform',
+  'switched_off',
+  'state',
+  'state_expired',
+  'browser',
+  'not_jwt',
+  'no_kid',
+  'unknown_kid',
+  'algorithm',
+  'signature',
+  'issuer',
+  'audience',
+  'azp',
+  'expired',
+  'issued_at',
+  'nonce',
+  'replayed',
+  'deployment',
+  'message_type',
+  'version',
+  'resource_link',
+  'roles',
+  'user',
+  'target_link_uri',
+  'deep_linking_settings',
+  'registrar_gone',
+  'too_many_members',
+  'unavailable',
+] as const;
+export type LaunchRule = (typeof LAUNCH_RULES)[number];
+
+/** Why an LTI operation is refused (params.rule of input.constraint; words inst.lti.problem.<rule>). */
+export const LTI_RULES = [
+  'erasing',
+  'not_a_person',
+  'url',
+  'issuer_taken',
+  'no_deployments',
+  'launch_used',
+  'launch_expired',
+  'not_deep_linking',
+  'not_instructor',
+  'already_answered',
+  'no_items',
+  'not_in_class',
+  'no_line_item_service',
+  'no_members_service',
+  'not_linked',
+  'no_grades',
+  'keys_unset',
+  'registrar_gone',
+  'platform_refused',
+  'platform_unreachable',
+] as const;
+export type LtiRule = (typeof LTI_RULES)[number];
+
+export const LTI_LIMITS = Object.freeze({
+  /** a login's state (and the browser's cookie) lasts this long */
+  stateMs: 600_000,
+  /** a launch the app has not taken by then is over */
+  launchMs: 600_000,
+  /** a deep-linking request may be answered for this long */
+  deepLinkMs: 3_600_000,
+  /** the id_token's clock skew, and how old its iat may be */
+  leewayMs: 60_000,
+  maxIdTokenAgeMs: 600_000,
+  /** a deep-linking response or a client assertion is valid this long */
+  responseMs: 300_000,
+  /** the platform's JWKS is kept this long, and read again at most this often on an unknown kid */
+  jwksCacheMs: 600_000,
+  jwksRetryMs: 30_000,
+  maxIdTokenBytes: 64 * 1024,
+  maxUrl: 2000,
+  maxDeployments: 50,
+  maxPlatforms: 20,
+  maxItems: 20,
+  maxTitle: 200,
+  /** NRPS pages read in one query (each the platform's own size) */
+  maxMemberPages: 20,
+  maxMembers: 5000,
+  /** a score is tried this often before it fails for good; waits between tries (ms) */
+  maxAttempts: 8,
+  retryMs: [60_000, 300_000, 900_000, 3_600_000, 3_600_000 * 3, 3_600_000 * 6, 3_600_000 * 12],
+  /** a token of the platform is used until this long before it ends */
+  tokenMarginMs: 60_000,
+  /** what a score is worth by default when the assignment has no points */
+  defaultScoreMaximum: 100,
+});
+
+export const PLATFORM_STATUSES = ['active', 'disabled'] as const;
+export type PlatformStatus = (typeof PLATFORM_STATUSES)[number];
+
+/** A learning platform a tenant registered (LtiPlatform). */
+export interface LtiPlatform {
+  readonly id: string;
+  readonly tenantId: string;
+  /** the platform's issuer (`iss` of its id_tokens) */
+  readonly issuer: string;
+  /** our client id at the platform (`aud` of its id_tokens; `iss` and `sub` of our messages to it) */
+  readonly clientId: string;
+  /** the platform's OIDC authorisation endpoint (the login's redirect) */
+  readonly authLoginUrl: string;
+  /** the platform's OAuth 2.0 token endpoint (AGS and NRPS) */
+  readonly authTokenUrl: string;
+  /** the platform's public keys */
+  readonly jwksUrl: string;
+  /** the `aud` of our client assertions when the platform names one (null: its token endpoint) */
+  readonly tokenAudience: string | null;
+  /** the manager the launches act for (the tool's work in the tenant: links, classes, enrolments) */
+  readonly registeredBy: string;
+  readonly status: PlatformStatus;
+  readonly revision: number;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+/** A deployment of the tool in a platform that the tenant answers for (LtiDeployment). */
+export interface LtiDeployment {
+  readonly tenantId: string;
+  readonly platformId: string;
+  readonly deploymentId: string;
+  readonly createdAt: number;
+}
+
+/** A platform's user linked to a person of the tenant. */
+export interface LtiUser {
+  readonly tenantId: string;
+  readonly platformId: string;
+  readonly sub: string;
+  readonly personId: string;
+  readonly createdAt: number;
+  readonly lastLaunchAt: number;
+}
+
+/** A platform's course (context) linked to a class, with its service endpoints as the last launch gave them. */
+export interface LtiContext {
+  readonly tenantId: string;
+  readonly platformId: string;
+  readonly contextId: string;
+  readonly classId: string;
+  /** NRPS: the context's membership URL (null: the platform offers none) */
+  readonly membershipsUrl: string | null;
+  /** AGS: the context's line items URL (null: none) */
+  readonly lineItemsUrl: string | null;
+  /** AGS scopes the platform grants in this context */
+  readonly agsScopes: readonly string[];
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+/** An assignment of a class tied to the platform's line item (LineItem). */
+export interface LtiLineItem {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly platformId: string;
+  readonly classId: string;
+  readonly contextId: string;
+  readonly assignmentId: string;
+  /** the platform's line item URL (null: not made yet; the worker makes it through the context's line items URL) */
+  readonly lineItemUrl: string | null;
+  readonly label: string;
+  readonly scoreMaximum: number;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+/** Where a launch takes the person in the app. */
+export type LaunchTarget =
+  | { readonly kind: 'class'; readonly classId: string }
+  | { readonly kind: 'assignment'; readonly classId: string; readonly assignmentId: string }
+  | { readonly kind: 'home' };
+
+/** The canonical facts of a launch, as the anti-corruption layer reads them from a verified id_token. */
+export interface LaunchFacts {
+  /** the platform's issuer and our client id there, as the id_token named them */
+  readonly issuer: string;
+  readonly clientId: string;
+  readonly messageType: LtiMessageType;
+  readonly deploymentId: string;
+  readonly sub: string;
+  /** what the platform's roles map to in the class: never a manager */
+  readonly role: 'teacher' | 'learner';
+  readonly roles: readonly string[];
+  readonly name: string | null;
+  readonly email: string | null;
+  readonly locale: string | null;
+  readonly context: { readonly id: string; readonly title: string } | null;
+  readonly resourceLinkId: string | null;
+  readonly targetLinkUri: string;
+  /** what our own deep-linked item asked to open (`custom.noema_target`): `class` or `assignment:<id>` */
+  readonly target: string | null;
+  readonly ags: { readonly lineItemsUrl: string | null; readonly lineItemUrl: string | null; readonly scopes: readonly string[] } | null;
+  readonly nrps: { readonly membershipsUrl: string } | null;
+  readonly deepLinking: {
+    readonly returnUrl: string;
+    readonly acceptTypes: readonly string[];
+    readonly acceptMultiple: boolean;
+    readonly data: string | null;
+  } | null;
+  /** where the platform asks to go back to (launch_presentation.return_url) */
+  readonly returnUrl: string | null;
+}
+
+/** A verified launch the app takes once (integ.lti_launch). */
+export interface LtiLaunch {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly platformId: string;
+  /** the id_token's nonce: a second launch with it is a replay */
+  readonly nonce: string;
+  /** the person the platform's user is linked to (null until linked) */
+  readonly personId: string | null;
+  readonly facts: LaunchFacts;
+  readonly createdAt: number;
+  readonly expiresAt: number;
+  /** when integ.lti_launch took it (null: not yet) */
+  readonly usedAt: number | null;
+  /** the class it went to (when it had a context) */
+  readonly classId: string | null;
+  /** when a deep-linking response was signed for it */
+  readonly answeredAt: number | null;
+}
+
+export const SCORE_STATUSES = ['pending', 'sending', 'sent', 'failed'] as const;
+export type ScoreStatus = (typeof SCORE_STATUSES)[number];
+
+/** A score waiting for, or sent to, a platform (the outbox of grades). */
+export interface LtiScore {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly platformId: string;
+  readonly lineItemId: string;
+  readonly classId: string;
+  readonly learnerId: string;
+  /** the platform's user id of the learner */
+  readonly userSub: string;
+  /** the score as a fraction in basis points (0–10 000), from the gradebook */
+  readonly score: number;
+  /** the grade entry it came from */
+  readonly entryId: string;
+  readonly status: ScoreStatus;
+  readonly attempts: number;
+  readonly nextAt: number;
+  readonly httpStatus: number | null;
+  readonly error: string | null;
+  readonly requestedBy: string;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+/** A score the worker claimed, with what sending it needs. */
+export interface ScoreWork {
+  readonly score: LtiScore;
+  readonly platform: LtiPlatform;
+  readonly lineItem: LtiLineItem;
+  /** the context's line items URL (to make the line item when it is not made yet) */
+  readonly lineItemsUrl: string | null;
+}
+
+/**
+ * The role a launch's roles give in the class (LTI Core 1.3 §5.3.7, A.2): Instructor, TeachingAssistant (a sub-role of
+ * Instructor), ContentDeveloper, Mentor and Administrator of the context teach; everything else — Learner, an unknown or
+ * a missing role — learns. Short names ("Instructor") count as their context role. Nobody becomes a manager.
+ */
+export function roleOfLti(roles: readonly string[]): 'teacher' | 'learner' {
+  const teach = new Set(['Instructor', 'TeachingAssistant', 'ContentDeveloper', 'Mentor', 'Administrator']);
+  for (const raw of roles) {
+    const r = raw.trim();
+    const membership = /^http:\/\/purl\.imsglobal\.org\/vocab\/lis\/v2\/membership(?:\/(\w+))?#(\w+)$/.exec(r);
+    if (membership) {
+      if (teach.has(membership[1] ?? '') || teach.has(membership[2] ?? '')) return 'teacher';
+      continue;
+    }
+    if (teach.has(r)) return 'teacher';
+  }
+  return 'learner';
+}

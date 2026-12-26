@@ -604,6 +604,38 @@
   "@inst.term.lessons.university": {
     "description": "Word for \"lessons\" in an institution of kind university (inst.kind.university); an institution may change it."
   },
+  "inst.term.programme": "Programme",
+  "@inst.term.programme": {
+    "description": "Default word for \"programme\" in an institution (an institution may change it under Organisation › Words); a programme of study."
+  },
+  "inst.term.programme.university": "Degree programme",
+  "@inst.term.programme.university": {
+    "description": "Word for \"programme\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.programmes": "Programmes",
+  "@inst.term.programmes": {
+    "description": "Default word for \"programmes\" in an institution (an institution may change it under Organisation › Words); a programme of study."
+  },
+  "inst.term.programmes.university": "Degree programmes",
+  "@inst.term.programmes.university": {
+    "description": "Word for \"programmes\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.course": "Subject",
+  "@inst.term.course": {
+    "description": "Default word for \"course\" in an institution (an institution may change it under Organisation › Words); a course of a programme’s catalogue (U1-PROG), taught in sections."
+  },
+  "inst.term.course.university": "Course unit",
+  "@inst.term.course.university": {
+    "description": "Word for \"course\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.courses": "Subjects",
+  "@inst.term.courses": {
+    "description": "Default word for \"courses\" in an institution (an institution may change it under Organisation › Words); a course of a programme’s catalogue (U1-PROG), taught in sections."
+  },
+  "inst.term.courses.university": "Course units",
+  "@inst.term.courses.university": {
+    "description": "Word for \"courses\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
   "inst.err.input.constraint.ai_draft_unpublished": "Claude’s draft is waiting for review: it’s copied only once you publish it, and archived only once you’ve decided on it.",
   "@inst.err.input.constraint.ai_draft_unpublished": {
     "description": "Server refusal input.constraint, rule ai_draft_unpublished: Claude’s draft not yet published was duplicated or archived (ADR 060, 061)."
