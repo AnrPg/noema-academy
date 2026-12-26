@@ -2,7 +2,9 @@
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan TD0-BASE (context C18).
 * **See:** ADR 020 (plugin kinds), 055 (the pedagogy catalogue), 016 (settings and per-tenant switches), 013 (the
-  outbox), 011 (the operation registry), 063 (diagnostic competence and training suggestions, built on this one)
+  outbox), 011 (the operation registry), 063 (diagnostic competence and training suggestions, built on this one),
+  092 (two more engines on the same contract and operations: `classroom@1`, a virtual class, and `practicum@1`, 12
+  virtual weeks; difficult conversations as dialogues; a scenario's `audience`)
 
 ## Context
 

@@ -5,6 +5,7 @@
       "id": "wait-time",
       "version": "1.0.2",
       "engine": "dialogue@1",
+      "audience": "any",
       "minutes": 4,
       "title": {
         "en": "Silence after a question",
@@ -373,6 +374,7 @@
       "id": "retrieval-warm-up",
       "version": "1.0.1",
       "engine": "dialogue@1",
+      "audience": "any",
       "minutes": 4,
       "title": {
         "en": "The first five minutes",
@@ -741,6 +743,7 @@
       "id": "heavy-falls-faster",
       "version": "1.0.1",
       "engine": "dialogue@1",
+      "audience": "any",
       "minutes": 5,
       "title": {
         "en": "Heavy things fall faster",
@@ -1109,6 +1112,7 @@
       "id": "graded-help",
       "version": "1.0.1",
       "engine": "dialogue@1",
+      "audience": "any",
       "minutes": 4,
       "title": {
         "en": "Help without taking over",
@@ -1479,6 +1483,7 @@
       "id": "decimals-larger",
       "version": "1.0.1",
       "engine": "diagnosis@1",
+      "audience": "any",
       "minutes": 6,
       "title": {
         "en": "Which decimal is larger?",
@@ -1943,6 +1948,7 @@
       "id": "fractions-compare-add",
       "version": "1.0.1",
       "engine": "diagnosis@1",
+      "audience": "any",
       "minutes": 6,
       "title": {
         "en": "Comparing and adding fractions",
@@ -2402,6 +2408,1033 @@
           }
         ]
       }
+    },
+    {
+      "id": "upset-parent-grade",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "audience": "any",
+      "minutes": 6,
+      "title": {
+        "en": "An upset parent about a grade",
+        "el": "Ένας αναστατωμένος γονιός για έναν βαθμό",
+        "ru": "Расстроенный родитель из-за оценки",
+        "de": "Ein aufgebrachter Elternteil wegen einer Note",
+        "fr": "Un parent mécontent d’une note"
+      },
+      "summary": {
+        "en": "A parent comes to you angry about their child’s low grade. Practise listening first, explaining the grade by its criteria, and agreeing a next step together.",
+        "el": "Ένας γονιός έρχεται θυμωμένος για τον χαμηλό βαθμό του παιδιού του. Εξασκήσου να ακούς πρώτα, να εξηγείς τον βαθμό με τα κριτήριά του και να συμφωνείτε μαζί το επόμενο βήμα.",
+        "ru": "Родитель приходит к тебе рассерженным из-за низкой оценки ребёнка. Потренируйся сначала слушать, объяснять оценку через критерии и вместе договариваться о следующем шаге.",
+        "de": "Ein Elternteil kommt verärgert wegen der schlechten Note seines Kindes zu dir. Übe, zuerst zuzuhören, die Note über ihre Kriterien zu erklären und gemeinsam einen nächsten Schritt zu vereinbaren.",
+        "fr": "Un parent vient te voir, en colère à cause de la mauvaise note de son enfant. Entraîne-toi à écouter d’abord, à expliquer la note par ses critères et à convenir ensemble de la suite."
+      },
+      "terms": [
+        "rapport-building",
+        "counsellor",
+        "rubric",
+        "feed-forward",
+        "assessment-for-learning"
+      ],
+      "criteria": [
+        {
+          "id": "listening",
+          "label": {
+            "en": "The parent feels heard",
+            "el": "Ο γονιός νιώθει ότι τον ακούν",
+            "ru": "Родитель чувствует, что его услышали",
+            "de": "Der Elternteil fühlt sich gehört",
+            "fr": "Le parent se sent écouté"
+          }
+        },
+        {
+          "id": "clarity",
+          "label": {
+            "en": "The grade is explained",
+            "el": "Ο βαθμός εξηγείται",
+            "ru": "Оценка объяснена",
+            "de": "Die Note ist erklärt",
+            "fr": "La note est expliquée"
+          }
+        },
+        {
+          "id": "partnership",
+          "label": {
+            "en": "A next step together",
+            "el": "Ένα επόμενο βήμα μαζί",
+            "ru": "Следующий шаг вместе",
+            "de": "Ein nächster Schritt gemeinsam",
+            "fr": "Une suite décidée ensemble"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "open",
+          "variants": [
+            {
+              "id": "essay",
+              "text": {
+                "en": "A father stops you after school: “A 9 out of 20 for that essay? She worked on it all weekend. This is unfair.”",
+                "el": "Ένας πατέρας σε σταματά μετά το σχολείο: «9 στα 20 γι’ αυτή την έκθεση; Δούλευε όλο το Σαββατοκύριακο. Είναι άδικο.»",
+                "ru": "Отец останавливает тебя после уроков: «9 из 20 за это сочинение? Она сидела над ним все выходные. Это несправедливо».",
+                "de": "Ein Vater hält dich nach der Schule an: „9 von 20 für diesen Aufsatz? Sie hat das ganze Wochenende daran gearbeitet. Das ist unfair.“",
+                "fr": "Un père t’arrête après les cours : « 9 sur 20 pour cette rédaction ? Elle y a passé tout le week-end. C’est injuste. »"
+              }
+            },
+            {
+              "id": "test",
+              "text": {
+                "en": "A mother writes, then calls: “A D in the maths test? He understands everything at home. Something is wrong with your test.”",
+                "el": "Μια μητέρα γράφει και μετά τηλεφωνεί: «Δ στο διαγώνισμα των μαθηματικών; Στο σπίτι τα καταλαβαίνει όλα. Κάτι δεν πάει καλά με το διαγώνισμά σου.»",
+                "ru": "Мать пишет, а потом звонит: «Тройка за контрольную по математике? Дома он всё понимает. С твоей контрольной что-то не так».",
+                "de": "Eine Mutter schreibt und ruft dann an: „Eine Vier in Mathe? Zu Hause versteht er alles. Mit deiner Arbeit stimmt etwas nicht.“",
+                "fr": "Une mère écrit, puis appelle : « 8 sur 20 au contrôle de maths ? À la maison il comprend tout. Il y a un problème avec ton contrôle. »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "defend",
+              "text": {
+                "en": "Say straight away that the grade is correct and the marking was fair.",
+                "el": "Λες αμέσως ότι ο βαθμός είναι σωστός και η βαθμολόγηση δίκαιη.",
+                "ru": "Сразу говоришь, что оценка верная и проверка была честной.",
+                "de": "Du sagst sofort, dass die Note stimmt und fair bewertet wurde.",
+                "fr": "Tu dis tout de suite que la note est juste et la correction équitable."
+              },
+              "terms": [
+                "assessor"
+              ],
+              "effects": {
+                "listening": -2,
+                "clarity": 1,
+                "partnership": -1
+              },
+              "feedback": {
+                "en": "The parent hears a wall and gets louder. Facts said before feelings are heard rarely land.",
+                "el": "Ο γονιός ακούει έναν τοίχο και υψώνει τον τόνο. Τα γεγονότα που λέγονται πριν ακουστούν τα συναισθήματα σπάνια φτάνουν.",
+                "ru": "Родитель слышит стену и повышает голос. Факты, сказанные до того, как выслушаны чувства, редко доходят.",
+                "de": "Der Elternteil hört eine Mauer und wird lauter. Fakten, bevor Gefühle gehört wurden, kommen selten an.",
+                "fr": "Le parent se heurte à un mur et hausse le ton. Les faits dits avant que les émotions soient entendues passent rarement."
+              }
+            },
+            {
+              "id": "listen",
+              "text": {
+                "en": "“I can hear how much she put into it. Tell me what worries you most.”",
+                "el": "«Καταλαβαίνω πόσο κόπο έβαλε. Πες μου τι σε ανησυχεί περισσότερο.»",
+                "ru": "«Я слышу, сколько сил она вложила. Расскажи, что тебя тревожит больше всего».",
+                "de": "„Ich höre, wie viel sie hineingesteckt hat. Erzähl mir, was dich am meisten beunruhigt.“",
+                "fr": "« J’entends tout ce qu’elle y a mis. Dis-moi ce qui t’inquiète le plus. »"
+              },
+              "terms": [
+                "rapport-building",
+                "counsellor"
+              ],
+              "effects": {
+                "listening": 2,
+                "clarity": 0,
+                "partnership": 1
+              },
+              "feedback": {
+                "en": "The parent calms a little and says the real worry: she has started to say she is “no good at writing”. Now you know what the talk is about.",
+                "el": "Ο γονιός ηρεμεί λίγο και λέει την πραγματική ανησυχία: το παιδί έχει αρχίσει να λέει ότι «δεν κάνει για γράψιμο». Τώρα ξέρεις για τι είναι η κουβέντα.",
+                "ru": "Родитель немного успокаивается и называет настоящую тревогу: дочь начала говорить, что она «не умеет писать». Теперь ты знаешь, о чём разговор.",
+                "de": "Der Elternteil beruhigt sich etwas und sagt die eigentliche Sorge: Das Kind sagt neuerdings, es „könne nicht schreiben“. Jetzt weißt du, worum es geht.",
+                "fr": "Le parent se calme un peu et dit sa vraie inquiétude : elle commence à dire qu’elle est « nulle en rédaction ». Tu sais maintenant de quoi il s’agit."
+              }
+            },
+            {
+              "id": "later",
+              "text": {
+                "en": "“I don’t have time now — send me an email.”",
+                "el": "«Δεν έχω χρόνο τώρα — στείλε μου ένα email.»",
+                "ru": "«Сейчас нет времени — напиши мне письмо».",
+                "de": "„Ich habe jetzt keine Zeit — schreib mir eine E-Mail.“",
+                "fr": "« Je n’ai pas le temps maintenant — envoie-moi un e-mail. »"
+              },
+              "terms": [],
+              "effects": {
+                "listening": -1,
+                "clarity": -1,
+                "partnership": 0
+              },
+              "feedback": {
+                "en": "Putting it off can be right when you are both upset, but said like this it sounds like a brush-off, and the email will be angrier.",
+                "el": "Η αναβολή μπορεί να είναι σωστή όταν είστε και οι δύο αναστατωμένοι, αλλά ειπωμένη έτσι ακούγεται σαν απόρριψη, και το email θα είναι πιο θυμωμένο.",
+                "ru": "Отложить разговор бывает правильно, когда оба взволнованы, но сказано так — звучит как отмахивание, и письмо будет злее.",
+                "de": "Verschieben kann richtig sein, wenn beide aufgebracht sind, aber so gesagt klingt es wie Abwimmeln, und die E-Mail wird wütender.",
+                "fr": "Reporter peut être juste quand vous êtes tous deux énervés, mais dit ainsi cela sonne comme une fin de non-recevoir, et l’e-mail sera plus fâché."
+              }
+            }
+          ]
+        },
+        {
+          "id": "explain",
+          "variants": [
+            {
+              "id": "criteria",
+              "text": {
+                "en": "The parent asks: “So why such a low grade, then?”",
+                "el": "Ο γονιός ρωτά: «Τότε γιατί τόσο χαμηλός βαθμός;»",
+                "ru": "Родитель спрашивает: «Тогда почему такая низкая оценка?»",
+                "de": "Der Elternteil fragt: „Warum dann so eine schlechte Note?“",
+                "fr": "Le parent demande : « Alors pourquoi une note si basse ? »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "rubric",
+              "text": {
+                "en": "Show the rubric and the work side by side: what met each criterion, what did not, with one example of each.",
+                "el": "Δείχνεις τη ρουμπρίκα και την εργασία δίπλα δίπλα: τι κάλυψε κάθε κριτήριο και τι όχι, με ένα παράδειγμα για το καθένα.",
+                "ru": "Показываешь критерии оценивания и работу рядом: что соответствует каждому критерию, а что нет, с одним примером на каждое.",
+                "de": "Du legst Bewertungsraster und Arbeit nebeneinander: was jedes Kriterium erfüllt hat und was nicht, mit je einem Beispiel.",
+                "fr": "Tu montres la grille et le travail côte à côte : ce qui répond à chaque critère et ce qui n’y répond pas, avec un exemple pour chacun."
+              },
+              "terms": [
+                "rubric",
+                "assessment-for-learning"
+              ],
+              "effects": {
+                "listening": 1,
+                "clarity": 2,
+                "partnership": 1
+              },
+              "feedback": {
+                "en": "The grade becomes something you can both look at, not your opinion against theirs. The parent sees the effort in the ideas and what cost the marks.",
+                "el": "Ο βαθμός γίνεται κάτι που κοιτάτε και οι δύο, όχι η γνώμη σου απέναντι στη δική του. Ο γονιός βλέπει τον κόπο στις ιδέες και τι κόστισε τις μονάδες.",
+                "ru": "Оценка становится тем, на что вы оба можете посмотреть, а не твоим мнением против его. Родитель видит старание в идеях и то, что стоило баллов.",
+                "de": "Die Note wird etwas, das ihr beide anschauen könnt, nicht deine Meinung gegen seine. Der Elternteil sieht die Mühe in den Ideen und was die Punkte gekostet hat.",
+                "fr": "La note devient quelque chose que vous regardez ensemble, pas ton avis contre le sien. Le parent voit l’effort dans les idées et ce qui a coûté des points."
+              }
+            },
+            {
+              "id": "compare",
+              "text": {
+                "en": "Explain that most of the class did better on the same task.",
+                "el": "Εξηγείς ότι οι περισσότεροι στην τάξη τα πήγαν καλύτερα στην ίδια εργασία.",
+                "ru": "Объясняешь, что большинство в классе справились с тем же заданием лучше.",
+                "de": "Du erklärst, dass die meisten in der Klasse bei derselben Aufgabe besser waren.",
+                "fr": "Tu expliques que la plupart de la classe a mieux réussi la même tâche."
+              },
+              "terms": [],
+              "effects": {
+                "listening": -1,
+                "clarity": 0,
+                "partnership": -2
+              },
+              "feedback": {
+                "en": "Comparing a child with others explains nothing about her work and hurts. The parent now defends their child against the class.",
+                "el": "Η σύγκριση με τους άλλους δεν εξηγεί τίποτα για τη δουλειά του παιδιού και πληγώνει. Ο γονιός τώρα υπερασπίζεται το παιδί του απέναντι στην τάξη.",
+                "ru": "Сравнение с другими ничего не объясняет в работе ребёнка и ранит. Теперь родитель защищает своего ребёнка от всего класса.",
+                "de": "Der Vergleich mit anderen erklärt nichts über ihre Arbeit und verletzt. Der Elternteil verteidigt sein Kind jetzt gegen die Klasse.",
+                "fr": "Comparer un enfant aux autres n’explique rien de son travail et blesse. Le parent défend maintenant son enfant contre la classe."
+              }
+            },
+            {
+              "id": "effort",
+              "text": {
+                "en": "Say the effort was clear and the next essay will surely be better.",
+                "el": "Λες ότι η προσπάθεια φάνηκε και ότι η επόμενη έκθεση σίγουρα θα πάει καλύτερα.",
+                "ru": "Говоришь, что старание было видно и следующее сочинение наверняка будет лучше.",
+                "de": "Du sagst, die Mühe sei deutlich gewesen und der nächste Aufsatz werde bestimmt besser.",
+                "fr": "Tu dis que l’effort se voyait et que la prochaine rédaction sera sûrement meilleure."
+              },
+              "terms": [
+                "specific-praise"
+              ],
+              "effects": {
+                "listening": 1,
+                "clarity": -1,
+                "partnership": 0
+              },
+              "feedback": {
+                "en": "Kind, and the parent softens, but they still do not know what was missing, so nothing can change next time.",
+                "el": "Ευγενικό, και ο γονιός μαλακώνει, αλλά ακόμα δεν ξέρει τι έλειπε, άρα τίποτα δεν μπορεί να αλλάξει την επόμενη φορά.",
+                "ru": "Мягко, и родитель смягчается, но так и не знает, чего не хватило, значит, в следующий раз ничего не изменится.",
+                "de": "Freundlich, und der Elternteil wird milder, weiß aber immer noch nicht, was fehlte — also kann sich nächstes Mal nichts ändern.",
+                "fr": "C’est gentil et le parent s’adoucit, mais il ne sait toujours pas ce qui manquait, donc rien ne peut changer la prochaine fois."
+              }
+            }
+          ]
+        },
+        {
+          "id": "next",
+          "variants": [
+            {
+              "id": "close",
+              "text": {
+                "en": "The parent, calmer: “So what now?”",
+                "el": "Ο γονιός, πιο ήρεμος: «Και τώρα τι γίνεται;»",
+                "ru": "Родитель, уже спокойнее: «И что теперь?»",
+                "de": "Der Elternteil, ruhiger: „Und was jetzt?“",
+                "fr": "Le parent, plus calme : « Et maintenant ? »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "plan",
+              "text": {
+                "en": "Agree one target for the next essay, how you will help in class, and how they can help at home; offer a short check-in in three weeks.",
+                "el": "Συμφωνείτε έναν στόχο για την επόμενη έκθεση, πώς θα βοηθήσεις εσύ στην τάξη και πώς μπορούν να βοηθήσουν στο σπίτι· προτείνεις μια σύντομη επικοινωνία σε τρεις εβδομάδες.",
+                "ru": "Договариваетесь об одной цели на следующее сочинение, о том, как ты поможешь на уроке и как можно помочь дома; предлагаешь коротко созвониться через три недели.",
+                "de": "Ihr vereinbart ein Ziel für den nächsten Aufsatz, wie du im Unterricht hilfst und wie sie zu Hause helfen können; du bietest ein kurzes Gespräch in drei Wochen an.",
+                "fr": "Vous fixez un objectif pour la prochaine rédaction, comment tu aideras en classe et comment ils peuvent aider à la maison ; tu proposes un court point dans trois semaines."
+              },
+              "terms": [
+                "feed-forward",
+                "goal-setting"
+              ],
+              "effects": {
+                "listening": 1,
+                "clarity": 1,
+                "partnership": 2
+              },
+              "feedback": {
+                "en": "The talk ends with a shared plan looking forward, not a verdict looking back. The parent leaves as a partner.",
+                "el": "Η κουβέντα τελειώνει με ένα κοινό σχέδιο που κοιτάζει μπροστά, όχι με μια ετυμηγορία που κοιτάζει πίσω. Ο γονιός φεύγει ως συνεργάτης.",
+                "ru": "Разговор заканчивается общим планом на будущее, а не приговором прошлому. Родитель уходит как партнёр.",
+                "de": "Das Gespräch endet mit einem gemeinsamen Plan nach vorn, nicht mit einem Urteil nach hinten. Der Elternteil geht als Partner.",
+                "fr": "L’échange se termine sur un plan commun tourné vers l’avenir, pas sur un verdict tourné vers le passé. Le parent repart en partenaire."
+              }
+            },
+            {
+              "id": "regrade",
+              "text": {
+                "en": "To end it well, offer to raise the grade a little.",
+                "el": "Για να τελειώσει ωραία, προσφέρεσαι να ανεβάσεις λίγο τον βαθμό.",
+                "ru": "Чтобы всё закончилось хорошо, предлагаешь немного повысить оценку.",
+                "de": "Damit es gut endet, bietest du an, die Note etwas anzuheben.",
+                "fr": "Pour bien finir, tu proposes de remonter un peu la note."
+              },
+              "terms": [],
+              "effects": {
+                "listening": 1,
+                "clarity": -2,
+                "partnership": -1
+              },
+              "feedback": {
+                "en": "Peace for today, but the grade no longer means the criteria — unfair to the class and a lesson that pressure works.",
+                "el": "Ειρήνη για σήμερα, αλλά ο βαθμός δεν αντιστοιχεί πια στα κριτήρια — άδικο για την τάξη και ένα μάθημα ότι η πίεση πιάνει.",
+                "ru": "Мир на сегодня, но оценка больше не отражает критерии — это несправедливо к классу и учит, что давление работает.",
+                "de": "Frieden für heute, aber die Note steht nicht mehr für die Kriterien — unfair gegenüber der Klasse und eine Lektion, dass Druck wirkt.",
+                "fr": "La paix pour aujourd’hui, mais la note ne reflète plus les critères — injuste pour la classe, et la leçon que la pression marche."
+              }
+            },
+            {
+              "id": "tutor",
+              "text": {
+                "en": "Suggest they find a private tutor.",
+                "el": "Προτείνεις να βρουν ιδιαίτερο καθηγητή.",
+                "ru": "Советуешь найти репетитора.",
+                "de": "Du schlägst vor, Nachhilfe zu nehmen.",
+                "fr": "Tu suggères de prendre un professeur particulier."
+              },
+              "terms": [],
+              "effects": {
+                "listening": 0,
+                "clarity": 0,
+                "partnership": -1
+              },
+              "feedback": {
+                "en": "It hands the problem away. The parent hears that the school will not help.",
+                "el": "Δίνει το πρόβλημα αλλού. Ο γονιός ακούει ότι το σχολείο δεν θα βοηθήσει.",
+                "ru": "Проблема передаётся кому-то другому. Родитель слышит, что школа помогать не будет.",
+                "de": "Das Problem wird weitergereicht. Der Elternteil hört, dass die Schule nicht helfen wird.",
+                "fr": "Le problème est renvoyé ailleurs. Le parent entend que l’école n’aidera pas."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discouraged-learner",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "audience": "any",
+      "minutes": 5,
+      "title": {
+        "en": "A discouraged learner",
+        "el": "Ένας αποθαρρυμένος μαθητής",
+        "ru": "Ученик, который пал духом",
+        "de": "Ein entmutigter Lerner",
+        "fr": "Un apprenant découragé"
+      },
+      "summary": {
+        "en": "A learner tells you they want to give up: “I’m just not good at this.” Practise answering with honesty and belief, and finding a small next step they can win.",
+        "el": "Ένας μαθητής σού λέει ότι θέλει να τα παρατήσει: «Απλώς δεν είμαι καλός σε αυτό.» Εξασκήσου να απαντάς με ειλικρίνεια και πίστη και να βρίσκεις ένα μικρό επόμενο βήμα που μπορεί να κερδίσει.",
+        "ru": "Ученик говорит, что хочет всё бросить: «У меня просто не получается». Потренируйся отвечать честно и с верой в него и находить маленький следующий шаг, который ему по силам.",
+        "de": "Ein Lerner sagt dir, er will aufgeben: „Ich kann das einfach nicht.“ Übe, ehrlich und zuversichtlich zu antworten und einen kleinen nächsten Schritt zu finden, den er schaffen kann.",
+        "fr": "Un apprenant te dit qu’il veut abandonner : « Je ne suis pas doué pour ça. » Entraîne-toi à répondre avec honnêteté et confiance, et à trouver une petite étape suivante qu’il peut réussir."
+      },
+      "terms": [
+        "growth-mindset",
+        "self-efficacy",
+        "specific-praise",
+        "goal-setting",
+        "visible-progress",
+        "quick-wins"
+      ],
+      "criteria": [
+        {
+          "id": "belief",
+          "label": {
+            "en": "Belief they can",
+            "el": "Πίστη ότι μπορεί",
+            "ru": "Вера в свои силы",
+            "de": "Zutrauen",
+            "fr": "Confiance en soi"
+          }
+        },
+        {
+          "id": "honesty",
+          "label": {
+            "en": "Honest feedback",
+            "el": "Ειλικρινής ανατροφοδότηση",
+            "ru": "Честная обратная связь",
+            "de": "Ehrliches Feedback",
+            "fr": "Retour honnête"
+          }
+        },
+        {
+          "id": "step",
+          "label": {
+            "en": "A doable next step",
+            "el": "Ένα βατό επόμενο βήμα",
+            "ru": "Посильный следующий шаг",
+            "de": "Ein machbarer nächster Schritt",
+            "fr": "Une étape suivante faisable"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "give-up",
+          "variants": [
+            {
+              "id": "after-test",
+              "text": {
+                "en": "After class, a learner pushes their test back to you: “I studied and still failed. I’m just not good at this. I want to stop.”",
+                "el": "Μετά το μάθημα, ένας μαθητής σού επιστρέφει το τεστ: «Διάβασα και πάλι κόπηκα. Απλώς δεν είμαι καλός σε αυτό. Θέλω να σταματήσω.»",
+                "ru": "После урока ученик отодвигает к тебе свою контрольную: «Я учил и всё равно провалился. У меня просто не получается. Хочу бросить».",
+                "de": "Nach dem Unterricht schiebt dir ein Lerner seinen Test zurück: „Ich habe gelernt und trotzdem nicht bestanden. Ich kann das einfach nicht. Ich will aufhören.“",
+                "fr": "Après le cours, un apprenant te rend son contrôle : « J’ai révisé et j’ai quand même raté. Je ne suis pas doué pour ça. Je veux arrêter. »"
+              }
+            },
+            {
+              "id": "adult",
+              "text": {
+                "en": "An adult learner writes before the lesson: “I’m too old to learn a language. Everyone else gets it faster. Maybe I should quit.”",
+                "el": "Ένας ενήλικος μαθητής γράφει πριν από το μάθημα: «Είμαι πολύ μεγάλος για να μάθω γλώσσα. Όλοι οι άλλοι το πιάνουν πιο γρήγορα. Ίσως πρέπει να σταματήσω.»",
+                "ru": "Взрослый ученик пишет перед уроком: «Я слишком стар, чтобы учить язык. Все схватывают быстрее. Может, мне бросить?»",
+                "de": "Ein erwachsener Lerner schreibt vor der Stunde: „Ich bin zu alt, um eine Sprache zu lernen. Alle anderen verstehen es schneller. Vielleicht sollte ich aufhören.“",
+                "fr": "Un apprenant adulte écrit avant le cours : « Je suis trop vieux pour apprendre une langue. Les autres comprennent plus vite. Je devrais peut-être arrêter. »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "reassure",
+              "text": {
+                "en": "“Don’t be silly, you’re doing great!”",
+                "el": "«Μη λες ανοησίες, τα πας τέλεια!»",
+                "ru": "«Не говори глупостей, у тебя всё отлично!»",
+                "de": "„Ach was, du machst das super!“",
+                "fr": "« Ne dis pas de bêtises, tu te débrouilles très bien ! »"
+              },
+              "terms": [],
+              "effects": {
+                "belief": 0,
+                "honesty": -2,
+                "step": 0
+              },
+              "feedback": {
+                "en": "Meant kindly, but it denies what they just lived. Empty praise tells them you did not really look.",
+                "el": "Το λες καλοπροαίρετα, αλλά αρνείται αυτό που μόλις έζησε. Ο κενός έπαινος του λέει ότι δεν κοίταξες πραγματικά.",
+                "ru": "Сказано по-доброму, но это отрицает то, что он только что пережил. Пустая похвала говорит ему, что ты на самом деле не посмотрел.",
+                "de": "Lieb gemeint, aber es leugnet, was er gerade erlebt hat. Leeres Lob sagt ihm, dass du nicht wirklich hingesehen hast.",
+                "fr": "C’est gentil, mais cela nie ce qu’il vient de vivre. Un éloge vide lui dit que tu n’as pas vraiment regardé."
+              }
+            },
+            {
+              "id": "evidence",
+              "text": {
+                "en": "“It’s hard right now — that’s real. Look: in September you couldn’t do this part, and today you got it right. That is learning, it’s just not finished.”",
+                "el": "«Τώρα είναι δύσκολο — αυτό είναι αλήθεια. Δες όμως: τον Σεπτέμβριο δεν μπορούσες να κάνεις αυτό το κομμάτι, και σήμερα το έκανες σωστά. Αυτό είναι μάθηση, απλώς δεν έχει τελειώσει.»",
+                "ru": "«Сейчас трудно — это правда. Но смотри: в сентябре ты не мог сделать эту часть, а сегодня сделал её верно. Это и есть обучение, просто оно ещё не закончено».",
+                "de": "„Gerade ist es schwer — das stimmt. Aber schau: Im September konntest du diesen Teil nicht, und heute hast du ihn richtig. Das ist Lernen, es ist nur noch nicht fertig.“",
+                "fr": "« C’est dur en ce moment — c’est vrai. Mais regarde : en septembre tu ne savais pas faire cette partie, et aujourd’hui tu l’as réussie. C’est ça apprendre, ce n’est juste pas fini. »"
+              },
+              "terms": [
+                "growth-mindset",
+                "specific-praise",
+                "visible-progress"
+              ],
+              "effects": {
+                "belief": 2,
+                "honesty": 2,
+                "step": 0
+              },
+              "feedback": {
+                "en": "You take the feeling seriously and answer it with evidence from their own work. They look at the page again.",
+                "el": "Παίρνεις στα σοβαρά το συναίσθημα και του απαντάς με στοιχεία από τη δική του δουλειά. Ξανακοιτάζει τη σελίδα.",
+                "ru": "Ты принимаешь чувство всерьёз и отвечаешь фактами из его собственной работы. Он снова смотрит на страницу.",
+                "de": "Du nimmst das Gefühl ernst und antwortest mit Belegen aus seiner eigenen Arbeit. Er schaut wieder auf die Seite.",
+                "fr": "Tu prends l’émotion au sérieux et tu y réponds avec des preuves tirées de son propre travail. Il regarde à nouveau la page."
+              }
+            },
+            {
+              "id": "talent",
+              "text": {
+                "en": "“Some people just have a gift for it. Maybe find what you’re good at.”",
+                "el": "«Κάποιοι απλώς έχουν ταλέντο σε αυτό. Ίσως να βρεις σε τι είσαι καλός.»",
+                "ru": "«У кого-то к этому просто талант. Может, найдёшь, в чём ты силён».",
+                "de": "„Manche haben einfach ein Talent dafür. Vielleicht findest du, worin du gut bist.“",
+                "fr": "« Certains ont un don, c’est tout. Trouve peut-être ce pour quoi tu es doué. »"
+              },
+              "terms": [],
+              "effects": {
+                "belief": -2,
+                "honesty": 0,
+                "step": -1
+              },
+              "feedback": {
+                "en": "It confirms their fixed belief: ability is given, not grown. They pack up.",
+                "el": "Επιβεβαιώνει την παγιωμένη πεποίθησή του: η ικανότητα δίνεται, δεν καλλιεργείται. Μαζεύει τα πράγματά του.",
+                "ru": "Это подтверждает его установку: способности даны, их нельзя развить. Он собирает вещи.",
+                "de": "Es bestätigt sein starres Bild: Können ist gegeben, nicht gewachsen. Er packt zusammen.",
+                "fr": "Cela confirme sa croyance figée : la capacité est donnée, pas cultivée. Il range ses affaires."
+              }
+            }
+          ]
+        },
+        {
+          "id": "why",
+          "variants": [
+            {
+              "id": "errors",
+              "text": {
+                "en": "They ask: “So why did I fail, if I studied?”",
+                "el": "Ρωτά: «Τότε γιατί κόπηκα, αφού διάβασα;»",
+                "ru": "Он спрашивает: «Тогда почему я провалился, если учил?»",
+                "de": "Er fragt: „Warum bin ich dann durchgefallen, wenn ich gelernt habe?“",
+                "fr": "Il demande : « Alors pourquoi j’ai raté, si j’ai révisé ? »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "how-studied",
+              "text": {
+                "en": "Ask how they studied; they reread their notes. Explain that rereading feels like knowing, and testing yourself is what makes it stick.",
+                "el": "Ρωτάς πώς διάβασε· ξαναδιάβαζε τις σημειώσεις του. Εξηγείς ότι το ξαναδιάβασμα μοιάζει με γνώση, ενώ αυτό που τη στερεώνει είναι να εξετάζεις τον εαυτό σου.",
+                "ru": "Спрашиваешь, как он учил; он перечитывал конспект. Объясняешь, что перечитывание создаёт ощущение знания, а закрепляет его самопроверка.",
+                "de": "Du fragst, wie er gelernt hat; er hat seine Notizen nochmal gelesen. Du erklärst, dass Wiederlesen sich wie Wissen anfühlt, aber Sich-selbst-Abfragen es festigt.",
+                "fr": "Tu demandes comment il a révisé ; il a relu ses notes. Tu expliques que relire donne l’impression de savoir, alors que c’est se tester qui fait retenir."
+              },
+              "terms": [
+                "testing-effect-retrieval-practice",
+                "metacognition"
+              ],
+              "effects": {
+                "belief": 1,
+                "honesty": 2,
+                "step": 1
+              },
+              "feedback": {
+                "en": "The failure now has a cause they can change — the method, not their brain. That is honest and it gives hope.",
+                "el": "Η αποτυχία έχει τώρα μια αιτία που μπορεί να αλλάξει — τη μέθοδο, όχι το μυαλό του. Αυτό είναι ειλικρινές και δίνει ελπίδα.",
+                "ru": "Теперь у неудачи есть причина, которую можно изменить, — метод, а не голова. Это честно и даёт надежду.",
+                "de": "Das Scheitern hat jetzt eine Ursache, die er ändern kann — die Methode, nicht sein Kopf. Das ist ehrlich und macht Mut.",
+                "fr": "L’échec a maintenant une cause qu’il peut changer — la méthode, pas son cerveau. C’est honnête et cela redonne espoir."
+              }
+            },
+            {
+              "id": "list",
+              "text": {
+                "en": "Go through every mistake on the test, one by one.",
+                "el": "Περνάς ένα ένα όλα τα λάθη του τεστ.",
+                "ru": "Разбираешь все ошибки в контрольной одну за другой.",
+                "de": "Du gehst jeden Fehler des Tests einzeln durch.",
+                "fr": "Tu passes en revue toutes les erreurs du contrôle, une par une."
+              },
+              "terms": [
+                "explicit-correction"
+              ],
+              "effects": {
+                "belief": -1,
+                "honesty": 1,
+                "step": 0
+              },
+              "feedback": {
+                "en": "Accurate, but a long list right now proves their point: “See, I’m bad at it.”",
+                "el": "Ακριβές, αλλά μια μεγάλη λίστα αυτή τη στιγμή του δίνει δίκιο: «Βλέπεις; Δεν κάνω γι’ αυτό.»",
+                "ru": "Точно, но длинный список сейчас лишь подтверждает его слова: «Вот видишь, у меня не получается».",
+                "de": "Genau, aber eine lange Liste bestätigt ihn gerade: „Siehst du, ich kann es nicht.“",
+                "fr": "Exact, mais une longue liste maintenant lui donne raison : « Tu vois, je suis nul. »"
+              }
+            },
+            {
+              "id": "luck",
+              "text": {
+                "en": "“Bad luck — the questions were unusual this time.”",
+                "el": "«Ατυχία — οι ερωτήσεις ήταν ασυνήθιστες αυτή τη φορά.»",
+                "ru": "«Не повезло — вопросы в этот раз были необычные».",
+                "de": "„Pech — die Fragen waren diesmal ungewöhnlich.“",
+                "fr": "« Pas de chance — les questions étaient inhabituelles cette fois. »"
+              },
+              "terms": [],
+              "effects": {
+                "belief": 0,
+                "honesty": -2,
+                "step": -1
+              },
+              "feedback": {
+                "en": "It soothes, but blames something nobody can change, so nothing will be different next time.",
+                "el": "Καθησυχάζει, αλλά κατηγορεί κάτι που κανείς δεν μπορεί να αλλάξει, άρα τίποτα δεν θα είναι διαφορετικό την επόμενη φορά.",
+                "ru": "Успокаивает, но винит то, что никто не может изменить, поэтому в следующий раз ничего не изменится.",
+                "de": "Es beruhigt, macht aber etwas verantwortlich, das niemand ändern kann — also wird nächstes Mal nichts anders.",
+                "fr": "Cela rassure, mais accuse quelque chose que personne ne peut changer, donc rien ne sera différent la prochaine fois."
+              }
+            }
+          ]
+        },
+        {
+          "id": "step",
+          "variants": [
+            {
+              "id": "week",
+              "text": {
+                "en": "“Okay… but what do I actually do this week?”",
+                "el": "«Εντάξει… αλλά τι κάνω στην πράξη αυτή την εβδομάδα;»",
+                "ru": "«Ладно… а что мне конкретно делать на этой неделе?»",
+                "de": "„Okay … aber was mache ich diese Woche konkret?“",
+                "fr": "« D’accord… mais concrètement, je fais quoi cette semaine ? »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "small-goal",
+              "text": {
+                "en": "Agree one small goal: ten minutes of self-testing on three days, and a quick check together next lesson to see it working.",
+                "el": "Συμφωνείτε έναν μικρό στόχο: δέκα λεπτά αυτοεξέτασης τρεις μέρες, και έναν γρήγορο έλεγχο μαζί στο επόμενο μάθημα για να δείτε ότι δουλεύει.",
+                "ru": "Договариваетесь об одной маленькой цели: десять минут самопроверки три дня и короткая проверка вместе на следующем уроке, чтобы увидеть, что это работает.",
+                "de": "Ihr vereinbart ein kleines Ziel: an drei Tagen zehn Minuten Selbstabfrage, und nächste Stunde ein kurzer Check zusammen, um zu sehen, dass es wirkt.",
+                "fr": "Vous fixez un petit objectif : dix minutes d’auto-test trois jours, et une vérification rapide ensemble au prochain cours pour voir que ça marche."
+              },
+              "terms": [
+                "goal-setting",
+                "quick-wins",
+                "self-efficacy"
+              ],
+              "effects": {
+                "belief": 2,
+                "honesty": 1,
+                "step": 2
+              },
+              "feedback": {
+                "en": "A goal they can reach soon gives a first success, and success is what builds the belief that they can.",
+                "el": "Ένας στόχος που μπορεί να πιάσει σύντομα δίνει μια πρώτη επιτυχία, και η επιτυχία είναι αυτό που χτίζει την πίστη ότι μπορεί.",
+                "ru": "Цель, которую можно скоро достичь, даёт первый успех, а успех и строит веру в свои силы.",
+                "de": "Ein bald erreichbares Ziel bringt einen ersten Erfolg, und Erfolg baut das Zutrauen auf.",
+                "fr": "Un objectif vite atteignable donne une première réussite, et c’est la réussite qui construit la confiance."
+              }
+            },
+            {
+              "id": "work-harder",
+              "text": {
+                "en": "“Just work harder and it will come.”",
+                "el": "«Απλώς δούλεψε πιο σκληρά και θα έρθει.»",
+                "ru": "«Просто занимайся больше, и всё получится».",
+                "de": "„Streng dich einfach mehr an, dann klappt es.“",
+                "fr": "« Travaille juste plus dur et ça viendra. »"
+              },
+              "terms": [],
+              "effects": {
+                "belief": -1,
+                "honesty": 0,
+                "step": -1
+              },
+              "feedback": {
+                "en": "They already worked hard. More of the same method promises another failure.",
+                "el": "Ήδη δούλεψε σκληρά. Περισσότερο από την ίδια μέθοδο υπόσχεται άλλη μια αποτυχία.",
+                "ru": "Он уже много занимался. Больше того же самого — значит, ещё одна неудача.",
+                "de": "Er hat sich schon angestrengt. Mehr von derselben Methode verspricht nur das nächste Scheitern.",
+                "fr": "Il a déjà travaillé dur. Plus de la même méthode promet un nouvel échec."
+              }
+            },
+            {
+              "id": "big-plan",
+              "text": {
+                "en": "Hand them a full revision plan for the whole term.",
+                "el": "Του δίνεις ένα πλήρες πλάνο επανάληψης για όλο το τρίμηνο.",
+                "ru": "Вручаешь ему полный план повторения на всю четверть.",
+                "de": "Du gibst ihm einen vollständigen Wiederholungsplan für das ganze Trimester.",
+                "fr": "Tu lui remets un plan de révision complet pour tout le trimestre."
+              },
+              "terms": [],
+              "effects": {
+                "belief": 0,
+                "honesty": 1,
+                "step": -1
+              },
+              "feedback": {
+                "en": "Thorough, but too big for someone who wants to quit: they see a mountain, not a first step.",
+                "el": "Πλήρες, αλλά πολύ μεγάλο για κάποιον που θέλει να τα παρατήσει: βλέπει ένα βουνό, όχι ένα πρώτο βήμα.",
+                "ru": "Основательно, но слишком много для того, кто хочет бросить: он видит гору, а не первый шаг.",
+                "de": "Gründlich, aber zu groß für jemanden, der aufgeben will: Er sieht einen Berg, keinen ersten Schritt.",
+                "fr": "Complet, mais trop gros pour quelqu’un qui veut abandonner : il voit une montagne, pas un premier pas."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "colleague-disagrees",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "audience": "any",
+      "minutes": 6,
+      "title": {
+        "en": "A colleague who disagrees",
+        "el": "Ένας συνάδελφος που διαφωνεί",
+        "ru": "Коллега, который не согласен",
+        "de": "Eine Kollegin, die widerspricht",
+        "fr": "Un collègue en désaccord"
+      },
+      "summary": {
+        "en": "You share a course with a colleague who wants to drop the weekly low-stakes quizzes you added. Practise disagreeing with respect, bringing evidence, and reaching a decision you both can teach.",
+        "el": "Μοιράζεσαι ένα μάθημα με έναν συνάδελφο που θέλει να καταργήσει τα εβδομαδιαία κουίζ χαμηλού ρίσκου που πρόσθεσες. Εξασκήσου να διαφωνείς με σεβασμό, να φέρνεις στοιχεία και να καταλήγετε σε μια απόφαση που μπορείτε να διδάξετε και οι δύο.",
+        "ru": "Ты ведёшь общий курс с коллегой, который хочет убрать еженедельные короткие проверки без оценок, которые ты добавил. Потренируйся не соглашаться уважительно, приводить данные и приходить к решению, по которому вы оба сможете преподавать.",
+        "de": "Du teilst einen Kurs mit einer Kollegin, die die wöchentlichen Quizze ohne Notendruck streichen will, die du eingeführt hast. Übe, respektvoll zu widersprechen, Belege einzubringen und zu einer Entscheidung zu kommen, die ihr beide unterrichten könnt.",
+        "fr": "Tu partages un cours avec une collègue qui veut supprimer les quiz hebdomadaires sans enjeu que tu as ajoutés. Entraîne-toi à exprimer un désaccord avec respect, à apporter des éléments probants et à aboutir à une décision que vous pouvez enseigner tous les deux."
+      },
+      "terms": [
+        "reflective-practitioner",
+        "low-stakes-quiz",
+        "testing-effect-retrieval-practice",
+        "constructive-alignment",
+        "facilitator"
+      ],
+      "criteria": [
+        {
+          "id": "respect",
+          "label": {
+            "en": "Respect kept",
+            "el": "Σεβασμός",
+            "ru": "Уважение сохранено",
+            "de": "Respekt gewahrt",
+            "fr": "Respect préservé"
+          }
+        },
+        {
+          "id": "evidence",
+          "label": {
+            "en": "Grounded in evidence",
+            "el": "Στηριγμένο σε στοιχεία",
+            "ru": "Опора на данные",
+            "de": "Auf Belege gestützt",
+            "fr": "Fondé sur des preuves"
+          }
+        },
+        {
+          "id": "agreement",
+          "label": {
+            "en": "A shared decision",
+            "el": "Μια κοινή απόφαση",
+            "ru": "Общее решение",
+            "de": "Eine gemeinsame Entscheidung",
+            "fr": "Une décision commune"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "objection",
+          "variants": [
+            {
+              "id": "meeting",
+              "text": {
+                "en": "At the course meeting your colleague says: “These weekly quizzes eat ten minutes of every lesson. We’re behind. I want them gone.”",
+                "el": "Στη συνάντηση του μαθήματος ο συνάδελφός σου λέει: «Αυτά τα εβδομαδιαία κουίζ τρώνε δέκα λεπτά από κάθε μάθημα. Έχουμε μείνει πίσω. Θέλω να φύγουν.»",
+                "ru": "На встрече по курсу коллега говорит: «Эти еженедельные проверки съедают десять минут каждого урока. Мы отстаём. Я хочу их убрать».",
+                "de": "In der Fachbesprechung sagt deine Kollegin: „Diese wöchentlichen Quizze fressen zehn Minuten jeder Stunde. Wir hängen hinterher. Ich will sie abschaffen.“",
+                "fr": "À la réunion du cours, ta collègue dit : « Ces quiz hebdomadaires mangent dix minutes de chaque cours. On est en retard. Je veux les supprimer. »"
+              }
+            },
+            {
+              "id": "corridor",
+              "text": {
+                "en": "In the corridor, a colleague says quietly: “Honestly, the quizzes are your thing. The learners find them boring and I don’t see the point.”",
+                "el": "Στον διάδρομο ένας συνάδελφος σού λέει χαμηλόφωνα: «Ειλικρινά, τα κουίζ είναι δικό σου κόλλημα. Οι μαθητές τα βαριούνται και δεν βλέπω το νόημα.»",
+                "ru": "В коридоре коллега тихо говорит: «Честно, эти проверки — твоя идея. Ученикам скучно, и я не вижу смысла».",
+                "de": "Auf dem Flur sagt eine Kollegin leise: „Ehrlich, die Quizze sind dein Ding. Die Lernenden finden sie langweilig, und ich sehe den Sinn nicht.“",
+                "fr": "Dans le couloir, une collègue te dit à voix basse : « Franchement, les quiz, c’est ton truc. Les élèves s’ennuient et je n’en vois pas l’intérêt. »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "curious",
+              "text": {
+                "en": "“That’s a fair concern — time is tight. What have you noticed in your classes?”",
+                "el": "«Δίκαιη ανησυχία — ο χρόνος είναι λίγος. Τι έχεις προσέξει στις τάξεις σου;»",
+                "ru": "«Справедливое замечание — времени мало. Что ты замечаешь в своих классах?»",
+                "de": "„Berechtigter Punkt — die Zeit ist knapp. Was hast du in deinen Klassen beobachtet?“",
+                "fr": "« C’est une inquiétude légitime — le temps est compté. Qu’as-tu remarqué dans tes classes ? »"
+              },
+              "terms": [
+                "reflective-practitioner",
+                "facilitator"
+              ],
+              "effects": {
+                "respect": 2,
+                "evidence": 0,
+                "agreement": 1
+              },
+              "feedback": {
+                "en": "Your colleague explains: the quizzes run long because they are marked in class. Now you know the real problem, and they know you listened.",
+                "el": "Ο συνάδελφος εξηγεί: τα κουίζ τραβάνε σε μάκρος επειδή διορθώνονται μέσα στην τάξη. Τώρα ξέρεις το πραγματικό πρόβλημα, κι εκείνος ξέρει ότι άκουσες.",
+                "ru": "Коллега объясняет: проверки затягиваются, потому что их проверяют прямо на уроке. Теперь ты знаешь настоящую проблему, а коллега знает, что ты выслушал.",
+                "de": "Die Kollegin erklärt: Die Quizze dauern lange, weil sie im Unterricht korrigiert werden. Jetzt kennst du das eigentliche Problem, und sie weiß, dass du zugehört hast.",
+                "fr": "Ta collègue explique : les quiz s’éternisent parce qu’on les corrige en classe. Tu connais maintenant le vrai problème, et elle sait que tu as écouté."
+              }
+            },
+            {
+              "id": "insist",
+              "text": {
+                "en": "“The quizzes stay. They’re the best part of the course.”",
+                "el": "«Τα κουίζ μένουν. Είναι το καλύτερο κομμάτι του μαθήματος.»",
+                "ru": "«Проверки остаются. Это лучшая часть курса».",
+                "de": "„Die Quizze bleiben. Sie sind das Beste am Kurs.“",
+                "fr": "« Les quiz restent. C’est la meilleure partie du cours. »"
+              },
+              "terms": [],
+              "effects": {
+                "respect": -2,
+                "evidence": 0,
+                "agreement": -1
+              },
+              "feedback": {
+                "en": "A position against a position. Your colleague digs in, and the course now has a quarrel instead of a question.",
+                "el": "Θέση απέναντι σε θέση. Ο συνάδελφος οχυρώνεται, και το μάθημα έχει τώρα μια διαμάχη αντί για ένα ερώτημα.",
+                "ru": "Позиция против позиции. Коллега упирается, и вместо вопроса у курса теперь спор.",
+                "de": "Position gegen Position. Die Kollegin gräbt sich ein, und der Kurs hat jetzt einen Streit statt einer Frage.",
+                "fr": "Position contre position. Ta collègue se braque, et le cours a désormais une querelle au lieu d’une question."
+              }
+            },
+            {
+              "id": "give-in",
+              "text": {
+                "en": "“Fine, let’s drop them, then.”",
+                "el": "«Εντάξει, ας τα καταργήσουμε τότε.»",
+                "ru": "«Ладно, тогда уберём их».",
+                "de": "„Gut, dann streichen wir sie eben.“",
+                "fr": "« D’accord, supprimons-les alors. »"
+              },
+              "terms": [],
+              "effects": {
+                "respect": 1,
+                "evidence": -1,
+                "agreement": -1
+              },
+              "feedback": {
+                "en": "Peaceful, but nobody looked at whether the quizzes help, and you will teach something you do not believe in.",
+                "el": "Ειρηνικό, αλλά κανείς δεν εξέτασε αν τα κουίζ βοηθούν, και θα διδάσκεις κάτι στο οποίο δεν πιστεύεις.",
+                "ru": "Мирно, но никто не проверил, помогают ли проверки, и ты будешь преподавать то, во что не веришь.",
+                "de": "Friedlich, aber niemand hat geprüft, ob die Quizze helfen, und du unterrichtest etwas, woran du nicht glaubst.",
+                "fr": "C’est paisible, mais personne n’a regardé si les quiz aident, et tu enseigneras quelque chose auquel tu ne crois pas."
+              }
+            }
+          ]
+        },
+        {
+          "id": "evidence",
+          "variants": [
+            {
+              "id": "data",
+              "text": {
+                "en": "Your colleague: “Do they even make a difference?”",
+                "el": "Ο συνάδελφος: «Κάνουν καν κάποια διαφορά;»",
+                "ru": "Коллега: «А они вообще что-то дают?»",
+                "de": "Die Kollegin: „Machen sie überhaupt einen Unterschied?“",
+                "fr": "Ta collègue : « Est-ce qu’ils changent seulement quelque chose ? »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "both-data",
+              "text": {
+                "en": "Bring what you both can check: the research on retrieval practice, and your own classes’ unit-test results before and after the quizzes — and invite them to look for weaknesses in it.",
+                "el": "Φέρνεις ό,τι μπορείτε να ελέγξετε και οι δύο: την έρευνα για την πρακτική ανάκλησης και τα αποτελέσματα των τάξεών σου στα τεστ ενότητας πριν και μετά τα κουίζ — και τον καλείς να ψάξει αδυναμίες σε αυτά.",
+                "ru": "Приводишь то, что вы оба можете проверить: исследования о практике припоминания и результаты твоих классов по тестам до и после введения проверок — и предлагаешь коллеге поискать в этом слабые места.",
+                "de": "Du bringst mit, was ihr beide prüfen könnt: die Forschung zum Abrufüben und die Ergebnisse deiner Klassen in den Einheitstests vor und nach den Quizzen — und lädst sie ein, Schwächen darin zu suchen.",
+                "fr": "Tu apportes ce que vous pouvez vérifier tous les deux : la recherche sur la pratique de récupération et les résultats de tes classes aux tests d’unité avant et après les quiz — et tu l’invites à y chercher des failles."
+              },
+              "terms": [
+                "testing-effect-retrieval-practice",
+                "assessment-for-learning"
+              ],
+              "effects": {
+                "respect": 1,
+                "evidence": 2,
+                "agreement": 1
+              },
+              "feedback": {
+                "en": "Evidence you share, with room to question it, turns a clash of tastes into a question you answer together.",
+                "el": "Τα στοιχεία που μοιράζεστε, με περιθώριο να αμφισβητηθούν, μετατρέπουν μια σύγκρουση γούστων σε ερώτημα που απαντάτε μαζί.",
+                "ru": "Общие данные, которые можно оспорить, превращают столкновение вкусов в вопрос, на который вы отвечаете вместе.",
+                "de": "Gemeinsame Belege, die man hinterfragen darf, machen aus einem Geschmacksstreit eine Frage, die ihr zusammen beantwortet.",
+                "fr": "Des éléments partagés, qu’on peut discuter, transforment un conflit de goûts en question à laquelle vous répondez ensemble."
+              }
+            },
+            {
+              "id": "authority",
+              "text": {
+                "en": "“The head of department likes them, so…”",
+                "el": "«Ο υπεύθυνος του τομέα τα εγκρίνει, οπότε…»",
+                "ru": "«Руководителю кафедры они нравятся, так что…»",
+                "de": "„Die Fachleitung findet sie gut, also …“",
+                "fr": "« La responsable de département les apprécie, donc… »"
+              },
+              "terms": [],
+              "effects": {
+                "respect": -1,
+                "evidence": 0,
+                "agreement": -1
+              },
+              "feedback": {
+                "en": "Rank instead of reasons. Your colleague may comply, but will not be convinced.",
+                "el": "Ιεραρχία αντί για επιχειρήματα. Ο συνάδελφος μπορεί να συμμορφωθεί, αλλά δεν θα πειστεί.",
+                "ru": "Ссылка на начальство вместо доводов. Коллега, может, и подчинится, но не убедится.",
+                "de": "Rang statt Gründe. Die Kollegin fügt sich vielleicht, überzeugt ist sie nicht.",
+                "fr": "Le rang plutôt que des raisons. Ta collègue obéira peut-être, mais ne sera pas convaincue."
+              }
+            },
+            {
+              "id": "feel",
+              "text": {
+                "en": "“I just feel the learners remember more.”",
+                "el": "«Απλώς νιώθω ότι οι μαθητές θυμούνται περισσότερα.»",
+                "ru": "«Мне просто кажется, что ученики больше запоминают».",
+                "de": "„Ich habe einfach das Gefühl, dass sie mehr behalten.“",
+                "fr": "« J’ai juste l’impression que les élèves retiennent mieux. »"
+              },
+              "terms": [],
+              "effects": {
+                "respect": 0,
+                "evidence": -2,
+                "agreement": 0
+              },
+              "feedback": {
+                "en": "A feeling against a feeling: nothing either of you can check.",
+                "el": "Ένα συναίσθημα απέναντι σε ένα συναίσθημα: τίποτα που μπορεί να ελέγξει κανείς από τους δύο.",
+                "ru": "Ощущение против ощущения: ничего, что кто-то из вас мог бы проверить.",
+                "de": "Gefühl gegen Gefühl: nichts, was eine von euch prüfen kann.",
+                "fr": "Une impression contre une impression : rien que l’un de vous puisse vérifier."
+              }
+            }
+          ]
+        },
+        {
+          "id": "decide",
+          "variants": [
+            {
+              "id": "time",
+              "text": {
+                "en": "“Even if they help, we still lose ten minutes a lesson.”",
+                "el": "«Ακόμα κι αν βοηθούν, χάνουμε πάλι δέκα λεπτά σε κάθε μάθημα.»",
+                "ru": "«Даже если они помогают, мы всё равно теряем десять минут на уроке».",
+                "de": "„Selbst wenn sie helfen, verlieren wir immer noch zehn Minuten pro Stunde.“",
+                "fr": "« Même s’ils aident, on perd quand même dix minutes par cours. »"
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "trial",
+              "text": {
+                "en": "Propose a shorter form — five questions, self-marked, at the start — for six weeks in both your classes, and agree now what result would make you keep or drop it.",
+                "el": "Προτείνεις μια πιο σύντομη μορφή — πέντε ερωτήσεις, αυτοδιορθούμενες, στην αρχή — για έξι εβδομάδες και στις δύο τάξεις σας, και συμφωνείτε από τώρα ποιο αποτέλεσμα θα σας κάνει να τα κρατήσετε ή να τα καταργήσετε.",
+                "ru": "Предлагаешь более короткий формат — пять вопросов с самопроверкой в начале урока — на шесть недель в обоих ваших классах и договариваешься заранее, какой результат будет поводом оставить или убрать проверки.",
+                "de": "Du schlägst eine kürzere Form vor — fünf Fragen, selbst korrigiert, am Stundenanfang — für sechs Wochen in euren beiden Klassen, und ihr vereinbart jetzt, bei welchem Ergebnis ihr sie behaltet oder streicht.",
+                "fr": "Tu proposes une forme plus courte — cinq questions, auto-corrigées, en début de cours — pendant six semaines dans vos deux classes, et vous convenez dès maintenant du résultat qui vous fera les garder ou les supprimer."
+              },
+              "terms": [
+                "reflective-practitioner",
+                "constructive-alignment",
+                "low-stakes-quiz"
+              ],
+              "effects": {
+                "respect": 2,
+                "evidence": 1,
+                "agreement": 2
+              },
+              "feedback": {
+                "en": "The concern is met, the idea is tested fairly, and the decision belongs to both of you.",
+                "el": "Η ανησυχία καλύπτεται, η ιδέα δοκιμάζεται δίκαια και η απόφαση ανήκει και στους δύο.",
+                "ru": "Опасение учтено, идея проверяется честно, а решение принадлежит вам обоим.",
+                "de": "Die Sorge ist aufgenommen, die Idee wird fair geprüft, und die Entscheidung gehört euch beiden.",
+                "fr": "L’inquiétude est prise en compte, l’idée est testée équitablement et la décision vous appartient à tous les deux."
+              }
+            },
+            {
+              "id": "split",
+              "text": {
+                "en": "“Let’s each do it our own way in our own classes.”",
+                "el": "«Ας κάνει ο καθένας όπως θέλει στις τάξεις του.»",
+                "ru": "«Давай каждый делать по-своему в своих классах».",
+                "de": "„Machen wir es jede in ihren Klassen auf ihre Art.“",
+                "fr": "« Faisons chacun à notre manière dans nos classes. »"
+              },
+              "terms": [],
+              "effects": {
+                "respect": 1,
+                "evidence": -1,
+                "agreement": -1
+              },
+              "feedback": {
+                "en": "No conflict today, but a shared course now gives learners two different courses and the same exam.",
+                "el": "Καμία σύγκρουση σήμερα, αλλά ένα κοινό μάθημα δίνει τώρα στους μαθητές δύο διαφορετικά μαθήματα και την ίδια εξέταση.",
+                "ru": "Сегодня без конфликта, но общий курс теперь превращается для учеников в два разных курса с одним экзаменом.",
+                "de": "Heute kein Konflikt, aber ein gemeinsamer Kurs wird für die Lernenden zu zwei verschiedenen Kursen mit derselben Prüfung.",
+                "fr": "Pas de conflit aujourd’hui, mais un cours commun devient pour les élèves deux cours différents avec le même examen."
+              }
+            },
+            {
+              "id": "escalate",
+              "text": {
+                "en": "“Then let the head decide.”",
+                "el": "«Τότε ας αποφασίσει ο διευθυντής.»",
+                "ru": "«Тогда пусть решает директор».",
+                "de": "„Dann soll die Schulleitung entscheiden.“",
+                "fr": "« Alors laissons la direction trancher. »"
+              },
+              "terms": [],
+              "effects": {
+                "respect": -2,
+                "evidence": 0,
+                "agreement": -1
+              },
+              "feedback": {
+                "en": "Someone else decides, one of you loses, and the next disagreement starts colder.",
+                "el": "Αποφασίζει κάποιος άλλος, ένας από τους δύο χάνει, και η επόμενη διαφωνία ξεκινά πιο ψυχρά.",
+                "ru": "Решает кто-то другой, один из вас проигрывает, и следующее разногласие начнётся холоднее.",
+                "de": "Jemand anderes entscheidet, eine von euch verliert, und die nächste Meinungsverschiedenheit beginnt kühler.",
+                "fr": "Quelqu’un d’autre décide, l’un de vous perd, et le prochain désaccord commencera plus froidement."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

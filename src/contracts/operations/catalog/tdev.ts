@@ -11,6 +11,7 @@ import type { OperationDescriptor } from '../descriptor.ts';
 import { PEDAGOGY_ID_PATTERN } from '../../pedagogy.ts';
 import { LESSON_PLAN_ID_PATTERN } from '../../planning.ts';
 import {
+  AUDIENCES,
   DIAGNOSTIC_CRITERIA,
   ENGINE_IDS,
   MAX_ACTIONS,
@@ -45,7 +46,8 @@ const SUGGESTION = str({
 const result = obj({ criteria: obj(Object.fromEntries(DIAGNOSTIC_CRITERIA.map(c => [c, BP]))), total: BP }, ['total'], {
   description: 'Each criterion of the scenario 0 … 10 000, and their mean.',
 });
-// a dialogue's criteria are its own (ids of the scenario): their scores are an open map
+// a dialogue's criteria are its own (ids of the scenario), a virtual class's and a practicum's their engine's: their
+// scores are an open map
 const anyResult = obj({ criteria: open('criterion → 0 … 10 000'), total: BP }, ['criteria', 'total']);
 const simulation = obj(
   {
@@ -63,10 +65,10 @@ const simulation = obj(
     completedAt: WHEN,
     revision: int({ minimum: 1 }),
     view: open(
-      'The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks.',
+      'The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks; classroom@1 the room (seats on or off task, hands up, answers shown after a check, the noise), the segment and the menu of moves; practicum@1 the week, the three learners with their histories, what was found by asking and each week’s log, the questions and what a plan costs.',
     ),
     debrief: open(
-      'Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart.',
+      'Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart; for a virtual class every learner’s hidden traits, each segment’s effects with their catalogue terms, the exit ticket and the criteria against the reference plays; for a practicum each learner’s model, hidden information (found when, used or not), units remembered at the end and every week.',
     ),
   },
   ['id', 'tenantId', 'scenarioId', 'scenarioVersion', 'engine', 'seed', 'actions', 'status', 'startedAt', 'revision', 'view'],
@@ -125,8 +127,20 @@ const unfinished = obj(
   { description: 'A run not yet over, to continue.' },
 );
 const scenarioCard = obj(
-  { id: SCENARIO, version: str(), engine: str({ enum: [...ENGINE_IDS] }), title: str(), summary: str(), terms: arr(TERM), minutes: COUNT },
-  ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes'],
+  {
+    id: SCENARIO,
+    version: str(),
+    engine: str({ enum: [...ENGINE_IDS] }),
+    title: str(),
+    summary: str(),
+    terms: arr(TERM),
+    minutes: COUNT,
+    audience: str({
+      enum: [...AUDIENCES],
+      description: 'Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any.',
+    }),
+  },
+  ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes', 'audience'],
 );
 const ids = { tenantId: TENANT_ID, simulationId: SIM_ID };
 
@@ -135,7 +149,7 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.start_rehearsal',
     context: 'C18',
     summary:
-      'Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.',
+      'Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (dialogues and diagnoses; with no term shared, one of each kind; a virtual class’s lesson and a practicum are played on their own). For the teacher alone.',
     audiences: ['teacher', 'admin'],
     input: obj(
       {
@@ -204,7 +218,7 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.act',
     context: 'C18',
     summary:
-      'Take one action in a running simulation: a teaching move of the beat (dialogue@1) or an exercise of the bank asked as a probe (diagnosis@1). Answers the next view, with what happened.',
+      'Take one action in a running simulation: a teaching move of the beat (dialogue@1), an exercise of the bank asked as a probe (diagnosis@1), a move of the virtual class’s menu for the segment, with its target after `--` when it has one (classroom@1: `cold-call--s07`, `proximity--t3`), or a week’s plan for the three learners (practicum@1: content n r s x, feedback e c v o, question 0–9, per learner, joined by `-`: `ne1-rc0-xo0`). Answers the next view, with what happened.',
     audiences: ['teacher', 'admin'],
     input: obj({ ...ids, choice: PART, expectedRevision: int({ minimum: 1 }), locale: LOCALE }, ['tenantId', 'simulationId', 'choice']),
     output: simulation,
@@ -236,7 +250,7 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.complete_episode',
     context: 'C18',
     summary:
-      'End a dialogue simulation whose last beat is played: its criteria are scored from the moves chosen (0 … 10 000) and it gets its debrief. A diagnosis ends with tdev.submit_diagnosis instead.',
+      'End a simulation whose last step is played — a dialogue’s last beat, a virtual class’s last segment, a practicum’s twelfth week: its criteria are scored (0 … 10 000; a dialogue from the moves chosen, a virtual class and a practicum against the engine’s reference plays of the same seed) and it gets its debrief. A diagnosis ends with tdev.submit_diagnosis instead.',
     audiences: ['teacher', 'admin'],
     input: obj({ ...ids, locale: LOCALE }, ['tenantId', 'simulationId']),
     output: simulation,

@@ -299,6 +299,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         summary: textIn(s.summary, locale),
         terms: s.terms,
         minutes: s.minutes,
+        audience: s.audience,
       }));
       const progressOut = {
         ...progress,
@@ -437,7 +438,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       if (!s || !e) return err(notFound('scenario', sim.scenarioId));
       if (s.version !== sim.scenarioVersion) return err(rule('scenario_changed', 'the scenario changed since this run began'));
       const result = e.result(s, libraryOf(s), sim.seed, sim.actions, null);
-      if (result === null) return err(rule('not_finished', 'the run has beats left to play'));
+      if (result === null) return err(rule('not_finished', 'the run has steps left to play'));
       if ('rule' in result) return err(rule(result.rule, `the run cannot end (${result.rule})`));
       return finish(tx, ctx, now, sim, result, 'SimulationCompleted', locale);
     });

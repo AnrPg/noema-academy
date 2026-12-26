@@ -63,7 +63,9 @@ export class TrainingPractice extends TrainScreen {
     return html`<section class="ia-page ia-training it-practice">
       ${this.head(this.t('inst.tdev.practice.title'))} ${this.#kinds(c, kind)}
       ${this.show(this.#data, d => {
-        const list = d.scenarios.filter(s => !kind || s.engine === KINDS[kind]);
+        // only the kinds that have their screens: a virtual class and a practicum (docs/adr/092) wait for UI-6
+        const shown: readonly string[] = Object.values(KINDS);
+        const list = d.scenarios.filter(s => shown.includes(s.engine) && (!kind || s.engine === KINDS[kind]));
         return list.length
           ? html`<ul class="ia-list">
               ${list.map(s => this.#item(c, d, s))}
