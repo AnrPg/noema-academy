@@ -28,7 +28,10 @@ test('NOEMA_SIGNING_KEYS: a tenant signs with its own key, others with the deplo
   assert.deepEqual([jwk.kty, jwk.crv, jwk.x.length], ['OKP', 'Ed25519', 43]);
   // a verifier holding only the JWK checks it
   const pub = await crypto.subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', x: jwk.x }, { name: 'Ed25519' }, false, ['verify']);
-  assert.equal(await crypto.subtle.verify({ name: 'Ed25519' }, pub, new Uint8Array(Buffer.from(b.value, 'base64url')), new Uint8Array(bytes('x'))), true);
+  assert.equal(
+    await crypto.subtle.verify({ name: 'Ed25519' }, pub, new Uint8Array(Buffer.from(b.value, 'base64url')), new Uint8Array(bytes('x'))),
+    true,
+  );
 });
 
 test('a malformed ring is refused whole; a development ring signs with a key of the process', async () => {

@@ -302,6 +302,9 @@ export const EXPORT_PARTS = [
   'lti_accounts',
   // C3 programmes (U1-PROG, docs/adr/093): the person's places in programmes (their sections are their enrolments)
   'programme_members',
+  // C10 graduation (U1-GRAD, docs/adr/098, 099): the person's what-if scenarios and the transcripts issued to them
+  'what_if_scenarios',
+  'transcripts',
   // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
   // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',

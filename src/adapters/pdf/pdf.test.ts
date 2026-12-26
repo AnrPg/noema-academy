@@ -29,7 +29,9 @@ function checkXref(b: Uint8Array): number {
   const start = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(s)?.[1]);
   const table = s.slice(start);
   const rows = [...table.matchAll(/^(\d{10}) 00000 n $/gm)].map(m => Number(m[1]));
-  rows.forEach((off, i) => { assert.ok(s.startsWith(`${String(i + 1)} 0 obj\n`, off), `object ${String(i + 1)} at ${String(off)}`); });
+  rows.forEach((off, i) => {
+    assert.ok(s.startsWith(`${String(i + 1)} 0 obj\n`, off), `object ${String(i + 1)} at ${String(off)}`);
+  });
   return rows.length;
 }
 

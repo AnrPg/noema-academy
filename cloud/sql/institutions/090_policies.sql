@@ -1723,6 +1723,49 @@ create policy registration_settings_read on inst.registration_settings for selec
 create policy registration_settings_create on inst.registration_settings for insert with check (set_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'staff']));
 create policy registration_settings_change on inst.registration_settings for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff'])) with check (set_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'staff']));
 
+-- grad_rules
+alter table inst.grad_rules enable row level security;
+drop policy if exists grad_rules_read on inst.grad_rules;
+drop policy if exists grad_rules_create on inst.grad_rules;
+drop policy if exists grad_rules_change on inst.grad_rules;
+drop policy if exists grad_rules_remove on inst.grad_rules;
+drop policy if exists grad_rules_own on inst.grad_rules;
+create policy grad_rules_read on inst.grad_rules for select using (inst.person_holds(tenant_id));
+create policy grad_rules_create on inst.grad_rules for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy grad_rules_change on inst.grad_rules for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- grad_rule_versions
+alter table inst.grad_rule_versions enable row level security;
+drop policy if exists grad_rule_versions_read on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_create on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_change on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_remove on inst.grad_rule_versions;
+drop policy if exists grad_rule_versions_own on inst.grad_rule_versions;
+create policy grad_rule_versions_read on inst.grad_rule_versions for select using (inst.person_holds(tenant_id));
+create policy grad_rule_versions_create on inst.grad_rule_versions for insert with check (published_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
+-- what_if_scenarios
+alter table inst.what_if_scenarios enable row level security;
+drop policy if exists what_if_scenarios_read on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_create on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_change on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_remove on inst.what_if_scenarios;
+drop policy if exists what_if_scenarios_own on inst.what_if_scenarios;
+create policy what_if_scenarios_read on inst.what_if_scenarios for select using (person_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true));
+create policy what_if_scenarios_create on inst.what_if_scenarios for insert with check (updated_by = inst.current_person() and (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true)));
+create policy what_if_scenarios_change on inst.what_if_scenarios for update using (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true)) with check (updated_by = inst.current_person() and (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true)));
+create policy what_if_scenarios_remove on inst.what_if_scenarios for delete using (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_for_learner(tenant_id, person_id, 'learner.view', true));
+
+-- transcripts
+alter table inst.transcripts enable row level security;
+drop policy if exists transcripts_read on inst.transcripts;
+drop policy if exists transcripts_create on inst.transcripts;
+drop policy if exists transcripts_change on inst.transcripts;
+drop policy if exists transcripts_remove on inst.transcripts;
+drop policy if exists transcripts_own on inst.transcripts;
+create policy transcripts_read on inst.transcripts for select using (person_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', person_id) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy transcripts_create on inst.transcripts for insert with check (issued_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+
 -- case_links
 alter table inst.case_links enable row level security;
 drop policy if exists case_links_read on inst.case_links;
