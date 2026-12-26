@@ -4,3 +4,4 @@
 !src
 !docker/entrypoint.sh
 !i18n/email
+!i18n/inst-calendar

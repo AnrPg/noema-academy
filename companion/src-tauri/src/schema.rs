@@ -132,7 +132,8 @@ mod tests {
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(&p, &now).unwrap();
         }
-        let kept = std::fs::read_to_string(&p).unwrap_or_default();
+        // a Windows checkout may turn the file's line ends into CRLF
+        let kept = std::fs::read_to_string(&p).unwrap_or_default().replace("\r\n", "\n");
         assert!(
             kept == now,
             "companion/schema/companion-api.v1.json is not the generated schema: run `NOEMA_WRITE_SCHEMA=1 cargo test schema` in companion/src-tauri"

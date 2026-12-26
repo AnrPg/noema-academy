@@ -995,16 +995,25 @@ test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => 
   assert.deepEqual(otlpHeaders('broken,=x'), {});
 });
 
-test('phase 6 review 2 C12: a production server refuses to start without a shared key for learn.tool_nonce; development keeps its own', () => {
-  const tracer = memoryTracer(() => NOW);
+test("phase 6 review 2 C12: a production server without a shared key for learn.tool_nonce starts, but grades no check on the learner's computer; development keeps its own key", async () => {
   for (const env of [
     { NOEMA_ENVIRONMENT: 'production' },
     { NODE_ENV: 'production' },
     { NODE_ENV: 'production', NOEMA_TOOL_NONCE_SECRET: 'short' },
-  ])
-    assert.throws(() => createApi(env, { verifier, tracer, now: () => NOW }), /NOEMA_TOOL_NONCE_SECRET/);
+  ]) {
+    const tracer = memoryTracer(() => NOW);
+    assert.ok(createApi(env, { verifier, tracer, now: () => NOW }));
+    await tracer.flush();
+    assert.ok(
+      tracer.batches.flatMap(b => b.logs).some(l => l.name === 'noema.api.tool_nonce' && l.level === 'error'),
+      "the start says the checks on the learner's computer are off",
+    );
+  }
+  const tracer = memoryTracer(() => NOW);
   assert.ok(createApi({ NOEMA_ENVIRONMENT: 'production', NOEMA_TOOL_NONCE_SECRET: 'n'.repeat(32) }, { verifier, tracer, now: () => NOW }));
   assert.ok(createApi({ NODE_ENV: 'production', NOEMA_RUNNER_SECRET: 'r'.repeat(32) }, { verifier, tracer, now: () => NOW }));
+  await tracer.flush();
+  assert.ok(!tracer.batches.flatMap(b => b.logs).some(l => l.name === 'noema.api.tool_nonce'));
   assert.ok(createApi({ NOEMA_ENVIRONMENT: 'development' }, { verifier, tracer, now: () => NOW }));
   assert.ok(createApi({}, { verifier, tracer, now: () => NOW }));
 });

@@ -256,7 +256,8 @@ const PORT = 54331, BASE = `http://localhost:${PORT}`;
     const rjb = f => JSON.parse(fs.readFileSync(path.join(BM, f), 'utf8'));
     const tp = JSON.parse(JSON.stringify(pack)); tp.subject.id = 'blender-course'; tp.subject.title = 'Blender course'; delete tp.translations;
     const task = rjb('task.json'), sha = crypto.createHash('sha256').update(BL).digest('hex');
-    const item = { ...rjb('activity.json'), ...task, workspace: { ...task.workspace, blobs: { 'starter-mug.blend': { sha256: sha, bytes: BL.length } } }, strings: { en: rjb('strings.en.json') } };
+    const blobs = { 'starter-mug.blend': { sha256: sha, bytes: BL.length } };   // the same file on our server (workspace) and on the learner's computer (local, ADR 084)
+    const item = { ...rjb('activity.json'), ...task, workspace: { ...task.workspace, blobs }, ...(task.local ? { local: { ...task.local, blobs } } : {}), strings: { en: rjb('strings.en.json') } };
     tp.media = { ...(tp.media || {}), 'blender-first-mug-still': { w: 640, h: 360, data: 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(BM, 'fallback.svg')).toString('base64') } };
     tp.activities = { format: 'noema.activities/v1', items: [item] }; tp.requires = ['activities/v1', 'runtime:tool-task@1'];
     tp.chapters[0].sections[0].blocks.push({ t: 'interactive', activity: 'blender-first-mug' }, { t: 'p', text: 'The task above turns a cylinder into a mug in Blender: a Solidify modifier gives it a wall and a Subdivision Surface modifier rounds it.' });
@@ -264,7 +265,7 @@ const PORT = 54331, BASE = `http://localhost:${PORT}`;
     await fetch(s5.content[0].text.match(/https?:\/\/\S+token=\S+/)[0], { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tp) });
     const b1 = await tool('noema_finish_upload', { subject_id: 'blender-course' }), bt = b1.content[0].text;
     const cb = (bt.match(/# tool file blender-first-mug — [^\n]*\ncurl [^\n]*--data-binary @"([^"]+)" "([^"]+)"/) || []);
-    ok(b1.isError && cb[1] === 'work/blender-course/activities/blender-first-mug/files/starter-mug.blend' && !srv.state.kv[uid]['a:packmeta:blender-course'], 'finish_upload asks for the task\'s starting file beside the pack (not saved yet) ' + (b1.isError ? '' : bt.slice(0, 300)));
+    ok(b1.isError && cb[1] === 'work/blender-course/activities/blender-first-mug/files/starter-mug.blend' && !srv.state.kv[uid]['a:packmeta:blender-course'], 'finish_upload asks for the task\'s starting file beside the pack (not saved yet) ' + (cb[1] ? '' : bt.slice(0, 600)));
     const other = Buffer.from(BL); other[100] ^= 0xff;   // the same size, another file
     await fetch(cb[2], { method: 'PUT', headers: { 'x-upsert': 'true', apikey: 'k', 'content-type': 'application/octet-stream' }, body: other });
     const b2 = await tool('noema_finish_upload', { subject_id: 'blender-course' });
