@@ -956,6 +956,10 @@
   "@inst.admin.retention.cat.tutor_ledger": {
     "description": "A kind of record kept for a number of days (a field label): the tutoring practice's charges and payments."
   },
+  "inst.admin.retention.cat.oral_checks": "Oral checks of work (days)",
+  "@inst.admin.retention.cat.oral_checks": {
+    "description": "A kind of record kept for a number of days (a field label): the short talks with a learner about a piece of work, with the teacher’s notes and judgement, counted from the day a talk was closed."
+  },
   "inst.admin.members.people": "People",
   "@inst.admin.members.people": {
     "description": "Heading: the institution's members"

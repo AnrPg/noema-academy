@@ -137,6 +137,12 @@ export type RowRule =
    * they made it, manage the tenant, may announce in its unit or teach its class (inst.person_sends_announcement, docs/adr/082)
    */
   | { readonly sendsAnnouncement: { readonly tenant: string; readonly announcement: string } }
+  /**
+   * the person is a guardian of the learner in column `ward` of that tenant and did not opt out of reading the learner's
+   * conversations with staff (inst.person_guardian_sees, docs/adr/088: a minor's office-hours bookings are read as their
+   * conversations are); a null column: never
+   */
+  | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -169,6 +175,25 @@ const STAFF: readonly Role[] = ['owner', 'admin', 'teacher', 'staff'];
 const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
 /** the office: the managers and staff, who keep enrolments, applications and the record's details (S1-ENR) */
 const registrar = (tenant: string): RowRule => ({ member: { tenant, roles: ['owner', 'admin', 'staff'] } });
+
+/** a teacher of the row's class */
+const classTeacher: RowRule = { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } };
+/** who sets a unit's load limits (S1-HIER units, S1-ASG): the school's scope a manager, a unit's own also whoever may manage it */
+const loadLimitWriter: RowRule = {
+  any: [
+    manager('tenant_id'),
+    { all: [{ is: { column: 'scope', value: 'unit' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+  ],
+};
+
+/** an exam's staff (S1-ASM): a teacher of its class, a role allowing learner.assess in its unit or above, the managers */
+const examStaff = (): RowRule => ({
+  any: [
+    manager('tenant_id'),
+    { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+    { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.assess' } },
+  ],
+});
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
@@ -712,6 +737,12 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // is told by staff, the only ones who may make one (a unit role given to a staff member)
             { is: { column: 'kind', value: 'comm.message' } },
             { all: [{ is: { column: 'kind', value: 'comm.announcement' } }, { member: { tenant: 'tenant_id', roles: ['staff'] } }] },
+            // office hours (docs/adr/088): whoever books or cancels tells the other side (it names only the booking,
+            // which the recipient reads only if it is theirs)
+            { is: { column: 'kind', value: 'office.booked' } },
+            { is: { column: 'kind', value: 'office.cancelled' } },
+            // … and the worker reminds in the staff member's name (inst.office_remind; in memory, as that person)
+            { all: [{ is: { column: 'kind', value: 'office.reminder' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],
@@ -1920,6 +1951,195 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
     update: { self: 'guardian_id' },
     updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+  }, // the homework load (S1-ASG, docs/adr/086): every member reads the limits; the school's are a manager's, a unit's own
+  // are set by whoever may manage the unit (the trigger of 050_workload.sql refuses a limit above one higher up)
+  {
+    table: 'load_limits',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'set_by' }, loadLimitWriter] },
+    update: loadLimitWriter,
+    updateCheck: { all: [{ self: 'set_by' }, loadLimitWriter] },
+    delete: loadLimitWriter,
+  },
+  // work published over a limit: its class's teachers acknowledged it; they, the managers and the class's overseers read it
+  {
+    table: 'load_overrides',
+    select: { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ self: 'published_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+  },
+  // an oral check of authenticity: the class's teachers and the managers keep it (the class's overseers read it); the
+  // learner reads their own once the talk is scheduled (the API shows them its time only); flagged, it is staff's alone
+  {
+    table: 'oral_checks',
+    select: {
+      any: [
+        classTeacher,
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+        {
+          all: [
+            { self: 'learner_id' },
+            { member: { tenant: 'tenant_id' } },
+            { any: [{ is: { column: 'state', value: 'scheduled' } }, { is: { column: 'state', value: 'done' } }] },
+          ],
+        },
+      ],
+    },
+    insert: {
+      all: [{ self: 'requested_by' }, { is: { column: 'state', value: 'flagged' } }, { any: [classTeacher, manager('tenant_id')] }],
+    },
+    update: { any: [classTeacher, manager('tenant_id')] },
+  },
+  // a person's calendar feed (docs/adr/085): their own alone, as an active member of the tenant; never deleted by a person
+  // (disconnecting revokes it); a calendar app reads it only through inst.calendar_feed_use (security definer)
+  {
+    table: 'calendar_feeds',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+  }, // a school's exams (S1-ASM, docs/adr/087). The item bank is the staff's: learners never read an item; a member of staff
+  // adds items and versions in their own name, and changes an item they made (a manager, or a role allowing learner.assess
+  // in its unit, any of the unit's). A version is never changed.
+  {
+    table: 'exam_items',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: {
+      any: [
+        { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.assess' } },
+      ],
+    },
+    updateCheck: { all: [{ self: 'updated_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  {
+    table: 'exam_item_versions',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // an exam's header (its title, kind, day, rooms) is read by the tenant's members, like a room's bookings; its staff — a
+  // teacher of its class, a role allowing learner.assess in its unit or above, the managers — make and change it in
+  // their own name
+  {
+    table: 'exams',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'created_by' }, { self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // what makes it (blueprint, delivery, rubric, seed) and its variants: its staff alone
+  {
+    table: 'exam_plans',
+    select: examStaff(),
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_variants',
+    select: examStaff(),
+    insert: { all: [{ self: 'generated_by' }, examStaff()] },
+    delete: examStaff(),
+  },
+  // a sitting and the marks of a sheet: the learner, their guardians and the exam's staff (a sitting of a unit's exam
+  // names the learner's class, so its teachers see their learners)
+  {
+    table: 'exam_sittings',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_marks',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'marked_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'marked_by' }, examStaff()] },
+  },
+  // office hours (S1-OFF, docs/adr/088): every member reads a person's (to book); a member of the staff keeps their own
+  {
+    table: 'office_hours',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'staff_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ self: 'staff_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // their bookings: read by the staff member, the attendee, whoever booked, the managers and, for a learner under 18, the
+  // guardians who did not opt out of reading the ward's conversations; made in one's own name for oneself or a ward;
+  // cancelled (never otherwise changed) by the staff member, the attendee, whoever booked or a guardian of the attendee
+  {
+    table: 'office_bookings',
+    select: {
+      any: [
+        { self: 'staff_id' },
+        { self: 'attendee_id' },
+        { self: 'booked_by' },
+        manager('tenant_id'),
+        { guardianSees: { tenant: 'tenant_id', ward: 'minor_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'booked_by' },
+        { is: { column: 'status', value: 'confirmed' } },
+        { member: { tenant: 'tenant_id' } },
+        { any: [{ self: 'attendee_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'attendee_id' } }] },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'confirmed' } },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            { self: 'staff_id' },
+            { self: 'attendee_id' },
+            { self: 'booked_by' },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'attendee_id' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  // a profile's settings: the person's alone (a member of the staff)
+  {
+    table: 'staff_profiles',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+  },
+  // its published parts: the school (staff and learners) reads every one; the families (guardians) those for families
+  // or public; anyone with the link the public ones (inst.office_public_profile); replaced whole by the person
+  {
+    table: 'staff_profile_parts',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'staff', 'teacher', 'learner'] } },
+        {
+          all: [
+            { member: { tenant: 'tenant_id' } },
+            { any: [{ is: { column: 'level', value: 'families' } }, { is: { column: 'level', value: 'public' } }] },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    delete: { self: 'person_id' },
   },
 ];
 
@@ -1952,6 +2172,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('announcedTo' in r) return `inst.person_announced_to(${ident(r.announcedTo.tenant)}, ${ident(r.announcedTo.announcement)})`;
   if ('sendsAnnouncement' in r)
     return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
+  if ('guardianSees' in r) return `inst.person_guardian_sees(${ident(r.guardianSees.tenant)}, ${ident(r.guardianSees.ward)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1993,6 +2214,8 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   // a school's scheduled announcements (docs/adr/082)
   'comm_due_announcements',
   'comm_announcement_failed',
+  // reminders of office hours (docs/adr/088)
+  'office_remind',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
@@ -2091,6 +2314,8 @@ export interface RowFacts {
   announcedTo?(tenant: string, announcement: string): boolean;
   /** the person may send the announcement (inst.person_sends_announcement); absent: never */
   sendsAnnouncement?(tenant: string, announcement: string): boolean;
+  /** the person is a guardian of the learner who reads their conversations (inst.person_guardian_sees); absent: never */
+  guardianSees?(tenant: string, ward: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -2152,6 +2377,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.sendsAnnouncement.tenant);
     const a = text(r.sendsAnnouncement.announcement);
     return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
+  }
+  if ('guardianSees' in r) {
+    const t = text(r.guardianSees.tenant);
+    const w = text(r.guardianSees.ward);
+    return t !== null && w !== null && (f.guardianSees?.(t, w) ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

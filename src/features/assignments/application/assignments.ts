@@ -20,12 +20,14 @@ import {
   type AssignmentVariant,
   type Extension,
   type LatePolicy,
+  type WorkKind,
 } from '../../../contracts/assignments.ts';
 import { PENDING_WINDOW_DAYS } from '../../../contracts/pending.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import { tell } from '../../communication/application/notify.ts';
+import { overSummary, recordOverLimit, weighWork } from './workload.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import {
   addressedTo,
@@ -61,6 +63,8 @@ interface Common {
   readonly dueAt: string;
   readonly latePolicy?: LatePolicy;
   readonly points?: number;
+  readonly estimatedMinutes?: number;
+  readonly workKind?: WorkKind;
 }
 
 /** What a teacher sees of an assignment. */
@@ -75,6 +79,8 @@ const teacherView = (a: Assignment): Record<string, unknown> => ({
   dueAt: iso(a.dueAt),
   latePolicy: a.latePolicy,
   ...(a.points !== null ? { points: a.points } : {}),
+  ...(a.estimatedMinutes !== null ? { estimatedMinutes: a.estimatedMinutes } : {}),
+  workKind: a.workKind,
   status: a.status,
   createdBy: a.createdBy,
   createdAt: iso(a.createdAt),
@@ -207,6 +213,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         dueAt: when(input.dueAt),
         ...(input.latePolicy ? { latePolicy: input.latePolicy } : {}),
         points: input.points ?? null,
+        estimatedMinutes: input.estimatedMinutes ?? null,
+        workKind: input.workKind ?? 'homework',
         by: person,
         at: now,
         ...(aiDraftRef !== undefined ? { aiDraftRef } : {}),
@@ -253,7 +261,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
   bus.handle('assign.create_from_bank', create('bank'));
   bus.handle('assign.draft_from_lesson', create('lesson'));
 
-  bus.handle('assign.publish', async (input: { tenantId: string; assignmentId: string }, ctx) => {
+  bus.handle('assign.publish', async (input: { tenantId: string; assignmentId: string; acknowledgeOverLimit?: boolean }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
     return d.transact(person, async tx => {
@@ -280,6 +288,18 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         );
       }
       if (a.dueAt <= now) return err(rule('due_in_past', 'the due time has passed: set a later one first'));
+      // the homework load (S1-ASG, docs/adr/086): work that takes a learner over a limit is published only once the
+      // teacher acknowledged it (assign.check_workload shows what it does); never refused beyond that
+      const weighed = await weighWork(tx, a);
+      const over = weighed !== null && weighed.conflicts.length > 0;
+      if (over && input.acknowledgeOverLimit !== true) {
+        const s = overSummary(weighed);
+        return err(
+          new NoemaError('input.constraint', 'this work takes learners over a load limit: check it, then publish it acknowledging that', {
+            params: { rule: 'over_load_limit', learners: s.learners, days: s.days.length },
+          }),
+        );
+      }
       if (!(await tx.assign.publish(a.id, now))) return err(noAssignment(a.id));
       const published: Assignment = {
         ...a,
@@ -287,7 +307,14 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         publishedAt: now,
         aiDraft: a.aiDraft ? { ...a.aiDraft, approvedBy: person, approvedAt: now } : null,
       };
-      await audited(tx, ctx, now, a.tenantId, 'assign.publish', a.id, a.aiDraft ? [a.classId, 'ai_draft_approved'] : [a.classId]);
+      await audited(tx, ctx, now, a.tenantId, 'assign.publish', a.id, [
+        a.classId,
+        ...(a.aiDraft ? ['ai_draft_approved'] : []),
+        ...(over ? ['over_load_limit'] : []),
+      ]);
+      const overLimit = over
+        ? await recordOverLimit(tx, a, weighed, person, now, (type, data) => event(ctx, type, a.id, a.tenantId, data))
+        : null;
       // each learner it goes to hears of it in the app (and by e-mail or push as they chose)
       const to = (await learnersOf(tx, a.classId)).filter(l => addressedTo(a, l));
       await tell(tx, {
@@ -301,7 +328,10 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         newId: d.newId,
       });
       await tx.outbox.append([e]);
-      return ok({ data: { ...teacherView(published), already: false, recipients: to.length }, events: [e.id] });
+      return ok({
+        data: { ...teacherView(published), already: false, recipients: to.length, ...(overLimit ? { overLimit: overLimit.summary } : {}) },
+        events: overLimit ? [e.id, overLimit.event.id] : [e.id],
+      });
     });
   });
 

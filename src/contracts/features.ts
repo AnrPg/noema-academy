@@ -9,7 +9,11 @@
  * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
  * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
  * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
- * a school's announcements and conversations (`comm`, docs/adr/082).
+ * a school's announcements and conversations (`comm`, docs/adr/082), and
+ * each person's calendar feed (`calendar`, docs/adr/085), and the homework load across classes (`workload`) and
+ * the oral check of authenticity (`oral_checks`, both docs/adr/086), and
+ * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087), and
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -19,7 +23,23 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm'] as const;
+export const FEATURES = [
+  'tdev',
+  'plan',
+  'pedagogy',
+  'school',
+  'enrolment',
+  'library',
+  'sso',
+  'schedule',
+  'lessons',
+  'comm',
+  'calendar',
+  'workload',
+  'oral_checks',
+  'exams',
+  'office',
+] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -125,6 +145,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'enrol.get_history',
     'enrol.get_record',
     'enrol.update_record',
+    'enrol.set_accommodation',
     'enrol.link_guardian',
   ],
   // off, the library and course copies are hidden; its items, versions and the record of copies stay. What a copy or a
@@ -214,6 +235,68 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'comm.get_messaging_rules',
     'comm.set_messaging_rules',
     'comm.set_guardian_rules',
+  ],
+  // off, no feed is made, shown or changed and every feed's address answers 404 (the feeds stay, and answer again when
+  // it is on)
+  calendar: ['integ.connect_calendar', 'integ.get_feed_url', 'integ.disconnect_calendar'],
+  // the homework load across a learner's classes (docs/adr/086); off, nothing is weighed and publishing asks for no
+  // acknowledgement; the limits, estimates and records stay for when it is on again
+  workload: [
+    'assign.set_load_limits',
+    'assign.clear_load_limits',
+    'assign.get_load_limits',
+    'assign.set_estimate',
+    'assign.check_workload',
+    'assign.get_class_load',
+    'assign.get_learner_load',
+    'assign.get_unit_load',
+  ],
+  // the short oral check of authenticity (docs/adr/086); off, the checks stay for when it is on again
+  oral_checks: [
+    'assign.request_oral_check',
+    'assign.schedule_oral_check',
+    'assign.record_oral_check',
+    'assign.cancel_oral_check',
+    'assign.list_oral_checks',
+    'assign.get_oral_check',
+    'assign.get_writing_history',
+  ],
+  // a school's exams (docs/adr/087): off, nothing is set, drawn, applied or marked and nothing is read; the bank, the
+  // exams, their variants, sittings and marks stay for when it is on again (the rooms stay reserved)
+  exams: [
+    'assess.create',
+    'assess.schedule',
+    'assess.get',
+    'assess.list',
+    'assess.get_calendar',
+    'assess.add_items',
+    'assess.list_items',
+    'assess.share_items',
+    'assess.define_blueprint',
+    'assess.check_blueprint',
+    'assess.configure_delivery',
+    'assess.generate_variants',
+    'assess.preview_variant',
+    'assess.compare_variants',
+    'assess.get_variant_report',
+    'assess.apply_accommodations',
+    'assess.get_effective_accommodations',
+    'assess.start_oral',
+    'assess.mark_criterion',
+    'assess.get_oral_sheet',
+  ],
+  // office hours, their bookings and the staff's public profiles (docs/adr/088); off, a profile's link shows nothing and
+  // no reminder goes, the bookings stay
+  office: [
+    'comm.publish_office_hours',
+    'comm.get_office_hours',
+    'comm.find_slots',
+    'comm.book_slot',
+    'comm.cancel_slot',
+    'comm.reschedule_slot',
+    'comm.list_bookings',
+    'tutor.publish_profile',
+    'tutor.get_public_profile',
   ],
 };
 

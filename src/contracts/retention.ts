@@ -111,6 +111,14 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'An erased client’s charges, payments, refunds and packages are kept, anonymised, as tax law requires (in Greece at least five years from the end of the tax year), counted from the newest entry (GDPR art. 17(3)(b)).',
   },
+  {
+    id: 'oral_checks',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis:
+      'A short talk about a piece of work, with the teacher’s notes and judgement, is kept, counted from the day it was closed, while the grade of that work may be questioned (GDPR art. 5(1)(c), 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);
@@ -247,5 +255,17 @@ export const EXPORT_PARTS = [
   'conversation_messages',
   'announcement_recipients',
   'guardian_messaging_rules',
+  // C13 homework load and authenticity (S1-ASG, docs/adr/086): the oral checks of the person's work, with the
+  // teacher's notes and judgement
+  'oral_checks',
+  // C8 a school's exams (S1-ASM): the learner's sittings (without the sealed accommodations: the record's part holds them)
+  // and the marks of their oral and practical sheets
+  'exam_sittings',
+  'exam_marks',
+  // C11/C12 office hours and the public profile (S1-OFF): the person's office hours, the bookings they hold, come to or
+  // made, and their profile's settings (its parts as others read them are in it)
+  'office_hours',
+  'office_bookings',
+  'staff_profiles',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

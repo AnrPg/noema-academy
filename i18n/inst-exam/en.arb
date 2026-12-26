@@ -1,0 +1,239 @@
+{
+  "@@locale": "en",
+  "inst.exam.problem.term_unknown": "There’s no such term in this calendar.",
+  "@inst.exam.problem.term_unknown": {
+    "description": "Refusal: the exam names a term the calendar of its class or unit does not have"
+  },
+  "inst.exam.problem.not_a_term": "That period isn’t a term: pick a term.",
+  "@inst.exam.problem.not_a_term": {
+    "description": "Refusal: the period named is a holiday or another kind, not a term"
+  },
+  "inst.exam.problem.class_or_unit": "An exam is for one {classWord} or for every {classWord} of one unit: pick one.",
+  "@inst.exam.problem.class_or_unit": {
+    "description": "Refusal: an exam names both or neither of a class and a unit. {classWord}: the tenant’s word for a class"
+  },
+  "inst.exam.problem.unit_unknown": "There’s no such unit in your school.",
+  "@inst.exam.problem.unit_unknown": {
+    "description": "Refusal: the unit named is not in the school’s tree"
+  },
+  "inst.exam.problem.outside_term": "That day is outside the exam’s term.",
+  "@inst.exam.problem.outside_term": {
+    "description": "Refusal: the day is outside the exam’s term (params.from, params.to)"
+  },
+  "inst.exam.problem.not_school_day": "That day isn’t a school day: pick another.",
+  "@inst.exam.problem.not_school_day": {
+    "description": "Refusal: the day is a holiday or not a school day in the calendar"
+  },
+  "inst.exam.problem.start_time": "Give the exam a day and a start time that’s still ahead.",
+  "@inst.exam.problem.start_time": {
+    "description": "Refusal: the exam has no day or start time, or the start has passed"
+  },
+  "inst.exam.problem.room_unknown": "There’s no such room.",
+  "@inst.exam.problem.room_unknown": {
+    "description": "Refusal: the room named is not one of the school’s rooms, labs or halls"
+  },
+  "inst.exam.problem.room_clash": "That room is already booked then: pick another room or time.",
+  "@inst.exam.problem.room_clash": {
+    "description": "Refusal: the room is already booked at that time (params.roomId, from, to)"
+  },
+  "inst.exam.problem.cancelled": "This exam was called off.",
+  "@inst.exam.problem.cancelled": {
+    "description": "Refusal: the exam was called off"
+  },
+  "inst.exam.problem.item_invalid": "An item isn’t complete: check the field marked.",
+  "@inst.exam.problem.item_invalid": {
+    "description": "Refusal: an item is incomplete or malformed (params.path names the field)"
+  },
+  "inst.exam.problem.outcome_unknown": "Your school has no such learning outcome.",
+  "@inst.exam.problem.outcome_unknown": {
+    "description": "Refusal: an item or the blueprint names a learning outcome the school does not have"
+  },
+  "inst.exam.problem.item_unknown": "There’s no such item in the bank.",
+  "@inst.exam.problem.item_unknown": {
+    "description": "Refusal: the item named is not in the bank"
+  },
+  "inst.exam.problem.share_unit": "You can share items only with units where you assess.",
+  "@inst.exam.problem.share_unit": {
+    "description": "Refusal: items are shared only with units the person assesses in"
+  },
+  "inst.exam.problem.blueprint_invalid": "The blueprint isn’t a valid grid: check the cell marked.",
+  "@inst.exam.problem.blueprint_invalid": {
+    "description": "Refusal: the blueprint grid is malformed (params.path)"
+  },
+  "inst.exam.problem.blueprint_missing": "This exam has no blueprint yet: define one first.",
+  "@inst.exam.problem.blueprint_missing": {
+    "description": "Refusal: the exam has no blueprint yet"
+  },
+  "inst.exam.problem.bank_short": "The bank can’t fill every cell of the blueprint yet: add items to the cells marked.",
+  "@inst.exam.problem.bank_short": {
+    "description": "Refusal: the bank cannot fill every cell of the blueprint (params.cells: the cells short)"
+  },
+  "inst.exam.problem.not_comparable": "The variants would differ too much in difficulty: add items of similar difficulty or widen the tolerance.",
+  "@inst.exam.problem.not_comparable": {
+    "description": "Refusal: the variants would differ in difficulty by more than the tolerance (params.spread, tolerance)"
+  },
+  "inst.exam.problem.delivery_invalid": "These delivery settings don’t fit together: check the field marked.",
+  "@inst.exam.problem.delivery_invalid": {
+    "description": "Refusal: the delivery settings do not fit together (params.path); results are always released by a person"
+  },
+  "inst.exam.problem.no_learners": "No learner sits this exam: nobody is enrolled in its {classWord} yet.",
+  "@inst.exam.problem.no_learners": {
+    "description": "Refusal: nobody is enrolled in the classes that sit the exam. {classWord}: the tenant’s word for a class"
+  },
+  "inst.exam.problem.too_many_variants": "That’s more variants than one exam can have.",
+  "@inst.exam.problem.too_many_variants": {
+    "description": "Refusal: more variants than one exam can have (params.max)"
+  },
+  "inst.exam.problem.variants_locked": "The exam has begun: its papers stay as they are.",
+  "@inst.exam.problem.variants_locked": {
+    "description": "Refusal: the exam has begun, so its papers stay as they are"
+  },
+  "inst.exam.problem.rubric_missing": "This sheet has no rubric yet: add its criteria and levels first.",
+  "@inst.exam.problem.rubric_missing": {
+    "description": "Refusal: the oral or practical sheet has no rubric yet"
+  },
+  "inst.exam.problem.rubric_invalid": "The rubric isn’t valid: each criterion once, with 2 to 10 levels and points in halves.",
+  "@inst.exam.problem.rubric_invalid": {
+    "description": "Refusal: the rubric is not valid (criteria twice, too few levels, points not in halves)"
+  },
+  "inst.exam.problem.not_a_learner": "This person doesn’t sit this exam.",
+  "@inst.exam.problem.not_a_learner": {
+    "description": "Refusal: the person does not sit this exam (params.learnerId)"
+  },
+  "inst.exam.problem.mark_invalid": "That mark doesn’t fit the rubric: check the criterion, the level and the time.",
+  "@inst.exam.problem.mark_invalid": {
+    "description": "Refusal: a mark names a criterion or level the rubric does not have, or a time in the future (params.path)"
+  },
+  "inst.exam.problem.oral_not_started": "Start this learner’s oral first.",
+  "@inst.exam.problem.oral_not_started": {
+    "description": "Refusal: marks are recorded only once the learner’s oral has started"
+  },
+  "inst.exam.problem.accommodations_unreadable": "You can’t read this learner’s accommodations: ask their teacher or the support team.",
+  "@inst.exam.problem.accommodations_unreadable": {
+    "description": "Refusal: the person may not read this learner’s accommodations (a teacher of their class, support staff or a manager may)"
+  },
+  "inst.exam.problem.decision_invalid": "That accommodation doesn’t hold for this exam.",
+  "@inst.exam.problem.decision_invalid": {
+    "description": "Refusal: a decision names an accommodation that does not hold for this exam"
+  },
+  "inst.exam.problem.variant_unknown": "There’s no such variant of this exam.",
+  "@inst.exam.problem.variant_unknown": {
+    "description": "Refusal: no such variant of this exam"
+  },
+  "inst.exam.problem.range": "Pick a span of at most 400 days, the first day first.",
+  "@inst.exam.problem.range": {
+    "description": "Refusal: a span of days is reversed or longer than 400 days"
+  },
+  "inst.exam.problem.one_view": "Name one: an exam or a learner.",
+  "@inst.exam.problem.one_view": {
+    "description": "Refusal: name an exam or a learner (or a variant or a learner), not both"
+  },
+  "inst.exam.problem.erasing": "Your data at this school is being erased: nothing is written in your name now.",
+  "@inst.exam.problem.erasing": {
+    "description": "Refusal: the person’s data in this school is being erased, so nothing is written in their name"
+  },
+  "inst.exam.kind.written": "Written",
+  "@inst.exam.kind.written": {
+    "description": "An exam’s kind (EXAM_KINDS)"
+  },
+  "inst.exam.kind.oral": "Oral",
+  "@inst.exam.kind.oral": {
+    "description": "An exam’s kind (EXAM_KINDS)"
+  },
+  "inst.exam.kind.practical": "Practical",
+  "@inst.exam.kind.practical": {
+    "description": "An exam’s kind (EXAM_KINDS)"
+  },
+  "inst.exam.status.draft": "Draft",
+  "@inst.exam.status.draft": {
+    "description": "An exam’s state (EXAM_STATUSES)"
+  },
+  "inst.exam.status.scheduled": "Scheduled",
+  "@inst.exam.status.scheduled": {
+    "description": "An exam’s state (EXAM_STATUSES)"
+  },
+  "inst.exam.status.cancelled": "Called off",
+  "@inst.exam.status.cancelled": {
+    "description": "An exam’s state (EXAM_STATUSES)"
+  },
+  "inst.exam.sitting.planned": "Not started",
+  "@inst.exam.sitting.planned": {
+    "description": "A learner’s sitting of an exam (SITTING_STATUSES)"
+  },
+  "inst.exam.sitting.started": "Under way",
+  "@inst.exam.sitting.started": {
+    "description": "A learner’s sitting of an exam (SITTING_STATUSES)"
+  },
+  "inst.exam.sitting.done": "Done",
+  "@inst.exam.sitting.done": {
+    "description": "A learner’s sitting of an exam (SITTING_STATUSES)"
+  },
+  "inst.exam.sitting.absent": "Absent",
+  "@inst.exam.sitting.absent": {
+    "description": "A learner’s sitting of an exam (SITTING_STATUSES)"
+  },
+  "inst.exam.decision.applied": "Applied",
+  "@inst.exam.decision.applied": {
+    "description": "An accommodation’s decision at an exam"
+  },
+  "inst.exam.decision.pending": "Waiting for a decision",
+  "@inst.exam.decision.pending": {
+    "description": "An accommodation’s decision at an exam"
+  },
+  "inst.exam.decision.declined": "Not applied",
+  "@inst.exam.decision.declined": {
+    "description": "An accommodation’s decision at an exam"
+  },
+  "inst.exam.sheet.exam": "Exam sheet",
+  "@inst.exam.sheet.exam": {
+    "description": "A sheet of rubric marks: the oral or practical exam itself, or the short oral check of a written one"
+  },
+  "inst.exam.sheet.check": "Oral check",
+  "@inst.exam.sheet.check": {
+    "description": "A sheet of rubric marks: the oral or practical exam itself, or the short oral check of a written one"
+  },
+  "inst.exam.mode.selection": "Items chosen from the bank",
+  "@inst.exam.mode.selection": {
+    "description": "How variants are made (VARIANT_MODES)"
+  },
+  "inst.exam.mode.parametric": "Own numbers for each paper",
+  "@inst.exam.mode.parametric": {
+    "description": "How variants are made (VARIANT_MODES)"
+  },
+  "inst.exam.per.learner": "One per learner",
+  "@inst.exam.per.learner": {
+    "description": "One variant per learner or per seat (VARIANT_PER)"
+  },
+  "inst.exam.per.seat": "One per seat",
+  "@inst.exam.per.seat": {
+    "description": "One variant per learner or per seat (VARIANT_PER)"
+  },
+  "inst.exam.item.choice": "Multiple choice",
+  "@inst.exam.item.choice": {
+    "description": "How an item is answered (ITEM_KINDS)"
+  },
+  "inst.exam.item.short": "Short answer",
+  "@inst.exam.item.short": {
+    "description": "How an item is answered (ITEM_KINDS)"
+  },
+  "inst.exam.item.open": "Open answer",
+  "@inst.exam.item.open": {
+    "description": "How an item is answered (ITEM_KINDS)"
+  },
+  "inst.exam.item.task": "Task",
+  "@inst.exam.item.task": {
+    "description": "How an item is answered (ITEM_KINDS)"
+  },
+  "inst.exam.not_comparable": "Not comparable: an accommodation changed what this exam measures.",
+  "@inst.exam.not_comparable": {
+    "description": "The flag on a result taken with an accommodation that changes what the exam measures"
+  },
+  "inst.exam.no_proctoring": "No camera, no watching: each learner gets their own variant, and a few explain their answers in a short oral check.",
+  "@inst.exam.no_proctoring": {
+    "description": "Shown with the delivery settings: the school does not watch learners by camera; variants and a short oral check stand in for it"
+  },
+  "inst.exam.released_later": "Your marks appear here once your teacher releases the results.",
+  "@inst.exam.released_later": {
+    "description": "Shown to a learner on their oral sheet: the marks appear once a person releases the results"
+  }
+}

@@ -143,8 +143,9 @@ const badge = page => page.evaluate(s => document.querySelector(s)?.textContent?
     const hooks = await page.evaluate(() => [...document.querySelectorAll('noema-inst-notify-hooks h1, noema-inst-notify-hooks h2, noema-inst-notify-hooks label > span, noema-inst-notify-hooks button span, noema-inst-notify-hooks legend b')].map(e => e.textContent.trim()).filter(Boolean));
     const all = [...settings, ...hooks];
     const keyLike = all.filter(w => /^inst\./.test(w) || /^[a-z]+(\.[a-zA-Z_]+){2,}$/.test(w));
-    // words that are the same in a language (Push, Webhooks, E-mail, HTTP) are allowed; the rest must differ from English
-    const SAME = new Set(['Push', 'Webhooks', 'E-mail', 'E-Mail', 'Email', 'Notifications', 'Clear', 'Stop', 'Copy']);
+    // words that are the same in a language (Push, Webhooks, E-mail, HTTP; fr «Notifications», «Messages») are allowed; the
+    // rest must differ from English
+    const SAME = new Set(['Push', 'Webhooks', 'E-mail', 'E-Mail', 'Email', 'Notifications', 'Messages', 'Clear', 'Stop', 'Copy']);
     if (lang === 'en') english = all;
     const same = lang === 'en' ? [] : all.filter((w, i) => english && w === english[i] && !SAME.has(w));
     ok(!keyLike.length && !same.length && all.length > 20, `${lang}: ${all.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);

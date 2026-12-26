@@ -17,6 +17,16 @@ import type { Role } from '../contracts/tenancy.ts';
 import type { ExternalIdEntry, PlannedChange, Roster, RosterRun, RosterSource } from '../contracts/roster.ts';
 import type { AsyncResult } from '../kernel/result.ts';
 
+/** The line of history an enrolment a source ends keeps (inst.enrolment_changes, docs/adr/077). */
+export interface RosterEndHistory {
+  /** the change's id (ec_…) */
+  readonly changeId: string;
+  /** the reason, sealed by the FieldCipher for the context `tenant|changeId|reason` (ROSTER_END_REASON) */
+  readonly reasonSealed: string;
+  /** the manager the run acts for */
+  readonly changedBy: string;
+}
+
 export interface RosterStore {
   sources(tenantId: string): Promise<readonly RosterSource[]>;
   source(tenantId: string, id: string): Promise<RosterSource | null>;
@@ -43,8 +53,13 @@ export interface RosterStore {
 
   /** An enrolment a source makes (no invitation); refused unless a manager of the tenant. */
   enrol(e: Enrolment): Promise<void>;
-  /** End an enrolment a source made, at `at`; false: none in force. */
-  endEnrolment(tenantId: string, id: string, at: number): Promise<boolean>;
+  /**
+   * End an enrolment in force — one a source made, or one of a person whose membership the source ends — at `at` (state
+   * withdrawn), and keep its line of history with it (S1-ENR: every change
+   * of an enrolment has a reason and a row of inst.enrolment_changes): action withdraw, from the state it was in, by
+   * `history.changedBy` with the sealed reason. false: none in force (nothing kept).
+   */
+  endEnrolment(tenantId: string, id: string, at: number, history: RosterEndHistory): Promise<boolean>;
   /**
    * Bring back an ended membership with these roles (a source brings back a person it removed); a manager of the tenant.
    * false: no ended membership of the person.

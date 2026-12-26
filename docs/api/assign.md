@@ -89,6 +89,625 @@ Example (teacher): Two reviews each, anonymous
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","perWork":2}
 ```
 
+## `assign.cancel_oral_check`
+
+Call off an open oral check (flagged or scheduled). A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/cancel-oral-check` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `OralCheckCancelled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "oralCheckId": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "oralCheckId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "state": {
+      "enum": [
+        "flagged",
+        "scheduled",
+        "done",
+        "cancelled"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "requestedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "scheduledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "place": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "outcome": {
+      "enum": [
+        "explained",
+        "partly",
+        "not_explained"
+      ]
+    },
+    "outcomeReason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "recordedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "classId",
+    "assignmentId",
+    "learnerId",
+    "state",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Not needed
+
+```json
+{"tenantId":"tn_abc123","oralCheckId":"oc_abc123"}
+```
+
+## `assign.check_workload`
+
+Before publishing: what a piece of work does to the homework load of each learner it goes to, across all their classes — on their own due day and in its week, with their limits — and every learner and day it takes over a limit. Over a limit, assign.publish takes acknowledgeOverLimit: true. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/check-workload` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "unestimated": {
+      "type": "boolean"
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
+    "weighed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "overLimit": {
+      "type": "boolean"
+    },
+    "learnersOver": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "measures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "minutesPerDay",
+          "minutesPerWeek",
+          "testsPerDay",
+          "testsPerWeek"
+        ]
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "measure": {
+            "enum": [
+              "minutesPerDay",
+              "minutesPerWeek",
+              "testsPerDay",
+              "testsPerWeek"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "learnerId",
+          "day",
+          "measure",
+          "value",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "conflictCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "needsAcknowledgement": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "assignmentId",
+    "timeZone",
+    "workKind",
+    "weighed",
+    "overLimit",
+    "learnersOver",
+    "days",
+    "measures",
+    "conflicts",
+    "conflictCount"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Is Friday too much?
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
+## `assign.clear_load_limits`
+
+Take a unit’s limits of one scope away (what is above it holds again). The same people as assign.set_load_limits.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/clear-load-limits` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `LoadLimitsCleared` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "scope"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "own": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "enum": [
+              "school",
+              "unit"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          },
+          "setBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "scope",
+          "limits",
+          "setBy",
+          "setAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "above": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "scope": {
+            "enum": [
+              "school",
+              "unit"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "unitId",
+          "scope",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "effective": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "minutesPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10080
+        },
+        "testsPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "testsPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "from": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "minutesPerWeek": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "testsPerDay": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "testsPerWeek": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "own",
+    "above",
+    "effective",
+    "from"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Back to the school’s
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_2bclass1","scope":"unit"}
+```
+
 ## `assign.comment_inline`
 
 A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording; on the version handed in last, or an earlier one named. A teacher of the class or a manager.
@@ -411,6 +1030,17 @@ Input:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "items": {
       "type": "array",
       "items": {
@@ -544,6 +1174,17 @@ Output:
       "type": "integer",
       "minimum": 1,
       "maximum": 1000
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
     },
     "status": {
       "enum": [
@@ -703,6 +1344,17 @@ Input:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "packId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
@@ -849,6 +1501,17 @@ Output:
       "type": "integer",
       "minimum": 1,
       "maximum": 1000
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
     },
     "status": {
       "enum": [
@@ -1008,6 +1671,17 @@ Input:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "packId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
@@ -1155,6 +1829,17 @@ Output:
       "type": "integer",
       "minimum": 1,
       "maximum": 1000
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
     },
     "status": {
       "enum": [
@@ -1367,6 +2052,258 @@ Example (teacher): At random, in threes
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","size":3}
 ```
 
+## `assign.get_class_load`
+
+A class’s load calendar: for each of its learners, the days of a span (1 to 42) with work due across all their classes — minutes, tests, pieces not estimated, the limits it goes over and each piece (another class’s by its class, minutes and kind only) — their weeks and their limits. Its teachers, the managers, and whoever may see the learners of its unit.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-class-load` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 42
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "from",
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "dayCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 42
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tests": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unestimated": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "over": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "minutesPerDay",
+                      "minutesPerWeek",
+                      "testsPerDay",
+                      "testsPerWeek"
+                    ]
+                  }
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "classId": {
+                        "type": "string",
+                        "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "minutes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 600
+                      },
+                      "kind": {
+                        "enum": [
+                          "homework",
+                          "test"
+                        ]
+                      },
+                      "assignmentId": {
+                        "type": "string",
+                        "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "classId",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "day",
+                "minutes",
+                "tests",
+                "over",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "week": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tests": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "over": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "minutesPerDay",
+                      "minutesPerWeek",
+                      "testsPerDay",
+                      "testsPerWeek"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "week",
+                "minutes",
+                "tests",
+                "over"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "learnerId",
+          "limits",
+          "days",
+          "weeks"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "classId",
+    "from",
+    "dayCount",
+    "timeZone",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): This week
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","from":"2027-01-11","days":7}
+```
+
 ## `assign.get_due_for`
 
 What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager. Work due more than 60 days ago is left out, as on the pending-work board; with includeClosed, the 500 newest.
@@ -1531,6 +2468,17 @@ Output:
             "type": "integer",
             "minimum": 1,
             "maximum": 1000
+          },
+          "estimatedMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "workKind": {
+            "enum": [
+              "homework",
+              "test"
+            ]
           },
           "status": {
             "enum": [
@@ -2154,6 +3102,682 @@ Example (learner): My feedback
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
+## `assign.get_learner_load`
+
+One learner’s load calendar across all their classes (your own when no learner is named): the days of a span with work due, their weeks and their limits. The learner, a manager, or a teacher of one of their classes.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-learner-load` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 42
+    }
+  },
+  "required": [
+    "tenantId",
+    "from",
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "dayCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 42
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "minutesPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10080
+        },
+        "testsPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "testsPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tests": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unestimated": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "over": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "minutesPerDay",
+                "minutesPerWeek",
+                "testsPerDay",
+                "testsPerWeek"
+              ]
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "classId": {
+                  "type": "string",
+                  "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 600
+                },
+                "kind": {
+                  "enum": [
+                    "homework",
+                    "test"
+                  ]
+                },
+                "assignmentId": {
+                  "type": "string",
+                  "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "classId",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "day",
+          "minutes",
+          "tests",
+          "over",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "weeks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tests": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "over": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "minutesPerDay",
+                "minutesPerWeek",
+                "testsPerDay",
+                "testsPerWeek"
+              ]
+            }
+          }
+        },
+        "required": [
+          "week",
+          "minutes",
+          "tests",
+          "over"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "from",
+    "dayCount",
+    "timeZone",
+    "learnerId",
+    "limits",
+    "days",
+    "weeks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My next two weeks
+
+```json
+{"tenantId":"tn_abc123","from":"2027-01-11","days":14}
+```
+
+## `assign.get_load_limits`
+
+The homework load limits of a unit of the school (minutes and tests per day and per week): its own (the school’s defaults and the unit’s own), those of the units above it, and what holds there — the lowest of each — with where each comes from. Any member.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-load-limits` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "own": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "enum": [
+              "school",
+              "unit"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          },
+          "setBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "scope",
+          "limits",
+          "setBy",
+          "setAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "above": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "scope": {
+            "enum": [
+              "school",
+              "unit"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "unitId",
+          "scope",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "effective": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "minutesPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10080
+        },
+        "testsPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "testsPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "from": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "minutesPerWeek": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "testsPerDay": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "testsPerWeek": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "own",
+    "above",
+    "effective",
+    "from"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Year 2
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_year2abc"}
+```
+
+## `assign.get_oral_check`
+
+One oral check: staff see why it was asked, the talk, the notes and the judgement; the learner only when and where.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-oral-check` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "oralCheckId": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "oralCheckId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "state": {
+      "enum": [
+        "flagged",
+        "scheduled",
+        "done",
+        "cancelled"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "requestedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "scheduledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "place": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "outcome": {
+      "enum": [
+        "explained",
+        "partly",
+        "not_explained"
+      ]
+    },
+    "outcomeReason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "recordedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "classId",
+    "assignmentId",
+    "learnerId",
+    "state",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The talk
+
+```json
+{"tenantId":"tn_abc123","oralCheckId":"oc_abc123"}
 ```
 
 ## `assign.get_peer_feedback`
@@ -3076,6 +4700,374 @@ Example (teacher): Ana’s work
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","learnerId":"u_ana"}
 ```
 
+## `assign.get_unit_load`
+
+A heat map of a unit (a year group, a section): for each class below it and each day of the span, how many learners go over a limit, the most and the median minutes and the most tests — counts only, nobody named — and the work published over a limit there. A manager, or whoever may see the learners of the unit.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-unit-load` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 42
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "from",
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "dayCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 42
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "learners": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "learnersOver": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maxMinutes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "medianMinutes": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "maxTests": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "day",
+                "learnersOver",
+                "maxMinutes",
+                "medianMinutes",
+                "maxTests"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "classId",
+          "unitId",
+          "name",
+          "learners",
+          "days"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "publishedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "learners": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "measures": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "minutesPerDay",
+                "minutesPerWeek",
+                "testsPerDay",
+                "testsPerWeek"
+              ]
+            }
+          }
+        },
+        "required": [
+          "assignmentId",
+          "classId",
+          "publishedAt",
+          "learners",
+          "days",
+          "measures"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "unitId",
+    "from",
+    "dayCount",
+    "timeZone",
+    "classes",
+    "overrides"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Year 2 this month
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_year2abc","from":"2027-01-04","days":28}
+```
+
+## `assign.get_writing_history`
+
+How a piece of work came in, in order: started, each file added and uploaded, each hand-in (the time that counted, the device’s time, offline, late, how many characters and items) and each time it was asked for again. Facts only — no score, no verdict, no AI detection. The learner, a teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-writing-history` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "submissionId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "enum": [
+        "started",
+        "submitted"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "kind": {
+            "enum": [
+              "started",
+              "file_added",
+              "file_uploaded",
+              "handed_in",
+              "asked_again"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "partId": {
+            "type": "string"
+          },
+          "partKind": {
+            "enum": [
+              "file",
+              "photo",
+              "audio"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "counted": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "deviceAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "offline": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "characters": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "submissionId",
+    "assignmentId",
+    "classId",
+    "learnerId",
+    "status",
+    "version",
+    "events"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Before the talk
+
+```json
+{"tenantId":"tn_abc123","submissionId":"sb_abc123"}
+```
+
 ## `assign.grade_with_rubric`
 
 Grade a learner’s handed-in work with the assignment’s rubric: one level for every criterion, a comment on each if you like, and one on the whole. The points, the late penalty and what is left are worked out from the rubric, never typed in. Grading again adds a grade; the newest counts. The learner is told once. A teacher of the class or a manager.
@@ -3444,6 +5436,17 @@ Output:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "status": {
       "enum": [
         "draft",
@@ -3779,6 +5782,17 @@ Output:
             "minimum": 1,
             "maximum": 1000
           },
+          "estimatedMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "workKind": {
+            "enum": [
+              "homework",
+              "test"
+            ]
+          },
           "status": {
             "enum": [
               "draft",
@@ -3855,6 +5869,189 @@ Output:
 ```
 
 Example (teacher): The class’s work
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
+## `assign.list_oral_checks`
+
+Oral checks with their state, the newest first: the open ones (flagged, scheduled) unless open is false or states are named; of a class or a learner. Staff see those of the classes they teach or oversee (or all, a manager); a learner sees their own scheduled talks — when and where only.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/list-oral-checks` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "flagged",
+          "scheduled",
+          "done",
+          "cancelled"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 4
+    },
+    "open": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "oralChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+          },
+          "submissionId": {
+            "type": "string",
+            "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "state": {
+            "enum": [
+              "flagged",
+              "scheduled",
+              "done",
+              "cancelled"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "requestedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "requestedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 30
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "outcome": {
+            "enum": [
+              "explained",
+              "partly",
+              "not_explained"
+            ]
+          },
+          "outcomeReason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "recordedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "classId",
+          "assignmentId",
+          "learnerId",
+          "state",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "oralChecks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Open checks of 2B
 
 ```json
 {"tenantId":"tn_abc123","classId":"cl_abc123"}
@@ -4157,6 +6354,17 @@ Output:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "status": {
       "enum": [
         "draft",
@@ -4233,7 +6441,7 @@ Example (teacher): As Ana sees it
 
 ## `assign.publish`
 
-Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager; a draft Claude made is published only by a person, which approves it.
+Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager; a draft Claude made is published only by a person, which approves it. Work that takes a learner over a homework load limit (assign.check_workload) is published only with acknowledgeOverLimit: true, and that is recorded (input.constraint, rule over_load_limit, otherwise).
 
 | | |
 |---|---|
@@ -4243,7 +6451,7 @@ Publish a draft: the learners it goes to see it and are told (in the app, and by
 | HTTP | `POST /v1/assign/publish` |
 | MCP | — |
 | Scopes | `assign:write` |
-| Emits | `AssignmentPublished` |
+| Emits | `AssignmentPublished`, `AssignmentPublishedOverLimit` |
 | Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | server |
 
@@ -4260,6 +6468,9 @@ Input:
     "assignmentId": {
       "type": "string",
       "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "acknowledgeOverLimit": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -4383,6 +6594,17 @@ Output:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "status": {
       "enum": [
         "draft",
@@ -4439,6 +6661,39 @@ Output:
     "recipients": {
       "type": "integer",
       "minimum": 0
+    },
+    "overLimit": {
+      "type": "object",
+      "properties": {
+        "learners": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "measures": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "minutesPerDay",
+              "minutesPerWeek",
+              "testsPerDay",
+              "testsPerWeek"
+            ]
+          }
+        }
+      },
+      "required": [
+        "learners",
+        "days",
+        "measures"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -4463,6 +6718,338 @@ Example (teacher): Send it
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
+## `assign.record_oral_check`
+
+After the talk: your notes and your judgement — explained (the learner explained the work as their own), partly, or not_explained — with its reason. A person’s judgement, never a machine’s; nothing goes to the learner’s family. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/record-oral-check` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `OralCheckRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "oralCheckId": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "outcome": {
+      "enum": [
+        "explained",
+        "partly",
+        "not_explained"
+      ]
+    },
+    "outcomeReason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "tenantId",
+    "oralCheckId",
+    "notes",
+    "outcome",
+    "outcomeReason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "state": {
+      "enum": [
+        "flagged",
+        "scheduled",
+        "done",
+        "cancelled"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "requestedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "scheduledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "place": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "outcome": {
+      "enum": [
+        "explained",
+        "partly",
+        "not_explained"
+      ]
+    },
+    "outcomeReason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "recordedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "classId",
+    "assignmentId",
+    "learnerId",
+    "state",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Explained well
+
+```json
+{"tenantId":"tn_abc123","oralCheckId":"oc_abc123","notes":"Walked me through the sources and the second argument; rewrote a paragraph on the spot.","outcome":"explained","outcomeReason":"Knew the work in depth and could extend it."}
+```
+
+## `assign.request_oral_check`
+
+Flag a piece of handed-in work for a short oral check (a talk about the work, instead of proctoring), saying why — staff only see it until the talk is scheduled. One open check per piece of work. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/request-oral-check` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `OralCheckRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "tenantId",
+    "submissionId",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "state": {
+      "enum": [
+        "flagged",
+        "scheduled",
+        "done",
+        "cancelled"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "requestedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "scheduledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "place": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "outcome": {
+      "enum": [
+        "explained",
+        "partly",
+        "not_explained"
+      ]
+    },
+    "outcomeReason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "recordedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "classId",
+    "assignmentId",
+    "learnerId",
+    "state",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Talk about the essay
+
+```json
+{"tenantId":"tn_abc123","submissionId":"sb_abc123","reason":"Much beyond the drafts we saw in class; ask how the argument was built."}
 ```
 
 ## `assign.request_resubmission`
@@ -4565,6 +7152,267 @@ Example (teacher): Units again, by Friday
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","learnerId":"u_ana","reason":"Redo questions 2 and 3 with units.","dueAt":"2026-03-06T16:00:00.000Z"}
+```
+
+## `assign.schedule_oral_check`
+
+When and where the talk is (5 to 30 minutes); it may be moved while scheduled. The learner then sees when and where (never why); the app sends nothing — you tell them. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/schedule-oral-check` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `OralCheckScheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "oralCheckId": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "place": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "tenantId",
+    "oralCheckId",
+    "at",
+    "minutes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^oc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "state": {
+      "enum": [
+        "flagged",
+        "scheduled",
+        "done",
+        "cancelled"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "requestedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "scheduledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "place": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "outcome": {
+      "enum": [
+        "explained",
+        "partly",
+        "not_explained"
+      ]
+    },
+    "outcomeReason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "recordedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "classId",
+    "assignmentId",
+    "learnerId",
+    "state",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Tuesday after class
+
+```json
+{"tenantId":"tn_abc123","oralCheckId":"oc_abc123","at":"2027-01-12T13:00:00Z","minutes":10,"place":"Room 12"}
+```
+
+## `assign.set_estimate`
+
+How long a piece of work is expected to take, in minutes (null: not estimated; it counts no minutes), and whether it is homework or a test: what the homework load counts. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/set-estimate` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `AssignmentEstimateSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "estimatedMinutes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "estimatedMinutes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    }
+  },
+  "required": [
+    "assignmentId",
+    "workKind"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): A 40-minute test
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","estimatedMinutes":40,"workKind":"test"}
 ```
 
 ## `assign.set_late_policy`
@@ -4746,6 +7594,17 @@ Output:
       "minimum": 1,
       "maximum": 1000
     },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
+    },
     "status": {
       "enum": [
         "draft",
@@ -4818,6 +7677,335 @@ Example (teacher): 10% a day, at most 30%
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","policy":{"kind":"penalty","perDay":10,"max":30}}
+```
+
+## `assign.set_load_limits`
+
+Set a unit’s homework load limits (null or absent: none of that measure here): scope school — the school’s defaults, usually on a year group, a manager only; scope unit — the unit’s own, also whoever may manage the unit, only lower. No limit may be above one higher up (input.constraint, rule limit_raises). Setting it again replaces it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/set-load-limits` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `LoadLimitsSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit"
+      ]
+    },
+    "minutesPerDay": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1440
+    },
+    "minutesPerWeek": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 10080
+    },
+    "testsPerDay": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 20
+    },
+    "testsPerWeek": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 50
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "scope"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "own": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "enum": [
+              "school",
+              "unit"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          },
+          "setBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "scope",
+          "limits",
+          "setBy",
+          "setAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "above": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "scope": {
+            "enum": [
+              "school",
+              "unit"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "minutesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "minutesPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              "testsPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "testsPerWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "unitId",
+          "scope",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "effective": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "minutesPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10080
+        },
+        "testsPerDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "testsPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "from": {
+      "type": "object",
+      "properties": {
+        "minutesPerDay": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "minutesPerWeek": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "testsPerDay": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "testsPerWeek": {
+          "type": "object",
+          "properties": {
+            "unitId": {
+              "type": "string",
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "scope": {
+              "enum": [
+                "school",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "unitId",
+            "scope"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "own",
+    "above",
+    "effective",
+    "from"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Year 2: 90 minutes a day, 2 tests a week
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_year2abc","scope":"school","minutesPerDay":90,"testsPerWeek":2}
 ```
 
 ## `assign.set_rubric`
@@ -5196,6 +8384,17 @@ Output:
       "type": "integer",
       "minimum": 1,
       "maximum": 1000
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "workKind": {
+      "enum": [
+        "homework",
+        "test"
+      ]
     },
     "status": {
       "enum": [

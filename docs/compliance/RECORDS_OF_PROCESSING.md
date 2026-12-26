@@ -278,3 +278,49 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their messages, read marks, received announcements and the
   guardian choices by or about them are deleted, and their name on the conversations and announcements that stay is
   anonymised; their conversations, messages, received announcements and guardian choices are part of their export.
+
+### P26 · Homework load and oral checks
+
+- **Tasks:** S1-ASG.
+- **Subjects and data:** learners: the work due for them across their classes (estimated minutes, kind, due day) and the
+  days and weeks it goes over a limit; oral checks of their work: why it was asked, when, how long and where the talk is,
+  the teacher's notes, judgement and its reason; staff: the limits they set, the work they published over a limit
+  (counts only), the checks they asked for, scheduled, recorded or called off.
+- **Retention:** closed oral checks after the retention category `oral_checks` (365 days by default, 30 to 1825), and with
+  the work they are about; limits and the records of work published over a limit with the tenant; on a learner's erasure
+  their oral checks are deleted and staff names on the rest are anonymised; their oral checks are part of their export.
+
+### P27 · A school's exams: the item bank, variants, accommodations and oral sheets
+
+- **Tasks:** S1-ASM.
+- **Subjects and data:** staff: the items, versions, exams, blueprints and variants they made; learners: the exams they sit,
+  their variant, minutes and room, the accommodations an exam applies to them (sealed, read from their student record,
+  P20) and whether their result is comparable, the levels and notes their oral and practical sheets give them, and who gave
+  them when; guardians read their ward's.
+- **Retention:** with the tenant; on a person's erasure their sittings and marks are deleted, and their name on the items,
+  versions, exams, plans, variants, sittings and marks that stay is anonymised; their sittings (without the sealed
+  accommodations, which the record's own export carries) and marks are part of their export.
+
+### P28 · Office hours, their bookings and the staff's public profiles
+
+- **Tasks:** S1-OFF.
+- **Subjects and data:** members of the staff: their weekly office hours (times, a room of the school or the link to an
+  outside video call, days off) and their profile, part by part with who may see each (name, role and title, photo,
+  subjects, a short text about them, qualifications, languages, the classes they teach this term, and an e-mail address or
+  phone number only if they switch it on); learners, guardians and staff who book: who meets whom and when, who booked it
+  (a guardian for a ward), a short note, cancellations and their reason; for a learner under 18, that the booking is theirs
+  (so their guardians may read it).
+- **Retention:** with the tenant; on a person's erasure their office hours, the bookings they are in as staff member or
+  attendee and their profile are deleted, and their name as the one who booked or cancelled others' bookings is
+  anonymised; their office hours, bookings and profile settings are part of their export.
+
+### P29 · Calendar feeds
+
+- **Tasks:** L4-ICS.
+- **Subjects and data:** members of a school who connect a feed: its version, the hash of its secret address, the kinds it
+  holds, when it was made, changed, last fetched and disconnected. What a feed shows (their own and, for a guardian, their
+  ward's lessons, syllabus days, openings, due times, exams, office-hour bookings and school calendar, with the ward's
+  name) is read from P8 (due times), P9 (a ward's pending work), P19 (the school's calendar), P23 (the timetable,
+  syllabus and releases), P27 (exams) and P28 (office hours) on each fetch and not kept.
+- **Retention:** with the tenant while the person is a member; on a person's erasure their feeds are deleted; a feed is
+  not part of the export (it holds nothing about the person but a hash, a version and the kinds).

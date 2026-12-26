@@ -83,5 +83,6 @@
   "inst.enrol.part.details": "Στοιχεία",
   "inst.enrol.part.accommodations": "Διευκολύνσεις",
   "inst.enrol.part.plan": "Εξατομικευμένο πρόγραμμα",
-  "inst.enrol.part.guardians": "Κηδεμόνες"
+  "inst.enrol.part.guardians": "Κηδεμόνες",
+  "inst.enrol.history.reason.roster_sync": "Έληξε με συγχρονισμό του μητρώου του σχολείου"
 }

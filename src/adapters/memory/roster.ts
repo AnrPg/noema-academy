@@ -9,7 +9,7 @@ import { policyOf, rowAllowed, type RowFacts, type RowRule, type TablePolicy } f
 /** a table's rule for changing a row (none: nothing may change) */
 const NOBODY_RULE: RowRule = { any: [] };
 const updateOf = (p: TablePolicy): RowRule => p.update ?? NOBODY_RULE;
-import type { Enrolment } from '../../contracts/enrolment.ts';
+import type { Enrolment, EnrolmentChange } from '../../contracts/enrolment.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import { withUnit } from './enrolment.ts';
@@ -43,7 +43,14 @@ const mapKey = (e: Pick<ExternalIdEntry, 'tenantId' | 'sourceId' | 'kind' | 'ext
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
 export function rosterFor(
-  db: { t: RosterTables & { enrolments: Enrolment[]; members: Map<string, Membership>; orgUnits: Map<string, OrgUnit> } },
+  db: {
+    t: RosterTables & {
+      enrolments: Enrolment[];
+      enrolmentChanges: EnrolmentChange[];
+      members: Map<string, Membership>;
+      orgUnits: Map<string, OrgUnit>;
+    };
+  },
   f: RowFacts,
 ): RosterStore {
   const P = {
@@ -52,6 +59,7 @@ export function rosterFor(
     chg: policyOf('roster_changes'),
     map: policyOf('external_ids'),
     enr: policyOf('enrolments'),
+    hist: policyOf('enrolment_changes'),
     mem: policyOf('memberships'),
   };
   const t = (tenantId: string) => ({ tenant_id: tenantId });
@@ -139,12 +147,33 @@ export function rosterFor(
       db.t.enrolments.push(filled);
       return Promise.resolve();
     },
-    endEnrolment(tenantId, id, at) {
+    endEnrolment(tenantId, id, at, history) {
       const i = db.t.enrolments.findIndex(e => e.id === id && e.tenantId === tenantId && e.until === null);
       const e = db.t.enrolments[i];
       if (!e || !rowAllowed(updateOf(P.enr), { tenant_id: e.tenantId, invitation_id: e.invitationId }, f)) return Promise.resolve(false);
+      // its line of history (inst.enrolment_changes): withdraw, from the state it was in, by the run's manager
+      const change: EnrolmentChange = {
+        id: history.changeId,
+        tenantId: e.tenantId,
+        enrolmentId: e.id,
+        personId: e.personId,
+        action: 'withdraw',
+        fromState: e.state,
+        toState: 'withdrawn',
+        fromClassId: e.classId,
+        toClassId: null,
+        nextEnrolmentId: null,
+        unitId: e.unitId,
+        destination: null,
+        reasonSealed: history.reasonSealed,
+        changedBy: history.changedBy,
+        changedAt: at,
+      };
+      const row = { tenant_id: change.tenantId, person_id: change.personId, unit_id: change.unitId, changed_by: change.changedBy };
+      if (!rowAllowed(P.hist.insert, row, f)) return refused('this line of history');
       // ended by its source: withdrawn (the lifecycle's state of an enrolment that ended, S1-ENR)
       db.t.enrolments[i] = { ...e, until: at, state: 'withdrawn', suspendedUntil: null, revision: e.revision + 1, updatedAt: at };
+      db.t.enrolmentChanges.push(change);
       return Promise.resolve(true);
     },
     activateMembership(tenantId, personId, roles, now) {
