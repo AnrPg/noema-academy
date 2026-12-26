@@ -1,5 +1,18 @@
-# A small fake Fusion design: the L-bracket of the example task fusion-first-bracket (tools/activities_examples/), as the
-# Fusion API would show it. Internal units, as Fusion's API gives them: cm, cm², cm³, kg, radians.
+# Small fake Fusion designs, as the Fusion API would show them. Internal units, as Fusion's API gives them: cm, cm², cm³,
+# kg, radians.
+#
+# bracket(): the finished bracket of the example task fusion-first-bracket (tools/activities_examples/): a steel plate,
+# 60 × `width` × `thickness`, 2 mm fillets on its four vertical edges, a 6 mm hole through its middle. Its snapshot is
+# fakes/bracket-snapshot.json, which make_fixture.py writes and copies to tests/fixtures/fusion/first-bracket.json (the
+# fixture the web app's tests grade the task on).
+#
+#   Base (XY plane): the rectangle, 60 mm × `width`, fully constrained
+#   Extrude1: New body, distance `thickness` = 5 mm
+#   Fillet1: the four vertical edges, 2 mm
+#   HolePoint (on the top face): one point, 30 mm and 20 mm from the edges
+#   Hole1: Ø 6 mm, through all
+#
+# l_bracket(): an L-bracket with more kinds of features, for the snapshot's own tests:
 #
 #   Sketch1 (XY plane): the L profile, 80 × 60 mm legs, 5 mm thick, fully constrained
 #   Extrude1: New body, distance `width` = 40 mm
@@ -124,8 +137,55 @@ def component(name, bodies=(), sketches=(), occurrences=(), joints=(), part_numb
     return Obj("Component", **props)
 
 
-def bracket(modified=False, calls=None):
-    """The finished bracket: a parametric part design with one body. `calls` collects the accuracies asked for."""
+def bracket(modified=True, calls=None):
+    """The example task's finished bracket (fusion-first-bracket): a parametric part design with one steel body, modified
+    since its save of 2026-12-26 13:58:12 UTC. `calls` collects the accuracies asked for."""
+    calls = [] if calls is None else calls
+    r, hole_r, t = 0.2, 0.3, 0.5  # cm: the fillets, the hole, the thickness
+    corner = r * r * (4 - math.pi) / 4  # cm²: what a fillet takes from a corner of the rectangle
+    face = 6.0 * 4.0 - 4 * corner - math.pi * hole_r ** 2
+    volume = face * t  # cm³
+    perimeter = 2 * (6.0 - 2 * r) + 2 * (4.0 - 2 * r) + 2 * math.pi * r
+    area = 2 * face + perimeter * t + 2 * math.pi * hole_r * t  # cm²
+    mass = volume * 7.85 / 1000.0  # kg; steel 7.85 g/cm³
+    p = {
+        "width": param("width", "40 mm", 4.0, "mm", user=True),
+        "thickness": param("thickness", "5 mm", 0.5, "mm", user=True, comment="plate", favorite=True),
+        "d1": param("d1", "60 mm", 6.0, "mm"),
+        "d2": param("d2", "width", 4.0, "mm"),
+        "d3": param("d3", "thickness", 0.5, "mm"),
+        "d4": param("d4", "0 deg", 0.0, "deg"),
+        "d5": param("d5", "2 mm", 0.2, "mm"),
+        "d6": param("d6", "30 mm", 3.0, "mm"),
+        "d7": param("d7", "20 mm", 2.0, "mm"),
+        "d8": param("d8", "6 mm", 0.6, "mm"),
+    }
+    b = body("Body1", volume, area, mass, (6.0, 4.0, 0.5), material="Steel", appearance="Steel - Satin", faces=11,
+             edges=27, calls=calls)
+    xy = Obj("ConstructionPlane", name="XY")
+    top = Obj("BRepFace")
+    base = Obj("Sketch", name="Base", referencePlane=xy, profiles=Coll([None]), sketchCurves=Coll([None] * 4),
+               geometricConstraints=Coll([None] * 8), sketchDimensions=Coll([dim(p["d1"]), dim(p["d2"])]),
+               isFullyConstrained=True)
+    point_sk = Obj("Sketch", name="HolePoint", referencePlane=top, profiles=Coll([]), sketchCurves=Coll([]),
+                   geometricConstraints=Coll([None] * 2), sketchDimensions=Coll([dim(p["d6"]), dim(p["d7"])]),
+                   isFullyConstrained=True)
+    root = component("Bracket", bodies=[b], sketches=[base, point_sk], material="Steel", calls=calls,
+                     root_phys=(volume, mass, area))
+    ext1 = feature("ExtrudeFeature", "Extrude1", root, operation=FeatureOperations.NewBodyFeatureOperation,
+                   extentOne=Obj("DistanceExtentDefinition", distance=p["d3"]), taperAngleOne=p["d4"])
+    fil1 = feature("FilletFeature", "Fillet1", root, edgeSets=Coll([Obj("ConstantRadiusFilletEdgeSet", radius=p["d5"])]))
+    hole1 = feature("HoleFeature", "Hole1", root, holeDiameter=p["d8"], extentDefinition=Obj("ThroughAllExtentDefinition"))
+    tl = [tl_item(0, base), tl_item(1, ext1), tl_item(2, fil1), tl_item(3, point_sk), tl_item(4, hole1)]
+    timeline = Obj("Timeline", count=len(tl), item=lambda k: tl[k] if 0 <= k < len(tl) else None, markerPosition=len(tl))
+    # 1798293492 = 2026-12-26T13:58:12Z
+    doc = document(modified=modified, date_modified=1798293492)
+    return design(root, [root], list(p.values()), timeline, doc=doc)
+
+
+def l_bracket(modified=False, calls=None):
+    """An L-bracket with a pattern, a chamfer, an angle and a unitless parameter: a parametric part design with one body.
+    `calls` collects the accuracies asked for."""
     calls = [] if calls is None else calls
     # 675 mm² L section × 40 mm − 2 holes Ø6.5 × 5 mm; aluminium 2.7 g/cm³
     hole = math.pi * 0.325 ** 2 * 0.5

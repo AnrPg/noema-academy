@@ -6,10 +6,10 @@
 name: companion
 on:
   pull_request:
-    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'i18n/companion/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
   push:
     branches: [main]
-    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'i18n/companion/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
     tags: ['companion-v*']
   workflow_dispatch:
     inputs:
@@ -82,6 +82,8 @@ jobs:
         run: python3 -m unittest discover -s companion/fusion-addin/tests -v
       - name: the fixture snapshot is current
         run: python3 companion/fusion-addin/fakes/make_fixture.py --check
+      - name: the Blender probe's paths, on POSIX as on the server and on Windows as on the learner's computer
+        run: python3 tests/blender_probe_paths.py
       - name: py_compile and the manifest
         run: |
           python3 -m py_compile companion/fusion-addin/NoemaBridge/*.py
@@ -141,6 +143,10 @@ jobs:
         run: |
           (cd companion && npm ci --no-audit --no-fund && npm run build)
           (cd companion/src-tauri && cargo build --locked)
+      - name: the bridge cross test — the add-in itself (NoemaBridge.py, fake adsk, fake bracket) against the Companion's listener (companion/BRIDGE.md)
+        working-directory: companion/src-tauri
+        env: { NOEMA_BRIDGE_CROSS: require }
+        run: cargo test --locked --lib bridge_cross -- --nocapture
       - name: e2e — who may call, the bridge, pairing, the add-in install, a fake Fusion snapshot, grants, files, Blender, rate limits
         run: xvfb-run -a node --test --test-reporter=spec --experimental-strip-types --no-warnings companion/tests/e2e/local-api.test.mjs
 

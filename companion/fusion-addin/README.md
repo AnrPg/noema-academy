@@ -12,7 +12,7 @@ companion/fusion-addin/
     NoemaBridge.py             run()/stop(): the custom event `noema.snapshot` and the bridge thread (imports adsk)
     bridge_client.py           the socket side: dial out, authenticate, serve requests (standard library only)
     snapshot.py                pure functions: a duck-typed Design → the snapshot (no adsk import)
-    bridge.json                written by the Companion at install, never shipped: {"port", "secret", "auth"?}
+    bridge.json                written by the Companion at install, never shipped: {"port", "secret", "auth": "hmac", …}
   fakes/                       a fake `adsk` package and fake designs (bracket.py) for the tests
     bracket-snapshot.json      what the add-in answers for the fake bracket (made by fakes/make_fixture.py)
   tests/                       python unittest: snapshot shape, units, caps, time box, the bridge, the add-in's threads
@@ -56,34 +56,28 @@ manifest, never `__pycache__`.
   4 decimals. A parameter's `value` is converted by its `unit`: length → mm, length² → mm², length³ → mm³, deg/rad →
   degrees. Unitless and other units are left as they are. `expression` is kept as the learner typed it.
 
-## Bridge protocol (as built here; companion/BRIDGE.md wins when it exists)
+## Bridge protocol
 
-`companion/BRIDGE.md` did not exist when this was written. What follows is plan §3b, plus the HMAC handshake that §3b's
-`hmac` import implies. The Companion's side so far (`companion/src-tauri/src/limits.rs`) has a 4 KiB hello cap, a 5 s hello
-deadline and protocol version 1, all compatible with this.
+`companion/BRIDGE.md` is the protocol, and it wins over this summary. `bridge_client.py` follows it exactly, and
+`companion/tests/e2e/bridge_cross.test.mjs` (CI job e2e-linux) runs this client against the Companion's own listener.
 
 - **Transport:** TCP to `127.0.0.1:<port>`. The port comes from `bridge.json`, which the add-in rereads before every
   connection, so the Companion may move the port (fallback 47617–47620) or rotate the secret. Messages are
   newline-delimited JSON, UTF-8 (the add-in writes ASCII). Requests are at most 64 KiB. An answer is at most 1 MiB plus
   its envelope.
-- **`bridge.json`:** `{"port": 1024–65535, "secret": 16–512 chars, "auth"?: "hmac" | "secret" | "auto"}` (default
-  `auto`). The Companion writes it at install (0600 on macOS, plan §1d).
-- **Handshake, `auth: "hmac"`** (recommended; the secret never crosses the socket, and a program squatting the port
-  learns nothing):
-  1. Companion → `{"challenge": "<16–256 chars>"}`
+- **`bridge.json`:** `{"port": 1024–65535, "secret": 16–512 chars, "auth"?: "hmac"}`; other keys (`bridge`, `host`,
+  `companion`) are ignored. Another `auth` is refused (the add-in stays `no-config`). The Companion writes it at install
+  and at each start (0600 on macOS and Linux, plan §1d).
+- **Handshake, HMAC only** (the secret never crosses the socket, and a program squatting the port learns nothing):
+  1. Companion → `{"challenge": "<16–256 chars>"}`; the add-in waits 5 s for it, then hangs up.
   2. add-in → `{"hello":"fusion","v":1,"fusion":"<app.version>","addin":"1.0.0","proof":HMAC(secret,"noema-bridge/1 fusion <challenge>"),"challenge":"<32 hex>"}`
-  3. Companion → `{"welcome": HMAC(secret, "noema-bridge/1 companion <add-in's challenge>")}`. The add-in checks it
-     with `hmac.compare_digest` and hangs up if it is wrong.
+  3. Companion → `{"welcome": HMAC(secret, "noema-bridge/1 companion <add-in's challenge>"),"companion":"<version>"}`.
+     The add-in checks it with `hmac.compare_digest` and hangs up if it is wrong.
 
-  HMAC means HMAC-SHA256 with the UTF-8 secret as key, in lowercase hex.
-- **Handshake, `auth: "secret"`** (plan §3b literally): add-in → `{"hello":"fusion","v":1,"fusion":…,"addin":…,"secret":"<secret>"}`,
-  then Companion → `{"ok": true}`.
-- **`auth: "auto"`:** if a challenge arrives within 1.5 s of connecting, the add-in uses `hmac`, otherwise `secret`. This
-  lets the add-in work with either Companion until BRIDGE.md settles it. **Open item:** the Companion should send the
-  challenge and write `"auth":"hmac"`.
+  HMAC means HMAC-SHA256 with the UTF-8 secret as key, in lowercase hex. There is no plain-secret hello.
 - **Requests** (Companion → add-in, one at a time; the add-in answers each with the same `id`, `[A-Za-z0-9_.:-]{1,64}`):
   - `{"id","op":"ping"}` → `{"id","pong":true,"fusion","addin"}`
-  - `{"id","op":"snapshot","nonce":"[A-Za-z0-9_-]{8,128}","until":<epoch ms, or a number of ms below 10^12>,"parts"?:["parameters",…]}`
+  - `{"id","op":"snapshot","nonce":"[A-Za-z0-9_-]{8,128}","until":<a budget in ms>,"parts"?:["parameters",…]}`
     → `{"id","line":"NOEMA-PROBE <nonce> <json>"}`. `parts` limits what is read (app, document, parameters, timeline (with
     timelineMarker), features, sketches, components, joints, mass; unknown names are ignored; `app` always comes).
   - Errors: `{"id","error":"bad-request"|"bad-nonce"|"unknown-op"}`. The `id` is `null` when the request had no valid id.
@@ -168,12 +162,12 @@ numbers from Autodesk's reference.
 
 ## Assumptions and open items
 
-1. **Bridge protocol:** see above. BRIDGE.md, when written, wins: the Companion's side should send the HMAC challenge.
+1. **Bridge protocol:** companion/BRIDGE.md; the cross test keeps both sides to it.
 2. **The line's JSON is the `fusion` part itself**, with `partial` as one of its keys. This is what `parseFusionProbe`
    reads. The partial keys are `fusion` or `fusion.<part>`, and the codes are `fusion.busy`, `fusion.timeout`,
    `fusion.too_big` and `fusion.no_design`.
-3. **`until`**: a value above 10¹² is a deadline in epoch ms. Anything else is a budget in ms. Both are capped at 8 s, and
-   250 ms is the least.
+3. **`until`** is a budget in ms, never a deadline: the Companion sends what the page asked (1000–8000 ms), and the add-in
+   clamps it to 250–8000 ms.
 4. **Features come from the timeline,** so a direct design lists none, and features inside a collapsed timeline group may
    not be listed (Timeline.item may return the group; to check in real Fusion, MANUAL_TEST step 6).
 5. **`health`** is `ok` for Healthy, Suppressed and RolledBack, `warning`, `error`, or `null` for Unknown.

@@ -32,7 +32,7 @@
           "additionalProperties": false,
           "properties": {
             "code": {
-              "description": "error.rs WIRE (the contract's COMPANION_WIRE_ERRORS) and EXTRA",
+              "description": "error.rs WIRE (the contract's COMPANION_WIRE_ERRORS)",
               "enum": [
                 "origin",
                 "host",
@@ -626,6 +626,7 @@
     "denied": 403,
     "exists": 409,
     "host": 421,
+    "internal": 500,
     "no_grant": 404,
     "origin": 403,
     "outside_grant": 403,
@@ -637,11 +638,8 @@
     "sha256": 422,
     "timeout": 504,
     "too_large": 413,
-    "unpaired": 401
-  },
-  "x-errors-extra": {
-    "internal": 500,
     "unavailable": 502,
+    "unpaired": 401,
     "unsupported": 501
   },
   "x-limits": {
@@ -649,6 +647,7 @@
     "blenderMs": 30000,
     "blobBytes": 33554432,
     "bodyBytes": 65536,
+    "bridgeSlackMs": 1500,
     "callsPerMinute": 60,
     "deviceLabel": 64,
     "events": 100,
@@ -661,6 +660,7 @@
     "pairTries": 5,
     "pairsPerHour": 10,
     "pathChars": 200,
+    "probeMinMs": 1000,
     "purpose": 64,
     "targets": 8,
     "tokenBytes": 32

@@ -14,7 +14,7 @@ import {
   type ToolEnvironment,
 } from '../../contracts/tool-task.ts';
 import { readQueries, type ToolQuery } from '../../contracts/tool-sql.ts';
-import type { PrepareReceipt, ToolGateway } from '../../ports/tool.ts';
+import type { PrepareReceipt, ToolCheckRequest, ToolGateway } from '../../ports/tool.ts';
 
 export interface TaskStep {
   readonly id: string;
@@ -55,6 +55,15 @@ export interface TaskModel {
   readonly workspace: TaskWorkspace | null;
   /** the workspace is a streamed desktop (desktop@1, docs/TOOL_TASKS.md §20) */
   readonly desktop: boolean;
+  /** environment companion (docs/adr/078): the task folder's name and what Blender's probe reads there, as the pack says */
+  readonly local: TaskLocal | null;
+}
+
+/** a task's `local` (docs/adr/078 "The pack's local"): the folder inside the learner's granted folder (default the activity's
+    id) and the probe's targets in it */
+export interface TaskLocal {
+  readonly folder: string | null;
+  readonly targets: readonly string[];
 }
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -101,7 +110,14 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
           }
         : null,
     desktop: !!desc.desktop,
+    local: readLocal(act.local),
   };
+}
+
+function readLocal(v: unknown): TaskLocal | null {
+  if (!isObj(v)) return null;
+  const probe = isObj(v.probe) ? v.probe : {};
+  return { folder: typeof v.folder === 'string' && v.folder ? v.folder : null, targets: strs(probe.targets) };
 }
 
 /** what a check could not read: a part of the tool (its top key: "sql", "datasets") and why (warehouse.not_running, scope.missing,
@@ -239,8 +255,9 @@ export interface TaskSession {
   /** make the task's starting state (LocalStack only: Noema creates nothing in a learner's own account) */
   prepare(): AsyncResult<PrepareReceipt>;
   /** observe the tool and grade every check: closes the steps whose checks hold and moves to the first open one */
-  /** scope: where inside the tool to look (terminal@1: the learner's workspace) */
-  check(o?: { readonly scope?: string }): AsyncResult<LastCheck>;
+  /** scope: where inside the tool to look (terminal@1: the learner's workspace); local: the task folder on the learner's
+      computer (environment companion: Blender's targets are read there) */
+  check(o?: { readonly scope?: string; readonly local?: ToolCheckRequest['local'] }): AsyncResult<LastCheck>;
   /** remove what prepare made */
   reset(): AsyncResult<void>;
   /** the state to keep (the activity protocol's "state") and to start from again */
@@ -339,6 +356,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
           environment,
           ...(task.region ? { region: task.region } : {}),
           ...(o.scope ? { scope: o.scope } : {}),
+          ...(o.local ? { local: o.local } : {}),
           assertions: graded,
           ...(task.queries.length ? { queries: task.queries } : {}),
           hintsUsed: used(),

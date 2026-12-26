@@ -3,9 +3,14 @@
 Plan phase 6 §1a, §1d, §3b; ADR 077/078. This file is the protocol. Both sides follow it:
 
 - the Companion: `companion/src-tauri/src/bridge.rs` (listener), `programs/fusion.rs` (install, `bridge.json`);
-- the add-in: `companion/fusion-addin/NoemaBridge/bridge_client.py`.
+- the add-in: `companion/fusion-addin/NoemaBridge/bridge_client.py`;
+- the page: `src/adapters/companion-http/companion.ts` (how long it waits for `POST /v1/observe`), with the numbers of
+  `COMPANION_LIM` in `src/contracts/companion.ts`.
 
-If code and this file disagree, this file wins and the code is fixed.
+If code and this file disagree, this file wins and the code is fixed. The cross test `bridge_cross_the_add_in_itself`
+(`companion/src-tauri/src/bridge.rs`, run with `NOEMA_BRIDGE_CROSS=require` by CI job e2e-linux) runs the add-in itself —
+NoemaBridge.py with the fake adsk and the fake bracket (`companion/fusion-addin/fakes/fake_fusion.py`) — against the
+Companion's listener and the `bridge.json` the Companion writes.
 
 ## Why a bridge
 
@@ -30,8 +35,8 @@ The file has mode 0600 on macOS and Linux. Windows keeps it in the user's own `%
   first free one of 47617–47620.
 - `secret`: 32 random bytes in hex, made once and kept in the OS keychain (Keychain, Credential Manager, Secret Service).
   Without a keychain it goes in a 0600 file. It authorises **only** this bridge, never the HTTP API.
-- `auth`: always `"hmac"`. The add-in also knows `"secret"` and `"auto"` (W3's fallbacks); the Companion never asks for
-  them.
+- `auth`: always `"hmac"`, the only handshake there is. The add-in reads a file without `auth` as `"hmac"` and refuses
+  one with any other value (it stays `no-config`): there is no plain-secret hello, so the secret never crosses the socket.
 - The add-in ignores keys it does not know (`bridge`, `host`, `companion`). It always dials `127.0.0.1`, whatever `host`
   says. It rereads the file before every connection.
 
@@ -58,7 +63,8 @@ The file has mode 0600 on macOS and Linux. Windows keeps it in the user's own `%
    `{"welcome":proof("companion", <add-in's challenge>),"companion":"<version>"}`
 
    The add-in checks `welcome` with `hmac.compare_digest` and hangs up if it is wrong. A program squatting the port learns
-   nothing it could replay.
+   nothing it could replay. The add-in waits 5 s for the challenge and for the welcome; without them it hangs up and
+   dials again later (back-off 1, 2, 4, 8, 15, 30 s; 1 s again after a session that authenticated).
 4. Anything else (a wrong proof, a browser's `GET / HTTP/1.1`, a port scan): the Companion closes the connection and sends
    no answer. A browser cannot get past step 2: it does not have the secret, and it cannot speak raw TCP.
 
@@ -70,9 +76,12 @@ Every request has a string `id` (`[A-Za-z0-9_.:-]{1,64}`; the Companion sends `r
 - **ping**: `{"id":"r1","op":"ping"}` → `{"id":"r1","pong":true,"fusion":"…","addin":"…"}`
 - **snapshot**: `{"id":"r2","op":"snapshot","nonce":"<32 hex>","until":<ms>,"parts"?:["parameters",…]}`
   → `{"id":"r2","line":"NOEMA-PROBE <nonce> <json>"}`
-  - `until` is the add-in's time box. A value below 10¹² is a budget in ms; above it, an epoch-ms deadline. The Companion
-    sends a budget: what the page asked (`ms` of `POST /v1/observe`), capped at 8000 (`FUSION_LIM.ms`). The add-in clamps
-    it to 250–8000 ms. The Companion waits 1.5 s longer than the box.
+  - `until` is the add-in's time box: **always a budget in ms**, never a deadline (the two processes share no clock).
+    The Companion sends what the page asked (`ms` of `POST /v1/observe`) clamped to 1000–8000 ms (`COMPANION_LIM.probeMinMs`,
+    `FUSION_LIM.ms`; `companionProbeMs` in the contract, `probe::budget` in Rust). The add-in clamps what it gets to
+    250–8000 ms, keeps 0.3 s of it to write the answer, and answers a missing or non-numeric `until` with the 8 s box and
+    0 or less with the timeout line at once. The Companion waits 1.5 s longer than the box (`COMPANION_LIM.bridgeSlackMs`),
+    and the page waits the box, plus those 1.5 s, plus 1 s for the loopback.
   - `parts`: only when the page named them. These are the snapshot's own parts (app, document, parameters, timeline,
     features, sketches, components, joints, mass); the add-in ignores names it does not know.
   - The line is exactly one line, for this nonce, at most 1 MiB (`FUSION_LIM.bytes`). The Companion checks all three and

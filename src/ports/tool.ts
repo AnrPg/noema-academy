@@ -211,10 +211,11 @@ export interface ToolLinkInput {
   readonly scope?: string;
 }
 
-/** where a learner does one tool's tasks in a course: the free emulator, their own account (asked once per subject), or the
-    program on their own computer through the Companion (docs/adr/078; how the course asks waits for mockup M5) */
-export type ToolPlace = 'emulator' | 'account' | 'computer';
-export const TOOL_PLACES: readonly ToolPlace[] = ['emulator', 'account', 'computer'];
+/** where a learner does one tool's tasks in a course: the free emulator, their own account (asked once per subject), the
+    program on their own computer through the Companion, or a workspace on our server (docs/adr/078; the owner's pick M5 A:
+    a course whose tasks run on this computer or on our server asks once, as the AWS place does) */
+export type ToolPlace = 'emulator' | 'account' | 'computer' | 'server';
+export const TOOL_PLACES: readonly ToolPlace[] = ['emulator', 'account', 'computer', 'server'];
 
 /** the learner's linked tools on this device and their choices (RuntimeHost.toolLinks; Settings › Accounts, docs/UI_MAP.md).
     The secrets stay in DeviceSecrets (src/ports/device-secrets.ts), encrypted; they leave the device only in the header of a

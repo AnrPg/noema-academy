@@ -20,6 +20,7 @@ import {
   COMPANION_LIM,
   COMPANION_PORTS,
   companionAccountTag,
+  companionProbeMs,
   companionSecretName,
   companionWireError,
   readEvents,
@@ -282,9 +283,16 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
       }),
     grants: () => call('GET', '/v1/grants', undefined, v => readGrants(v) ?? undefined),
     requestGrant: (purpose, suggest) => call('POST', '/v1/grants', { purpose, ...(suggest ? { suggest } : {}) }, () => 'pending' as const),
-    // the probe's own time, and a little for the Companion and the loopback
+    // the probe's time box as the Companion clamps it, the Companion's own wait beyond it (Fusion's bridge), and a second for
+    // the loopback and the process
     observe: req =>
-      call('POST', '/v1/observe', req, v => (isObj(v) && typeof v['line'] === 'string' ? v['line'] : undefined), req.ms + 2_000),
+      call(
+        'POST',
+        '/v1/observe',
+        req,
+        v => (isObj(v) && typeof v['line'] === 'string' ? v['line'] : undefined),
+        companionProbeMs(req.program, req.ms) + COMPANION_LIM.bridgeSlackMs + 1_000,
+      ),
     // a download of up to 32 MB from the packs host
     fetchFile: req => call('POST', '/v1/files', req, () => true, 120_000).then(r => (r.ok ? ok(undefined) : r)),
     open: req => call('POST', '/v1/open', req, () => true).then(r => (r.ok ? ok(undefined) : r)),

@@ -240,7 +240,8 @@ impl BridgeHub {
     }
 
     /// Fusion's snapshot: the add-in's `NOEMA-PROBE <nonce> <json>` line, checked (one line, this nonce, ≤ 1 MB).
-    /// `budget_ms`: the add-in's own time box (it answers within it, with `partial` for what it had no time to read).
+    /// `budget_ms`: the add-in's own time box, sent as `until` (always a budget in ms, never a deadline: BRIDGE.md); it
+    /// answers within it, with `partial` for what it had no time to read. `limit`: how long the Companion waits.
     pub async fn snapshot(
         &self,
         nonce: &str,
@@ -381,6 +382,85 @@ mod tests {
         until_connected(&hub, true).await;
         let e = hub.snapshot("nonce-0001", None, 8000, Duration::from_millis(200)).await.unwrap_err();
         assert_eq!(e.code, "timeout");
+    }
+
+    /// The cross test (companion/BRIDGE.md; CI job e2e-linux runs it with NOEMA_BRIDGE_CROSS=require): the add-in itself —
+    /// NoemaBridge.py, bridge_client.py and snapshot.py in the fake adsk with the fake bracket
+    /// (companion/fusion-addin/fakes/fake_fusion.py) — reads the bridge.json the Companion writes, dials this listener,
+    /// passes the HMAC handshake both ways and answers ping and snapshots within the `until` budget. Without python3 it is
+    /// skipped, unless NOEMA_BRIDGE_CROSS=require.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn bridge_cross_the_add_in_itself() {
+        use std::process::Stdio;
+        let python = std::env::var("NOEMA_PYTHON").unwrap_or_else(|_| "python3".into());
+        let required = std::env::var("NOEMA_BRIDGE_CROSS").is_ok_and(|v| v == "require");
+        let has_python = std::process::Command::new(&python)
+            .arg("--version")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        if !has_python {
+            assert!(!required, "NOEMA_BRIDGE_CROSS=require but {python} does not run");
+            eprintln!("bridge_cross: skipped ({python} does not run)");
+            return;
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let (hub, port, seen) = hub().await;
+        let dir = tempfile::tempdir().unwrap();
+        crate::programs::fusion::write_bridge_json(dir.path(), port, SECRET).unwrap();
+        let mut fusion = tokio::process::Command::new(&python)
+            .arg("-I")
+            .arg("-B")
+            .arg(root.join("fusion-addin/fakes/fake_fusion.py"))
+            .arg(dir.path())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        for _ in 0..500 {
+            if hub.connected().is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let peer = hub.connected().expect("the add-in connected and passed the handshake");
+        assert_eq!(peer, Peer { fusion: Some("2.0.24518".into()), addin: Some("1.0.0".into()) });
+
+        let pong = hub.request("ping", json!({}), Duration::from_secs(5)).await.unwrap();
+        assert_eq!(pong["pong"], true);
+        assert_eq!(pong["fusion"], "2.0.24518");
+
+        // the whole snapshot: the add-in's fixture of the same fake bracket (made with os "windows")
+        let fixture: Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join("fusion-addin/fakes/bracket-snapshot.json")).unwrap())
+                .unwrap();
+        let nonce = "0123456789abcdef0123456789abcdef";
+        let line = hub.snapshot(nonce, None, 8000, Duration::from_millis(8000 + 1500)).await.unwrap();
+        let lead = format!("NOEMA-PROBE {nonce} ");
+        let mut got: Value = serde_json::from_str(line.strip_prefix(&lead).expect("this nonce's line")).unwrap();
+        got["app"]["os"] = fixture["app"]["os"].clone();
+        assert_eq!(got, fixture, "the snapshot over the bridge is the fixture");
+
+        // parts, and the smallest budget the Companion sends (probe::budget: at least 1 s)
+        let nonce = "fedcba9876543210fedcba9876543210";
+        let parts = vec!["parameters".to_string()];
+        let line = hub.snapshot(nonce, Some(&parts), 1000, Duration::from_millis(1000 + 1500)).await.unwrap();
+        let got: Value = serde_json::from_str(line.strip_prefix(&format!("NOEMA-PROBE {nonce} ")).unwrap()).unwrap();
+        assert_eq!(got["parameters"], fixture["parameters"]);
+        assert!(got.get("features").is_none() && got.get("partial").is_none(), "{got}");
+
+        // an op the add-in does not know is its error, which the Companion reads as a failed probe
+        let v = hub.request("save", json!({}), Duration::from_secs(5)).await.unwrap();
+        assert_eq!(v["error"], "unknown-op");
+
+        // Fusion closes: the add-in stops, the bridge is back to installed
+        drop(fusion.stdin.take());
+        let _ = tokio::time::timeout(Duration::from_secs(10), fusion.wait()).await;
+        until_connected(&hub, false).await;
+        assert!(hub.connected().is_none());
+        assert_eq!(*seen.lock().unwrap(), vec![BridgeState::Connected, BridgeState::Installed]);
     }
 
     #[tokio::test]

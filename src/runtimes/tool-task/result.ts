@@ -5,11 +5,53 @@
    part says "not read" with the reason, its detail in the tooltip. A grade from a published pack that is not this copy of the
    course (review 2 U6) gets a calm note above the list: update the course to check the task. The runtime announces the verdict
    in its one live region. */
-import type { Assertion, ToolCheckReport } from '../../contracts/tool-task.ts';
+import type { Assertion, SavedFile, SavedProblem, ToolCheckReport } from '../../contracts/tool-task.ts';
 import type { PartialPart } from './session.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
-import { chip, type T } from './kit.ts';
+import { chip, dayAndTime, info, type T } from './kit.ts';
+
+/** a save older than this, when the check read it, is shaded (Q2 A: the learner may have changes they have not saved) */
+const SAVED_OLD_MS = 10 * 60_000;
+
+/** the lines above a program's result (Q2 A of phase 5): which saved file the check read (the learner's work among the
+    targets: review 2 Q1) and when it was saved; a file that is not saved yet, or cannot be read, says so instead, and so do the
+    task's other targets that could not be read (review P13). An old save is told by its icon and its words, not by the colour
+    alone (review 2 Q7). Used by the streamed program (desktop.ts) and by a program on the learner's computer (local.ts) */
+export function savedLines(t: T, saved: SavedFile, checkedAt: number, now: number): HTMLElement[] {
+  const savedMs = saved.at ? Date.parse(saved.at) : NaN;
+  const problemLine = (file: string, p: SavedProblem): string =>
+    t(
+      p === 'missing'
+        ? 'engine.act.tool.desk.notSaved'
+        : p === 'too-big'
+          ? 'engine.act.tool.desk.fileTooBig'
+          : p === 'not-read'
+            ? 'engine.act.tool.desk.notRead'
+            : 'engine.act.tool.desk.fileUnreadable',
+      { file },
+    );
+  const when = Number.isFinite(savedMs) ? dayAndTime(savedMs, now) : null;
+  const line = saved.problem
+    ? problemLine(saved.file, saved.problem)
+    : when
+      ? when.today
+        ? t('engine.act.tool.desk.savedAt', { file: saved.file, time: when.time })
+        : t('engine.act.tool.desk.savedAtOn', { file: saved.file, date: when.date, time: when.time })
+      : '';
+  const lines: { text: string; problem: boolean; old: boolean }[] = [];
+  if (line) lines.push({ text: line, problem: !!saved.problem, old: !saved.problem && checkedAt - savedMs > SAVED_OLD_MS });
+  for (const o of saved.others ?? []) lines.push({ text: problemLine(o.file, o.problem), problem: true, old: false });
+  return lines.map((l, i) =>
+    h(
+      'p',
+      { class: 'tt-saved' + (l.problem || l.old ? ' old' : ''), 'data-k': i ? 'saved-other' : 'saved' },
+      icon(document, l.problem || l.old ? 'alert' : 'clock'),
+      h('span', {}, l.text, l.old ? ' ' + t('engine.act.tool.desk.savedOld') : ''),
+      i ? '' : info(t('engine.act.tool.desk.savedTip')),
+    ),
+  );
+}
 
 /* i18n-ignore-start */ // the vendors' API calls, by the first parts of a path (code, not text)
 const API: readonly (readonly [RegExp, string])[] = [
@@ -56,6 +98,11 @@ export const PARTIAL_WORDS: Readonly<Record<string, readonly [string, string]>> 
   'scope.not_found': ['engine.act.tool.partial.scopeGone', 'engine.act.tool.partial.scopeGoneDo'],
   'tool.denied': ['engine.act.tool.partial.denied', 'engine.act.tool.partial.deniedDo'],
   'dependency.timeout': ['engine.act.tool.partial.timeout', 'engine.act.tool.partial.timeoutDo'],
+  // Fusion on the learner's computer (fusion@1, docs/adr/078): the add-in's partial answers
+  'fusion.busy': ['engine.act.tool.partial.fusionBusy', 'engine.act.tool.partial.fusionBusyDo'],
+  'fusion.timeout': ['engine.act.tool.partial.fusionSlow', 'engine.act.tool.partial.fusionSlowDo'],
+  'fusion.too_big': ['engine.act.tool.partial.fusionBig', 'engine.act.tool.partial.fusionBigDo'],
+  'fusion.no_design': ['engine.act.tool.partial.fusionNone', 'engine.act.tool.partial.fusionNoneDo'],
 };
 const partialWords = (code: string): readonly [string, string] =>
   PARTIAL_WORDS[code] ?? ['engine.act.tool.partial.unread', 'engine.act.tool.partial.unreadDo'];

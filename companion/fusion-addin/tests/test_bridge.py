@@ -1,6 +1,7 @@
 # The bridge client (bridge_client.py) and the add-in (NoemaBridge.py) against a fake Companion listener and the fake adsk:
-# the handshake (HMAC both ways, or the plan's plain hello), requests and answers, the time box, and that every Fusion call
-# happens on the main thread. Run: python3 -m unittest discover -s companion/fusion-addin/tests
+# the handshake (HMAC both ways, companion/BRIDGE.md; no plain-secret hello), requests and answers, the time box (`until`, a
+# budget in ms), and that every Fusion call happens on the main thread. The same client against the Companion's own
+# listener: companion/src-tauri/src/bridge.rs `bridge_cross_the_add_in_itself`. Run: python3 -m unittest discover -s companion/fusion-addin/tests
 import json
 import os
 import socket
@@ -24,7 +25,7 @@ SECRET = "s3cret-" + "x" * 40
 
 
 class FakeCompanion:
-    """The Companion's bridge listener, as the add-in expects it (README §"Bridge protocol")."""
+    """The Companion's bridge listener, as companion/BRIDGE.md has it ("plain": a listener that sends no challenge)."""
 
     def __init__(self, mode="hmac", bad_welcome=False):
         self.mode, self.bad_welcome = mode, bad_welcome
@@ -52,10 +53,7 @@ class FakeCompanion:
             bc.send(self.conn, {"welcome": welcome})
         else:
             self.hello = json.loads(self.reader.line())
-            if self.hello.get("secret") != SECRET:
-                self.conn.close()
-                return False
-            bc.send(self.conn, {"ok": True})
+            return False
         return True
 
     def ask(self, req):
@@ -87,10 +85,12 @@ class Helpers(unittest.TestCase):
         self.assertEqual(bc.budget_seconds(60000), 8.0)
         self.assertEqual(bc.budget_seconds(10), 0.25)
         self.assertEqual(bc.budget_seconds(0), 0.0)
-        now = 1_800_000_000_000
-        self.assertEqual(bc.budget_seconds(now + 2000, now_ms=now), 2.0)
-        self.assertEqual(bc.budget_seconds(now - 1, now_ms=now), 0.0)
+        self.assertEqual(bc.budget_seconds(-5), 0.0)
+        self.assertEqual(bc.budget_seconds(1000), 1.0)  # the least the Companion sends
+        # always a budget, never a deadline: an epoch-ms value is a (huge) budget, so the 8 s box
+        self.assertEqual(bc.budget_seconds(1_800_000_000_000), 8.0)
         self.assertEqual(bc.budget_seconds(True), 8.0)
+        self.assertEqual(bc.budget_seconds("3000"), 8.0)
 
     def test_config(self):
         with tempfile.TemporaryDirectory() as d:
@@ -101,8 +101,16 @@ class Helpers(unittest.TestCase):
                 with open(p, "w") as f:
                     f.write(bad)
                 self.assertIsNone(bc.read_config(p), bad)
-            write_config(d, 47613, auth="weird")
-            self.assertEqual(bc.read_config(p), {"port": 47613, "secret": SECRET, "auth": "auto"})
+            # what the Companion writes (companion/src-tauri/src/programs/fusion.rs write_bridge_json): extra keys ignored
+            with open(p, "w") as f:
+                json.dump({"bridge": 1, "auth": "hmac", "host": "10.0.0.1", "port": 47614, "secret": "ab" * 32,
+                           "companion": "0.1.0"}, f)
+            self.assertEqual(bc.read_config(p), {"port": 47614, "secret": "ab" * 32})
+            write_config(d, 47613)
+            self.assertEqual(bc.read_config(p), {"port": 47613, "secret": SECRET})
+            for auth in ("secret", "auto", "weird"):
+                write_config(d, 47613, auth=auth)
+                self.assertIsNone(bc.read_config(p), auth)
 
     def test_proof_differs_by_role(self):
         self.assertNotEqual(bc.proof(SECRET, "fusion", "abc"), bc.proof(SECRET, "companion", "abc"))
@@ -155,8 +163,8 @@ class Client(unittest.TestCase):
         self.assertEqual(self.comp.ask({"op": "ping"})["error"], "bad-request")
         self.assertEqual(self.comp.ask({"id": "r3", "op": "snapshot", "nonce": "nonce-0001", "parts": "all"})["error"],
                          "bad-request")
-        # a deadline already gone: the timeout line, the main thread is not asked
-        r = self.comp.ask({"id": "r4", "op": "snapshot", "nonce": "nonce-0001", "until": 1_000_000_000_001})
+        # no time left: the timeout line, the main thread is not asked
+        r = self.comp.ask({"id": "r4", "op": "snapshot", "nonce": "nonce-0001", "until": 0})
         self.assertEqual(r["line"], 'NOEMA-PROBE nonce-0001 {"timeout":1}')
         self.assertEqual(self.seen, [])
 
@@ -168,17 +176,17 @@ class Client(unittest.TestCase):
         self.comp.conn.settimeout(3)
         self.assertEqual(self.comp.conn.recv(10), b"")
 
-    def test_plain_hello_auto(self):
+    def test_no_challenge_no_hello(self):
+        # a listener that sends no challenge (a program squatting the port) gets nothing: the add-in waits, then hangs up
         self.start("plain")
-        self.assertTrue(self.comp.accept())
-        self.assertEqual(self.comp.hello["secret"], SECRET)
-        self.wait_state("connected")
-
-    def test_strict_hmac_never_sends_the_secret(self):
-        self.start("plain", auth="hmac")
         self.comp.conn, _ = self.comp.srv.accept()
         self.comp.conn.settimeout(8)
-        self.assertEqual(self.comp.conn.recv(1000), b"")  # it waited for a challenge, then hung up
+        self.assertEqual(self.comp.conn.recv(1000), b"")
+        self.wait_state("refused", timeout=3)
+
+    def test_other_auth_is_refused(self):
+        self.start("hmac", auth="secret")
+        self.wait_state("no-config")
 
     def test_reconnects(self):
         self.start("hmac")
@@ -230,7 +238,7 @@ class AddIn(unittest.TestCase):
         r = self.ask_pumping({"id": "a", "op": "snapshot", "nonce": "nonce-0001", "until": 4000})
         v = self.payload(r, "nonce-0001")
         self.assertEqual(v["document"]["name"], "Bracket v3")
-        self.assertEqual(len(v["features"]), 5)
+        self.assertEqual(len(v["features"]), 3)
         self.assertNotIn("partial", v)
 
     def test_busy(self):

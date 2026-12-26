@@ -62,12 +62,25 @@ def home():
     return os.path.realpath(os.environ.get("NOEMA_PROBE_HOME") or os.getcwd())
 
 
+def slashed(rel):
+    """A path with "/" between its parts, whatever the system's separator (on POSIX: the path itself)."""
+    for sep in (os.sep, os.altsep):
+        if sep and sep != "/":
+            rel = rel.replace(sep, "/")
+    return rel
+
+
 def resolve(h, rel):
-    """The absolute path of a home-relative path, or None when it leaves the home."""
-    if not rel or rel.startswith("/") or "\x00" in rel or ".." in rel.split("/"):
+    """The absolute path of a home-relative path, or None when it leaves the home. On Windows (the Companion runs this
+    file on the learner's computer) "\\" separates parts too, a drive ("C:") is absolute, and case does not matter."""
+    if not rel or "\x00" in rel:
+        return None
+    norm = slashed(rel)
+    if norm.startswith("/") or os.path.isabs(rel) or os.path.splitdrive(rel)[0] or ".." in norm.split("/"):
         return None
     p = os.path.realpath(os.path.join(h, rel))
-    return p if p == h or p.startswith(h + "/") else None
+    hc, pc = os.path.normcase(h), os.path.normcase(p)
+    return p if pc == hc or pc.startswith(hc + os.sep) else None
 
 
 def iso(ts):
@@ -376,11 +389,11 @@ def renders_of(h):
         return out
     found = []
     for dirpath, dirnames, filenames in os.walk(root):
-        depth = os.path.relpath(dirpath, root).count("/")
+        depth = os.path.relpath(dirpath, root).count(os.sep)
         dirnames[:] = sorted(dn for dn in dirnames if not os.path.islink(os.path.join(dirpath, dn)))[:20] if depth < 3 else []
         for fn in filenames:
             if fn.lower().endswith(IMAGE_EXT):
-                found.append(os.path.relpath(os.path.join(dirpath, fn), h))
+                found.append(slashed(os.path.relpath(os.path.join(dirpath, fn), h)))
     for rel in sorted(found)[:MAX_RENDERS]:
         p = os.path.join(h, rel)
         if os.path.islink(p) or not os.path.isfile(p):

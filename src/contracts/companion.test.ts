@@ -10,11 +10,13 @@ import { FUSION_LIM, FUSION_PATHS, parseFusionProbe } from './probe-fusion.ts';
 import { TOOL_CATALOG, assertionProblems, evaluate, readSavedFile } from './tool-task.ts';
 import {
   COMPANION_PORTS,
+  COMPANION_WIRE_ERRORS,
   LOCAL_PROBES,
   companionAccountTag,
   companionHostPort,
   companionOriginAllowed,
   companionSchema,
+  companionWireError,
   localFileRequestProblem,
   localOpenRequestProblem,
   localProbeRequestProblem,
@@ -31,13 +33,22 @@ const BRACKET = JSON.parse(readFileSync(`${ROOT}/tests/fixtures/fusion/first-bra
 const N = '0123456789abcdef0123456789abcdef';
 const line = (v: unknown, nonce = N): string => `NOEMA-PROBE ${nonce} ${JSON.stringify(v)}\n`;
 
+test('the bracket is what the add-in answers: tests/fixtures/fusion/first-bracket.json is a copy of the add-in’s fixture', () => {
+  // the source is companion/fusion-addin/fakes/bracket-snapshot.json, written by fakes/make_fixture.py from the fake design
+  assert.equal(
+    readFileSync(`${ROOT}/tests/fixtures/fusion/first-bracket.json`, 'utf8'),
+    readFileSync(`${ROOT}/companion/fusion-addin/fakes/bracket-snapshot.json`, 'utf8'),
+    'run python3 companion/fusion-addin/fakes/make_fixture.py',
+  );
+});
+
 test('the bracket reads whole: parameters, a body, sketches, the timeline in its order, features, the mass', () => {
   const r = parseFusionProbe(line(BRACKET), N);
   assert.ok(r.ok, r.ok ? '' : r.why);
   const f = r.value['fusion'] as Record<string, unknown>;
   assert.deepEqual(
     (f['parameters'] as { name: string }[]).map(p => p.name),
-    ['d1', 'd2', 'd3', 'd4', 'd5', 'thickness', 'width'],
+    ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'thickness', 'width'],
     'sorted by name',
   );
   assert.deepEqual(
@@ -46,7 +57,7 @@ test('the bracket reads whole: parameters, a body, sketches, the timeline in its
     'in its order',
   );
   const body = (f['components'] as { bodies: { volume: number }[] }[])[0]?.bodies[0];
-  assert.equal(body?.volume, 11841.4159, 'rounded to 4 decimals');
+  assert.equal(body?.volume, 11841.4602, 'rounded to 4 decimals');
   const checks = [
     { id: 'thickness', path: 'fusion.parameters[name=thickness].value', op: 'equals' as const, value: 5 },
     { id: 'user', path: 'fusion.parameters[name=thickness].user', op: 'equals' as const, value: true },
@@ -205,6 +216,15 @@ test('answers are read strictly: hello, programs, events, refusals; versions com
   );
   assert.deepEqual(readWireError({ error: { code: 'pair_code', message: 'wrong', left: 3 } }), { code: 'pair_code', left: 3 });
   assert.equal(readWireError({ error: { code: 'nope' } }), null);
+  // every code the Companion sends (error.rs WIRE) is known and mapped, the last three too
+  assert.deepEqual(readWireError({ error: { code: 'unavailable', message: 'the packs host' } }), { code: 'unavailable' });
+  assert.equal(companionWireError('unsupported').code, 'companion.outdated');
+  assert.equal(companionWireError('unavailable').code, 'dependency.unavailable');
+  assert.equal(companionWireError('internal').code, 'internal.unexpected');
+  for (const [code, status] of Object.entries(COMPANION_WIRE_ERRORS)) {
+    assert.ok(companionWireError(code as keyof typeof COMPANION_WIRE_ERRORS).code, code);
+    assert.ok(status >= 400 && status < 600, code);
+  }
   assert.ok(versionAtLeast('4.2.3', '4.2') && versionAtLeast('5.2', '4.2') && !versionAtLeast('4.1.9', '4.2'));
   assert.ok(versionAtLeast('2026.11', '2026.11') && !versionAtLeast('2026.9', '2026.11'));
 });

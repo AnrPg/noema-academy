@@ -63,6 +63,11 @@ pub const BLENDER_MIN: (u32, u32) = (4, 2);
 pub const PROBE_TARGETS: usize = 8;
 /// A Fusion snapshot's time, at most (ms; §3b).
 pub const FUSION_MS: u64 = 8_000;
+/// A probe's time, at least (ms): what the page asks is clamped to PROBE_MIN_MS..=the program's (COMPANION_LIM.probeMinMs).
+pub const PROBE_MIN_MS: u64 = 1_000;
+/// How much longer than the add-in's time box (`until`, a budget in ms) the Companion waits for its answer
+/// (COMPANION_LIM.bridgeSlackMs; companion/BRIDGE.md).
+pub const BRIDGE_SLACK_MS: u64 = 1_500;
 
 /// The digits of a pairing code.
 pub const PAIR_CODE_DIGITS: usize = 6;

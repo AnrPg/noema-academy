@@ -53,6 +53,10 @@ export const COMPANION_LIM = Object.freeze({
   /** what one observation may take: Fusion's main thread (≤ 8 s), Blender's run (30 s) */
   fusionMs: FUSION_LIM.ms,
   blenderMs: 30_000,
+  /** what one observation may take, at least: the Companion clamps `ms` to probeMinMs..the program's (companionProbeMs) */
+  probeMinMs: 1_000,
+  /** how much longer than Fusion's time box (the bridge's `until`, a budget in ms: companion/BRIDGE.md) the Companion waits */
+  bridgeSlackMs: 1_500,
   /** the pairing code: digits, tries, how long a pairing id lives */
   pairCodeDigits: 6,
   pairTries: 5,
@@ -220,6 +224,12 @@ export const COMPANION_WIRE_ERRORS = Object.freeze({
   exists: 409,
   /** the program's probe failed (exit, no line) */
   probe: 502,
+  /** the Companion cannot do this (a build without the packs host; opening a file in Fusion waits for phase 6b) */
+  unsupported: 501,
+  /** the packs host did not give the file (the network, an HTTP status) */
+  unavailable: 502,
+  /** anything else that went wrong inside the Companion */
+  internal: 500,
 } as const);
 export type CompanionWireCode = keyof typeof COMPANION_WIRE_ERRORS;
 
@@ -409,6 +419,13 @@ export function readEvents(v: unknown): CompanionEvent[] | null {
   return out;
 }
 
+/** the time box the Companion gives a probe for the `ms` a page asks (its probe.rs `budget`): at least probeMinMs, at most
+    the program's own; for Fusion this is the bridge's `until`, a budget in ms */
+export function companionProbeMs(program: LocalProgramId, ms: number): number {
+  const max = program === 'fusion' ? COMPANION_LIM.fusionMs : COMPANION_LIM.blenderMs;
+  return Math.min(max, Math.max(COMPANION_LIM.probeMinMs, Math.floor(ms)));
+}
+
 /** a refusal's wire code, or null when the body is not one */
 export function readWireError(v: unknown): { readonly code: CompanionWireCode; readonly left?: number } | null {
   const e = isObj(v) ? v.error : undefined;
@@ -454,6 +471,13 @@ export function companionWireError(code: CompanionWireCode, left?: number, messa
       return new NoemaError('tool.unreachable', m, { retryable: true, params: { rule: 'companion.probe' } });
     case 'bad_request':
       return new NoemaError('input.invalid', m, { params: { path: '/' } });
+    case 'unsupported':
+      // this Companion cannot do it yet: a newer one can
+      return new NoemaError('companion.outdated', m, { params: { rule: 'companion.unsupported' } });
+    case 'unavailable':
+      return new NoemaError('dependency.unavailable', m, { retryable: true, params: { rule: 'companion.unavailable' } });
+    case 'internal':
+      return new NoemaError('internal.unexpected', m, { params: { rule: 'companion.internal' } });
   }
 }
 

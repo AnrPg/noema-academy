@@ -1,42 +1,257 @@
 {
-  "app": { "version": "2.0.21508", "os": "windows" },
-  "document": { "name": "Bracket v3", "designType": "parametric", "intent": "part", "units": "mm", "modified": true, "version": 3, "savedAt": "2026-12-26T13:58:12Z" },
+  "app": {
+    "version": "2.0.24518",
+    "os": "windows"
+  },
+  "document": {
+    "name": "Bracket v3",
+    "designType": "parametric",
+    "intent": "part",
+    "units": "mm",
+    "modified": true,
+    "version": 3,
+    "savedAt": "2026-12-26T13:58:12Z"
+  },
   "parameters": [
-    { "name": "width", "expression": "40 mm", "value": 40, "unit": "mm", "user": true, "comment": "", "favorite": false },
-    { "name": "thickness", "expression": "5 mm", "value": 5, "unit": "mm", "user": true, "comment": "plate", "favorite": true },
-    { "name": "d1", "expression": "60 mm", "value": 60, "unit": "mm", "user": false, "comment": "", "favorite": false },
-    { "name": "d2", "expression": "width", "value": 40, "unit": "mm", "user": false, "comment": "", "favorite": false },
-    { "name": "d3", "expression": "thickness", "value": 5, "unit": "mm", "user": false, "comment": "", "favorite": false },
-    { "name": "d4", "expression": "2 mm", "value": 2, "unit": "mm", "user": false, "comment": "", "favorite": false },
-    { "name": "d5", "expression": "6 mm", "value": 6, "unit": "mm", "user": false, "comment": "", "favorite": false }
-  ],
-  "components": [
     {
-      "name": "Bracket", "partNumber": "Bracket", "material": "Steel", "occurrences": 0,
-      "bodies": [
-        { "name": "Body1", "solid": true, "visible": true, "material": "Steel", "appearance": "Steel - Satin", "volume": 11841.4159265, "area": 5874.12, "mass": 92.9551, "faces": 15, "edges": 34, "bbox": { "x": 60, "y": 40, "z": 5 } }
-      ]
+      "name": "d1",
+      "expression": "60 mm",
+      "value": 60.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d2",
+      "expression": "width",
+      "value": 40.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d3",
+      "expression": "thickness",
+      "value": 5.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d4",
+      "expression": "0 deg",
+      "value": 0.0,
+      "unit": "deg",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d5",
+      "expression": "2 mm",
+      "value": 2.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d6",
+      "expression": "30 mm",
+      "value": 30.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d7",
+      "expression": "20 mm",
+      "value": 20.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "d8",
+      "expression": "6 mm",
+      "value": 6.0,
+      "unit": "mm",
+      "user": false,
+      "comment": "",
+      "favorite": false
+    },
+    {
+      "name": "thickness",
+      "expression": "5 mm",
+      "value": 5.0,
+      "unit": "mm",
+      "user": true,
+      "comment": "plate",
+      "favorite": true
+    },
+    {
+      "name": "width",
+      "expression": "40 mm",
+      "value": 40.0,
+      "unit": "mm",
+      "user": true,
+      "comment": "",
+      "favorite": false
     }
   ],
-  "sketches": [
-    { "name": "Base", "component": "Bracket", "plane": "XY", "profiles": 1, "curves": 4, "constraints": 8, "dimensions": 2, "fullyConstrained": true,
-      "dimensionValues": [ { "expression": "60 mm", "value": 60 }, { "expression": "width", "value": 40 } ] },
-    { "name": "HolePoint", "component": "Bracket", "plane": "Body1 top face", "profiles": 0, "curves": 0, "constraints": 2, "dimensions": 2, "fullyConstrained": true,
-      "dimensionValues": [ { "expression": "30 mm", "value": 30 }, { "expression": "20 mm", "value": 20 } ] }
-  ],
   "timeline": [
-    { "index": 0, "name": "Base", "type": "Sketch", "suppressed": false, "health": "ok", "rolledBack": false },
-    { "index": 1, "name": "Extrude1", "type": "ExtrudeFeature", "suppressed": false, "health": "ok", "rolledBack": false },
-    { "index": 2, "name": "Fillet1", "type": "FilletFeature", "suppressed": false, "health": "ok", "rolledBack": false },
-    { "index": 3, "name": "HolePoint", "type": "Sketch", "suppressed": false, "health": "ok", "rolledBack": false },
-    { "index": 4, "name": "Hole1", "type": "HoleFeature", "suppressed": false, "health": "ok", "rolledBack": false }
+    {
+      "index": 0,
+      "name": "Base",
+      "type": "Sketch",
+      "suppressed": false,
+      "health": "ok",
+      "rolledBack": false
+    },
+    {
+      "index": 1,
+      "name": "Extrude1",
+      "type": "ExtrudeFeature",
+      "suppressed": false,
+      "health": "ok",
+      "rolledBack": false
+    },
+    {
+      "index": 2,
+      "name": "Fillet1",
+      "type": "FilletFeature",
+      "suppressed": false,
+      "health": "ok",
+      "rolledBack": false
+    },
+    {
+      "index": 3,
+      "name": "HolePoint",
+      "type": "Sketch",
+      "suppressed": false,
+      "health": "ok",
+      "rolledBack": false
+    },
+    {
+      "index": 4,
+      "name": "Hole1",
+      "type": "HoleFeature",
+      "suppressed": false,
+      "health": "ok",
+      "rolledBack": false
+    }
   ],
   "timelineMarker": 5,
   "features": [
-    { "name": "Extrude1", "type": "ExtrudeFeature", "component": "Bracket", "suppressed": false, "health": "ok", "operation": "NewBody", "extent": "Distance", "distance": 5, "distanceExpression": "thickness", "taper": 0 },
-    { "name": "Fillet1", "type": "FilletFeature", "component": "Bracket", "suppressed": false, "health": "ok", "size": 2, "sizeExpression": "2 mm" },
-    { "name": "Hole1", "type": "HoleFeature", "component": "Bracket", "suppressed": false, "health": "ok", "diameter": 6, "depth": 5 }
+    {
+      "name": "Extrude1",
+      "type": "ExtrudeFeature",
+      "component": "Bracket",
+      "suppressed": false,
+      "health": "ok",
+      "operation": "newBody",
+      "extent": "distance",
+      "distance": 5.0,
+      "distanceExpression": "thickness",
+      "taper": 0.0
+    },
+    {
+      "name": "Fillet1",
+      "type": "FilletFeature",
+      "component": "Bracket",
+      "suppressed": false,
+      "health": "ok",
+      "size": 2.0,
+      "sizeExpression": "2 mm"
+    },
+    {
+      "name": "Hole1",
+      "type": "HoleFeature",
+      "component": "Bracket",
+      "suppressed": false,
+      "health": "ok",
+      "diameter": 6.0,
+      "extent": "throughAll"
+    }
+  ],
+  "sketches": [
+    {
+      "name": "Base",
+      "component": "Bracket",
+      "plane": "XY",
+      "profiles": 1,
+      "curves": 4,
+      "constraints": 8,
+      "dimensions": 2,
+      "fullyConstrained": true,
+      "dimensionValues": [
+        {
+          "expression": "60 mm",
+          "value": 60.0
+        },
+        {
+          "expression": "width",
+          "value": 40.0
+        }
+      ]
+    },
+    {
+      "name": "HolePoint",
+      "component": "Bracket",
+      "plane": "BRepFace",
+      "profiles": 0,
+      "curves": 0,
+      "constraints": 2,
+      "dimensions": 2,
+      "fullyConstrained": true,
+      "dimensionValues": [
+        {
+          "expression": "30 mm",
+          "value": 30.0
+        },
+        {
+          "expression": "20 mm",
+          "value": 20.0
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Bracket",
+      "partNumber": "Bracket",
+      "material": "Steel",
+      "occurrences": 1,
+      "bodies": [
+        {
+          "name": "Body1",
+          "solid": true,
+          "visible": true,
+          "material": "Steel",
+          "appearance": "Steel - Satin",
+          "volume": 11841.4602,
+          "area": 5813.6637,
+          "mass": 92.9555,
+          "faces": 11,
+          "edges": 27,
+          "bbox": {
+            "x": 60.0,
+            "y": 40.0,
+            "z": 5.0
+          }
+        }
+      ]
+    }
   ],
   "joints": [],
-  "mass": { "volume": 11841.4159265, "mass": 92.9551, "area": 5874.12 }
+  "mass": {
+    "volume": 11841.4602,
+    "mass": 92.9555,
+    "area": 5813.6637
+  }
 }

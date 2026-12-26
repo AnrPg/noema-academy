@@ -79,7 +79,11 @@ clickable mockups.
   `src/ports/contract/companion.contract.ts`.
 - **Errors:** the wire errors (`COMPANION_WIRE_ERRORS`) map to `companion.*` codes: `absent`, `blocked`, `unpaired`,
   `outdated`, `denied`, `program_missing`, `bridge_missing`, `pair_code`, `pair_expired`, and to `rate.limited`,
-  `input.invalid`, `workspace.probe` for the rest. The `companion.*` codes are **internal** codes for now (like `tool.*`,
+  `dependency.timeout`, `dependency.unavailable`, `input.invalid`, `input.constraint`, `tool.unreachable` and
+  `internal.unexpected` for the rest (`companionWireError`). Every code the Companion sends is in the contract (CI compares
+  error.rs `WIRE` with `COMPANION_WIRE_ERRORS`): `unsupported` (501) reads as `companion.outdated` (a newer Companion can),
+  `unavailable` (502, the packs host did not give a file) as `dependency.unavailable`, `internal` (500) as
+  `internal.unexpected`. The `companion.*` codes are **internal** codes for now (like `tool.*`,
   `INTERNAL_ERROR_CODES` with their rules in `src/kernel/failure.ts`): the words a learner reads for them come with the
   screens after the mockup picks (W11), and then the codes move to the user-facing table of docs/i18n.md §6 with their
   texts in i18n/errors.

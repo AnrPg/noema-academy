@@ -39,12 +39,25 @@ their own computer. ADR 077 gives the page a way to ask the learner's computer f
   graded.
 - **The result line** reads the design open in Fusion: `SavedFile.live: true` (the time is the check's) and `modified: true`
   when it has unsaved changes.
+- **The bridge** (the protocol is `companion/BRIDGE.md`, which wins over both sides): an HMAC-SHA256 challenge both ways and
+  no other handshake, so the secret never crosses the socket and the add-in refuses a `bridge.json` whose `auth` is not
+  `"hmac"`. A snapshot's `until` is always a budget in ms, never a deadline (the Companion and Fusion share no clock): the
+  Companion sends what the page asked clamped to 1–8 s (`companionProbeMs`), waits 1.5 s more (`COMPANION_LIM.bridgeSlackMs`),
+  and the page waits that plus 1 s. A cross test runs the add-in itself (NoemaBridge.py in a fake `adsk`) against the
+  Companion's listener (`bridge_cross_the_add_in_itself`, CI job e2e-linux).
+- **One fixture of the finished bracket:** `companion/fusion-addin/fakes/bracket-snapshot.json`, what the add-in's own code
+  answers for the fake design of the example task (`fakes/bracket.py`, written by `fakes/make_fixture.py`), is the source;
+  `tests/fixtures/fusion/first-bracket.json`, on which the web app's tests grade the task, is a byte-for-byte copy, checked
+  by `make_fixture.py --check`, the add-in's tests and `src/contracts/companion.test.ts`.
 
 ### Blender on the learner's computer
 
 - The Companion runs the same probe file as the server's image (`cloud/runner/images/blender/probe/blender_probe.py`, copied
   at build and compared in CI) with a fixed argv, no shell, `--disable-autoexec`, 30 s and a 1 MB cap, on the files the
   published task names in `local.probe.targets`, inside the task's folder `<grant>/<subject>/<activity>`.
+  On Windows the probe treats `\` as a separator, a drive as absolute and case as insignificant when it keeps a target
+  inside the folder, and lists renders with `/`; on POSIX (the server) it reads exactly as before
+  (`tests/blender_probe_paths.py`).
 - The Companion needs Blender 4.2 or later (`MIN_LOCAL_BLENDER`). What reads differently before 5.0 (a material's
   `use_nodes`, EEVEE's engine name) makes the validator warn when a task on the computer checks it and its
   `local.minVersion` is below 5.0.
@@ -72,9 +85,38 @@ their own computer. ADR 077 gives the page a way to ask the learner's computer f
 - The server grades a companion task only from the published pack, never with the device's assertions; it reads the
   published `local` for the targets and the result line's file.
 
+### The screens (the owner's picks of the phase 6 mockups, 2026-12-26)
+
+The owner approved the recommended option of each mockup (`/mockups/phase6`); the name in the app's words is **Noema
+Helper** (O1), in the UI strings only: code, contracts and error codes keep `companion`.
+
+- **M1 A, setting up in the task:** a card with three steps, download for the system found (`detectOs`), open it and
+  **Connect** (the learner's click is when the browser may ask to allow the site), then the 6-digit code and **Pair**
+  (`src/runtimes/tool-task/helper.ts`, `setupCard`). The same card is Settings › Devices' **Add this computer**.
+- **M2 C, the task:** the usual task screen (rail, folded step, Check as the last stop) with, where the picture would be,
+  a strip "Fusion on this computer · connected" and a panel; **Pop out** (Document Picture-in-Picture, where the browser
+  has it) puts the step and Check in a small window on top of the program: in ⋮, and in the strip under 700 px
+  (`src/runtimes/tool-task/local.ts`).
+- **M3 A, Settings › Devices:** a new Settings item after Accounts (`#/me/devices`) for this computer only (nothing syncs):
+  its system, the Helper's version, the programs found and the add-in's state, the site, **Unpair…**; and where each course
+  does its Blender tasks (`src/runtimes/tool-task/devices.ts`). A browser keeps a note that it was paired
+  (`noema.helper.paired`, no secret) so a Helper that stopped reads as "start it" and not as "set it up".
+- **M4 B, one blocker card:** one thing to do (start the Helper, allow the site in the browser, update it, install the
+  program, install or update the add-in, open Fusion, choose the folder), **Try again**, and a way out: a published Blender
+  task moves to our server, a Fusion task can be skipped (it does not count; nothing is stored).
+- **M5 A, the place per course:** at a course's first Blender task the learner chooses **On this computer** (off until the
+  Helper is paired) or **On our server**, as the AWS place; changed from ⋮ or in Settings › Devices. `ToolPlace` gains
+  `server` for this choice (the workspace on our server); a stored `computer` or `server` picks the environment.
+- **M7 B, the result line:** "Checked the design open in Fusion, <name>, at 14:02", and the chip "has unsaved changes"
+  when `SavedFile.modified`.
+- **The Helper's refusals** (`companion.*`) are learner-facing error codes (`USER_ERROR_CODES`, docs/i18n.md §6.2); their
+  `.message` stays the Helper's own English, as the server's words of the other user-facing codes.
+
 ## Consequences
 
 - A course can teach Fusion, and Blender without our server's time, with the same plain checks.
 - Two grades of the same task may come from different Blender versions; a task that needs 5.x says so with `minVersion`.
 - The screens (the task on the computer, Settings › Devices, the course's place) wait for the owner's mockup picks; until
   then a task on the computer is reached only where the course picks `computer`.
+- The screens are built ("The screens" above): a task on the computer is reached where the course picks `computer`,
+  for Fusion always, and for Blender after the course's question.

@@ -313,7 +313,7 @@ pub struct ErrorBody {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ErrorDetail {
-    /// error.rs WIRE (the contract's COMPANION_WIRE_ERRORS) and EXTRA
+    /// error.rs WIRE (the contract's COMPANION_WIRE_ERRORS)
     #[schemars(schema_with = "wire_codes")]
     pub code: String,
     pub message: String,
@@ -322,6 +322,6 @@ pub struct ErrorDetail {
 }
 
 fn wire_codes(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
-    let codes: Vec<&str> = crate::error::WIRE.iter().chain(crate::error::EXTRA.iter()).map(|(c, _)| *c).collect();
+    let codes: Vec<&str> = crate::error::WIRE.iter().map(|(c, _)| *c).collect();
     schemars::json_schema!({ "type": "string", "enum": codes })
 }

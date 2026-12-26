@@ -20,12 +20,12 @@
    the session's shared words are terminal@1's engine.act.tool.term.*). */
 import type { NoemaError } from '../../kernel/errors.ts';
 import { STREAM_LIM, signalBars, type StreamKind, type StreamMode } from '../../contracts/streams.ts';
-import type { Assertion, SavedProblem } from '../../contracts/tool-task.ts';
+import type { Assertion } from '../../contracts/tool-task.ts';
 import type { OpenedDesktop, StreamClient, StreamGateway, StreamIce, StreamSession, StreamStats } from '../../ports/stream.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
-import { TOOL_NAMES, btn, chip, dayAndTime, info, spinner, tile, type T } from './kit.ts';
-import { resultList, scoreWords, verdictWords } from './result.ts';
+import { TOOL_NAMES, btn, chip, info, menuButton, spinner, tile, type T } from './kit.ts';
+import { resultList, savedLines, scoreWords, verdictWords } from './result.ts';
 import { gradedChecks, type TaskModel, type TaskSession } from './session.ts';
 import { ICE_RENEW_MIN_MS, connectStream, iceRenewInMs, type PolicyTimers, type Run, type Outcome } from './stream-policy.ts';
 
@@ -51,6 +51,8 @@ export interface DesktopTaskDeps {
   /** Stream settings (⋮, and the overlay when no stream got through): Settings › Advanced */
   readonly settings: (() => void) | null;
   readonly timers?: PolicyTimers;
+  /** the course asks where its tasks run (the owner's pick M5 A: this computer or our server): ⋮ › Where I do the tasks… */
+  readonly reask?: (() => void) | null;
 }
 
 /* i18n-ignore-start */ // the streams' own names
@@ -62,8 +64,6 @@ export const TOUCH_QUERY = '(hover: none) and (pointer: coarse)';
 export const NARROW_QUERY = '(max-width: 699px)';
 /** the picture lost: reconnect by itself after this */
 const RECONNECT_MS = 3_000;
-/** a save older than this, when the check read it, is shaded (Q2 A: the learner may have changes they have not saved) */
-const SAVED_OLD_MS = 10 * 60_000;
 /** the toast goes by itself after this */
 const TOAST_MS = 15_000;
 /** a renewal of the TURN credentials that failed is tried again after this (the old ones still have time: ICE_RENEW_LEAD_MS) */
@@ -148,7 +148,19 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     },
   });
   closeBtn.dataset.k = 'close';
-  const top = h('div', { class: 'tt-fs-top' }, tile(task.tool), h('h2', { class: 't', id: `tt-t-${task.id}` }, d.title), closeBtn);
+  const reask = d.reask;
+  const top = h(
+    'div',
+    { class: 'tt-fs-top' },
+    tile(task.tool),
+    h('h2', { class: 't', id: `tt-t-${task.id}` }, d.title),
+    reask
+      ? menuButton(t, [
+          { k: 'mi-place', ico: 'laptop', words: t('engine.act.tool.changePlace', { tool: program ?? task.tool }), run: reask },
+        ])
+      : '',
+    closeBtn,
+  );
   const rail = h('nav', { class: 'tt-rail slim', 'aria-label': t('engine.act.tool.railLabel') });
   const stepbar = h('div', { class: 'tt-stepbar' });
   const more = h('div', { class: 'tt-stepmore', id: `tt-sm-${task.id}` });
@@ -832,42 +844,7 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     // Q2 A of phase 5: which saved file the check read (the learner's work among the targets: review 2 Q1), and when it
     // was saved; a file that is not saved yet, or cannot be read, says so instead, and so do the task's other targets that
     // could not be read (review P13). An old save is told by its icon and its words, not by the colour alone (review 2 Q7)
-    const saved = st.last?.saved;
-    if (saved) {
-      const savedMs = saved.at ? Date.parse(saved.at) : NaN;
-      const problemLine = (file: string, p: SavedProblem): string =>
-        t(
-          p === 'missing'
-            ? 'engine.act.tool.desk.notSaved'
-            : p === 'too-big'
-              ? 'engine.act.tool.desk.fileTooBig'
-              : p === 'not-read'
-                ? 'engine.act.tool.desk.notRead'
-                : 'engine.act.tool.desk.fileUnreadable',
-          { file },
-        );
-      const when = Number.isFinite(savedMs) ? dayAndTime(savedMs, d.now()) : null;
-      const line = saved.problem
-        ? problemLine(saved.file, saved.problem)
-        : when
-          ? when.today
-            ? t('engine.act.tool.desk.savedAt', { file: saved.file, time: when.time })
-            : t('engine.act.tool.desk.savedAtOn', { file: saved.file, date: when.date, time: when.time })
-          : '';
-      const lines: { text: string; problem: boolean; old: boolean }[] = [];
-      if (line) lines.push({ text: line, problem: !!saved.problem, old: !saved.problem && st.last.at - savedMs > SAVED_OLD_MS });
-      for (const o of saved.others ?? []) lines.push({ text: problemLine(o.file, o.problem), problem: true, old: false });
-      for (const [i, l] of lines.entries())
-        res.append(
-          h(
-            'p',
-            { class: 'tt-saved' + (l.problem || l.old ? ' old' : ''), 'data-k': i ? 'saved-other' : 'saved' },
-            icon(doc, l.problem || l.old ? 'alert' : 'clock'),
-            h('span', {}, l.text, l.old ? ' ' + t('engine.act.tool.desk.savedOld') : ''),
-            i ? '' : info(t('engine.act.tool.desk.savedTip')),
-          ),
-        );
-    }
+    if (st.last?.saved) res.append(...savedLines(t, st.last.saved, st.last.at, d.now()));
     if (st.last)
       res.append(
         resultList(t, d.num, st.last, gradedChecks(task, 'workspace'), d.label, {

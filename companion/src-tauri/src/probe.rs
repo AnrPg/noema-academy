@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use crate::error::ApiError;
-use crate::limits::PROBE_BYTES;
+use crate::limits::{PROBE_BYTES, PROBE_MIN_MS};
 use crate::shapes::ProgramId;
 
 /// The nonce of a local probe (LOCAL_NONCE_RE: 32 hex, as the runner's); the probes themselves take [A-Za-z0-9_-]{8,128}.
@@ -11,9 +11,9 @@ pub fn valid_nonce(n: &str) -> bool {
     n.len() == 32 && n.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// The time a probe may take: what the page asks, at most the program's own, at least one second.
+/// The time a probe may take: what the page asks, at most the program's own, at least PROBE_MIN_MS.
 pub fn budget(ms: u64, max_ms: u64) -> Duration {
-    Duration::from_millis(ms.clamp(1000, max_ms))
+    Duration::from_millis(ms.clamp(PROBE_MIN_MS, max_ms))
 }
 
 pub fn probe_failed(reason: &str) -> ApiError {

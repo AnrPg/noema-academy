@@ -16,6 +16,14 @@ export function asksPlace(task: TaskModel): boolean {
   return task.environments.some(e => where(e) === 'device') && task.environments.some(e => where(e) === 'api');
 }
 
+/** does this task ask the course's other question (the owner's pick M5 A): the program on the learner's computer (environment
+    companion) and a workspace on our server among its environments (Blender) */
+export function asksComputer(task: TaskModel): boolean {
+  const envs = TOOL_CATALOG[task.tool]?.environments ?? [];
+  const where = (e: ToolEnvironment) => envs.find(x => x.id === e)?.where;
+  return task.environments.some(e => where(e) === 'companion') && task.environments.includes('workspace');
+}
+
 /** where a task runs for a course's choice */
 export function environmentFor(task: TaskModel, place: ToolPlace | null): ToolEnvironment {
   const envs = TOOL_CATALOG[task.tool]?.environments ?? [];
@@ -23,7 +31,10 @@ export function environmentFor(task: TaskModel, place: ToolPlace | null): ToolEn
   const account = task.environments.find(e => envs.find(x => x.id === e)?.where === 'api');
   // the program on the learner's own computer (environment companion, docs/adr/078)
   const computer = task.environments.find(e => envs.find(x => x.id === e)?.where === 'companion');
+  // a workspace on our server (Blender's desktop)
+  const server = task.environments.find(e => e === 'workspace');
   if (place === 'computer' && computer) return computer;
+  if (place === 'server' && server) return server;
   if (place === 'account' && account) return account;
   if (place === 'emulator' && device) return device;
   return task.environments[0] ?? 'localstack';

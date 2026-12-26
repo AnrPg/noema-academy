@@ -3,8 +3,8 @@
 #
 # The add-in never listens. A daemon thread dials OUT to the Companion's bridge listener on 127.0.0.1:<port> (bridge.json,
 # written by the Companion at install), proves it holds the bridge secret, then answers the Companion's requests, one at a
-# time, reconnecting with back-off when the connection drops. The protocol (newline-delimited JSON) is in ../README.md
-# §"Bridge protocol"; companion/BRIDGE.md, when it exists, is the reference and wins.
+# time, reconnecting with back-off when the connection drops. The protocol (newline-delimited JSON) is companion/BRIDGE.md,
+# which wins over this file; companion/tests/e2e/bridge_cross.test.mjs runs this client against the Companion's own listener.
 import hashlib
 import hmac
 import json
@@ -23,7 +23,7 @@ MAX_REQUEST_BYTES = 64 * 1024  # a request line (the Companion's) at most
 MAX_MS = 8000  # FUSION_LIM.ms: the most a request may take on Fusion's main thread
 MIN_MS = 250
 SEND_MARGIN_S = 0.3  # kept back from the time box to write the answer
-HANDSHAKE_S = 1.5  # how long the add-in waits for the Companion's challenge before the plain hello (auth "auto")
+HANDSHAKE_S = 5.0  # how long the add-in waits for each line of the handshake (the Companion's own limit for the hello)
 BACKOFF_S = (1, 2, 4, 8, 15, 30)
 
 
@@ -34,7 +34,8 @@ def proof(secret, role, challenge):
 
 
 def read_config(path):
-    """bridge.json: {"port": int, "secret": str, "auth"?: "hmac"|"secret"|"auto"}; None when missing or wrong."""
+    """bridge.json: {"port": int, "secret": str, "auth"?: "hmac"} (other keys ignored); None when missing or wrong. Another
+    `auth` is refused: the add-in only speaks the HMAC handshake, so the secret never crosses the socket."""
     try:
         with open(path, "r", encoding="utf-8") as f:
             raw = f.read(4096)
@@ -48,25 +49,19 @@ def read_config(path):
         return None
     if not isinstance(secret, str) or not (16 <= len(secret) <= 512):
         return None
-    auth = cfg.get("auth", "auto")
-    if auth not in ("hmac", "secret", "auto"):
-        auth = "auto"
-    return {"port": port, "secret": secret, "auth": auth}
+    if cfg.get("auth", "hmac") != "hmac":
+        return None
+    return {"port": port, "secret": secret}
 
 
-def budget_seconds(until, now_ms=None):
-    """A request's time box in seconds: `until` is the deadline in epoch ms (a value above 10^12), or else a number of ms;
-    capped at 8 s (FUSION_LIM.ms). None or 0 or less: nothing is left."""
+def budget_seconds(until):
+    """A request's time box in seconds. `until` is a budget in ms (BRIDGE.md: the Companion sends what the page asked,
+    1000–8000), clamped to 250–8000 ms (FUSION_LIM.ms); missing or not a number: 8 s; 0 or less: nothing is left."""
     if isinstance(until, bool) or not isinstance(until, (int, float)):
         return MAX_MS / 1000.0
-    if until > 1e12:
-        now_ms = time.time() * 1000.0 if now_ms is None else now_ms
-        ms = until - now_ms
-    else:
-        ms = until
-    if ms <= 0:
+    if until <= 0:
         return 0.0
-    return max(MIN_MS, min(ms, MAX_MS)) / 1000.0
+    return max(MIN_MS, min(until, MAX_MS)) / 1000.0
 
 
 class LineReader:
@@ -184,29 +179,18 @@ class BridgeClient:
         return authed
 
     def handshake(self, sock, reader, cfg):
-        """auth "hmac": the Companion sends {"challenge"}; the add-in answers with an HMAC proof and its own challenge; the
-        Companion's {"welcome"} must prove the secret too (so a program squatting the port learns nothing). auth "secret":
-        the plan's plain hello {"hello":"fusion","secret":…}. auth "auto": hmac when a challenge comes within 1.5 s, else
-        the plain hello."""
+        """BRIDGE.md §Handshake: the Companion sends {"challenge"}; the add-in answers with its hello, an HMAC proof and its
+        own challenge; the Companion's {"welcome"} must prove the secret too (so a program squatting the port learns
+        nothing). No challenge within 5 s, or anything else: the add-in hangs up. The secret never crosses the socket."""
         hello = {"hello": "fusion", "v": 1, "fusion": self.fusion_version, "addin": self.addin_version}
-        challenge = None
-        if cfg["auth"] in ("hmac", "auto"):
-            sock.settimeout(HANDSHAKE_S if cfg["auth"] == "auto" else 5.0)
-            try:
-                first = json.loads(reader.line())
-                challenge = first.get("challenge") if isinstance(first, dict) else None
-                if not isinstance(challenge, str) or not (16 <= len(challenge) <= 256):
-                    return False
-            except TimeoutError:
-                if cfg["auth"] == "hmac":
-                    return False
-            except ValueError:
-                return False
-        sock.settimeout(5.0)
-        if challenge is None:
-            send(sock, dict(hello, secret=cfg["secret"]))
-            reply = json.loads(reader.line())
-            return isinstance(reply, dict) and reply.get("ok") is True
+        sock.settimeout(HANDSHAKE_S)
+        try:
+            first = json.loads(reader.line())
+        except (TimeoutError, ValueError):
+            return False
+        challenge = first.get("challenge") if isinstance(first, dict) else None
+        if not isinstance(challenge, str) or not (16 <= len(challenge) <= 256):
+            return False
         mine = secrets.token_hex(16)
         send(sock, dict(hello, proof=proof(cfg["secret"], "fusion", challenge), challenge=mine))
         reply = json.loads(reader.line())
@@ -252,8 +236,8 @@ class BridgeClient:
 
 
 def new_secret():
-    """A bridge secret as the Companion would write it (for tests and the fake Companion)."""
-    return secrets.token_urlsafe(32)
+    """A bridge secret as the Companion writes it: 32 random bytes in hex (for tests and the fake Companion)."""
+    return secrets.token_hex(32)
 
 
 def addin_dir():

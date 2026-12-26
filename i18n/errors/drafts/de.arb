@@ -3,5 +3,14 @@
   "err.packgen.no_file_read": "Keine Datei dieser Etappe ließ sich auf diesem Gerät lesen.",
   "err.packgen.invalid": "Das erzeugte Paket ist nicht gültig: {list}",
   "err.runner.unavailable": "{language, select, workspace {Arbeitsbereiche laufen auf unserem Code-Server, der gerade nicht erreichbar ist. Versuchen Sie es gleich noch einmal.} other {Programme in {language} laufen auf unserem Code-Server, der gerade nicht erreichbar ist. Versuchen Sie es gleich noch einmal.}}",
-  "err.workspace.closed": "Dieser Arbeitsbereich wurde geschlossen, und seine Dateien sind gelöscht. Starten Sie einen neuen."
+  "err.workspace.closed": "Dieser Arbeitsbereich wurde geschlossen, und seine Dateien sind gelöscht. Starten Sie einen neuen.",
+  "err.companion.absent": "Der Noema Helper antwortet auf diesem Computer nicht. Starten Sie ihn und versuchen Sie es erneut.",
+  "err.companion.blocked": "Ihr Browser lässt diese Website den Noema Helper nicht erreichen. Erlauben Sie für diese Website „Apps und Dienste auf diesem Gerät“ und versuchen Sie es erneut.",
+  "err.companion.unpaired": "Dieser Browser ist nicht mit dem Noema Helper auf diesem Computer gekoppelt. Koppeln Sie ihn erneut in der Aufgabe oder unter Einstellungen › Geräte.",
+  "err.companion.outdated": "Der Noema Helper auf diesem Computer ist zu alt für diese Seite. Laden Sie das Update und versuchen Sie es erneut.",
+  "err.companion.denied": "Sie haben im Fenster des Noema Helper abgelehnt; es wurde nichts geändert.",
+  "err.companion.program_missing": "Das Programm, das diese Aufgabe braucht, wurde auf diesem Computer nicht gefunden oder ist älter als nötig.",
+  "err.companion.bridge_missing": "Das Noema-Add-in ist nicht mit Fusion verbunden. Installieren Sie es aus der Aufgabe oder öffnen Sie Fusion und versuchen Sie es erneut.",
+  "err.companion.pair_code": "{left, plural, =0 {Dieser Code ist nicht der, den der Noema Helper zeigt, und es sind keine Versuche mehr übrig. Drücken Sie „Verbinden“, um neu zu beginnen.} one {Dieser Code ist nicht der, den der Noema Helper zeigt. Noch # Versuch.} other {Dieser Code ist nicht der, den der Noema Helper zeigt. Noch # Versuche.}}",
+  "err.companion.pair_expired": "Dieser Code ist abgelaufen. Drücken Sie „Verbinden“, um einen neuen zu bekommen."
 }

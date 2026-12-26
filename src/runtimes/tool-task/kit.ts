@@ -15,6 +15,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
   'terminal@1': 'Bash',
   'blender@1': 'Blender',
   'wireshark@1': 'Wireshark',
+  'fusion@1': 'Fusion',
 };
 /** the tools a learner may link, in the order Settings lists them */
 export const LINKABLE = ['aws@1', 'databricks@1', 'fabric@1', 'foundry@1'] as const;
@@ -27,6 +28,7 @@ const TILE_CLASS: Readonly<Record<string, string>> = {
   'desktop@1': 'desk',
   'blender@1': 'desk',
   'wireshark@1': 'desk',
+  'fusion@1': 'desk',
 };
 /* i18n-ignore-end */
 
@@ -246,4 +248,55 @@ export function timeText(ms: number, now: number, lang?: string): string {
   } catch {
     return d.toISOString().slice(0, 16).replace('T', ' ');
   }
+}
+
+/** a ⋮ menu of a task's top bar (the streamed program's and the program on the learner's computer: the place of the course's
+    tasks, Pop out, Devices); its items each close it and run; Esc closes it, ↑ ↓ move between its items */
+export function menuButton(
+  t: T,
+  items: readonly { readonly k: string; readonly ico: string; readonly words: string; readonly run: () => void }[],
+): HTMLElement {
+  const wrap = h('div', { class: 'tt-menuwrap' });
+  const b = btn(t('engine.act.tool.more'), { cls: 'ghost', ico: 'dots', iconOnly: true });
+  b.dataset.k = 'top-menu';
+  b.setAttribute('aria-haspopup', 'menu');
+  b.setAttribute('aria-expanded', 'false');
+  const list = h('div', { class: 'tt-menu', role: 'menu', hidden: true });
+  const close = (): void => {
+    list.hidden = true;
+    b.setAttribute('aria-expanded', 'false');
+  };
+  for (const it of items) {
+    const i = h('button', { type: 'button', role: 'menuitem', class: 'tt-mi', 'data-k': it.k }, icon(document, it.ico), it.words);
+    i.addEventListener('click', () => {
+      close();
+      it.run();
+    });
+    list.append(i);
+  }
+  b.addEventListener('click', () => {
+    if (list.hidden) {
+      list.hidden = false;
+      b.setAttribute('aria-expanded', 'true');
+      list.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+    } else close();
+  });
+  list.addEventListener('keydown', e => {
+    const all = [...list.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    const at = all.indexOf(e.target as HTMLElement);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      b.focus();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
+    }
+  });
+  wrap.addEventListener('focusout', e => {
+    if (!(e.relatedTarget instanceof Node && wrap.contains(e.relatedTarget))) close();
+  });
+  wrap.append(b, list);
+  return wrap;
 }

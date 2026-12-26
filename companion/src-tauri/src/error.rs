@@ -1,7 +1,6 @@
 //! The API's refusals: `{ "error": { "code", "message", "left"? } }` with an HTTP status. The codes and statuses are
 //! `COMPANION_WIRE_ERRORS` of src/contracts/companion.ts (the page maps them with `companionWireError`); `WIRE` mirrors that
-//! table, and the schema (schema.rs, `x-errors`) carries it so CI compares the two. `EXTRA` lists the Companion's codes the
-//! contract does not have yet (the page reads them as "the Companion answered <status>").
+//! table, and the schema (schema.rs, `x-errors`) carries it so CI compares the two (companion/tests/schema.test.mjs).
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::{json, Value};
@@ -26,10 +25,6 @@ pub const WIRE: &[(&str, u16)] = &[
     ("sha256", 422),
     ("exists", 409),
     ("probe", 502),
-];
-
-/// The Companion's codes beyond the contract's (open item for src/contracts/companion.ts).
-pub const EXTRA: &[(&str, u16)] = &[
     // a build without the packs host; opening a file in Fusion (phase 6b)
     ("unsupported", 501),
     // the packs host did not give the file (network, HTTP status)
@@ -49,13 +44,13 @@ pub struct ApiError {
 }
 
 pub fn status_of(code: &str) -> StatusCode {
-    let n = WIRE.iter().chain(EXTRA.iter()).find(|(c, _)| *c == code).map(|(_, s)| *s).unwrap_or(500);
+    let n = WIRE.iter().find(|(c, _)| *c == code).map(|(_, s)| *s).unwrap_or(500);
     StatusCode::from_u16(n).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
 }
 
 impl ApiError {
     pub fn new(code: &'static str, message: impl Into<String>) -> Self {
-        debug_assert!(WIRE.iter().chain(EXTRA.iter()).any(|(c, _)| *c == code), "unknown code {code}");
+        debug_assert!(WIRE.iter().any(|(c, _)| *c == code), "unknown code {code}");
         Self { code, message: message.into(), left: None, retry_after_s: None }
     }
     pub fn status(&self) -> StatusCode {

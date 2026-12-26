@@ -1,7 +1,7 @@
 //! The local API's schema (plan §1e, §8), generated from the Rust side: the bodies' JSON schemas come from the very types
 //! serde reads and writes (schemars), the constants from limits.rs, error.rs and the checks. It has the layout of
 //! `companionSchema()` in src/contracts/companion.ts (`x-app`, `x-api`, `x-ports`, `x-origins`, `x-limits`, `x-errors`,
-//! `$defs` with the same names), plus `x-patterns`, `x-errors-extra` and `x-routes`.
+//! `$defs` with the same names), plus `x-patterns` and `x-routes`.
 //! `noema-companion --print-schema` prints it; companion/schema/companion-api.v1.json is the repository's copy (a test keeps
 //! it current), and companion/tests/schema.test.mjs compares it with the contract's.
 use schemars::generate::SchemaSettings;
@@ -46,7 +46,6 @@ pub fn schema() -> Value {
     .collect();
     let route = |method: &str, path: &str, token: &str, request: Option<&str>, response: &str| json!({ "method": method, "path": path, "token": token, "request": request, "response": response });
     let wire: Map<String, Value> = crate::error::WIRE.iter().map(|(c, s)| (c.to_string(), json!(s))).collect();
-    let extra: Map<String, Value> = crate::error::EXTRA.iter().map(|(c, s)| (c.to_string(), json!(s))).collect();
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://noema-academy.com/schemas/companion/v1.rust.json",
@@ -62,6 +61,8 @@ pub fn schema() -> Value {
             "blenderLineBytes": PROBE_BYTES,
             "fusionMs": FUSION_MS,
             "blenderMs": BLENDER_MS,
+            "probeMinMs": PROBE_MIN_MS,
+            "bridgeSlackMs": BRIDGE_SLACK_MS,
             "pairCodeDigits": PAIR_CODE_DIGITS,
             "pairTries": PAIR_TRIES,
             "pairMs": PAIR_MS,
@@ -78,7 +79,6 @@ pub fn schema() -> Value {
             "blobBytes": BLOB_BYTES,
         },
         "x-errors": wire,
-        "x-errors-extra": extra,
         // what the Rust checks accept (the contract's regular expressions, by their names there)
         "x-patterns": {
             "LOCAL_NONCE_RE": "^[0-9a-f]{32}$",

@@ -699,14 +699,15 @@ impl Core {
                 }
                 let _g = self.probes.try_lock(ProgramId::Fusion)?;
                 let limit = budget(req.ms, FUSION_MS);
-                // the add-in answers within its box (with `partial` for what it had no time to read); a little more for the wire
+                // `until` is this budget in ms; the add-in answers within it (with `partial` for what it had no time to
+                // read), and the Companion waits a little longer for the wire (companion/BRIDGE.md)
                 let line = self
                     .bridge()
                     .snapshot(
                         &req.nonce,
                         req.parts.as_deref(),
                         limit.as_millis() as u64,
-                        limit + std::time::Duration::from_millis(1500),
+                        limit + std::time::Duration::from_millis(crate::limits::BRIDGE_SLACK_MS),
                     )
                     .await?;
                 Ok(Observed { line })

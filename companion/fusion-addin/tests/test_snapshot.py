@@ -91,7 +91,7 @@ class ReadOnlyReads(unittest.TestCase):
 
     def test_reads_only(self):
         calls = []
-        d = bracket.bracket(calls=calls)
+        d = bracket.l_bracket(calls=calls)
         snap_of(d)
         self.walk(d, set())
 
@@ -99,7 +99,7 @@ class ReadOnlyReads(unittest.TestCase):
 class Bracket(unittest.TestCase):
     def setUp(self):
         self.calls = []
-        self.d = bracket.bracket(calls=self.calls)
+        self.d = bracket.l_bracket(calls=self.calls)
         self.s = snap_of(self.d, document=self.d.parentDocument)
 
     def test_shape(self):
@@ -172,12 +172,30 @@ class Bracket(unittest.TestCase):
         self.assertEqual(set(self.calls), {low})
 
     def test_unsaved_changes(self):
-        d = bracket.bracket(modified=True)
+        d = bracket.l_bracket(modified=True)
         self.assertTrue(snap_of(d)["document"]["modified"])
 
     def test_fixture_is_current(self):
-        with open(make_fixture.FIXTURE, encoding="utf-8") as f:
-            self.assertEqual(f.read(), make_fixture.build(), "run fakes/make_fixture.py")
+        # bracket-snapshot.json is the source; tests/fixtures/fusion/first-bracket.json (the web app's) is its copy
+        text = make_fixture.build()
+        for path in make_fixture.targets():
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(f.read(), text, "%s: run fakes/make_fixture.py" % path)
+
+    def test_the_example_task_s_bracket(self):
+        # what tools/activities_examples/fusion-first-bracket/task.json checks
+        s = snap_of(bracket.bracket())
+        par = {p["name"]: p for p in s["parameters"]}
+        self.assertEqual((par["width"]["value"], par["thickness"]["value"]), (40.0, 5.0))
+        self.assertTrue(par["width"]["user"] and par["thickness"]["user"])
+        sk = {k["name"]: k for k in s["sketches"]}
+        self.assertTrue(sk["Base"]["fullyConstrained"])
+        f = {x["name"]: x for x in s["features"]}
+        self.assertEqual(f["Extrude1"]["distanceExpression"], "thickness")
+        self.assertEqual((f["Fillet1"]["size"], f["Hole1"]["diameter"], f["Hole1"]["extent"]), (2.0, 6.0, "throughAll"))
+        self.assertNotIn("depth", f["Hole1"])
+        self.assertTrue(11700 <= s["mass"]["volume"] <= 12000)
+        self.assertFalse([t for t in s["timeline"] if t["health"] == "error"])
 
     def test_parts_subset(self):
         s = snap_of(self.d, parts=["parameters", "nonsense"])
@@ -254,7 +272,7 @@ class Other(unittest.TestCase):
             t[0] += 1.0
             return t[0]
 
-        s = snap_of(bracket.bracket(), clock=clock, deadline=12.0)
+        s = snap_of(bracket.l_bracket(), clock=clock, deadline=12.0)
         check_shape(self, s)
         self.assertIn("document", s)
         codes = {p["key"]: p["code"] for p in s["partial"]}
@@ -265,7 +283,7 @@ class Other(unittest.TestCase):
             self.assertNotIn(key.split(".", 1)[1], s)
 
     def test_timeout_before_start(self):
-        s = snap_of(bracket.bracket(), clock=lambda: 10.0, deadline=5.0)
+        s = snap_of(bracket.l_bracket(), clock=lambda: 10.0, deadline=5.0)
         self.assertEqual(set(s), {"app", "partial"})
         self.assertEqual(len(s["partial"]), 8)
 
@@ -297,14 +315,14 @@ class Units(unittest.TestCase):
 
 class Line(unittest.TestCase):
     def test_format(self):
-        line = snapshot.probe_line("fixture-nonce-0001", snap_of(bracket.bracket()))
+        line = snapshot.probe_line("fixture-nonce-0001", snap_of(bracket.l_bracket()))
         self.assertTrue(line.startswith("NOEMA-PROBE fixture-nonce-0001 {"))
         self.assertNotIn("\n", line)
         line.encode("ascii")
         json.loads(line.split(" ", 2)[2])
 
     def test_byte_cap_cuts_lists(self):
-        s = snap_of(bracket.bracket())
+        s = snap_of(bracket.l_bracket())
         line = snapshot.probe_line("n0nce-0001", s, max_bytes=3000)
         self.assertLessEqual(len(line) + 1, 3000)
         v = json.loads(line.split(" ", 2)[2])
@@ -312,7 +330,7 @@ class Line(unittest.TestCase):
         self.assertEqual(v["document"], s["document"])
 
     def test_byte_cap_bare(self):
-        line = snapshot.probe_line("n0nce-0001", snap_of(bracket.bracket()), max_bytes=300)
+        line = snapshot.probe_line("n0nce-0001", snap_of(bracket.l_bracket()), max_bytes=300)
         v = json.loads(line.split(" ", 2)[2])
         self.assertEqual(v["partial"], [{"key": "fusion", "code": "fusion.too_big"}])
 

@@ -22,12 +22,10 @@ test('the constants', () => {
   for (const [k, v] of Object.entries(rust['x-limits'])) assert.equal(v, c.COMPANION_LIM[k], `COMPANION_LIM.${k}`);
 });
 
-test('the error codes and their statuses', () => {
+test('the error codes and their statuses: every code the Companion sends is in the contract, and the page maps each', () => {
   assert.deepEqual(rust['x-errors'], { ...c.COMPANION_WIRE_ERRORS });
-  const extra = Object.keys(rust['x-errors-extra'] ?? {}).filter(k => !(k in c.COMPANION_WIRE_ERRORS));
-  // codes the Companion sends that the contract does not know yet: the page reads them as "the Companion answered <status>"
-  if (extra.length) console.log(`# the Companion's codes not in COMPANION_WIRE_ERRORS yet: ${extra.join(', ')}`);
-  for (const k of Object.keys(rust['x-errors-extra'] ?? {})) assert.ok(!(k in rust['x-errors']), k);
+  assert.equal(rust['x-errors-extra'], undefined, 'no code outside COMPANION_WIRE_ERRORS');
+  for (const code of Object.keys(c.COMPANION_WIRE_ERRORS)) assert.ok(c.companionWireError(code).code, code);
 });
 
 test('the patterns the Rust checks follow', () => {
@@ -66,8 +64,7 @@ function sameObject(where, r, t) {
       continue;
     }
     if (types(tp)) assert.deepEqual(types(rp), types(tp), `${where}.${k}: type`);
-    // the Companion's extra error codes (x-errors-extra) are the only values the contract may not list yet
-    if (enumOf(tp)) assert.deepEqual(enumOf(rp)?.filter(x => !(x in (rust['x-errors-extra'] ?? {}))), enumOf(tp), `${where}.${k}: enum`);
+    if (enumOf(tp)) assert.deepEqual(enumOf(rp), enumOf(tp), `${where}.${k}: enum`);
     if (tp.type === 'object') sameObject(`${where}.${k}`, rp, tp);
     if (tp.type === 'array' && tp.items) {
       const ri = flat(rp.items);

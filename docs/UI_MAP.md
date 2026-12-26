@@ -405,6 +405,22 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 
 `tests/stream_frame.js` checks it at 320 px and on desktop, and Settings › Advanced.
 
+**A program on the learner's computer (Fusion, Blender through the Noema Helper; owner's picks of the phase-6 mockups M1 A, M2 C, M3 A, M4 B, M5 A, M7 B; added 2026-12-26; docs/adr/078):**
+
+| Control | Where |
+|---|---|
+| The card in the lesson | As every tool task, with the place chip **This computer** (ⓘ “Fusion on this computer, through the Noema Helper”) |
+| Top bar | The tile, the title, ⋮ (Pop out beside Fusion, where the browser has it · Where I do the Blender tasks…, for a course that asks · Devices), ✕ |
+| First time (M1 A) | A card in the task, no rail: 1 **Download for <system>** (the system found; Other systems · I have it already) · 2 open it and **Connect** (the browser asks to allow it) · 3 the 6-digit code and **Pair**; then a green bar “This computer is paired. You can see it in Settings › Devices.” |
+| The task (M2 C) | The rail and the folded step as the streamed program; where the picture would be, a strip “Fusion on this computer · connected · <design> open” (a dot, ⓘ) and a panel “Work in Fusion on this computer…”; Blender tasks add “Save <files> in <folder>” |
+| Pop out (M2 C) | On narrow screens a **Pop out** button in the strip (always in ⋮): the step, Back, Next and **Check my work** in a small window that stays on top of the program (Document Picture-in-Picture: Chrome, Edge); the page says so with **Back to this page** |
+| When something is missing (M4 B) | One card in place of the panel, one fix and **Try again**: Start the Noema Helper (Open the Noema Helper) · Allow this site to reach the Noema Helper (a drawing of the address bar's switch; I turned it on) · Update the Noema Helper (Download the update) · Install Autodesk Fusion / Install Blender (Get Fusion / Get Blender) · Install / Update the Noema add-in for Fusion · Open Fusion · Choose a folder for Noema tasks; below it, “or” and the way out: **Do it on our server** (a published Blender course) or **Skip this task** (Fusion; “You skipped this task…” with **Do it now**) |
+| Where the tasks run (M5 A) | Asked once per course at its first Blender task, as the AWS place: **On this computer** (recommended; off until the Helper is paired) or **On our server** (published courses); changed from ⋮ or in Settings › Devices |
+| Result (M7 B) | The first line “Checked the design open in Fusion, <name>, at 14:02”, with a chip **has unsaved changes** when the design had them; then each condition ✓/✗ as every tool task |
+| Settings › **Devices** (M3 A) | An item of Settings after Accounts (`#/me/devices`, crumbs Settings › Devices), shown where tool tasks are on: this computer (system, Noema Helper version, programs found and the Fusion add-in's state, the site), **Unpair…** (asked first); not paired: **Add this computer** (the same three steps); How it works and what it reads; where each course does its Blender tasks |
+
+`tests/companion_screens.js` checks it at 320 px and on desktop, with the fake Noema Helper.
+
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
 Opened from its tile on the Teaching page (under More); no nav entry of its own. It is also the Teaching section's
 sub-tab Pedagogy catalogue (docs/adr/073); "under More" holds only on a phone whose space has more than five sections.

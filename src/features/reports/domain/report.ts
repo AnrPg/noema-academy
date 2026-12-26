@@ -44,6 +44,9 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
   mt: ['mt'],
   packs: ['packs'],
   email: ['email'],
+  // the Noema Companion's own windows (companion/app, built by companion/build.mjs; docs/adr/077): helper.…, since
+  // `companion` is already a shell key (the character)
+  helper: ['companion'],
   report: ['report'],
   ui: ['ui'],
   top: ['core'],

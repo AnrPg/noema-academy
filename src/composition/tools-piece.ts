@@ -41,13 +41,16 @@ import { deviceTerminals } from '../adapters/device/terminal-gateway.ts';
 import { deviceStreams } from '../adapters/device/stream-gateway.ts';
 import { selkiesClient } from '../adapters/stream/selkies.ts';
 import { mountStreamSettings } from '../runtimes/tool-task/stream-settings.ts';
+import { mountDevices } from '../runtimes/tool-task/devices.ts';
+import type { HelperDownloads } from '../runtimes/tool-task/helper.ts';
+import { LOCAL_OSES, type LocalOs } from '../contracts/companion.ts';
 import { STREAM_MODE_KEY, readStreamMode, type StreamKind } from '../contracts/streams.ts';
 import type { StreamClient, StreamGateway } from '../ports/stream.ts';
 import type { TerminalScreen } from '../runtimes/types.ts';
 import type { TerminalGateway } from '../ports/terminal.ts';
 
 interface PageGlobals {
-  NOEMA_CONFIG?: { apiUrl?: unknown };
+  NOEMA_CONFIG?: { apiUrl?: unknown; tools?: { helper?: { releases?: unknown; download?: Partial<Record<LocalOs, unknown>> } } };
   Noema?: {
     account?: { id?: string } | null;
     kv?: (SettingsKv & { accountKey?(name: string): string }) | null;
@@ -85,6 +88,8 @@ export interface ToolsPiece {
     box: HTMLElement,
     d: { readonly t: ToolSettingsDeps['t']; readonly num?: (n: number) => string; readonly settings?: SettingsAccess },
   ): () => void;
+  /** Settings › Devices (the Noema Helper on this computer, docs/adr/077): draws into box; → what to call when the page goes */
+  devices(box: HTMLElement, d: { readonly t: ToolSettingsDeps['t']; readonly subjectName: (id: string) => string }): () => void;
 }
 
 const STYLE_ID = 'noema-tool-task-css';
@@ -275,6 +280,27 @@ const advanced = (): void => {
   location.hash = '#/me/advanced';
 };
 
+/** Settings › Devices (#/me/devices), from the ⋮ of a task on the learner's computer */
+const devicesPage = (): void => {
+  location.hash = '#/me/devices';
+};
+
+/* i18n-ignore-start */ // where the Noema Helper's installers are published (the draft releases of .github/workflows/companion.yml)
+const HELPER_RELEASES = 'https://github.com/AnrPg/noema-lite/releases';
+/* i18n-ignore-end */
+const httpsUrl = (v: unknown): string | null => (typeof v === 'string' && /^https:\/\//.test(v) ? v : null);
+/** the Helper's installers: config.js NOEMA_CONFIG.tools.helper {releases, download: {windows, mac, linux}}, else the releases */
+function downloads(): HelperDownloads {
+  const c = G().NOEMA_CONFIG?.tools?.helper;
+  const all = httpsUrl(c?.releases) ?? HELPER_RELEASES;
+  const one: Partial<Record<LocalOs, string>> = {};
+  for (const os of LOCAL_OSES) {
+    const u = httpsUrl(c?.download?.[os]);
+    if (u) one[os] = u;
+  }
+  return { url: os => one[os] ?? all, all };
+}
+
 /** Settings › Accounts at one tool's page (#/me/tools/<tool>): the runtime's own option, not the port's (review T15) */
 const manage = (tool: string): void => {
   location.hash = '#/me/tools/' + encodeURIComponent(tool);
@@ -284,7 +310,7 @@ const piece: ToolsPiece = {
   module: {
     create: (host: RuntimeHost) => {
       style((globalThis as { document?: Document }).document);
-      const { gateway, links } = piece.tools();
+      const { gateway, links, local } = piece.tools();
       return createToolTaskRuntime(
         {
           ...host,
@@ -295,7 +321,7 @@ const piece: ToolsPiece = {
           streams: host.streams ?? streamGateway(),
           streamClient: host.streamClient ?? streamClient,
         },
-        { manage, advanced },
+        { manage, advanced, local, downloads: downloads(), devices: devicesPage },
       );
     },
   },
@@ -351,6 +377,11 @@ const piece: ToolsPiece = {
   settings(box, d) {
     style(box.ownerDocument);
     return mountToolSettings(box, { ...d, links: piece.tools().links });
+  },
+  devices(box, d) {
+    style(box.ownerDocument);
+    const { links, local } = piece.tools();
+    return mountDevices(box, { t: d.t, helper: local, downloads: downloads(), links, subjectName: d.subjectName });
   },
   advanced(box, d) {
     style(box.ownerDocument);

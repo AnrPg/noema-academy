@@ -57,8 +57,9 @@ Loopback only (`127.0.0.1` and `[::1]`), first free port of 47613–47616. Shape
 `src/contracts/companion.ts`; Rust mirrors them in `src/shapes.rs`, `src/limits.rs`, `src/error.rs`, and `tests/schema.test.mjs`
 compares the two. Routes: `GET /v1/hello`, `POST /v1/pair/start`, `POST /v1/pair/finish`, `DELETE /v1/pair`,
 `GET /v1/programs`, `POST /v1/programs/fusion/addin`, `GET|POST /v1/grants`, `POST /v1/observe`, `POST /v1/files`,
-`POST /v1/open`, `GET /v1/events`. Error codes the TS contract does not list yet: `unsupported` (501), `unavailable` (502),
-`internal` (500); the schema lists them under `x-errors-extra`.
+`POST /v1/open`, `GET /v1/events`. Every error code the Companion sends is in `COMPANION_WIRE_ERRORS`, among them
+`unsupported` (501: a build without the packs host, or an op that waits for phase 6b), `unavailable` (502: the packs host
+did not give the file) and `internal` (500).
 
 ## The window
 

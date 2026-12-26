@@ -48,20 +48,20 @@ appear, because the listener is loopback only. If one does appear, write it down
 ## 4. The bracket example: a snapshot of the open design
 
 1. In Fusion, make a new design (or open your copy of the example's bracket) and build the bracket of
-   `tools/activities_examples/fusion-first-bracket/`. The fixture `fakes/bracket-snapshot.json` describes it: user
-   parameters `thickness` 5 mm, `width` 40 mm, `leg_a` 80 mm, `leg_b` 60 mm, `hole_d` 6.5 mm, `fillet_r` 3 mm; Sketch1 on XY
-   (the L, fully constrained); Extrude1 (new body, `width`); Fillet1; Sketch2 on a face; Hole1; RectangularPattern1 (2);
-   Chamfer1 (1 mm). Material: Aluminum 6061. Save it.
+   `tools/activities_examples/fusion-first-bracket/`. The fixture `fakes/bracket-snapshot.json` describes it (and
+   `tests/fixtures/fusion/first-bracket.json` is its copy): user parameters `width` 40 mm and `thickness` 5 mm; Base on XY
+   (a 60 mm × `width` rectangle, fully constrained); Extrude1 (new body, `thickness`); Fillet1 (2 mm, the four vertical
+   edges); HolePoint on the top face; Hole1 (Ø 6 mm, extent All). Material: Steel. Save it.
 2. In the terminal, press **Enter**. Expected:
    - an answer in well under 8 s (write down the time), `nonce ok`, `partial None`;
    - `snapshot-1.json` with the keys app, components, document, features, joints, mass, parameters, sketches, timeline,
      timelineMarker;
-   - compared with `fakes/bracket-snapshot.json`: the same parameter names, values and expressions, with lengths in mm
-     even if the design's units are inches (try it); `Sketch1.fullyConstrained: true`; the same timeline types in the same
-     order; the feature settings (Extrude1 `distance: 40`, `distanceExpression: "width"`; Fillet1 `size: 3`; Hole1
-     `diameter: 6.5`; RectangularPattern1 `count: 2`); the body's `volume` ≈ 26 668 mm³ and `mass` ≈ 72 g (±1 %, low
-     accuracy), `bbox` 80 × 40 × 60 (axis order as in your design). Area and face/edge counts differ from the fake; just
-     write them down.
+   - compared with `fakes/bracket-snapshot.json`: the same user parameters, values and expressions, with lengths in mm
+     even if the design's units are inches (try it); `Base.fullyConstrained: true`; the same timeline types in the same
+     order; the feature settings (Extrude1 `distance: 5`, `distanceExpression: "thickness"`; Fillet1 `size: 2`; Hole1
+     `diameter: 6`, `extent: "throughAll"`); the body's `volume` ≈ 11 841 mm³ and `mass` ≈ 93 g (±1 %, low accuracy),
+     `bbox` 60 × 40 × 5 (axis order as in your design). The model parameters' names (d1, d2…), the area and the
+     face/edge counts may differ from the fake; just write them down.
    - `document.name` is your document's name with its version ("Bracket v1"), `modified: false`, `version` = the cloud
      version, `savedAt` = the time of the save (UTC).
 3. Change `width` to 45 mm and **do not save**. Press Enter. Expected: the new values, and `modified: true`.
@@ -98,9 +98,9 @@ appear, because the listener is loopback only. If one does appear, write it down
 ## 7. Security checks
 
 - `bridge.json` with a wrong secret (edit one character, restart the add-in): the terminal (or the Companion) refuses it.
-  With `--auth hmac`, the secret never appears in the terminal's output.
+  The secret never appears in the terminal's output (HMAC handshake only).
 - Stop the stand-in Companion, start another program on the port (for example `python3 -m http.server 47617 --bind
-  127.0.0.1`), and restart the add-in. Expected (auth hmac): the add-in connects, gets no challenge, hangs up, and retries
+  127.0.0.1`), and restart the add-in. Expected: the add-in connects, gets no challenge, hangs up, and retries
   every 30 s at most. Fusion is unaffected and the secret is never sent.
 - `netstat -an` (Windows) or `lsof -iTCP -sTCP:LISTEN` (macOS): Fusion holds **no listening socket** for the add-in.
 
