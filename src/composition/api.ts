@@ -33,6 +33,7 @@ import type { Catalogs } from '../features/communication/application/deliver.ts'
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { memoryAuthAdmin } from '../adapters/memory/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
@@ -51,6 +52,10 @@ import { handleLessonOperations } from '../features/classroom/application/lesson
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
 import { handleProgrammeOperations } from '../features/enrolment/application/programmes.ts';
+import { handleGraduationOperations } from '../features/credentials/application/rules/rules.ts';
+import { ephemeralSigningKeys, lazySigner, parseSigningKeys } from '../adapters/signer/ed25519.ts';
+import { pdfPrinter, readTrueType, type TrueType } from '../adapters/pdf/pdf.ts';
+import type { Signer } from '../ports/signer.ts';
 import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { handleMarkingOperations } from '../features/assessment/application/marking.ts';
 import { handleExamDiagnosisOperations } from '../features/assessment/application/postfinal/diagnosis.ts';
@@ -245,6 +250,16 @@ export interface ApiEnv {
   readonly NOEMA_SITE_URL?: string;
   /** the reviewed words of the LTI launch pages (default: i18n/inst-lti beside src/) */
   readonly NOEMA_LTI_I18N_DIR?: string;
+  /**
+   * The keys that sign transcripts (docs/adr/099): `scope:kid:base64,…` of PKCS #8 Ed25519 keys, scope `*` or a tenant's
+   * id (tools/signing-key.mjs makes one); a tenant's own keys sign before `*`, every one verifies. Unset: a production
+   * server issues no transcript (no_signing_key); a development one signs with a key of this process.
+   */
+  readonly NOEMA_SIGNING_KEYS?: string;
+  /** a TrueType font (.ttf) the PDF documents embed, for Greek and Cyrillic (unset: the PDF standard font, Latin only) */
+  readonly NOEMA_PDF_FONT?: string;
+  /** the reviewed words of transcripts (default: i18n/inst-cred beside src/) */
+  readonly NOEMA_CRED_I18N_DIR?: string;
 }
 
 /** the published packs' tool tasks from their public bucket: streamed with a byte cap and cached a few minutes by
@@ -337,6 +352,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'tutor:write',
   'grade:read',
   'grade:write',
+  // graduation rules, the degree audit and transcripts (docs/adr/098, 099): the operations decide whose
+  'cred:read',
+  'cred:write',
   'report:read',
   // a learner's own portfolio and the staff's comments on it (docs/adr/091): the operations decide whose
   'report:write',
@@ -454,6 +472,10 @@ export interface ApiParts {
   readonly ltiKeys?: LtiToolKeys | null;
   /** the LTI launch pages' words (default: the reviewed catalogues of i18n/inst-lti) */
   readonly ltiWords?: Catalogs;
+  /** what signs transcripts (default: from NOEMA_SIGNING_KEYS; none in production, a key of this process in development) */
+  readonly signer?: Signer | null;
+  /** the transcripts' words (default: the reviewed catalogues of i18n/inst-cred) */
+  readonly credWords?: Catalogs;
   /** the sealing of tenants' secrets (default: from NOEMA_SECRETS_KEY, or none) */
   readonly secrets?: SecretBox | null;
   /** the roster sources' connectors (default: the standards' anti-corruption layers over the pinned fetch) */
@@ -543,6 +565,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let lti: ((req: Request) => Promise<Response>) | null = null;
   /** no NOEMA_LTI_KEYS: production takes no launch; development signs with a key of this process */
   let ltiKeysUnset = false;
+  /** no NOEMA_SIGNING_KEYS: production issues no transcript; development signs with a key of this process */
+  let signingKeysUnset = false;
+  /** no NOEMA_PDF_FONT (or not a TrueType font): documents print with the standard font, Latin only */
+  let pdfFontUnset: string | null = null;
   /** no server runner configured: code.run_server answers runner.unavailable */
   let runnerUnset = false;
   /** learn.tool_nonce's key, shared by the replicas (review C12): NOEMA_TOOL_NONCE_SECRET, else the runner's; null: this
@@ -725,6 +751,35 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // programmes, ECTS and course registration in a window (U1-PROG, docs/adr/093)
     handleProgrammeOperations(own, { transact: tenancy, now, newId, cipher: recordCipher });
+    // graduation rules, the degree audit, what-if and signed transcripts (U1-GRAD, docs/adr/098, 099)
+    const signer: Signer | null =
+      parts.signer !== undefined
+        ? parts.signer
+        : env.NOEMA_SIGNING_KEYS
+          ? lazySigner(() => parseSigningKeys(env.NOEMA_SIGNING_KEYS ?? ''))
+          : productionEnv(env)
+            ? null
+            : lazySigner(ephemeralSigningKeys);
+    signingKeysUnset = parts.signer === undefined && !env.NOEMA_SIGNING_KEYS;
+    let font: TrueType | undefined;
+    if (env.NOEMA_PDF_FONT)
+      try {
+        font = readTrueType(new Uint8Array(readFileSync(env.NOEMA_PDF_FONT)));
+      } catch {
+        pdfFontUnset = 'pdf_font_unreadable';
+      }
+    else pdfFontUnset = 'pdf_font_unset';
+    handleGraduationOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      signer,
+      printer: pdfPrinter(font ? { font } : {}),
+      words:
+        parts.credWords ??
+        reviewedWordsFrom(env.NOEMA_CRED_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred')),
+      checkBase: `${(env.NOEMA_SITE_URL ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`,
+    });
     // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
     handleExamOperations(own, {
       transact: tenancy,
@@ -909,6 +964,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
   if (calendarKeyUnset) tracer.log('warn', 'noema.api.calendar', { 'error.type': 'calendar_key_unset' });
   if (ltiKeysUnset) tracer.log('warn', 'noema.api.lti', { 'error.type': productionEnv(env) ? 'lti_keys_unset' : 'lti_keys_ephemeral' });
+  if (signingKeysUnset)
+    tracer.log('warn', 'noema.api.transcripts', { 'error.type': productionEnv(env) ? 'signing_keys_unset' : 'signing_keys_ephemeral' });
+  if (pdfFontUnset) tracer.log('info', 'noema.api.pdf', { 'error.type': pdfFontUnset });
   if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
   // a nonce issued by one replica is "forged" on another unless they share a key (review C12)
   if (!nonceSecret)
