@@ -22,7 +22,7 @@ test('a catalogue text in the reader’s language first, else English, with the 
 
 test('every backend reason code and rule code the policy screen shows has its words in en, el, ru, de, fr', () => {
   const dir = new URL('../../../../i18n/inst-pedagogy/', import.meta.url);
-  const release = JSON.parse(readFileSync(new URL('../../../../library/pedagogy/1.2.0.json', import.meta.url), 'utf8')) as {
+  const release = JSON.parse(readFileSync(new URL('../../../../library/pedagogy/1.3.0.json', import.meta.url), 'utf8')) as {
     bindings: { rules: string[] }[];
   };
   const rules = new Set([...FORBIDDEN_RULES, ...EXCLUSIVE_RULES.flat(), ...release.bindings.flatMap(b => b.rules)]);

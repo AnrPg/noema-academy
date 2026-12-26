@@ -21,6 +21,7 @@ import {
   filePage,
   fromBase64,
   h5pItems,
+  toolBlobs,
   indexKey,
   match,
   MAX_FILE_BYTES,
@@ -379,13 +380,43 @@ export function createSourceFiles(d: SourceFilesDeps) {
     return { blob: await d.packages.write(out), files: n, missing };
   }
 
-  /** The attached files of a subject, ready to share (with the pack: its h5p@1 items' .h5p files too). */
+  /** A pack's tool tasks' starting files (phase 5: workspace.blobs), for publishing: from the account's folder
+      (packs/<subject>/activities/<id>/files/<path>) or the site the pack came from, each checked by its size and sha256; one
+      that cannot be had is reported and left out (the published task then cannot be opened, and says so). */
+  async function toolFilesForSharing(acc: string, pack: PackLike, o: { readonly base?: string | null } = {}) {
+    const files: Array<{ srcId: string; blob: Blob; name: string; type: string; tool: string }> = [],
+      missing: string[] = [];
+    for (const b of toolBlobs(pack)) {
+      let blob: Blob | null = null;
+      if (cloudOn(acc))
+        blob = await d.cloud
+          .download(`packs/${pack.subject.id}/${b.entry}`)
+          .catch((e: unknown) => (report('files.tool.download', 'info')(e), null));
+      if (!blob && o.base)
+        blob = await d.host.fetchSite(o.base + b.entry).catch((e: unknown) => (report('files.tool.fetch', 'info')(e), null));
+      const sum = blob && blob.size === b.bytes ? await d.host.sha256(blob).catch(report('files.sha256', 'info')) : null;
+      if (blob && sum === b.sha256)
+        files.push({
+          srcId: 'tool:' + b.sha256,
+          blob,
+          name: b.path.split('/').pop() ?? b.path,
+          type: 'application/octet-stream',
+          tool: b.sha256,
+        });
+      else missing.push(b.entry);
+    }
+    if (missing.length) report('files.tool.missing', 'warning')(new Error(`not published: ${missing.join(', ')}`));
+    return { files, missing };
+  }
+
+  /** The attached files of a subject, ready to share (with the pack: its h5p@1 items' .h5p files too; with tools, its tool
+      tasks' starting files, which only publishing carries). */
   async function forSharing(
     acc: string,
     subj: string,
-    o: { readonly pack?: PackLike | null; readonly sources?: boolean; readonly base?: string | null } = {},
+    o: { readonly pack?: PackLike | null; readonly sources?: boolean; readonly base?: string | null; readonly tools?: boolean } = {},
   ) {
-    const out: Array<{ srcId: string; blob: Blob; name: string; type: string; act?: true }> = [];
+    const out: Array<{ srcId: string; blob: Blob; name: string; type: string; act?: true; tool?: string }> = [];
     if (o.sources !== false)
       for (const [src, m] of Object.entries(index(acc, subj))) {
         if (!shareable(src)) continue;
@@ -393,6 +424,7 @@ export function createSourceFiles(d: SourceFilesDeps) {
         if (rec?.blob) out.push({ srcId: src, blob: rec.blob, name: rec.name || m.name, type: rec.type || m.type || '' });
       }
     if (o.pack) out.push(...(await activityFilesForSharing(acc, o.pack, { base: o.base ?? null })).files);
+    if (o.pack && o.tools) out.push(...(await toolFilesForSharing(acc, o.pack, { base: o.base ?? null })).files);
     return out;
   }
 
@@ -448,6 +480,7 @@ export function createSourceFiles(d: SourceFilesDeps) {
     shareable,
     packaged,
     h5pItems,
+    toolBlobs,
     isZip,
     readBundle,
     sha256: (blob: Blob) => d.host.sha256(blob),

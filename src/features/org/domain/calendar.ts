@@ -1,5 +1,5 @@
 /**
- * The academic calendar of a school (plan S1-HIER, docs/adr/080), pure: checking the periods a person saves, the colour
+ * The academic calendar of a school (plan S1-HIER, docs/adr/075), pure: checking the periods a person saves, the colour
  * a new period is given when none is picked, the tenant's day in its own time zone, and what a day is for a unit — a
  * school day, in a term, a holiday, in an exam period. A unit's calendar is its own and those of every unit above it
  * (the school's holidays hold in every section; a section adds its exam period). Other features ask `dayStatus` (or

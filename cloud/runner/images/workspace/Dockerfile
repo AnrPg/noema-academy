@@ -21,6 +21,8 @@ RUN --mount=type=secret,id=build-ca,required=false \
  && git config --system advice.defaultBranchName false \
  && git config --system user.name Learner \
  && git config --system user.email learner@workspace.invalid
+# phase 5: the runner's Workspaces.upload writes a file into the home through noema-put (one script for both images)
+COPY --chmod=0755 desktop/noema-put /usr/local/bin/noema-put
 ENV NOEMA_LANG=workspace HOME=/home/learner TMPDIR=/tmp LANG=C.UTF-8 TERM=xterm-256color PAGER=less EDITOR=nano
 USER 65532:65532
 WORKDIR /home/learner

@@ -1,0 +1,13 @@
+#!/bin/bash
+# noema-blender: the program of the Blender desktop (NOEMA_DESKTOP_APP, started by noema-desktop and started again when it
+# exits). It gives the learner the image's preferences and start file when the home has none (/etc/noema/blender, made at
+# build time by prefs.py), makes the autosave folder, then runs Blender with the arguments it was given.
+set -u
+H=${HOME:-/home/learner}
+ver=$(sed -n 's/^Blender \([0-9]*\.[0-9]*\)\..*/\1/p' /opt/blender/SOURCE.txt)
+cfg=$H/.config/blender/${ver:-5.2}/config
+mkdir -p "$cfg" "$H/.noema/blender-autosave"
+for f in userpref.blend startup.blend; do
+  [ -e "$cfg/$f" ] || cp /etc/noema/blender/$f "$cfg/$f"
+done
+exec /opt/blender/blender "$@"

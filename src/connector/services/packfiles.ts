@@ -2,6 +2,7 @@
      sources       <uid>/sources/<subject>/<source>/file.<ext>  (big files in parts: file.pdf.p000, .p001…)   = NoemaCore.sourceFiles (src/features/source-files)
      translations  <uid>/packs/<subject>.tr.<locale>.json
      h5p@1 items   <uid>/packs/<subject>/activities/<id>/item.h5p                                          = NoemaCore.sourceFiles (src/features/source-files) actCloudPath
+     tool files    <uid>/packs/<subject>/activities/<id>/files/<path>  (a desktop task's workspace.blobs)   = NoemaCore.sourceFiles toolFilesForSharing, which publishes them
    and the checks that every one is there, with the commands that upload the missing ones. */
 import type { Pack, PackActivity, PackSource } from '../engine/api.ts';
 import type { ToolContext } from '../tool.ts';
@@ -299,6 +300,81 @@ export async function activityFileStatus(ctx: ToolContext, sid: string, p: Pack)
       if (learned) await saveFileChecks(ctx, sid, known);
     }
   }
+  return out;
+}
+
+/* ---------- tool-task@1: a desktop task's starting files (phase 5, docs/adr/072: workspace.blobs) travel beside the pack ----------
+   tools/noema_lib.py writes workspace.blobs {path: {sha256, bytes}} from activities/<id>/files/<path> and leaves the bytes out of
+   the pack; the app reads them from the account's folder when the pack is published (src/features/source-files toolBlobs and
+   toolFilesForSharing: each sha256 once, at activities/<id>/files/<path> of the first task that names it) and publishes them
+   content-addressed beside the published pack, where the server reads them when it opens the task's desktop. */
+export interface ToolFile {
+  readonly activity: string;
+  readonly path: string;
+  /** activities/<id>/files/<path>: where it is in the pack's folder and in the account's */
+  readonly entry: string;
+  readonly sha256: string;
+  readonly bytes: number;
+}
+const TOOL_FILE_PATH = /^(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)*$/; // = toolBlobs' BLOB_PATH
+/** The pack's tool tasks' starting files, each sha256 once (= toolBlobs, src/features/source-files/domain/files.ts). */
+export const toolFiles = (p: Pack): ToolFile[] => {
+  const out: ToolFile[] = [];
+  const seen = new Set<string>();
+  for (const a of p.activities?.items ?? []) {
+    if (a.runtime !== 'tool-task@1' || !/^[a-z0-9][a-z0-9-]{1,60}$/.test(a.id)) continue;
+    const w = a['workspace'];
+    const blobs = w && typeof w === 'object' && !Array.isArray(w) ? (w as { blobs?: unknown }).blobs : undefined;
+    if (!blobs || typeof blobs !== 'object' || Array.isArray(blobs)) continue;
+    for (const [path, v] of Object.entries(blobs as Record<string, unknown>)) {
+      const b = v && typeof v === 'object' ? (v as { sha256?: unknown; bytes?: unknown }) : {};
+      if (!TOOL_FILE_PATH.test(path) || typeof b.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(b.sha256)) continue;
+      if (typeof b.bytes !== 'number' || !Number.isInteger(b.bytes) || b.bytes < 0 || seen.has(b.sha256)) continue;
+      seen.add(b.sha256);
+      out.push({ activity: a.id, path, entry: `activities/${a.id}/files/${path}`, sha256: b.sha256, bytes: b.bytes });
+    }
+  }
+  return out;
+};
+export const toolFilePath = (uid: string, sid: string, f: ToolFile): string => `${uid}/packs/${sid}/${f.entry}`;
+export const toolFileCurl = async (ctx: ToolContext, sid: string, f: ToolFile): Promise<string> =>
+  `# tool file ${f.activity} — ${f.entry} (${Math.ceil(f.bytes / 1024)} KB)\ncurl -sS -X PUT -H "Content-Type: application/octet-stream" -H "x-upsert: true" -H "apikey: ${ctx.sb.key}" --data-binary @"work/${sid}/${f.entry}" "${await ctx.storage.uploadUrl(toolFilePath(ctx.uid, sid, f))}"`;
+/** Every starting file of the pack's tool tasks is in the account with its size and its sha256 → { missing, wrong: [text] }
+    (a file that passed before and is unchanged in the listing is not read again: checks/<subject>.files.json) */
+export async function toolFileStatus(ctx: ToolContext, sid: string, p: Pack): Promise<{ missing: ToolFile[]; wrong: string[] }> {
+  const out = { missing: [] as ToolFile[], wrong: [] as string[] };
+  const files = toolFiles(p);
+  if (!files.length) return out;
+  const known = await loadFileChecks(ctx, sid);
+  let learned = false;
+  for (const f of files) {
+    const path = toolFilePath(ctx.uid, sid, f),
+      name = f.entry.split('/').pop();
+    const o = (await ctx.storage.list(path.replace(/[^/]+$/, ''), 1000)).find(x => x.name === name);
+    if (!o || (o.metadata?.size ?? -1) !== f.bytes) {
+      out.missing.push(f);
+      continue;
+    }
+    if (passed(known[`tool:${f.entry}`], o, f.sha256)) continue;
+    let sum = '';
+    try {
+      sum = await sha256Hex(new Uint8Array(await (await ctx.storage.readFresh(path)).arrayBuffer()));
+    } catch {
+      out.missing.push(f);
+      continue;
+    }
+    if (sum !== f.sha256) {
+      out.wrong.push(`${f.entry}: its sha256 (${sum.slice(0, 12)}…) is not the one workspace.blobs names (${f.sha256.slice(0, 12)}…)`);
+      out.missing.push(f);
+      continue;
+    }
+    const k = remember(o, f.sha256);
+    if (k) {
+      known[`tool:${f.entry}`] = k;
+      learned = true;
+    }
+  }
+  if (learned) await saveFileChecks(ctx, sid, known);
   return out;
 }
 

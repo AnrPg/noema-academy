@@ -945,13 +945,17 @@ export class NoemaInstArea extends InstScreen {
               ${cur.subs.map(e => {
                 const tab = cur.def.tabs?.[e.id];
                 const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title);
-                // a phone: the icon over the short name; the full name stays the link's name (S3R3-13)
+                const short = tab?.short ? this.t(tab.short) : '';
+                // a phone: the icon over the short name; the full name stays the link's name (S3R3-13). A short name that
+                // is not a word of the full one («Практика» for «Тренировка») is said too: what is seen is in the name
+                // (WCAG 2.5.3 Label in Name)
+                const shortSaid = !!short && !full.toLocaleLowerCase().includes(short.toLocaleLowerCase());
                 return html`<li>
                   <a href=${reg.href(e.id)} aria-current=${e === subAt ? 'page' : nothing} data-screen=${e.id}
                     >${tab ? html`<span class="ia-subico" aria-hidden="true">${icon(tab.icon)}</span>` : nothing}<span
-                      class=${tab?.short ? 'ia-subfull' : 'ia-subname'}
+                      class=${short ? 'ia-subfull' : 'ia-subname'}
                       >${full}</span
-                    >${tab?.short ? html`<span class="ia-subshort" aria-hidden="true">${this.t(tab.short)}</span>` : nothing}${badge([e])}</a
+                    >${short ? html`<span class="ia-subshort" aria-hidden=${shortSaid ? nothing : 'true'}>${shortSaid ? ' ' : ''}${short}</span>` : nothing}${badge([e])}</a
                   >
                 </li>`;
               })}

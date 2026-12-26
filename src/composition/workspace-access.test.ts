@@ -89,6 +89,9 @@ function fakeRunner(now: () => number) {
     probe() {
       return Promise.resolve(err(new NoemaError('internal.unexpected', 'no probe here')));
     },
+    upload() {
+      return Promise.resolve(err(new NoemaError('internal.unexpected', 'no upload here')));
+    },
   };
   return { runner, ws };
 }

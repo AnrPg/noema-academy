@@ -149,7 +149,7 @@ export interface TenancyTx {
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
-  /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/080, 081) */
+  /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
   readonly school: SchoolStore;
   /** a class's groups, video links, live lessons and attendance (S1-CLS, docs/adr/086) */
   readonly lessons: LessonStore;

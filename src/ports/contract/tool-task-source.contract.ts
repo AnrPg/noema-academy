@@ -46,6 +46,22 @@ const PACK = {
         workspace: { image: 'workspace', files: { 'notes/a.md': '# a\n' }, cwd: 'notes' },
         strings: {},
       },
+      {
+        id: 'blender-first-mug',
+        runtime: 'tool-task@1',
+        tool: 'blender@1',
+        environments: ['workspace'],
+        goal: 'goal',
+        steps: [{ id: 'save', text: 's1', hints: [], checks: ['mug'] }],
+        checks: [{ id: 'mug', path: 'blender.files[path=mug.blend].objects[name=Mug]', op: 'exists' }],
+        workspace: {
+          image: 'blender',
+          blobs: { 'start.blend': { sha256: 'a'.repeat(64), bytes: 1234 }, 'bad.blend': { sha256: 'nope', bytes: 1 } },
+          open: 'start.blend',
+          probe: { targets: ['mug.blend', 7], queries: [{ id: 'x' }] },
+        },
+        strings: {},
+      },
     ],
   },
 };
@@ -74,6 +90,17 @@ export function toolTaskSourceContract(name: string, make: (packs: Readonly<Reco
       const other = await s.find({ publisher: PUBLISHER, subject: 'data-eng', activityId: 'orders-table' });
       assert.ok(other.ok && other.value);
       assert.equal(other.value.workspace, undefined, 'a task of another tool names no workspace');
+    });
+    test('a desktop task of phase 5: its blobs (well formed ones), the file it opens, its probe targets', async () => {
+      const s = make({ [`${PUBLISHER}/data-eng`]: PACK });
+      const r = await s.find({ publisher: PUBLISHER, subject: 'data-eng', activityId: 'blender-first-mug' });
+      assert.ok(r.ok && r.value);
+      assert.deepEqual(r.value.workspace, {
+        image: 'blender',
+        blobs: { 'start.blend': { sha256: 'a'.repeat(64), bytes: 1234 } },
+        open: 'start.blend',
+        probe: { targets: ['mug.blend'] },
+      });
     });
     test('an older pack whose activities are a plain list is read too', async () => {
       const s = make({ [`${PUBLISHER}/old`]: { id: 'old', activities: PACK.activities.items } });

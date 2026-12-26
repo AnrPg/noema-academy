@@ -2,7 +2,7 @@
 /** The runner's workspace sessions (docs/adr/072 "Phase 4b") on memory Workspaces and a clock the test moves: one per
     learner, the same task back, another task replaces it; the warning 2 min before the idle close, Stay, the idle close and
     the 2 h cap; one shell kept across reconnects (a replaced browser closed 4001), a new shell after `exit`; the probe's
-    nonce and timeout; runner.busy at the most; what a dead runner left removed past its deadline. */
+    nonce and timeout; runner.busy at the most, and past an image's own cap (Blender); what a dead runner left removed past its deadline. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ownerKey, WORKSPACE_LIM, type TerminalServerMessage } from '../contracts/workspaces.ts';
@@ -15,6 +15,7 @@ const YOU = ownerKey('nikos');
 function setup(
   o: {
     max?: number;
+    maxPerImage?: Readonly<Record<string, number>>;
     run?: Parameters<typeof memoryWorkspaces>[0] extends infer P ? (P extends { run?: infer R } ? R : never) : never;
   } = {},
 ) {
@@ -28,6 +29,7 @@ function setup(
     newId: () => `ws${String(++n).padStart(18, '0')}`,
     newNonce: () => 'abcdef0123456789abcdef0123456789',
     ...(o.max !== undefined ? { max: o.max } : {}),
+    ...(o.maxPerImage !== undefined ? { maxPerImage: o.maxPerImage } : {}),
   });
   return {
     memory,
@@ -110,6 +112,25 @@ test('runner.busy at the most; a workspace that is closed frees its place', asyn
   assert.ok(!b.ok && b.error.code === 'runner.busy');
   await h.manager.close(a.value.id, ME);
   assert.ok((await h.manager.open({ owner: YOU, activity: 'a-task', image: 'workspace' })).ok);
+});
+
+test('Blender desktops have a cap of their own (default 4, within max); the others and the connection test are not held by it', async () => {
+  const h = setup();
+  const owners = ['a', 'b', 'c', 'd', 'e', 'f'].map(ownerKey);
+  for (const o of owners.slice(0, 4)) assert.ok((await h.manager.open({ owner: o, activity: 'mug', image: 'blender' })).ok);
+  const fifth = await h.manager.open({ owner: owners[4] ?? '', activity: 'mug', image: 'blender' });
+  assert.ok(!fifth.ok && fifth.error.code === 'runner.busy' && fifth.error.retryable && fifth.error.params['image'] === 'blender');
+  // another image, and the same learner's Blender task again (their own desktop back), still open
+  assert.ok((await h.manager.open({ owner: owners[4] ?? '', activity: 'login', image: 'wireshark' })).ok);
+  assert.ok((await h.manager.open({ owner: owners[0] ?? '', activity: 'mug', image: 'blender' })).ok);
+  // a Blender desktop replaced by another task frees its place
+  assert.ok((await h.manager.open({ owner: owners[1] ?? '', activity: 'shell', image: 'workspace' })).ok);
+  assert.ok((await h.manager.open({ owner: owners[5] ?? '', activity: 'mug', image: 'blender' })).ok);
+  // NOEMA_RUNNER_MAX_BLENDER (runner-node.ts) sets it
+  const one = setup({ maxPerImage: { blender: 1 } });
+  assert.ok((await one.manager.open({ owner: ME, activity: 'mug', image: 'blender' })).ok);
+  const two = await one.manager.open({ owner: YOU, activity: 'mug', image: 'blender' });
+  assert.ok(!two.ok && two.error.code === 'runner.busy');
 });
 
 test('the terminal: input reaches the shell; idle warning 2 min before; Stay keeps it; idle close after 15 min', async () => {

@@ -267,11 +267,12 @@ ok(
     }
   ok(!formal.length, `the informal register in ${REGISTER_CHECKED.join(', ')}${formal.length ? ' — formal: ' + formal.join(' | ') : ''}`);
 }
-// one word per concept in the Teaching screens (phase-3 review S3R3-10): a lesson plan's draft is el «προσχέδιο»; its
-// outcomes are el «(μαθησιακά) αποτελέσματα», ru «результаты (обучения)»; its phases are ru «этапы»; the words below drift
+// one word per concept in the Teaching screens (phase-3 review S3R3-10): a lesson plan is el «σχέδιο» (round 4 R4-08: never
+// «πλάνο»); its draft is el «προσχέδιο»; its outcomes are el «(μαθησιακά) αποτελέσματα», ru «результаты (обучения)»; its
+// phases are ru «этапы»; the words below drift
 {
   const DRIFT = {
-    el: [/(?<!\p{L})(πρόχειρ|προχείρ)\p{L}*/iu, /(?<!\p{L})μαθησιακ\p{L}* στόχ\p{L}*/iu],
+    el: [/(?<!\p{L})(πρόχειρ|προχείρ)\p{L}*/iu, /(?<!\p{L})μαθησιακ\p{L}* στόχ\p{L}*/iu, /(?<!\p{L})πλάν\p{L}*/iu],
     ru: [/(?<!\p{L})фаз\p{L}*/iu, /(?<!\p{L})цел\p{L}* обучения/iu],
   };
   const drift = [];
@@ -282,7 +283,7 @@ ok(
       for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8'))))
         if (!k.startsWith('@') && typeof v === 'string' && res.some(re => re.test(v))) drift.push(`${c}/${lang} ${k}: ${v}`);
     }
-  ok(!drift.length, `one word per concept in the Teaching screens (draft, outcome, phase)${drift.length ? ' — drifts: ' + drift.join(' | ') : ''}`);
+  ok(!drift.length, `one word per concept in the Teaching screens (plan, draft, outcome, phase)${drift.length ? ' — drifts: ' + drift.join(' | ') : ''}`);
 }
 const icu = require(path.join(ROOT, 'tools/i18n/check.js'));
 ok(

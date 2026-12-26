@@ -1,5 +1,5 @@
 /**
- * A school's structure (plan S1-HIER, docs/adr/080, 081), on the server (noema-api): the unit tree (org.*, context C2),
+ * A school's structure (plan S1-HIER, docs/adr/075, 076), on the server (noema-api): the unit tree (org.*, context C2),
  * roles per unit (iam.*, C1; iam.explain_access and iam.list_roles in catalog/iam.ts take a unit and the tenant's own
  * roles), the academic calendar (org.*, C2), branding and the tenant's own domain (platform.*, C22), rooms and their
  * reservations (org.*, C2), and a class's co-teachers and assistants (class.*, C4). The tenant's switch `school`

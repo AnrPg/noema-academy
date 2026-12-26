@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** The pure rules of a school's structure (plan S1-HIER, docs/adr/080, 081): the tree, the calendar, the branding. */
+/** The pure rules of a school's structure (plan S1-HIER, docs/adr/075, 076): the tree, the calendar, the branding. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PERIOD_PALETTE, type OrgUnit, type UnitKind } from '../../../contracts/school.ts';

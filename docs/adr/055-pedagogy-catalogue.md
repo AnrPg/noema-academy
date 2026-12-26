@@ -118,6 +118,45 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   French). A later layer's text replaces an earlier one's from its release on; 1.0.0 and 1.1.0 stay byte for byte. Its
   warnings (`releaseWarnings`) now count a missing summary per language; 1.2.0 has none. Corrections name the first
   release they belong to (`from`), so a correction never changes an older release. The demo seeds import 1.2.0.
+- **Release 1.3.0 (phase-3 review round 3, S2-3-06, S2-3-07, S2-3-13; the owner's decision of 2026-12-24, "Rewrite
+  them, el and en only").** From the same source commit as 1.2.0. The source wrote many summaries for its own setting, a
+  Greek tutor of Russian-speaking adults ("for Russian speakers: …", Greek examples, the app's own name); noema-academy
+  teaches any subject to learners of any language, so 1.3.0 rewrites the en and el summaries of the 268 terms that named
+  that setting (found by the words Russian, Russia, Greek, Greece, Cyrillic and the app's name, and by Greek or Cyrillic
+  script in an English summary) in general wording, in the informal register (en "you", el εσύ), and keeps an example
+  from language teaching only where the term is about language teaching, in the language of the text. The two terms about
+  the Greek certificate itself (`certificate-of-attainment-in-greek`, `mock-greek-certificate-exam`) still name Greek.
+  The ru, de and fr summaries keep 1.2.0's drafts (docs/TECH_DEBT.md TD-16). The rewrites are approved corrections in
+  `corrections.json` (`field` `summary`, `from` 1.3.0), because they replace wording the source has, which a layer of
+  `translations.json` never does. The field `humanities` (history and literature sit under it) is named "Humanities",
+  «Ανθρωπιστικές επιστήμες» and «Гуманитарные науки» from 1.3.0 on, through a correction whose target is `field` (the
+  importer's own target: a person's proposal still names an axis, a term, a template or a dimension). The gate requires
+  that no en or el summary of 1.3.0 names the setting and that ru, de and fr are 1.2.0's; 1.0.0, 1.1.0 and 1.2.0 stay
+  byte for byte. The demo seeds, the screens' fake server and their tests import 1.3.0. The training scenarios
+  (`src/features/teacher-dev/domain/scenarios.json`) address the teacher in the informal Greek register too, each with
+  a new patch version, since a scenario's version names its content.
+  Review round 4 (R4-03 to R4-06; 1.3.0 was not yet imported anywhere, so it was made again from the same inputs with
+  more corrections, and sources.json records its new sha256) found the setting outside the term summaries, and the
+  corrections of 1.3.0 now also cover it: the en and el names of 13 terms and of the template
+  `contrastive-l1-informed-teaching-ru-el` («Γέφυρα από τα ρωσικά» is «Γέφυρα από την πρώτη γλώσσα», "Translation into
+  Greek" is "Translation into the target language"; ids never change), the en and el summaries of 19 axes and the el
+  summaries of the templates, and summaries that spoke of the app itself (its student area, its profile). The 12 terms
+  and the template of the field `languages/greek/ru-speakers`, and `film-scene`, move to `languages` (a correction with
+  `field` `field`, which the importer now applies to a template too), and the empty field leaves the tree (a correction
+  whose target is `field` and whose `field` is `remove`, refused while a term, a template or a field still uses it).
+  `languages/greek` stays, named "Greek as a foreign language": it is the subject of the two certificate terms.
+  Generalised advice that was right for one language pair only is made accurate (R4-04: "clear unstressed vowels" as a
+  usual target becomes the sounds and stress patterns that most often block understanding, "capitals without accents"
+  becomes unfamiliar spellings, capitals and diacritics, the aorist in examples becomes a past tense, "its traps" names the
+  first language's false friends). The el summaries outside the first rewrite that still addressed the reader in the
+  plural are in εσύ (R4-05), and summaries that kept the source's lesson format (1:1, online, adults; the "tutor") are
+  general, or name both the class and the one-to-one case where the advice differs (R4-06); research findings about
+  adults, the online case of an online technique and terms about age keep their words.
+  The gate checks every en and el text of 1.3.0 (names, questions and summaries of fields, axes, sub-axes, dimensions,
+  values, templates and terms) for the setting's words, the pair written RU or EL included, with only the two
+  certificate terms and the field `languages/greek` allowed to name Greek; it checks every el summary for the plural
+  address by the verb's ending and σας, εσείς, εσάς, outside quotations and apart from a listed plural that means the
+  teacher and the learners together; and it checks that the pair-only advice and the source's lesson format are gone.
 - **Known: scaffolding's axis (S2-R2-06).** `scaffolding` (Wood, Bruner & Ross 1976) is an instructional strategy, and
   the zone of proximal development the theory; the release keeps it on `learning-theory`, as Little Kenling has it. The
   importer can move a term's axis (`corrections.json`, field `axis`), but three templates (`cognitive-apprenticeship`,
@@ -179,5 +218,6 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
 - The terms a person opened lately are offered by the search; they are kept in the tab's session storage (ids and names of
   the public catalogue, per account), gone when the tab closes — nothing personal stays on the device.
 - The fake server of the screens' tests imports library/pedagogy/1.0.0.json as the operator does
-  (src/composition/inst-pedagogy-seed.ts, idempotent like every import).
+  (src/composition/inst-pedagogy-seed.ts, idempotent like every import). It imports the newest release, 1.3.0, since
+  that release (see above).
 

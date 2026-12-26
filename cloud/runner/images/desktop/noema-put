@@ -1,0 +1,56 @@
+#!/bin/bash
+# noema-put (docs/adr/072 "Phase 5: starter files"): writes one file of a task into the learner's home from stdin, as the
+# runner's Workspaces.upload execs it (src/contracts/workspaces.ts putCommand, PUT_EXIT):
+#
+#   noema-put [--replace] <path> <sha256> <bytes>      stdin: the file's bytes
+#
+# <path> is home-relative (WORKSPACE_PATH_RE: letters, digits and . _ + - in segments; no . or .. segment, not under .noema,
+# not beginning with -). The bytes go to a temp file in the same folder, whose size and sha256 are checked before it is
+# moved into place; a folder on the way that is a link is refused, and so is a file that is there already unless
+# --replace. Exit: 0 written; 2 usage; 3 there already; 4 another size; 5 another sha256; 6 cannot write. It is in the
+# desktop image (and so in every image built FROM it) and in the terminal workspace's.
+set -u
+replace=0
+if [ "${1:-}" = --replace ]; then replace=1; shift; fi
+[ $# -eq 3 ] || { echo 'usage: noema-put [--replace] <path> <sha256> <bytes>' >&2; exit 2; }
+path=$1 sha=$2 n=$3
+[[ $path =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ ]] || { echo "noema-put: not a path under the home: $path" >&2; exit 2; }
+case "/$path/" in */./* | */../*) echo "noema-put: no . or .. in a path" >&2; exit 2 ;; esac
+case "$path" in -* | .noema | .noema/*) echo "noema-put: not a path a task may write: $path" >&2; exit 2 ;; esac
+[[ $sha =~ ^[0-9a-f]{64}$ ]] || { echo 'noema-put: the sha256 is 64 hex digits' >&2; exit 2; }
+[[ $n =~ ^[0-9]{1,9}$ ]] && [ "$n" -le 33554432 ] || { echo 'noema-put: the size is at most 32 MB' >&2; exit 2; }
+
+H=${HOME:-/home/learner}
+cd "$H" || exit 6
+dest=$H/$path
+dir=${dest%/*}
+# every folder on the way that is there must be a folder of the home, never a link out of it
+p=$H
+IFS=/ read -r -a parts <<<"${path%/*}"
+if [ "$dir" != "$H" ]; then
+  for seg in "${parts[@]}"; do
+    p=$p/$seg
+    if [ -L "$p" ]; then echo "noema-put: $p is a link" >&2; exit 6; fi
+    if [ -e "$p" ] && [ ! -d "$p" ]; then echo "noema-put: $p is not a folder" >&2; exit 6; fi
+  done
+fi
+if [ -e "$dest" ] || [ -L "$dest" ]; then
+  [ $replace = 1 ] || { echo "noema-put: $path is there already" >&2; exit 3; }
+  if [ -d "$dest" ] && [ ! -L "$dest" ]; then echo "noema-put: $path is a folder" >&2; exit 6; fi
+fi
+mkdir -p -- "$dir" || exit 6
+tmp=$(mktemp "$dir/.noema-put.XXXXXXXX") || exit 6
+trap 'rm -f -- "$tmp"' EXIT
+head -c "$n" >"$tmp" || exit 6
+size=$(stat -c %s -- "$tmp") || exit 6
+[ "$size" = "$n" ] || { echo "noema-put: $size bytes came, not $n" >&2; exit 4; }
+got=$(sha256sum -- "$tmp") || exit 6
+[ "${got%% *}" = "$sha" ] || { echo 'noema-put: another sha256' >&2; exit 5; }
+chmod 0644 -- "$tmp" || exit 6
+if [ $replace = 1 ]; then
+  mv -f -T -- "$tmp" "$dest" || exit 6
+else
+  # no clobbering a file that came meanwhile: a hard link fails when the name is taken
+  ln -T -- "$tmp" "$dest" 2>/dev/null || { [ -e "$dest" ] && exit 3; exit 6; }
+fi
+exit 0

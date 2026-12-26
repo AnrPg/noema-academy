@@ -35,6 +35,7 @@ There are no relations between terms (no knowledge graph) and no ready-made bund
 
 ```sh
 node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.2.0
+node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.3.0
 node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.0.0 --check
 node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.0.0 --check
 ```
@@ -50,6 +51,11 @@ node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts -
   dimension, and which catalogue term each policy term binds.
 - `corrections.json` lists approved corrections, applied after the ACL; each names the first release it belongs to
   (`from`), so an older release is made without it.
+  Release 1.3.0's corrections rewrite the en and el summaries of the terms written for a Greek tutor of Russian speakers
+  (phase-3 review S2-3-06, -07) and rename the field `humanities` (S2-3-13, a correction whose target is `field`).
+  Review round 4 (R4-03 to R4-06) extends them to every en and el text of 1.3.0: term and template names, axis and
+  template summaries, advice right for one language pair only, the plural address in Greek and the source's lesson format;
+  a correction may also move a template to another field and remove a field nothing uses (`field` `remove`).
 - `translations.json` holds the texts the source lacks, in layers, each from the release it first belongs to: 1.1.0 the
   de and fr names and the summaries of the Greek-only terms, 1.2.0 the el, ru, de and fr summaries of the 397 terms whose
   summary was English only, and corrections of earlier wording (phase-3 review round 2, S2-R2-03, -08, -09).

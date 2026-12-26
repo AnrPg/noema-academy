@@ -52,7 +52,9 @@ RUN --mount=type=secret,id=build-ca,required=false \
 
 COPY noema-desktop /usr/local/bin/noema-desktop
 COPY openbox-rc.xml /etc/noema/openbox-rc.xml
-RUN chmod 0755 /usr/local/bin/noema-desktop && chmod 0644 /etc/noema/openbox-rc.xml
+# phase 5: a task's binary starting files are written by the runner through noema-put (Workspaces.upload)
+COPY noema-put /usr/local/bin/noema-put
+RUN chmod 0755 /usr/local/bin/noema-desktop /usr/local/bin/noema-put && chmod 0644 /etc/noema/openbox-rc.xml
 
 ENV NOEMA_LANG=desktop HOME=/home/learner TMPDIR=/tmp LANG=C.UTF-8 DISPLAY=:1 NOEMA_DESKTOP_APP=xterm
 USER 65532:65532
