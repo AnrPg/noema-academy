@@ -383,17 +383,15 @@ export function pgMessagingStore(tx: SqlClient): MessagingStore {
           where tenant_id = $1 and guardian_id = inst.current_person() order by ward_id`,
         [tenantId],
       );
-      return rows.map(
-        (r): GuardianRules => ({
-          tenantId,
-          guardianId: r.guardian_id,
-          wardId: r.ward_id,
-          staffContact: r.staff_contact,
-          peers: r.peers,
-          sees: r.sees,
-          updatedAt: Number(r.updated_at),
-        }),
-      );
+      return rows.map((r): GuardianRules => ({
+        tenantId,
+        guardianId: r.guardian_id,
+        wardId: r.ward_id,
+        staffContact: r.staff_contact,
+        peers: r.peers,
+        sees: r.sees,
+        updatedAt: Number(r.updated_at),
+      }));
     },
     async setGuardianRules(r) {
       await tx.query(

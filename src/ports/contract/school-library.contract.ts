@@ -33,7 +33,14 @@ const unit = (id: string, parentId: string | null, kind: UnitKind): OrgUnit => (
   updatedAt: T0,
   revision: 1,
 });
-const space = (id: string, by: string): ClassSpace => ({ id, tenantId: TN, title: `Class ${id}`, unitId: null, createdBy: by, createdAt: T0 });
+const space = (id: string, by: string): ClassSpace => ({
+  id,
+  tenantId: TN,
+  title: `Class ${id}`,
+  unitId: null,
+  createdBy: by,
+  createdAt: T0,
+});
 const item = (id: string, unitId: string | null, by: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   id,
   tenantId: TN,
@@ -99,7 +106,14 @@ export function schoolLibraryContract(name: string, make: TenancyFactory): void 
           tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
         );
       await run('o', tx =>
-        tx.consent.signDpa({ tenantId: TN, textVersion: 'dpa@2026-12-23', signedBy: 'o', signerName: 'O', signerRole: 'Owner', signedAt: T0 }),
+        tx.consent.signDpa({
+          tenantId: TN,
+          textVersion: 'dpa@2026-12-23',
+          signedBy: 'o',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
       );
       await run('t', async tx => {
         await tx.classroom.createSpace(space('cl_old0001', 't'));
@@ -145,7 +159,10 @@ export function schoolLibraryContract(name: string, make: TenancyFactory): void 
         run('l', tx => tx.library.createItem(item('li_item0002', null, 'l'), version('li_item0002', 1, 'l', null))),
         'a learner makes no item',
       );
-      await assert.rejects(run('u', tx => tx.library.addVersion(version('li_item0001', 2, 'u'))), 'one version on its way at a time');
+      await assert.rejects(
+        run('u', tx => tx.library.addVersion(version('li_item0001', 2, 'u'))),
+        'one version on its way at a time',
+      );
     });
 
     test('the workflow: the maker sends, someone else who may approve decides, publishing supersedes', async () => {
@@ -158,7 +175,10 @@ export function schoolLibraryContract(name: string, make: TenancyFactory): void 
       assert.equal(await run('t', tx => tx.library.saveVersion(changed, 'draft')), true);
       const sent = { ...changed, status: 'submitted' as const, submittedAt: T0 + 10 };
       assert.equal(await run('t', tx => tx.library.saveVersion(sent, 'draft')), true);
-      await assert.rejects(run('t', tx => tx.library.saveVersion({ ...sent, note: 'again' }, 'submitted')), 'a sent version never changes');
+      await assert.rejects(
+        run('t', tx => tx.library.saveVersion({ ...sent, note: 'again' }, 'submitted')),
+        'a sent version never changes',
+      );
       // four eyes: not the maker (even as a manager would be), not a head beside it
       await assert.rejects(
         run('t', tx => tx.library.saveVersion({ ...sent, status: 'approved', decidedBy: 't', decidedAt: T0 + 20 }, 'submitted')),
@@ -221,7 +241,10 @@ export function schoolLibraryContract(name: string, make: TenancyFactory): void 
       await run('t', async tx => {
         await tx.library.createItem(item('li_item0001', 'ou_maths01', 't', { title: 'Falling bodies' }), version('li_item0001', 1, 't'));
         await tx.library.createItem(item('li_item0002', null, 't', { title: 'School-wide reading' }), version('li_item0002', 1, 't', null));
-        await tx.library.createItem(item('li_item0003', 'ou_lang001', 't', { title: 'Greek verbs' }), version('li_item0003', 1, 't', 'ou_lang001'));
+        await tx.library.createItem(
+          item('li_item0003', 'ou_lang001', 't', { title: 'Greek verbs' }),
+          version('li_item0003', 1, 't', 'ou_lang001'),
+        );
       });
       const ids = (q: ItemQuery) => run('u', tx => tx.library.items(TN, q)).then(xs => xs.map(i => i.id).sort());
       assert.deepEqual(await ids({ unitIds: ['ou_maths01', 'ou_root001', null], published: false, archived: false, limit: 10 }), [
@@ -234,16 +257,25 @@ export function schoolLibraryContract(name: string, make: TenancyFactory): void 
       assert.equal(await run('u', tx => tx.library.saveItem({ ...i3, status: 'archived', revision: 2 }, 1)), false, 'not their item');
       assert.equal(await run('t', tx => tx.library.saveItem({ ...i3, status: 'archived', revision: 2 }, 1)), true);
       assert.deepEqual(await ids({ published: false, archived: false, limit: 10 }), ['li_item0001', 'li_item0002']);
-      await assert.rejects(run('t', tx => tx.library.addVersion(version('li_item0003', 2, 't', 'ou_lang001'))), 'an archived item takes none');
+      await assert.rejects(
+        run('t', tx => tx.library.addVersion(version('li_item0003', 2, 't', 'ou_lang001'))),
+        'an archived item takes none',
+      );
       const i1 = (await run('t', tx => tx.library.item(TN, 'li_item0001'))) as LibraryItem;
-      await assert.rejects(run('t', tx => tx.library.saveItem({ ...i1, unitId: 'ou_lang001', revision: 2 }, 1)), 'an item keeps its unit');
+      await assert.rejects(
+        run('t', tx => tx.library.saveItem({ ...i1, unitId: 'ou_lang001', revision: 2 }, 1)),
+        'an item keeps its unit',
+      );
     });
 
     test('course copies: once per source, class and term; read by who made them, the class’s teachers and managers', async () => {
       const run = await school();
       assert.equal(await run('t', tx => tx.library.addCopy(copy('cc_copy0001', 't'))), true);
       assert.equal(await run('t', tx => tx.library.addCopy(copy('cc_copy0002', 't'))), false, 'the same copy again');
-      await assert.rejects(run('u', tx => tx.library.addCopy(copy('cc_copy0003', 'u'))), 'not a teacher of the class');
+      await assert.rejects(
+        run('u', tx => tx.library.addCopy(copy('cc_copy0003', 'u'))),
+        'not a teacher of the class',
+      );
       assert.equal((await run('t', tx => tx.library.copies(TN, 'cl_new0001'))).length, 1);
       assert.equal((await run('o', tx => tx.library.copies(TN, 'cl_new0001'))).length, 1);
       assert.deepEqual(await run('u', tx => tx.library.copies(TN, 'cl_new0001')), []);

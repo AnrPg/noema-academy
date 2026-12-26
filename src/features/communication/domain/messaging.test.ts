@@ -30,7 +30,8 @@ const guardian = (guardianId: string, over: Partial<PairFacts['guardians'][numbe
   sees: true,
   ...over,
 });
-const rule = (me: string, other: string, f: PairFacts, s = school, answering = false) => ruleInForce({ me, other, facts: f, school: s, answering });
+const rule = (me: string, other: string, f: PairFacts, s = school, answering = false) =>
+  ruleInForce({ me, other, facts: f, school: s, answering });
 
 test('what a person is for the rules: staff before guardian before learner', () => {
   assert.equal(partyKind(['learner', 'teacher']), 'staff');
@@ -41,8 +42,15 @@ test('what a person is for the rules: staff before guardian before learner', () 
 
 test('the contact for a minor: the strictest of the school and every guardian, and who set it', () => {
   assert.deepEqual(minorContact('staff', []), { contact: 'staff', by: 'school' });
-  assert.deepEqual(minorContact('staff', [{ staffContact: 'school' }, { staffContact: 'teachers' }]), { contact: 'teachers', by: 'guardian' });
-  assert.deepEqual(minorContact('teachers', [{ staffContact: 'teachers' }]), { contact: 'teachers', by: 'school' }, 'no narrower than the school');
+  assert.deepEqual(minorContact('staff', [{ staffContact: 'school' }, { staffContact: 'teachers' }]), {
+    contact: 'teachers',
+    by: 'guardian',
+  });
+  assert.deepEqual(
+    minorContact('teachers', [{ staffContact: 'teachers' }]),
+    { contact: 'teachers', by: 'school' },
+    'no narrower than the school',
+  );
   assert.deepEqual(minorContact('staff', [{ staffContact: 'teachers' }, { staffContact: 'none' }]), { contact: 'none', by: 'guardian' });
 });
 
@@ -74,7 +82,13 @@ test('a learner starts only when the school lets them, and always answers', () =
 });
 
 test('learners, guardians and nobody else', () => {
-  const peers = facts({ myRoles: ['learner'], otherRoles: ['learner'], shareClass: true, meMinor: true, guardians: [guardian('g', { peers: false })] });
+  const peers = facts({
+    myRoles: ['learner'],
+    otherRoles: ['learner'],
+    shareClass: true,
+    meMinor: true,
+    guardians: [guardian('g', { peers: false })],
+  });
   assert.equal(rule('l', 'a', peers).rule, 'peers_off');
   const open = { ...school, learnersMayMessageLearners: true };
   assert.equal(rule('l', 'a', peers, open).rule, 'minor_peers_off');

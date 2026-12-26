@@ -44,8 +44,7 @@ export function schoolLibraryFor(db: { t: LibraryTables }, f: RowFacts): SchoolL
   const seeItem = (i: LibraryItem | undefined): i is LibraryItem => !!i && rowAllowed(P.item.select, itemRow(i), f);
   const seeVersion = (v: LibraryVersion | undefined): v is LibraryVersion => !!v && rowAllowed(P.version.select, versionRow(v), f);
   const last = (itemId: string): number => Math.max(0, ...db.t.libraryVersions.filter(v => v.itemId === itemId).map(v => v.version));
-  const at = (itemId: string, version: number): number =>
-    db.t.libraryVersions.findIndex(v => v.itemId === itemId && v.version === version);
+  const at = (itemId: string, version: number): number => db.t.libraryVersions.findIndex(v => v.itemId === itemId && v.version === version);
 
   /** the version trigger's insert: a draft, one past the item's last, in the item's unit, the item active */
   const made = (v: LibraryVersion): LibraryVersion => {
@@ -145,7 +144,9 @@ export function schoolLibraryFor(db: { t: LibraryTables }, f: RowFacts): SchoolL
     },
     versions(tenantId, itemId) {
       return Promise.resolve(
-        db.t.libraryVersions.filter(v => v.tenantId === tenantId && v.itemId === itemId && seeVersion(v)).sort((a, b) => b.version - a.version),
+        db.t.libraryVersions
+          .filter(v => v.tenantId === tenantId && v.itemId === itemId && seeVersion(v))
+          .sort((a, b) => b.version - a.version),
       );
     },
     versionState(tenantId, itemId) {
@@ -173,7 +174,12 @@ export function schoolLibraryFor(db: { t: LibraryTables }, f: RowFacts): SchoolL
         if (item)
           db.t.libraryItems.set(
             item.id,
-            Object.freeze({ ...item, publishedVersion: v.version, updatedAt: v.publishedAt ?? item.updatedAt, revision: item.revision + 1 }),
+            Object.freeze({
+              ...item,
+              publishedVersion: v.version,
+              updatedAt: v.publishedAt ?? item.updatedAt,
+              revision: item.revision + 1,
+            }),
           );
       }
       return Promise.resolve(true);

@@ -227,16 +227,28 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       context: 'C3',
       summary,
       audiences: ['admin'],
-      input: obj(
-        { tenantId: TENANT_ID, enrolmentId: ENROLMENT_ID, reason: REASON, revision: REVISION, ...extra },
-        ['tenantId', 'enrolmentId', 'reason', 'revision', ...required],
-      ),
+      input: obj({ tenantId: TENANT_ID, enrolmentId: ENROLMENT_ID, reason: REASON, revision: REVISION, ...extra }, [
+        'tenantId',
+        'enrolmentId',
+        'reason',
+        'revision',
+        ...required,
+      ]),
       output: changed,
       errors: [...errors],
-      emits: [emits, ...(['enrol.withdraw', 'enrol.graduate', 'enrol.transfer', 'enrol.change_section'].includes(name) ? ['WaitlistPromoted'] : [])],
+      emits: [
+        emits,
+        ...(['enrol.withdraw', 'enrol.graduate', 'enrol.transfer', 'enrol.change_section'].includes(name) ? ['WaitlistPromoted'] : []),
+      ],
       expectedRevision: true,
       nextActions: ['enrol.get_history'],
-      examples: [{ title: example['title'] as string, audience: 'admin', input: { tenantId: 'tn_abc123', enrolmentId: 'en_abc123', revision: 1, ...(example['input'] as object) } }],
+      examples: [
+        {
+          title: example['title'] as string,
+          audience: 'admin',
+          input: { tenantId: 'tn_abc123', enrolmentId: 'en_abc123', revision: 1, ...(example['input'] as object) },
+        },
+      ],
       runs: 'server',
     });
 
@@ -265,7 +277,12 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
     {
       learner: obj({ name: text(EL.maxName), dateOfBirth: DAY, currentSchool: str({ maxLength: EL.maxName }) }, ['name']),
       guardian: obj(
-        { name: text(EL.maxName), relationship: oneOf([...GUARDIAN_RELATIONSHIPS]), phone: str({ maxLength: 40 }), email: str({ maxLength: 254 }) },
+        {
+          name: text(EL.maxName),
+          relationship: oneOf([...GUARDIAN_RELATIONSHIPS]),
+          phone: str({ maxLength: 40 }),
+          email: str({ maxLength: 254 }),
+        },
         ['name', 'relationship'],
       ),
       notes: str({ maxLength: EL.maxNotes }),
@@ -303,9 +320,12 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
     phone: str({ maxLength: 40 }),
     email: str({ maxLength: 254 }),
     homeLanguages: arr(str({ maxLength: 60 }), { maxItems: EL.maxList }),
-    emergencyContacts: arr(obj({ name: str({ maxLength: EL.maxName }), phone: str({ maxLength: 40 }), relationship: str({ maxLength: 60 }) }, ['name', 'phone']), {
-      maxItems: EL.maxList,
-    }),
+    emergencyContacts: arr(
+      obj({ name: str({ maxLength: EL.maxName }), phone: str({ maxLength: 40 }), relationship: str({ maxLength: 60 }) }, ['name', 'phone']),
+      {
+        maxItems: EL.maxList,
+      },
+    ),
     notes: str({ maxLength: EL.maxNotes }),
   });
   const accommodation = obj(
@@ -358,7 +378,11 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       personId: PERSON,
       details: part(details),
       accommodations: part(arr(accommodation)),
-      plan: obj({ value: plan, audience: oneOf([...PLAN_AUDIENCES]), revision: int({ minimum: 1 }), updatedAt: WHEN }, ['value', 'audience', 'revision']),
+      plan: obj({ value: plan, audience: oneOf([...PLAN_AUDIENCES]), revision: int({ minimum: 1 }), updatedAt: WHEN }, [
+        'value',
+        'audience',
+        'revision',
+      ]),
       guardians: arr(guardian),
       enrolments: arr(enrolment),
       readable: arr(oneOf([...RECORD_PARTS, 'guardians'])),
@@ -432,7 +456,10 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
           input: {
             tenantId: 'tn_abc123',
             intakeId: 'in_abc123',
-            details: { learner: { name: 'Maria P.', dateOfBirth: '2020-03-14' }, guardian: { name: 'Eleni P.', relationship: 'parent', email: 'eleni@example.org' } },
+            details: {
+              learner: { name: 'Maria P.', dateOfBirth: '2020-03-14' },
+              guardian: { name: 'Eleni P.', relationship: 'parent', email: 'eleni@example.org' },
+            },
           },
         },
       ],
@@ -445,13 +472,16 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       summary:
         'Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered.',
       audiences: ['admin', 'guardian'],
-      input: obj(
-        { tenantId: TENANT_ID, intakeId: INTAKE_ID, status: oneOf([...APPLICATION_STATUSES]), mine: bool() },
-        ['tenantId'],
-      ),
+      input: obj({ tenantId: TENANT_ID, intakeId: INTAKE_ID, status: oneOf([...APPLICATION_STATUSES]), mine: bool() }, ['tenantId']),
       output: obj({ tenantId: TENANT_ID, applications: arr(application) }, ['tenantId', 'applications']),
       errors: ['state.not_found', 'dependency.unavailable'],
-      examples: [{ title: 'The waitlist of year 1', audience: 'admin', input: { tenantId: 'tn_abc123', intakeId: 'in_abc123', status: 'waitlisted' } }],
+      examples: [
+        {
+          title: 'The waitlist of year 1',
+          audience: 'admin',
+          input: { tenantId: 'tn_abc123', intakeId: 'in_abc123', status: 'waitlisted' },
+        },
+      ],
       runs: 'server',
     }),
     command({
@@ -479,7 +509,13 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
         {
           title: 'Offer Maria a place',
           audience: 'admin',
-          input: { tenantId: 'tn_abc123', applicationId: 'ap_abc123', decision: 'offer', reason: 'Sibling already at the school', revision: 1 },
+          input: {
+            tenantId: 'tn_abc123',
+            applicationId: 'ap_abc123',
+            decision: 'offer',
+            reason: 'Sibling already at the school',
+            revision: 1,
+          },
         },
       ],
       nextActions: ['enrol.list_applications'],
@@ -567,7 +603,9 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
         'changes',
       ]),
       errors: ['state.not_found', 'dependency.unavailable'],
-      examples: [{ title: 'What happened to Maria’s enrolment?', audience: 'admin', input: { tenantId: 'tn_abc123', personId: 'p_maria' } }],
+      examples: [
+        { title: 'What happened to Maria’s enrolment?', audience: 'admin', input: { tenantId: 'tn_abc123', personId: 'p_maria' } },
+      ],
       runs: 'server',
     }),
     query({
@@ -653,7 +691,13 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
         {
           title: 'Maria’s mother',
           audience: 'admin',
-          input: { tenantId: 'tn_abc123', learnerId: 'p_maria', guardianId: 'p_eleni', contact: { name: 'Eleni P.', phone: '+30 210 000 0000' }, relationship: 'parent' },
+          input: {
+            tenantId: 'tn_abc123',
+            learnerId: 'p_maria',
+            guardianId: 'p_eleni',
+            contact: { name: 'Eleni P.', phone: '+30 210 000 0000' },
+            relationship: 'parent',
+          },
         },
       ],
       runs: 'server',

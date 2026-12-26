@@ -73,10 +73,11 @@ const release = obj(
   },
   ['classId', 'roadmapId'],
 );
-const slotIn = obj(
-  { weekday: int({ minimum: 1, maximum: 7 }), starts: CLOCK, ends: CLOCK, teacherId: PERSON, resourceId: RESOURCE_ID },
-  ['weekday', 'starts', 'ends'],
-);
+const slotIn = obj({ weekday: int({ minimum: 1, maximum: 7 }), starts: CLOCK, ends: CLOCK, teacherId: PERSON, resourceId: RESOURCE_ID }, [
+  'weekday',
+  'starts',
+  'ends',
+]);
 const slot = obj(
   {
     id: str({ pattern: SLOT_ID_PATTERN }),
@@ -170,10 +171,7 @@ export const SCHEDULE_OPERATIONS: readonly OperationDescriptor[] = [
       'A class’s syllabus: each Roadmap of it with its steps in order, the day each is taught, and when it opens to the learners (open: from that exact instant on). The class’s members and the tenant’s managers read it.',
     audiences: [...READERS],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, roadmapId: ROADMAP_ID }, ['tenantId', 'classId']),
-    output: obj(
-      { classId: CLASS_ID, timeZone: str(), today: DAY, syllabi: arr(syllabus) },
-      ['classId', 'timeZone', 'today', 'syllabi'],
-    ),
+    output: obj({ classId: CLASS_ID, timeZone: str(), today: DAY, syllabi: arr(syllabus) }, ['classId', 'timeZone', 'today', 'syllabi']),
     errors: ['state.not_found'],
     examples: [{ title: 'What do we learn when?', audience: 'learner', input: { tenantId: 'tn_abc123', classId: 'cl_abc123' } }],
     nextActions: ['plan.schedule_steps'],
@@ -196,10 +194,7 @@ export const SCHEDULE_OPERATIONS: readonly OperationDescriptor[] = [
           minItems: 1,
           maxItems: L.maxSteps,
         }),
-        spread: obj(
-          { from: DAY, perLesson: int({ minimum: 1, maximum: L.maxPerMeeting }), startAt: STEP_ID },
-          ['from'],
-        ),
+        spread: obj({ from: DAY, perLesson: int({ minimum: 1, maximum: L.maxPerMeeting }), startAt: STEP_ID }, ['from']),
       },
       ['tenantId', 'classId', 'roadmapId', 'revision'],
     ),
@@ -211,12 +206,24 @@ export const SCHEDULE_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'One step a lesson from Monday',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', roadmapId: 'cmaths01', revision: 1, spread: { from: '2027-01-11', perLesson: 1 } },
+        input: {
+          tenantId: 'tn_abc123',
+          classId: 'cl_abc123',
+          roadmapId: 'cmaths01',
+          revision: 1,
+          spread: { from: '2027-01-11', perLesson: 1 },
+        },
       },
       {
         title: 'Decimals after the holiday',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', roadmapId: 'cmaths01', revision: 2, steps: [{ stepId: 'decimals', on: '2027-01-18' }] },
+        input: {
+          tenantId: 'tn_abc123',
+          classId: 'cl_abc123',
+          roadmapId: 'cmaths01',
+          revision: 2,
+          steps: [{ stepId: 'decimals', on: '2027-01-18' }],
+        },
       },
     ],
     nextActions: ['plan.get_syllabus', 'plan.schedule_release'],
@@ -269,10 +276,12 @@ export const SCHEDULE_OPERATIONS: readonly OperationDescriptor[] = [
       'When a class’s content opens: every release of its syllabus in the order they open, with the day and time in the tenant’s time zone, the exact instant and whether it is open now; from and to (days) narrow it. The class’s members and the tenant’s managers read it.',
     audiences: [...READERS],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, from: DAY, to: DAY }, ['tenantId', 'classId']),
-    output: obj(
-      { classId: CLASS_ID, timeZone: str(), today: DAY, releases: arr(release), next: WHEN },
-      ['classId', 'timeZone', 'today', 'releases'],
-    ),
+    output: obj({ classId: CLASS_ID, timeZone: str(), today: DAY, releases: arr(release), next: WHEN }, [
+      'classId',
+      'timeZone',
+      'today',
+      'releases',
+    ]),
     errors: [...errors],
     examples: [{ title: 'What opens next?', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123' } }],
     runs: 'server',
@@ -350,7 +359,11 @@ export const SCHEDULE_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors],
     examples: [
       { title: 'My week', audience: 'learner', input: { tenantId: 'tn_abc123', from: '2027-01-11', to: '2027-01-17' } },
-      { title: 'Room 12 this week', audience: 'admin', input: { tenantId: 'tn_abc123', from: '2027-01-11', to: '2027-01-17', resourceId: 'rs_room012' } },
+      {
+        title: 'Room 12 this week',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', from: '2027-01-11', to: '2027-01-17', resourceId: 'rs_room012' },
+      },
     ],
     nextActions: ['class.export_ics'],
     runs: 'server',
@@ -363,12 +376,16 @@ export const SCHEDULE_OPERATIONS: readonly OperationDescriptor[] = [
       'The same lessons as class.get_timetable as an iCalendar file (RFC 5545, times in UTC) to import into a calendar app once. A calendar that stays up to date is a feed of its own (integ.get_feed_url).',
     audiences: [...READERS],
     input: obj({ tenantId: TENANT_ID, from: DAY, to: DAY, ...viewIn }, ['tenantId', 'from', 'to']),
-    output: obj(
-      { filename: str(), contentType: oneOf(['text/calendar']), ics: str(), count: int({ minimum: 0 }) },
-      ['filename', 'contentType', 'ics', 'count'],
-    ),
+    output: obj({ filename: str(), contentType: oneOf(['text/calendar']), ics: str(), count: int({ minimum: 0 }) }, [
+      'filename',
+      'contentType',
+      'ics',
+      'count',
+    ]),
     errors: [...errors],
-    examples: [{ title: 'My lessons into my calendar', audience: 'teacher', input: { tenantId: 'tn_abc123', from: '2027-01-11', to: '2027-02-28' } }],
+    examples: [
+      { title: 'My lessons into my calendar', audience: 'teacher', input: { tenantId: 'tn_abc123', from: '2027-01-11', to: '2027-02-28' } },
+    ],
     runs: 'server',
     mcp: true,
   }),

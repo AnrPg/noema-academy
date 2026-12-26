@@ -235,7 +235,14 @@ export const SETTINGS: readonly SettingDescriptor[] = [
     codes: ['Β2', 'Β3', 'Β4', 'Λ2'],
   }),
   // a class's schedule (docs/adr/080): the dated syllabus, the publication schedule, the timetable and its meetings
-  def('schedule.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Δ1', 'Δ6', 'Γ4'] }),
+  def('schedule.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Δ1', 'Δ6', 'Γ4'],
+  }),
   // a class at work (docs/adr/081): its groups, video links, live lessons and attendance
   def('lessons.enabled', {
     schema: bool,

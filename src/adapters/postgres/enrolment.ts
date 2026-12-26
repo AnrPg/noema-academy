@@ -287,10 +287,7 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       return (rows[0]?.r ?? { status: 'not_found' }) as AcceptResult;
     },
     async enrolment(id) {
-      const rows = await tx.query<EnrolmentRow>(
-        `select ${ENROLMENT_COLUMNS} from inst.enrolments where id = $1`,
-        [id],
-      );
+      const rows = await tx.query<EnrolmentRow>(`select ${ENROLMENT_COLUMNS} from inst.enrolments where id = $1`, [id]);
       return rows[0] ? enrolmentOf(rows[0]) : null;
     },
     async myEnrolments(tenantId) {
@@ -311,7 +308,10 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       return rows.map(enrolmentOf);
     },
     async learnerPlaces(tenantId, personId) {
-      const rows = await tx.query<{ p: { classIds: string[]; unitIds: string[] } }>('select inst.learner_places($1, $2) as p', [tenantId, personId]);
+      const rows = await tx.query<{ p: { classIds: string[]; unitIds: string[] } }>('select inst.learner_places($1, $2) as p', [
+        tenantId,
+        personId,
+      ]);
       return rows[0]?.p ?? { classIds: [], unitIds: [] };
     },
     async startEnrolment(e) {
@@ -400,9 +400,10 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       return rows[0] ? intakeOf(rows[0]) : null;
     },
     async intakes(tenantId) {
-      const rows = await tx.query<IntakeRow>(`select ${INTAKE_COLUMNS} from inst.intakes where tenant_id = $1 order by name, id limit 500`, [
-        tenantId,
-      ]);
+      const rows = await tx.query<IntakeRow>(
+        `select ${INTAKE_COLUMNS} from inst.intakes where tenant_id = $1 order by name, id limit 500`,
+        [tenantId],
+      );
       return rows.map(intakeOf);
     },
     async intakeTaken(tenantId, intakeId, now) {

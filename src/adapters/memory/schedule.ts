@@ -84,7 +84,10 @@ export function scheduleFor(db: { t: ScheduleTables }, f: RowFacts): ScheduleSto
         if (!was || was.revision !== expected || !P.syl.update || !ok(P.syl.update, sylRow(was))) return Promise.resolve(false);
         if (!ok(P.syl.updateCheck ?? P.syl.update, sylRow(s))) return refused('this syllabus');
       }
-      db.t.syllabi.set(key, Object.freeze({ ...s, steps: Object.freeze(s.steps.map(x => Object.freeze({ ...x }))), revision: expected + 1 }));
+      db.t.syllabi.set(
+        key,
+        Object.freeze({ ...s, steps: Object.freeze(s.steps.map(x => Object.freeze({ ...x }))), revision: expected + 1 }),
+      );
       return Promise.resolve(true);
     },
 
@@ -92,7 +95,9 @@ export function scheduleFor(db: { t: ScheduleTables }, f: RowFacts): ScheduleSto
       return Promise.resolve(
         db.t.releases
           .filter(r => r.tenantId === tenantId && r.classId === classId && ok(P.rel.select, relRow(r)))
-          .sort((a, b) => a.opensAt - b.opensAt || a.roadmapId.localeCompare(b.roadmapId) || (a.stepId ?? '').localeCompare(b.stepId ?? '')),
+          .sort(
+            (a, b) => a.opensAt - b.opensAt || a.roadmapId.localeCompare(b.roadmapId) || (a.stepId ?? '').localeCompare(b.stepId ?? ''),
+          ),
       );
     },
     saveRelease(r) {
@@ -136,7 +141,10 @@ export function scheduleFor(db: { t: ScheduleTables }, f: RowFacts): ScheduleSto
         if (!was || was.revision !== expected || !P.tt.update || !ok(P.tt.update, ttRow(was))) return Promise.resolve(false);
         if (!ok(P.tt.updateCheck ?? P.tt.update, ttRow(t))) return refused('this timetable');
       }
-      db.t.timetables.set(key, Object.freeze({ ...t, slots: Object.freeze(t.slots.map(s => Object.freeze({ ...s }))), revision: expected + 1 }));
+      db.t.timetables.set(
+        key,
+        Object.freeze({ ...t, slots: Object.freeze(t.slots.map(s => Object.freeze({ ...s }))), revision: expected + 1 }),
+      );
       return Promise.resolve(true);
     },
     addMeeting(m) {
@@ -163,7 +171,8 @@ export function scheduleFor(db: { t: ScheduleTables }, f: RowFacts): ScheduleSto
         db.t.meetings.set(m.id, next);
         // the trigger meeting_change: the room is given back
         const r = m.reservationId ? db.t.reservations.get(m.reservationId) : undefined;
-        if (r && r.status === 'active') db.t.reservations.set(r.id, Object.freeze({ ...r, status: 'cancelled', cancelledBy: by, cancelledAt: at }));
+        if (r && r.status === 'active')
+          db.t.reservations.set(r.id, Object.freeze({ ...r, status: 'cancelled', cancelledBy: by, cancelledAt: at }));
         out.push(m);
       }
       return Promise.resolve(out.sort((a, b) => a.startsAt - b.startsAt || a.id.localeCompare(b.id)));

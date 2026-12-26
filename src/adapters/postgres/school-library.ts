@@ -39,7 +39,8 @@ interface ItemRow {
   updated_at: Num;
   revision: Num;
 }
-const ITEM = 'id, tenant_id, unit_id, kind, title, summary, subject, status, published_version, created_by, created_at, updated_at, revision';
+const ITEM =
+  'id, tenant_id, unit_id, kind, title, summary, subject, status, published_version, created_by, created_at, updated_at, revision';
 const itemOf = (r: ItemRow): LibraryItem =>
   Object.freeze({
     id: r.id,
@@ -130,7 +131,18 @@ export function pgSchoolLibraryStore(tx: SqlClient): SchoolLibraryStore {
       await tx.query(
         `insert into inst.library_items (id, tenant_id, unit_id, kind, title, summary, subject, status, created_by, created_at, updated_at)
          values ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9, $10)`,
-        [item.id, item.tenantId, item.unitId, item.kind, item.title, item.summary, item.subject, item.createdBy, item.createdAt, item.updatedAt],
+        [
+          item.id,
+          item.tenantId,
+          item.unitId,
+          item.kind,
+          item.title,
+          item.summary,
+          item.subject,
+          item.createdBy,
+          item.createdAt,
+          item.updatedAt,
+        ],
       );
       await insertVersion(first);
     },
@@ -173,7 +185,19 @@ export function pgSchoolLibraryStore(tx: SqlClient): SchoolLibraryStore {
         `update inst.library_items set title = $3, summary = $4, subject = $5, status = $6, updated_at = $7, revision = $8,
                 kind = $10, unit_id = $11
           where tenant_id = $1 and id = $2 and revision = $9 returning id`,
-        [item.tenantId, item.id, item.title, item.summary, item.subject, item.status, item.updatedAt, item.revision, expected, item.kind, item.unitId],
+        [
+          item.tenantId,
+          item.id,
+          item.title,
+          item.summary,
+          item.subject,
+          item.status,
+          item.updatedAt,
+          item.revision,
+          expected,
+          item.kind,
+          item.unitId,
+        ],
       );
       return rows.length === 1;
     },

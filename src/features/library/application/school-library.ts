@@ -149,7 +149,14 @@ async function unitForClass(tx: TenancyTx, tenantId: string, classId: string): P
 }
 
 export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibraryDeps): void {
-  const event = (ctx: CallContext, area: 'library' | 'plan', name: string, subject: string, tenant: string, data: Record<string, unknown>) =>
+  const event = (
+    ctx: CallContext,
+    area: 'library' | 'plan',
+    name: string,
+    subject: string,
+    tenant: string,
+    data: Record<string, unknown>,
+  ) =>
     ({
       specversion: '1.0',
       id: d.newId(),
@@ -167,7 +174,10 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
     return [e.id];
   };
   const denied = (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, reason: string) =>
-    tx.audit.append({ tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, d.now());
+    tx.audit.append(
+      { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
+      d.now(),
+    );
   /** a refusal by a rule: audited, then answered */
   const refuse = async (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, r: LibraryRule) => {
     await denied(tx, ctx, tenantId, op, target, r);
@@ -328,7 +338,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       return ok({ kind: 'roadmap', roadmap: { roadmapId: r.roadmapId, title: r.title } });
     }
     const course = await courseOfClass(tx, g.tenant, classId, from.termId);
-    if (!course.ok) return refuse(tx, ctx, tenantId, op, classId, (course.error.params['rule'] as LibraryRule | undefined) ?? 'source_unknown');
+    if (!course.ok)
+      return refuse(tx, ctx, tenantId, op, classId, (course.error.params['rule'] as LibraryRule | undefined) ?? 'source_unknown');
     return ok({ kind: 'course', course: course.value.course });
   };
 
@@ -518,7 +529,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
   });
 
   /** one step of a version's workflow: who may, the change, its audit entry and its event */
-  const workflow = (op: string, step: Step, eventName: string) =>
+  const workflow =
+    (op: string, step: Step, eventName: string) =>
     async (input: { tenantId: string; itemId: string; version: number; note?: string }, ctx: CallContext) => {
       const person = ctx.principal.id;
       return d.transact(person, async tx => {
@@ -531,7 +543,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
         if (!found.ok) return found;
         const v = found.value;
         if (i.status !== 'active' && step !== 'publish') return refuse(tx, ctx, i.tenantId, op, i.id, 'item_archived');
-        const may = step === 'approve' || step === 'reject' || step === 'publish' ? await mayApprove(tx, person, i.tenantId, i.unitId) : false;
+        const may =
+          step === 'approve' || step === 'reject' || step === 'publish' ? await mayApprove(tx, person, i.tenantId, i.unitId) : false;
         const no = stepProblem(v, step, person, may, input.note);
         if (no === 'not_allowed') {
           await denied(tx, ctx, i.tenantId, op, i.id, 'not_allowed');

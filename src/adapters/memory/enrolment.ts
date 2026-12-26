@@ -61,7 +61,12 @@ const k = (tenant: string, person: string): string => `${tenant}|${person}`;
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
 /** The unit an enrolment, intake or application counts in: its class's unit, else its own (inst.class_unit_fill). */
-export const classUnit = (db: { t: { orgUnits: Map<string, OrgUnit> } }, tenantId: string, classId: string | null, own: string | null): string | null =>
+export const classUnit = (
+  db: { t: { orgUnits: Map<string, OrgUnit> } },
+  tenantId: string,
+  classId: string | null,
+  own: string | null,
+): string | null =>
   (classId !== null ? [...db.t.orgUnits.values()].find(u => u.tenantId === tenantId && u.classId === classId)?.id : undefined) ?? own;
 
 /** An enrolment as the database holds it now (its unit follows its class's place in the tree). */
@@ -93,7 +98,9 @@ export function mayForLearnerFor(
 
 /** inst.enrolment_fill and inst.enrolment_from_offer, for an enrolment an invitation makes (accept in tenancy.ts). */
 export function fromOffer(db: Db, e: Enrolment): Enrolment {
-  const a = e.invitationId ? [...db.t.applications.values()].find(x => x.invitationId === e.invitationId && x.status === 'offered') : undefined;
+  const a = e.invitationId
+    ? [...db.t.applications.values()].find(x => x.invitationId === e.invitationId && x.status === 'offered')
+    : undefined;
   if (!a) return { ...e, unitId: classUnit(db, e.tenantId, e.classId, e.unitId) };
   db.t.applications.set(a.id, {
     ...a,
@@ -229,7 +236,12 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
     updated_by: p.updatedBy,
     audience: 'audience' in p ? p.audience : null,
   });
-  const linkRow = (l: GuardianLink) => ({ tenant_id: l.tenantId, learner_id: l.learnerId, guardian_id: l.guardianId, linked_by: l.linkedBy });
+  const linkRow = (l: GuardianLink) => ({
+    tenant_id: l.tenantId,
+    learner_id: l.learnerId,
+    guardian_id: l.guardianId,
+    linked_by: l.linkedBy,
+  });
   const tableOf = (part: RecordPart): { m: Map<string, SealedPart | SealedPlan>; p: (typeof P)['details'] } =>
     part === 'details'
       ? { m: db.t.studentRecords, p: P.details }
@@ -272,7 +284,14 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
         return Promise.resolve(false);
       if (isRunning(e.state) !== (e.until === null)) return Promise.reject(new Error('enrolments_running_check'));
       // only its state's columns change (the grant of 043)
-      const next: Enrolment = { ...was, state: e.state, until: e.until, suspendedUntil: e.suspendedUntil, revision: e.revision, updatedAt: e.updatedAt };
+      const next: Enrolment = {
+        ...was,
+        state: e.state,
+        until: e.until,
+        suspendedUntil: e.suspendedUntil,
+        revision: e.revision,
+        updatedAt: e.updatedAt,
+      };
       if (!rowAllowed(P.enrol.updateCheck ?? P.enrol.update, enrolRow(next), f)) return refused('this change of an enrolment');
       db.t.enrolments[i] = next;
       return Promise.resolve(true);
@@ -308,7 +327,11 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
     },
     intake(tenantId, id) {
       const i = db.t.intakes.get(id);
-      return Promise.resolve(i && i.tenantId === tenantId && rowAllowed(P.intake.select, intakeRow(i), f) ? { ...i, unitId: classUnit(db, tenantId, i.classId, i.unitId) } : null);
+      return Promise.resolve(
+        i && i.tenantId === tenantId && rowAllowed(P.intake.select, intakeRow(i), f)
+          ? { ...i, unitId: classUnit(db, tenantId, i.classId, i.unitId) }
+          : null,
+      );
     },
     intakes(tenantId) {
       return Promise.resolve(
@@ -330,7 +353,11 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
           (i.classId !== null ? e.classId === i.classId : below.has(classUnit(db, tenantId, e.classId, e.unitId) ?? '')),
       ).length;
       const offered = [...db.t.applications.values()].filter(
-        a => a.tenantId === tenantId && a.intakeId === intakeId && a.status === 'offered' && (a.offerExpiresAt === null || a.offerExpiresAt > now),
+        a =>
+          a.tenantId === tenantId &&
+          a.intakeId === intakeId &&
+          a.status === 'offered' &&
+          (a.offerExpiresAt === null || a.offerExpiresAt > now),
       ).length;
       return Promise.resolve(enrolled + offered);
     },
@@ -338,7 +365,8 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
       // inst.submit_application (security definer): anyone signed in, to an open intake of an active tenant
       const i = db.t.intakes.get(a.intakeId);
       const t = db.t.tenants.get(a.tenantId);
-      if (!person || !i || i.tenantId !== a.tenantId || !t || !i.open || t.status !== 'active' || !t.enabled) return Promise.resolve('closed');
+      if (!person || !i || i.tenantId !== a.tenantId || !t || !i.open || t.status !== 'active' || !t.enabled)
+        return Promise.resolve('closed');
       // the switch `enrolment` off, the tenant's or the platform's: families cannot apply
       const sw = [...db.t.featureSwitches.values()].find(x => x.tenantId === a.tenantId && x.feature === 'enrolment');
       if (sw?.enabled === false || db.t.platformSettings.get('enrolment.enabled') === false) return Promise.resolve('closed');
@@ -376,7 +404,8 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
     saveApplication(a, expected) {
       const was = db.t.applications.get(a.id);
       if (!was || was.tenantId !== a.tenantId || was.revision !== expected) return Promise.resolve(false);
-      if (!P.app.update || !rowAllowed(P.app.update, appRow(was), f) || !rowAllowed(P.app.select, appRow(was), f)) return Promise.resolve(false);
+      if (!P.app.update || !rowAllowed(P.app.update, appRow(was), f) || !rowAllowed(P.app.select, appRow(was), f))
+        return Promise.resolve(false);
       // only the decision's columns change (the grant of 043)
       const next: Application = {
         ...was,
@@ -393,7 +422,8 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
         revision: a.revision,
       };
       if (!rowAllowed(P.app.updateCheck ?? P.app.update, appRow(next), f)) return refused('this decision');
-      if (next.status === 'waitlisted' && next.waitlistedAt === null) return Promise.reject(new Error('applications: a waitlisted one has its time'));
+      if (next.status === 'waitlisted' && next.waitlistedAt === null)
+        return Promise.reject(new Error('applications: a waitlisted one has its time'));
       if (next.status === 'offered' && (next.invitationId === null || next.offerCode === null))
         return Promise.reject(new Error('applications: an offer has its invitation'));
       db.t.applications.set(a.id, next);
@@ -435,7 +465,9 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
         if (!rowAllowed(P.link.insert, linkRow(l), f)) return refused('this guardian');
         if (
           l.guardianId !== null &&
-          [...db.t.guardianLinks.values()].some(x => x.tenantId === l.tenantId && x.learnerId === l.learnerId && x.guardianId === l.guardianId)
+          [...db.t.guardianLinks.values()].some(
+            x => x.tenantId === l.tenantId && x.learnerId === l.learnerId && x.guardianId === l.guardianId,
+          )
         )
           return Promise.resolve(false);
         db.t.guardianLinks.set(l.id, l);

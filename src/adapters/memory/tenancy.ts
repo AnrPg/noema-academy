@@ -369,11 +369,7 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
       related(tenant, 'co_teacher', c.createdBy) ||
       db.t.enrolments.some(
         e =>
-          e.tenantId === tenant &&
-          e.classId === classId &&
-          e.personId === person &&
-          e.until === null &&
-          (!teacher || e.role === 'teacher'),
+          e.tenantId === tenant && e.classId === classId && e.personId === person && e.until === null && (!teacher || e.role === 'teacher'),
       ) ||
       // a co-teacher teaches it, an assistant is a member (042_school.sql)
       db.t.classStaff.some(
@@ -1620,7 +1616,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // a school's announcements and conversations (048_messaging.sql): the messages the person wrote, their read marks,
         // the announcements that reached them and their rules as a guardian (or a guardian's for them) go; the
         // conversations they were in, the announcements they made and the school's rules they set stay, anonymised
-        [db.t.conversationMessages, erased['conversation_messages']] = count(db.t.conversationMessages, x => x.tenantId === t && x.authorId === who);
+        [db.t.conversationMessages, erased['conversation_messages']] = count(
+          db.t.conversationMessages,
+          x => x.tenantId === t && x.authorId === who,
+        );
         const reads = [...db.t.conversationReads].filter(([, x]) => x.tenantId === t && x.personId === who);
         for (const [k] of reads) db.t.conversationReads.delete(k);
         erased['conversation_reads'] = reads.length;
@@ -2264,18 +2263,21 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
       const e = db.t.enrolments.find(x => x.id === id);
       const row = e && withUnit(db, e);
       return Promise.resolve(
-        row &&
-          rowAllowed(pe.select, { tenant_id: row.tenantId, person_id: row.personId, class_id: row.classId, unit_id: row.unitId }, f)
+        row && rowAllowed(pe.select, { tenant_id: row.tenantId, person_id: row.personId, class_id: row.classId, unit_id: row.unitId }, f)
           ? row
           : null,
       );
     },
     myEnrolments(tenantId) {
       return Promise.resolve(
-        db.t.enrolments.filter(
-          e =>
-            e.tenantId === tenantId && e.personId === person && rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId }, f),
-        ).map(e => withUnit(db, e)),
+        db.t.enrolments
+          .filter(
+            e =>
+              e.tenantId === tenantId &&
+              e.personId === person &&
+              rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId }, f),
+          )
+          .map(e => withUnit(db, e)),
       );
     },
   };

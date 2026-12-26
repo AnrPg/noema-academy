@@ -153,7 +153,9 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
     },
     async members(classId) {
       const rows = await tx.query<EnrolmentRow>(
-        `select ${ENROLMENT_COLUMNS.split(', ').map(c => `e.${c}`).join(', ')}
+        `select ${ENROLMENT_COLUMNS.split(', ')
+          .map(c => `e.${c}`)
+          .join(', ')}
            from inst.enrolments e
           where e.class_id = $1 and e.until_ms is null and exists (select 1 from inst.class_spaces c where c.id = $1)
           order by e.from_ms, e.id`,

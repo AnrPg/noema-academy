@@ -233,7 +233,12 @@ export interface Application {
 /** What a family writes in an application (sealed). */
 export interface ApplicationDetails {
   readonly learner: { readonly name: string; readonly dateOfBirth?: string; readonly currentSchool?: string };
-  readonly guardian: { readonly name: string; readonly relationship: GuardianRelationship; readonly phone?: string; readonly email?: string };
+  readonly guardian: {
+    readonly name: string;
+    readonly relationship: GuardianRelationship;
+    readonly phone?: string;
+    readonly email?: string;
+  };
   readonly notes?: string;
 }
 

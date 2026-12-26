@@ -75,7 +75,9 @@ const version = obj(
     publishedBy: PERSON,
     publishedAt: WHEN,
     counts,
-    content: open('The content: {kind: lesson_plan, plan} | {kind: assignment, assignment} | {kind: roadmap, roadmap} | {kind: course, course: {termDays, plans, roadmaps, assignments}}'),
+    content: open(
+      'The content: {kind: lesson_plan, plan} | {kind: assignment, assignment} | {kind: roadmap, roadmap} | {kind: course, course: {termDays, plans, roadmaps, assignments}}',
+    ),
   },
   ['itemId', 'version', 'status', 'madeBy', 'madeAt', 'counts'],
 );
@@ -119,10 +121,7 @@ const copyInput = obj(
       'The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one).',
   },
 );
-const movedDue = obj(
-  { title: str(), from: DAY, to: DAY, dueAt: WHEN, adjusted: oneOf([...DUE_ADJUSTMENTS]) },
-  ['title', 'to', 'dueAt'],
-);
+const movedDue = obj({ title: str(), from: DAY, to: DAY, dueAt: WHEN, adjusted: oneOf([...DUE_ADJUSTMENTS]) }, ['title', 'to', 'dueAt']);
 const preview = obj(
   {
     toClassId: CLASS_ID,
@@ -201,7 +200,12 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint'],
     emits: ['LibraryVersionSaved'],
     nextActions: ['library.submit_for_approval'],
-    examples: ex('The improved plan', { tenantId: 'tn_abc123', itemId: 'li_abc123', note: 'A shorter warm-up', from: { planId: 'lp_def456' } }),
+    examples: ex('The improved plan', {
+      tenantId: 'tn_abc123',
+      itemId: 'li_abc123',
+      note: 'A shorter warm-up',
+      from: { planId: 'lp_def456' },
+    }),
     risk: PERSON_DECIDES,
     runs: 'server',
   }),
@@ -246,7 +250,11 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint'],
     emits: ['LibraryItemRejected'],
     nextActions: ['library.save_version'],
-    examples: ex('Return with a note', { tenantId: 'tn_abc123', itemId: 'li_abc123', version: 1, note: 'Add the outcomes of unit 3.' }, 'admin'),
+    examples: ex(
+      'Return with a note',
+      { tenantId: 'tn_abc123', itemId: 'li_abc123', version: 1, note: 'Add the outcomes of unit 3.' },
+      'admin',
+    ),
     risk: PERSON_DECIDES,
     runs: 'server',
   }),
@@ -305,7 +313,13 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint'],
     pagination: 'cursor',
     nextActions: ['library.get_item', 'library.use_item', 'plan.preview_copy'],
-    examples: [{ title: 'Science plans for a class', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', kind: 'lesson_plan' } }],
+    examples: [
+      {
+        title: 'Science plans for a class',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', kind: 'lesson_plan' },
+      },
+    ],
     mcp: true,
     runs: 'server',
   }),
@@ -350,7 +364,15 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
     audiences: [...STAFF],
     input: obj({ ...versionRef, classId: CLASS_ID, dueAt: WHEN }, ['tenantId', 'itemId', 'classId']),
     output: obj(
-      { itemId: ITEM_ID, version: VERSION, classId: CLASS_ID, planId: PLAN_ID, assignmentId: ASSIGNMENT_ID, roadmapId: ROADMAP_ID, attached: bool() },
+      {
+        itemId: ITEM_ID,
+        version: VERSION,
+        classId: CLASS_ID,
+        planId: PLAN_ID,
+        assignmentId: ASSIGNMENT_ID,
+        roadmapId: ROADMAP_ID,
+        attached: bool(),
+      },
       ['itemId', 'version', 'classId'],
     ),
     errors: ['state.not_found', 'input.constraint'],
@@ -391,7 +413,12 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint'],
     emits: ['CourseCopied'],
     nextActions: ['plan.list_lesson_plans', 'assign.list_for_class'],
-    examples: ex('Copy into next autumn', { tenantId: 'tn_abc123', fromClassId: 'cl_abc123', toClassId: 'cl_def456', toTermId: 'cp_autumn27' }),
+    examples: ex('Copy into next autumn', {
+      tenantId: 'tn_abc123',
+      fromClassId: 'cl_abc123',
+      toClassId: 'cl_def456',
+      toTermId: 'cp_autumn27',
+    }),
     risk: PERSON_DECIDES,
     runs: 'server',
   }),

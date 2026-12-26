@@ -63,8 +63,7 @@ export function transition(
   reason: string | undefined,
   toInside = false,
 ): Transition {
-  if (e.role !== 'learner')
-    return refuse('not_learner', `Only a learner's enrolment has this lifecycle; this one is a ${e.role}'s.`);
+  if (e.role !== 'learner') return refuse('not_learner', `Only a learner's enrolment has this lifecycle; this one is a ${e.role}'s.`);
   if (cleanReason(reason) === null) return refuse('reason_missing', 'Say why: every change of an enrolment needs a reason.');
   const from = e.state;
   const doing = ACTION_WORDS[action];

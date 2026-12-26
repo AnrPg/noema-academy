@@ -57,7 +57,9 @@ export function spreadSteps(
   days: readonly string[],
   perDay: number,
   startAt?: string,
-): { readonly steps: SyllabusStep[]; readonly dated: number; readonly left: number } | { readonly rule: ScheduleRule; readonly stepId?: string } {
+):
+  | { readonly steps: SyllabusStep[]; readonly dated: number; readonly left: number }
+  | { readonly rule: ScheduleRule; readonly stepId?: string } {
   const first = startAt === undefined ? 0 : steps.findIndex(s => s.stepId === startAt);
   if (first < 0) return { rule: 'step_unknown', ...(startAt !== undefined ? { stepId: startAt } : {}) };
   if (!days.length) return { rule: 'no_days' };
@@ -174,7 +176,11 @@ export interface IcsEvent {
   readonly status?: 'CONFIRMED' | 'CANCELLED';
 }
 
-const icsTime = (t: number): string => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const icsTime = (t: number): string =>
+  new Date(t)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
 const icsText = (s: string): string => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 /** A content line folded at 75 octets (RFC 5545 3.1), never inside a UTF-8 character. */
 const utf8 = new TextEncoder();

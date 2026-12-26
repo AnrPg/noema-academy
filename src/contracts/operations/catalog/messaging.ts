@@ -76,10 +76,14 @@ const ruleInForce = obj(
   ['code', 'allowed', 'guardianSees', 'observers', 'outsideSchoolHours'],
 );
 
-const message = obj(
-  { id: MESSAGE_ID, conversationId: CONVERSATION_ID, authorId: PERSON, body: str(), createdAt: WHEN, mine: bool() },
-  ['id', 'conversationId', 'authorId', 'body', 'createdAt', 'mine'],
-);
+const message = obj({ id: MESSAGE_ID, conversationId: CONVERSATION_ID, authorId: PERSON, body: str(), createdAt: WHEN, mine: bool() }, [
+  'id',
+  'conversationId',
+  'authorId',
+  'body',
+  'createdAt',
+  'mine',
+]);
 
 const conversation = obj(
   {
@@ -109,10 +113,12 @@ const schoolRules = obj(
   },
   ['tenantId', 'learnersMayMessageLearners', 'learnersMayStart', 'minorContact', 'outsideSchoolHours', 'revision'],
 );
-const guardianRules = obj(
-  { wardId: PERSON, staffContact: oneOf([...GUARDIAN_CONTACTS]), peers: bool(), sees: bool() },
-  ['wardId', 'staffContact', 'peers', 'sees'],
-);
+const guardianRules = obj({ wardId: PERSON, staffContact: oneOf([...GUARDIAN_CONTACTS]), peers: bool(), sees: bool() }, [
+  'wardId',
+  'staffContact',
+  'peers',
+  'sees',
+]);
 
 const errors = ['state.not_found', 'input.constraint'] as const;
 const target = {
@@ -160,10 +166,7 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled.',
     audiences: [...STAFF],
-    input: obj(
-      { ...target, announcementId: ANNOUNCEMENT_ID, revision: REVISION, sendAt: WHEN },
-      ['tenantId', 'sendAt'],
-    ),
+    input: obj({ ...target, announcementId: ANNOUNCEMENT_ID, revision: REVISION, sendAt: WHEN }, ['tenantId', 'sendAt']),
     output: announcement,
     errors: [...errors, 'state.stale_revision'],
     emits: ['AnnouncementScheduled'],
@@ -240,10 +243,10 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day.',
     audiences: [...EVERYONE],
-    input: obj(
-      { tenantId: TENANT_ID, conversationId: CONVERSATION_ID, to: PERSON, classId: CLASS_ID, body: text(L.maxBody) },
-      ['tenantId', 'body'],
-    ),
+    input: obj({ tenantId: TENANT_ID, conversationId: CONVERSATION_ID, to: PERSON, classId: CLASS_ID, body: text(L.maxBody) }, [
+      'tenantId',
+      'body',
+    ]),
     output: obj({ conversation, message, started: bool() }, ['conversation', 'message', 'started']),
     errors: [...errors],
     emits: ['MessageSent'],

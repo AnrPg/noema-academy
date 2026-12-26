@@ -3720,7 +3720,15 @@
       "name": "WaitlistPromoted",
       "type": "noema.enrol.WaitlistPromoted.v1",
       "context": "C3",
-      "from": ["enrol.promote_from_waitlist", "enrol.set_intake", "enrol.decide_application", "enrol.withdraw", "enrol.graduate", "enrol.transfer", "enrol.change_section"],
+      "from": [
+        "enrol.promote_from_waitlist",
+        "enrol.set_intake",
+        "enrol.decide_application",
+        "enrol.withdraw",
+        "enrol.graduate",
+        "enrol.transfer",
+        "enrol.change_section"
+      ],
       "process": false,
       "codes": ["Β6"],
       "privacy": "ids_only",

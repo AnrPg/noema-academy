@@ -19,8 +19,7 @@ import {
 } from '../../../contracts/enrolment.ts';
 
 export type Decided =
-  | { readonly ok: true; readonly to: ApplicationStatus }
-  | { readonly ok: false; readonly rule: EnrolRule; readonly message: string };
+  { readonly ok: true; readonly to: ApplicationStatus } | { readonly ok: false; readonly rule: EnrolRule; readonly message: string };
 
 /** What a decision does to an application, given the places free in its intake now. */
 export function decide(a: Pick<Application, 'status'>, decision: ApplicationDecision, free: number): Decided {
@@ -28,9 +27,14 @@ export function decide(a: Pick<Application, 'status'>, decision: ApplicationDeci
     return { ok: false, rule: 'application_closed', message: `This application is ${a.status} already: it takes no more decisions.` };
   if (decision === 'decline') return { ok: true, to: 'declined' };
   if (decision === 'waitlist') {
-    if (a.status === 'waitlisted') return { ok: false, rule: 'already_waitlisted', message: 'This application is on the waitlist already.' };
+    if (a.status === 'waitlisted')
+      return { ok: false, rule: 'already_waitlisted', message: 'This application is on the waitlist already.' };
     if (a.status === 'offered')
-      return { ok: false, rule: 'application_closed', message: 'A place is offered to this family already: take the offer back (decline) first.' };
+      return {
+        ok: false,
+        rule: 'application_closed',
+        message: 'A place is offered to this family already: take the offer back (decline) first.',
+      };
     return { ok: true, to: 'waitlisted' };
   }
   if (a.status === 'offered') return { ok: false, rule: 'application_closed', message: 'A place is offered to this family already.' };

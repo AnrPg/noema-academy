@@ -30,9 +30,7 @@ const syllabusOf = (r: SyllabusRow): Syllabus =>
     tenantId: r.tenant_id,
     classId: r.class_id,
     roadmapId: r.roadmap_id,
-    steps: Object.freeze(
-      (json(r.steps) as SyllabusStep[]).map(s => Object.freeze({ stepId: s.stepId, title: s.title, on: s.on ?? null })),
-    ),
+    steps: Object.freeze((json(r.steps) as SyllabusStep[]).map(s => Object.freeze({ stepId: s.stepId, title: s.title, on: s.on ?? null }))),
     updatedBy: r.updated_by,
     updatedAt: Number(r.updated_at),
     revision: Number(r.revision),

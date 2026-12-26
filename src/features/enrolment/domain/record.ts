@@ -97,7 +97,12 @@ export function cleanDetails(v: unknown): Cleaned<StudentDetails> {
       address: opt(o, 'address', x => block(x, 400), ''),
       phone: opt(o, 'phone', phone, ''),
       email: opt(o, 'email', x => (typeof x === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x) && x.length <= 254 ? x : null), ''),
-      homeLanguages: opt(o, 'homeLanguages', x => list(x, L.maxList, (y, i) => line(y, 60) ?? bad(`homeLanguages/${String(i)}`), 'homeLanguages'), ''),
+      homeLanguages: opt(
+        o,
+        'homeLanguages',
+        x => list(x, L.maxList, (y, i) => line(y, 60) ?? bad(`homeLanguages/${String(i)}`), 'homeLanguages'),
+        '',
+      ),
       emergencyContacts: opt(
         o,
         'emergencyContacts',
@@ -165,8 +170,10 @@ export function cleanApplicationDetails(v: unknown): Cleaned<ApplicationDetails>
 
 const inRange = (min: number, max: number) => (x: unknown) =>
   typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max ? x : null;
-const oneOfList = <T extends string>(vals: readonly T[]) => (x: unknown): T | null =>
-  typeof x === 'string' && (vals as readonly string[]).includes(x) ? (x as T) : null;
+const oneOfList =
+  <T extends string>(vals: readonly T[]) =>
+  (x: unknown): T | null =>
+    typeof x === 'string' && (vals as readonly string[]).includes(x) ? (x as T) : null;
 
 /**
  * Accommodations as kept. Each gets an id (`newId` for one without), its kind's amount where the kind has one (extra time
@@ -205,15 +212,22 @@ export function cleanAccommodations(v: unknown, newId: () => string): Cleaned<Ac
           description: opt(o, 'description', y => block(y, L.maxText), p),
           appliesTo: [
             ...new Set(
-              opt(o, 'appliesTo', y => list(y, 2, (z, j) => oneOfList(ACCOMMODATION_SETTINGS)(z) ?? bad(`${p}appliesTo/${String(j)}`), `${p}appliesTo`), p) ?? [
-                ...ACCOMMODATION_SETTINGS,
-              ],
+              opt(
+                o,
+                'appliesTo',
+                y => list(y, 2, (z, j) => oneOfList(ACCOMMODATION_SETTINGS)(z) ?? bad(`${p}appliesTo/${String(j)}`), `${p}appliesTo`),
+                p,
+              ) ?? [...ACCOMMODATION_SETTINGS],
             ),
           ],
           alters: [
             ...new Set(
-              opt(o, 'alters', y => list(y, CONSTRUCTS.length, (z, j) => oneOfList(CONSTRUCTS)(z) ?? bad(`${p}alters/${String(j)}`), `${p}alters`), p) ??
-                DEFAULT_ALTERS[kind],
+              opt(
+                o,
+                'alters',
+                y => list(y, CONSTRUCTS.length, (z, j) => oneOfList(CONSTRUCTS)(z) ?? bad(`${p}alters/${String(j)}`), `${p}alters`),
+                p,
+              ) ?? DEFAULT_ALTERS[kind],
             ),
           ],
           from,

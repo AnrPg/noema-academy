@@ -47,7 +47,10 @@ export function aesGcmCipher(ring: readonly RawKey[]): FieldCipher {
     (imported ??= (async () => {
       const keys = new Map<string, CryptoKey>();
       for (const k of ring)
-        keys.set(k.id, await crypto.subtle.importKey('raw', k.bytes as Uint8Array<ArrayBuffer>, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+        keys.set(
+          k.id,
+          await crypto.subtle.importKey('raw', k.bytes as Uint8Array<ArrayBuffer>, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']),
+        );
       return keys;
     })());
   const unreadable = (): NoemaError => new NoemaError('invariant.failed', 'a sealed value does not open (another key, or another row)');
@@ -80,5 +83,4 @@ export function aesGcmCipher(ring: readonly RawKey[]): FieldCipher {
 }
 
 /** A cipher with a key made now (a server without a database, tests): what it seals opens only in this process. */
-export const ephemeralCipher = (): FieldCipher =>
-  aesGcmCipher([{ id: 'eph', bytes: crypto.getRandomValues(new Uint8Array(32)) }]);
+export const ephemeralCipher = (): FieldCipher => aesGcmCipher([{ id: 'eph', bytes: crypto.getRandomValues(new Uint8Array(32)) }]);

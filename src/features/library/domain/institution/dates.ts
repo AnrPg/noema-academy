@@ -83,6 +83,9 @@ export function moveDue(
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   const minute = Math.min(Math.max(0, due.minute), 24 * 60 - 1);
   // a wall time the clock skips (summer time) is taken an hour later
-  const at = instantOf(y, m, d, minute, timeZone) ?? instantOf(y, m, d, Math.min(minute + 60, 24 * 60 - 1), timeZone) ?? Date.parse(`${day}T12:00:00Z`);
+  const at =
+    instantOf(y, m, d, minute, timeZone) ??
+    instantOf(y, m, d, Math.min(minute + 60, 24 * 60 - 1), timeZone) ??
+    Date.parse(`${day}T12:00:00Z`);
   return { day, at, ...(adjusted ? { adjusted } : {}) };
 }

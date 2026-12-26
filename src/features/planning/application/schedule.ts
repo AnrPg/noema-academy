@@ -119,7 +119,10 @@ async function calendarUnitOf(tx: TenancyTx, space: ClassSpace): Promise<string 
 }
 
 /** Whether a day is a school day of the class (its unit's calendar and those above it; none: Monday to Friday). */
-async function schoolDaysOf(tx: TenancyTx, space: ClassSpace): Promise<{ schoolDays: readonly number[]; isSchoolDay: (day: string) => boolean }> {
+async function schoolDaysOf(
+  tx: TenancyTx,
+  space: ClassSpace,
+): Promise<{ schoolDays: readonly number[]; isSchoolDay: (day: string) => boolean }> {
   const unit = await calendarUnitOf(tx, space);
   const cal = unit ? await effectiveCalendar(tx, space.tenantId, unit) : { periods: [], schoolDays: [1, 2, 3, 4, 5] };
   return { schoolDays: cal.schoolDays, isSchoolDay: day => dayStatus(day, cal.periods, cal.schoolDays).schoolDay };
@@ -143,8 +146,19 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
     return [e.id];
   };
   const denied = (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, reason: string) =>
-    tx.audit.append({ tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, d.now());
-  const refuse = async (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, r: ScheduleRule, extra = {}) => {
+    tx.audit.append(
+      { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
+      d.now(),
+    );
+  const refuse = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    tenantId: string,
+    op: string,
+    target: string | null,
+    r: ScheduleRule,
+    extra = {},
+  ) => {
     await denied(tx, ctx, tenantId, op, target, r);
     return err(scheduleRule(r, extra));
   };
@@ -313,7 +327,8 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
         const was = await tx.schedule.syllabus(input.tenantId, input.classId, input.roadmapId);
         if (!was) return refuse(tx, ctx, input.tenantId, op, input.classId, 'not_attached', { roadmapId: input.roadmapId });
         if (was.revision !== input.revision) return err(stale(was.revision));
-        if ((input.steps === undefined) === (input.spread === undefined)) return refuse(tx, ctx, input.tenantId, op, input.classId, 'steps');
+        if ((input.steps === undefined) === (input.spread === undefined))
+          return refuse(tx, ctx, input.tenantId, op, input.classId, 'steps');
         let steps = was.steps;
         let counts: { dated: number; left: number } | undefined;
         if (input.steps) {
@@ -326,7 +341,9 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
           const tz = g.value.timeZone;
           const span = spanOfDays(from, addDays(from, L.maxSpreadDays - 1), tz);
           // the class's lessons from that day on; with no timetable, its school days
-          let days = [...new Set((await tx.schedule.meetings(input.tenantId, { classIds: [input.classId] }, span.from, span.to)).map(m => m.day))]
+          let days = [
+            ...new Set((await tx.schedule.meetings(input.tenantId, { classIds: [input.classId] }, span.from, span.to)).map(m => m.day)),
+          ]
             .filter(x => x >= from)
             .sort();
           if (!days.length) {
@@ -392,7 +409,8 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
         const target = { classId: s.classId, roadmapId: s.roadmapId, ...(stepId !== null ? { stepId } : {}) };
         if (input.clear === true) {
           if (input.on !== undefined || input.at !== undefined) return refuse(tx, ctx, input.tenantId, op, input.classId, 'release_time');
-          if (!(await tx.schedule.dropRelease(s.tenantId, s.classId, s.roadmapId, stepId))) return ok({ data: { ...target, cleared: true }, noop: true });
+          if (!(await tx.schedule.dropRelease(s.tenantId, s.classId, s.roadmapId, stepId)))
+            return ok({ data: { ...target, cleared: true }, noop: true });
           await audited(tx, ctx, now, s.tenantId, op, s.classId, [s.roadmapId, ...(stepId !== null ? [stepId] : []), 'cleared']);
           const events = await emit(
             tx,
@@ -420,7 +438,11 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
         await audited(tx, ctx, now, s.tenantId, op, s.classId, [s.roadmapId, ...(stepId !== null ? [stepId] : [])]);
         const events = await emit(
           tx,
-          event(ctx, 'noema.plan.ContentReleaseScheduled.v1', s.classId, s.tenantId, { tenantId: s.tenantId, ...target, opensAt: iso(opensAt) }),
+          event(ctx, 'noema.plan.ContentReleaseScheduled.v1', s.classId, s.tenantId, {
+            tenantId: s.tenantId,
+            ...target,
+            opensAt: iso(opensAt),
+          }),
         );
         return ok({ data: releaseView(r, now), events });
       });
@@ -431,7 +453,11 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
     d.transact(ctx.principal.id, async tx => {
       const g = await gate(tx, ctx, 'plan.get_release_schedule', input.tenantId);
       if (!g.ok) return g;
-      if ((input.from !== undefined && !isDay(input.from)) || (input.to !== undefined && !isDay(input.to)) || (input.from && input.to && input.to < input.from))
+      if (
+        (input.from !== undefined && !isDay(input.from)) ||
+        (input.to !== undefined && !isDay(input.to)) ||
+        (input.from && input.to && input.to < input.from)
+      )
         return err(scheduleRule('range'));
       const space = await seeClass(tx, input.tenantId, input.classId);
       if (!space) return err(notFound('class', input.classId));
@@ -511,8 +537,16 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
         for (const [k, s] of input.slots.entries()) {
           const teacherId = s.teacherId ?? fallback;
           if (!teachers.has(teacherId)) return refuse(tx, ctx, input.tenantId, op, space.id, 'teacher_not_staff', { index: k, teacherId });
-          if (s.resourceId !== undefined && !(await tx.school.resource(input.tenantId, s.resourceId))) return err(notFound('resource', s.resourceId));
-          slots.push({ id: safeId('ts_', d.newId()), weekday: s.weekday, starts: s.starts, ends: s.ends, teacherId, resourceId: s.resourceId ?? null });
+          if (s.resourceId !== undefined && !(await tx.school.resource(input.tenantId, s.resourceId)))
+            return err(notFound('resource', s.resourceId));
+          slots.push({
+            id: safeId('ts_', d.newId()),
+            weekday: s.weekday,
+            starts: s.starts,
+            ends: s.ends,
+            teacherId,
+            resourceId: s.resourceId ?? null,
+          });
         }
 
         // the lessons it gives, from now on, on the class's school days
@@ -521,11 +555,17 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
         for (let day = input.from; day <= input.until; day = addDays(day, 1))
           if (weekdays.has(weekdayOf(day)) && !cal.isSchoolDay(day)) skippedDays++;
         const planned = plannedMeetings(input.from, input.until, slots, tz, cal.isSchoolDay, now);
-        if (planned.length > L.maxMeetings) return refuse(tx, ctx, input.tenantId, op, space.id, 'too_many_meetings', { max: L.maxMeetings });
+        if (planned.length > L.maxMeetings)
+          return refuse(tx, ctx, input.tenantId, op, space.id, 'too_many_meetings', { max: L.maxMeetings });
 
         // what the old timetable leaves: its lessons from now on go; those under way stay (a new one beside them waits)
         const far = instantOf(addDays(input.until > dayAt(now, tz) ? input.until : dayAt(now, tz), 2), '00:00', tz);
-        const own = await tx.schedule.meetings(input.tenantId, { classIds: [space.id] }, Math.min(now, planned[0]?.startsAt ?? now) - 86_400_000, Math.max(far, now + 1));
+        const own = await tx.schedule.meetings(
+          input.tenantId,
+          { classIds: [space.id] },
+          Math.min(now, planned[0]?.startsAt ?? now) - 86_400_000,
+          Math.max(far, now + 1),
+        );
         const going = new Set(own.filter(m => m.startsAt >= now).map(m => m.id));
         const freed = new Set(own.filter(m => going.has(m.id) && m.reservationId !== null).map(m => m.reservationId as string));
         const underWay = own.filter(m => !going.has(m.id));
@@ -550,7 +590,9 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
           const rooms = [...new Set(slots.flatMap(s => (s.resourceId ? [s.resourceId] : [])))];
           if (rooms.length) {
             const taken = (await tx.school.reservations(input.tenantId, rooms, span.from, span.to)).filter(r => !freed.has(r.id));
-            const hit = lessons.find(p => p.slot.resourceId !== null && taken.some(r => r.resourceId === p.slot.resourceId && overlaps(r, p)));
+            const hit = lessons.find(
+              p => p.slot.resourceId !== null && taken.some(r => r.resourceId === p.slot.resourceId && overlaps(r, p)),
+            );
             if (hit) {
               const r = taken.find(x => x.resourceId === hit.slot.resourceId && overlaps(x, hit));
               return refuse(tx, ctx, input.tenantId, op, space.id, 'room_clash', {
@@ -601,7 +643,8 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
             cancelledBy: null,
             cancelledAt: null,
           };
-          if (!(await tx.schedule.addMeeting(m))) throw scheduleRule('teacher_clash', { teacherId: m.teacherId, day: m.day, starts: p.slot.starts });
+          if (!(await tx.schedule.addMeeting(m)))
+            throw scheduleRule('teacher_clash', { teacherId: m.teacherId, day: m.day, starts: p.slot.starts });
         }
         const t: Timetable = {
           tenantId: input.tenantId,
@@ -732,4 +775,3 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
       }),
   );
 }
-

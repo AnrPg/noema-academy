@@ -1748,22 +1748,34 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'class_syllabi',
     select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
     insert: {
-      all: [{ self: 'updated_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+      all: [
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
     },
     update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
     updateCheck: {
-      all: [{ self: 'updated_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+      all: [
+        { self: 'updated_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
     },
   },
   {
     table: 'content_releases',
     select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
     insert: {
-      all: [{ self: 'scheduled_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+      all: [
+        { self: 'scheduled_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
     },
     update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
     updateCheck: {
-      all: [{ self: 'scheduled_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+      all: [
+        { self: 'scheduled_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
     },
     delete: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
   },
@@ -1903,10 +1915,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     table: 'guardian_messaging_rules',
     select: {
-      any: [
-        { all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'guardian_id' }, { self: 'ward_id' }] }] },
-        manager('tenant_id'),
-      ],
+      any: [{ all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'guardian_id' }, { self: 'ward_id' }] }] }, manager('tenant_id')],
     },
     insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
     update: { self: 'guardian_id' },

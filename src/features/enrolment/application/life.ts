@@ -358,11 +358,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
    * Fill the free places of an intake from its waitlist, in order; offers that ran out lapse first and free theirs. Only
    * where the caller may manage the intake and make learner invitations; elsewhere nothing happens.
    */
-  const promote = async (
-    tx: TenancyTx,
-    person: string,
-    intake: Intake,
-  ): Promise<{ offered: string[]; lapsed: string[]; free: number }> => {
+  const promote = async (tx: TenancyTx, person: string, intake: Intake): Promise<{ offered: string[]; lapsed: string[]; free: number }> => {
     const now = d.now();
     const out = { offered: [] as string[], lapsed: [] as string[], free: 0 };
     if (!(await mayOffer(tx, intake.tenantId))) return out;
@@ -410,10 +406,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
     return out;
   };
 
-  const applicationView = async (
-    a: Application,
-    opts: { office: boolean; position?: number },
-  ): Promise<Record<string, unknown>> => ({
+  const applicationView = async (a: Application, opts: { office: boolean; position?: number }): Promise<Record<string, unknown>> => ({
     id: a.id,
     tenantId: a.tenantId,
     intakeId: a.intakeId,
@@ -431,7 +424,13 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
       ? { reason: await open<string>(a.decisionSealed, ctxOf(a.tenantId, a.id, 'decision')) }
       : {}),
     ...(a.status === 'offered' && a.offerCode !== null
-      ? { offer: { code: a.offerCode, path: joinPath(a.offerCode), ...(a.offerExpiresAt !== null ? { expiresAt: iso(a.offerExpiresAt) } : {}) } }
+      ? {
+          offer: {
+            code: a.offerCode,
+            path: joinPath(a.offerCode),
+            ...(a.offerExpiresAt !== null ? { expiresAt: iso(a.offerExpiresAt) } : {}),
+          },
+        }
       : {}),
     ...(a.learnerId !== null ? { learnerId: a.learnerId } : {}),
     ...(a.enrolmentId !== null ? { enrolmentId: a.enrolmentId } : {}),
@@ -527,7 +526,13 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const g = await gate(tx, ctx, 'enrol.list_intakes', input.tenantId);
         if (!g.ok) return g;
         const intakes = await tx.enrolment.intakes(input.tenantId);
-        const office = await mayIn(tx, ctx.principal.id, 'enrolment.manage', input.tenantId, intakes.map(i => i.unitId));
+        const office = await mayIn(
+          tx,
+          ctx.principal.id,
+          'enrolment.manage',
+          input.tenantId,
+          intakes.map(i => i.unitId),
+        );
         const out = [];
         for (const i of intakes) {
           const counts = office
@@ -619,7 +624,10 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
           const g = await gate(tx, ctx, op, input.tenantId);
           if (!g.ok) return g;
           office = input.mine !== true && (await mayIn(tx, ctx.principal.id, 'enrolment.manage', input.tenantId, []));
-        } else if (!(await tx.tenancy.getTenant(input.tenantId)) && !(await tx.enrolment.applications(input.tenantId, { mine: true })).length)
+        } else if (
+          !(await tx.tenancy.getTenant(input.tenantId)) &&
+          !(await tx.enrolment.applications(input.tenantId, { mine: true })).length
+        )
           return err(notFound('tenant', input.tenantId));
         const mine = input.mine === true || member?.status !== 'active';
         const list = await tx.enrolment.applications(input.tenantId, {
@@ -638,7 +646,12 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const out = [];
         for (const a of list) {
           const pos = positions.get(a.id);
-          out.push(await applicationView(a, { office: unitOffice && a.applicantId !== ctx.principal.id, ...(pos !== undefined ? { position: pos } : {}) }));
+          out.push(
+            await applicationView(a, {
+              office: unitOffice && a.applicantId !== ctx.principal.id,
+              ...(pos !== undefined ? { position: pos } : {}),
+            }),
+          );
         }
         return ok({ data: { tenantId: input.tenantId, applications: out } });
       }),
@@ -675,9 +688,19 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
           const inside =
             intake.classId !== null
               ? intake.classId === input.classId
-              : intake.unitId !== null && cu !== null && (await tx.school.ancestors(input.tenantId, cu)).some(x => x.unitId === intake.unitId);
+              : intake.unitId !== null &&
+                cu !== null &&
+                (await tx.school.ancestors(input.tenantId, cu)).some(x => x.unitId === intake.unitId);
           if (!inside)
-            return refuse(tx, ctx, input.tenantId, op, input.classId, 'class_outside', 'That class is not in the part of the school this intake admits to.');
+            return refuse(
+              tx,
+              ctx,
+              input.tenantId,
+              op,
+              input.classId,
+              'class_outside',
+              'That class is not in the part of the school this intake admits to.',
+            );
           classId = input.classId;
         }
         if (input.decision === 'offer' && !(await mayOffer(tx, input.tenantId))) {
@@ -711,7 +734,8 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         if (!next) return err(stale(a.revision));
         await audited(tx, ctx, now, a.tenantId, op, a.id, [input.decision]);
         // an offer taken back frees its place: the first on the waitlist is offered it
-        const after = a.status === 'offered' && next.status === 'declined' ? await promote(tx, ctx.principal.id, intake) : { offered: [], lapsed: [] };
+        const after =
+          a.status === 'offered' && next.status === 'declined' ? await promote(tx, ctx.principal.id, intake) : { offered: [], lapsed: [] };
         const events = await emit(tx, [
           event(ctx, 'ApplicationDecided', a.id, a.tenantId, {
             tenantId: a.tenantId,
@@ -761,7 +785,15 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
     bus.handle(
       op,
       async (
-        input: { tenantId: string; enrolmentId: string; reason: string; revision: number; until?: string; toClassId?: string; destination?: string },
+        input: {
+          tenantId: string;
+          enrolmentId: string;
+          reason: string;
+          revision: number;
+          until?: string;
+          toClassId?: string;
+          destination?: string;
+        },
         ctx,
       ) =>
         d.transact(ctx.principal.id, async tx => {
@@ -779,7 +811,15 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
           let toUnit: string | null = null;
           const destination = action === 'transfer' && input.toClassId === undefined ? cleanReason(input.destination) : null;
           if (action === 'transfer' && input.toClassId === undefined && destination === null)
-            return refuse(tx, ctx, input.tenantId, op, e.id, 'no_target', 'Say where the learner goes: a class of this school, or another school.');
+            return refuse(
+              tx,
+              ctx,
+              input.tenantId,
+              op,
+              e.id,
+              'no_target',
+              'Say where the learner goes: a class of this school, or another school.',
+            );
           if ((action === 'transfer' || action === 'change_section') && input.toClassId !== undefined) {
             toClassId = input.toClassId;
             if (!(await classOf(tx, input.tenantId, toClassId)))
@@ -1013,11 +1053,19 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
             : input.part === 'accommodations'
               ? cleanAccommodations(input.accommodations ?? [], d.newId)
               : cleanPlan(input.plan);
-        if (!value.ok) return refuse(tx, ctx, input.tenantId, op, input.personId, value.rule, 'Some of the record is not right.', { path: value.path });
+        if (!value.ok)
+          return refuse(tx, ctx, input.tenantId, op, input.personId, value.rule, 'Some of the record is not right.', { path: value.path });
         const was = await tx.enrolment.recordPart(input.tenantId, input.personId, input.part);
         if ((was?.revision ?? 0) !== input.revision) return err(stale(was?.revision ?? 0));
         const sealed = await seal(value.value, ctxOf(input.tenantId, input.personId, input.part));
-        const base: SealedPart = { tenantId: input.tenantId, personId: input.personId, sealed, updatedBy: person, updatedAt: now, revision: input.revision + 1 };
+        const base: SealedPart = {
+          tenantId: input.tenantId,
+          personId: input.personId,
+          sealed,
+          updatedBy: person,
+          updatedAt: now,
+          revision: input.revision + 1,
+        };
         const audience: PlanAudience = input.audience ?? (was && 'audience' in was ? was.audience : 'support');
         const p: SealedPart | SealedPlan = input.part === 'plan' ? { ...base, audience } : base;
         if (!(await tx.enrolment.saveRecordPart(input.part, p, input.revision))) return err(stale(input.revision));
@@ -1032,7 +1080,10 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
           }),
         ];
         const events = await emit(tx, es);
-        return ok({ data: await recordOf(tx, input.tenantId, input.personId, await standing(tx, ctx.principal.id, input.tenantId, input.personId)), events });
+        return ok({
+          data: await recordOf(tx, input.tenantId, input.personId, await standing(tx, ctx.principal.id, input.tenantId, input.personId)),
+          events,
+        });
       }),
   );
 
@@ -1066,7 +1117,10 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         if (!places.classIds.length && !places.unitIds.length && !(await memberWith(tx, input.tenantId, input.learnerId, 'learner')))
           return err(notFound('learner', input.learnerId));
         const contact = cleanContact(input.contact);
-        if (!contact.ok) return refuse(tx, ctx, input.tenantId, op, input.learnerId, contact.rule, 'Some of the contact is not right.', { path: contact.path });
+        if (!contact.ok)
+          return refuse(tx, ctx, input.tenantId, op, input.learnerId, contact.rule, 'Some of the contact is not right.', {
+            path: contact.path,
+          });
         const links = await tx.enrolment.guardianLinks(input.tenantId, input.learnerId);
         const was = input.linkId !== undefined ? links.find(l => l.id === input.linkId) : undefined;
         if (input.linkId !== undefined && !was) return err(notFound('guardian', input.linkId));
@@ -1074,9 +1128,19 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const guardianId = input.guardianId ?? was?.guardianId ?? null;
         if (guardianId !== null) {
           if (guardianId === input.learnerId || !(await memberWith(tx, input.tenantId, guardianId, 'guardian')))
-            return refuse(tx, ctx, input.tenantId, op, guardianId, 'guardian_unknown', 'That person is not a guardian in this institution.');
+            return refuse(
+              tx,
+              ctx,
+              input.tenantId,
+              op,
+              guardianId,
+              'guardian_unknown',
+              'That person is not a guardian in this institution.',
+            );
           if (!was && links.some(l => l.guardianId === guardianId))
-            return refuse(tx, ctx, input.tenantId, op, guardianId, 'guardian_unknown', 'That guardian is linked to this learner already.', { linked: true });
+            return refuse(tx, ctx, input.tenantId, op, guardianId, 'guardian_unknown', 'That guardian is linked to this learner already.', {
+              linked: true,
+            });
         }
         const id = was?.id ?? safeId('gl_', d.newId());
         const link: GuardianLink = {

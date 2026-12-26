@@ -149,7 +149,9 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
         await run('o', tx =>
           tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
         );
-      await run('t', tx => tx.classroom.createSpace({ id: 'cl_enro001', tenantId: TN, title: '2B', unitId: null, createdBy: 't', createdAt: T0 }));
+      await run('t', tx =>
+        tx.classroom.createSpace({ id: 'cl_enro001', tenantId: TN, title: '2B', unitId: null, createdBy: 't', createdAt: T0 }),
+      );
       await run('t', tx => tx.enrolment.createInvitation(invite('iv_class01', 'KQSSABCD', 't', { classId: 'cl_enro001' })));
       await run('l', tx => tx.enrolment.accept('KQSSABCD', 'en_class01', T0 + 1));
       return run;
@@ -197,8 +199,14 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       const run = await school();
       assert.equal(await run('s', tx => tx.enrolment.saveIntake(intake(), 0)), true);
       assert.equal(await run('s', tx => tx.enrolment.saveIntake(intake(), 0)), false, 'a new one once');
-      await assert.rejects(run('l', tx => tx.enrolment.saveIntake(intake({ id: 'in_000002', updatedBy: 'l' }), 0)), 'a learner does not');
-      await assert.rejects(run('s', tx => tx.enrolment.saveIntake(intake({ id: 'in_000002', updatedBy: 'o' }), 0)), 'it names its maker');
+      await assert.rejects(
+        run('l', tx => tx.enrolment.saveIntake(intake({ id: 'in_000002', updatedBy: 'l' }), 0)),
+        'a learner does not',
+      );
+      await assert.rejects(
+        run('s', tx => tx.enrolment.saveIntake(intake({ id: 'in_000002', updatedBy: 'o' }), 0)),
+        'it names its maker',
+      );
       assert.equal(await run('s', tx => tx.enrolment.saveIntake(intake({ places: 3, revision: 2 }), 2)), false, 'a stale revision');
       assert.equal(await run('s', tx => tx.enrolment.saveIntake(intake({ places: 3, revision: 2 }), 1)), true);
       assert.equal((await run('l', tx => tx.enrolment.intake(TN, 'in_000001')))?.places, 3);
@@ -221,13 +229,33 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       // the office waitlists one and offers the other a place: a one-use learner invitation
       const q = (await run('s', tx => tx.enrolment.application(TN, 'ap_000002'))) as Application;
       assert.equal(
-        await run('s', tx => tx.enrolment.saveApplication({ ...q, status: 'waitlisted', waitlistedAt: T0 + 20, decidedBy: 's', updatedBy: 's', revision: 2 }, 1)),
+        await run('s', tx =>
+          tx.enrolment.saveApplication(
+            { ...q, status: 'waitlisted', waitlistedAt: T0 + 20, decidedBy: 's', updatedBy: 's', revision: 2 },
+            1,
+          ),
+        ),
         true,
       );
-      assert.equal(await run('t', tx => tx.enrolment.saveApplication({ ...q, status: 'declined', updatedBy: 't', revision: 3 }, 2)), false, 'a teacher decides nothing');
-      assert.equal(await run('s', tx => tx.enrolment.createInvitation(invite('iv_offer01', 'PFFERABC', 's', { maxUses: 1, classId: 'cl_enro001' }))), true);
+      assert.equal(
+        await run('t', tx => tx.enrolment.saveApplication({ ...q, status: 'declined', updatedBy: 't', revision: 3 }, 2)),
+        false,
+        'a teacher decides nothing',
+      );
+      assert.equal(
+        await run('s', tx => tx.enrolment.createInvitation(invite('iv_offer01', 'PFFERABC', 's', { maxUses: 1, classId: 'cl_enro001' }))),
+        true,
+      );
       const a = (await run('s', tx => tx.enrolment.application(TN, 'ap_000001'))) as Application;
-      const offered = { ...a, status: 'offered' as const, invitationId: 'iv_offer01', offerCode: 'PFFERABC', offerExpiresAt: T0 + 86_400_000, updatedBy: 's', revision: 2 };
+      const offered = {
+        ...a,
+        status: 'offered' as const,
+        invitationId: 'iv_offer01',
+        offerCode: 'PFFERABC',
+        offerExpiresAt: T0 + 86_400_000,
+        updatedBy: 's',
+        revision: 2,
+      };
       assert.equal(await run('s', tx => tx.enrolment.saveApplication(offered, 1)), true);
       assert.equal(await run('s', tx => tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30)), 2, 'an open offer takes a place');
       assert.equal(await run('s', tx => tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 2 * 86_400_000)), 1, '… until it runs out');
@@ -247,11 +275,16 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       const suspended: Enrolment = { ...e, state: 'suspended', revision: 2, updatedAt: T0 + 5 };
       assert.equal(await run('t', tx => tx.enrolment.saveEnrolment(suspended, 1)), false, 'a teacher does not');
       assert.equal(await run('s', tx => tx.enrolment.saveEnrolment(suspended, 2)), false, 'a stale revision');
-      await assert.rejects(run('s', tx => tx.enrolment.saveEnrolment({ ...suspended, until: T0 + 5 }, 1)), 'a running one has no end');
+      await assert.rejects(
+        run('s', tx => tx.enrolment.saveEnrolment({ ...suspended, until: T0 + 5 }, 1)),
+        'a running one has no end',
+      );
       assert.equal(await run('s', tx => tx.enrolment.saveEnrolment(suspended, 1)), true);
       const moved: Enrolment = { ...suspended, state: 'moved', until: T0 + 6, revision: 3, updatedAt: T0 + 6 };
       assert.equal(await run('s', tx => tx.enrolment.saveEnrolment(moved, 2)), true);
-      await run('t', tx => tx.classroom.createSpace({ id: 'cl_enro002', tenantId: TN, title: '2C', unitId: null, createdBy: 't', createdAt: T0 }));
+      await run('t', tx =>
+        tx.classroom.createSpace({ id: 'cl_enro002', tenantId: TN, title: '2C', unitId: null, createdBy: 't', createdAt: T0 }),
+      );
       const next: Enrolment = {
         ...e,
         id: 'en_next001',
@@ -261,7 +294,10 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
         previousId: e.id,
         updatedAt: T0 + 6,
       };
-      await assert.rejects(run('t', tx => tx.enrolment.startEnrolment(next)), 'a teacher starts none');
+      await assert.rejects(
+        run('t', tx => tx.enrolment.startEnrolment(next)),
+        'a teacher starts none',
+      );
       await run('s', tx => tx.enrolment.startEnrolment(next));
       const change: EnrolmentChange = {
         id: 'ec_000001',
@@ -280,29 +316,52 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
         changedBy: 's',
         changedAt: T0 + 6,
       };
-      await assert.rejects(run('s', tx => tx.enrolment.addChange({ ...change, changedBy: 'o' })), 'it names who changed it');
+      await assert.rejects(
+        run('s', tx => tx.enrolment.addChange({ ...change, changedBy: 'o' })),
+        'it names who changed it',
+      );
       await run('s', tx => tx.enrolment.addChange(change));
-      assert.deepEqual((await run('l', tx => tx.enrolment.changes(TN, 'l'))).map(c => c.id), ['ec_000001'], 'the learner sees their history');
+      assert.deepEqual(
+        (await run('l', tx => tx.enrolment.changes(TN, 'l'))).map(c => c.id),
+        ['ec_000001'],
+        'the learner sees their history',
+      );
       assert.deepEqual(await run('m', tx => tx.enrolment.changes(TN, 'l')), [], 'another learner does not');
-      assert.deepEqual((await run('s', tx => tx.enrolment.enrolmentsOf(TN, 'l'))).map(x => [x.id, x.state]), [
-        ['en_class01', 'moved'],
-        ['en_next001', 'active'],
-      ]);
+      assert.deepEqual(
+        (await run('s', tx => tx.enrolment.enrolmentsOf(TN, 'l'))).map(x => [x.id, x.state]),
+        [
+          ['en_class01', 'moved'],
+          ['en_next001', 'active'],
+        ],
+      );
       assert.deepEqual(await run('m', tx => tx.enrolment.learnerPlaces(TN, 'l')), { classIds: ['cl_enro002'], unitIds: [] });
     });
 
     test('S1-ENR the record: details for the office and the family, accommodations for support and teachers, the plan as shared', async () => {
       const run = await school();
-      const part = (by: string, revision = 1) => ({ tenantId: TN, personId: 'l', sealed: `fe1.k.${by}`, updatedBy: by, updatedAt: T0, revision });
+      const part = (by: string, revision = 1) => ({
+        tenantId: TN,
+        personId: 'l',
+        sealed: `fe1.k.${by}`,
+        updatedBy: by,
+        updatedAt: T0,
+        revision,
+      });
       assert.equal(await run('s', tx => tx.enrolment.saveRecordPart('details', part('s'), 0)), true);
       assert.equal(await run('s', tx => tx.enrolment.saveRecordPart('details', part('s'), 0)), false, 'new once');
       assert.equal(await run('t', tx => tx.enrolment.saveRecordPart('details', part('t', 2), 1)), false, 'a teacher keeps no details');
-      await assert.rejects(run('t', tx => tx.enrolment.saveRecordPart('details', { ...part('t'), personId: 'm' }, 0)), '… nor starts them');
+      await assert.rejects(
+        run('t', tx => tx.enrolment.saveRecordPart('details', { ...part('t'), personId: 'm' }, 0)),
+        '… nor starts them',
+      );
       assert.equal((await run('l', tx => tx.enrolment.recordPart(TN, 'l', 'details')))?.sealed, 'fe1.k.s', 'the learner reads theirs');
       assert.equal(await run('m', tx => tx.enrolment.recordPart(TN, 'l', 'details')), null, 'another learner does not');
       assert.equal(await run('t', tx => tx.enrolment.recordPart(TN, 'l', 'details')), null, 'nor a teacher');
       // accommodations: record.support (a manager here); the learner's teacher reads them, the office does not
-      await assert.rejects(run('s', tx => tx.enrolment.saveRecordPart('accommodations', part('s'), 0)), 'the office keeps no support part');
+      await assert.rejects(
+        run('s', tx => tx.enrolment.saveRecordPart('accommodations', part('s'), 0)),
+        'the office keeps no support part',
+      );
       assert.equal(await run('a', tx => tx.enrolment.saveRecordPart('accommodations', part('a'), 0)), true);
       assert.equal((await run('t', tx => tx.enrolment.recordPart(TN, 'l', 'accommodations')))?.sealed, 'fe1.k.a');
       assert.equal(await run('s', tx => tx.enrolment.recordPart(TN, 'l', 'accommodations')), null);
@@ -330,13 +389,23 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
         revision: 1,
         ...over,
       });
-      await assert.rejects(run('t', tx => tx.enrolment.saveGuardianLink(link('gl_000001', { linkedBy: 't' }), 0)), 'a teacher links none');
+      await assert.rejects(
+        run('t', tx => tx.enrolment.saveGuardianLink(link('gl_000001', { linkedBy: 't' }), 0)),
+        'a teacher links none',
+      );
       assert.equal(await run('s', tx => tx.enrolment.saveGuardianLink(link('gl_000001'), 0)), true);
       assert.equal(await run('s', tx => tx.enrolment.saveGuardianLink(link('gl_000002'), 0)), false, 'the same guardian once');
       assert.equal(await run('s', tx => tx.enrolment.saveGuardianLink(link('gl_000002', { guardianId: null, priority: 2 }), 0)), true);
       assert.equal(await run('s', tx => tx.enrolment.saveGuardianLink(link('gl_000001', { emergency: false, revision: 2 }), 1)), true);
-      assert.deepEqual((await run('l', tx => tx.enrolment.guardianLinks(TN, 'l'))).map(x => x.id), ['gl_000001', 'gl_000002']);
-      assert.deepEqual((await run('g', tx => tx.enrolment.guardianLinks(TN, 'l'))).map(x => x.id), ['gl_000001'], 'a guardian their own link');
+      assert.deepEqual(
+        (await run('l', tx => tx.enrolment.guardianLinks(TN, 'l'))).map(x => x.id),
+        ['gl_000001', 'gl_000002'],
+      );
+      assert.deepEqual(
+        (await run('g', tx => tx.enrolment.guardianLinks(TN, 'l'))).map(x => x.id),
+        ['gl_000001'],
+        'a guardian their own link',
+      );
       assert.deepEqual(await run('m', tx => tx.enrolment.guardianLinks(TN, 'l')), []);
     });
   });

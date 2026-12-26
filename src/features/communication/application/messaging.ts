@@ -164,7 +164,10 @@ async function publish(
     to,
     newId,
   });
-  return ok({ announcement: { ...a, status: 'published', publishedAt: at, sendAt: a.status === 'scheduled' ? a.sendAt : at, recipients: to.length }, recipients: to });
+  return ok({
+    announcement: { ...a, status: 'published', publishedAt: at, sendAt: a.status === 'scheduled' ? a.sendAt : at, recipients: to.length },
+    recipients: to,
+  });
 }
 
 export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): void {
@@ -249,7 +252,15 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
   bus.handle(
     'comm.announce',
     async (
-      input: { tenantId: string; scope: AnnounceScope; unitId?: string; classId?: string; audience: AnnounceAudience[]; title: string; body: string },
+      input: {
+        tenantId: string;
+        scope: AnnounceScope;
+        unitId?: string;
+        classId?: string;
+        audience: AnnounceAudience[];
+        title: string;
+        body: string;
+      },
       ctx,
     ) => {
       const me = ctx.principal.id;
@@ -538,7 +549,14 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
           if (!(await tx.messaging.saveConversation(next, c.revision))) return err(stale(c.revision));
           c = next;
         }
-        const m: Message = { id: safeId('ms_', d.newId()), tenantId: input.tenantId, conversationId: c.id, authorId: me, body, createdAt: at };
+        const m: Message = {
+          id: safeId('ms_', d.newId()),
+          tenantId: input.tenantId,
+          conversationId: c.id,
+          authorId: me,
+          body,
+          createdAt: at,
+        };
         await tx.messaging.addMessage(m);
         await tx.messaging.markRead(input.tenantId, c.id, at);
         await tell(tx, {
@@ -693,7 +711,13 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
   bus.handle(
     'comm.set_messaging_rules',
     async (
-      input: { tenantId: string; learnersMayMessageLearners?: boolean; learnersMayStart?: boolean; minorContact?: MinorContact; revision?: number },
+      input: {
+        tenantId: string;
+        learnersMayMessageLearners?: boolean;
+        learnersMayStart?: boolean;
+        minorContact?: MinorContact;
+        revision?: number;
+      },
       ctx,
     ) => {
       const me = ctx.principal.id;
@@ -719,7 +743,10 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
         await audited(tx, ctx, at, input.tenantId, op, null);
         const events = await emit(
           tx,
-          event(ctx, 'noema.comm.MessagingRulesSet.v1', input.tenantId, input.tenantId, { tenantId: input.tenantId, revision: next.revision }),
+          event(ctx, 'noema.comm.MessagingRulesSet.v1', input.tenantId, input.tenantId, {
+            tenantId: input.tenantId,
+            revision: next.revision,
+          }),
         );
         return ok({ data: schoolView(next), events });
       });
@@ -793,7 +820,14 @@ export async function publishDueAnnouncements(
         if (!(await tx.messaging.saveAnnouncement({ ...p.value.announcement, publishedAt: at, revision: a.revision + 1 }, a.revision)))
           return false;
         await tx.audit.append(
-          { tenantId: x.tenantId, action: 'comm.schedule_announcement', target: a.id, outcome: 'ok', reasons: ['sent'], correlationId: null },
+          {
+            tenantId: x.tenantId,
+            action: 'comm.schedule_announcement',
+            target: a.id,
+            outcome: 'ok',
+            reasons: ['sent'],
+            correlationId: null,
+          },
           at,
         );
         await tx.outbox.append([

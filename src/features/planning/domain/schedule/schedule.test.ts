@@ -10,7 +10,11 @@ test('a day and a time of a zone: its instant, both ways, in winter and summer',
   assert.equal(instantOf('2027-01-11', '08:00', ATH), Date.UTC(2027, 0, 11, 6), 'EET is UTC+2');
   assert.equal(instantOf('2027-06-11', '08:00', ATH), Date.UTC(2027, 5, 11, 5), 'EEST is UTC+3');
   assert.equal(instantOf('2027-06-11', '08:00', 'America/New_York'), Date.UTC(2027, 5, 11, 12));
-  assert.equal(instantOf('2027-01-11', '00:00', 'Pacific/Auckland'), Date.UTC(2027, 0, 10, 11), 'NZDT: the day begins the day before in UTC');
+  assert.equal(
+    instantOf('2027-01-11', '00:00', 'Pacific/Auckland'),
+    Date.UTC(2027, 0, 10, 11),
+    'NZDT: the day begins the day before in UTC',
+  );
   assert.deepEqual(wallOf(Date.UTC(2027, 0, 10, 23), ATH), { day: '2027-01-11', minutes: 60 });
   assert.equal(dayAt(Date.UTC(2027, 0, 10, 22, 30), ATH), '2027-01-11', "after midnight in Athens it is the next day, whatever UTC's date");
   assert.equal(offsetAt(Date.UTC(2027, 6, 1), ATH), 3 * 3_600_000);
@@ -42,10 +46,24 @@ test('days: real ones, arithmetic on the calendar alone (no 23- or 25-hour day s
 
 test('a syllabus: steps in order, once, days kept; dated by hand; spread over lessons', () => {
   assert.equal(syllabusSteps([]), null);
-  assert.equal(syllabusSteps([{ id: 'a', title: 'A' }, { id: 'a', title: 'B' }]), null, 'twice');
+  assert.equal(
+    syllabusSteps([
+      { id: 'a', title: 'A' },
+      { id: 'a', title: 'B' },
+    ]),
+    null,
+    'twice',
+  );
   assert.equal(syllabusSteps([{ id: 'a', title: '  ' }]), null, 'no title');
   const before = [{ stepId: 'b', title: 'B', on: '2027-01-12' }];
-  const steps = syllabusSteps([{ id: 'a', title: ' Fractions  one ' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }], before);
+  const steps = syllabusSteps(
+    [
+      { id: 'a', title: ' Fractions  one ' },
+      { id: 'b', title: 'B' },
+      { id: 'c', title: 'C' },
+    ],
+    before,
+  );
   assert.ok(steps);
   assert.deepEqual(steps, [
     { stepId: 'a', title: 'Fractions one', on: null },
@@ -54,17 +72,30 @@ test('a syllabus: steps in order, once, days kept; dated by hand; spread over le
   ]);
   assert.deepEqual(dateSteps(steps, [{ stepId: 'z', on: null }]), { rule: 'step_unknown', stepId: 'z' });
   assert.deepEqual(dateSteps(steps, [{ stepId: 'a', on: '2027-02-30' }]), { rule: 'release_time', stepId: 'a' });
-  const dated = dateSteps(steps, [{ stepId: 'a', on: '2027-01-11' }, { stepId: 'b', on: null }]);
+  const dated = dateSteps(steps, [
+    { stepId: 'a', on: '2027-01-11' },
+    { stepId: 'b', on: null },
+  ]);
   assert.ok('steps' in dated);
-  assert.deepEqual(dated.steps.map(s => s.on), ['2027-01-11', null, null]);
+  assert.deepEqual(
+    dated.steps.map(s => s.on),
+    ['2027-01-11', null, null],
+  );
   const spread = spreadSteps(steps, ['2027-01-11', '2027-01-14'], 1);
   assert.ok('steps' in spread);
-  assert.deepEqual(spread.steps.map(s => s.on), ['2027-01-11', '2027-01-14', null]);
+  assert.deepEqual(
+    spread.steps.map(s => s.on),
+    ['2027-01-11', '2027-01-14', null],
+  );
   assert.equal(spread.dated, 2);
   assert.equal(spread.left, 1);
   const two = spreadSteps(steps, ['2027-01-11', '2027-01-14'], 2, 'b');
   assert.ok('steps' in two);
-  assert.deepEqual(two.steps.map(s => s.on), [null, '2027-01-11', '2027-01-11'], 'the steps before the start keep theirs');
+  assert.deepEqual(
+    two.steps.map(s => s.on),
+    [null, '2027-01-11', '2027-01-11'],
+    'the steps before the start keep theirs',
+  );
   assert.deepEqual(spreadSteps(steps, [], 1), { rule: 'no_days' });
   assert.deepEqual(spreadSteps(steps, ['2027-01-11'], 1, 'q'), { rule: 'step_unknown', stepId: 'q' });
 });
@@ -97,8 +128,14 @@ test('a timetable: its slots checked; its lessons on school days only, at the sa
   const sd = [1, 2, 3, 4, 5];
   assert.deepEqual(timetableProblem('2027-01-11', '2027-01-10', [], sd), { rule: 'timetable_dates' });
   assert.deepEqual(timetableProblem('2027-01-11', '2028-03-01', [], sd), { rule: 'timetable_dates' });
-  assert.deepEqual(timetableProblem('2027-01-11', '2027-06-01', [{ weekday: 1, starts: '09:00', ends: '08:00' }], sd), { rule: 'slot_times', index: 0 });
-  assert.deepEqual(timetableProblem('2027-01-11', '2027-06-01', [{ weekday: 6, starts: '09:00', ends: '10:00' }], sd), { rule: 'not_school_day', index: 0 });
+  assert.deepEqual(timetableProblem('2027-01-11', '2027-06-01', [{ weekday: 1, starts: '09:00', ends: '08:00' }], sd), {
+    rule: 'slot_times',
+    index: 0,
+  });
+  assert.deepEqual(timetableProblem('2027-01-11', '2027-06-01', [{ weekday: 6, starts: '09:00', ends: '10:00' }], sd), {
+    rule: 'not_school_day',
+    index: 0,
+  });
   assert.deepEqual(
     timetableProblem(
       '2027-01-11',
@@ -111,18 +148,52 @@ test('a timetable: its slots checked; its lessons on school days only, at the sa
     ),
     { rule: 'slot_overlap', index: 0 },
   );
-  assert.equal(timetableProblem('2027-01-11', '2027-06-01', [{ weekday: 1, starts: '09:00', ends: '10:00' }, { weekday: 1, starts: '10:00', ends: '10:45' }], sd), null);
+  assert.equal(
+    timetableProblem(
+      '2027-01-11',
+      '2027-06-01',
+      [
+        { weekday: 1, starts: '09:00', ends: '10:00' },
+        { weekday: 1, starts: '10:00', ends: '10:45' },
+      ],
+      sd,
+    ),
+    null,
+  );
   // Mondays from 2027-03-22 to 2027-04-05: 03-29 is after the change to summer time; 04-05 is a holiday here
-  const lessons = plannedMeetings('2027-03-22', '2027-04-05', [{ weekday: 1, starts: '08:00', ends: '08:45', id: 's' }], ATH, d => d !== '2027-04-05', 0);
-  assert.deepEqual(lessons.map(l => l.day), ['2027-03-22', '2027-03-29']);
+  const lessons = plannedMeetings(
+    '2027-03-22',
+    '2027-04-05',
+    [{ weekday: 1, starts: '08:00', ends: '08:45', id: 's' }],
+    ATH,
+    d => d !== '2027-04-05',
+    0,
+  );
+  assert.deepEqual(
+    lessons.map(l => l.day),
+    ['2027-03-22', '2027-03-29'],
+  );
   assert.equal(lessons[0]?.startsAt, Date.UTC(2027, 2, 22, 6));
   assert.equal(lessons[1]?.startsAt, Date.UTC(2027, 2, 29, 5), '08:00 stays 08:00: an hour earlier in UTC');
-  assert.equal(plannedMeetings('2027-03-22', '2027-04-05', [{ weekday: 1, starts: '08:00', ends: '08:45' }], ATH, () => true, Date.UTC(2027, 2, 23)).length, 2, 'not before now');
+  assert.equal(
+    plannedMeetings('2027-03-22', '2027-04-05', [{ weekday: 1, starts: '08:00', ends: '08:45' }], ATH, () => true, Date.UTC(2027, 2, 23))
+      .length,
+    2,
+    'not before now',
+  );
 });
 
 test('an iCalendar file: CRLF lines, UTC times, escaped text, folded at 75 octets', () => {
   const ics = icsOf(
-    [{ uid: 'mt_1@noema-academy', startsAt: Date.UTC(2027, 0, 11, 6), endsAt: Date.UTC(2027, 0, 11, 6, 45), summary: 'Μαθηματικά, 2Β; '.repeat(6), location: 'Room 12' }],
+    [
+      {
+        uid: 'mt_1@noema-academy',
+        startsAt: Date.UTC(2027, 0, 11, 6),
+        endsAt: Date.UTC(2027, 0, 11, 6, 45),
+        summary: 'Μαθηματικά, 2Β; '.repeat(6),
+        location: 'Room 12',
+      },
+    ],
     Date.UTC(2027, 0, 1),
     'Noema',
   );

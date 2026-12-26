@@ -90,10 +90,21 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
           tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
         );
       await run('o', tx =>
-        tx.consent.signDpa({ tenantId: TN, textVersion: 'dpa@2026-12-23', signedBy: 'o', signerName: 'O', signerRole: 'Owner', signedAt: T0 }),
+        tx.consent.signDpa({
+          tenantId: TN,
+          textVersion: 'dpa@2026-12-23',
+          signedBy: 'o',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
       );
-      await run('t', tx => tx.classroom.createSpace({ id: CL, tenantId: TN, title: '2B maths', unitId: null, createdBy: 't', createdAt: T0 }));
-      await run('u', tx => tx.classroom.createSpace({ id: CL2, tenantId: TN, title: 'Greek A', unitId: null, createdBy: 'u', createdAt: T0 }));
+      await run('t', tx =>
+        tx.classroom.createSpace({ id: CL, tenantId: TN, title: '2B maths', unitId: null, createdBy: 't', createdAt: T0 }),
+      );
+      await run('u', tx =>
+        tx.classroom.createSpace({ id: CL2, tenantId: TN, title: 'Greek A', unitId: null, createdBy: 'u', createdAt: T0 }),
+      );
       await run('t', tx =>
         tx.enrolment.createInvitation({
           id: 'iv_sched01',
@@ -119,9 +130,16 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
 
     test('a syllabus: only of a Roadmap attached to the class; by revision; its members read it, outsiders nothing', async () => {
       const run = await school();
-      await assert.rejects(run('t', tx => tx.schedule.saveSyllabus(syllabus('t'), 0)), 'not attached yet');
+      await assert.rejects(
+        run('t', tx => tx.schedule.saveSyllabus(syllabus('t'), 0)),
+        'not attached yet',
+      );
       await attach(run);
-      assert.equal(await run('l', tx => tx.schedule.saveSyllabus(syllabus('l'), 0)).catch(() => 'refused'), 'refused', 'a learner changes nothing');
+      assert.equal(
+        await run('l', tx => tx.schedule.saveSyllabus(syllabus('l'), 0)).catch(() => 'refused'),
+        'refused',
+        'a learner changes nothing',
+      );
       assert.equal(await run('t', tx => tx.schedule.saveSyllabus(syllabus('t'), 0)), true);
       assert.equal(await run('t', tx => tx.schedule.saveSyllabus(syllabus('t'), 0)), false, 'there already');
       const read = await run('l', tx => tx.schedule.syllabus(TN, CL, RM));
@@ -145,7 +163,10 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
       await run('t', tx => tx.schedule.saveRelease(release('t', null, T0 + 5 * H)));
       await run('t', tx => tx.schedule.saveRelease(release('t', 's2', T0 + 2 * H)));
       await run('t', tx => tx.schedule.saveRelease(release('t', 's2', T0 + 3 * H)));
-      await assert.rejects(run('l', tx => tx.schedule.saveRelease(release('l', 's1', T0))), 'a learner releases nothing');
+      await assert.rejects(
+        run('l', tx => tx.schedule.saveRelease(release('l', 's1', T0))),
+        'a learner releases nothing',
+      );
       const seen = await run('l', tx => tx.schedule.releases(TN, CL));
       assert.deepEqual(
         seen.map(r => `${r.stepId ?? '*'}@${String(r.opensAt - T0)}`),
@@ -174,12 +195,25 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.schedule.addMeeting(meeting('mt_a000001', CL, 't', at))), true);
       assert.equal(await run('t', tx => tx.schedule.addMeeting(meeting('mt_a000002', CL, 'o', at + H / 2))), false, 'the class is busy');
       assert.equal(await run('u', tx => tx.schedule.addMeeting(meeting('mt_b000001', CL2, 't', at + H / 2))), false, 'the teacher is busy');
-      await assert.rejects(run('u', tx => tx.schedule.addMeeting(meeting('mt_b000002', CL, 'u', at + 5 * H))), 'u does not teach CL');
+      await assert.rejects(
+        run('u', tx => tx.schedule.addMeeting(meeting('mt_b000002', CL, 'u', at + 5 * H))),
+        'u does not teach CL',
+      );
       assert.equal(await run('o', tx => tx.schedule.addMeeting(meeting('mt_b000003', CL2, 't', at + H))), true, 'back to back is fine');
-      await assert.rejects(run('l', tx => tx.schedule.addMeeting(meeting('mt_c000001', CL, 't', at + 5 * H))), 'a learner adds none');
+      await assert.rejects(
+        run('l', tx => tx.schedule.addMeeting(meeting('mt_c000001', CL, 't', at + 5 * H))),
+        'a learner adds none',
+      );
       const all = await run('m', tx => tx.schedule.meetings(TN, {}, at, at + 3 * H));
-      assert.deepEqual(all.map(m => m.id), ['mt_a000001', 'mt_b000003'], 'any member sees when they are held');
-      assert.deepEqual((await run('l', tx => tx.schedule.meetings(TN, { teacherId: 't', classIds: [CL2] }, at, at + 3 * H))).map(m => m.id), ['mt_b000003']);
+      assert.deepEqual(
+        all.map(m => m.id),
+        ['mt_a000001', 'mt_b000003'],
+        'any member sees when they are held',
+      );
+      assert.deepEqual(
+        (await run('l', tx => tx.schedule.meetings(TN, { teacherId: 't', classIds: [CL2] }, at, at + 3 * H))).map(m => m.id),
+        ['mt_b000003'],
+      );
       assert.deepEqual(await run('x', tx => tx.schedule.meetings(TN, {}, at, at + 3 * H)), [], 'an outsider sees none');
     });
 
@@ -221,15 +255,27 @@ export function scheduleContract(name: string, make: TenancyFactory): void {
       const room = { resourceId: 'rs_room0001' };
       await run('o', tx => tx.schedule.addMeeting(meeting('mt_r000001', CL, 't', at, { ...room, reservationId: 'rv_room0001' })));
       await run('o', tx => tx.schedule.addMeeting(meeting('mt_r000002', CL, 't', at + 24 * H, { ...room, reservationId: 'rv_room0002' })));
-      assert.deepEqual(await run('l', tx => tx.schedule.cancelMeetings(TN, CL, at, 'l', T0 + 2)).catch(() => 'refused'), [], 'a learner cancels none');
+      assert.deepEqual(
+        await run('l', tx => tx.schedule.cancelMeetings(TN, CL, at, 'l', T0 + 2)).catch(() => 'refused'),
+        [],
+        'a learner cancels none',
+      );
       const gone = await run('t', tx => tx.schedule.cancelMeetings(TN, CL, at + H, 't', T0 + 3));
-      assert.deepEqual(gone.map(m => m.id), ['mt_r000002'], 'only those from the moment on');
+      assert.deepEqual(
+        gone.map(m => m.id),
+        ['mt_r000002'],
+        'only those from the moment on',
+      );
       assert.deepEqual(
         (await run('t', tx => tx.schedule.meetings(TN, { resourceIds: ['rs_room0001'] }, at, at + 48 * H))).map(m => m.id),
         ['mt_r000001'],
       );
       const left = await run('t', tx => tx.school.reservations(TN, ['rs_room0001'], at, at + 48 * H));
-      assert.deepEqual(left.map(r => r.id), ['rv_room0001'], "the room is free again (o's reservation cancelled by t's change)");
+      assert.deepEqual(
+        left.map(r => r.id),
+        ['rv_room0001'],
+        "the room is free again (o's reservation cancelled by t's change)",
+      );
       assert.equal((await run('o', tx => tx.school.reservation(TN, 'rv_room0002')))?.cancelledBy, 't');
       assert.equal(await reserve('rv_room0003', at + 24 * H, 'o'), true, 'and can be taken');
     });

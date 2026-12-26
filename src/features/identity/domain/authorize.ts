@@ -55,7 +55,8 @@ export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
   },
   {
     role: 'staff',
-    summary: 'Office work: sees the tenant and who belongs to it, reserves rooms, and keeps applications, enrolments and the office part of learners’ records.',
+    summary:
+      'Office work: sees the tenant and who belongs to it, reserves rooms, and keeps applications, enrolments and the office part of learners’ records.',
     permissions: all(['tenant.read', 'role.list', 'member.list', 'resource.reserve', 'enrolment.manage']),
   },
   { role: 'learner', summary: 'Learns: sees the tenant and their own data.', permissions: all(['tenant.read', 'role.list']) },

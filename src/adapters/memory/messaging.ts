@@ -209,12 +209,20 @@ export function audienceIn(w: World, target: AnnounceTarget, max: number): Audie
   if (target.audience.includes('staff')) {
     if (school) for (const m of members) if (m.roles.some(r => STAFF.includes(r))) staff.add(m.personId);
     for (const c of school ? [] : classes) for (const p of teachersOf(w, t, c)) if (isActive(p)) staff.add(p);
-    for (const r of w.unitRoles) if (r.tenantId === t && r.revokedAt === null && units.includes(r.unitId) && isActive(r.personId)) staff.add(r.personId);
+    for (const r of w.unitRoles)
+      if (r.tenantId === t && r.revokedAt === null && units.includes(r.unitId) && isActive(r.personId)) staff.add(r.personId);
   }
   const inScope = new Set<string>();
   if (school) for (const m of members) if (m.roles.includes('learner')) inScope.add(m.personId);
   for (const e of w.enrolments)
-    if (e.tenantId === t && e.role === 'learner' && e.until === null && e.classId !== null && classes.includes(e.classId) && isActive(e.personId))
+    if (
+      e.tenantId === t &&
+      e.role === 'learner' &&
+      e.until === null &&
+      e.classId !== null &&
+      classes.includes(e.classId) &&
+      isActive(e.personId)
+    )
       inScope.add(e.personId);
   if (target.audience.includes('learners')) for (const p of inScope) if (!staff.has(p)) learners.add(p);
   if (target.audience.includes('guardians'))
@@ -258,9 +266,14 @@ export function messagingFor(db: { t: World }, f: RowFacts): MessagingStore {
   const seeAnn = (a: Announcement | undefined): a is Announcement => !!a && rowAllowed(P.ann.select, annRow(a), f);
   const seeConv = (c: Conversation | undefined): c is Conversation => !!c && rowAllowed(P.conv.select, convRow(c), f);
   const seeMsg = (m: Message): boolean => rowAllowed(P.msg.select, msgRow(m), f);
-  const newest = <T extends { id: string }>(at: (x: T) => number) => (a: T, b: T) => at(b) - at(a) || b.id.localeCompare(a.id);
-  const after = <T extends { id: string }>(at: (x: T) => number, before?: { at: number; id: string }) => (x: T) =>
-    !before || at(x) < before.at || (at(x) === before.at && x.id < before.id);
+  const newest =
+    <T extends { id: string }>(at: (x: T) => number) =>
+    (a: T, b: T) =>
+      at(b) - at(a) || b.id.localeCompare(a.id);
+  const after =
+    <T extends { id: string }>(at: (x: T) => number, before?: { at: number; id: string }) =>
+    (x: T) =>
+      !before || at(x) < before.at || (at(x) === before.at && x.id < before.id);
 
   return {
     addAnnouncement(a) {
@@ -290,7 +303,12 @@ export function messagingFor(db: { t: World }, f: RowFacts): MessagingStore {
     },
     saveAnnouncement(a, expected) {
       const was = db.t.announcements.get(a.id);
-      if (!was || was.revision !== expected || !rowAllowed(P.ann.update ?? { any: [] }, annRow(was), f) || !rowAllowed(P.ann.updateCheck ?? { any: [] }, annRow(a), f))
+      if (
+        !was ||
+        was.revision !== expected ||
+        !rowAllowed(P.ann.update ?? { any: [] }, annRow(was), f) ||
+        !rowAllowed(P.ann.updateCheck ?? { any: [] }, annRow(a), f)
+      )
         return Promise.resolve(false);
       db.t.announcements.set(a.id, a);
       return Promise.resolve(true);
@@ -301,10 +319,9 @@ export function messagingFor(db: { t: World }, f: RowFacts): MessagingStore {
       return Promise.resolve(audienceIn(db.t, target, max));
     },
     addRecipients(tenantId, announcementId, personIds, publishedBy) {
-      if (!rowAllowed(P.rcp.insert, { tenant_id: tenantId, announcement_id: announcementId, published_by: publishedBy }, f)) return refused('recipients');
-      const had = new Set(
-        db.t.announcementRecipients.filter(r => r.announcementId === announcementId).map(r => r.personId),
-      );
+      if (!rowAllowed(P.rcp.insert, { tenant_id: tenantId, announcement_id: announcementId, published_by: publishedBy }, f))
+        return refused('recipients');
+      const had = new Set(db.t.announcementRecipients.filter(r => r.announcementId === announcementId).map(r => r.personId));
       for (const personId of new Set(personIds))
         if (!had.has(personId)) db.t.announcementRecipients.push({ tenantId, announcementId, personId, publishedBy });
       return Promise.resolve();
@@ -367,7 +384,9 @@ export function messagingFor(db: { t: World }, f: RowFacts): MessagingStore {
     authors(tenantId, conversationId) {
       return Promise.resolve([
         ...new Set(
-          db.t.conversationMessages.filter(m => m.tenantId === tenantId && m.conversationId === conversationId && seeMsg(m)).map(m => m.authorId),
+          db.t.conversationMessages
+            .filter(m => m.tenantId === tenantId && m.conversationId === conversationId && seeMsg(m))
+            .map(m => m.authorId),
         ),
       ]);
     },
