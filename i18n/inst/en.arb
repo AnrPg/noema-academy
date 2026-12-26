@@ -647,5 +647,21 @@
   "inst.err.auth.forbidden.ai_draft_author": "Only the person who asked Claude for this draft, or a teacher of its class, can publish it.",
   "@inst.err.auth.forbidden.ai_draft_author": {
     "description": "Server refusal auth.forbidden, reason ai_draft_author: a manager tried to publish another teacher's draft by Claude (ADR 061)."
+  },
+  "inst.space.group.label": "Group",
+  "@inst.space.group.label": {
+    "description": "The name of the menu that chooses a group of Organisation's pages (Setup, People, Academic): heard by a screen reader."
+  },
+  "inst.space.group.setup": "Setup",
+  "@inst.space.group.setup": {
+    "description": "A group of Organisation's pages: the institution's setup, settings, words, hooks and learning platforms."
+  },
+  "inst.space.group.people": "People",
+  "@inst.space.group.people": {
+    "description": "A group of Organisation's pages: its members."
+  },
+  "inst.space.group.academic": "Academic",
+  "@inst.space.group.academic": {
+    "description": "A group of Organisation's pages: programmes, the course catalogue, registration and learning outcomes."
   }
 }

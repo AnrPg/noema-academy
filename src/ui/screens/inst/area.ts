@@ -21,6 +21,7 @@ import { ROLES, type Role } from '../../../contracts/tenancy.ts';
 import { icon } from '../../kit/icons.ts';
 import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, INST_CSS, InstScreen } from './kit.ts';
 import {
+  groupOf,
   sectionOf,
   spaceKindOf,
   spaceSections,
@@ -128,6 +129,24 @@ const AREA_CSS = css`
     from {
       opacity: 0;
     }
+  }
+  /* a section with groups (docs/adr/100): the group's <select> before its sub-tabs, on one line while they fit */
+  .ia-area nav.ia-grouped {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ia-area nav .ia-group select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 4px 10px;
+    border: 1px solid var(--line, #ebe7dd);
+    border-radius: 999px;
+    background: var(--paper, #fff);
+    color: var(--ink, #1f2330);
+    font: inherit;
+    font-size: 0.9rem;
   }
   .ia-area nav ul {
     display: flex;
@@ -935,14 +954,34 @@ export class NoemaInstArea extends InstScreen {
     const cur = sections.find(x => x.def === at);
     this.#report(ctx, L.tenants, sections, cur, count);
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
+    // a section with groups (docs/adr/100): the groups that hold a sub-tab, the open one's sub-tabs only
+    const groups = cur?.def.groups?.filter(g => cur.subs.some(e => groupOf(cur.def, e) === g)) ?? [];
+    const groupNow = cur && groups.length > 1 ? groupOf(cur.def, subAt ?? open ?? cur.first) : null;
+    const shown = cur ? (groupNow ? cur.subs.filter(e => groupOf(cur.def, e) === groupNow) : cur.subs) : [];
+    const groupPick =
+      cur && groupNow
+        ? html`<label class="ia-group"
+            ><span class="ia-vh">${this.t('inst.space.group.label')}</span
+            ><select
+              @change=${(e: Event) => {
+                const key = (e.currentTarget as HTMLSelectElement).value;
+                const first = cur.subs.find(x => groupOf(cur.def, x)?.key === key);
+                if (first) ctx.go(reg.href(first.id));
+              }}
+            >
+              ${groups.map(g => html`<option value=${g.key} ?selected=${g === groupNow}>${this.t(g.label)}</option>`)}
+            </select></label
+          >`
+        : nothing;
     const sub =
       cur && cur.subs.length > 1
         ? html`<nav
-            class=${'ia-sub' + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '')}
+            class=${'ia-sub' + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '') + (groupNow ? ' ia-grouped' : '')}
             aria-label=${this.sectionName(cur.def, tenant)}
           >
+            ${groupPick}
             <ul>
-              ${cur.subs.map(e => {
+              ${shown.map(e => {
                 const tab = cur.def.tabs?.[e.id];
                 const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title);
                 const short = tab?.short ? this.t(tab.short) : '';

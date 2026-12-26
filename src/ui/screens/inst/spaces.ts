@@ -73,6 +73,27 @@ export interface SectionDef {
    * key, a word of the full name, which stays the link's accessible name), by screen id; absent: the row wraps
    */
   readonly tabs?: Readonly<Record<string, { readonly icon: IconName; readonly short?: string }>>;
+  /**
+   * its sub-tabs in groups (docs/adr/100, the owner's choice "Inside Organisation"): a <select> of the groups, then the
+   * sub-tabs of the group now open. A sub-tab joins the first group naming its id or area, else the first group.
+   */
+  readonly groups?: readonly SectionGroup[];
+}
+
+/** a group of a section's sub-tabs */
+export interface SectionGroup {
+  readonly key: string;
+  /** its name: an i18n key */
+  readonly label: string;
+  readonly ids?: readonly string[];
+  readonly areas?: readonly InstArea[];
+}
+
+/** the group of a section a sub-tab belongs to (null: the section has no groups) */
+export function groupOf(def: SectionDef, screen: Pick<InstScreenDef, 'id' | 'area'>): SectionGroup | null {
+  const groups = def.groups;
+  if (!groups?.length) return null;
+  return groups.find(g => g.ids?.includes(screen.id) || g.areas?.includes(screen.area)) ?? groups[0] ?? null;
 }
 
 const today = (label = 'inst.space.sec.today'): SectionDef => ({
@@ -80,7 +101,8 @@ const today = (label = 'inst.space.sec.today'): SectionDef => ({
   icon: 'sun',
   label: { key: label },
   areas: ['home'],
-  ids: ['admin.me'],
+  // a launch from a learning platform opens here, whoever the person is (docs/adr/100)
+  ids: ['admin.me', 'lms.launch'],
   subs: ['home.overview', 'admin.me'],
 });
 const teaching: SectionDef = {
@@ -102,7 +124,14 @@ const messages: SectionDef = {
   label: { key: 'inst.space.sec.messages' },
   ids: ['notify.inbox', 'notify.settings'],
 };
-const classes: SectionDef = { key: 'classes', icon: 'school', label: { term: 'classes' }, areas: ['class'] };
+const classes: SectionDef = {
+  key: 'classes',
+  icon: 'school',
+  label: { term: 'classes' },
+  areas: ['class'],
+  // a class's list from its learning platform (docs/adr/100)
+  ids: ['lms.classlist'],
+};
 const lessons: SectionDef = {
   key: 'lessons',
   icon: 'book',
@@ -111,6 +140,14 @@ const lessons: SectionDef = {
 };
 const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
+/** Organisation's groups (docs/adr/100): its setup (with the learning platforms), its people, its academic pages */
+const ORG_GROUPS: readonly SectionGroup[] = [
+  { key: 'setup', label: 'inst.space.group.setup', areas: ['lms'] },
+  { key: 'people', label: 'inst.space.group.people', ids: ['admin.members'] },
+  { key: 'academic', label: 'inst.space.group.academic', areas: ['prog'] },
+];
+/** a learner's registration and catalogue sit under Grades (docs/adr/100, the owner's choice "All under Grades") */
+const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.programme'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
 /** the sections of each kind of space, in the frame's order (docs/adr/073 §Sections) */
@@ -123,7 +160,14 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     grades,
     teaching,
     messages,
-    { key: 'org', icon: 'gear', label: { key: 'inst.space.sec.org' }, ids: ORG_IDS, areas: ['admin'] },
+    {
+      key: 'org',
+      icon: 'gear',
+      label: { key: 'inst.space.sec.org' },
+      ids: ORG_IDS,
+      areas: ['admin', 'prog', 'lms'],
+      groups: ORG_GROUPS,
+    },
     { key: 'compliance', icon: 'lock', label: { key: 'inst.space.sec.compliance' }, ids: COMPLIANCE_IDS },
   ],
   tutor: [
@@ -135,13 +179,19 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     grades,
     teaching,
     messages,
-    { key: 'practice', icon: 'gear', label: { key: 'inst.space.sec.practice' }, ids: [...ORG_IDS, ...COMPLIANCE_IDS], areas: ['admin'] },
+    {
+      key: 'practice',
+      icon: 'gear',
+      label: { key: 'inst.space.sec.practice' },
+      ids: [...ORG_IDS, ...COMPLIANCE_IDS],
+      areas: ['admin', 'lms'],
+    },
   ],
   school: [
     today(),
-    { ...classes, ids: ['class.sharing', 'class.contract'] },
+    { ...classes, ids: ['class.sharing', 'class.contract', 'lms.classlist'] },
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
-    grades,
+    { ...grades, ids: LEARNER_PROG_IDS, areas: ['grades', 'prog'] },
     lessons,
     messages,
   ],

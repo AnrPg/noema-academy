@@ -52,5 +52,5 @@
   "inst.lti.problem.registrar_gone": "La personne qui a connecté cette plateforme d’apprentissage ne gère plus ici : reconnecte-la.",
   "inst.lti.problem.platform_refused": "La plateforme d’apprentissage a refusé la demande.",
   "inst.lti.problem.platform_unreachable": "La plateforme d’apprentissage ne répond pas. Réessaie plus tard.",
-  "inst.lti.problem.no_key": "La clé des dossiers n’est pas définie sur le serveur : personne ne peut encore quitter la classe via le LMS. Demandez à l’opérateur de la plateforme."
+  "inst.lti.problem.no_key": "La clé des dossiers n’est pas définie sur le serveur : personne ne peut encore quitter la classe via le LMS. Demande à l’opérateur de la plateforme."
 }

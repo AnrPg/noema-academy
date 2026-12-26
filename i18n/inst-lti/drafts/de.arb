@@ -52,5 +52,5 @@
   "inst.lti.problem.registrar_gone": "Die Person, die diese Lernplattform verbunden hat, kann hier nicht mehr verwalten: Verbinde sie neu.",
   "inst.lti.problem.platform_refused": "Die Lernplattform hat die Anfrage abgelehnt.",
   "inst.lti.problem.platform_unreachable": "Die Lernplattform antwortet nicht. Versuch es später noch einmal.",
-  "inst.lti.problem.no_key": "Der Schlüssel für die Akten ist auf dem Server nicht gesetzt, daher kann noch niemand über das LMS die Klasse verlassen. Fragen Sie den Betreiber der Plattform."
+  "inst.lti.problem.no_key": "Der Schlüssel für die Akten ist auf dem Server nicht gesetzt, daher kann noch niemand über das LMS die Klasse verlassen. Frag den Betreiber der Plattform."
 }

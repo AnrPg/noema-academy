@@ -161,5 +161,9 @@
   "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το προσχέδιο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει.",
   "inst.space.tab.plans": "Σχέδια",
   "inst.space.tab.catalog": "Κατάλογος",
-  "inst.space.tab.training": "Εξάσκηση"
+  "inst.space.tab.training": "Εξάσκηση",
+  "inst.space.group.label": "Ομάδα",
+  "inst.space.group.setup": "Ρύθμιση",
+  "inst.space.group.people": "Άνθρωποι",
+  "inst.space.group.academic": "Ακαδημαϊκά"
 }
