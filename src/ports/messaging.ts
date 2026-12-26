@@ -1,5 +1,5 @@
 /**
- * MessagingStore (plan TH1-COMM, docs/adr/087): a school's announcements and their recipients, its conversations and
+ * MessagingStore (plan TH1-COMM, docs/adr/082): a school's announcements and their recipients, its conversations and
  * their messages, the school's messaging rules and each guardian's. It runs inside a tenancy unit of work
  * (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts) and
  * cloud/sql/institutions/048_messaging.sql decide:

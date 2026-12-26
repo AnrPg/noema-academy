@@ -1,5 +1,5 @@
 /**
- * Announcements and conversations of a school (plan TH1-COMM, docs/adr/087), shared by the operations' schemas
+ * Announcements and conversations of a school (plan TH1-COMM, docs/adr/082), shared by the operations' schemas
  * (catalog/messaging.ts), the MessagingStore port and its adapters, and the communication feature.
  *
  *  · An announcement goes to the school, a unit of it (S1-HIER: the unit and every unit below it) or a class, and within

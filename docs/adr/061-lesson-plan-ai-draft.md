@@ -74,6 +74,18 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   review saved on the device is kept with the draft's revision: a draft changed since by anyone else is reviewed again,
   and the person's own changes on the plan's page carry the mark to the revision they made. While the review waits the
   plan's head says "review" once (its main button and one line); the note keeps its link only once reviewed.
+- **Round 4 of the phase-3 review (changed 2026-12-24).** These supersede the sentences above where they differ.
+  - **A discarded draft is never copied, and nobody is told to discard it to copy it (R4-07).** Claude's draft pending
+    review is refused with `ai_draft_unpublished`, whose message asks only to publish it: "copied only once a person
+    has published it". A discarded one is refused with a rule of its own, `ai_draft_discarded`
+    (`plan.duplicate_lesson_plan` 1.2.0), because discarding never makes it copyable. The editor's ⋮ menu offers no
+    Duplicate, and no "Duplicate: publish first", on a discarded draft of Claude's.
+  - **The draft review compares with the person's own published plans too (decided, R4-10).** A draft for a lesson
+    taught again replaces a plan that was taught, which is published, so "Compare with" lists the person's own
+    published plans of the draft's class beside their own drafts, every page of them (`minePlans`), and still never
+    another teacher's plan or another draft of Claude's. The default is still only the plan for the same lesson
+    taught again (`reteachId`). The offer to archive the plan compared with stays for a draft of the person's own: a
+    published plan was taught, so it is not offered for archiving here (archiving it stays on its own page).
 
 ## Consequences
 

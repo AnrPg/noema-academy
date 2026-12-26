@@ -1,4 +1,4 @@
--- noema-api: a school's announcements and conversations (plan TH1-COMM, docs/adr/087). Announcements to the school, a unit
+-- noema-api: a school's announcements and conversations (plan TH1-COMM, docs/adr/082). Announcements to the school, a unit
 -- (and every unit below it) or a class, sent now or scheduled, with who they reached; one conversation per pair of members,
 -- its messages and each reader's mark; the school's rules for conversations and each guardian's for a ward. The API's role
 -- (noema_app) owns no table, so row-level security applies (policies generated into 090_policies.sql from

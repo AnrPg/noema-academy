@@ -1,5 +1,5 @@
 /**
- * A school's announcements and conversations (plan TH1-COMM, docs/adr/087), context C11, on the server (noema-api). The
+ * A school's announcements and conversations (plan TH1-COMM, docs/adr/082), context C11, on the server (noema-api). The
  * tenant's switch `comm` (docs/adr/016) governs them: off, they are refused with the reason switched_off and the data
  * stays. None is served to agents over MCP: what reaches a learner or a family is written and sent by a person.
  */

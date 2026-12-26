@@ -1,0 +1,18 @@
+{
+ "id": "blender-first-mug",
+ "runtime": "tool-task@1",
+ "entry": "activities/blender-first-mug/task.json",
+ "stateVersion": 1,
+ "capabilities": [
+  "state",
+  "events",
+  "result"
+ ],
+ "fallback": {
+  "media": "blender-first-mug-still",
+  "text": "In Blender a plain cylinder becomes a mug: a Solidify modifier gives its wall a thickness, a Subdivision Surface modifier (level 2) rounds it, a red material named Glaze colours it, and a 640 × 360 PNG render shows the result."
+ },
+ "origin": "own",
+ "credit": "noema-academy reference activity",
+ "license": "own"
+}

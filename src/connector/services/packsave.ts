@@ -21,6 +21,8 @@ import {
   packaged,
   sourceFileRows,
   sourceFileStatus,
+  toolFileCurl,
+  toolFileStatus,
   translationStatus,
   trCurl,
   trNamed,
@@ -135,6 +137,14 @@ export async function completePack(
     return fail(
       `The pack is valid, but ${as.missing.length} of its H5P activities' files are not in the account yet (or have another size): ${as.missing.map(a => a.id).join(', ')}. The subject is NOT saved yet. Upload them — run in your sandbox, from the folder that contains work/ (they are also inside ${sid}.noema.zip):\n\n` +
         (await Promise.all(as.missing.map(a => actCurl(ctx, sid, a)))).join('\n\n') +
+        `\n\nThen call noema_finish_upload with subject_id "${sid}" again.`,
+    );
+  // tool-task@1: a desktop task's starting files (workspace.blobs, activities/<id>/files/) beside the pack, which the app publishes
+  const tf = await toolFileStatus(ctx, sid, p);
+  if (tf.missing.length)
+    return fail(
+      `The pack is valid, but ${tf.missing.length} of its tool tasks' starting files are not in the account yet (or have another size or sha256): ${tf.missing.map(f => f.entry).join(', ')}.${tf.wrong.length ? ` ${tf.wrong.join('; ')}.` : ''} The subject is NOT saved yet. Upload them — run in your sandbox, from the folder that contains work/ (they are the files of activities/<id>/files/ that make_pack.py named in workspace.blobs):\n\n` +
+        (await Promise.all(tf.missing.map(f => toolFileCurl(ctx, sid, f)))).join('\n\n') +
         `\n\nThen call noema_finish_upload with subject_id "${sid}" again.`,
     );
   const ts = await translationStatus(ctx, sid, p);

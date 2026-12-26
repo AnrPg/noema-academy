@@ -15,7 +15,7 @@ export const NOTIFY_KINDS = [
   'assign.peer_review',
   'tutor.report',
   'tutor.reminder',
-  // a school's announcements and conversations (TH1-COMM, docs/adr/087)
+  // a school's announcements and conversations (TH1-COMM, docs/adr/082)
   'comm.announcement',
   'comm.message',
 ] as const;

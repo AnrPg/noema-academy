@@ -355,7 +355,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 ### S1-HIER
 
 - **Processing:** roles given to members in a school's units and who gave them; reservations of rooms and who made them;
-  a class's co-teachers and assistants; who made or changed a unit, a calendar, the branding or a room (ADR 080, 081).
+  a class's co-teachers and assistants; who made or changed a unit, a calendar, the branding or a room (ADR 075, 076).
 - **Risks:** a role reaching more learners than meant; a staff member's bookings read as a record of their days.
   **Measures:** a role holds in its unit and below only, also in row-level security; a learner is seen through a unit
   role only when enrolled in a class below it; nobody gives a role beyond what they hold; events carry ids only; on

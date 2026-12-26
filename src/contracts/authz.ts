@@ -29,20 +29,20 @@ export const ACTIONS = [
   'retention.manage',
   'erasure.request',
   'webhook.manage',
-  // a school's structure (S1-HIER, docs/adr/080): the actions a role given in a unit may allow there and below
+  // a school's structure (S1-HIER, docs/adr/075): the actions a role given in a unit may allow there and below
   'unit.manage',
   'role.assign',
   'calendar.manage',
   'resource.manage',
   'resource.reserve',
   'class.staff',
-  // a school's announcements (TH1-COMM, docs/adr/087): to the school, a unit (and every unit below it) or a class
+  // a school's announcements (TH1-COMM, docs/adr/082): to the school, a unit (and every unit below it) or a class
   'announcement.publish',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
 /**
- * The actions a role given in a unit may allow (S1-HIER, docs/adr/080): in that unit and every unit below it. learner.view
+ * The actions a role given in a unit may allow (S1-HIER, docs/adr/075): in that unit and every unit below it. learner.view
  * and learner.assess hold towards the learners enrolled in a class of the unit's subtree.
  */
 export const UNIT_ACTIONS = [
@@ -59,7 +59,7 @@ export const UNIT_ACTIONS = [
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
 /**
- * The built-in roles that may be given in a unit, and what each allows there (docs/adr/080): an admin of a unit runs that
+ * The built-in roles that may be given in a unit, and what each allows there (docs/adr/075): an admin of a unit runs that
  * part of the school (its units, roles, calendar, rooms and class staff, and sees and assesses its learners); a teacher
  * of a unit reserves its rooms and sees and assesses its learners; staff of a unit keep its calendar and rooms. The
  * database answers the same (inst.unit_builtin_allows, generated into 090_policies.sql from this list).
@@ -98,16 +98,16 @@ export type RowRule =
   | { readonly inClass: { readonly tenant: string; readonly class: string; readonly teacher?: boolean } }
   /**
    * the person may do `action` in the unit named by column `unit` of that tenant: a manager of the tenant, or a role given
-   * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/080)
+   * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/075)
    */
   | { readonly unitMay: { readonly tenant: string; readonly unit: string; readonly action: UnitAction } }
   /**
    * the person reads the conversation named by column `conversation` of that tenant: one of its two people, or (not
    * `party`) a guardian of the learner under 18 of a conversation between staff and them who did not opt out
-   * (inst.person_in_conversation, docs/adr/087)
+   * (inst.person_in_conversation, docs/adr/082)
    */
   | { readonly inConversation: { readonly tenant: string; readonly conversation: string; readonly party?: boolean } }
-  /** the announcement named by column `announcement` of that tenant reached the person (inst.person_announced_to, docs/adr/087) */
+  /** the announcement named by column `announcement` of that tenant reached the person (inst.person_announced_to, docs/adr/082) */
   | { readonly announcedTo: { readonly tenant: string; readonly announcement: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
@@ -549,17 +549,22 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         },
       ],
     },
-    // a draft never published is deleted by those who may change it (041_plan_archive.sql: only a draft; phase-3 review
-    // S3-05); the use case narrows it to its author or a manager, as discarding
+    // a draft never published is deleted (041_plan_archive.sql: only a draft; phase-3 review S3-05) by those the use case
+    // lets delete it, as discarding (mayDiscardPlan): a manager, or its author while they may change it — a plan for no
+    // class, or a class's plan while they teach the class. A co-teacher does not delete another teacher's draft (S1R3-10)
     delete: {
       all: [
         { member: { tenant: 'tenant_id', roles: TUTORS } },
         { is: { column: 'status', value: 'draft' } },
         {
           any: [
-            { all: [{ self: 'made_by' }, { isNull: 'class_id' }] },
-            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
             manager('tenant_id'),
+            {
+              all: [
+                { self: 'made_by' },
+                { any: [{ isNull: 'class_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+              ],
+            },
           ],
         },
       ],
@@ -608,7 +613,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
           any: [
             { member: { tenant: 'tenant_id', roles: TUTORS } },
             { is: { column: 'kind', value: 'enrol.joined' } },
-            // a school's conversations (docs/adr/087): any member tells the other person of a conversation of a new
+            // a school's conversations (docs/adr/082): any member tells the other person of a conversation of a new
             // message (it names only the conversation, which the recipient reads only if it is theirs); an announcement
             // is told by staff, the only ones who may make one (a unit role given to a staff member)
             { is: { column: 'kind', value: 'comm.message' } },
@@ -1018,7 +1023,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
-  // a school's structure (S1-HIER, docs/adr/080, 081). Every member reads the unit tree, its roles, its calendars and its
+  // a school's structure (S1-HIER, docs/adr/075, 076). Every member reads the unit tree, its roles, its calendars and its
   // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
   {
     table: 'org_units',
@@ -1098,7 +1103,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     delete: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
   },
   {
-    // branding (docs/adr/081): every member reads it, the tenant's managers set it in their own name
+    // branding (docs/adr/076): every member reads it, the tenant's managers set it in their own name
     table: 'branding',
     select: { member: { tenant: 'tenant_id' } },
     insert: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
@@ -1170,7 +1175,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
-  // a school's announcements (TH1-COMM, docs/adr/087): read by whoever made one, the managers, whoever may announce in
+  // a school's announcements (TH1-COMM, docs/adr/082): read by whoever made one, the managers, whoever may announce in
   // its unit (inherited down the tree), its class's teachers and the people it reached; made and changed in one's own
   // name by one of those who may announce there. A school-wide one in a tenant with units names the root unit.
   {
@@ -1227,7 +1232,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ self: 'person_id' }, { self: 'published_by' }, manager('tenant_id')] },
     insert: { all: [{ self: 'published_by' }, { member: { tenant: 'tenant_id' } }] },
   },
-  // conversations (docs/adr/087, docs/SOCIAL.md): one per pair; read by its two people and, between staff and a learner
+  // conversations (docs/adr/082, docs/SOCIAL.md): one per pair; read by its two people and, between staff and a learner
   // under 18, by that learner's guardians who did not opt out; started by one of the two, in their own name
   {
     table: 'conversations',
@@ -1344,7 +1349,7 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'security_events_sweep',
   'audit_unanchored',
   'audit_anchor_put',
-  // a school's scheduled announcements (docs/adr/087)
+  // a school's scheduled announcements (docs/adr/082)
   'comm_due_announcements',
   'comm_announcement_failed',
 ]);
@@ -1384,7 +1389,7 @@ function renderUnitRoles(): string[] {
     ([role, actions]) => `    when ${literal(role)} then p_action = any (array[${actions.map(literal).join(', ')}])`,
   );
   return [
-    '-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/080): inst.person_may_in_unit asks it',
+    '-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/075): inst.person_may_in_unit asks it',
     'create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean',
     '  language sql immutable set search_path = inst, pg_temp as $$',
     '  select case p_role',

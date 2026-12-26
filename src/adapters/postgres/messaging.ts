@@ -1,5 +1,5 @@
 /**
- * MessagingStore over cloud/sql/institutions/048_messaging.sql (plan TH1-COMM, docs/adr/087), in the tenancy transaction:
+ * MessagingStore over cloud/sql/institutions/048_messaging.sql (plan TH1-COMM, docs/adr/082), in the tenancy transaction:
  * row-level security names the person (rules inConversation = inst.person_in_conversation, announcedTo =
  * inst.person_announced_to); who an announcement reaches and what the rules of a conversation need are answered by the
  * security-definer functions inst.comm_audience and inst.comm_pair_facts, for the person asking. Changes are

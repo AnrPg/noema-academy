@@ -1,5 +1,5 @@
 /**
- * The rules of a school's conversations and announcements (plan TH1-COMM, docs/adr/087), pure.
+ * The rules of a school's conversations and announcements (plan TH1-COMM, docs/adr/082), pure.
  *
  * Conversations keep the rules of docs/SOCIAL.md (src/features/social/domain/rules.ts: the length of a message, the rate,
  * anyone may answer) and add the institution's: who may converse with whom follows what each is in the tenant (staff,

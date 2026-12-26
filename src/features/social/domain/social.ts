@@ -10,7 +10,7 @@ import type { BuddyRow, InboxRow } from '../../../ports/social.ts';
 
 export type { BuddyRow, InboxRow } from '../../../ports/social.ts';
 
-/** a message's length (docs/SOCIAL.md §4; the same limit holds in a school's conversations, docs/adr/087) */
+/** a message's length (docs/SOCIAL.md §4; the same limit holds in a school's conversations, docs/adr/082) */
 export const MAX_BODY = SOCIAL_LIMITS.maxBody;
 export const MAX_NAME = 80;
 

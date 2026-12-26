@@ -679,6 +679,14 @@ function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' | '
       }
       return Promise.resolve(chainWrite(db, person, via, e, at));
     },
+    // as inst.audit_did (041): the person's own successful entry, whatever their role
+    did(tenantId, action, target) {
+      return Promise.resolve(
+        (db.t.audit.get(tenantId) ?? []).some(
+          e => e.actorId === person && e.action === action && e.target === target && e.outcome === 'ok',
+        ),
+      );
+    },
     search(tenantId, q) {
       const rows = (db.t.audit.get(tenantId) ?? []).filter(
         e =>
@@ -2791,5 +2799,5 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
 
-/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/087). */
+/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
 export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

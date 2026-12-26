@@ -16,6 +16,9 @@
  *           (Success = 0; NonZeroExitCode carries it in details.causes ExitCode)
  *   tunnel  an exec without a TTY of `socat STDIO TCP:127.0.0.1:<port>` with stdin (phase 4c, a desktop's streamers):
  *           what is written goes on channel 0, channel 1 comes back; no Service, no ingress to the pod
+ *   upload  an exec without a TTY of `noema-put <path> <sha256> <bytes>` with stdin (phase 5): the file on channel 0 in chunks,
+ *           with the WebSocket's flow control, then (v5) channel 255 closes stdin (v4 cannot: noema-put reads exactly
+ *           `bytes`); noema-put's exit code from the status on channel 3
  *   remove  DELETE the Pod (grace 0) and the ConfigMap; list: the runner's label and the workspace kind
  * Flow control (attach, tunnel): write answers the WebSocket's socket's write, pause stops reading it, so the API server, the
  * kubelet and then the TTY or the streamer wait for a reader that falls behind. The channel byte goes into the frame with
@@ -39,11 +42,20 @@ import {
   type Workspaces,
   type WorkspaceSpec,
 } from '../../ports/workspaces.ts';
-import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE, readyCommand } from '../../contracts/workspaces.ts';
+import {
+  TERMINAL_COMMAND,
+  WORKSPACE_HOME,
+  WORKSPACE_ID_RE,
+  WORKSPACE_KEEPALIVE,
+  WORKSPACE_LIM,
+  putCommand,
+  readyCommand,
+} from '../../contracts/workspaces.ts';
 import { tunnelCommand } from '../../contracts/desktops.ts';
 import { WsConn } from '../websocket/websocket.ts';
 import type { KubeAnswer, KubeHttp, KubeUpgrade } from './kube-config.ts';
 import { quotaBusy, quotaExceeded } from './kube-quota.ts';
+import { pump, putOutcome, uploadProblem } from './upload.ts';
 
 export interface KubeWorkspaceOptions {
   readonly http: KubeHttp;
@@ -481,6 +493,62 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
         },
       };
       return ok(t);
+    },
+
+    async upload(id, path, bytes, u) {
+      const bad = uploadProblem(path, bytes, u.sha256);
+      if (bad) return err(bad);
+      const opened = await openExec(id, putCommand(path, u.sha256, bytes.length, u.replace), false, true);
+      if (!opened.ok) return opened;
+      const { conn, v5 } = opened.value;
+      let status = '';
+      let stderr = '';
+      let ended = false;
+      let waiting: ((go: boolean) => void) | null = null;
+      conn.onMessage(m => {
+        if (m.kind !== 'binary' || !m.bytes.length) return;
+        if (m.bytes[0] === 3) status += m.bytes.subarray(1).toString('utf8');
+        else if (m.bytes[0] === 2 && stderr.length < 4096) stderr += m.bytes.subarray(1).toString('utf8');
+      });
+      conn.onDrain(() => {
+        const w = waiting;
+        waiting = null;
+        w?.(true);
+      });
+      const closed = new Promise<void>(r => {
+        conn.onClose(() => {
+          ended = true;
+          const w = waiting;
+          waiting = null;
+          w?.(false);
+          r();
+        });
+      });
+      const timeoutMs = u.timeoutMs ?? WORKSPACE_LIM.uploadMs;
+      const timedOut = await new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => {
+          conn.socket.destroy();
+          resolve(true);
+        }, timeoutMs);
+        void (async () => {
+          const sent = await pump(
+            bytes,
+            b => (ended ? true : conn.sendBinary(b, 0)),
+            () =>
+              ended
+                ? Promise.resolve(false)
+                : new Promise<boolean>(r => {
+                    waiting = r;
+                  }),
+          );
+          // v5: stdin closed on channel 255 (noema-put reads exactly `bytes` anyway, so v4 needs no close)
+          if (sent && v5 && !ended) conn.sendBinary(Buffer.from([255, 0]));
+          await closed;
+          clearTimeout(timer);
+          resolve(false);
+        })();
+      });
+      return putOutcome(timedOut ? null : exitOfStatus(status), timedOut, path, stderr);
     },
 
     async remove(id) {

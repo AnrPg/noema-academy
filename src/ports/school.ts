@@ -1,5 +1,5 @@
 /**
- * SchoolStore (plan S1-HIER, docs/adr/080, 081): a tenant's unit tree, the roles given in its units and the roles it
+ * SchoolStore (plan S1-HIER, docs/adr/075, 076): a tenant's unit tree, the roles given in its units and the roles it
  * defines, the calendars of its units, its branding, its rooms and their reservations, and the co-teachers and
  * assistants of its classes. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there;
  * row-level security (TABLE_POLICIES in src/contracts/authz.ts) and the triggers of cloud/sql/institutions/042_school.sql

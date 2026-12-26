@@ -1,5 +1,5 @@
 /**
- * A school's announcements and conversations on the operation bus (plan TH1-COMM, docs/adr/087): comm.announce,
+ * A school's announcements and conversations on the operation bus (plan TH1-COMM, docs/adr/082): comm.announce,
  * schedule_announcement, cancel_announcement, list_announcements, get_announcement; comm.send_message,
  * list_conversations, get_conversation, mark_conversation_read; comm.get_messaging_rules, set_messaging_rules,
  * set_guardian_rules; and `publishDueAnnouncements`, the worker's sweep of the scheduled announcements that are due.

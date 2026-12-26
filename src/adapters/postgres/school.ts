@@ -1,5 +1,5 @@
 /**
- * SchoolStore over cloud/sql/institutions/042_school.sql (plan S1-HIER, docs/adr/080, 081), in the tenancy transaction:
+ * SchoolStore over cloud/sql/institutions/042_school.sql (plan S1-HIER, docs/adr/075, 076), in the tenancy transaction:
  * row-level security names the person (rule unitMay = inst.person_may_in_unit), the triggers keep the tree's rules and
  * the closure table, and the exclusion constraint refuses a reservation that overlaps (DO NOTHING: `reserve` answers
  * false, nothing inserted). A trigger's refusal comes out as input.constraint with its rule (./errors.ts NAMED_RULES).

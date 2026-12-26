@@ -1,6 +1,6 @@
 /**
  * The rules of a conversation (docs/SOCIAL.md §1, §4) as pure functions, for every conversation of the app: the learners'
- * own (whose server, cloud/supabase.sql §12, applies them in SQL) and a school's (src/features/communication, docs/adr/087),
+ * own (whose server, cloud/supabase.sql §12, applies them in SQL) and a school's (src/features/communication, docs/adr/082),
  * which applies them in the application and adds the institution's rules on top.
  *  · A message is its text without the blanks around it, at least one character and at most SOCIAL_LIMITS.maxBody.
  *  · A person sends at most SOCIAL_LIMITS.messagesPerMinute messages a minute.
