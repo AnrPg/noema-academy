@@ -195,6 +195,9 @@ const examStaff = (): RowRule => ({
   ],
 });
 
+/** a marker of an exam (S1-MARK): listed in the row's markers, and a member of the tenant's staff while they are */
+const examMarker = (): RowRule => ({ all: [{ listsSelf: 'markers' }, { member: { tenant: 'tenant_id', roles: STAFF } }] });
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
@@ -2069,6 +2072,88 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'marked_by' }, examStaff()] },
     update: examStaff(),
     updateCheck: { all: [{ self: 'marked_by' }, examStaff()] },
+  },
+  // marking an exam (S1-MARK, docs/adr/089). The setup: its staff keep it; its markers read it
+  {
+    table: 'exam_marking',
+    select: { any: [examStaff(), examMarker()] },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // a script joins an anonymous code to its learner: the exam's staff alone (never a marker as such), and the learner and
+  // their guardians once a person released it
+  {
+    table: 'exam_scripts',
+    select: {
+      any: [
+        examStaff(),
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }, { is: { column: 'status', value: 'released' } }] },
+        {
+          all: [
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+            { is: { column: 'status', value: 'released' } },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  // a response names a code, never a learner: the exam's staff record it; the markers it is given read it
+  {
+    table: 'exam_responses',
+    select: { any: [examStaff(), examMarker()] },
+    insert: { all: [{ self: 'recorded_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'recorded_by' }, examStaff()] },
+  },
+  // a score is never changed: given in one's own name by the exam's staff or a marker of the response (053's trigger
+  // checks the markers named are the response's); read by the staff, whoever gave it and the response's markers (the
+  // second marker's independence is the application's: a marker's queue never shows another's mark while one is due)
+  {
+    table: 'exam_scores',
+    select: { any: [examStaff(), { self: 'marked_by' }, examMarker()] },
+    insert: { all: [{ self: 'marked_by' }, { any: [examStaff(), examMarker()] }] },
+  },
+  // an appeal: filed in one's own name by the learner or a guardian of theirs; read by them, the exam's staff and its
+  // reviewer; moved on by the staff or the reviewer
+  {
+    table: 'exam_appeals',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        examStaff(),
+        { self: 'reviewer_id' },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'filed_by' },
+        {
+          any: [
+            { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+          ],
+        },
+      ],
+    },
+    update: { any: [examStaff(), { self: 'reviewer_id' }] },
+    updateCheck: { all: [{ self: 'updated_by' }, { any: [examStaff(), { self: 'reviewer_id' }] }] },
+  },
+  // the item analyses: the exam's staff; the flags they raise on items' versions: the tenant's staff, as the bank is
+  {
+    table: 'exam_item_analyses',
+    select: examStaff(),
+    insert: { all: [{ self: 'computed_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_item_flags',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'raised_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { member: { tenant: 'tenant_id', roles: STAFF } },
   },
   // office hours (S1-OFF, docs/adr/088): every member reads a person's (to book); a member of the staff keeps their own
   {

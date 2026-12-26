@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 419 λειτουργίες API/MCP, 248 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 427 λειτουργίες API/MCP, 253 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -541,7 +541,7 @@ flowchart TB
 | **S1-ASM** ★ Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις | S1-ENR, A1-ASG | ΣΤ1, ΣΤ2, ΣΤ3, ΣΤ4, ΣΤ8 | Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές | Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint. Πύλη: tests/exam_blueprint.js | XL, H |
 | **S1-OFF** Ώρες γραφείου και δημόσιο προφίλ | TH1-COMM, T1-TUT | Θ4, Ι5 | OfficeHours, Booking; PublicProfile | Κράτηση ώρας γραφείου σέβεται το ημερολόγιο. Πύλη: tests/office_hours.js | S, L |
 | **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/post_final_diagnosis.js | M, M |
-| **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/blind_marking.js | L, H |
+| **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/marking_appeals.js | L, H |
 | **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/normalisation.js | L, M |
 | **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
 | **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
@@ -1516,13 +1516,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assessment`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-ASM`.
-- Contexts: C8, C19. ADR: 010, 024. Μοτίβα: Blinding policy, State machine.
-- Αρχεία: `src/features/assessment/marking`.
-- Λειτουργίες (11): `assess.assign_markers`, `assess.auto_grade`, `assess.compute_item_analysis`, `assess.decide_appeal`, `assess.file_appeal`, `assess.get_appeal_history`, `assess.get_item_analysis`, `assess.get_marking_queue`, `assess.mark`, `assess.reconcile_marks`, `assess.reveal_identities`.
-- Γεγονότα (8): `AppealFiled`, `AppealResolved`, `AutoGradeProduced`, `IdentitiesRevealed`, `ItemAnalysisComputed`, `MarkersAssigned`, `MarksReconciled`, `ResponseMarked`.
+- Contexts: C8, C19. ADR: 010, 024, 089. Μοτίβα: Blinding policy, State machine.
+- Αρχεία: `src/features/assessment`.
+- Λειτουργίες (19): `assess.assign_markers`, `assess.auto_grade`, `assess.compute_item_analysis`, `assess.decide_appeal`, `assess.file_appeal`, `assess.finalise_marks`, `assess.get_appeal_history`, `assess.get_item_analysis`, `assess.get_marking_queue`, `assess.get_results`, `assess.list_appeals`, `assess.list_item_flags`, `assess.mark`, `assess.reconcile_marks`, `assess.record_responses`, `assess.release_results`, `assess.reveal_identities`, `assess.review_appeal`, `assess.review_item_flag`.
+- Γεγονότα (13): `AppealFiled`, `AppealResolved`, `AppealUnderReview`, `AutoGradeProduced`, `IdentitiesRevealed`, `ItemAnalysisComputed`, `ItemFlagReviewed`, `MarkersAssigned`, `MarksReconciled`, `ResponseMarked`, `ResponsesRecorded`, `ResultsReleased`, `ScoreFinalised`.
 - Παραδοτέα: Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial.
 - Αποδοχή: Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται.
-- Πύλη: tests/blind_marking.js
+- Πύλη: tests/marking_appeals.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

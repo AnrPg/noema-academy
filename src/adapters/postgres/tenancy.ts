@@ -20,6 +20,7 @@ import { pgRosterStore } from './roster.ts';
 import { pgScheduleStore } from './schedule.ts';
 import { pgCalendarFeedStore } from './calendar.ts';
 import { pgExamStore } from './exams.ts';
+import { pgMarkingStore } from './marking.ts';
 import { pgLessonStore } from './lessons.ts';
 import { pgMessagingStore } from './messaging.ts';
 import { pgWorkloadStore } from './workload.ts';
@@ -298,6 +299,7 @@ export const pgTenancyTx =
         roster: pgRosterStore(tx),
         schedule: pgScheduleStore(tx),
         exams: pgExamStore(tx),
+        marking: pgMarkingStore(tx),
         lessons: pgLessonStore(tx),
         messaging: pgMessagingStore(tx),
         calendar: pgCalendarFeedStore(tx),

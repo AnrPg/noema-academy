@@ -5,7 +5,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | Area | Operations |
 |---|---|
 | [Agents](agents.md) | 13 |
-| [assess](assess.md) | 20 |
+| [assess](assess.md) | 39 |
 | [assign](assign.md) | 41 |
 | [audit](audit.md) | 12 |
 | [class](class.md) | 33 |

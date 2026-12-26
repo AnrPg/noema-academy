@@ -12,7 +12,8 @@
  * a school's announcements and conversations (`comm`, docs/adr/082), and
  * each person's calendar feed (`calendar`, docs/adr/085), and the homework load across classes (`workload`) and
  * the oral check of authenticity (`oral_checks`, both docs/adr/086), and
- * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087), and
+ * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087),
+ *   with their marking, blind marking, appeals and item analysis (docs/adr/089), and
  * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
@@ -284,6 +285,26 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'assess.start_oral',
     'assess.mark_criterion',
     'assess.get_oral_sheet',
+    // marking, blind marking, appeals and item analysis (S1-MARK, docs/adr/089): the same switch, as they are the same exams
+    'assess.assign_markers',
+    'assess.record_responses',
+    'assess.auto_grade',
+    'assess.get_marking_queue',
+    'assess.mark',
+    'assess.reconcile_marks',
+    'assess.finalise_marks',
+    'assess.reveal_identities',
+    'assess.release_results',
+    'assess.get_results',
+    'assess.file_appeal',
+    'assess.review_appeal',
+    'assess.decide_appeal',
+    'assess.list_appeals',
+    'assess.get_appeal_history',
+    'assess.compute_item_analysis',
+    'assess.get_item_analysis',
+    'assess.list_item_flags',
+    'assess.review_item_flag',
   ],
   // office hours, their bookings and the staff's public profiles (docs/adr/088); off, a profile's link shows nothing and
   // no reminder goes, the bookings stay

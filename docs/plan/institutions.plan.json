@@ -4152,7 +4152,8 @@
    ],
    "adrs": [
     "010",
-    "024"
+    "024",
+    "089"
    ],
    "patterns": [
     "Blinding policy",
@@ -4161,7 +4162,7 @@
    "complexity": "L",
    "risk": "H",
    "allowed_paths": [
-    "src/features/assessment/marking"
+    "src/features/assessment"
    ],
    "deliverables": [
     "Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα",
@@ -4175,28 +4176,41 @@
     "assess.compute_item_analysis",
     "assess.decide_appeal",
     "assess.file_appeal",
+    "assess.finalise_marks",
     "assess.get_appeal_history",
     "assess.get_item_analysis",
     "assess.get_marking_queue",
+    "assess.get_results",
+    "assess.list_appeals",
+    "assess.list_item_flags",
     "assess.mark",
     "assess.reconcile_marks",
-    "assess.reveal_identities"
+    "assess.record_responses",
+    "assess.release_results",
+    "assess.reveal_identities",
+    "assess.review_appeal",
+    "assess.review_item_flag"
    ],
    "events": [
     "AppealFiled",
     "AppealResolved",
+    "AppealUnderReview",
     "AutoGradeProduced",
     "IdentitiesRevealed",
     "ItemAnalysisComputed",
+    "ItemFlagReviewed",
     "MarkersAssigned",
     "MarksReconciled",
-    "ResponseMarked"
+    "ResponseMarked",
+    "ResponsesRecorded",
+    "ResultsReleased",
+    "ScoreFinalised"
    ],
    "acceptance": "Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται.",
-   "gate_fixture": "tests/blind_marking.js",
+   "gate_fixture": "tests/marking_appeals.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-GRD",

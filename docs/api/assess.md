@@ -605,6 +605,505 @@ Example (teacher): Maria’s reader in the reading test: yes, flagged
 {"tenantId":"tn_abc123","examId":"ex_abc123","decisions":[{"learnerId":"p_maria","accommodationId":"ac_abc123","decision":"apply"}]}
 ```
 
+## `assess.assign_markers`
+
+Set up the marking of a written exam: blind (markers see anonymous codes, never learners, until the identities are revealed) or not; who marks — by question (a cell of the blueprint to its markers, the rest to the pool) or by paper (whole scripts dealt in turns); a second marking of a sample with the difference that sends a response to a moderator; rubrics for items; the appeal window. Every learner’s script gets its anonymous code. Markers are members of staff; the exam’s staff set it up, until the marks are finalised. revision: the setup’s, once there is one.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/assign-markers` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `MarkersAssigned` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "blind": {
+      "type": "boolean"
+    },
+    "allocation": {
+      "enum": [
+        "question",
+        "paper"
+      ]
+    },
+    "markers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 50
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcomeId": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "level": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "markers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "outcomeId",
+          "level",
+          "markers"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "rubrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "\\S"
+                },
+                "levels": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      },
+                      "points": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 1000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "points"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2,
+                  "maxItems": 10
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "levels"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "itemId",
+          "criteria"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "second": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "percent",
+        "threshold"
+      ],
+      "additionalProperties": false
+    },
+    "appealDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "markers"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "setup": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "blind": {
+          "type": "boolean"
+        },
+        "allocation": {
+          "enum": [
+            "question",
+            "paper"
+          ]
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcomeId": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "markers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "outcomeId",
+              "level",
+              "markers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rubrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          "points": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "levels"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "itemId",
+              "criteria"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "second": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "percent",
+            "threshold"
+          ],
+          "additionalProperties": false
+        },
+        "appealDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "marking",
+            "finalised",
+            "released"
+          ]
+        },
+        "revealed": {
+          "type": "boolean"
+        },
+        "revealedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revealedEarly": {
+          "type": "boolean"
+        },
+        "finalisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "releasedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "examId",
+        "blind",
+        "allocation",
+        "status",
+        "revealed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "scripts": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "setup",
+    "scripts"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Blind, by question, a tenth marked twice
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","markers":["p_anna","p_nikos"],"allocation":"question","second":{"percent":10,"threshold":1}}
+```
+
+## `assess.auto_grade`
+
+Mark by the key what needs no judgement: a choice item (right only with exactly its right options), a short answer that reads as one of its key’s answers (separated by |, case and spaces aside), and an item left unanswered (no points). Anything else waits for a marker. Not an AI: the key decides, and a person can mark it again with a reason. The exam’s staff, until the marks are finalised.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/auto-grade` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `AutoGradeProduced` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "marked": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "marked",
+    "left"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Mark the multiple choice
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123"}
+```
+
 ## `assess.check_blueprint`
 
 The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.
@@ -1131,6 +1630,83 @@ Example (teacher): Variant 1 against variant 2
 
 ```json
 {"tenantId":"tn_abc123","examId":"ex_abc123","a":"xv_abc123","b":"xv_abc124"}
+```
+
+## `assess.compute_item_analysis`
+
+Analyse the items of a finalised exam: each item’s difficulty (p-value), discrimination (point-biserial with the rest of the paper; upper 27 % − lower 27 %), a choice item’s options (chosen overall, by the upper and lower groups), flags (too easy, too hard, negative or low discrimination, an option nobody chose) raised on the item’s version for the bank — never a change to the item — and the variants compared. Figures in thousandths; none for a group under 5. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/compute-item-analysis` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ItemAnalysisComputed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scripts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "suppressed": {
+      "type": "boolean"
+    },
+    "flags": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "run",
+    "scripts",
+    "suppressed",
+    "flags"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): How did the items do?
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123"}
 ```
 
 ## `assess.configure_delivery`
@@ -1728,6 +2304,257 @@ Example (teacher): The maths test of the spring term
 {"tenantId":"tn_abc123","termId":"cp_spring27","classId":"cl_abc123","title":"Fractions test","kind":"written","measures":["calculation"],"minutes":45}
 ```
 
+## `assess.decide_appeal`
+
+Decide an appeal under review, with a reason: uphold (the item’s new mark, points or rubric levels; the old mark stays in its history, the result is worked out again and, once released, the gradebook entry is corrected) or reject. The reviewer, or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/decide-appeal` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `AppealResolved`, `GradeRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "appealId": {
+      "type": "string",
+      "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "decision": {
+      "enum": [
+        "uphold",
+        "reject"
+      ]
+    },
+    "points": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "levels": {
+      "type": "object",
+      "description": "by rubric: criterion id → level id (each a key of the rubric)"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "appealId",
+    "revision",
+    "decision",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appeal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "reason": {
+          "type": "string"
+        },
+        "filedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "filedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "status": {
+          "enum": [
+            "submitted",
+            "under_review",
+            "upheld",
+            "rejected"
+          ]
+        },
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sameMarker": {
+          "type": "boolean"
+        },
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "decidedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "decidedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "examId",
+        "learnerId",
+        "position",
+        "reason",
+        "filedAt",
+        "status",
+        "before",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examTitle": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "marking",
+            "final",
+            "released"
+          ]
+        },
+        "total": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "comparable": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "itemId": {
+                "type": "string",
+                "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "points": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "position",
+              "points",
+              "max"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "released": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "examId",
+        "status",
+        "comparable",
+        "released"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "appeal"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Upheld: full marks
+
+```json
+{"tenantId":"tn_abc123","appealId":"xa_abc123","revision":2,"decision":"uphold","points":2,"reason":"An equivalent fraction is right."}
+```
+
 ## `assess.define_blueprint`
 
 Define an exam’s blueprint: a grid of the tenant’s learning outcomes × levels of a taxonomy dimension (cognitive-process unless named), each cell with the number of items it needs. Every variant fills every cell. The exam’s staff; a change drops the variants drawn so far (generate them again); refused once the exam has begun or when the revision moved on.
@@ -1925,6 +2752,437 @@ Example (teacher): Two items applying fractions, one explaining them
 
 ```json
 {"tenantId":"tn_abc123","examId":"ex_abc123","revision":1,"blueprint":{"levels":["understand","apply"],"cells":[{"outcomeId":"lo_frac0001","level":"apply","count":2},{"outcomeId":"lo_frac0001","level":"understand","count":1}]}}
+```
+
+## `assess.file_appeal`
+
+Ask for an item of a released result to be marked again, saying why, within the exam’s appeal window. The learner, or a guardian of a learner under the age of consent; one open appeal per item.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/file-appeal` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `AppealFiled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "position",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appeal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "reason": {
+          "type": "string"
+        },
+        "filedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "filedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "status": {
+          "enum": [
+            "submitted",
+            "under_review",
+            "upheld",
+            "rejected"
+          ]
+        },
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sameMarker": {
+          "type": "boolean"
+        },
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "decidedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "decidedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "examId",
+        "learnerId",
+        "position",
+        "reason",
+        "filedAt",
+        "status",
+        "before",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "appeal"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My answer to 4 is the same fraction
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","position":4,"reason":"6/8 is 3/4 written another way."}
+```
+
+## `assess.finalise_marks`
+
+Lock the marks: every response marked (none waiting for a second mark or in disagreement), each learner’s result worked out from the marks that stand, with the comparability flag of their sitting; an oral or practical exam’s results from its sheets. After this no mark changes except through an appeal. Nothing reaches a learner yet: a person releases the results. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/finalise-marks` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ScoreFinalised` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "setup": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "blind": {
+          "type": "boolean"
+        },
+        "allocation": {
+          "enum": [
+            "question",
+            "paper"
+          ]
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcomeId": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "markers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "outcomeId",
+              "level",
+              "markers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rubrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          "points": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "levels"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "itemId",
+              "criteria"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "second": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "percent",
+            "threshold"
+          ],
+          "additionalProperties": false
+        },
+        "appealDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "marking",
+            "finalised",
+            "released"
+          ]
+        },
+        "revealed": {
+          "type": "boolean"
+        },
+        "revealedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revealedEarly": {
+          "type": "boolean"
+        },
+        "finalisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "releasedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "examId",
+        "blind",
+        "allocation",
+        "status",
+        "revealed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "scripts": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "setup",
+    "scripts"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Lock the marks
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","revision":4}
 ```
 
 ## `assess.generate_variants`
@@ -2589,6 +3847,207 @@ Example (teacher): The fractions test
 {"tenantId":"tn_abc123","examId":"ex_abc123"}
 ```
 
+## `assess.get_appeal_history`
+
+An appeal and the history of its item’s marks: every mark given, in order, with its round (automatic, first, second, agreed, appeal), who gave it, its reason and which stands — none is ever overwritten. The exam’s staff and the reviewer; a learner and their guardians see the appeal with the mark before and after.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/get-appeal-history` |
+| MCP | — |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "appealId": {
+      "type": "string",
+      "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "appealId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appeal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "reason": {
+          "type": "string"
+        },
+        "filedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "filedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "status": {
+          "enum": [
+            "submitted",
+            "under_review",
+            "upheld",
+            "rejected"
+          ]
+        },
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sameMarker": {
+          "type": "boolean"
+        },
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "decidedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "decidedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "examId",
+        "learnerId",
+        "position",
+        "reason",
+        "filedAt",
+        "status",
+        "before",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "round": {
+            "enum": [
+              "auto",
+              "first",
+              "second",
+              "moderation",
+              "appeal"
+            ]
+          },
+          "points": {
+            "type": "number"
+          },
+          "levels": {
+            "type": "object",
+            "description": "by rubric: criterion id → level id (each a key of the rubric)"
+          },
+          "note": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replaces": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "markedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "markedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "points",
+          "current",
+          "markedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "appeal",
+    "marks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What happened to item 4
+
+```json
+{"tenantId":"tn_abc123","appealId":"xa_abc123"}
+```
+
 ## `assess.get_calendar`
 
 The exams of a calendar view: day by day (up to 400 days) in the tenant’s zone, each with its start, end, rooms and kind; the caller’s own (the classes they learn or teach in) by default, or a class’s, a unit’s (and below), a room’s.
@@ -3015,6 +4474,656 @@ Example (teacher): Maria’s exams this term
 {"tenantId":"tn_abc123","learnerId":"p_maria","from":"2027-01-11","to":"2027-06-15"}
 ```
 
+## `assess.get_item_analysis`
+
+The latest item analysis: table (every item with its figures and flags; flagged only, sorted by position on the blueprint, p or discrimination), item (one item with its options) or variants (each variant’s mean against its drawn difficulty). Each flag with what a person made of it. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/get-item-analysis` |
+| MCP | `noema_assess_get_item_analysis` |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "view": {
+      "enum": [
+        "table",
+        "item",
+        "variants"
+      ]
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+    },
+    "flagged": {
+      "type": "boolean"
+    },
+    "sort": {
+      "enum": [
+        "blueprint",
+        "p",
+        "discrimination"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "run": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "computedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "scripts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "suppressed": {
+      "type": "boolean"
+    },
+    "minGroup": {
+      "type": "integer"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": [
+              "choice",
+              "short",
+              "open",
+              "task"
+            ]
+          },
+          "outcomeId": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "level": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          },
+          "difficulty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "p": {
+            "type": "integer"
+          },
+          "pointBiserial": {
+            "type": "integer"
+          },
+          "upperLower": {
+            "type": "integer"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "key": {
+                  "type": "boolean"
+                },
+                "chosen": {
+                  "type": "integer"
+                },
+                "upper": {
+                  "type": "integer"
+                },
+                "lower": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "option",
+                "key",
+                "chosen",
+                "upper",
+                "lower"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "too_easy",
+                "too_hard",
+                "negative_discrimination",
+                "low_discrimination",
+                "distractor_unused"
+              ]
+            }
+          },
+          "review": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "flag": {
+                  "enum": [
+                    "too_easy",
+                    "too_hard",
+                    "negative_discrimination",
+                    "low_discrimination",
+                    "distractor_unused"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "open",
+                    "accepted",
+                    "dismissed",
+                    "cleared"
+                  ]
+                }
+              },
+              "required": [
+                "flag",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "version",
+          "kind",
+          "n",
+          "suppressed",
+          "flags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "mean": {
+            "type": "integer"
+          },
+          "difficulty": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variantId",
+          "number",
+          "n",
+          "suppressed",
+          "difficulty"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "examId",
+    "run",
+    "scripts",
+    "suppressed",
+    "minGroup"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The flagged items
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","flagged":true,"sort":"discrimination"}
+```
+
+Example (teacher): One item’s options
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","view":"item","itemId":"xi_abc123"}
+```
+
+## `assess.get_marking_queue`
+
+The marking queue, by question or by paper: questions (each item of the exam with how many of its responses are unmarked, waiting for a second mark, in disagreement, marked, and how many are the caller’s), question (one item’s responses to mark one after another: the stem with the learner’s values, the options in their order, the key or marking guide, the rubric, the answer, its state and the caller’s own mark — never another marker’s while a second mark is due), papers (each script by its code) and paper (one script’s responses). Blind: codes only, until the identities are revealed (then the exam’s staff see the learners). state and mine narrow it. A marker sees what is given to them; the exam’s staff everything.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/get-marking-queue` |
+| MCP | — |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "view": {
+      "enum": [
+        "questions",
+        "question",
+        "papers",
+        "paper"
+      ]
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$"
+    },
+    "state": {
+      "enum": [
+        "unmarked",
+        "awaiting_second",
+        "disagreement",
+        "marked"
+      ]
+    },
+    "mine": {
+      "type": "boolean"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "view"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "setup": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "blind": {
+          "type": "boolean"
+        },
+        "allocation": {
+          "enum": [
+            "question",
+            "paper"
+          ]
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcomeId": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "markers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "outcomeId",
+              "level",
+              "markers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rubrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          "points": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "levels"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "itemId",
+              "criteria"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "second": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "percent",
+            "threshold"
+          ],
+          "additionalProperties": false
+        },
+        "appealDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "marking",
+            "finalised",
+            "released"
+          ]
+        },
+        "revealed": {
+          "type": "boolean"
+        },
+        "revealedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revealedEarly": {
+          "type": "boolean"
+        },
+        "finalisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "releasedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "examId",
+        "blind",
+        "allocation",
+        "status",
+        "revealed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "staff": {
+      "type": "boolean"
+    },
+    "progress": {
+      "type": "object",
+      "properties": {
+        "responses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmarked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "awaitingSecond": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disagreements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "marked": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "responses",
+        "unmarked",
+        "awaitingSecond",
+        "disagreements",
+        "marked"
+      ],
+      "additionalProperties": false
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "an item: itemId, outcomeId, level, kind, max, and its progress (responses, unmarked, awaitingSecond, disagreements, marked, mine)"
+      }
+    },
+    "papers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "a script: code (learnerId once revealed, to the staff), and its progress"
+      }
+    },
+    "responses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "a response: code, position, itemId, version, kind, max, stem, options, key, rubric, answer, state, points (the staff), mine (the caller’s own score), scores (the staff)"
+      }
+    }
+  },
+  "required": [
+    "setup",
+    "staff",
+    "progress"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What is left to mark, by question
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","view":"questions"}
+```
+
+Example (teacher): My next answers of question 3
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","view":"question","itemId":"xi_abc123","state":"unmarked","mine":true}
+```
+
+Example (teacher): The disagreements to moderate
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","view":"papers","state":"disagreement"}
+```
+
 ## `assess.get_oral_sheet`
 
 The rubric table of an oral or practical exam (or the oral check): criteria × levels, and for each learner (or one) the level and note given per criterion, their points and whether every criterion is marked. The exam’s staff; a learner and their guardians their own.
@@ -3237,6 +5346,164 @@ Example (teacher): The oral’s sheet
 
 ```json
 {"tenantId":"tn_abc123","examId":"ex_abc123"}
+```
+
+## `assess.get_results`
+
+Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/get-results` |
+| MCP | — |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "view": {
+      "enum": [
+        "exam",
+        "learner"
+      ]
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string",
+            "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+          },
+          "examTitle": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "enum": [
+              "marking",
+              "final",
+              "released"
+            ]
+          },
+          "total": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "comparable": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200
+                },
+                "itemId": {
+                  "type": "string",
+                  "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "position",
+                "points",
+                "max"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "released": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "examId",
+          "status",
+          "comparable",
+          "released"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "view",
+    "results"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The class’s results
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123"}
+```
+
+Example (learner): My results
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_maria"}
 ```
 
 ## `assess.get_variant_report`
@@ -3576,6 +5843,336 @@ Example (admin): The exams of the spring term
 {"tenantId":"tn_abc123","termId":"cp_spring27"}
 ```
 
+## `assess.list_appeals`
+
+The appeals as a status list — submitted, under review, upheld, rejected — of an exam or a learner, newest first, with the count in each status. The exam’s staff and the reviewers; a learner and their guardians their own.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/list-appeals` |
+| MCP | — |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "enum": [
+        "submitted",
+        "under_review",
+        "upheld",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appeals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+          },
+          "examId": {
+            "type": "string",
+            "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "reason": {
+            "type": "string"
+          },
+          "filedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "filedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "status": {
+            "enum": [
+              "submitted",
+              "under_review",
+              "upheld",
+              "rejected"
+            ]
+          },
+          "reviewerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sameMarker": {
+            "type": "boolean"
+          },
+          "before": {
+            "type": "number"
+          },
+          "after": {
+            "type": "number"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "decidedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "examId",
+          "learnerId",
+          "position",
+          "reason",
+          "filedAt",
+          "status",
+          "before",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "submitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "under_review": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upheld": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "submitted",
+        "under_review",
+        "upheld",
+        "rejected"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "appeals",
+    "counts"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Open appeals of the test
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","status":"submitted"}
+```
+
+Example (learner): My appeals
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_maria"}
+```
+
+## `assess.list_item_flags`
+
+The flags item analyses raised on the bank’s items, by item and version: what the figure was, in which exam, and what a person made of it (open, accepted, dismissed; cleared when a later analysis no longer raises it). The tenant’s staff.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assess/list-item-flags` |
+| MCP | — |
+| Scopes | `assess:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "accepted",
+        "dismissed",
+        "cleared"
+      ]
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "examId": {
+            "type": "string",
+            "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+          },
+          "flag": {
+            "enum": [
+              "too_easy",
+              "too_hard",
+              "negative_discrimination",
+              "low_discrimination",
+              "distractor_unused"
+            ]
+          },
+          "value": {
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "dismissed",
+              "cleared"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "reviewedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reviewedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "itemId",
+          "version",
+          "examId",
+          "flag",
+          "value",
+          "status",
+          "raisedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "flags"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What is still open
+
+```json
+{"tenantId":"tn_abc123","status":"open"}
+```
+
 ## `assess.list_items`
 
 The bank as seen from a class or a unit: the items its unit and every unit above it keep, and those shared with any of them, with their current version; filtered by outcome, level, family or tag. Staff only (learners never read an item).
@@ -3822,6 +6419,182 @@ Example (teacher): What we have on fractions
 
 ```json
 {"tenantId":"tn_abc123","classId":"cl_abc123","outcomeId":"lo_frac0001"}
+```
+
+## `assess.mark`
+
+Mark responses: points (in halves, up to the item’s) or levels of the item’s rubric, with a note. The first mark, or the second of a script in the sample by another marker; marking again a response that has a mark replaces it with a reason, and the earlier mark stays in its history. A marker the response was given to, or the exam’s staff, until the marks are finalised.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/mark` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ResponseMarked` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "levels": {
+            "type": "object",
+            "description": "by rubric: criterion id → level id (each a key of the rubric)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "code",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "marks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "marked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "round": {
+            "enum": [
+              "auto",
+              "first",
+              "second",
+              "moderation",
+              "appeal"
+            ]
+          },
+          "state": {
+            "enum": [
+              "unmarked",
+              "awaiting_second",
+              "disagreement",
+              "marked"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "position",
+          "round",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "progress": {
+      "type": "object",
+      "properties": {
+        "responses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmarked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "awaitingSecond": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disagreements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "marked": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "responses",
+        "unmarked",
+        "awaitingSecond",
+        "disagreements",
+        "marked"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "marked",
+    "progress"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Two of three, with a note
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","marks":[{"code":"K7QM-3F2A","position":4,"points":2,"note":"Method right, slip at the end"}]}
 ```
 
 ## `assess.mark_criterion`
@@ -4298,6 +7071,1125 @@ Example (teacher): Maria’s paper
 
 ```json
 {"tenantId":"tn_abc123","examId":"ex_abc123","learnerId":"p_maria"}
+```
+
+## `assess.reconcile_marks`
+
+Moderate: for a response whose two marks differ by more than the threshold, give the agreed mark (points or rubric levels) with a reason; both markers’ marks stay in its history. The exam’s staff, until the marks are finalised.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/reconcile-marks` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `MarksReconciled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "levels": {
+            "type": "object",
+            "description": "by rubric: criterion id → level id (each a key of the rubric)"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "code",
+          "position",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "marks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reconciled": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "progress": {
+      "type": "object",
+      "properties": {
+        "responses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmarked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "awaitingSecond": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disagreements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "marked": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "responses",
+        "unmarked",
+        "awaitingSecond",
+        "disagreements",
+        "marked"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "reconciled",
+    "progress"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The agreed mark
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","marks":[{"code":"K7QM-3F2A","position":4,"points":1.5,"reason":"Second step only partly shown"}]}
+```
+
+## `assess.record_responses`
+
+Record learners’ answers to the items of their variants (from the paper scripts or an exam delivery): a choice item’s options as positions in the learner’s order (from 0), any other as a text; null for an item left unanswered. Each goes under the learner’s anonymous code, never their name, to the markers of its question or paper. An answer already marked stays as it is. The exam’s staff, until the marks are finalised.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/record-responses` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ResponsesRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "responses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "answer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "maxItems": 10
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 8000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "learnerId",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "responses"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "recorded": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "scripts": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "recorded",
+    "scripts"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Maria’s first two answers
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","responses":[{"learnerId":"p_maria","position":1,"answer":{"choices":[2]}},{"learnerId":"p_maria","position":2,"answer":{"text":"3/4"}}]}
+```
+
+## `assess.release_results`
+
+Release the finalised results to the learners and their families — only ever by this person’s action — and write each into the gradebook of their class, in the category named (the score as a share of the paper’s points, in the class’s scale). A period of the gradebook locked before the exam needs a reason. The identities are revealed with it. A teacher of every class concerned, or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/release-results` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ResultsReleased`, `GradeRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,40}$"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId",
+    "revision",
+    "category"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "setup": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "blind": {
+          "type": "boolean"
+        },
+        "allocation": {
+          "enum": [
+            "question",
+            "paper"
+          ]
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcomeId": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "markers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "outcomeId",
+              "level",
+              "markers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rubrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          "points": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "levels"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "itemId",
+              "criteria"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "second": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "percent",
+            "threshold"
+          ],
+          "additionalProperties": false
+        },
+        "appealDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "marking",
+            "finalised",
+            "released"
+          ]
+        },
+        "revealed": {
+          "type": "boolean"
+        },
+        "revealedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revealedEarly": {
+          "type": "boolean"
+        },
+        "finalisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "releasedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "examId",
+        "blind",
+        "allocation",
+        "status",
+        "revealed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "released": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entries": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "setup",
+    "released",
+    "entries"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Release into “tests”
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","revision":5,"category":"tests"}
+```
+
+## `assess.reveal_identities`
+
+Reveal which learner wrote which script. After the marks are finalised, as a step of its own; before that only with a reason, recorded as an early reveal in the audit and the event. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/reveal-identities` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `IdentitiesRevealed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "tenantId",
+    "examId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "setup": {
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "blind": {
+          "type": "boolean"
+        },
+        "allocation": {
+          "enum": [
+            "question",
+            "paper"
+          ]
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outcomeId": {
+                "type": "string",
+                "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+              },
+              "level": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "markers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "outcomeId",
+              "level",
+              "markers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rubrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          "points": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "levels"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "itemId",
+              "criteria"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "second": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "percent",
+            "threshold"
+          ],
+          "additionalProperties": false
+        },
+        "appealDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "marking",
+            "finalised",
+            "released"
+          ]
+        },
+        "revealed": {
+          "type": "boolean"
+        },
+        "revealedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revealedEarly": {
+          "type": "boolean"
+        },
+        "finalisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "releasedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "examId",
+        "blind",
+        "allocation",
+        "status",
+        "revealed",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "early": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "setup",
+    "early"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): After the lock
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123"}
+```
+
+Example (admin): Early, for a suspected copy
+
+```json
+{"tenantId":"tn_abc123","examId":"ex_abc123","reason":"Two scripts identical: the oral check needs the names"}
+```
+
+## `assess.review_appeal`
+
+Take an appeal under review, by a reviewer who did not mark the item — the caller, or the member of the exam’s staff named. Only when nobody else can, one who marked it reviews, and the appeal says so. The exam’s staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/review-appeal` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `AppealUnderReview` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "appealId": {
+      "type": "string",
+      "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "reviewerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "appealId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appeal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xa_[A-Za-z0-9_-]{6,64}$"
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "reason": {
+          "type": "string"
+        },
+        "filedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "filedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "status": {
+          "enum": [
+            "submitted",
+            "under_review",
+            "upheld",
+            "rejected"
+          ]
+        },
+        "reviewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sameMarker": {
+          "type": "boolean"
+        },
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "decidedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "decidedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "examId",
+        "learnerId",
+        "position",
+        "reason",
+        "filedAt",
+        "status",
+        "before",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "appeal"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Nikos reviews it
+
+```json
+{"tenantId":"tn_abc123","appealId":"xa_abc123","revision":1,"reviewerId":"p_nikos"}
+```
+
+## `assess.review_item_flag`
+
+Say what a flag on an item’s version means: accepted (the item needs a new version or retiring — made in the bank with assess.add_items, never by itself) or dismissed, with a note. A member of staff.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C8 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assess/review-item-flag` |
+| MCP | — |
+| Scopes | `assess:write` |
+| Emits | `ItemFlagReviewed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+    },
+    "flag": {
+      "enum": [
+        "too_easy",
+        "too_hard",
+        "negative_discrimination",
+        "low_discrimination",
+        "distractor_unused"
+      ]
+    },
+    "decision": {
+      "enum": [
+        "accepted",
+        "dismissed"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "tenantId",
+    "itemId",
+    "version",
+    "examId",
+    "flag",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "flag": {
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "pattern": "^xi_[A-Za-z0-9_-]{6,64}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "examId": {
+          "type": "string",
+          "pattern": "^ex_[A-Za-z0-9_-]{6,64}$"
+        },
+        "flag": {
+          "enum": [
+            "too_easy",
+            "too_hard",
+            "negative_discrimination",
+            "low_discrimination",
+            "distractor_unused"
+          ]
+        },
+        "value": {
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "accepted",
+            "dismissed",
+            "cleared"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "raisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reviewedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "itemId",
+        "version",
+        "examId",
+        "flag",
+        "value",
+        "status",
+        "raisedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "flag"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): A warm-up item: meant to be easy
+
+```json
+{"tenantId":"tn_abc123","itemId":"xi_abc123","version":2,"examId":"ex_abc123","flag":"too_easy","decision":"dismissed","note":"Warm-up"}
 ```
 
 ## `assess.schedule`

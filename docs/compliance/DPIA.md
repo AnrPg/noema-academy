@@ -491,6 +491,24 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   it all.
 - **Residual:** low. **Decision:** go.
 
+### S1-MARK
+
+- **Processing:** learners' answers to a school's exams under anonymous codes, their marks (with who gave them, when, the
+  rubric levels and the history of changes), results per item and in total, the release into the gradebook, appeals by
+  learners or guardians and their decisions, and item analysis over the scripts (ADR 089).
+- **Risks:** a marker biased by knowing whose paper it is; a mark changed without trace; results shown before a person
+  released them, or to the wrong people; a learner identified through statistics of a small group; markers or teachers
+  judged by their learners' results; an appeal decided by the person who gave the mark.
+  **Measures:** the code ↔ learner link is in one table markers cannot read; the staff see names only after the reveal,
+  an early one with a reason kept and audited; marks are insert-only (row-level security grants no update or delete),
+  each change names the mark it replaces and why; final marks are locked; results reach learners and guardians only
+  through a person's release (row-level security on the script's status); appeals are reviewed by someone who did not mark
+  the answer where possible and a regrade keeps the original; item analysis shows nothing under five scripts and names no
+  learner, marker or teacher; events carry ids and counts only; erasure deletes the learner's scripts, answers, marks and
+  appeals and anonymises markers and reviewers on the rest; scripts, answers, marks and appeals are part of the learner's
+  export; the tenant's switch `exams` hides it all.
+- **Residual:** low. **Decision:** go.
+
 ### S1-OFF
 
 - **Processing:** a member of the staff's office hours and the bookings of their slots by learners, guardians (for

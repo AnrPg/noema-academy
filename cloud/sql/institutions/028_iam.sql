@@ -303,6 +303,10 @@ begin
     ('oral_checks',           'select to_jsonb(t) from inst.oral_checks t where t.tenant_id = $1 and t.learner_id = $2'),
     ('exam_sittings',         'select to_jsonb(t) - ''accommodations_sealed'' from inst.exam_sittings t where t.tenant_id = $1 and t.learner_id = $2'),
     ('exam_marks',            'select to_jsonb(t) from inst.exam_marks t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('exam_scripts',          'select to_jsonb(t) from inst.exam_scripts t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('exam_responses',        'select to_jsonb(t) from inst.exam_responses t join inst.exam_scripts x on x.tenant_id = t.tenant_id and x.exam_id = t.exam_id and x.code = t.code where t.tenant_id = $1 and x.learner_id = $2'),
+    ('exam_scores',           'select to_jsonb(t) from inst.exam_scores t join inst.exam_scripts x on x.tenant_id = t.tenant_id and x.exam_id = t.exam_id and x.code = t.code where t.tenant_id = $1 and x.learner_id = $2'),
+    ('exam_appeals',          'select to_jsonb(t) from inst.exam_appeals t where t.tenant_id = $1 and t.learner_id = $2'),
     ('office_hours',          'select to_jsonb(t) from inst.office_hours t where t.tenant_id = $1 and t.staff_id = $2'),
     ('office_bookings',       'select to_jsonb(t) from inst.office_bookings t where t.tenant_id = $1 and (t.staff_id = $2 or t.attendee_id = $2 or t.booked_by = $2)'),
     ('staff_profiles',        'select to_jsonb(t) from inst.staff_profiles t where t.tenant_id = $1 and t.person_id = $2')

@@ -67,6 +67,7 @@ tasks here in the same way before it closes.
 | L4-ICS | no AI system | yes | low | P29 |
 | S1-ASG | no AI system | yes | medium | P26 |
 | S1-ASM | no AI system | yes | high | P27 |
+| S1-MARK | no AI system | yes | high | P30 |
 | S1-OFF | no AI system | yes | low | P28 |
 
 ## Tasks
@@ -485,6 +486,24 @@ tasks here in the same way before it closes.
   changes what is measured and give every mark; results reach a learner only once a person releases them (S1-MARK); no
   proctoring (no camera, voice or emotion inference): variants and a short oral check stand in for it; every change and
   every refusal is in the audit log.
+
+### S1-MARK
+
+- **AI Act:** no AI system. Marking an exam, blind marking under codes, moderation, the release of results, appeals and
+  item analysis (ADR 089): people give every mark that needs judgement; the key marks choice items and short answers that
+  match it, a fixed rule; item analysis is classical statistics a person reads. It sits in the context of Annex III point 3
+  (evaluating learning outcomes): should a later task let a model propose marks, they come as drafts a person approves
+  and that task is classed again. No proctoring.
+- **Personal data:** yes. Each learner's answers, marks with their markers and history, results, appeals and their
+  decisions (learners may be under 18; guardians appeal for them); markers' names on their marks.
+- **Risk:** high. A wrong, biased or lost mark decides a learner's progress. Blind marking under codes (markers never read
+  which learner has which code; an early reveal needs a reason and is audited as such); a sample marked twice with a
+  disagreement threshold and an agreed mark; marks never overwritten (a change names the mark it replaces and why); marks
+  locked when final; release only by a person's call, into the gradebook; appeals within a window, reviewed by someone
+  who did not mark the answer where possible, a regrade replacing (not erasing) the mark and correcting the gradebook
+  with its reason; no figure about fewer than five learners; no figure compares markers or teachers.
+- **Oversight:** people set up, mark, moderate, finalise, reveal, release, review and decide; an agent's or a service's
+  change is refused; item flags only inform the bank's authors, who decide; every change and refusal is audited.
 
 ### S1-OFF
 
