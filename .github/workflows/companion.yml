@@ -216,7 +216,8 @@ jobs:
         working-directory: companion
       - name: the packs bucket the Helper downloads task files from (repository variable NOEMA_PACKS_URL; review C3)
         shell: bash
-        env: { NOEMA_PACKS_URL: '${{ vars.NOEMA_PACKS_URL }}' }
+        # production's public packs bucket (owner, 2026-12-26); a repository variable NOEMA_PACKS_URL overrides it
+        env: { NOEMA_PACKS_URL: "${{ vars.NOEMA_PACKS_URL || 'https://auth.noema-academy.com/storage/v1/object/public/noema-public' }}" }
         run: |
           case "$NOEMA_PACKS_URL" in
             https://*) echo "NOEMA_PACKS_URL=$NOEMA_PACKS_URL" >> "$GITHUB_ENV" ;;
