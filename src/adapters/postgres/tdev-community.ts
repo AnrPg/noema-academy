@@ -169,6 +169,11 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
       );
       return { ...out, plans: pair(p) };
     },
+    async lockProgress(tenantId) {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('tdev_progress:' || $1 || ':' || inst.current_person(), 0))", [
+        tenantId,
+      ]);
+    },
     async progressHead(tenantId) {
       const rows = await tx.query<{ tenant_id: string; person_id: string; engine: string; stamp: SourceStamp; refreshed_at: Num }>(
         'select tenant_id, person_id, engine, stamp, refreshed_at from inst.tdev_progress_heads where tenant_id = $1 and person_id = inst.current_person()',

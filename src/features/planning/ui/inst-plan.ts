@@ -602,8 +602,9 @@ export class TeachPlan extends PlanScreen {
         : []),
       { label: this.t('inst.plan.policy.title'), icon: 'info', href: c.href('teach.policy', { planId: p.id }) },
       // UI-6: a colleague or a mentor observes the lesson of this plan (docs/adr/100); the training screen asks — only
-      // where the person trains and training is on (review R1-14)
-      ...(p.status === 'discarded' || !this.#observes
+      // where the person trains and training is on (review R1-14), on a plan they made or of a class they teach, the
+      // only plans the server takes (review R2-02)
+      ...(p.status === 'discarded' || !this.#observes || (p.madeBy !== c.person && !this.#teaches)
         ? []
         : [
             {

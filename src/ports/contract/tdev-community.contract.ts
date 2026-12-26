@@ -120,6 +120,11 @@ export function communityContract(name: string, make: TenancyFactory): void {
       for (const p of ['u', 'o']) assert.deepEqual(await run(p, tx => tx.tdevCommunity.progressRecords(TN)), [], `${p} reads none`);
 
       const head = { tenantId: TN, personId: 't', engine: 'tdev-progress@1', stamp, refreshedAt: T0 };
+      // the fold's lock: held to the end of the transaction, and taken again in the same one without waiting (review R2-01)
+      await run('t', async tx => {
+        await tx.tdevCommunity.lockProgress(TN);
+        await tx.tdevCommunity.lockProgress(TN);
+      });
       await run('t', tx => tx.tdevCommunity.saveProgressHead(head));
       await run('t', tx => tx.tdevCommunity.saveProgressHead({ ...head, refreshedAt: T0 + 5 }));
       assert.equal((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.refreshedAt, T0 + 5);

@@ -2,9 +2,10 @@
  * The pieces the phase-6 simulation screens share (UI-6, docs/adr/098 §The screens): a virtual class, a practicum and a
  * difficult conversation.
  *  · tabsOf — tabs with the keyboard of a tablist (arrows, Home, End), the panel below;
- *  · levelOf / levelText — a criterion of a run in words, never a number: where the run lies between the engine's
+ *  · levelOf / levelList — a criterion of a run in words, never a number: where the run lies between the engine's
  *    reference plays of the same seed (UI-6's rule: training measures the teacher privately, in words);
- *  · seatNo — a virtual learner's number from their seat (s07 → 7).
+ *  · seatNo — a virtual learner's number from their seat (s07 → 7);
+ *  · T6Screen — the screens' base: the area's CSS and the run's ⓘ.
  */
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -105,8 +106,6 @@ const dots = (l: Level): TemplateResult => html`<span class=${'t6-dots t6-' + l}
 
 /** a virtual learner's number from their seat: s07 → 7 */
 export const seatNo = (seat: string): number => Number(seat.replace(/\D/g, '')) || 0;
-/** a table's number from its id: t3 → 3 */
-export const tableNo = seatNo;
 
 /** a phase-6 simulation screen: the training screen with this sheet too, and the view it shows */
 export class T6Screen extends TrainScreen {

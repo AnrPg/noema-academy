@@ -112,6 +112,10 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         plans: plans ? stampOf(published.map(p => p.publishedAt ?? 0)) : null,
       });
     },
+    lockProgress() {
+      // one transaction at a time in memory: nothing to wait for
+      return Promise.resolve();
+    },
     progressHead(tenantId) {
       const h = db.t.tdevHeads.get(k(tenantId, me));
       return Promise.resolve(h && rowAllowed(P.head.select, own(h), f) ? h : null);

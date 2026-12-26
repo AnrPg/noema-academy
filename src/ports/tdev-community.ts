@@ -32,6 +32,12 @@ export interface CommunityStore {
    * entries, and (`plans`) their own published lesson plans (by publication); null for plans when not asked.
    */
   progressStamp(tenantId: string, plans: boolean): Promise<SourceStamp>;
+  /**
+   * Hold the person's progress fold in the tenant until the transaction ends, so two folds at once (the training home asks
+   * for the rehearsal and the progress side by side) do not both append the same changed records; read the head again
+   * after it (docs/adr/100).
+   */
+  lockProgress(tenantId: string): Promise<void>;
   /** The person's head (null: never folded). */
   progressHead(tenantId: string): Promise<ProgressHead | null>;
   /** Write the person's head (one per person and tenant: replaces it). */

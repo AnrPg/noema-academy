@@ -32,7 +32,10 @@ common rubric, practice groups per subject, and badges a teacher may later carry
 - **The head** (`inst.tdev_progress_heads`, one per teacher) keeps the engine and a stamp of the sources (the count and
   latest change of the runs, study entries and plans). A read compares it with the sources' own stamp and the engine in
   force: equal, it answers the kept records; different (new source rows, or a new engine version), it folds again and
-  appends only the records that changed. So a new engine recomputes everything and the old records stay as history. A
+  appends only the records that changed. So a new engine recomputes everything and the old records stay as history.
+  Two folds of the same teacher at once (the training home asks for the rehearsal and the progress side by side) wait
+  for each other on a lock held to the end of the transaction (`lockProgress`, an advisory lock per tenant and teacher
+  on PostgreSQL), and the second reads the head again, so it appends nothing the first already did (review R2-01). A
   read writes no event (records are derived, not facts) and no audit entry (practice is not audited).
 - **Units are the pedagogy catalogue's terms** (the newest release's; their names in the reader's language). Per unit:
   `learned` (first study entry), `practised` (runs that practised the term, each scenario and seed counted once, ADR
