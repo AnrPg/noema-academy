@@ -104,3 +104,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [098](098-virtual-class-practicum-difficult-conversations.md) | Teacher training: a virtual class, a virtual practicum and difficult conversations | accepted |
 | [099](099-teacher-reflection-indications-and-weekly-advisor.md) | Teacher reflection, indications from the class and the weekly advisor | accepted |
 | [100](100-teacher-progress-observation-groups-badges.md) | Teacher progress as derived records, peer observation, practice groups and training badges | accepted |
+| [101](101-graduation-rules-audit-and-what-if.md) | Graduation rules, the degree audit and what-if | accepted |
+| [102](102-transcripts.md) | Transcripts: a signed snapshot printed as PDF | accepted |

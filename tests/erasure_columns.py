@@ -151,6 +151,8 @@ NOT_EXPORTED = {
     'lti_platforms': "registered as staff (a tenant's learning platforms, docs/adr/092)",
     'lti_launches': "a launch's facts while the app takes it, kept at most a day; the person's link is the lti_accounts part (docs/adr/092)",
     'lti_scores': "copies of the learner's grade entries (the grade_entries part) on their way to a learning platform (docs/adr/092)",
+    'grad_rules': "a programme's graduation rule, written as staff (docs/adr/101); no learner named",
+    'grad_rule_versions': "a published version of a programme's rule, written as staff (docs/adr/101); no learner named",
     'courses': "the school's catalogue, written as staff (docs/adr/093); no learner named",
     'programmes': "the school's catalogue, written as staff (docs/adr/093); no learner named",
     'course_sections': "a class offered as a section, by staff (docs/adr/093); the learner's places are their enrolments",

@@ -71,7 +71,8 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 // exam: a school's exams, item bank, variants and oral sheets (i18n/inst-exam, docs/adr/087);
 // diagnosis: the diagnosis after an exam's score is final (i18n/inst-diagnosis, docs/adr/090);
 // lti: the LTI launch pages and refusals (i18n/inst-lti, docs/adr/092);
-// programme: the school's learning aggregates (i18n/inst-programme, docs/adr/096)
+// programme: the school's learning aggregates (i18n/inst-programme, docs/adr/096);
+// cred: graduation rules' refusals and the transcript's words (i18n/inst-cred, docs/adr/101, 102)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',
@@ -96,6 +97,7 @@ const INST_AREAS: ReadonlySet<string> = new Set([
   'programme',
   'lrs',
   'wellbeing',
+  'cred',
 ]);
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');

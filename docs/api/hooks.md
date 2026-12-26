@@ -586,12 +586,13 @@ Input:
           "WellbeingRulesSet",
           "WellbeingScanned",
           "WellbeingSuggested",
+          "WhatIfScenarioSaved",
           "WorkloadWarningRaised",
           "XapiExportRequested"
         ]
       },
       "minItems": 1,
-      "maxItems": 262
+      "maxItems": 263
     },
     "description": {
       "type": "string",

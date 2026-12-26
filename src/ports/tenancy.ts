@@ -22,6 +22,7 @@ import type { ProgrammeStore } from './programmes.ts';
 import type { CaseLinkStore } from './case-links.ts';
 import type { PortfolioStore } from './portfolio.ts';
 import type { LtiStore } from './lti.ts';
+import type { GraduationStore } from './graduation.ts';
 import type { SchoolReportsStore } from './school-reports.ts';
 import type { LrsStore } from './lrs.ts';
 import type { WellbeingStore } from './wellbeing.ts';
@@ -207,6 +208,8 @@ export interface TenancyTx {
   readonly lti: LtiStore;
   /** the course catalogue, programmes, sections and course registration (U1-PROG, docs/adr/093) */
   readonly programmes: ProgrammeStore;
+  /** graduation rules and their versions, what-if scenarios and transcripts (U1-GRAD, docs/adr/101, 102) */
+  readonly graduation: GraduationStore;
   /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/094) */
   readonly caseLinks: CaseLinkStore;
   /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/095) */
