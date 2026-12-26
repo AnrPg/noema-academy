@@ -467,6 +467,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
 
   /** what a credential's view shows (with the PDF when asked and kept) */
   const credentialView = async (
+    tx: TenancyTx,
     c: Credential,
     institution: string,
     o: { pdf?: boolean; full?: boolean } = {},
@@ -508,8 +509,8 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           holderName: c.holderName,
           achievement: c.achievement,
           language: c.language,
-          issuedOn: await dayIn(c.tenantId, c.issuedAt),
-          validUntil: c.validUntil !== null ? await dayIn(c.tenantId, c.validUntil) : null,
+          issuedOn: await dayIn(tx, c.tenantId, c.issuedAt),
+          validUntil: c.validUntil !== null ? await dayIn(tx, c.tenantId, c.validUntil) : null,
           words: c.words,
           kid: c.kid,
           signature: c.jwt.split('.')[2] ?? '',
@@ -522,14 +523,10 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     }
     return out;
   };
-  /** the day in the institution's time (the PDF prints it so) */
-  const zones = new Map<string, string>();
-  const dayIn = async (tenantId: string, at: number): Promise<string> => {
-    let tz = zones.get(tenantId);
-    if (!tz) {
-      tz = await d.transact(NOBODY, async tx => (await tx.org.settings(tenantId))?.timeZone ?? 'UTC').catch(() => 'UTC');
-      zones.set(tenantId, tz);
-    }
+  /** the day in the institution's time (the PDF prints it so), read in the caller's unit of work */
+  const dayIn = async (tx: TenancyTx, tenantId: string, at: number): Promise<string> => {
+    const tenant = await tx.tenancy.getTenant(tenantId);
+    const tz = tenant ? await timeZone(tx, tenant) : ((await tx.org.settings(tenantId))?.timeZone ?? 'UTC');
     return localDay(at, tz);
   };
 
@@ -817,7 +814,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
             signer,
           );
           events.push(r.ev);
-          credentialsOut.push(await credentialView(r.c, tenant.name));
+          credentialsOut.push(await credentialView(tx, r.c, tenant.name));
           return r.c;
         };
         const changed = (a: Award): void => {
@@ -1119,7 +1116,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           signer,
         );
         events.push(one.ev);
-        const view = await credentialView(one.c, tenant.name, { full: people.length === 1 });
+        const view = await credentialView(tx, one.c, tenant.name, { full: people.length === 1 });
         if (one.pdf && people.length === 1) view['pdf'] = toBase64(one.pdf);
         out.push(view);
       }
@@ -1156,7 +1153,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           const all = await tx.credentials.mine();
           const names = new Map<string, string>();
           for (const c of all) if (!names.has(c.tenantId)) names.set(c.tenantId, (await tx.credentials.issuer(c.tenantId))?.name ?? '');
-          return ok({ data: { credentials: await Promise.all(all.map(c => credentialView(c, names.get(c.tenantId) ?? ''))) } });
+          return ok({ data: { credentials: await Promise.all(all.map(c => credentialView(tx, c, names.get(c.tenantId) ?? ''))) } });
         }
         const g = await gate(tx, ctx, op, input.tenantId);
         if (!g.ok) return g;
@@ -1201,7 +1198,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         if (input.credentialId) {
           const c = (await tx.credentials.credentials(tenant.id, { ids: [input.credentialId] }))[0];
           if (!c) return err(notFound('credential', input.credentialId));
-          return ok({ data: { credential: await credentialView(c, tenant.name, { full: true, pdf: input.pdf ?? false }) } });
+          return ok({ data: { credential: await credentialView(tx, c, tenant.name, { full: true, pdf: input.pdf ?? false }) } });
         }
         const personId = input.personId ?? (input.microId ? undefined : ctx.principal.id);
         if (personId && !(await mayRead(tx, ctx, tenant.id, personId, null))) return notAllowed(tx, ctx, tenant.id, op, personId);
@@ -1211,7 +1208,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           ...(input.microId ? { microId: input.microId } : {}),
           limit: 1000,
         });
-        return ok({ data: { credentials: await Promise.all(list.map(c => credentialView(c, tenant.name))) } });
+        return ok({ data: { credentials: await Promise.all(list.map(c => credentialView(tx, c, tenant.name))) } });
       }),
   );
 
@@ -1457,9 +1454,9 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         title: f.title,
         ...(f.holderName ? { holderInitials: initials(f.holderName) } : {}),
         ...(input.name && f.holderName ? { nameMatches: sameName(f.holderName, input.name) } : {}),
-        issuedOn: await dayIn(f.tenantId, f.issuedAt),
-        ...(f.validUntil !== null ? { validUntil: await dayIn(f.tenantId, f.validUntil) } : {}),
-        ...(f.revokedAt !== null ? { revokedOn: await dayIn(f.tenantId, f.revokedAt) } : {}),
+        issuedOn: await dayIn(tx, f.tenantId, f.issuedAt),
+        ...(f.validUntil !== null ? { validUntil: await dayIn(tx, f.tenantId, f.validUntil) } : {}),
+        ...(f.revokedAt !== null ? { revokedOn: await dayIn(tx, f.tenantId, f.revokedAt) } : {}),
         ...(f.revokeReason ? { revokeReason: f.revokeReason } : {}),
         signatureValid: genuine,
         ...(pdfDigest !== null ? { matchesIssued: pdfDigest === f.pdfDigest } : {}),
