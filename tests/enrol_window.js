@@ -269,12 +269,22 @@ const ok = (cond, what) => {
   ok(BULK_BODY_OPERATIONS.includes('plan.import_case_framework'), 'a CASE package takes the bulk body limits');
   ok(why(await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 't')) === 'not_allowed', 'a teacher imports no framework');
   ok(why(await run('plan.import_case_framework', { tenantId, package: { CFDocument: {} } }, 'o')) === 'case_invalid', 'a package that is not CASE says where');
+  const dry0r = await run('plan.import_case_framework', { tenantId, package: pkg('2025'), dryRun: true }, 'o');
+  const dry0 = data(dry0r);
+  ok(dry0?.status === 'preview' && dry0.preview.outcome === 'new' && dry0.preview.items.every(i => i.change === 'new') && !(await run('plan.list_frameworks', { tenantId }, 'o')).value?.frameworks?.length, 'a dry run previews a new framework and writes nothing (docs/adr/100)');
   const imp = data(await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 'o'));
   ok(imp?.status === 'created' && imp.outcomes === 2 && imp.mapped === 1, 'a CFPackage becomes a framework of 2 outcomes, its exactMatchOf an outcome map (FrameworkImported)');
   const same = await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 'o');
   ok(data(same)?.status === 'unchanged' && data(same).framework.id === imp.framework.id, 'the same package again changes nothing (keyed by its CASE identifiers)');
   const extra = [{ identifier: 'it-3', uri: 'u', fullStatement: 'Energy', humanCodingScheme: 'PHY.2', CFDocumentURI: link('doc-phy'), lastChangeDateTime: T }];
   ok(why(await run('plan.import_case_framework', { tenantId, package: pkg('2025', extra) }, 'o')) === 'version_taken', 'other content under the same version is refused');
+  const changed = JSON.parse(JSON.stringify(pkg('2026', extra)));
+  changed.CFItems[0].fullStatement = 'Forces, motion and momentum';
+  changed.CFItems.splice(1, 1);
+  const dry = data(await run('plan.import_case_framework', { tenantId, package: changed, dryRun: true }, 'o'));
+  const ch = Object.fromEntries((dry?.preview?.items ?? []).map(i => [i.caseId, i.change]));
+  ok(dry?.preview?.outcome === 'update' && ch['it-1'] === 'changed' && ch['it-3'] === 'new' && dry.preview.gone.map(g => g.caseId).join() === 'it-2' && dry.preview.items[0].before.text === 'Forces and motion', 'a dry run of a new version: changed, new and gone, item by item');
+  ok(data(await run('plan.import_case_framework', { tenantId, package: pkg('2025'), dryRun: true }, 'o'))?.preview?.outcome === 'unchanged', 'a dry run of the same package: unchanged');
   const v2 = data(await run('plan.import_case_framework', { tenantId, package: pkg('2026', extra) }, 'o'));
   ok(v2?.status === 'created' && v2.outcomes === 3 && v2.framework.id !== imp.framework.id, 'a new version is a new framework');
 

@@ -298,20 +298,47 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.import_case_framework',
     context: 'C5',
     summary:
-      'Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. By a manager.',
+      'Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. dryRun: nothing is written; the answer says, item by item, what is new, changed or the same against the newest framework the same CASE document became, and what is gone (the screens’ preview, docs/adr/100). By a manager.',
     audiences: ['admin'],
     // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
     bulkBody: true,
-    input: obj({ tenantId: TENANT_ID, package: { type: 'object', description: 'a CASE 1.1 CFPackage' } }, ['tenantId', 'package']),
+    input: obj({ tenantId: TENANT_ID, package: { type: 'object', description: 'a CASE 1.1 CFPackage' }, dryRun: bool() }, [
+      'tenantId',
+      'package',
+    ]),
     output: obj(
       {
         framework,
-        status: oneOf(['created', 'unchanged']),
+        status: oneOf(['created', 'unchanged', 'preview']),
         outcomes: COUNT,
         associations: COUNT,
         mapped: COUNT,
+        /** dryRun: what the import would do against the newest framework this CASE document became (docs/adr/100) */
+        preview: obj(
+          {
+            name: str(),
+            version: str(),
+            /** new: never imported; update: a new version of a document imported before; unchanged; version_taken */
+            outcome: oneOf(['new', 'update', 'unchanged', 'version_taken']),
+            previous: obj({ id: FRAMEWORK_ID, version: str() }, ['id', 'version']),
+            items: arr(
+              obj(
+                {
+                  caseId: str(),
+                  code: str(),
+                  text: str(),
+                  change: oneOf(['new', 'changed', 'same']),
+                  before: obj({ code: str(), text: str() }, ['code', 'text']),
+                },
+                ['caseId', 'code', 'text', 'change'],
+              ),
+            ),
+            gone: arr(obj({ caseId: str(), code: str(), text: str() }, ['caseId', 'code', 'text'])),
+          },
+          ['name', 'version', 'outcome', 'items', 'gone'],
+        ),
       },
-      ['framework', 'status', 'outcomes', 'associations'],
+      ['status', 'outcomes', 'associations'],
     ),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['FrameworkImported'],
