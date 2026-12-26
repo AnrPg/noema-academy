@@ -99,7 +99,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/create_roadmap.ts` | 115 | 28 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/link_roadmap_steps.ts` | 99 | 24 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/save_roadmap_translation.ts` | 83 | 20 | with each answer of the tool | 1 | 1 |  |
-| `docs/LANGUAGES.md` | 251,781 | 62,945 | when the agent reads it (skill references/, connector guide) | 1,198 | 698 | L.package (§10.2), L.task |
+| `docs/LANGUAGES.md` | 252,231 | 63,057 | when the agent reads it (skill references/, connector guide) | 1,199 | 699 | L.package (§10.2), L.task |
 | `tools/CONTENT_SPEC.md` | 86,270 | 21,567 | when the agent reads it (skill references/, connector guide) | 567 | 395 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
 | `docs/CURRICULUM.md` | 55,589 | 13,897 | when the agent reads it (skill references/, connector guide) | 323 | 190 | shape, dag, audit, expand, plan, next, import |
 | `docs/library/law.md` | 49,597 | 12,399 | when the agent reads it (skill references/, connector guide) | 629 | 173 |  |
@@ -154,7 +154,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/INTERACTIVE_SIMEXPR.md` | 7,031 | 1,757 | when the agent reads it (skill references/, connector guide) | 69 | 31 |  |
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
-| `docs/ARCHITECTURE.md` | 81,673 | 20,418 | not shipped to agents (repository docs) | 476 | 215 |  |
+| `docs/ARCHITECTURE.md` | 81,780 | 20,445 | not shipped to agents (repository docs) | 476 | 216 |  |
 | `docs/i18n.md` | 63,368 | 15,842 | not shipped to agents (repository docs) | 440 | 261 |  |
 | `docs/UI_MAP.md` | 48,191 | 12,047 | not shipped to agents (repository docs) | 367 | 156 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
