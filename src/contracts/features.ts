@@ -17,7 +17,8 @@
  * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
  * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
- * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091), and
+ * programmes, courses with their ECTS credits and course registration (`programmes`, docs/adr/099).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -48,6 +49,7 @@ export const FEATURES = [
   'progress_reports',
   'normalisation',
   'portfolio',
+  'programmes',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -78,6 +80,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'plan.list_outcomes',
     'plan.list_frameworks',
     'plan.get_outcome_coverage',
+    'plan.import_case_framework',
     'plan.create_lesson_plan',
     'plan.update_lesson_plan',
     'plan.get_lesson_plan',
@@ -351,6 +354,21 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.update_portfolio_piece',
     'report.comment_portfolio_piece',
     'report.export_portfolio',
+  ],
+  // programmes, courses with their ECTS, sections and course registration (docs/adr/099); the CASE import of outcome
+  // frameworks is lesson planning's (`plan`)
+  programmes: [
+    'enrol.define_course',
+    'enrol.list_courses',
+    'enrol.define_programme',
+    'enrol.list_programmes',
+    'enrol.admit_to_programme',
+    'enrol.offer_section',
+    'enrol.set_registration_setting',
+    'enrol.check_eligibility',
+    'enrol.enrol_in_section',
+    'enrol.drop_section',
+    'enrol.get_programme_progress',
   ],
 };
 

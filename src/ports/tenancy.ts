@@ -18,6 +18,8 @@ import type { TutoringStore } from './tutoring.ts';
 import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
 import type { GradesStore } from './grades.ts';
+import type { ProgrammeStore } from './programmes.ts';
+import type { CaseLinkStore } from './case-links.ts';
 import type { PortfolioStore } from './portfolio.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
@@ -192,6 +194,10 @@ export interface TenancyTx {
   readonly grades: GradesStore;
   /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
   readonly portfolio: PortfolioStore;
+  /** the course catalogue, programmes, sections and course registration (U1-PROG, docs/adr/099) */
+  readonly programmes: ProgrammeStore;
+  /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/100) */
+  readonly caseLinks: CaseLinkStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

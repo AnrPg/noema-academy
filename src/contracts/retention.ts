@@ -282,5 +282,7 @@ export const EXPORT_PARTS = [
   'normalised_marks',
   'portfolio_pieces',
   'portfolio_comments',
+  // C3 programmes (U1-PROG, docs/adr/099): the person's places in programmes (their sections are their enrolments)
+  'programme_members',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

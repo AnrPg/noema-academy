@@ -7,6 +7,7 @@ import { auditAnchorContract, auditContract } from '../../ports/contract/audit.c
 import { consentContract } from '../../ports/contract/consent.contract.ts';
 import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
+import { programmesContract } from '../../ports/contract/programmes.contract.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
 import { notifyContract } from '../../ports/contract/notify.contract.ts';
@@ -104,6 +105,7 @@ auditContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 consentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 retentionContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 enrolmentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+programmesContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 classroomContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 shareContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 notifyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);

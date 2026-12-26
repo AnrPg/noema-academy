@@ -142,6 +142,10 @@ NOT_EXPORTED = {
     'grade_rules': "a setting of the school or a unit, made as staff (docs/adr/091)",
     'warning_reviews': "the staff's review of a suggestion that is never shown to the learner or their family (docs/adr/091); the school answers an access request about it as the controller",
     'normalisation_runs': "made as staff: a method and group statistics, no learner named; the learner's adjusted marks are the normalised_marks part",
+    'courses': "the school's catalogue, written as staff (docs/adr/099); no learner named",
+    'programmes': "the school's catalogue, written as staff (docs/adr/099); no learner named",
+    'course_sections': "a class offered as a section, by staff (docs/adr/099); the learner's places are their enrolments",
+    'registration_settings': "a setting of the school or a section, made as staff (docs/adr/099)",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

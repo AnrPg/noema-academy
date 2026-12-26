@@ -684,6 +684,23 @@ begin
       execute 'update inst.normalised_marks set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('normalised_marks_applied_by', n);
     end if;
+    -- programmes and course registration (060_programmes.sql): the person's places in programmes go (their section
+    -- enrolments are the enrolments' own, above); their name on the courses, programmes, sections, settings and
+    -- admissions they wrote stays for the school, anonymised
+    if to_regclass('inst.programme_members') is not null then
+      execute 'delete from inst.programme_members where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('programme_members', n);
+      execute 'update inst.programme_members set admitted_by = $3 where tenant_id = $1 and admitted_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('programme_members_admitted_by', n);
+      execute 'update inst.courses set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('courses_updated_by', n);
+      execute 'update inst.programmes set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('programmes_updated_by', n);
+      execute 'update inst.course_sections set offered_by = $3 where tenant_id = $1 and offered_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('course_sections_offered_by', n);
+      execute 'update inst.registration_settings set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('registration_settings_set_by', n);
+    end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
     -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention

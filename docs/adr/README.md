@@ -95,3 +95,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [089](089-marking-blind-appeals-item-analysis.md) | Marking a school's exams: blind marking, moderation, release, appeals and item analysis | accepted |
 | [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |
 | [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |
+| [099](099-programmes-ects-and-course-registration.md) | Programmes, ECTS and course registration | accepted |
+| [100](100-case-frameworks-into-learning-outcomes.md) | CASE 1.1 frameworks into learning outcomes | accepted |

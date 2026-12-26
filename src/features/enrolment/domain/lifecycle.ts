@@ -7,7 +7,8 @@
  *   active ──graduate──▶ graduated
  *   active ──transfer──▶ transferred (to another part of the school: a new enrolment continues it; out: it ends)
  *   active ──change_section──▶ moved (a new enrolment in the other section continues it)
- *   withdrawn | graduated | transferred | moved ──archive──▶ archived
+ *   withdrawn | graduated | transferred | moved | dropped ──archive──▶ archived
+ *   (a course section's enrolment is dropped by enrol.drop_section, U1-PROG: domain/registration.ts)
  *
  * Every change needs a reason. Anything else is refused with a rule that says, in plain words, why and what to do instead
  * (`inst.enrol.problem.<rule>`, i18n/inst-enrol; the English here is the error's message).
@@ -32,6 +33,7 @@ const STATE_WORDS: Readonly<Record<EnrolmentState, string>> = {
   graduated: 'graduated',
   transferred: 'transferred',
   moved: 'moved to another section',
+  dropped: 'dropped',
   archived: 'archived',
 };
 const ACTION_WORDS: Readonly<Record<LifecycleAction, string>> = {

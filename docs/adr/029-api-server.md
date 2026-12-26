@@ -134,8 +134,9 @@ to its end. The owner's decision stands: users may upload up to 250 MiB, the pla
 - The large limits apply only to the operations whose input carries bulk data. Each declares it in its descriptor
   (`capabilities.bulkBody`, or its own `capabilities.maxBodyBytes`), and `BULK_BODY_OPERATIONS` in
   `src/interfaces/body.ts` names the same set, which a test holds to the registry: `pedagogy.import_release` (a catalogue
-  release, the service only, its own 512 MiB), `plan.import_framework` (up to 2000 learning outcomes), `assign.submit` (a
-  learner's hand-in) and `learn.share_events` (up to 500 learning events from the device).
+  release, the service only, its own 512 MiB), `plan.import_framework` (up to 2000 learning outcomes),
+  `plan.import_case_framework` (a CASE 1.1 package of up to 2000 items and 10 000 associations, docs/adr/100),
+  `assign.submit` (a learner's hand-in) and `learn.share_events` (up to 500 learning events from the device).
 - On a bulk operation a person may send 250 MiB (`NOEMA_MAX_BODY_BYTES`), unless the operation is for the service only,
   and the service 500 MiB (`NOEMA_MAX_SERVICE_BODY_BYTES`) or the operation's own limit. Every other operation takes
   1 MiB from every signed-in caller (`NOEMA_MAX_SMALL_BODY_BYTES`), the limit all operations had before the owner's
@@ -179,7 +180,8 @@ the answer rather than a reset. The owner's decision stands: users may upload up
   of at most about 3.8 KiB and the event's own small data). A learner's files still go straight to the file store.
 - `NOEMA_OPERATION_BODY_BYTES` replaces such a limit too. On an operation that people call, the replaced limit holds for
   every signed-in caller; on a service-only operation it is still granted only to the service holding its scopes.
-- The large limits stay on `plan.import_framework` (a person 250 MiB, the service 500 MiB) and on
+- The large limits stay on `plan.import_framework` and `plan.import_case_framework` (a person 250 MiB, the service
+  500 MiB) and on
   `pedagogy.import_release` (the service, 512 MiB). So only a manager's or an operator's import can be large enough to
   block the event loop while it is parsed.
 - One caller holds at most a quarter of the budget at once (`BODY_SHARE_DIVISOR` in `src/interfaces/body.ts`), or the

@@ -210,6 +210,11 @@ const gradeRulesWriter: RowRule = {
   ],
 };
 
+/** U1-PROG: the office, or whoever may manage enrolments in the row's unit */
+const registrarOrUnit: RowRule = {
+  any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }],
+};
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
@@ -2345,6 +2350,62 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'portfolio_comments',
     select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
     insert: { all: [{ self: 'author_id' }, seesLearner] },
+  },
+  // ── programmes, courses and course registration (U1-PROG, docs/adr/099) ───────────────────────────────────────────
+  // the catalogue and the programmes: every member reads them; the office, or whoever may manage enrolments in the unit
+  // that keeps one, writes it
+  {
+    table: 'courses',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  {
+    table: 'programmes',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  // who is admitted to a programme: the learner, their guardians, whoever may see the learner (a unit role above one of
+  // their enrolments, a teacher of theirs now), the office; admitted by the office or a role in the programme's unit
+  {
+    table: 'programme_members',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    insert: { all: [{ self: 'admitted_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+  },
+  // a class offered as a section of a course: every member reads it; the office or a role in the class's unit offers it
+  {
+    table: 'course_sections',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'offered_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'offered_by' }, registrarOrUnit] },
+  },
+  // the settings of registration (the window, the capacity policy, overbooking): read by every member, set by the office
+  {
+    table: 'registration_settings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
+    update: registrar('tenant_id'),
+    updateCheck: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
+  },
+  // the CASE identifiers of an imported outcome framework (docs/adr/100): read by every member, written by a manager
+  // with the framework's import
+  {
+    table: 'case_links',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: manager('tenant_id'),
   },
 ];
 
