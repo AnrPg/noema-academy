@@ -30,7 +30,11 @@ const CAPTURE = 'captures/login.pcapng', EXPORT = 'exports/posts.pcapng';
 const FX = path.join(L.ROOT, 'tests/fixtures/wireshark');
 const EXPECTED = JSON.parse(fs.readFileSync(path.join(FX, 'expected.json'), 'utf8'));
 const POST = 'http.request.method == "POST"';
-const QUERIES = [{ id: 'posts', capture: CAPTURE, filter: POST, fields: ['frame.number', 'http.host'] }];
+// `answered` needs tshark's second pass (review P1: http.response_in links a request to a LATER frame, as Wireshark's window)
+const QUERIES = [
+  { id: 'posts', capture: CAPTURE, filter: POST, fields: ['frame.number', 'http.host'] },
+  { id: 'answered', capture: CAPTURE, filter: 'http.response_in', fields: ['frame.number', 'http.response_in'] },
+];
 const CHECKS = [
   { id: 'export', path: `captures[path=${EXPORT}].digest`, op: 'equals', value: EXPECTED['post-only'].digest },
   { id: 'column', path: 'wireshark.profiles[name=Default].columns[field=http.host].format', op: 'equals', value: '%Cus' },
@@ -91,6 +95,9 @@ const COLUMNS = 'gui.column.format: "No.", "%m", "Time", "%t", "Source", "%s", "
     const cap0 = p0.ok ? (p0.value.captures || []).find(x => x.path === CAPTURE) : null;
     ok(cap0 && cap0.ok === true && cap0.frames === EXPECTED['login.pcapng'].frames && cap0.digest === EXPECTED['login.pcapng'].digest,
       `Wireshark's probe reads it: ${cap0?.frames} frames, the fixture's digest`);
+    const answered = p0.ok ? (p0.value.wireshark?.dissected || []).find(q => q.id === 'answered') : null;
+    ok(answered && answered.ok && answered.count >= 1 && answered.columns[1].values.every(v => /^\d+$/.test(v)),
+      `a dissection on a field of a later frame (http.response_in) keeps what Wireshark shows (two passes): ${JSON.stringify(answered).slice(0, 200)}`);
 
     // Wireshark's window on :1, with the capture open (its title names it)
     const win = () => sh('docker', ['exec', box, 'sh', '-c', 'xwininfo -root -tree 2>/dev/null | grep -i "wireshark"']).stdout;

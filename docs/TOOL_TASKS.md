@@ -526,6 +526,10 @@ and a signed-in learner, and the server opens it only for a task of a published 
   `images`, and `collections`) and `blender.renders[…]` (the pictures under `renders/`: `path`, `width`, `height`,
   `format`, `size`, `savedAt`). `blender.files[0]` is the main file whatever its name. Only the saved file is read: the
   learner saves before Check my work.
+- **The saved line** (phase 5, review 1): the check's result shows one added line, "Checked <file> as saved at <time>",
+  from the probe's `savedAt` of the main target, shaded when the save is older than the last check by a while or the
+  file could not be read; when the main target is missing it says "We found no saved <file>. Save it in the program, then
+  check again." A check that reads only `files.*` runs no Blender probe and shows no saved line.
 - **The validator** warns of a check that asks for a render over 640 × 360 or over 32 samples: Blender renders on the CPU
   here (llvmpipe, 3 CPUs). It reads render settings from the checks only, never from the .blend.
 - **Starting files reach the learner from the published course only:** publishing copies each blob beside the published pack
@@ -562,6 +566,11 @@ docs/adr/074), with no live capture: the lesson's traffic is the task's own capt
 - **The digest** of a capture is the sha256 over the sorted sha256 of its frames: the file format, timestamps and frame order
   do not change it. `tools/tool_capture_digest.py <capture> "<display filter>"` computes what an export of the displayed
   packets holds, for a check's `value`.
+- **Two passes** (phase 5, review 1): the probe's dissections and `tools/tool_capture_digest.py` run tshark with `-n -2`, so a
+  filter or field that needs a later frame (`http.response_in`, `tcp.analysis.*`) gives what Wireshark's window shows.
+- **Name `probe.targets`** (phase 5, review 1): without targets the probe reads every capture under the home within a time
+  and byte budget (12 s, 128 MB; a capture past it is an entry with `error` `noTime` or `noBudget`), so the validator warns
+  of a task without targets. The check's result shows the saved line of §21 for the main target.
 - **The sample task** `tools/activities_examples/wireshark-find-the-login/`: the starting capture `captures/login.pcapng`,
   and four checks: a column of `http.host`, a filter button for the POST requests, `exports/logins.pcapng` holding exactly
   the form post (by its digest) and `exports/logo.png` exported from the HTTP objects (by its sha256).

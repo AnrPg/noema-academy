@@ -13,6 +13,9 @@ What a `blender@1` check reads from the learner's desktop (plan phase 5 §2c). T
 - Run by `Workspaces.exec` as 65532 in the learner's home (the working folder; the paths are relative to it).
 - `<nonce>`: `[A-Za-z0-9_-]{8,128}`. Targets: home-relative paths, at most 8 are read (more are ignored). The first is
   `main`. A path that is absolute, has a `..` segment or resolves outside the home is an entry with `error: "outside-home"`.
+- Phase 5, review 1: no target at all is allowed (the probe prints `main: null` and no files, and still lists the renders);
+  a .blend over 128 MB is an entry with `error: "too-big"` without being opened; Blender runs under `ulimit -v 2097152` and
+  `nice -n 10`, so one large scene cannot take the desktop's memory or CPU from the learner's session.
 - It runs `/opt/blender/blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 --python
   /opt/noema/probe/blender_probe.py -- <nonce> <file.blend>...` with a HOME of its own under /tmp (deleted after), so the
   learner's home is left as it was (the image test mounts it read-only). Each file is opened with
@@ -38,7 +41,7 @@ A value that does not apply is `null`.
       "size": 114594,                       // bytes; null when missing
       "version": "5.2",                     // the Blender version that saved it (major.minor); null unless ok
       "ok": true,
-      "error": null,                        // null | "missing" | "not-a-file" | "outside-home" | "too-big" (> 512 MB) | "unreadable"
+      "error": null,                        // null | "missing" | "not-a-file" | "outside-home" | "too-big" (> 128 MB) | "unreadable"
       // the rest only when ok:
       "scenes": [{                          // ≤ 20
         "name": "Scene", "frameStart": 1, "frameEnd": 250, "frameCurrent": 1,

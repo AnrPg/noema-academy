@@ -67,7 +67,9 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
         method,
         headers: {
           ...(body === undefined ? {} : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }),
-          [SIGNATURE_HEADER]: signRequest(o.secret, method, path, text, o.now()),
+          // an upload is signed with an empty body: the runner verifies it before reading the bytes, whose sha256 the signed
+          // path names (review P6)
+          [SIGNATURE_HEADER]: signRequest(o.secret, method, path, raw ? '' : text, o.now()),
         },
         ...(body === undefined ? {} : { body: raw ? (raw as Uint8Array<ArrayBuffer>) : (text as string) }),
         signal: AbortSignal.timeout(timeout),
@@ -103,17 +105,23 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
       return r.ok ? OK_VOID : r;
     },
     async probe(id, owner, opts = {}) {
+      const body = {
+        ...(opts.targets ? { targets: opts.targets } : {}),
+        ...(opts.parts ? { parts: opts.parts } : {}),
+        ...(opts.hashFirst?.length ? { hashFirst: opts.hashFirst } : {}),
+      };
       const r = await call(
         'POST',
         `/v1/workspaces/${encodeURIComponent(id)}/probe${q(owner)}`,
-        opts.targets ? { targets: opts.targets } : undefined,
+        Object.keys(body).length ? body : undefined,
         Math.min(openTimeout, PROBE_TIMEOUT_MS),
       );
       return r.ok ? ok((r.value as { snapshot: WorkspaceSnapshot }).snapshot) : r;
     },
-    async upload(id, owner, file) {
+    async upload(id, owner, file, o = {}) {
       const path = `/v1/workspaces/${encodeURIComponent(id)}/files${q(owner)}&path=${encodeURIComponent(file.path)}&sha256=${encodeURIComponent(file.sha256)}`;
-      const r = await call('PUT', path, file.bytes, Math.min(openTimeout, UPLOAD_TIMEOUT_MS));
+      const left = o.timeoutMs !== undefined && o.timeoutMs > 0 ? o.timeoutMs : UPLOAD_TIMEOUT_MS;
+      const r = await call('PUT', path, file.bytes, Math.min(openTimeout, UPLOAD_TIMEOUT_MS, left));
       return r.ok ? OK_VOID : r;
     },
   };

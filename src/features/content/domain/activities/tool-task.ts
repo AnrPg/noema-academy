@@ -129,13 +129,19 @@ function desktopWorkspaceProblems(image: WorkspaceImage, w: Obj, files: Obj, obs
 }
 
 /** toolTaskWarnings(item) → what the author should know about a tool-task@1 item that is not a fault: starting files that
-    reach the learner only from a published course, a Blender render the server's software renderer makes slowly */
+    reach the learner only from a published course, a Blender render the server's software renderer makes slowly, a
+    Wireshark task without capture targets (its probe then reads every capture under the home: review P12) */
 export function toolTaskWarnings(a: Obj): string[] {
   const W: string[] = [];
   const w = isObj(a.workspace) ? a.workspace : null;
   if (w && isObj(w.blobs) && Object.keys(w.blobs).length)
     W.push(
       `workspace.blobs: its ${String(Object.keys(w.blobs).length)} starting file(s) (activities/${typeof a.id === 'string' ? a.id : '<id>'}/files/) reach the learner only from the published course (the server reads them beside the published pack); the local pack's task cannot open its desktop: publish the pack`,
+    );
+  const probe = w && isObj(w.probe) ? w.probe : null;
+  if (a.tool === 'wireshark@1' && w && !(probe && Array.isArray(probe.targets) && probe.targets.length > 0))
+    W.push(
+      'workspace.probe.targets: name the captures the checks read (the starting capture, exports/…): without targets the probe reads every capture under the home, the learner’s own too, within its time',
     );
   if (a.tool === 'blender@1' && Array.isArray(a.checks))
     for (const c of a.checks) {

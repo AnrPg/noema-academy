@@ -24,7 +24,7 @@
  * src/ports/contract/workspaces.contract.ts.
  */
 import type { AsyncResult } from '../kernel/result.ts';
-import type { ProbeTargets, WorkspaceSnapshot, WorkspaceState } from '../contracts/workspaces.ts';
+import type { ProbeOptions, WorkspaceSnapshot, WorkspaceState } from '../contracts/workspaces.ts';
 
 export interface WorkspaceSpec {
   /** [a-z0-9]{20}: the sandbox is named noema-ws-<id> and labelled noema.run/id=<id>, noema.run/kind=workspace */
@@ -148,13 +148,18 @@ export interface WorkspaceRunner {
   state(id: string, owner: string): AsyncResult<WorkspaceState>;
   close(id: string, owner: string): AsyncResult<void>;
   /** the snapshot (files, history, git; an image with a probe of its own also its parts: blender, wireshark and captures).
-      targets: the PUBLISHED task's probe targets (workspace.probe), checked again on the runner (probeTargetsProblem) */
-  probe(id: string, owner: string, opts?: { readonly targets?: ProbeTargets }): AsyncResult<WorkspaceSnapshot>;
+      targets: the PUBLISHED task's probe targets (workspace.probe), checked again on the runner (probeTargetsProblem);
+      parts: the snapshot's keys the checks read (the image's own probe runs only for its parts: needsImageProbe); hashFirst:
+      the files hashed before the others (ProbeOptions) */
+  probe(id: string, owner: string, opts?: ProbeOptions): AsyncResult<WorkspaceSnapshot>;
   /** a file into the workspace's home (a task's blob, after the open): its sha256 is checked on the runner too; after the
-      open's last one the runner marks the uploads done (UPLOADED_MARK) */
+      open's last one the runner marks the uploads done (UPLOADED_MARK). A path uploaded already with the same sha256 is ok
+      (an open that sends the files again: review P8). o.timeoutMs: the call is given up past it (what is left of the open's
+      budget, review P10; the adapter's own cap still holds) */
   upload(
     id: string,
     owner: string,
     file: { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array },
+    o?: { readonly timeoutMs?: number },
   ): AsyncResult<void>;
 }

@@ -113,6 +113,55 @@ export function workspaceRunnerContract(name: string, make: () => Promise<Worksp
       }
     });
 
+    test('upload, again (review P8): the state counts what the open announced and is not there yet; the same file again is ok, another under its path is workspace.exists', async () => {
+      const h = await make();
+      try {
+        const a = await h.runner.open({ owner: OWNER, activity: 'blender-first-mug', image: 'blender', uploads: 2 });
+        assert.ok(a.ok, a.ok ? '' : a.error.message);
+        assert.equal(a.value.uploadsPending, 2);
+        const one = new Uint8Array([1, 2, 3]);
+        const two = new Uint8Array([4, 5]);
+        assert.ok((await h.runner.upload(a.value.id, OWNER, { path: 'mug.blend', sha256: sha(one), bytes: one })).ok);
+        const st = await h.runner.state(a.value.id, OWNER);
+        assert.ok(st.ok && st.value.uploadsPending === 1, st.ok ? String(st.value.uploadsPending) : st.error.code);
+        // the open again (the API stopped between the open and the last upload): the same desktop, still 1 to come
+        const back = await h.runner.open({ owner: OWNER, activity: 'blender-first-mug', image: 'blender', uploads: 2 });
+        assert.ok(back.ok && back.value.id === a.value.id && back.value.uploadsPending === 1);
+        const same = await h.runner.upload(a.value.id, OWNER, { path: 'mug.blend', sha256: sha(one), bytes: one }, { timeoutMs: 30_000 });
+        assert.ok(same.ok, same.ok ? '' : same.error.code);
+        const other = await h.runner.upload(a.value.id, OWNER, { path: 'mug.blend', sha256: sha(two), bytes: two });
+        assert.ok(!other.ok && other.error.code === 'input.constraint' && other.error.params['rule'] === 'workspace.exists');
+        assert.ok((await h.runner.upload(a.value.id, OWNER, { path: 'tex.png', sha256: sha(two), bytes: two })).ok);
+        const done = await h.runner.state(a.value.id, OWNER);
+        assert.ok(done.ok && !done.value.uploadsPending, 'all there');
+      } finally {
+        await h.done?.();
+      }
+    });
+
+    test('probe options (review P4, P11): parts without the image’s skip its probe; hashFirst of safe paths; bad ones are input.invalid', async () => {
+      const h = await make();
+      try {
+        const a = await h.runner.open({ owner: OWNER, activity: 'blender-first-mug', image: 'blender' });
+        assert.ok(a.ok);
+        const files = await h.runner.probe(a.value.id, OWNER, {
+          targets: { targets: ['mug.blend'] },
+          parts: ['files'],
+          hashFirst: ['mug.blend'],
+        });
+        assert.ok(files.ok, files.ok ? '' : files.error.message);
+        assert.equal(files.value.blender, undefined, 'files.* alone: no image probe');
+        const both = await h.runner.probe(a.value.id, OWNER, { targets: { targets: ['mug.blend'] }, parts: ['blender'] });
+        assert.ok(both.ok && both.value.blender?.['main'] === 'mug.blend');
+        for (const bad of [{ parts: ['a b'] }, { hashFirst: ['../etc/passwd'] }, { hashFirst: ['-rf'] }]) {
+          const r = await h.runner.probe(a.value.id, OWNER, bad);
+          assert.ok(!r.ok && r.error.code === 'input.invalid', JSON.stringify(bad));
+        }
+      } finally {
+        await h.done?.();
+      }
+    });
+
     test('close: the workspace is gone', async () => {
       const h = await make();
       try {

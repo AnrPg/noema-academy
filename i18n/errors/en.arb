@@ -216,6 +216,16 @@
       }
     }
   },
+  "err.files.tool_missing": "These starting files of the course’s tasks could not be read, so it was not published: {files}. Publish again in a moment; if it keeps happening, upload the course again with its files.",
+  "@err.files.tool_missing": {
+    "description": "Publishing a course (the share dialog): a Blender or Wireshark task's starting file (a .blend scene, a capture) could not be read or did not match, so the course was not published. files = the files' paths in the course (activities/<id>/files/<path>, never translated), separated by commas.",
+    "placeholders": {
+      "files": {
+        "type": "String",
+        "example": "activities/mug/files/mug.blend"
+      }
+    }
+  },
   "err.files.no_writer": "The package writer is not available.",
   "@err.files.no_writer": {
     "description": "Source files and subject packages (.noema.zip): error shown in a toast or the import log. The zip writer could not be loaded."

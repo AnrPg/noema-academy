@@ -10,7 +10,8 @@
  *     and subject of the published pack the open course comes from (`published`, review T3), so that the server grades with the
  *     pack's checks, not the device's, and the version of the device's copy (packVersion, review 2 U6): an answer whose
  *     pack.differs is set comes back as the report's `packDiffers`, and the runtime asks the learner to update the course.
- * A report keeps what the tool could not read (`partial`) and when it looked (`observedAt`), for the screens (review T9). A
+ * A report keeps what the tool could not read (`partial`) and when it looked (`observedAt`), for the screens (review T9), and
+ * for a program's task the saved file the check read (`saved`: “Checked <file> as saved at <time>”, Q2 A of phase 5). A
  * refused key is told apart from a permission the key lacks (params.refused = 'key', review T10).
  * The other tools' adapters (Databricks, Fabric, Foundry) run on the server only: the device never calls their APIs itself.
  */
@@ -86,6 +87,18 @@ export function reportOf(v: unknown): ToolCheckReport | null {
     ...(typeof v.observedAt === 'string' ? { observedAt: v.observedAt } : {}),
     // a published grade whose pack is not the device's copy (review 2 U6): the course has a newer version
     ...(isObj(v.pack) && v.pack.differs === true ? { packDiffers: true } : {}),
+    // a program's task (blender@1, wireshark@1): the saved file the check read and when it was saved (Q2 A of phase 5)
+    ...(isObj(v.saved) && typeof v.saved.file === 'string' && v.saved.file && v.saved.file.length <= 256
+      ? {
+          saved: {
+            file: v.saved.file,
+            ...(typeof v.saved.at === 'string' ? { at: v.saved.at } : {}),
+            ...(v.saved.problem === 'missing' || v.saved.problem === 'unreadable' || v.saved.problem === 'too-big'
+              ? { problem: v.saved.problem }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 

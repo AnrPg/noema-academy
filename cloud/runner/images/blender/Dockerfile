@@ -75,6 +75,7 @@ RUN --mount=type=secret,id=build-ca,required=false \
 
 COPY --from=blender /opt/blender /opt/blender
 COPY noema-blender /usr/local/bin/noema-blender
+COPY noema-expose /usr/local/bin/noema-expose
 COPY prefs.py /etc/noema/blender/prefs.py
 COPY probe/blender /opt/noema/probe/blender
 COPY probe/blender_probe.py /opt/noema/probe/blender_probe.py
@@ -82,7 +83,7 @@ ENV LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=3
 # the preferences and the start file, made by this Blender (a userpref.blend is Blender's own format); an empty HOME so
 # nothing of the build stays behind
 RUN set -eux; ln -s /opt/blender/blender /usr/local/bin/blender; \
-    chmod 0755 /usr/local/bin/noema-blender /opt/noema/probe/blender; chmod 0644 /opt/noema/probe/blender_probe.py; \
+    chmod 0755 /usr/local/bin/noema-blender /usr/local/bin/noema-expose /opt/noema/probe/blender; chmod 0644 /opt/noema/probe/blender_probe.py; \
     chmod 0755 /opt/noema /opt/noema/probe; \
     mkdir -p /tmp/h; HOME=/tmp/h /opt/blender/blender -b --factory-startup --python-exit-code 3 \
       --python /etc/noema/blender/prefs.py -- /etc/noema/blender >/tmp/prefs.log 2>&1 || { cat /tmp/prefs.log; exit 1; }; \

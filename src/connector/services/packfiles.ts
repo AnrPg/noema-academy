@@ -316,7 +316,7 @@ export interface ToolFile {
   readonly sha256: string;
   readonly bytes: number;
 }
-const TOOL_FILE_PATH = /^(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)*$/; // = toolBlobs' BLOB_PATH
+const TOOL_FILE_PATH = /^(?!\.noema(?:\/|$))(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)*$/; // = toolBlobs' BLOB_PATH
 /** The pack's tool tasks' starting files, each sha256 once (= toolBlobs, src/features/source-files/domain/files.ts). */
 export const toolFiles = (p: Pack): ToolFile[] => {
   const out: ToolFile[] = [];

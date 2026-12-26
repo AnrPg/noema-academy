@@ -313,6 +313,16 @@ export interface ToolSnapshot {
   readonly data: { readonly [k: string]: Json };
   /** a part the tool could not read (a service the credential may not list): its key and why; the rest is still exact */
   readonly partial?: readonly { readonly key: string; readonly code: string }[];
+  /** a program's task (blender@1, wireshark@1): the saved file its probe read, the task's main target (Q2 A of phase 5) */
+  readonly saved?: SavedFile;
+}
+
+/** the saved file a check read (ToolSnapshot.saved, learn.check_tool_task's `saved`): its home-relative path, when it was
+    saved (ISO 8601), or why it could not be read (missing: not saved yet; unreadable: not a file of the program; too-big) */
+export interface SavedFile {
+  readonly file: string;
+  readonly at?: string;
+  readonly problem?: 'missing' | 'unreadable' | 'too-big';
 }
 
 /* ---------- assertions ---------- */

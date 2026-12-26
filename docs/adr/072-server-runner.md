@@ -420,6 +420,8 @@ crash, terminal input without flow control, a scrollback that cost a JS object p
   restarts nothing and asks no more. A browser-initiated ICE restart against a real Selkies is still not tested.
 - **`code.open_workspace` publishes 160 s (S8)**, above the API's own 150 s wait; `cloud/runner/README.md` asks the
   cluster admin for at least 160 s on `/v1/ops` in any ingress or proxy in front of the API.
+  Phase 5: opening now needs at least 250 s at the ingress, since `code.open_workspace` publishes 250 s (the open, then
+  the uploads of a desktop's starting files within 90 s), and `learn.check_tool_task` needs 45 s (review P17 of phase 5).
 - **The TURN server in a namespace of its own (S9, R10).** In the runner's namespace the runner's Role (create pods,
   pods/exec) could read coturn's secret, by exec into coturn's pod or by a pod of its own that mounts the Secret
   `noema-turn`, and then mint TURN credentials for anyone. `cloud/runner/k8s/turn/` is now a kustomization of its own,

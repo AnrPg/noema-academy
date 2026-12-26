@@ -7,7 +7,7 @@ import { err, ok } from '../../kernel/result.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { evaluate } from '../../contracts/tool-task.ts';
 import type { ToolGateway } from '../../ports/tool.ts';
-import { createTaskSession, gradedChecks, readTask, watchedSteps } from './session.ts';
+import { createTaskSession, gradedChecks, lastOf, readTask, watchedSteps } from './session.ts';
 
 const ITEM = {
   id: 's3-versioning',
@@ -283,4 +283,18 @@ test('a grade from a published pack that is not this copy closes no step and is 
   const same = await s.check();
   assert.ok(same.ok && same.value.packDiffers === undefined);
   assert.deepEqual(s.state().closed, ['make', 'version'], 'the same pack closes the steps again');
+});
+
+test('Q2 A of phase 5: the saved file a check read is kept with the last check (in the page only), a malformed one dropped', () => {
+  const base = { score: 1, passed: true, detail: '', results: [] };
+  const l = lastOf({ ...base, saved: { file: 'mug.blend', at: '2026-12-24T10:00:00Z' } } as never, 5);
+  assert.deepEqual(l.saved, { file: 'mug.blend', at: '2026-12-24T10:00:00Z' });
+  assert.deepEqual(lastOf({ ...base, saved: { file: 'a.pcapng', problem: 'too-big' } } as never, 5).saved, {
+    file: 'a.pcapng',
+    problem: 'too-big',
+  });
+  assert.equal(lastOf({ ...base, saved: { at: 'x' } } as never, 5).saved, undefined);
+  assert.deepEqual(lastOf({ ...base, saved: { file: 'm.blend', at: 'not a date', problem: 'nope' } } as never, 5).saved, {
+    file: 'm.blend',
+  });
 });

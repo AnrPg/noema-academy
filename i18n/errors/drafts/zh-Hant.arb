@@ -42,6 +42,7 @@
   "err.files.no_pack_json": "此 zip 不是 Noema Academy 資料包（裡面沒有 pack.json）。",
   "err.files.bad_pack_json": "資料包中的 pack.json 無效：{detail}",
   "err.files.no_writer": "資料包寫入器不可用。",
+  "err.files.tool_missing": "無法讀取課程任務的這些初始檔案，因此課程未發佈：{files}。請稍後再發佈；如果仍然出現，請連同檔案重新上傳課程。",
   "err.roadmap.restructure": "無法套用新的安排：{detail}",
   "err.packgen.no_file_read": "這個階段的檔案在本裝置上一個都讀不了。",
   "err.packgen.invalid": "產生的學習包無效:{list}",

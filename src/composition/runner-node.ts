@@ -50,7 +50,7 @@ import { kubernetesSandboxes } from '../adapters/sandboxes/kubernetes.ts';
 import { connectionFromKubeconfig, inClusterConnection, kubeHttps } from '../adapters/sandboxes/kube-config.ts';
 import { MIN_SECRET_CHARS, replayCache, SIGNATURE_HEADER, signatureLooksFresh, verifyRequest } from '../adapters/runner-http/signature.ts';
 import { RUN_PATH } from '../adapters/runner-http/runner-http.ts';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { Duplex } from 'node:stream';
 import type { WorkspaceImage } from '../contracts/workspaces.ts';
 import { RUNNER_INSTANCE, RUNNER_INSTANCE_RE, type Workspaces } from '../ports/workspaces.ts';
@@ -276,6 +276,8 @@ export function createRunnerService(env: RunnerEnv, parts: RunnerParts = {}): Ru
     max: count(env.NOEMA_RUNNER_MAX_WORKSPACES, 20, 1000),
     maxPerImage: { blender: count(env.NOEMA_RUNNER_MAX_BLENDER, MAX_PER_IMAGE['blender'] ?? 4, 1000) },
     streamNetwork: streamNetworkFrom(env),
+    // node:crypto's sha256 runs natively, off the pure-JS path that would hold every stream for 0.3 s per 32 MB (review P7)
+    sha256: b => createHash('sha256').update(b).digest('hex'),
     report: (what, e) => {
       log('warn', 'noema.runner.workspace_' + what, { 'error.code': e.code, message: e.message.slice(0, 200) });
     },

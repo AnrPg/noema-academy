@@ -5,16 +5,20 @@
 # script). Blender opens each file without its UI and with scripts off (--disable-autoexec), saves nothing, and its own
 # chatter goes to /dev/null: the probe writes its line to fd 3, which is this script's stdout. Exit codes: 0 the line was
 # printed (a file that can't be read is an entry with ok false, not a failure), 2 bad arguments, 3 the probe failed
-# (Blender's last lines on stderr).
+# (Blender's last lines on stderr). With no file at all it still lists the renders (review P3: a task without targets).
+# Bounds (review P5): the probe's Blender runs beside the learner's own in the same 4 GB, so it gets at most 2 GB of address
+# space (ulimit -v; the small fixture needs about 1.5) and a lower priority (nice 10), and files over 128 MB are not opened
+# (too-big): the learner's live Blender, and its unsaved work, are what the memory limit must never take.
 set -u
-[ $# -ge 2 ] || { echo "usage: blender <nonce> <file.blend>..." >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: blender <nonce> [<file.blend>...]" >&2; exit 2; }
 [[ $1 =~ ^[A-Za-z0-9_-]{8,128}$ ]] || { echo "bad nonce" >&2; exit 2; }
 cd "${HOME:-/home/learner}" || exit 2
 log=$(mktemp /tmp/noema-probe-blender.XXXXXX) || exit 3
 # a home of its own for Blender's config and caches: the probe leaves the learner's home as it was
 ph=$(mktemp -d /tmp/noema-probe-home.XXXXXX) || exit 3
+ulimit -v 2097152 2>/dev/null
 HOME=$ph XDG_CONFIG_HOME=$ph/.config XDG_CACHE_HOME=$ph/.cache NOEMA_PROBE_HOME=$PWD \
-  /opt/blender/blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 \
+  nice -n 10 /opt/blender/blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 3 \
   --python /opt/noema/probe/blender_probe.py -- "$@" 3>&1 >/dev/null 2>"$log" </dev/null
 rc=$?
 [ $rc = 0 ] || { tail -c 2000 "$log" >&2; [ $rc = 2 ] || rc=3; }
