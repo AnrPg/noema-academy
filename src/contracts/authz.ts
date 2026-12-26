@@ -2070,6 +2070,33 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: examStaff(),
     updateCheck: { all: [{ self: 'marked_by' }, examStaff()] },
   },
+  // the diagnosis after the score is final (LX-EXAM, docs/adr/090): the map is the exam's staff's; a learner's diagnosis
+  // is a draft only its staff read, until a person approves it — then the learner and their guardians read it too
+  {
+    table: 'exam_diagnosis_maps',
+    select: examStaff(),
+    insert: { all: [{ self: 'updated_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
+  {
+    table: 'exam_diagnoses',
+    select: {
+      any: [
+        { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }, { is: { column: 'status', value: 'approved' } }] },
+        {
+          all: [
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+            { is: { column: 'status', value: 'approved' } },
+          ],
+        },
+        examStaff(),
+      ],
+    },
+    insert: { all: [{ self: 'updated_by' }, { self: 'computed_by' }, examStaff()] },
+    update: examStaff(),
+    updateCheck: { all: [{ self: 'updated_by' }, examStaff()] },
+  },
   // office hours (S1-OFF, docs/adr/088): every member reads a person's (to book); a member of the staff keeps their own
   {
     table: 'office_hours',

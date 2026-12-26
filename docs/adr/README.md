@@ -92,3 +92,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [086](086-homework-load-and-oral-checks.md) | Homework load across a learner's classes, and a short oral check instead of proctoring | accepted |
 | [087](087-school-exams-bank-blueprint-variants.md) | A school's exams: an item bank, blueprints, variants from a seed, accommodations and oral sheets | accepted |
 | [088](088-office-hours-bookings-and-staff-profiles.md) | Office hours, their bookings and the staff's public profiles | accepted |
+| [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |

@@ -135,6 +135,7 @@ NOT_EXPORTED = {
     'exams': "made as staff; the learner's own part is the exam_sittings part",
     'exam_plans': "made as staff (blueprint, delivery, rubric)",
     'exam_variants': "drawn as staff; a variant names no learner (the learner's sitting names its variant)",
+    'exam_diagnosis_maps': "set as staff (the misconceptions of an exam's distractors, docs/adr/090)",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

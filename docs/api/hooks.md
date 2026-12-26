@@ -380,6 +380,7 @@ Input:
           "CriterionMarked",
           "CsvExportRequested",
           "DeliveryConfigured",
+          "DiagnosisMapSet",
           "DistractorFlagged",
           "DistractorTagged",
           "DomainVerified",
@@ -395,6 +396,8 @@ Input:
           "EvaluationClosed",
           "EvaluationOpened",
           "EvaluationSubmitted",
+          "ExamDiagnosed",
+          "ExamDiagnosisApproved",
           "ExportReady",
           "ExtensionGranted",
           "FeedbackReleased",
@@ -560,7 +563,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 231
+      "maxItems": 234
     },
     "description": {
       "type": "string",

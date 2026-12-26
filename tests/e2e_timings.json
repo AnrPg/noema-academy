@@ -43,6 +43,7 @@
 "erasure_columns": 1,
 "erasure_saga": 2,
 "exam_blueprint": 2,
+"exam_diagnosis": 1,
 "from_sources": 31,
 "gradebook_calc": 2,
 "gradual": 1,

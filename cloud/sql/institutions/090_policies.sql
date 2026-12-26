@@ -1342,6 +1342,28 @@ create policy exam_marks_read on inst.exam_marks for select using ((learner_id =
 create policy exam_marks_create on inst.exam_marks for insert with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
 create policy exam_marks_change on inst.exam_marks for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
 
+-- exam_diagnosis_maps
+alter table inst.exam_diagnosis_maps enable row level security;
+drop policy if exists exam_diagnosis_maps_read on inst.exam_diagnosis_maps;
+drop policy if exists exam_diagnosis_maps_create on inst.exam_diagnosis_maps;
+drop policy if exists exam_diagnosis_maps_change on inst.exam_diagnosis_maps;
+drop policy if exists exam_diagnosis_maps_remove on inst.exam_diagnosis_maps;
+drop policy if exists exam_diagnosis_maps_own on inst.exam_diagnosis_maps;
+create policy exam_diagnosis_maps_read on inst.exam_diagnosis_maps for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess'));
+create policy exam_diagnosis_maps_create on inst.exam_diagnosis_maps for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+create policy exam_diagnosis_maps_change on inst.exam_diagnosis_maps for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+
+-- exam_diagnoses
+alter table inst.exam_diagnoses enable row level security;
+drop policy if exists exam_diagnoses_read on inst.exam_diagnoses;
+drop policy if exists exam_diagnoses_create on inst.exam_diagnoses;
+drop policy if exists exam_diagnoses_change on inst.exam_diagnoses;
+drop policy if exists exam_diagnoses_remove on inst.exam_diagnoses;
+drop policy if exists exam_diagnoses_own on inst.exam_diagnoses;
+create policy exam_diagnoses_read on inst.exam_diagnoses for select using ((learner_id = inst.current_person() and inst.person_holds(tenant_id) and status = 'approved') or (inst.person_related(tenant_id, 'guardian_of', learner_id) and status = 'approved') or (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+create policy exam_diagnoses_create on inst.exam_diagnoses for insert with check (updated_by = inst.current_person() and computed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+create policy exam_diagnoses_change on inst.exam_diagnoses for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+
 -- office_hours
 alter table inst.office_hours enable row level security;
 drop policy if exists office_hours_read on inst.office_hours;

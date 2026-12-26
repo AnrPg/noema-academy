@@ -4109,7 +4109,8 @@
     "C15"
    ],
    "adrs": [
-    "026"
+    "026",
+    "090"
    ],
    "patterns": [
     "Blueprint",
@@ -4118,19 +4119,29 @@
    "complexity": "M",
    "risk": "M",
    "allowed_paths": [
-    "src/features/assessment/postfinal"
+    "src/features/assessment/application/postfinal",
+    "src/features/assessment/domain/postfinal"
    ],
    "deliverables": [
     "Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση",
     "Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά"
    ],
-   "operations": [],
-   "events": [],
+   "operations": [
+    "assess.approve_diagnosis",
+    "assess.diagnose",
+    "assess.get_diagnosis",
+    "assess.set_diagnosis_map"
+   ],
+   "events": [
+    "DiagnosisMapSet",
+    "ExamDiagnosed",
+    "ExamDiagnosisApproved"
+   ],
    "acceptance": "Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised.",
-   "gate_fixture": "tests/post_final_diagnosis.js",
+   "gate_fixture": "tests/exam_diagnosis.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-MARK",

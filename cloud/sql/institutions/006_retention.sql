@@ -547,6 +547,20 @@ begin
       execute 'update inst.exam_marks set marked_by = $3 where tenant_id = $1 and marked_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('exam_marks_marked_by', n);
     end if;
+    -- the diagnosis after an exam's score is final (054_exam_diagnosis.sql): the learner's diagnoses go; the maps and what
+    -- the person computed, approved or changed for others stay, anonymised
+    if to_regclass('inst.exam_diagnoses') is not null then
+      execute 'delete from inst.exam_diagnoses where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('exam_diagnoses', n);
+      execute 'update inst.exam_diagnosis_maps set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnosis_maps_updated_by', n);
+      execute 'update inst.exam_diagnoses set computed_by = $3 where tenant_id = $1 and computed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnoses_computed_by', n);
+      execute 'update inst.exam_diagnoses set approved_by = $3 where tenant_id = $1 and approved_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnoses_approved_by', n);
+      execute 'update inst.exam_diagnoses set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('exam_diagnoses_updated_by', n);
+    end if;
     -- office hours and the public profile (052_office_hours.sql): the person's office hours, the bookings they come to or
     -- hold as staff, and their profile go; their name on the bookings they made or cancelled for others stays, anonymised
     if to_regclass('inst.office_bookings') is not null then

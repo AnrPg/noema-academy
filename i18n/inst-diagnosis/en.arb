@@ -1,0 +1,147 @@
+{
+  "@@locale": "en",
+  "inst.diagnosis.problem.not_final": "This exam’s scores aren’t final yet: the diagnosis opens once a person releases them.",
+  "@inst.diagnosis.problem.not_final": {
+    "description": "Refusal: the exam’s scores are not final yet (no person released them): no diagnosis exists before then"
+  },
+  "inst.diagnosis.problem.map_invalid": "An option is tagged twice: keep one tag per option.",
+  "@inst.diagnosis.problem.map_invalid": {
+    "description": "Refusal: the same option of an item is tagged twice in the diagnosis map (params.path)"
+  },
+  "inst.diagnosis.problem.item_unknown": "There’s no such item in the bank.",
+  "@inst.diagnosis.problem.item_unknown": {
+    "description": "Refusal: the item or its version is not in the bank (params.path)"
+  },
+  "inst.diagnosis.problem.option_unknown": "That option isn’t a wrong option of a choice item.",
+  "@inst.diagnosis.problem.option_unknown": {
+    "description": "Refusal: a distractor must be a wrong option of a choice item (not the right one, not of another kind of item)"
+  },
+  "inst.diagnosis.problem.subtype_unknown": "That isn’t a kind of learner’s error the ontology knows.",
+  "@inst.diagnosis.problem.subtype_unknown": {
+    "description": "Refusal: the subtype is not a learner’s error of the error ontology"
+  },
+  "inst.diagnosis.problem.criterion_unknown": "That criterion isn’t in this exam’s rubric.",
+  "@inst.diagnosis.problem.criterion_unknown": {
+    "description": "Refusal: the criterion is not in the exam’s rubric, or is linked twice"
+  },
+  "inst.diagnosis.problem.outcome_unknown": "There’s no such learning outcome in your school.",
+  "@inst.diagnosis.problem.outcome_unknown": {
+    "description": "Refusal: a learning outcome named is not the school’s (params.outcomeId)"
+  },
+  "inst.diagnosis.problem.not_a_learner": "That person has no final results at this exam.",
+  "@inst.diagnosis.problem.not_a_learner": {
+    "description": "Refusal: the person named has no final results at this exam (params.learnerId)"
+  },
+  "inst.diagnosis.problem.not_diagnosed": "There’s no diagnosis for that learner yet: run it first.",
+  "@inst.diagnosis.problem.not_diagnosed": {
+    "description": "Refusal: approving a learner who has no diagnosis yet"
+  },
+  "inst.diagnosis.problem.finalisation_moved": "The scores were finalised again since: run the diagnosis again first.",
+  "@inst.diagnosis.problem.finalisation_moved": {
+    "description": "Refusal: the scores were finalised again (a regrade) since the diagnosis was made"
+  },
+  "inst.diagnosis.problem.view_invalid": "That view isn’t available here: check the learner or the outcome named.",
+  "@inst.diagnosis.problem.view_invalid": {
+    "description": "Refusal: a learner or guardian asks for a view other than their own report, or a view lacks the learner or outcome it needs"
+  },
+  "inst.diagnosis.problem.erasing": "Your data in this institution is being erased: nothing is written in your name now.",
+  "@inst.diagnosis.problem.erasing": {
+    "description": "Refusal: the person’s data in the institution is being erased"
+  },
+  "inst.diagnosis.state.mastered": "Mastered",
+  "@inst.diagnosis.state.mastered": {
+    "description": "Where a learner stands on a learning outcome, from what they did on their own"
+  },
+  "inst.diagnosis.state.developing": "Getting there",
+  "@inst.diagnosis.state.developing": {
+    "description": "Where a learner stands on a learning outcome, from what they did on their own"
+  },
+  "inst.diagnosis.state.not_yet": "Not yet",
+  "@inst.diagnosis.state.not_yet": {
+    "description": "Where a learner stands on a learning outcome, from what they did on their own"
+  },
+  "inst.diagnosis.state.no_evidence": "Not shown on their own yet",
+  "@inst.diagnosis.state.no_evidence": {
+    "description": "Where a learner stands on a learning outcome, from what they did on their own"
+  },
+  "inst.diagnosis.support.weak": "Weak sign",
+  "@inst.diagnosis.support.weak": {
+    "description": "How strongly the wrong options chosen point to a misconception (one, two, three or more kinds of question)"
+  },
+  "inst.diagnosis.support.moderate": "Clear sign",
+  "@inst.diagnosis.support.moderate": {
+    "description": "How strongly the wrong options chosen point to a misconception (one, two, three or more kinds of question)"
+  },
+  "inst.diagnosis.support.strong": "Strong sign",
+  "@inst.diagnosis.support.strong": {
+    "description": "How strongly the wrong options chosen point to a misconception (one, two, three or more kinds of question)"
+  },
+  "inst.diagnosis.step.replace_misconception": "Work on the idea behind the mistake",
+  "@inst.diagnosis.step.replace_misconception": {
+    "description": "The next step an outcome asks for, in the report’s second column"
+  },
+  "inst.diagnosis.step.teach_again": "Go over it again",
+  "@inst.diagnosis.step.teach_again": {
+    "description": "The next step an outcome asks for, in the report’s second column"
+  },
+  "inst.diagnosis.step.practise": "Practise a bit more",
+  "@inst.diagnosis.step.practise": {
+    "description": "The next step an outcome asks for, in the report’s second column"
+  },
+  "inst.diagnosis.step.check_again": "Check again without help",
+  "@inst.diagnosis.step.check_again": {
+    "description": "The next step an outcome asks for, in the report’s second column"
+  },
+  "inst.diagnosis.status.draft": "Draft: only staff see it",
+  "@inst.diagnosis.status.draft": {
+    "description": "A learner’s diagnosis: a draft, or approved by a person (then the learner and their guardians see it)"
+  },
+  "inst.diagnosis.status.approved": "Approved",
+  "@inst.diagnosis.status.approved": {
+    "description": "A learner’s diagnosis: a draft, or approved by a person (then the learner and their guardians see it)"
+  },
+  "inst.diagnosis.view.learner": "One learner",
+  "@inst.diagnosis.view.learner": {
+    "description": "A view of the report. {classWord}: the tenant’s word for a class"
+  },
+  "inst.diagnosis.view.class": "The whole {classWord}",
+  "@inst.diagnosis.view.class": {
+    "description": "A view of the report. {classWord}: the tenant’s word for a class"
+  },
+  "inst.diagnosis.view.outcome": "One learning outcome",
+  "@inst.diagnosis.view.outcome": {
+    "description": "A view of the report. {classWord}: the tenant’s word for a class"
+  },
+  "inst.diagnosis.suggestion.practice_item": "Practice mapped to this outcome",
+  "@inst.diagnosis.suggestion.practice_item": {
+    "description": "A suggestion of next work, for the teacher only"
+  },
+  "inst.diagnosis.suggestion.library_plan": "Lesson plan from the library",
+  "@inst.diagnosis.suggestion.library_plan": {
+    "description": "A suggestion of next work, for the teacher only"
+  },
+  "inst.diagnosis.column.strengths": "Strengths",
+  "@inst.diagnosis.column.strengths": {
+    "description": "The first column of a learner’s report"
+  },
+  "inst.diagnosis.column.next_steps": "Next steps",
+  "@inst.diagnosis.column.next_steps": {
+    "description": "The second column of a learner’s report"
+  },
+  "inst.diagnosis.performance.independent": "On your own",
+  "@inst.diagnosis.performance.independent": {
+    "description": "Performance on their own (counts towards the state)"
+  },
+  "inst.diagnosis.performance.supported": "With support",
+  "@inst.diagnosis.performance.supported": {
+    "description": "Performance with help or with an accommodation that changes what is measured (shown apart, never counted)"
+  },
+  "inst.diagnosis.stale": "The scores changed since: run the diagnosis again.",
+  "@inst.diagnosis.stale": {
+    "description": "The staff’s note on a diagnosis made before the scores were finalised again"
+  },
+  "inst.diagnosis.approval_needed": "Learners and families see this only after you approve it.",
+  "@inst.diagnosis.approval_needed": {
+    "description": "The staff’s note: nothing reaches a learner or a family until a person approves it"
+  }
+}

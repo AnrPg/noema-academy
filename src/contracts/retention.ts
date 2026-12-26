@@ -267,5 +267,7 @@ export const EXPORT_PARTS = [
   'office_hours',
   'office_bookings',
   'staff_profiles',
+  // C8/C15 the diagnosis after an exam's score is final (LX-EXAM): the learner's diagnoses, drafts and approved ones
+  'exam_diagnoses',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

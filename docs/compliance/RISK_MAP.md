@@ -68,6 +68,7 @@ tasks here in the same way before it closes.
 | S1-ASG | no AI system | yes | medium | P26 |
 | S1-ASM | no AI system | yes | high | P27 |
 | S1-OFF | no AI system | yes | low | P28 |
+| LX-EXAM | no AI system | yes | high | P31 |
 
 ## Tasks
 
@@ -499,3 +500,22 @@ tasks here in the same way before it closes.
   an e-mail address or phone number is never shown unless switched on, and the public link never shows the call's link.
 - **Oversight:** people publish, book, cancel and choose every part; every change and every refused booking is in the audit
   log.
+
+### LX-EXAM
+
+- **AI Act:** no AI system. The diagnosis after an exam's score is final (ADR 090): fixed rules read each learner's final
+  results per learning outcome (shares of points, the distractors a staff member tagged with a misconception, rubric
+  levels); nothing is generated, predicted or inferred by a model, nobody is ranked, and no change is taken from an agent.
+  It sits in the context of Annex III point 3 (evaluating learning outcomes, steering learning): should a later task let a
+  model read responses or write the report, that task is classed again.
+- **Personal data:** yes, of minors above all. What each learner has and has not mastered per outcome, the misconceptions
+  their answers point to, whether they sat with an accommodation that changes what is measured (shown as "supported",
+  never its reason), the approving teacher's note; guardians read their ward's.
+- **Risk:** high. A label that follows a child (a misconception read from one slip, a weak result read as a fixed trait), a
+  report shown to a family before a person checked it, a diagnosis that changes or second-guesses a mark, help or an
+  accommodation counted against a learner. Nothing runs before the scores are final (a strict state check) and nothing
+  changes a mark; one wrong option is a weak sign that decides no next step (two isomorph families at least); supported
+  performance is shown apart and never decides the state; a regrade makes the old diagnosis stale and withdraws a changed
+  approval; the learner model takes only independent evidence, through the learner's own share contract.
+- **Oversight:** a person sets the map, runs the diagnosis and approves each learner's report before the learner or a
+  guardian sees it; the suggestions of next work stay the teacher's; every change and every refusal is in the audit log.

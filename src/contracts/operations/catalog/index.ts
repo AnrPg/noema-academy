@@ -36,6 +36,7 @@ import { CALENDAR_OPERATIONS } from './calendar.ts';
 import { WORKLOAD_OPERATIONS } from './workload.ts';
 import { ASSESS_OPERATIONS } from './assess.ts';
 import { OFFICE_OPERATIONS } from './office.ts';
+import { EXAM_DIAGNOSIS_OPERATIONS } from './exam-diagnosis.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -77,4 +78,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...WORKLOAD_OPERATIONS,
   ...ASSESS_OPERATIONS,
   ...OFFICE_OPERATIONS,
+  ...EXAM_DIAGNOSIS_OPERATIONS,
 ];

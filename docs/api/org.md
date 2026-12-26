@@ -1571,7 +1571,8 @@ Output:
               "workload",
               "oral_checks",
               "exams",
-              "office"
+              "office",
+              "exam_diagnosis"
             ]
           },
           "enabled": {
@@ -3271,7 +3272,8 @@ Input:
         "workload",
         "oral_checks",
         "exams",
-        "office"
+        "office",
+        "exam_diagnosis"
       ]
     },
     "enabled": {
@@ -3313,7 +3315,8 @@ Output:
         "workload",
         "oral_checks",
         "exams",
-        "office"
+        "office",
+        "exam_diagnosis"
       ]
     },
     "enabled": {

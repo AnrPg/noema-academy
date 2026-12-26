@@ -34,6 +34,8 @@ import { lessonsContract } from '../../ports/contract/lessons.contract.ts';
 import { messagingContract } from '../../ports/contract/messaging.contract.ts';
 import { workloadContract } from '../../ports/contract/workload.contract.ts';
 import { examsContract } from '../../ports/contract/exams.contract.ts';
+import { examDiagnosisContract } from '../../ports/contract/exam-diagnosis.contract.ts';
+import { examFinalResults } from '../exam-results/final-results.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
@@ -126,6 +128,7 @@ scheduleContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact)
 lessonsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 workloadContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 examsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+examDiagnosisContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact, examFinalResults);
 messagingContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));
   return Promise.resolve({ transact: t.transact, due: memoryDueAnnouncements(t) });
