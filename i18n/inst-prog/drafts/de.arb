@@ -169,7 +169,7 @@
   "inst.prog.register.outcome.refuse": "Nicht möglich",
   "inst.prog.register.clash": "Überschneidung",
   "inst.prog.register.send": "{n, plural, =0 {Anmelden} one {Für # Kurs anmelden} other {Für # Kurse anmelden}}",
-  "inst.prog.register.done": "{n, plural, one {Für # Kurs angemeldet} other {Für # Kurse angemeldet}}{waiting, plural, =0 {} other {, # auf der Warteliste}}.",
+  "inst.prog.register.done": "{n, plural, one {Für # Kurs angemeldet} other {Für # Kurse angemeldet}}{waiting, plural, =0 {} one {, # auf der Warteliste} other {, # auf der Warteliste}}.",
   "inst.prog.register.mine": "Deine Kurse in diesem Semester",
   "inst.prog.register.drop": "Abmelden",
   "inst.prog.register.dropped": "Du hast dich vom Kurs abgemeldet.",

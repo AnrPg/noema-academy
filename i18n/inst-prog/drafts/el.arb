@@ -169,7 +169,7 @@
   "inst.prog.register.outcome.refuse": "Δεν γίνεται",
   "inst.prog.register.clash": "Συμπίπτει",
   "inst.prog.register.send": "{n, plural, =0 {Εγγραφή} one {Εγγραφή σε # μάθημα} other {Εγγραφή σε # μαθήματα}}",
-  "inst.prog.register.done": "{n, plural, one {Εγγράφηκες σε # μάθημα} other {Εγγράφηκες σε # μαθήματα}}{waiting, plural, =0 {} other {, # σε λίστα αναμονής}}.",
+  "inst.prog.register.done": "{n, plural, one {Εγγράφηκες σε # μάθημα} other {Εγγράφηκες σε # μαθήματα}}{waiting, plural, =0 {} one {, # σε λίστα αναμονής} other {, # σε λίστα αναμονής}}.",
   "inst.prog.register.mine": "Τα μαθήματά σου αυτό το εξάμηνο",
   "inst.prog.register.drop": "Αποχώρησε",
   "inst.prog.register.dropped": "Αποχώρησες από το μάθημα.",

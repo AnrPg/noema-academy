@@ -169,7 +169,7 @@
   "inst.prog.register.outcome.refuse": "Pas possible",
   "inst.prog.register.clash": "Chevauchement",
   "inst.prog.register.send": "{n, plural, =0 {M’inscrire} one {M’inscrire à # cours} many {M’inscrire à # cours} other {M’inscrire à # cours}}",
-  "inst.prog.register.done": "{n, plural, one {Inscrit·e à # cours} many {Inscrit·e à # cours} other {Inscrit·e à # cours}}{waiting, plural, =0 {} many {, # en liste d’attente} other {, # en liste d’attente}}.",
+  "inst.prog.register.done": "{n, plural, one {Inscrit·e à # cours} many {Inscrit·e à # cours} other {Inscrit·e à # cours}}{waiting, plural, =0 {} one {, # en liste d’attente} many {, # en liste d’attente} other {, # en liste d’attente}}.",
   "inst.prog.register.mine": "Tes cours ce semestre",
   "inst.prog.register.drop": "Abandonner",
   "inst.prog.register.dropped": "Tu as quitté le cours.",

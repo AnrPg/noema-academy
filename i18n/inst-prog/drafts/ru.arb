@@ -169,7 +169,7 @@
   "inst.prog.register.outcome.refuse": "Нельзя",
   "inst.prog.register.clash": "Пересекается",
   "inst.prog.register.send": "{n, plural, =0 {Записаться} one {Записаться на # курс} few {Записаться на # курса} many {Записаться на # курсов} other {Записаться на # курса}}",
-  "inst.prog.register.done": "{n, plural, one {Ты записан(а) на # курс} few {Ты записан(а) на # курса} many {Ты записан(а) на # курсов} other {Ты записан(а) на # курса}}{waiting, plural, =0 {} other {, в листе ожидания: #}}.",
+  "inst.prog.register.done": "{n, plural, one {Ты записан(а) на # курс} few {Ты записан(а) на # курса} many {Ты записан(а) на # курсов} other {Ты записан(а) на # курса}}{waiting, plural, =0 {} one {, в листе ожидания: #} few {, в листе ожидания: #} many {, в листе ожидания: #} other {, в листе ожидания: #}}.",
   "inst.prog.register.mine": "Твои курсы в этом семестре",
   "inst.prog.register.drop": "Отказаться",
   "inst.prog.register.dropped": "Ты отказался(-ась) от курса.",

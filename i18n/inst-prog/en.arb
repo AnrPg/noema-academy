@@ -676,7 +676,7 @@
   "@inst.prog.register.send": {
     "description": "Button: register the basket"
   },
-  "inst.prog.register.done": "{n, plural, one {Registered for # course} other {Registered for # courses}}{waiting, plural, =0 {} other {, # on the waitlist}}.",
+  "inst.prog.register.done": "{n, plural, one {Registered for # course} other {Registered for # courses}}{waiting, plural, =0 {} one {, # on the waitlist} other {, # on the waitlist}}.",
   "@inst.prog.register.done": {
     "description": "Toast after registering"
   },
