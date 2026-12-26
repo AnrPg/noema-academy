@@ -181,10 +181,14 @@ test('suggestions from class patterns count classes and cells, never name anyone
     code: 'misconceptions_in_class',
     scenarios: ['decimals-larger', 'fractions-compare-add'],
     terms: ['error-analysis', 'diagnostic-test'],
+    technique: 'error-analysis',
+    axis: 'learning-theory',
     classes: 1,
     cells: 1,
+    evidence: 1,
+    evidenceIds: [],
   });
-  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['cells', 'classes', 'code', 'scenarios', 'terms']);
+  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['axis', 'cells', 'classes', 'code', 'evidence', 'evidenceIds', 'scenarios', 'technique', 'terms']);
 });
 
 test('who trains: an active owner, admin or teacher; the switch off refuses', () => {

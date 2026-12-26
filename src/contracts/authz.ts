@@ -1163,6 +1163,20 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
+  // reflection with data and the teacher's advisor (docs/adr/093): a teacher's reflections and the advisor's weekly
+  // suggestions are theirs alone — no manager, no head teacher, no admin reads them, not even counted
+  {
+    table: 'tdev_reflections',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_advisor_suggestions',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
   // a school's structure (S1-HIER, docs/adr/075, 076). Every member reads the unit tree, its roles, its calendars and its
   // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
   {

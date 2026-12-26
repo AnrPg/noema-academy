@@ -127,6 +127,7 @@ import {
   type OutcomeMap,
 } from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
+import { copyReflectionTables, emptyReflectionTables, eraseReflections, exportReflections, reflectionFor, type ReflectionTables } from './tdev-reflection.ts';
 import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
@@ -173,7 +174,8 @@ interface Tables
     MarkingTables,
     ExamDiagnosisTables,
     OfficeTables,
-    GradesTables {
+    GradesTables,
+    ReflectionTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -387,6 +389,7 @@ const copy = (t: Tables): Tables => ({
   ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
   ...copyGradesTables(t),
+  ...copyReflectionTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1382,6 +1385,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // and the predictions': phase-3 review S1-23); a feature switch they set stays, anonymised (as 006)
         [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
         [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
+        // reflections and the advisor's suggestions (070_tdev_reflection.sql, docs/adr/093): the person's own go
+        Object.assign(erased, eraseReflections(db, t, who));
         anonymised['feature_switches_set_by'] = 0;
         for (const sw of [...db.t.featureSwitches.values()])
           if (sw.tenantId === t && sw.setBy === who) {
@@ -2087,6 +2092,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
+        ...exportReflections(db, tenantId, s),
         class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
@@ -3135,6 +3141,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
     ...emptyGradesTables(),
+    ...emptyReflectionTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3196,6 +3203,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
+            reflect: reflectionFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
             predictions: predictionStoreFor(db, factsFor(db, person)),

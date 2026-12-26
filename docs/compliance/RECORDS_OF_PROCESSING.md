@@ -187,12 +187,17 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 
 ### P17 · Teacher training
 
-- **Tasks:** TD0-BASE, LX-TDX.
+- **Tasks:** TD0-BASE, LX-TDX, TD1-SIM (reflection and the advisor, ADR 093).
 - **Purpose:** let a teacher rehearse lessons and practise teaching and diagnosis in simulations, privately (ADR 062,
   063). **Basis:** the institution's legitimate interest in its staff's training, offered and not required.
 - **Subjects and data:** the institution's teachers, owners and admins who train; their rehearsals (a title, catalogue
   terms), runs (scenario, seed, moves, scores) and the switch's setter. The suggestions read counts of the class
   picture (P10) of the teacher's own classes and are not stored.
+  Their reflections after a lesson (two taps, the plan's catalogue terms and subject, an optional private note of at most
+  500 characters) and the advisor's one suggestion a week (a pattern, a catalogue term and its axis, a scenario, the
+  evidence size and the ids of their own records it rests on, the rules' version, the decision record and, once due,
+  whether they took it up). The insights are worked out from the class picture's shared answers when asked, k-anonymous,
+  and are not stored.
 - **Recipients:** the teacher alone; no manager, no head teacher. **Retention:** while the person is a member; erased with
   the person (erasure context `enrolment`), carried in their export.
 

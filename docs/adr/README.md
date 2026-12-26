@@ -96,3 +96,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |
 | [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |
 | [092](092-virtual-class-practicum-difficult-conversations.md) | Teacher training: a virtual class, a virtual practicum and difficult conversations | accepted |
+| [093](093-teacher-reflection-indications-and-weekly-advisor.md) | Teacher reflection, indications from the class and the weekly advisor | accepted |

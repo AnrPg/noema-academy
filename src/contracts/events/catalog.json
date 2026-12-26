@@ -3054,7 +3054,30 @@
       "codes": ["Τ4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "required": ["tenantId", "reflectionId", "revision"],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "reflectionId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
       }
     },
     {

@@ -282,5 +282,9 @@ export const EXPORT_PARTS = [
   'normalised_marks',
   'portfolio_pieces',
   'portfolio_comments',
+  // C18 reflection and the advisor (TD1-SIM, docs/adr/093): the teacher's reflections with their notes and their
+  // advisor's suggestions
+  'tdev_reflections',
+  'tdev_advisor_suggestions',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

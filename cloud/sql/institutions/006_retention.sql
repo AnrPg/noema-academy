@@ -304,6 +304,13 @@ begin
       execute 'delete from inst.tdev_rehearsals where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('tdev_rehearsals', n);
     end if;
+    -- reflections and the advisor's suggestions (070_tdev_reflection.sql, docs/adr/093): the person's own go, notes too
+    if to_regclass('inst.tdev_reflections') is not null then
+      execute 'delete from inst.tdev_reflections where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_reflections', n);
+      execute 'delete from inst.tdev_advisor_suggestions where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tdev_advisor_suggestions', n);
+    end if;
     -- the tenant's feature switches (039_feature_switches.sql): a switch the person set stays, anonymised
     if to_regclass('inst.feature_switches') is not null then
       execute 'update inst.feature_switches set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
