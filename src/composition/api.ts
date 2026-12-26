@@ -45,6 +45,7 @@ import { handleLessonOperations } from '../features/classroom/application/lesson
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
 import { handleExamOperations } from '../features/assessment/application/exams.ts';
+import { handleMarkingOperations } from '../features/assessment/application/marking.ts';
 import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
@@ -647,6 +648,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       cipher: recordCipher,
     });
+    // marking a school's exams: blind marking, moderation, release, appeals, item analysis (S1-MARK, docs/adr/089)
+    handleMarkingOperations(own, { transact: tenancy, now, newId, random: n => crypto.getRandomValues(new Uint8Array(n)) });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });
     // the share contract per enrolment (E1-SHARE)

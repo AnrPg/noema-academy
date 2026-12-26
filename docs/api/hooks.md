@@ -336,6 +336,7 @@ Input:
           "AnnouncementScheduled",
           "AppealFiled",
           "AppealResolved",
+          "AppealUnderReview",
           "ApplicationDecided",
           "ApplicationSubmitted",
           "AssessmentCreated",
@@ -420,6 +421,7 @@ Input:
           "InvitationCreated",
           "InvitationRevoked",
           "ItemAnalysisComputed",
+          "ItemFlagReviewed",
           "ItemFlagged",
           "ItemsAdded",
           "ItemsShared",
@@ -509,7 +511,9 @@ Input:
           "ResourceAdded",
           "ResourceReserved",
           "ResponseMarked",
+          "ResponsesRecorded",
           "ResubmissionRequested",
+          "ResultsReleased",
           "ReteachAdded",
           "RoleAssigned",
           "RoleDefined",
@@ -560,7 +564,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 231
+      "maxItems": 235
     },
     "description": {
       "type": "string",

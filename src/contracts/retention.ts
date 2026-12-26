@@ -262,6 +262,12 @@ export const EXPORT_PARTS = [
   // and the marks of their oral and practical sheets
   'exam_sittings',
   'exam_marks',
+  // C8 marking (S1-MARK, docs/adr/089): the learner's scripts (their code, results and whether released), their answers
+  // and marks (with the marker's id), and the appeals they or their guardian filed
+  'exam_scripts',
+  'exam_responses',
+  'exam_scores',
+  'exam_appeals',
   // C11/C12 office hours and the public profile (S1-OFF): the person's office hours, the bookings they hold, come to or
   // made, and their profile's settings (its parts as others read them are in it)
   'office_hours',

@@ -123,6 +123,18 @@
       }
     },
     {
+      "name": "AppealUnderReview",
+      "type": "noema.assess.AppealUnderReview.v1",
+      "context": "C8",
+      "from": ["assess.review_appeal"],
+      "process": false,
+      "codes": ["ΣΤ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ApplicationDecided",
       "type": "noema.enrol.ApplicationDecided.v1",
       "context": "C3",
@@ -640,6 +652,18 @@
       }
     },
     {
+      "name": "ItemFlagReviewed",
+      "type": "noema.assess.ItemFlagReviewed.v1",
+      "context": "C8",
+      "from": ["assess.review_item_flag"],
+      "process": false,
+      "codes": ["ΣΤ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LiveDeviceJoined",
       "type": "noema.class.LiveDeviceJoined.v1",
       "context": "C4",
@@ -658,6 +682,30 @@
       "from": ["class.close_question", "class.push_question"],
       "process": false,
       "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ResponsesRecorded",
+      "type": "noema.assess.ResponsesRecorded.v1",
+      "context": "C8",
+      "from": ["assess.record_responses"],
+      "process": false,
+      "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ResultsReleased",
+      "type": "noema.assess.ResultsReleased.v1",
+      "context": "C8",
+      "from": ["assess.release_results"],
+      "process": false,
+      "codes": ["ΣΤ5"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -1380,7 +1428,7 @@
       "name": "GradeRecorded",
       "type": "noema.grade.GradeRecorded.v1",
       "context": "C9",
-      "from": ["grade.record"],
+      "from": ["grade.record", "assess.release_results", "assess.decide_appeal"],
       "process": false,
       "codes": ["Ζ1"],
       "privacy": "personal",
@@ -3307,7 +3355,7 @@
       "name": "ScoreFinalised",
       "type": "noema.assess.ScoreFinalised.v1",
       "context": "C8",
-      "from": [],
+      "from": ["assess.finalise_marks"],
       "process": true,
       "codes": ["ΣΤ5", "ΣΤ8"],
       "privacy": "personal",

@@ -1342,6 +1342,81 @@ create policy exam_marks_read on inst.exam_marks for select using ((learner_id =
 create policy exam_marks_create on inst.exam_marks for insert with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
 create policy exam_marks_change on inst.exam_marks for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
 
+-- exam_marking
+alter table inst.exam_marking enable row level security;
+drop policy if exists exam_marking_read on inst.exam_marking;
+drop policy if exists exam_marking_create on inst.exam_marking;
+drop policy if exists exam_marking_change on inst.exam_marking;
+drop policy if exists exam_marking_remove on inst.exam_marking;
+drop policy if exists exam_marking_own on inst.exam_marking;
+create policy exam_marking_read on inst.exam_marking for select using ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or (inst.current_person() = any (markers) and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])));
+create policy exam_marking_create on inst.exam_marking for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+create policy exam_marking_change on inst.exam_marking for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+
+-- exam_scripts
+alter table inst.exam_scripts enable row level security;
+drop policy if exists exam_scripts_read on inst.exam_scripts;
+drop policy if exists exam_scripts_create on inst.exam_scripts;
+drop policy if exists exam_scripts_change on inst.exam_scripts;
+drop policy if exists exam_scripts_remove on inst.exam_scripts;
+drop policy if exists exam_scripts_own on inst.exam_scripts;
+create policy exam_scripts_read on inst.exam_scripts for select using ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or (learner_id = inst.current_person() and inst.person_holds(tenant_id) and status = 'released') or (inst.person_related(tenant_id, 'guardian_of', learner_id) and status = 'released'));
+create policy exam_scripts_create on inst.exam_scripts for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+create policy exam_scripts_change on inst.exam_scripts for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+
+-- exam_responses
+alter table inst.exam_responses enable row level security;
+drop policy if exists exam_responses_read on inst.exam_responses;
+drop policy if exists exam_responses_create on inst.exam_responses;
+drop policy if exists exam_responses_change on inst.exam_responses;
+drop policy if exists exam_responses_remove on inst.exam_responses;
+drop policy if exists exam_responses_own on inst.exam_responses;
+create policy exam_responses_read on inst.exam_responses for select using ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or (inst.current_person() = any (markers) and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])));
+create policy exam_responses_create on inst.exam_responses for insert with check (recorded_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+create policy exam_responses_change on inst.exam_responses for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) with check (recorded_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+
+-- exam_scores
+alter table inst.exam_scores enable row level security;
+drop policy if exists exam_scores_read on inst.exam_scores;
+drop policy if exists exam_scores_create on inst.exam_scores;
+drop policy if exists exam_scores_change on inst.exam_scores;
+drop policy if exists exam_scores_remove on inst.exam_scores;
+drop policy if exists exam_scores_own on inst.exam_scores;
+create policy exam_scores_read on inst.exam_scores for select using ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or marked_by = inst.current_person() or (inst.current_person() = any (markers) and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])));
+create policy exam_scores_create on inst.exam_scores for insert with check (marked_by = inst.current_person() and ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or (inst.current_person() = any (markers) and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
+
+-- exam_appeals
+alter table inst.exam_appeals enable row level security;
+drop policy if exists exam_appeals_read on inst.exam_appeals;
+drop policy if exists exam_appeals_create on inst.exam_appeals;
+drop policy if exists exam_appeals_change on inst.exam_appeals;
+drop policy if exists exam_appeals_remove on inst.exam_appeals;
+drop policy if exists exam_appeals_own on inst.exam_appeals;
+create policy exam_appeals_read on inst.exam_appeals for select using ((learner_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', learner_id) or (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or reviewer_id = inst.current_person());
+create policy exam_appeals_create on inst.exam_appeals for insert with check (filed_by = inst.current_person() and ((learner_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', learner_id)));
+create policy exam_appeals_change on inst.exam_appeals for update using ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or reviewer_id = inst.current_person()) with check (updated_by = inst.current_person() and ((inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')) or reviewer_id = inst.current_person()));
+
+-- exam_item_analyses
+alter table inst.exam_item_analyses enable row level security;
+drop policy if exists exam_item_analyses_read on inst.exam_item_analyses;
+drop policy if exists exam_item_analyses_create on inst.exam_item_analyses;
+drop policy if exists exam_item_analyses_change on inst.exam_item_analyses;
+drop policy if exists exam_item_analyses_remove on inst.exam_item_analyses;
+drop policy if exists exam_item_analyses_own on inst.exam_item_analyses;
+create policy exam_item_analyses_read on inst.exam_item_analyses for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess'));
+create policy exam_item_analyses_create on inst.exam_item_analyses for insert with check (computed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_in_class(tenant_id, class_id, true) or inst.person_may_in_unit(tenant_id, unit_id, 'learner.assess')));
+
+-- exam_item_flags
+alter table inst.exam_item_flags enable row level security;
+drop policy if exists exam_item_flags_read on inst.exam_item_flags;
+drop policy if exists exam_item_flags_create on inst.exam_item_flags;
+drop policy if exists exam_item_flags_change on inst.exam_item_flags;
+drop policy if exists exam_item_flags_remove on inst.exam_item_flags;
+drop policy if exists exam_item_flags_own on inst.exam_item_flags;
+create policy exam_item_flags_read on inst.exam_item_flags for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy exam_item_flags_create on inst.exam_item_flags for insert with check (raised_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy exam_item_flags_change on inst.exam_item_flags for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+
 -- office_hours
 alter table inst.office_hours enable row level security;
 drop policy if exists office_hours_read on inst.office_hours;

@@ -235,5 +235,273 @@
   "inst.exam.released_later": "Your marks appear here once your teacher releases the results.",
   "@inst.exam.released_later": {
     "description": "Shown to a learner on their oral sheet: the marks appear once a person releases the results"
+  },
+  "inst.exam.marking.problem.not_written": "Oral and practical exams are marked on their sheets.",
+  "@inst.exam.marking.problem.not_written": {
+    "description": "Refusal: oral and practical exams are marked on their sheets, not by markers"
+  },
+  "inst.exam.marking.problem.no_variants": "No learner has a paper of this exam yet.",
+  "@inst.exam.marking.problem.no_variants": {
+    "description": "Refusal: no learner has a paper of this exam yet"
+  },
+  "inst.exam.marking.problem.not_set_up": "Set up the marking first.",
+  "@inst.exam.marking.problem.not_set_up": {
+    "description": "Refusal: the marking of the exam is not set up yet"
+  },
+  "inst.exam.marking.problem.marker_invalid": "A marker is a member of staff.",
+  "@inst.exam.marking.problem.marker_invalid": {
+    "description": "Refusal: a marker must be a member of staff"
+  },
+  "inst.exam.marking.problem.rule_invalid": "Each rule names a cell of the blueprint once.",
+  "@inst.exam.marking.problem.rule_invalid": {
+    "description": "Refusal: each marking rule names a cell of the blueprint, once"
+  },
+  "inst.exam.marking.problem.rubric_invalid": "A rubric is for an item of this exam and gives its points.",
+  "@inst.exam.marking.problem.rubric_invalid": {
+    "description": "Refusal: a rubric is for an item of the exam and gives exactly its points"
+  },
+  "inst.exam.marking.problem.locked": "The marks are final: nothing changes now.",
+  "@inst.exam.marking.problem.locked": {
+    "description": "Refusal: the marks are final and locked"
+  },
+  "inst.exam.marking.problem.not_finalised": "Finalise the marks first.",
+  "@inst.exam.marking.problem.not_finalised": {
+    "description": "Refusal: the marks must be finalised first"
+  },
+  "inst.exam.marking.problem.not_released": "There is no released result to appeal.",
+  "@inst.exam.marking.problem.not_released": {
+    "description": "Refusal: there is no released result to appeal"
+  },
+  "inst.exam.marking.problem.released_already": "These results are out already.",
+  "@inst.exam.marking.problem.released_already": {
+    "description": "Refusal: the results are released already"
+  },
+  "inst.exam.marking.problem.not_a_learner": "That person has no paper of this exam.",
+  "@inst.exam.marking.problem.not_a_learner": {
+    "description": "Refusal: that person has no paper of this exam"
+  },
+  "inst.exam.marking.problem.position_unknown": "The paper has no item there.",
+  "@inst.exam.marking.problem.position_unknown": {
+    "description": "Refusal: the paper has no item at that position"
+  },
+  "inst.exam.marking.problem.answer_invalid": "That answer does not fit the item.",
+  "@inst.exam.marking.problem.answer_invalid": {
+    "description": "Refusal: the answer does not fit the item (choices for a choice item, text otherwise)"
+  },
+  "inst.exam.marking.problem.not_your_response": "That answer is not given to you to mark.",
+  "@inst.exam.marking.problem.not_your_response": {
+    "description": "Refusal: the answer is not given to this marker"
+  },
+  "inst.exam.marking.problem.mark_invalid": "That mark does not fit the item.",
+  "@inst.exam.marking.problem.mark_invalid": {
+    "description": "Refusal: the mark does not fit the item (its points in halves, or the levels of its rubric)"
+  },
+  "inst.exam.marking.problem.marked_already": "That answer has a mark already: it stays as it was.",
+  "@inst.exam.marking.problem.marked_already": {
+    "description": "Refusal: an answer with a mark is not changed"
+  },
+  "inst.exam.marking.problem.reason_required": "Say why: the earlier mark stays in its history.",
+  "@inst.exam.marking.problem.reason_required": {
+    "description": "Refusal: a change of mark, an early reveal or a decision needs a reason"
+  },
+  "inst.exam.marking.problem.second_same_marker": "A second mark comes from another marker.",
+  "@inst.exam.marking.problem.second_same_marker": {
+    "description": "Refusal: a second mark comes from another marker"
+  },
+  "inst.exam.marking.problem.unmarked": "Some answers are not recorded or marked yet.",
+  "@inst.exam.marking.problem.unmarked": {
+    "description": "Refusal: some answers are not recorded or marked yet"
+  },
+  "inst.exam.marking.problem.disagreement": "Some answers still need an agreed mark.",
+  "@inst.exam.marking.problem.disagreement": {
+    "description": "Refusal: some answers still need an agreed mark"
+  },
+  "inst.exam.marking.problem.no_disagreement": "Its two marks agree: there is nothing to moderate.",
+  "@inst.exam.marking.problem.no_disagreement": {
+    "description": "Refusal: the two marks agree, nothing to moderate"
+  },
+  "inst.exam.marking.problem.gradebook_missing": "That {classWord} has no gradebook yet.",
+  "@inst.exam.marking.problem.gradebook_missing": {
+    "description": "Refusal: the class has no gradebook yet. {classWord}: the tenant’s word for a class"
+  },
+  "inst.exam.marking.problem.category_unknown": "The gradebook has no such category.",
+  "@inst.exam.marking.problem.category_unknown": {
+    "description": "Refusal: the gradebook has no such category"
+  },
+  "inst.exam.marking.problem.gradebook_not_yours": "You may not write grades in that {classWord}.",
+  "@inst.exam.marking.problem.gradebook_not_yours": {
+    "description": "Refusal: the person may not write grades in that class. {classWord}: the tenant’s word for a class"
+  },
+  "inst.exam.marking.problem.gradebook_locked": "That period of the gradebook is locked: say why.",
+  "@inst.exam.marking.problem.gradebook_locked": {
+    "description": "Refusal: that period of the gradebook is locked; a reason is needed"
+  },
+  "inst.exam.marking.problem.window_closed": "The time to appeal is over.",
+  "@inst.exam.marking.problem.window_closed": {
+    "description": "Refusal: the time to appeal is over"
+  },
+  "inst.exam.marking.problem.appeal_open": "That item has an appeal open already.",
+  "@inst.exam.marking.problem.appeal_open": {
+    "description": "Refusal: the item has an appeal open already"
+  },
+  "inst.exam.marking.problem.appeal_state": "That appeal is not at that step.",
+  "@inst.exam.marking.problem.appeal_state": {
+    "description": "Refusal: the appeal is not in a state for that step"
+  },
+  "inst.exam.marking.problem.reviewer_invalid": "The reviewer is you or one of the exam’s markers.",
+  "@inst.exam.marking.problem.reviewer_invalid": {
+    "description": "Refusal: the reviewer is the caller or one of the exam’s markers"
+  },
+  "inst.exam.marking.problem.same_marker": "Someone who did not mark it reviews it.",
+  "@inst.exam.marking.problem.same_marker": {
+    "description": "Refusal: someone who did not mark the answer reviews it"
+  },
+  "inst.exam.marking.problem.not_reviewer": "Its reviewer decides it (or a manager).",
+  "@inst.exam.marking.problem.not_reviewer": {
+    "description": "Refusal: the reviewer (or a manager) decides the appeal"
+  },
+  "inst.exam.marking.problem.one_view": "Name what to open.",
+  "@inst.exam.marking.problem.one_view": {
+    "description": "Refusal: the view needs what it shows (a question, a paper, an exam or a learner)"
+  },
+  "inst.exam.marking.problem.flag_unknown": "There is no such flag on that item.",
+  "@inst.exam.marking.problem.flag_unknown": {
+    "description": "Refusal: there is no such flag on the item"
+  },
+  "inst.exam.marking.problem.erasing": "Your data in this institution is being erased: nothing is written in your name now.",
+  "@inst.exam.marking.problem.erasing": {
+    "description": "Refusal: the person’s data in this institution is being erased"
+  },
+  "inst.exam.marking.state.unmarked": "Not marked",
+  "@inst.exam.marking.state.unmarked": {
+    "description": "A response’s marking state (the marking queue)"
+  },
+  "inst.exam.marking.state.awaiting_second": "Awaiting a second mark",
+  "@inst.exam.marking.state.awaiting_second": {
+    "description": "A response’s marking state (the marking queue)"
+  },
+  "inst.exam.marking.state.disagreement": "Marks disagree",
+  "@inst.exam.marking.state.disagreement": {
+    "description": "A response’s marking state (the marking queue)"
+  },
+  "inst.exam.marking.state.marked": "Marked",
+  "@inst.exam.marking.state.marked": {
+    "description": "A response’s marking state (the marking queue)"
+  },
+  "inst.exam.marking.status.marking": "Marking",
+  "@inst.exam.marking.status.marking": {
+    "description": "The state of an exam’s marking (MARKING_STATUSES)"
+  },
+  "inst.exam.marking.status.finalised": "Final",
+  "@inst.exam.marking.status.finalised": {
+    "description": "The state of an exam’s marking (MARKING_STATUSES)"
+  },
+  "inst.exam.marking.status.released": "Released",
+  "@inst.exam.marking.status.released": {
+    "description": "The state of an exam’s marking (MARKING_STATUSES)"
+  },
+  "inst.exam.marking.script.marking": "Being marked",
+  "@inst.exam.marking.script.marking": {
+    "description": "The state of a learner’s script (SCRIPT_STATUSES)"
+  },
+  "inst.exam.marking.script.final": "Final",
+  "@inst.exam.marking.script.final": {
+    "description": "The state of a learner’s script (SCRIPT_STATUSES)"
+  },
+  "inst.exam.marking.script.released": "Released",
+  "@inst.exam.marking.script.released": {
+    "description": "The state of a learner’s script (SCRIPT_STATUSES)"
+  },
+  "inst.exam.marking.appeal.submitted": "Submitted",
+  "@inst.exam.marking.appeal.submitted": {
+    "description": "The status of an appeal (APPEAL_STATUSES)"
+  },
+  "inst.exam.marking.appeal.under_review": "Under review",
+  "@inst.exam.marking.appeal.under_review": {
+    "description": "The status of an appeal (APPEAL_STATUSES)"
+  },
+  "inst.exam.marking.appeal.upheld": "Upheld",
+  "@inst.exam.marking.appeal.upheld": {
+    "description": "The status of an appeal (APPEAL_STATUSES)"
+  },
+  "inst.exam.marking.appeal.rejected": "Rejected",
+  "@inst.exam.marking.appeal.rejected": {
+    "description": "The status of an appeal (APPEAL_STATUSES)"
+  },
+  "inst.exam.marking.round.auto": "By the key",
+  "@inst.exam.marking.round.auto": {
+    "description": "Which round a mark is (ROUNDS), in a mark’s history"
+  },
+  "inst.exam.marking.round.first": "First mark",
+  "@inst.exam.marking.round.first": {
+    "description": "Which round a mark is (ROUNDS), in a mark’s history"
+  },
+  "inst.exam.marking.round.second": "Second mark",
+  "@inst.exam.marking.round.second": {
+    "description": "Which round a mark is (ROUNDS), in a mark’s history"
+  },
+  "inst.exam.marking.round.moderation": "Agreed mark",
+  "@inst.exam.marking.round.moderation": {
+    "description": "Which round a mark is (ROUNDS), in a mark’s history"
+  },
+  "inst.exam.marking.round.appeal": "Regrade on appeal",
+  "@inst.exam.marking.round.appeal": {
+    "description": "Which round a mark is (ROUNDS), in a mark’s history"
+  },
+  "inst.exam.marking.flag.too_easy": "Too easy",
+  "@inst.exam.marking.flag.too_easy": {
+    "description": "A flag of item analysis on an item’s version (ITEM_FLAGS)"
+  },
+  "inst.exam.marking.flag.too_hard": "Too hard",
+  "@inst.exam.marking.flag.too_hard": {
+    "description": "A flag of item analysis on an item’s version (ITEM_FLAGS)"
+  },
+  "inst.exam.marking.flag.negative_discrimination": "Stronger learners do worse on it",
+  "@inst.exam.marking.flag.negative_discrimination": {
+    "description": "A flag of item analysis on an item’s version (ITEM_FLAGS)"
+  },
+  "inst.exam.marking.flag.low_discrimination": "Hardly tells stronger from weaker learners",
+  "@inst.exam.marking.flag.low_discrimination": {
+    "description": "A flag of item analysis on an item’s version (ITEM_FLAGS)"
+  },
+  "inst.exam.marking.flag.distractor_unused": "A wrong option nobody chose",
+  "@inst.exam.marking.flag.distractor_unused": {
+    "description": "A flag of item analysis on an item’s version (ITEM_FLAGS)"
+  },
+  "inst.exam.marking.flag_status.open": "To review",
+  "@inst.exam.marking.flag_status.open": {
+    "description": "The review of an item flag (FLAG_STATUSES)"
+  },
+  "inst.exam.marking.flag_status.accepted": "Accepted",
+  "@inst.exam.marking.flag_status.accepted": {
+    "description": "The review of an item flag (FLAG_STATUSES)"
+  },
+  "inst.exam.marking.flag_status.dismissed": "Dismissed",
+  "@inst.exam.marking.flag_status.dismissed": {
+    "description": "The review of an item flag (FLAG_STATUSES)"
+  },
+  "inst.exam.marking.flag_status.cleared": "No longer raised",
+  "@inst.exam.marking.flag_status.cleared": {
+    "description": "The review of an item flag (FLAG_STATUSES)"
+  },
+  "inst.exam.marking.allocation.question": "By question",
+  "@inst.exam.marking.allocation.question": {
+    "description": "How answers are dealt to markers (ALLOCATIONS)"
+  },
+  "inst.exam.marking.allocation.paper": "By paper",
+  "@inst.exam.marking.allocation.paper": {
+    "description": "How answers are dealt to markers (ALLOCATIONS)"
+  },
+  "inst.exam.marking.blind": "Blind marking: papers carry codes, not names, until the marks are final.",
+  "@inst.exam.marking.blind": {
+    "description": "Note on the marking queue: blind marking under anonymous codes"
+  },
+  "inst.exam.marking.suppressed": "Fewer than five scripts: no figures are shown.",
+  "@inst.exam.marking.suppressed": {
+    "description": "Item analysis: too few scripts for figures (minimum group size)"
+  },
+  "inst.exam.marking.released_by_person": "Results reach learners and families only when a person releases them.",
+  "@inst.exam.marking.released_by_person": {
+    "description": "Note on results: they reach learners and families only when a person releases them"
   }
 }
