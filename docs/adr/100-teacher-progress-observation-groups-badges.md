@@ -87,6 +87,9 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   (TH1-NOT, kind `tdev.observation`, e-mail by default, its link the observation's own screen,
   `#/inst/teaching/training/observe/<id>`): the observer when asked, the teacher observed when it is answered or
   declined.
+  Its params are the observation's id and what happened (`event`: `requested`, `submitted` or `declined`,
+  `OBSERVATION_EVENTS` in src/contracts/notify.ts), so the list item, the e-mail and the push choose their words by it
+  (an ICU `select`) instead of hedging; still no name and no text of the observation.
 - Colleagues' names come from `inst.tdev_colleagues` (security definer: a teacher may not read others' memberships), only
   for the tenant's active teaching staff and only to them.
 

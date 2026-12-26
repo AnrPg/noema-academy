@@ -154,6 +154,8 @@ export class NotifyInbox extends InstScreen {
     const about = this.#about(n);
     const title = html`${unread ? html`<span class="ia-vh">${this.t('inst.notify.inbox.new')}: </span>` : nothing}${this.t(
       `inst.notify.kind.${n.kind}.title`,
+      // what happened, when the kind tells it apart (tdev.observation's event): ids and names of events only
+      n.params as Readonly<Record<string, string>>,
     )}`;
     const head = href
       ? html`<a

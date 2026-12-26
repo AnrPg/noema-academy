@@ -11,6 +11,8 @@ import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
 import { answerOf, notesEvidence, readDraft, keepDraft, forgetDraft, EMPTY_DRAFT } from '../features/teacher-dev/ui/inst-peers-kit.ts';
 import { notificationLink } from '../features/communication/domain/links.ts';
 import { trainingErrorText } from '../features/teacher-dev/ui/inst-base.ts';
+import { notificationMail, type Catalogs } from '../features/communication/application/deliver.ts';
+import { OBSERVATION_EVENTS } from '../contracts/notify.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instCatalogs, instServices, mountInstScreen, until, INST_LOCALES } from './inst-test-kit.ts';
 
@@ -263,5 +265,61 @@ describe('the words of a refused request (review R1-03)', () => {
     const t = fake.client(DEMO.teacher);
     const err = await t.tdevRequestObservation({ tenantId, observerId: DEMO.teacher, kind: 'peer' }).catch((e: unknown) => e);
     assert.equal(trainingErrorText(en, err), en.t('inst.tdev.problem.self'));
+  });
+});
+
+describe('the notification of an observation says what happened (review R1-13)', () => {
+  const email = (): Catalogs => {
+    const read = (f: string): Record<string, string> =>
+      Object.fromEntries(
+        Object.entries(
+          JSON.parse(readFileSync(new URL(`../../i18n/email/${f}`, import.meta.url), 'utf8')) as Record<string, string>,
+        ).filter(([k]) => !k.startsWith('@')),
+      );
+    return Object.fromEntries(
+      ['en', 'el', 'ru', 'de', 'fr', 'zh-Hans', 'zh-Hant'].map(l => [l, read(l === 'en' ? 'en.arb' : `drafts/${l}.arb`)]),
+    );
+  };
+  test('asked, answered or declined: its own words in the list and the e-mail, in every language; ids only', async () => {
+    const tenantId = demo.school.id;
+    const o = await fake.client(DEMO.teacher).tdevRequestObservation({ tenantId, observerId: DEMO.owner, kind: 'peer' });
+    const told = (await fake.client(DEMO.owner).commGetNotifications({})).notifications.find(
+      n => n.kind === 'tdev.observation' && n.params['observationId'] === o.id,
+    );
+    assert.deepEqual(told?.params, { observationId: o.id, event: 'requested' }, 'the event and the id, nothing else');
+    await fake.client(DEMO.owner).tdevSubmitObservation({ tenantId, observationId: o.id, decline: true, expectedRevision: o.revision });
+    const back = (await fake.client(DEMO.teacher).commGetNotifications({})).notifications.find(
+      n => n.kind === 'tdev.observation' && n.params['observationId'] === o.id,
+    );
+    assert.equal(back?.params['event'], 'declined');
+    const cats = email();
+    for (const l of ['en', 'el', 'ru', 'de', 'fr', 'zh-Hans', 'zh-Hant']) {
+      const mails = OBSERVATION_EVENTS.map(event =>
+        notificationMail(
+          cats,
+          {
+            notificationId: 'nt_abcdef1',
+            channel: 'email',
+            personId: 'p',
+            tenantId,
+            kind: 'tdev.observation',
+            params: { observationId: o.id, event },
+            attempts: 0,
+            locale: l,
+            email: 'p@example.org',
+          } as never,
+          'https://app.example.org',
+        ),
+      );
+      assert.equal(new Set(mails.map(m => m.subject)).size, 3, `${l}: three subjects`);
+      assert.equal(new Set(mails.map(m => m.text)).size, 3, `${l}: three bodies`);
+      for (const m of mails) assert.doesNotMatch(m.subject + m.text, /[{}]/, `${l}: no placeholder left`);
+    }
+    for (const l of INST_LOCALES) {
+      const i18n = instServices(l).i18n;
+      const titles = OBSERVATION_EVENTS.map(event => i18n.t('inst.notify.kind.tdev.observation.title', { event }));
+      assert.equal(new Set(titles).size, 3, `${l}: three titles`);
+      for (const x of titles) assert.doesNotMatch(x, /[{}]/);
+    }
   });
 });

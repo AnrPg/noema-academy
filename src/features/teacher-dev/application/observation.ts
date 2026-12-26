@@ -28,6 +28,7 @@ import { tell } from '../../communication/application/notify.ts';
 import { criterionOf, focusProblem, notesProblem, RUBRIC } from '../domain/observation.ts';
 import { iso, localeOf, notFound, rule, safeId, stale, tdevEvent } from './progress.ts';
 import { trainingGate } from './gate.ts';
+import type { ObservationEvent } from '../../../contracts/notify.ts';
 
 export interface ObservationDeps {
   readonly transact: TenancyUnitOfWork;
@@ -203,7 +204,8 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         await tell(tx, {
           tenantId: o.tenantId,
           kind: 'tdev.observation',
-          params: { observationId: o.id },
+          // what happened, so the words need not hedge (review R1-13): ids and the event's name only, never a name or text
+          params: { observationId: o.id, event: 'requested' satisfies ObservationEvent },
           source: `ObservationRequested:${o.id}`,
           by: me,
           at: now,
@@ -270,7 +272,7 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         await tell(tx, {
           tenantId: o.tenantId,
           kind: 'tdev.observation',
-          params: { observationId: o.id },
+          params: { observationId: o.id, event: (decline ? 'declined' : 'submitted') satisfies ObservationEvent },
           source: `${decline ? 'ObservationDeclined' : 'ObservationSubmitted'}:${o.id}`,
           by: me,
           at: now,
