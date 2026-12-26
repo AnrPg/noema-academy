@@ -1,0 +1,269 @@
+/// <reference types="node" />
+/**
+ * The CredentialStore contract (plan C1-CRED, docs/adr/104, 105): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/066_credentials.sql and the generated policies. `make()` gives a fresh, empty unit of work.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Award, Credential, MicroCredential, WalletOffer } from '../../contracts/credentials.ts';
+import type { Role } from '../../contracts/tenancy.ts';
+import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+
+const T0 = Date.UTC(2026, 11, 26, 10);
+const TN = 'tn_cred01';
+const H = (c: string): string => c.repeat(64);
+
+const micro = (over: Partial<MicroCredential> = {}): MicroCredential => ({
+  id: 'mc_000001',
+  tenantId: TN,
+  unitId: null,
+  name: 'Data analysis',
+  description: '',
+  source: { kind: 'outcomes' },
+  criteria: [{ kind: 'outcome', outcomeId: 'lo_1', min: 'mastered' }],
+  awardMode: 'review',
+  ects: 2,
+  eqfLevel: 6,
+  language: 'en',
+  formats: ['pdf', 'ob3'],
+  status: 'active',
+  updatedBy: 's',
+  updatedAt: T0,
+  revision: 1,
+  ...over,
+});
+const credential = (id: string, person: string, index: number, over: Partial<Credential> = {}): Credential => ({
+  id,
+  tenantId: TN,
+  unitId: null,
+  personId: person,
+  holderName: 'Lena Ivanova',
+  kind: 'micro',
+  achievement: {
+    name: 'Data analysis',
+    description: '',
+    criteria: 'Mastered lo_1',
+    type: 'MicroCredential',
+    ects: 2,
+    eqfLevel: 6,
+    outcomes: [],
+    microId: 'mc_000001',
+    courseId: null,
+    programmeId: null,
+  },
+  language: 'en',
+  formats: ['pdf', 'ob3'],
+  statusList: 1,
+  statusIndex: index,
+  validFrom: T0,
+  validUntil: null,
+  vc: { type: ['VerifiableCredential', 'OpenBadgeCredential'] },
+  jwt: 'a.b.c',
+  edc: null,
+  words: null,
+  pdfDigest: H('c'),
+  kid: 'k1',
+  awardId: null,
+  issuedBy: 's',
+  issuedAt: T0,
+  revoked: null,
+  ...over,
+});
+const award = (id: string, person: string, over: Partial<Award> = {}): Award => ({
+  id,
+  tenantId: TN,
+  microId: 'mc_000001',
+  unitId: null,
+  personId: person,
+  state: 'held',
+  by: 'auto',
+  results: [],
+  credentialId: null,
+  note: '',
+  createdBy: 's',
+  createdAt: T0,
+  decidedBy: null,
+  decidedAt: null,
+  revision: 1,
+  ...over,
+});
+const offer = (id: string, over: Partial<WalletOffer> = {}): WalletOffer => ({
+  id,
+  tenantId: TN,
+  credentialId: 'cr_0000000000000001',
+  personId: 'l',
+  codeHash: H('1'),
+  txCodeHash: H('2'),
+  configurations: ['OpenBadgeCredential_ldp_vc'],
+  createdBy: 'l',
+  createdAt: T0,
+  expiresAt: T0 + 600_000,
+  state: 'offered',
+  tokenAt: null,
+  issuedAt: null,
+  holder: null,
+  attempts: 0,
+  ...over,
+});
+
+export function credentialsContract(name: string, make: TenancyFactory): void {
+  describe(`CredentialStore contract: ${name}`, () => {
+    // o owns the tenant, s is the office (staff), t a teacher, l and m learners, g l's guardian; p is outside
+    async function school() {
+      const run = await make();
+      const s = sampleTenant(TN, 'o', { kind: 'university' });
+      await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
+      for (const [personId, role] of [
+        ['s', 'staff'],
+        ['t', 'teacher'],
+        ['l', 'learner'],
+        ['m', 'learner'],
+        ['g', 'guardian'],
+      ] as [string, Role][])
+        await run('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      await run('o', tx =>
+        tx.consent.signDpa({
+          tenantId: TN,
+          textVersion: 'dpa@2026-12-26',
+          signedBy: 'o',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
+      );
+      await run('o', tx =>
+        tx.access.addRelation({ tenantId: TN, subjectId: 'g', relation: 'guardian_of', objectId: 'l', createdBy: 'o', createdAt: T0 }),
+      );
+      return run;
+    }
+
+    test('micro-credentials: the office defines them, every member reads them, the revision read', async () => {
+      const run = await school();
+      assert.equal(await run('s', tx => tx.credentials.saveMicro(micro(), 0)), true);
+      assert.equal(await run('s', tx => tx.credentials.saveMicro(micro(), 0)), false, 'a new one once');
+      await assert.rejects(run('t', tx => tx.credentials.saveMicro(micro({ id: 'mc_000002', updatedBy: 't' }), 0)));
+      await assert.rejects(run('l', tx => tx.credentials.saveMicro(micro({ id: 'mc_000002', updatedBy: 'l' }), 0)));
+      assert.equal(await run('s', tx => tx.credentials.saveMicro(micro({ name: 'Data 2', revision: 2 }), 2)), false);
+      assert.equal(await run('s', tx => tx.credentials.saveMicro(micro({ name: 'Data 2', revision: 2 }), 1)), true);
+      const [m] = await run('l', tx => tx.credentials.micros(TN));
+      assert.deepEqual([m?.name, m?.criteria, m?.formats, m?.ects], ['Data 2', micro().criteria, ['pdf', 'ob3'], 2]);
+      assert.deepEqual(await run('p', tx => tx.credentials.micros(TN)), []);
+      assert.deepEqual(await run('l', tx => tx.credentials.micros(TN, { ids: ['mc_zzzzzz'] })), []);
+    });
+
+    test('credentials: issued by the office, a status place once, read by the holder and guardian, revoked once', async () => {
+      const run = await school();
+      await run('s', tx => tx.credentials.saveMicro(micro(), 0));
+      assert.equal(await run('s', tx => tx.credentials.issue(credential('cr_0000000000000001', 'l', 0))), 'ok');
+      assert.equal(
+        await run('s', tx => tx.credentials.issue(credential('cr_0000000000000002', 'l', 0, { issuedAt: T0 + 1 }))),
+        'index_taken',
+      );
+      assert.equal(await run('s', tx => tx.credentials.issue(credential('cr_0000000000000002', 'l', 1, { issuedAt: T0 + 1 }))), 'ok');
+      assert.equal(await run('s', tx => tx.credentials.issue(credential('cr_0000000000000003', 'm', 2))), 'ok');
+      await assert.rejects(run('l', tx => tx.credentials.issue(credential('cr_0000000000000004', 'l', 3, { issuedBy: 'l' }))));
+      await assert.rejects(run('t', tx => tx.credentials.issue(credential('cr_0000000000000004', 'l', 3, { issuedBy: 't' }))));
+      assert.deepEqual(await run('s', tx => tx.credentials.statusUsage(TN)), [{ list: 1, used: 3 }]);
+      assert.deepEqual(
+        (await run('l', tx => tx.credentials.credentials(TN, { personId: 'l' }))).map(c => c.id),
+        ['cr_0000000000000002', 'cr_0000000000000001'],
+      );
+      assert.equal((await run('g', tx => tx.credentials.credentials(TN, { personId: 'l' }))).length, 2);
+      assert.deepEqual(await run('m', tx => tx.credentials.credentials(TN, { personId: 'l' })), []);
+      assert.equal((await run('s', tx => tx.credentials.credentials(TN, { microId: 'mc_000001' }))).length, 3);
+      assert.deepEqual(
+        (await run('l', tx => tx.credentials.mine())).map(c => c.id),
+        ['cr_0000000000000002', 'cr_0000000000000001'],
+      );
+      const r = { at: T0 + 5, by: 's', reason: 'issued_in_error' as const, note: 'typo' };
+      assert.equal(await run('l', tx => tx.credentials.revoke(TN, 'cr_0000000000000001', { ...r, by: 'l' })), false);
+      assert.equal(await run('s', tx => tx.credentials.revoke(TN, 'cr_0000000000000001', r)), true);
+      assert.equal(await run('s', tx => tx.credentials.revoke(TN, 'cr_0000000000000001', r)), false, 'once');
+      const [c] = await run('l', tx => tx.credentials.credentials(TN, { ids: ['cr_0000000000000001'] }));
+      assert.deepEqual([c?.revoked, c?.vc, c?.jwt], [r, { type: ['VerifiableCredential', 'OpenBadgeCredential'] }, 'a.b.c']);
+      assert.deepEqual(await run('p', tx => tx.credentials.revokedIndexes(TN, 1)), [0]);
+      assert.equal(await run('p', tx => tx.credentials.revokedIndexes(TN, 2)), null);
+    });
+
+    test('awards: one open per learner, decided by the office, read by the learner', async () => {
+      const run = await school();
+      await run('s', tx => tx.credentials.saveMicro(micro(), 0));
+      await assert.rejects(run('l', tx => tx.credentials.saveAward(award('aw_000009', 'l', { createdBy: 'l' }), 0)));
+      assert.equal(await run('s', tx => tx.credentials.saveAward(award('aw_000001', 'l'), 0)), true);
+      assert.equal(await run('s', tx => tx.credentials.saveAward(award('aw_000002', 'l'), 0)), false, 'one open');
+      assert.equal(await run('s', tx => tx.credentials.saveAward(award('aw_000002', 'm'), 0)), true);
+      const declined = award('aw_000001', 'l', { state: 'declined', decidedBy: 's', decidedAt: T0 + 1, revision: 2 });
+      assert.equal(await run('s', tx => tx.credentials.saveAward(declined, 2)), false, 'the revision read');
+      assert.equal(await run('s', tx => tx.credentials.saveAward(declined, 1)), true);
+      assert.equal(await run('s', tx => tx.credentials.saveAward(award('aw_000003', 'l', { createdAt: T0 + 2 }), 0)), true);
+      assert.deepEqual(
+        (await run('l', tx => tx.credentials.awards(TN, { personId: 'l' }))).map(a => [a.id, a.state]),
+        [
+          ['aw_000003', 'held'],
+          ['aw_000001', 'declined'],
+        ],
+      );
+      assert.deepEqual(await run('m', tx => tx.credentials.awards(TN, { personId: 'l' })), []);
+      assert.equal((await run('s', tx => tx.credentials.awards(TN, { microId: 'mc_000001' }))).length, 3);
+    });
+
+    test('nobody: the public facts, the issuer once it issued, an offer taken once and redeemed once', async () => {
+      const run = await school();
+      assert.equal(await run('p', tx => tx.credentials.issuer(TN)), null);
+      await run('s', tx => tx.credentials.saveMicro(micro(), 0));
+      await run('s', tx => tx.credentials.issue(credential('cr_0000000000000001', 'l', 7)));
+      assert.ok((await run('p', tx => tx.credentials.issuer(TN)))?.name);
+      const f = await run('p', tx => tx.credentials.publicFacts('cr_0000000000000001'));
+      assert.deepEqual(
+        [f?.kind, f?.title, f?.holderName, f?.issuedAt, f?.revokedAt, f?.pdfDigest],
+        ['credential', 'Data analysis', 'Lena Ivanova', T0, null, H('c')],
+      );
+      assert.equal(await run('p', tx => tx.credentials.publicFacts('cr_zzzzzzzzzzzzzzzz')), null);
+      assert.equal(await run('p', tx => tx.credentials.publicFacts('nonsense')), null);
+
+      await run('l', tx => tx.credentials.addOffer(offer('of_0000000000000001')));
+      await assert.rejects(run('m', tx => tx.credentials.addOffer(offer('of_0000000000000002', { codeHash: H('3'), createdBy: 't' }))));
+      assert.equal((await run('l', tx => tx.credentials.offers(TN, { credentialId: 'cr_0000000000000001' }))).length, 1);
+      assert.deepEqual(await run('m', tx => tx.credentials.offers(TN, {})), []);
+
+      assert.deepEqual(await run('p', tx => tx.credentials.peekOffer(H('1'), T0)), {
+        tenantId: TN,
+        configurations: ['OpenBadgeCredential_ldp_vc'],
+        txCode: true,
+        expiresAt: T0 + 600_000,
+      });
+      assert.equal(await run('p', tx => tx.credentials.peekOffer(H('1'), T0 + 600_000)), null, 'expired');
+      assert.equal(await run('p', tx => tx.credentials.peekOffer(H('9'), T0)), null);
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('9'), H('2'), T0, 5)), { ok: false, reason: 'invalid' });
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), null, T0, 5)), { ok: false, reason: 'tx_needed' });
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), H('4'), T0, 5)), { ok: false, reason: 'tx_code' });
+      assert.equal((await run('l', tx => tx.credentials.offers(TN, {})))[0]?.attempts, 1);
+      assert.equal(await run('p', tx => tx.credentials.redeemOffer('of_0000000000000001', 'did:jwk:x', T0, 300_000)), null);
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), H('2'), T0 + 1, 5)), {
+        ok: true,
+        offerId: 'of_0000000000000001',
+        tenantId: TN,
+        configurations: ['OpenBadgeCredential_ldp_vc'],
+      });
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('1'), H('2'), T0 + 2, 5)), { ok: false, reason: 'invalid' });
+      assert.equal(await run('p', tx => tx.credentials.peekOffer(H('1'), T0 + 2)), null, 'taken');
+      assert.equal(await run('p', tx => tx.credentials.redeemOffer('of_0000000000000001', 'did:jwk:x', T0 + 300_001, 300_000)), null);
+      const got = await run('p', tx => tx.credentials.redeemOffer('of_0000000000000001', 'did:jwk:x', T0 + 2, 300_000));
+      assert.deepEqual([got?.credentialId, got?.vc], ['cr_0000000000000001', { type: ['VerifiableCredential', 'OpenBadgeCredential'] }]);
+      assert.equal(await run('p', tx => tx.credentials.redeemOffer('of_0000000000000001', 'did:jwk:x', T0 + 3, 300_000)), null);
+      const [o] = await run('l', tx => tx.credentials.offers(TN, {}));
+      assert.deepEqual([o?.state, o?.holder], ['issued', 'did:jwk:x']);
+
+      // an expired offer, and a revoked credential's, answer nothing
+      await run('l', tx => tx.credentials.addOffer(offer('of_0000000000000003', { codeHash: H('5'), txCodeHash: null })));
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('5'), H('2'), T0, 5)), { ok: false, reason: 'tx_unexpected' });
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('5'), null, T0 + 600_000, 5)), { ok: false, reason: 'invalid' });
+      await run('s', tx => tx.credentials.revoke(TN, 'cr_0000000000000001', { at: T0 + 9, by: 's', reason: 'misconduct', note: '' }));
+      assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(H('5'), null, T0 + 10, 5)), { ok: false, reason: 'invalid' });
+      const g = await run('p', tx => tx.credentials.publicFacts('cr_0000000000000001'));
+      assert.deepEqual([g?.revokedAt, g?.revokeReason], [T0 + 9, 'misconduct']);
+    });
+  });
+}

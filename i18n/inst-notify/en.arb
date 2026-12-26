@@ -595,5 +595,21 @@
   "inst.notify.kind.wellbeing.contact.name": "Invitations to talk from the counsellor",
   "@inst.notify.kind.wellbeing.contact.name": {
     "description": "The kind wellbeing.contact as a row of the settings."
+  },
+  "inst.notify.kind.cred.issued.title": "You have a new credential",
+  "@inst.notify.kind.cred.issued.title": {
+    "description": "A notification of kind cred.issued in the list: a certificate or a micro-credential was issued to the reader (C1-CRED, docs/adr/104). One short sentence."
+  },
+  "inst.notify.kind.cred.issued.name": "Certificates and credentials issued to you",
+  "@inst.notify.kind.cred.issued.name": {
+    "description": "The kind cred.issued as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.cred.revoked.title": "One of your credentials was revoked",
+  "@inst.notify.kind.cred.revoked.title": {
+    "description": "A notification of kind cred.revoked in the list: one of the reader's credentials was revoked by the institution (C1-CRED, docs/adr/105). One short sentence, calm."
+  },
+  "inst.notify.kind.cred.revoked.name": "Credentials of yours revoked",
+  "@inst.notify.kind.cred.revoked.name": {
+    "description": "The kind cred.revoked as a row of the settings."
   }
 }

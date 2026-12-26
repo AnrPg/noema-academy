@@ -616,6 +616,26 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   and transcripts go and their name on what they wrote is anonymised; the switch `graduation` turns it all off.
 - **Residual:** low. **Decision:** go.
 
+### C1-CRED
+
+- **Processing:** certificates (PDF with a QR code) and verifiable credentials (Open Badges 3.0, VC 2.0, an EDC mapping)
+  issued to learners, micro-credentials awarded from evidence of learning outcomes, offers to a learner's wallet (OID4VCI
+  1.0), revocation through a public status list and a public check page (ADR 104, 105).
+- **Risks:** a forged or altered credential; a revoked one still taken as valid; a learner's data shown to a stranger who
+  checks a code; a holder tracked across verifiers through the status list; a wallet offer taken by someone else; grades
+  read through the evidence of a micro-credential by someone with no business with them; a signing key leaking.
+  **Measures:** every credential is signed (Ed25519, eddsa-jcs-2022 and VC-JWT) and checked again on each public check;
+  the status list is signed, made at most once a minute and valid five minutes, so a revocation is seen within five
+  minutes; the public answer gives the status, the institution, what it is for, the dates and only the holder's initials,
+  and strangers read only through narrow database functions; a place in the status list is drawn at random from 131,072
+  and never given twice; an offer's code (256 bits) and six-digit transaction code are kept only as digests, live ten
+  minutes, are used once and end after five wrong transaction codes, and the credential is bound to the wallet's key
+  proven with a fresh nonce; evidence is read with the caller's rights, so only those who read grades see it; a
+  revocation is final and the holder is told; the keys are a secret of the deployment, never in the repository; events
+  carry ids only; on erasure a person's credentials are revoked and emptied; the switch `credentials` turns issuing off
+  while what was issued stays checkable.
+- **Residual:** low. **Decision:** go.
+
 ### S1-REP
 
 - **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's

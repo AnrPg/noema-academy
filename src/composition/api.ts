@@ -53,6 +53,9 @@ import { handleShareOperations } from '../features/enrolment/application/share.t
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
 import { handleProgrammeOperations } from '../features/enrolment/application/programmes.ts';
 import { handleGraduationOperations } from '../features/credentials/application/rules/rules.ts';
+import { handleCredentialOperations } from '../features/credentials/application/vc/credentials.ts';
+import { CRED_ROUTES, credentialEndpoints } from '../features/credentials/application/vc/endpoints.ts';
+import { nodeVcCrypto } from '../adapters/vc/node-vc.ts';
 import { ephemeralSigningKeys, lazySigner, parseSigningKeys } from '../adapters/signer/ed25519.ts';
 import { pdfPrinter, readTrueType, type TrueType } from '../adapters/pdf/pdf.ts';
 import type { Signer } from '../ports/signer.ts';
@@ -567,6 +570,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let calendarKeyUnset = false;
   /** the LTI tool's endpoints (U1-LTI): null when the caller wired its own bus */
   let lti: ((req: Request) => Promise<Response>) | null = null;
+  let credEndpoints: ((req: Request) => Promise<Response>) | null = null;
   /** no NOEMA_LTI_KEYS: production takes no launch; development signs with a key of this process */
   let ltiKeysUnset = false;
   /** no NOEMA_SIGNING_KEYS: production issues no transcript; development signs with a key of this process */
@@ -774,17 +778,24 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
         pdfFontUnset = 'pdf_font_unreadable';
       }
     else pdfFontUnset = 'pdf_font_unset';
-    handleGraduationOperations(own, {
+    const credWords =
+      parts.credWords ??
+      reviewedWordsFrom(env.NOEMA_CRED_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred'));
+    const checkBase = `${(env.NOEMA_SITE_URL ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`;
+    const printer = pdfPrinter(font ? { font } : {});
+    handleGraduationOperations(own, { transact: tenancy, now, newId, signer, printer, words: credWords, checkBase });
+    // certificates, verifiable credentials (Open Badges 3.0), micro-credentials, wallet offers (OID4VCI 1.0) and revocation
+    // (Bitstring Status List) with the same key (C1-CRED, docs/adr/104, 105)
+    const credDeps = {
       transact: tenancy,
       now,
-      newId,
+      random: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
       signer,
-      printer: pdfPrinter(font ? { font } : {}),
-      words:
-        parts.credWords ??
-        reviewedWordsFrom(env.NOEMA_CRED_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred')),
-      checkBase: `${(env.NOEMA_SITE_URL ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`,
-    });
+      vc: nodeVcCrypto(),
+      apiBase: env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com',
+    };
+    handleCredentialOperations(own, { ...credDeps, newId, printer, words: credWords, checkBase });
+    credEndpoints = credentialEndpoints(credDeps);
     // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
     handleExamOperations(own, {
       transact: tenancy,
@@ -1039,6 +1050,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
       // LTI 1.3 (docs/adr/092): the login, the launch, the tool's JWKS and the deep-linking return page
       if (lti && path.startsWith(`${LTI_PREFIX}/`)) return lti(req);
+      // verifiable credentials (docs/adr/104, 105): the issuer, its keys, its status lists and a wallet's OID4VCI exchange
+      if (credEndpoints && CRED_ROUTES.some(p => path.startsWith(p))) return credEndpoints(req);
       return http.handle(req);
     },
   };

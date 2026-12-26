@@ -815,6 +815,32 @@ begin
       execute 'update inst.grad_rule_versions set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('grad_rule_versions_published_by', n);
     end if;
+    -- credentials (066_credentials.sql): the person's wallet offers and awards go; a credential issued to them keeps its
+    -- place in the status list, revoked (reason withdrawn) and emptied of everything about them (name, documents), so no
+    -- copy in a wallet stays valid and the place is never given again; their name on what they defined, issued, revoked or
+    -- decided stays, anonymised
+    if to_regclass('inst.credentials') is not null then
+      execute 'delete from inst.credential_offers where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('credential_offers', n);
+      execute 'delete from inst.credential_awards where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('credential_awards', n);
+      execute 'update inst.credentials set person_id = $3, holder_name = '''', vc = ''{}''::jsonb, jwt = '''', edc = null, words = null, '
+           || 'revoked_at = coalesce(revoked_at, $4), revoked_by = coalesce(revoked_by, $3), revoke_reason = coalesce(revoke_reason, ''withdrawn''), '
+           || 'revoke_note = '''' where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id, v_anon, p_at;
+      get diagnostics n = row_count; a := a || jsonb_build_object('credentials_holder', n);
+      execute 'update inst.credentials set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('credentials_issued_by', n);
+      execute 'update inst.credentials set revoked_by = $3 where tenant_id = $1 and revoked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('credentials_revoked_by', n);
+      execute 'update inst.micro_credentials set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('micro_credentials_updated_by', n);
+      execute 'update inst.credential_awards set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('credential_awards_created_by', n);
+      execute 'update inst.credential_awards set decided_by = $3 where tenant_id = $1 and decided_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('credential_awards_decided_by', n);
+      execute 'update inst.credential_offers set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('credential_offers_created_by', n);
+    end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
     -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention

@@ -1,5 +1,5 @@
 /**
- * A document laid out for print (plan U1-GRAD, docs/adr/102): pages of text runs and rules at fixed places, in PDF
+ * A document laid out for print (plan U1-GRAD, docs/adr/102): pages of text runs, rules and filled boxes at fixed places, in PDF
  * points from the page's lower left corner. A domain lays it out; a DocumentPrinter (src/ports/printer.ts) writes it
  * as PDF. The same document always prints the same bytes.
  */
@@ -19,7 +19,15 @@ export interface PrintRule {
   readonly y2: number;
   readonly width: number;
 }
-export type PrintItem = PrintText | PrintRule;
+/** a filled rectangle (a QR code's dark modules, C1-CRED) */
+export interface PrintBox {
+  readonly kind: 'box';
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+export type PrintItem = PrintText | PrintRule | PrintBox;
 
 export interface PrintDocument {
   /** the document's title and author in its metadata */

@@ -107,3 +107,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [101](101-graduation-rules-audit-and-what-if.md) | Graduation rules, the degree audit and what-if | accepted |
 | [102](102-transcripts.md) | Transcripts: a signed snapshot printed as PDF | accepted |
 | [103](103-phase5-screens-lms-and-programmes.md) | The phase-5 screens: the LMS (LTI) and programmes & registration | accepted |
+| [104](104-verifiable-credentials-open-badges.md) | Verifiable credentials: Open Badges 3.0, signing keys, micro-credentials and the EDC mapping | accepted |
+| [105](105-wallets-revocation-and-public-check.md) | Wallet offers over OID4VCI, revocation with a Bitstring Status List, and the public check page | accepted |

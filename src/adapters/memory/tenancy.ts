@@ -124,6 +124,14 @@ import {
   graduationFor,
   type GraduationTables,
 } from './graduation.ts';
+import {
+  copyCredentialTables,
+  credentialsFor,
+  emptyCredentialTables,
+  eraseCredentials,
+  exportCredentials,
+  type CredentialTables,
+} from './credentials.ts';
 import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
 import {
   copyWellbeingTables,
@@ -241,6 +249,7 @@ interface Tables
     LtiTables,
     ProgrammeTables,
     GraduationTables,
+    CredentialTables,
     SchoolReportsTables,
     LrsTables,
     WellbeingTables {
@@ -463,6 +472,7 @@ const copy = (t: Tables): Tables => ({
   ...copyLtiTables(t),
   ...copyProgrammeTables(t),
   ...copyGraduationTables(t),
+  ...copyCredentialTables(t),
   ...copySchoolReportsTables(t),
   ...copyLrsTables(t),
   ...copyWellbeingTables(t),
@@ -2063,6 +2073,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grad = eraseGraduation(db, t, who, anon);
           Object.assign(erased, grad.erased);
           Object.assign(anonymised, grad.anonymised);
+          // credentials: offers and awards go; a credential keeps its place, revoked and emptied (066_credentials.sql)
+          const cred = eraseCredentials(db, t, who, anon, at);
+          Object.assign(erased, cred.erased);
+          Object.assign(anonymised, cred.anonymised);
           // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
           const reports = eraseSchoolReports(db, t, who, anon);
           Object.assign(erased, reports.erased);
@@ -2250,6 +2264,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         ...exportExamDiagnoses(t, tenantId, s),
         ...exportProgrammes(db, tenantId, s),
         ...exportGraduation(db, tenantId, s),
+        ...exportCredentials(db, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3268,6 +3283,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyLtiTables(),
     ...emptyProgrammeTables(),
     ...emptyGraduationTables(),
+    ...emptyCredentialTables(),
     ...emptySchoolReportsTables(),
     ...emptyLrsTables(),
     ...emptyWellbeingTables(),
@@ -3335,6 +3351,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             lti: ltiFor(db, factsFor(db, person)),
             programmes: programmesFor(db, factsFor(db, person)),
             graduation: graduationFor(db, factsFor(db, person)),
+            credentials: credentialsFor(db, factsFor(db, person)),
             caseLinks: caseLinksFor(db, factsFor(db, person)),
             schoolReports: schoolReportsFor(db, factsFor(db, person)),
             lrs: lrsFor(db, factsFor(db, person)),

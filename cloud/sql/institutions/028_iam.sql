@@ -325,6 +325,8 @@ begin
     ('programme_members',     'select to_jsonb(t) from inst.programme_members t where t.tenant_id = $1 and t.person_id = $2'),
     ('what_if_scenarios',     'select to_jsonb(t) from inst.what_if_scenarios t where t.tenant_id = $1 and t.person_id = $2'),
     ('transcripts',           'select to_jsonb(t) from inst.transcripts t where t.tenant_id = $1 and t.person_id = $2'),
+    ('credentials',           'select to_jsonb(t) - ''jwt'' from inst.credentials t where t.tenant_id = $1 and t.person_id = $2'),
+    ('credential_awards',     'select to_jsonb(t) from inst.credential_awards t where t.tenant_id = $1 and t.person_id = $2'),
     ('evaluation_ledger',     'select to_jsonb(t) from inst.evaluation_ledger t where t.tenant_id = $1 and t.person_id = $2'),
     ('report_exports',        'select to_jsonb(t) from inst.report_exports t where t.tenant_id = $1 and t.requested_by = $2'),
     ('tdev_reflections',      'select to_jsonb(t) from inst.tdev_reflections t where t.tenant_id = $1 and t.person_id = $2'),

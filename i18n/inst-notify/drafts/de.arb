@@ -148,5 +148,9 @@
   "inst.notify.kind.wellbeing.escalated.title": "Dir wurde ein Wohlbefindens-Hinweis übergeben",
   "inst.notify.kind.wellbeing.escalated.name": "Dir übergebene Wohlbefindens-Hinweise",
   "inst.notify.kind.wellbeing.contact.title": "Die Schulberatung möchte mit dir sprechen",
-  "inst.notify.kind.wellbeing.contact.name": "Gesprächseinladungen der Schulberatung"
+  "inst.notify.kind.wellbeing.contact.name": "Gesprächseinladungen der Schulberatung",
+  "inst.notify.kind.cred.issued.title": "Du hast einen neuen Nachweis",
+  "inst.notify.kind.cred.issued.name": "Zertifikate und Nachweise für dich",
+  "inst.notify.kind.cred.revoked.title": "Einer deiner Nachweise wurde widerrufen",
+  "inst.notify.kind.cred.revoked.name": "Widerrufene Nachweise"
 }

@@ -832,6 +832,9 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // counsellors, and a counsellor invites someone to talk; neither names a signal or a note
             { all: [{ is: { column: 'kind', value: 'wellbeing.escalated' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'wellbeing.contact' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // credentials (docs/adr/104, 105): the office tells a holder of a credential issued to them, or revoked
+            { all: [{ is: { column: 'kind', value: 'cred.issued' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            { all: [{ is: { column: 'kind', value: 'cred.revoked' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],
@@ -2677,6 +2680,45 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
     },
     insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+  },
+  // ── certificates, verifiable credentials and micro-credentials (C1-CRED, docs/adr/104, 105) ─────────────────────────
+  // a micro-credential's definition: every member reads it (what can be earned); the office, or whoever may manage
+  // enrolments in its unit, defines and changes it
+  {
+    table: 'micro_credentials',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  // an issued credential: its holder (also after leaving the institution: no membership asked), their guardians, the
+  // office or whoever may manage enrolments in the issuing unit; issued and revoked by the same staff
+  {
+    table: 'credentials',
+    select: {
+      any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
+    },
+    insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'revoked_by' }, registrarOrUnit] },
+  },
+  // an award of a micro-credential (held, issued, declined) with the evidence weighed: the learner, their guardians and
+  // the staff who award it
+  {
+    table: 'credential_awards',
+    select: {
+      any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
+    },
+    insert: { all: [{ self: 'created_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'decided_by' }, registrarOrUnit] },
+  },
+  // a wallet offer: made by the holder for themselves or by the office for them; read by the same; redeemed only through
+  // the token and credential endpoints (066's functions)
+  {
+    table: 'credential_offers',
+    select: { any: [{ self: 'person_id' }, registrar('tenant_id')] },
+    insert: { all: [{ self: 'created_by' }, { any: [{ self: 'person_id' }, registrar('tenant_id')] }] },
   },
   // the CASE identifiers of an imported outcome framework (docs/adr/094): read by every member, written by a manager
   // with the framework's import

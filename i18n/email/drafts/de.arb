@@ -64,5 +64,9 @@
   "email.notify.wellbeing.escalated.subject": "Ein Wohlbefindens-Hinweis für dich",
   "email.notify.wellbeing.escalated.body": "Dir wurde ein Wohlbefindens-Hinweis zur Prüfung übergeben. Öffne die App, um ihn zu sehen.",
   "email.notify.wellbeing.contact.subject": "Eine Einladung zum Gespräch",
-  "email.notify.wellbeing.contact.body": "Die Schulberatung möchte mit dir sprechen. Öffne die App, um zu sehen, wer."
+  "email.notify.wellbeing.contact.body": "Die Schulberatung möchte mit dir sprechen. Öffne die App, um zu sehen, wer.",
+  "email.notify.cred.issued.subject": "Ein neuer Nachweis für dich",
+  "email.notify.cred.issued.body": "Deine Einrichtung hat dir einen Nachweis ausgestellt. Öffne die App, um ihn anzusehen, herunterzuladen oder in deine digitale Wallet zu legen.",
+  "email.notify.cred.revoked.subject": "Ein Nachweis von dir wurde widerrufen",
+  "email.notify.cred.revoked.body": "Deine Einrichtung hat einen deiner Nachweise widerrufen. Öffne die App, um zu sehen, welchen und warum, und frag im Sekretariat, wenn du Fragen hast."
 }

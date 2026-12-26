@@ -148,5 +148,9 @@
   "inst.notify.kind.wellbeing.escalated.title": "Σου παραδόθηκε μια ειδοποίηση ευημερίας",
   "inst.notify.kind.wellbeing.escalated.name": "Ειδοποιήσεις ευημερίας που σου παραδίδονται",
   "inst.notify.kind.wellbeing.contact.title": "Ένας σύμβουλος θα ήθελε να μιλήσει μαζί σου",
-  "inst.notify.kind.wellbeing.contact.name": "Προσκλήσεις για συζήτηση από τον σύμβουλο"
+  "inst.notify.kind.wellbeing.contact.name": "Προσκλήσεις για συζήτηση από τον σύμβουλο",
+  "inst.notify.kind.cred.issued.title": "Έχεις ένα νέο πιστοποιητικό",
+  "inst.notify.kind.cred.issued.name": "Πιστοποιητικά που σου εκδίδονται",
+  "inst.notify.kind.cred.revoked.title": "Ένα από τα πιστοποιητικά σου ανακλήθηκε",
+  "inst.notify.kind.cred.revoked.name": "Ανακλήσεις πιστοποιητικών σου"
 }

@@ -1,0 +1,63 @@
+# ADR 105 · Wallet offers over OID4VCI, revocation with a Bitstring Status List, and the public check page
+
+* **Status:** accepted (2026-12-26); plan task C1-CRED of phase 5 (docs/plan/INSTITUTIONS_PLAN.md, codes Η4–Η7; the
+  design rows: a revocation visible within 5 minutes, the public page shows no personal data beyond what is necessary,
+  an OID4VCI adapter); the owner's choices (mockups/phase5/CHOICES.md: the public check answer first, also "check any
+  credential"; revoke from the credential, with a reason).
+* **See:** ADR 102 (the Signer, the check address), 104 (the credentials).
+
+## Decision
+
+### Revocation: a Bitstring Status List
+
+- **W3C Bitstring Status List v1.0** (Recommendation, 15 May 2025). Every credential has a `BitstringStatusListEntry`
+  (`statusPurpose` revocation, `statusListIndex`, `statusListCredential`
+  `NOEMA_API_PUBLIC_URL/cred/v1/status/<tenant>/<list>`). A list has 131,072 places (the spec's minimum, 16 KB); a place
+  is drawn at random (the spec's advice against correlation) and never given twice (unique in the database), a new list
+  opens when one is three quarters full.
+- GET of the list answers a `BitstringStatusListCredential` (`encodedList`: multibase base64url `u` of the GZIP of the
+  bits, index 0 the left-most bit), secured with eddsa-jcs-2022 by the institution's key. It is made at most once a
+  minute: `validFrom` the minute, `validUntil` five minutes later, `ttl` 60,000 ms, `Cache-Control: public, max-age=60`
+  and CORS for every origin — so a revocation is everywhere within five minutes, and a cached list is never trusted
+  longer than that.
+- cred.revoke (the office; human oversight `approve` for agents) sets the bit for good, with a reason (issued in error,
+  misconduct, replaced, withdrawn, other) and a note; a revocation is final (the database refuses another change of a
+  revoked credential: only the revocation's columns are granted to the app, and a trigger refuses once revoked). The
+  holder is told (`cred.revoked`). Event CredentialRevoked.
+
+### Wallets: OID4VCI 1.0, pre-authorized code
+
+- **OpenID for Verifiable Credential Issuance 1.0** (Final, 16 September 2025), pre-authorized code flow, without an
+  authorisation server of its own: the issuer's metadata at
+  `/.well-known/openid-credential-issuer/cred/v1/issuers/<tenant>` (credential and nonce endpoints, configurations
+  `OpenBadgeCredential_ldp_vc` and `OpenBadgeCredential_jwt_vc_json`, proofs `jwt` with EdDSA or ES256, binding
+  `did:jwk` and `did:key`), the authorisation server's metadata at `/.well-known/oauth-authorization-server/…` with
+  `pre-authorized_grant_anonymous_access_supported`.
+- cred.offer_to_wallet (the holder, or the office for them) makes an offer: a pre-authorized code (256 random bits) and a
+  six-digit transaction code, both kept only as their SHA-256, good for ten minutes; the app shows
+  `openid-credential-offer://?credential_offer_uri=…/offers/<code>` as a QR code and the transaction code. The wallet
+  fetches the Credential Offer, exchanges the code (with the transaction code; five wrong ones end the offer) at the token
+  endpoint for an access token (five minutes), asks the nonce endpoint for a `c_nonce` (five minutes), and sends the
+  credential request with a `jwt` proof (`typ` openid4vci-proof+jwt, its key in `jwk` or a `did:jwk`/`did:key` kid,
+  `aud` the issuer, `iat`, the `nonce`). The credential endpoint answers `{credentials: [{credential}]}`: a copy bound to
+  the proof's key (`credentialSubject.id` its DID), its own id, the same status entry, signed again. The code and the
+  offer are used once (database state offered → token → issued). The access token and the c_nonce are JWS of the
+  tenant's key (no table); `invalid_proof`, `invalid_nonce`, `invalid_token`, `invalid_grant` as the spec names them.
+  Events CredentialOfferedToWallet; cred.get_credential_offer shows where an offer stands.
+
+### The public check
+
+- cred.public_verify needs no sign-in (an anonymous operation, a stranger's 1 MiB body): by the code (the QR), by the
+  PDF (its code read from the file, and whether the file is the one issued), or by the credential's file (its JSON or
+  VC-JWT: the issuer and status entry read from it). It also checks a transcript's code (`tr_…`, ADR 102).
+- The answer first: `valid`, `revoked` (when, why), `expired`, `not_found` or `invalid` (a signature that does not hold
+  under the institution's published key, checked again each time). Then the institution, what it is for, the day issued
+  and its validity — and of the holder only their **initials**; given a name, whether it matches. Nothing else of the
+  learner; strangers read through 066's security-definer functions only.
+
+## Consequences
+
+- The public endpoints live in noema-api beside the LTI endpoints (`/cred/v1/…`, the two well-known prefixes); none
+  reads the tenant's switch, so whatever was issued stays checkable when the switch is off.
+- A wallet that knows only the authorization code flow cannot take an offer yet; a wallet that cannot use a transaction
+  code gets an offer without one when the holder asks.

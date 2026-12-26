@@ -313,6 +313,10 @@ export const EXPORT_PARTS = [
   // C10 graduation (U1-GRAD, docs/adr/101, 102): the person's what-if scenarios and the transcripts issued to them
   'what_if_scenarios',
   'transcripts',
+  // C10 credentials (C1-CRED, docs/adr/104): the credentials issued to the person (each as its signed OpenBadgeCredential)
+  // and the awards of micro-credentials weighed for them, with the evidence
+  'credentials',
+  'credential_awards',
   // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
   // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',

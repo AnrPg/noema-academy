@@ -77,6 +77,12 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
     }
     case 'wellbeing.contact':
       return null;
+    // a credential issued or revoked (docs/adr/104, 105): the credential among the learner's, under Grades
+    case 'cred.issued':
+    case 'cred.revoked': {
+      const c = id('credentialId');
+      return c ? `#/inst/grades/credentials/${c}` : '#/inst/grades/credentials';
+    }
   }
 }
 

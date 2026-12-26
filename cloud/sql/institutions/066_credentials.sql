@@ -1,0 +1,323 @@
+-- noema-api: certificates, verifiable credentials, micro-credentials, wallet offers and revocation (plan C1-CRED,
+-- docs/adr/104, 105). A micro-credential is defined by the office (its criteria from learning outcomes and courses); an
+-- award of one is logged (held for review, issued or declined); a credential is what was issued to a learner — an Open
+-- Badges 3.0 credential signed by the institution's key, with its place in the institution's Bitstring Status List,
+-- printed as a PDF when asked. A credential never changes but for its revocation, once. A wallet offer is OID4VCI 1.0's
+-- pre-authorized code (kept as its SHA-256 only). Wallets, verifiers and the public check page are nobody: they reach
+-- only the functions below (security definer), which answer what a stranger may know. Row-level security is generated
+-- from src/contracts/authz.ts into 090. Runs after 064 and before 090_policies.sql. Idempotent: safe to run again.
+
+-- ── micro-credentials: their definition ──────────────────────────────────────────────────────────────────────────────
+create table if not exists inst.micro_credentials (
+  id          text primary key check (id ~ '^mc_[A-Za-z0-9_-]{6,64}$'),
+  tenant_id   text not null references inst.tenants (id) on delete cascade,
+  unit_id     text,
+  name        text not null check (char_length(name) between 1 and 200),
+  description text not null default '' check (char_length(description) <= 2000),
+  -- { kind: outcomes | course | roadmap, courseId?, roadmapId?, subjects? } and [ { kind: outcome | course, … } ] (checked by the API)
+  source      jsonb not null check (jsonb_typeof(source) = 'object'),
+  criteria    jsonb not null check (jsonb_typeof(criteria) = 'array' and jsonb_array_length(criteria) between 1 and 40),
+  award_mode  text not null check (award_mode in ('manual', 'review', 'auto')),
+  ects        numeric(6, 1) check (ects is null or (ects > 0 and ects <= 720)),
+  eqf_level   integer check (eqf_level is null or eqf_level between 1 and 8),
+  language    text not null check (language in ('en', 'el', 'ru', 'de', 'fr')),
+  formats     text[] not null check (formats <@ array['pdf', 'ob3', 'edc']::text[]),
+  status      text not null default 'active' check (status in ('active', 'retired')),
+  updated_by  text not null,
+  updated_at  bigint not null,
+  revision    integer not null default 1 check (revision >= 1),
+  unique (tenant_id, id)
+);
+
+-- ── issued credentials: frozen but for their revocation ──────────────────────────────────────────────────────────────
+create table if not exists inst.credentials (
+  id            text primary key check (id ~ '^cr_[A-Za-z0-9_-]{16,64}$'),
+  tenant_id     text not null references inst.tenants (id) on delete cascade,
+  -- the issuing unit: the micro-credential's, the course's or the programme's (inst.credential_unit), else the one given
+  unit_id       text,
+  person_id     text not null,
+  holder_name   text not null check (char_length(holder_name) <= 200),
+  kind          text not null check (kind in ('certificate', 'micro')),
+  micro_id      text,
+  course_id     text,
+  programme_id  text,
+  achievement   jsonb not null check (jsonb_typeof(achievement) = 'object' and pg_column_size(achievement) <= 131072),
+  language      text not null check (language in ('en', 'el', 'ru', 'de', 'fr')),
+  formats       text[] not null check (formats <@ array['pdf', 'ob3', 'edc']::text[]),
+  status_list   integer not null check (status_list >= 1),
+  status_index  integer not null check (status_index between 0 and 131071),
+  valid_from    bigint not null,
+  valid_until   bigint,
+  vc            jsonb not null check (jsonb_typeof(vc) = 'object' and pg_column_size(vc) <= 262144),
+  jwt           text not null check (char_length(jwt) <= 524288),
+  edc           jsonb check (edc is null or jsonb_typeof(edc) = 'object'),
+  words         jsonb check (words is null or jsonb_typeof(words) = 'object'),
+  pdf_digest    text check (pdf_digest is null or pdf_digest ~ '^[0-9a-f]{64}$'),
+  kid           text not null check (char_length(kid) between 1 and 64),
+  award_id      text,
+  issued_by     text not null,
+  issued_at     bigint not null,
+  revoked_at    bigint,
+  revoked_by    text,
+  revoke_reason text check (revoke_reason is null or revoke_reason in ('issued_in_error', 'misconduct', 'replaced', 'withdrawn', 'other')),
+  revoke_note   text not null default '' check (char_length(revoke_note) <= 500),
+  unique (tenant_id, id),
+  -- a place in the status list is never given twice (an erased holder's credential keeps its place, revoked)
+  unique (tenant_id, status_list, status_index),
+  check ((revoked_at is null) = (revoke_reason is null)),
+  foreign key (tenant_id, micro_id) references inst.micro_credentials (tenant_id, id)
+);
+create index if not exists credentials_person on inst.credentials (person_id, issued_at desc);
+create index if not exists credentials_tenant on inst.credentials (tenant_id, issued_at desc);
+create index if not exists credentials_micro on inst.credentials (tenant_id, micro_id) where micro_id is not null;
+
+create or replace function inst.credential_unit() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  if new.micro_id is not null then
+    new.unit_id := (select m.unit_id from inst.micro_credentials m where m.tenant_id = new.tenant_id and m.id = new.micro_id);
+  elsif new.course_id is not null then
+    new.unit_id := (select c.unit_id from inst.courses c where c.tenant_id = new.tenant_id and c.id = new.course_id);
+  elsif new.programme_id is not null then
+    new.unit_id := (select p.unit_id from inst.programmes p where p.tenant_id = new.tenant_id and p.id = new.programme_id);
+  end if;
+  return new;
+end $$;
+revoke all on function inst.credential_unit() from public;
+drop trigger if exists credentials_unit on inst.credentials;
+create trigger credentials_unit before insert on inst.credentials for each row execute function inst.credential_unit();
+
+-- a credential changes only by its revocation, once: the app may update only the revocation's columns (the grants below),
+-- and only while it is not revoked; the erasure of its holder (006, as the owner) is the one other change
+create or replace function inst.credential_frozen() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if current_user::text = 'noema_app' and old.revoked_at is not null then
+    raise exception 'credentials: revoked already' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+drop trigger if exists credentials_frozen on inst.credentials;
+create trigger credentials_frozen before update on inst.credentials for each row execute function inst.credential_frozen();
+
+-- ── awards of micro-credentials: held for review, issued, declined ───────────────────────────────────────────────────
+create table if not exists inst.credential_awards (
+  id            text primary key check (id ~ '^aw_[A-Za-z0-9_-]{6,64}$'),
+  tenant_id     text not null references inst.tenants (id) on delete cascade,
+  micro_id      text not null,
+  unit_id       text,
+  person_id     text not null,
+  state         text not null check (state in ('held', 'issued', 'declined')),
+  made_by       text not null check (made_by in ('person', 'auto')),
+  -- the criteria weighed when it was made (checked by the API)
+  results       jsonb not null check (jsonb_typeof(results) = 'array' and pg_column_size(results) <= 131072),
+  credential_id text,
+  note          text not null default '' check (char_length(note) <= 500),
+  created_by    text not null,
+  created_at    bigint not null,
+  decided_by    text,
+  decided_at    bigint,
+  revision      integer not null default 1 check (revision >= 1),
+  unique (tenant_id, id),
+  foreign key (tenant_id, micro_id) references inst.micro_credentials (tenant_id, id) on delete cascade
+);
+create index if not exists credential_awards_micro on inst.credential_awards (tenant_id, micro_id, created_at desc);
+create index if not exists credential_awards_person on inst.credential_awards (tenant_id, person_id);
+-- one award waiting or issued per learner and micro-credential
+create unique index if not exists credential_awards_open on inst.credential_awards (tenant_id, micro_id, person_id)
+  where state in ('held', 'issued');
+
+create or replace function inst.credential_award_unit() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  new.unit_id := (select m.unit_id from inst.micro_credentials m where m.tenant_id = new.tenant_id and m.id = new.micro_id);
+  return new;
+end $$;
+revoke all on function inst.credential_award_unit() from public;
+drop trigger if exists credential_awards_unit on inst.credential_awards;
+create trigger credential_awards_unit before insert or update of micro_id on inst.credential_awards
+  for each row execute function inst.credential_award_unit();
+
+-- ── wallet offers (OID4VCI 1.0, pre-authorized code) ─────────────────────────────────────────────────────────────────
+create table if not exists inst.credential_offers (
+  id             text primary key check (id ~ '^of_[A-Za-z0-9_-]{16,64}$'),
+  tenant_id      text not null references inst.tenants (id) on delete cascade,
+  credential_id  text not null,
+  person_id      text not null,
+  code_hash      text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
+  tx_code_hash   text check (tx_code_hash is null or tx_code_hash ~ '^[0-9a-f]{64}$'),
+  configurations text[] not null check (cardinality(configurations) >= 1
+                   and configurations <@ array['OpenBadgeCredential_ldp_vc', 'OpenBadgeCredential_jwt_vc_json']::text[]),
+  created_by     text not null,
+  created_at     bigint not null,
+  expires_at     bigint not null,
+  state          text not null default 'offered' check (state in ('offered', 'token', 'issued')),
+  token_at       bigint,
+  issued_at      bigint,
+  holder         text check (holder is null or char_length(holder) <= 4096),
+  attempts       integer not null default 0 check (attempts >= 0),
+  unique (tenant_id, id),
+  foreign key (tenant_id, credential_id) references inst.credentials (tenant_id, id) on delete cascade
+);
+create index if not exists credential_offers_credential on inst.credential_offers (tenant_id, credential_id, created_at desc);
+
+-- ── what nobody may ask (wallets, verifiers, the public check page) ──────────────────────────────────────────────────
+
+-- the public check of a credential or a transcript by its code: what it is, who issued it, when, whether it was revoked
+-- (and why), the holder's name only for the API to compare or reduce to initials, and what lets the API check the
+-- signature again; nothing else of the learner
+create or replace function inst.cred_public(p_id text) returns jsonb
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+declare
+  c inst.credentials%rowtype;
+  t inst.transcripts%rowtype;
+  n text;
+begin
+  if p_id ~ '^cr_[A-Za-z0-9_-]{16,64}$' then
+    select * into c from inst.credentials where id = p_id;
+    if c.id is null then return null; end if;
+    select name into n from inst.tenants where id = c.tenant_id;
+    return jsonb_build_object('kind', 'credential', 'id', c.id, 'tenantId', c.tenant_id, 'issuer', n,
+      'title', c.achievement ->> 'name', 'holderName', c.holder_name, 'issuedAt', c.issued_at, 'validFrom', c.valid_from,
+      'validUntil', c.valid_until, 'revokedAt', c.revoked_at, 'revokeReason', c.revoke_reason, 'vc', c.vc,
+      'transcript', null, 'pdfDigest', c.pdf_digest);
+  elsif p_id ~ '^tr_[A-Za-z0-9_-]{6,64}$' and to_regclass('inst.transcripts') is not null then
+    select * into t from inst.transcripts where id = p_id;
+    if t.id is null then return null; end if;
+    return jsonb_build_object('kind', 'transcript', 'id', t.id, 'tenantId', t.tenant_id, 'issuer', t.snapshot ->> 'institution',
+      'title', (t.snapshot -> 'words' ->> 'title') || ' · ' || (t.snapshot -> 'programme' ->> 'name'),
+      'holderName', t.snapshot ->> 'learnerName', 'issuedAt', t.issued_at, 'validFrom', t.issued_at, 'validUntil', null,
+      'revokedAt', null, 'revokeReason', null, 'vc', null,
+      'transcript', jsonb_build_object('digest', t.digest, 'kid', t.sig_kid, 'value', t.sig_value), 'pdfDigest', t.pdf_digest);
+  end if;
+  return null;
+end $$;
+revoke all on function inst.cred_public(text) from public;
+
+-- the issuer's public name, for an institution that has issued a credential (else nothing: no list of institutions)
+create or replace function inst.cred_issuer(p_tenant text) returns jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object('name', t.name) from inst.tenants t
+   where t.id = p_tenant and exists (select 1 from inst.credentials c where c.tenant_id = t.id);
+$$;
+revoke all on function inst.cred_issuer(text) from public;
+
+-- the revoked indexes of a status list (null: the institution has no such list); nothing about whose
+create or replace function inst.cred_revoked(p_tenant text, p_list integer) returns integer[]
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select case when exists (select 1 from inst.credentials c where c.tenant_id = p_tenant and c.status_list = p_list)
+    then coalesce((select array_agg(c.status_index order by c.status_index) from inst.credentials c
+                    where c.tenant_id = p_tenant and c.status_list = p_list and c.revoked_at is not null), '{}'::integer[])
+    else null end;
+$$;
+revoke all on function inst.cred_revoked(text, integer) from public;
+
+-- a wallet fetching an offer by its reference: the offer of a pre-authorized code (its SHA-256) while it waits, in time,
+-- the credential not revoked: which institution, which configurations, whether a transaction code is asked; nothing else
+create or replace function inst.cred_offer_peek(p_code_hash text, p_now bigint) returns jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object('tenantId', o.tenant_id, 'configurations', to_jsonb(o.configurations),
+                            'txCode', o.tx_code_hash is not null, 'expiresAt', o.expires_at)
+    from inst.credential_offers o
+   where o.code_hash = p_code_hash and o.state = 'offered' and o.expires_at > p_now
+     and not exists (select 1 from inst.credentials c where c.tenant_id = o.tenant_id and c.id = o.credential_id and c.revoked_at is not null);
+$$;
+revoke all on function inst.cred_offer_peek(text, bigint) from public;
+
+-- the token endpoint: a pre-authorized code (its SHA-256) for an access token, once, in time, the credential not revoked;
+-- a wrong transaction code counts, and after five the offer stops answering
+create or replace function inst.cred_offer_take(p_code_hash text, p_tx_hash text, p_now bigint, p_max_attempts integer) returns jsonb
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  o inst.credential_offers%rowtype;
+begin
+  select * into o from inst.credential_offers where code_hash = p_code_hash for update;
+  if o.id is null or o.state <> 'offered' or o.expires_at <= p_now or o.attempts >= p_max_attempts
+     or exists (select 1 from inst.credentials c where c.tenant_id = o.tenant_id and c.id = o.credential_id and c.revoked_at is not null) then
+    return jsonb_build_object('ok', false, 'reason', 'invalid');
+  end if;
+  if o.tx_code_hash is not null and p_tx_hash is null then return jsonb_build_object('ok', false, 'reason', 'tx_needed'); end if;
+  if o.tx_code_hash is null and p_tx_hash is not null then return jsonb_build_object('ok', false, 'reason', 'tx_unexpected'); end if;
+  if o.tx_code_hash is not null and o.tx_code_hash <> p_tx_hash then
+    update inst.credential_offers set attempts = attempts + 1 where id = o.id;
+    return jsonb_build_object('ok', false, 'reason', 'tx_code');
+  end if;
+  update inst.credential_offers set state = 'token', token_at = p_now where id = o.id;
+  return jsonb_build_object('ok', true, 'offerId', o.id, 'tenantId', o.tenant_id, 'configurations', to_jsonb(o.configurations));
+end $$;
+revoke all on function inst.cred_offer_take(text, text, bigint, integer) from public;
+
+-- the credential endpoint: an offer whose token was given (within p_token_ttl) issues its copy to the holder's key, once
+create or replace function inst.cred_offer_redeem(p_offer text, p_holder text, p_now bigint, p_token_ttl bigint) returns jsonb
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  o inst.credential_offers%rowtype;
+  c inst.credentials%rowtype;
+begin
+  select * into o from inst.credential_offers where id = p_offer for update;
+  if o.id is null or o.state <> 'token' or o.token_at + p_token_ttl <= p_now then return null; end if;
+  select * into c from inst.credentials where tenant_id = o.tenant_id and id = o.credential_id;
+  if c.id is null or c.revoked_at is not null then return null; end if;
+  update inst.credential_offers set state = 'issued', issued_at = p_now, holder = p_holder where id = o.id;
+  return jsonb_build_object('offerId', o.id, 'tenantId', o.tenant_id, 'credentialId', c.id, 'vc', c.vc,
+                            'configurations', to_jsonb(o.configurations));
+end $$;
+revoke all on function inst.cred_offer_redeem(text, text, bigint, bigint) from public;
+
+-- ── the switch `credentials` (039) and the kinds of notification (010) ───────────────────────────────────────────────
+do $$
+declare
+  v text[];
+begin
+  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.feature_switches', 'feature_switches_feature_check')
+    || array['credentials']) x);
+  execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
+  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (array[%s]::text[]))',
+                 (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
+  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check')
+    || array['cred.issued', 'cred.revoked']) x);
+  execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
+  execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (array[%s]::text[]))',
+                 (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
+end $$;
+
+-- a notification gets its deliveries from the person's own choices (010_notify.sql), now with this file's kinds: before a
+-- person chooses, e-mail for every kind DEFAULT_CHANNELS (src/contracts/notify.ts) sends by e-mail
+create or replace function inst.notification_plan() returns trigger
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+declare
+  p inst.notify_prefs%rowtype;
+  chans jsonb;
+  c text;
+begin
+  select * into p from inst.notify_prefs where person_id = new.person_id;
+  chans := coalesce(p.channels -> new.kind,
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'cred.issued', 'cred.revoked') then '["email"]'::jsonb else '[]'::jsonb end);
+  for c in select jsonb_array_elements_text(chans) loop
+    if c in ('email', 'push') then
+      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
+      values (new.id, c, new.person_id,
+              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))
+      on conflict do nothing;
+    end if;
+  end loop;
+  return new;
+end $$;
+revoke all on function inst.notification_plan() from public;
+
+alter table inst.micro_credentials enable row level security;
+alter table inst.credentials enable row level security;
+alter table inst.credential_awards enable row level security;
+alter table inst.credential_offers enable row level security;
+
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant select, insert, update on inst.micro_credentials, inst.credential_awards to noema_app';
+    execute 'revoke delete, truncate on inst.micro_credentials, inst.credential_awards from noema_app';
+    execute 'grant select, insert on inst.credentials, inst.credential_offers to noema_app';
+    execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note) on inst.credentials to noema_app';
+    execute 'revoke delete, truncate on inst.credentials, inst.credential_offers from noema_app';
+    execute 'grant execute on function inst.cred_public(text), inst.cred_issuer(text), inst.cred_revoked(text, integer), '
+         || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, bigint, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
+  end if;
+end $$;

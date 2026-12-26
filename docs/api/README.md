@@ -11,12 +11,12 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [class](class.md) | 33 |
 | [code](code.md) | 6 |
 | [comm](comm.md) | 27 |
-| [cred](cred.md) | 9 |
-| [enrol](enrol.md) | 38 |
+| [cred](cred.md) | 19 |
+| [enrol](enrol.md) | 35 |
 | [grade](grade.md) | 19 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 32 |
-| [integ](integ.md) | 30 |
+| [integ](integ.md) | 26 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 29 |
 | [Content library](library.md) | 13 |
