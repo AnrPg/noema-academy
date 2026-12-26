@@ -467,7 +467,7 @@ export function qaPackJob(d: QaDeps): JobHandler {
     if (!r.ok) throw r.error;
     return r.value;
   };
-  return run as JobHandler;
+  return run;
 }
 
 /** How integ.get_export makes a pack again from its receipt (`same`: the manifest's checksum is the receipt's). */

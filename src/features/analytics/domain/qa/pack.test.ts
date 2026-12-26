@@ -42,7 +42,7 @@ const member = (personId: string, from: number, until: number | null = null) => 
   admittedBy: 's',
 });
 
-test('fields: a value, suppressed below five learners, or a gap with its reason; the gap check in the template’s order', async () => {
+test('fields: a value, suppressed below five learners, or a gap with its reason; the gap check in the template’s order', () => {
   const people = ['a', 'b', 'c', 'd', 'e', 'f'].map((p, i) => member(p, i < 3 ? 10 : 100));
   const m = {
     ...cohortMeasures(people, 50, 1000),
@@ -70,7 +70,7 @@ test('fields: a value, suppressed below five learners, or a gap with its reason;
   );
 });
 
-test('the pack: the same input gives the same bytes; the manifest lists every file with its size and sha-256', async () => {
+test('the pack: the same input gives the same bytes; the manifest lists every file with its size and sha-256', () => {
   const m = cohortMeasures(['a', 'b', 'c', 'd', 'e'].map(p => member(p, 10)), 0, 1000);
   const one = buildPack(T, scope, packFields(T, m, new Set()));
   const two = buildPack(T, scope, packFields(T, { ...m }, new Set()));

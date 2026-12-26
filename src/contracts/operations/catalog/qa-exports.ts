@@ -24,7 +24,6 @@ import {
   QA_TEMPLATE_ID_PATTERN,
   QA_UNITS,
 } from '../../qa-exports.ts';
-import { EXPORT_RECEIPT } from './school-reports.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const PROGRAMME = str({ pattern: PROGRAMME_ID.programme });

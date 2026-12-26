@@ -176,19 +176,21 @@ export function checkQaTemplate(t: QaTemplate): QaTemplateProblem[] {
   const s = t.standard as Partial<QaStandard> | undefined;
   if (!s || typeof s.name !== 'string' || !s.name || typeof s.version !== 'string' || !s.version || typeof s.url !== 'string')
     out.push({ path: 'standard', problem: 'text' });
-  if (!Array.isArray(t.sections) || t.sections.length === 0) out.push({ path: 'sections', problem: 'empty' });
-  else if (t.sections.length > QA_LIMITS.maxSections) out.push({ path: 'sections', problem: 'too_many' });
-  if (!Array.isArray(t.fields) || t.fields.length === 0) out.push({ path: 'fields', problem: 'empty' });
-  else if (t.fields.length > QA_LIMITS.maxFields) out.push({ path: 'fields', problem: 'too_many' });
+  const sectionList: readonly QaSection[] = Array.isArray(t.sections) ? t.sections : [];
+  const fieldList: readonly QaField[] = Array.isArray(t.fields) ? t.fields : [];
+  if (sectionList.length === 0) out.push({ path: 'sections', problem: 'empty' });
+  else if (sectionList.length > QA_LIMITS.maxSections) out.push({ path: 'sections', problem: 'too_many' });
+  if (fieldList.length === 0) out.push({ path: 'fields', problem: 'empty' });
+  else if (fieldList.length > QA_LIMITS.maxFields) out.push({ path: 'fields', problem: 'too_many' });
   const sections = new Set<string>();
-  (Array.isArray(t.sections) ? t.sections : []).forEach((x, i) => {
+  sectionList.forEach((x, i) => {
     if (typeof x.id !== 'string' || !re(QA_SECTION_ID_PATTERN).test(x.id)) out.push({ path: `sections[${i}].id`, problem: 'section' });
     else if (sections.has(x.id)) out.push({ path: `sections[${i}].id`, problem: 'duplicate' });
     else sections.add(x.id);
     if (!textOk(x.title)) out.push({ path: `sections[${i}].title`, problem: 'text' });
   });
   const keys = new Set<string>();
-  (Array.isArray(t.fields) ? t.fields : []).forEach((f, i) => {
+  fieldList.forEach((f, i) => {
     if (typeof f.key !== 'string' || !re(QA_FIELD_KEY_PATTERN).test(f.key)) out.push({ path: `fields[${i}].key`, problem: 'id' });
     else if (keys.has(f.key)) out.push({ path: `fields[${i}].key`, problem: 'duplicate' });
     else keys.add(f.key);
