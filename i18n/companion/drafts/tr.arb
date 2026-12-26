@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "son kullanım {date}",
   "helper.devices.folders": "{n, plural, =0 {klasör yok} one {# klasör} other {# klasör}}",
   "helper.devices.forget": "Eşlemeyi kaldır",
+  "helper.devices.forgetSite": "Eşlemeyi kaldır: {origin}",
   "helper.devices.confirm": "{origin} ile eşleme kaldırılsın mı? O sitenin bu bilgisayarı yeniden kullanması için yeni bir kod gerekecek.",
   "helper.devices.cancel": "İptal",
   "helper.devices.unpaired": "{origin} ile eşleme kaldırıldı.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Noema’nın kullanabileceği klasörler",
   "helper.folders.none": "Henüz klasör yok.",
   "helper.folders.remove": "Kaldır",
+  "helper.folders.removeFolder": "Kaldır: {folder}",
   "helper.folders.removed": "{folder} kaldırıldı.",
   "helper.programs.title": "Programlar",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Eşlenmiş siteler: {n} · yalnızca bu bilgisayardan erişilebilir",
   "helper.tray.portTaken": "47613 numaralı bağlantı noktasını başka bir program kullanıyor; bu yüzden sayfaların Noema Helper’ı bulması biraz daha uzun sürebilir.",
+  "helper.tray.keyNotKept": "Noema Helper’ın anahtarı anahtar zincirinden okunamadı, bu yüzden sitelerin yeniden eşlenmesi gerekiyor. Eşlemelerini korumak için anahtar zincirinin kilidini aç ve Noema Helper’ı yeniden başlat.",
   "helper.tray.waiting": "Seni bekleyenler: {n}…",
   "helper.tray.sites": "Siteler ve cihazlar…",
   "helper.tray.folders": "Klasörler…",
-  "helper.tray.quit": "Noema Helper’dan çık"
+  "helper.tray.quit": "Noema Helper’dan çık",
+  "helper.welcome.title": "Noema Helper çalışıyor",
+  "helper.welcome.tray": "Simgesi saatin yanında (Mac’te ekranın üstündeki menü çubuğunda; Windows’ta ^ okunun altına gizlenmiş olabilir). Sitelerini, klasörlerini ve programlarını görmek için simgeye tıkla.",
+  "helper.welcome.noTray": "Bu masaüstünde Noema Helper simgesi için bir bildirim alanı yok.",
+  "helper.welcome.again": "Bu pencereyi kapatabilirsin: Noema Helper çalışmaya devam eder. Sitelerini, klasörlerini ve programlarını daha sonra görmek için Noema Helper’ı yeniden aç.",
+  "helper.welcome.ok": "Tamam"
 }

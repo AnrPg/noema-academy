@@ -27,6 +27,8 @@ fn main() {
         "unpair",
         "revoke_grant",
         "close_window",
+        "open_sites",
+        "quit_app",
     ];
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)))
         .expect("tauri build");

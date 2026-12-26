@@ -2,8 +2,14 @@
  * The Companion in memory (src/ports/companion.ts, docs/adr/083): the reference adapter and the tests' stand-in.
  *
  * `memoryCompanionApp` is the Companion app itself, as its local API v1 behaves (src/contracts/companion.ts): pairing with a
- * 6-digit code (5 tries, 2 minutes), tokens kept as their SHA-256 only, grants per account, the programs it found, one probe
- * at a time per program, outputs over their cap refused, downloads whose sha256 differs leave nothing behind, and the events.
+ * 6-digit code (5 tries, 2 minutes, two pairings waiting per site: a third replaces the oldest), tokens kept as their SHA-256
+ * only, up to COMPANION_PAIRS_PER_ACCOUNT pairings per site and account (its browsers and profiles; past it the one used least
+ * recently goes), grants per account, the programs it found, one probe at a time per program, outputs over their cap
+ * refused, downloads whose sha256 differs leave nothing behind, `replace` only over a file it downloaded itself (its ledger:
+ * the learner's own file is never replaced), a missing file to open said as not_found, its key (a hello names it; the
+ * learner's Helper may lose it and make another: `rekey`), and the events, each seen by the account it concerns (or by
+ * all, for a bridge). The Rust Helper (companion/src-tauri) does the same; the contract
+ * (src/ports/contract/companion.contract.ts) pins it for both (phase 6 review 2, D11).
  * `handle` takes a request as the HTTP listener would hand it over (origin, Host, bearer token, JSON body) and answers a
  * status and a JSON body, so the same app stands behind the memory adapter (`memoryCompanion`, which calls it directly) and
  * behind the browser adapter's tests (src/adapters/testing/companion-server.ts, which serves it as fetch). Its `control`
@@ -17,11 +23,16 @@ import {
   COMPANION_API,
   COMPANION_APP,
   COMPANION_LIM,
+  COMPANION_PAIRS_PER_ACCOUNT,
+  COMPANION_PAIRS_PENDING_PER_ORIGIN,
+  COMPANION_TOKEN_CHECK_DOMAIN,
   COMPANION_PORTS,
   COMPANION_WIRE_ERRORS,
   LOCAL_PROBES,
   companionAccountTag,
   companionHostPort,
+  companionKeyFingerprint,
+  companionTokenCheck,
   companionOriginAllowed,
   companionWireError,
   localFileRequestProblem,
@@ -95,7 +106,11 @@ interface PairedSite {
   readonly origin: string;
   readonly accountTag: string;
   readonly at: number;
+  /** when its token was last used (the least recently used of an account goes past COMPANION_PAIRS_PER_ACCOUNT) */
+  used: number;
 }
+/** who may read an event: one account of one site, or every paired page (a bridge, an update) */
+type Audience = { readonly origin: string; readonly tag: string } | 'all';
 
 const isObj = (v: unknown): v is Readonly<Record<string, unknown>> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -106,21 +121,28 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
   let programs: LocalProgram[] = [...(o.programs ?? [])];
   let probe = o.probe ?? ((r: LocalProbeRequest) => `NOEMA-PROBE ${r.nonce} {}\n`);
   const pairings = new Map<string, Pairing>();
+  /** the Helper's Ed25519 public key as a hello names it (the memory app does not sign: the loopback fake signs for it) */
+  let key = toB64Url(random(32));
+  /** the sha256 of every file it downloaded (its ledger: `replace` overwrites only one of these) */
+  const ledger = new Set<string>();
   /** token hash → the site and account */
   const sites = new Map<string, PairedSite>();
   /** account tag → its grants */
   const grants = new Map<string, CompanionGrant[]>();
   const files: Record<string, string> = {};
   const opened: string[] = [];
-  const events: CompanionEvent[] = [];
+  const events: { readonly to: Audience; readonly e: CompanionEvent }[] = [];
+  let seq = 0;
   const busy = new Set<LocalProgramId>();
   /** the consents asked and not answered yet, oldest first: the asker's account, and what */
-  const asked: { readonly tag: string; readonly about: 'addin' | 'grant'; readonly purpose?: string }[] = [];
+  const asked: { readonly origin: string; readonly tag: string; readonly about: 'addin' | 'grant'; readonly purpose?: string }[] = [];
   const pairsAt: number[] = [];
 
   type Without<T> = T extends unknown ? Omit<T, 'seq' | 'at'> : never;
-  const push = (e: Without<CompanionEvent>): void => {
-    events.push({ ...e, seq: events.length + 1, at: o.now() });
+  const push = (to: Audience, e: Without<CompanionEvent>): void => {
+    events.push({ to, e: { ...e, seq: ++seq, at: o.now() } });
+    // the Helper keeps the last 256
+    while (events.length > 256) events.shift();
   };
   const fail = (code: CompanionWireCode, message: string, extra: Record<string, unknown> = {}): CompanionResponse => ({
     status: statusOf(code),
@@ -139,8 +161,21 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
     const body = req.body;
     if (req.method === 'GET' && req.path === '/v1/hello') {
       const tag = req.query?.['accountTag'];
-      const paired = !!tag && [...sites.values()].some(x => x.origin === origin && x.accountTag === tag);
-      return okJ({ app: COMPANION_APP, api: o.api ?? COMPANION_API, version: o.version ?? '0.1.0', ...(o.os ? { os: o.os } : {}), paired });
+      const check = req.query?.['tokenCheck'];
+      // a page that holds a token asks about ITS OWN pairing (review 1 C18): the check of the hash the Helper keeps
+      if (check !== undefined && !/^[0-9a-f]{64}$/.test(check)) return fail('bad_request', 'tokenCheck is 64 hex');
+      const paired =
+        check !== undefined
+          ? [...sites].some(([h, x]) => x.origin === origin && sha256Hex(`${COMPANION_TOKEN_CHECK_DOMAIN}\n${h}`) === check)
+          : !!tag && [...sites.values()].some(x => x.origin === origin && x.accountTag === tag);
+      return okJ({
+        app: COMPANION_APP,
+        api: o.api ?? COMPANION_API,
+        version: o.version ?? '0.1.0',
+        ...(o.os ? { os: o.os } : {}),
+        paired,
+        key,
+      });
     }
     if (req.method === 'POST' && req.path === '/v1/pair/start') {
       const now = o.now();
@@ -150,6 +185,13 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
       const pairingId = random(16);
       const code = String(Number.parseInt(random(4), 16) % 1_000_000).padStart(6, '0');
       const expires = now + COMPANION_LIM.pairMs;
+      for (const [id, p] of pairings) if (p.expires <= now) pairings.delete(id);
+      // two pairings may wait per site (two tabs at once): a third replaces the oldest
+      while ([...pairings.values()].filter(p => p.origin === origin).length >= COMPANION_PAIRS_PENDING_PER_ORIGIN) {
+        const oldest = [...pairings].find(([, p]) => p.origin === origin);
+        if (!oldest) break;
+        pairings.delete(oldest[0]);
+      }
       pairings.set(pairingId, { origin, code, expires, tries: 0 });
       return okJ({ pairingId, expiresAt: expires });
     }
@@ -167,14 +209,21 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
       }
       pairings.delete(String(body['pairingId']));
       const token = toB64Url(random(COMPANION_LIM.tokenBytes));
-      // one token per site and account: a new pairing replaces the old one
-      for (const [h, x] of sites) if (x.origin === origin && x.accountTag === body['accountTag']) sites.delete(h);
-      sites.set(sha256Hex(token), { origin, accountTag: String(body['accountTag']), at: o.now() });
+      // several browsers (or profiles) of one account pair on their own, each with its token; past
+      // COMPANION_PAIRS_PER_ACCOUNT the one of this account used least recently goes (as the Rust Helper: core.rs)
+      const mine = [...sites].filter(([, x]) => x.origin === origin && x.accountTag === body['accountTag']);
+      mine.sort((a, b) => a[1].used - b[1].used);
+      while (mine.length >= COMPANION_PAIRS_PER_ACCOUNT) {
+        const gone = mine.shift();
+        if (gone) sites.delete(gone[0]);
+      }
+      sites.set(sha256Hex(token), { origin, accountTag: String(body['accountTag']), at: o.now(), used: o.now() });
       return okJ({ token });
     }
     // everything else needs this site's token
     const site = req.token ? sites.get(sha256Hex(req.token)) : undefined;
     if (!site || site.origin !== origin) return fail('unpaired', 'this site is not paired with the Companion');
+    site.used = o.now();
     const tag = site.accountTag;
     if (req.method === 'DELETE' && req.path === '/v1/pair') {
       sites.delete(sha256Hex(req.token ?? ''));
@@ -185,14 +234,14 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
       const f = programs.find(p => p.id === 'fusion');
       if (!f?.found) return fail('program_missing', 'Fusion is not on this computer');
       if (f.bridge === 'installed' || f.bridge === 'connected') return okJ({ state: 'installed' });
-      asked.push({ tag, about: 'addin' });
+      asked.push({ origin, tag, about: 'addin' });
       return okJ({ state: 'pending' });
     }
     if (req.method === 'GET' && req.path === '/v1/grants') return okJ(grants.get(tag) ?? []);
     if (req.method === 'POST' && req.path === '/v1/grants') {
       const purpose = isObj(body) && typeof body['purpose'] === 'string' ? body['purpose'] : '';
       if (!purpose || purpose.length > COMPANION_LIM.purpose) return fail('bad_request', 'purpose');
-      asked.push({ tag, about: 'grant', purpose });
+      asked.push({ origin, tag, about: 'grant', purpose });
       return okJ({ state: 'pending' });
     }
     if (req.method === 'POST' && req.path === '/v1/observe') {
@@ -219,27 +268,40 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
       const why = localFileRequestProblem(body);
       if (why || !isObj(body)) return fail('bad_request', why ?? 'body');
       if (!(grants.get(tag) ?? []).some(g => g.id === body['grant'])) return fail('outside_grant', 'not a folder of yours');
-      const key = `${String(body['grant'])}/${String(body['folder'])}/${String(body['path'])}`;
-      if (Object.prototype.hasOwnProperty.call(files, key) && body['replace'] !== true) return fail('exists', 'the file is there already');
+      const at = `${String(body['grant'])}/${String(body['folder'])}/${String(body['path'])}`;
+      const have = Object.prototype.hasOwnProperty.call(files, at) ? files[at] : undefined;
+      if (have !== undefined) {
+        // no write without `replace`, even of the same bytes; with it, the same bytes are nothing to do, and only a file
+        // the Helper downloaded itself (its ledger) is replaced: the learner's own file never is (files.rs)
+        if (body['replace'] !== true) return fail('exists', 'the file is there already');
+        if (have === body['sha256']) return okJ({});
+        if (!ledger.has(have)) return fail('exists', 'the file there is the learner’s own: it is never replaced');
+      }
       const content = o.blobs?.[String(body['sha256'])];
       // the download is checked before it is moved into place: a wrong sha256 or size leaves nothing behind
       if (content === undefined || sha256Hex(content) !== body['sha256'] || content.length !== body['bytes'])
         return fail('sha256', 'the download is not the published file');
-      files[key] = body['sha256'];
+      files[at] = body['sha256'];
+      ledger.add(body['sha256']);
       return okJ({});
     }
     if (req.method === 'POST' && req.path === '/v1/open') {
       const why = localOpenRequestProblem(body);
       if (why || !isObj(body)) return fail('bad_request', why ?? 'body');
       if (!(grants.get(tag) ?? []).some(g => g.id === body['grant'])) return fail('outside_grant', 'not a folder of yours');
-      const key = `${String(body['grant'])}/${String(body['folder'])}/${String(body['path'])}`;
-      if (!Object.prototype.hasOwnProperty.call(files, key)) return fail('bad_request', 'no such file in the task folder');
-      opened.push(`${String(body['program'])}:${key}`);
+      const at = `${String(body['grant'])}/${String(body['folder'])}/${String(body['path'])}`;
+      if (!Object.prototype.hasOwnProperty.call(files, at)) return fail('not_found', 'no such file in the task folder');
+      opened.push(`${String(body['program'])}:${at}`);
       return okJ({});
     }
     if (req.method === 'GET' && req.path === '/v1/events') {
       const after = Number(req.query?.['after'] ?? '0');
-      return okJ(events.filter(e => e.seq > after).slice(0, COMPANION_LIM.events));
+      return okJ(
+        events
+          .filter(x => x.e.seq > after && (x.to === 'all' || (x.to.origin === origin && x.to.tag === tag)))
+          .slice(0, COMPANION_LIM.events)
+          .map(x => x.e),
+      );
     }
     return fail('bad_request', `no ${req.method} ${req.path}`);
   };
@@ -249,20 +311,33 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
     answer(outcome, grant) {
       const a = asked.shift();
       if (!a) return;
+      const to = { origin: a.origin, tag: a.tag };
       if (a.about === 'addin') {
         if (outcome === 'allowed') programs = programs.map(p => (p.id === 'fusion' ? { ...p, bridge: 'installed' as const } : p));
-        push({ kind: 'consent', about: 'addin', outcome });
+        push(to, { kind: 'consent', about: 'addin', outcome });
         return;
       }
       if (outcome === 'allowed' && grant) {
         const g: CompanionGrant = { id: `g${random(4)}`, purpose: grant.purpose ?? a.purpose ?? 'tasks', label: grant.label };
         grants.set(a.tag, [...(grants.get(a.tag) ?? []), g]);
-        push({ kind: 'consent', about: 'grant', outcome, grant: g });
-      } else push({ kind: 'consent', about: 'grant', outcome: 'denied' });
+        push(to, { kind: 'consent', about: 'grant', outcome, grant: g });
+      } else push(to, { kind: 'consent', about: 'grant', outcome: 'denied' });
     },
     unpairAll() {
+      const was = [...sites.values()];
       sites.clear();
-      push({ kind: 'unpaired' });
+      const seen = new Set<string>();
+      for (const x of was) {
+        if (seen.has(`${x.origin}|${x.accountTag}`)) continue;
+        seen.add(`${x.origin}|${x.accountTag}`);
+        push({ origin: x.origin, tag: x.accountTag }, { kind: 'unpaired' });
+      }
+    },
+    rekey() {
+      key = toB64Url(random(32));
+    },
+    writeOwn(grant, rel, content) {
+      files[`${grant}/${rel}`] = sha256Hex(content);
     },
     stop() {
       running = false;
@@ -275,7 +350,7 @@ export function memoryCompanionApp(o: CompanionAppOptions): CompanionApp {
     },
     setBridge(state) {
       programs = programs.map(p => (p.id === 'fusion' ? { ...p, bridge: state } : p));
-      push({ kind: 'bridge', program: 'fusion', state });
+      push('all', { kind: 'bridge', program: 'fusion', state });
     },
     setProbe(p) {
       probe = p;
@@ -324,7 +399,8 @@ export interface MemoryCompanionOptions {
 /** the page's side in memory: calls the app directly, as the browser adapter calls it over loopback HTTP, and keeps the
     token in memory (the browser keeps it in DeviceSecrets) */
 export function memoryCompanion(o: MemoryCompanionOptions): Companion {
-  const tokens = new Map<string, { token: string; at: number }>();
+  /** account → its token and the Helper's key pinned when it paired (the browser adapter keeps both in DeviceSecrets) */
+  const tokens = new Map<string, { token: string; at: number; key?: string }>();
   const host = `127.0.0.1:${String(COMPANION_PORTS[0])}`;
   const tagOf = (account: string): string => companionAccountTag(account, o.origin);
   let asked = false;
@@ -369,22 +445,42 @@ export function memoryCompanion(o: MemoryCompanionOptions): Companion {
       if (perm === 'prompt' && !opts?.ask && !asked) return ok({ state: 'unasked' } satisfies CompanionStatus);
       asked = true;
       const acc = o.account();
-      const r = call('GET', '/v1/hello', undefined, acc ? { accountTag: tagOf(acc) } : {});
+      const held = acc ? tokens.get(acc)?.token : undefined;
+      // with a token, the page asks about its own pairing (tokenCheck), never only the account's (review 1 C18)
+      const r = call(
+        'GET',
+        '/v1/hello',
+        undefined,
+        acc ? { accountTag: tagOf(acc), ...(held ? { tokenCheck: companionTokenCheck(held) } : {}) } : {},
+      );
       const h = r.status === 200 ? readHello(r.body) : null;
       // 403: it answers but does not serve this site (C9): not the browser's permission
       if (!h) return ok({ state: r.status === 403 ? 'refused' : 'absent' } satisfies CompanionStatus);
       const about = { version: h.version, api: h.api, ...(h.os ? { os: h.os } : {}) };
       if (h.api !== COMPANION_API) return ok({ state: 'outdated', ...about });
-      const mine = !!acc && tokens.has(acc);
-      if (mine && !h.paired && acc) tokens.delete(acc);
-      return ok({ state: mine && h.paired ? 'paired' : 'unpaired', ...about });
+      const kept = acc ? tokens.get(acc) : undefined;
+      // the Helper answers with another key than the one pinned at pairing (it lost its key and made another): the
+      // pairing is void, the learner pairs again (phase 6 review 2, D1)
+      if (acc && kept?.key && h.key && h.key !== kept.key) {
+        tokens.delete(acc);
+        const fp = companionKeyFingerprint(h.key);
+        return ok({ state: 'rekeyed', ...about, ...(fp ? { fingerprint: fp } : {}) } satisfies CompanionStatus);
+      }
+      if (kept && !h.paired && acc) tokens.delete(acc);
+      return ok({ state: kept && h.paired ? 'paired' : 'unpaired', ...about });
     },
     async pair(start) {
       await Promise.resolve();
       const r = call('POST', '/v1/pair/start', start.deviceLabel ? { deviceLabel: start.deviceLabel } : {});
       if (r.status !== 200 || !isObj(r.body) || typeof r.body['pairingId'] !== 'string') return err(refusal(r));
       const expiresAt = r.body['expiresAt'];
-      return ok({ pairingId: r.body['pairingId'], ...(typeof expiresAt === 'number' ? { expiresAt } : {}) });
+      const h = readHello(call('GET', '/v1/hello').body);
+      const fingerprint = h?.key ? companionKeyFingerprint(h.key) : null;
+      return ok({
+        pairingId: r.body['pairingId'],
+        ...(typeof expiresAt === 'number' ? { expiresAt } : {}),
+        ...(fingerprint ? { fingerprint } : {}),
+      });
     },
     async confirm(pairingId, code) {
       await Promise.resolve();
@@ -393,8 +489,8 @@ export function memoryCompanion(o: MemoryCompanionOptions): Companion {
       const r = call('POST', '/v1/pair/finish', { pairingId, code, accountTag: tagOf(acc) });
       if (r.status !== 200 || !isObj(r.body) || typeof r.body['token'] !== 'string') return err(refusal(r));
       const at = o.now();
-      tokens.set(acc, { token: r.body['token'], at });
       const h = readHello(call('GET', '/v1/hello', undefined, { accountTag: tagOf(acc) }).body);
+      tokens.set(acc, { token: r.body['token'], at, ...(h?.key ? { key: h.key } : {}) });
       return ok({ pairedAt: at, ...(h ? { version: h.version } : {}), ...(h?.os ? { os: h.os } : {}) } satisfies CompanionLink);
     },
     async unpair() {

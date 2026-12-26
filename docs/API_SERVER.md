@@ -51,6 +51,12 @@ curl localhost:8787/healthz
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
+**A shared nonce key is required in production (phase 6 review 2, C12).** A server with `NOEMA_ENVIRONMENT=production` or
+`NODE_ENV=production` refuses to start unless `NOEMA_TOOL_NONCE_SECRET` or `NOEMA_RUNNER_SECRET` is set (at least 32
+characters, the same on every replica): with a key of its own process, a nonce of `learn.tool_nonce` issued by one replica
+would be refused by another behind the load balancer. A development or staging server without either keeps the key of its
+process and logs `noema.api.tool_nonce` (`nonce_secret_unset`) once at start.
+
 **`NOEMA_PACKS_URL` unset (corrected after review 2, U5).** Without it, a check of a tool task that names its published pack
 (`publisher` and `subject`), or an institution's (`tenantId`), is refused: `input.constraint`, rule `tool.published`, reason
 `no-source`, not retryable (docs/TOOL_TASKS.md §18). Only a learner's own local pack is graded with the device's list, marked

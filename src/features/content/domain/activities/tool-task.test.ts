@@ -421,3 +421,10 @@ test('warnings: a measured Fusion value checked with equals; a Blender path that
     [],
   );
 });
+
+test('phase 6 review 2 D2: every starting file a Blender task may ship, the Noema Helper writes on the computer', async () => {
+  const { WORKSPACE_IMAGES } = await import('../../../../contracts/workspaces.ts');
+  const { companionFileExtOk } = await import('../../../../contracts/companion.ts');
+  for (const ext of WORKSPACE_IMAGES['blender']?.blobExtensions ?? [])
+    assert.ok(companionFileExtOk(`a${ext}`), `the Helper's COMPANION_FILE_EXTS lacks ${ext}, which a Blender pack may ship`);
+});

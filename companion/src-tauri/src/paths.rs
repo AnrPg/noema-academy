@@ -179,7 +179,7 @@ mod tests {
         std::fs::write(outside.join("secret.txt"), b"s").unwrap();
         let root = canonical_dir(&root).unwrap();
         assert!(resolve_existing(&root, "task/a.blend").is_ok());
-        assert_eq!(resolve_existing(&root, "task/none.blend").unwrap_err().code, "bad_request");
+        assert_eq!(resolve_existing(&root, "task/none.blend").unwrap_err().code, "not_found");
         assert_eq!(resolve_existing(&root, "../outside/secret.txt").unwrap_err().code, "bad_request");
         #[cfg(unix)]
         {

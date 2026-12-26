@@ -2,6 +2,7 @@
 //   --headless --store memory --test-origin http://127.0.0.1:<p> [--port <first>] [--test-packs-url <url>]
 //   [--auto-consent allow|deny] [--auto-grant <dir>] [--test-addin-base <dir>] [--test-fusion] [--control]
 // Any build: --print-schema (the local API's JSON schema, companion/schema/companion-api.v1.json).
+// Any build: --autostart (the login item's start: no welcome window, review D8).
 // A noema-companion:// link only brings the running Companion forward (single-instance + deep-link); it carries no data.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -19,6 +20,7 @@ fn main() {
     let mut headless = false;
     let mut memory = false;
     let mut port: Option<u16> = None;
+    let mut at_login = false;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().unwrap_or_default();
@@ -33,6 +35,8 @@ fn main() {
             "--test-fusion" => cfg.test_fusion = true,
             "--control" => cfg.control = true,
             "--port" => port = val().parse().ok(),
+            // the login item's start (tauri-plugin-autostart passes it): no welcome window
+            noema_companion_lib::app::AUTOSTART_ARG => at_login = true,
             // a deep link (noema-companion://…) or what an OS adds (-psn_… on old macOS): only brings the window forward
             _ => {}
         }
@@ -77,5 +81,5 @@ fn main() {
         Some(guard)
     });
     cfg.data_dir = if memory { None } else { noema_companion_lib::app::data_dir() };
-    noema_companion_lib::app::run(cfg);
+    noema_companion_lib::app::run(cfg, at_login);
 }

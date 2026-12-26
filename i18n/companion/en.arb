@@ -224,6 +224,15 @@
   "@helper.devices.forget": {
     "description": "Button: unpair this site (the same verb as the web page’s “Unpair”)."
   },
+  "helper.devices.forgetSite": "Unpair {origin}",
+  "@helper.devices.forgetSite": {
+    "description": "Accessible name of the Unpair button (helper.devices.forget) in one row of “Sites and devices”: a screen reader says which site it unpairs. Start with the same word(s) as helper.devices.forget. {origin} = the site’s web address.",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
   "helper.devices.confirm": "Unpair {origin}? That site will need a new code to use this computer again.",
   "@helper.devices.confirm": {
     "description": "Asked before unpairing. {origin} = the site’s web address (bold).",
@@ -266,6 +275,15 @@
   "helper.folders.remove": "Remove",
   "@helper.folders.remove": {
     "description": "Button: Noema may no longer use this folder (nothing is deleted from the disk)."
+  },
+  "helper.folders.removeFolder": "Remove {folder}",
+  "@helper.folders.removeFolder": {
+    "description": "Accessible name of the Remove button (helper.folders.remove) in one row of the Folders window: a screen reader says which folder it removes. Start with the same word(s) as helper.folders.remove. {folder} = the folder’s name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
   },
   "helper.folders.removed": "Removed {folder}.",
   "@helper.folders.removed": {
@@ -368,6 +386,10 @@
   "@helper.tray.portTaken": {
     "description": "Tray menu and Sites window: the Helper’s first port is used by another program."
   },
+  "helper.tray.keyNotKept": "Couldn’t read the Noema Helper’s key from your keychain, so sites need to pair again. Unlock your keychain and restart the Noema Helper to keep your pairings.",
+  "@helper.tray.keyNotKept": {
+    "description": "Tray menu line and warning in “Sites and devices” when the system keychain (macOS Keychain, Windows Credential Manager, the Linux login keyring) was locked or refused access at start: this run uses a new key, so paired pages ask to pair again; after a restart with the keychain unlocked, the old pairings work again."
+  },
   "helper.tray.waiting": "Waiting for you: {n}…",
   "@helper.tray.waiting": {
     "description": "Tray menu item when pairing codes or requests wait: opens their dialogs. {n} = how many.",
@@ -388,5 +410,25 @@
   "helper.tray.quit": "Quit Noema Helper",
   "@helper.tray.quit": {
     "description": "Tray menu item: quit the Noema Helper."
+  },
+  "helper.welcome.title": "The Noema Helper is running",
+  "@helper.welcome.title": {
+    "description": "Heading of the small window that opens when the learner starts the Noema Helper by hand (not at login): it confirms that the program started, since it has no main window."
+  },
+  "helper.welcome.tray": "Its icon sits by the clock (on a Mac, in the menu bar at the top of the screen; on Windows it may hide under the ^ arrow). Click it to see your sites, folders and programs.",
+  "@helper.welcome.tray": {
+    "description": "Welcome window: where the Noema Helper’s tray icon is. Keep “^” (the arrow that shows hidden tray icons in Windows)."
+  },
+  "helper.welcome.noTray": "This desktop has no tray area for the Noema Helper’s icon.",
+  "@helper.welcome.noTray": {
+    "description": "Welcome window, instead of helper.welcome.tray, on a desktop without a tray (e.g. GNOME without an extension)."
+  },
+  "helper.welcome.again": "You can close this window: the Noema Helper keeps running. To see your sites, folders and programs later, open the Noema Helper again.",
+  "@helper.welcome.again": {
+    "description": "Welcome window, below helper.welcome.tray or helper.welcome.noTray: opening the program again shows “Sites and devices”."
+  },
+  "helper.welcome.ok": "OK",
+  "@helper.welcome.ok": {
+    "description": "Welcome window: the button that closes it."
   }
 }

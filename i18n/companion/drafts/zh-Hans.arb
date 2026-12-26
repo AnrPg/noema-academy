@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "上次使用：{date}",
   "helper.devices.folders": "{n, plural, =0 {没有文件夹} other {# 个文件夹}}",
   "helper.devices.forget": "取消配对",
+  "helper.devices.forgetSite": "取消配对：{origin}",
   "helper.devices.confirm": "要取消与 {origin} 的配对吗？那个网站需要新的代码才能再次使用这台电脑。",
   "helper.devices.cancel": "取消",
   "helper.devices.unpaired": "已取消与 {origin} 的配对。",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Noema 可以使用的文件夹",
   "helper.folders.none": "还没有文件夹。",
   "helper.folders.remove": "移除",
+  "helper.folders.removeFolder": "移除：{folder}",
   "helper.folders.removed": "已移除 {folder}。",
   "helper.programs.title": "程序",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "已配对网站：{n} · 只能从这台电脑访问",
   "helper.tray.portTaken": "另一个程序占用了端口 47613，所以页面找到 Noema Helper 可能会稍慢一些。",
+  "helper.tray.keyNotKept": "无法从你的钥匙串读取 Noema Helper 的密钥，所以网站需要重新配对。解锁钥匙串并重启 Noema Helper，就能保留你的配对。",
   "helper.tray.waiting": "等你处理：{n}…",
   "helper.tray.sites": "网站和设备…",
   "helper.tray.folders": "文件夹…",
-  "helper.tray.quit": "退出 Noema Helper"
+  "helper.tray.quit": "退出 Noema Helper",
+  "helper.welcome.title": "Noema Helper 正在运行",
+  "helper.welcome.tray": "它的图标在时钟旁边（Mac 上在屏幕顶部的菜单栏；Windows 上可能藏在 ^ 箭头里）。点击图标，就能查看你的网站、文件夹和程序。",
+  "helper.welcome.noTray": "这个桌面没有可以放 Noema Helper 图标的托盘区域。",
+  "helper.welcome.again": "你可以关闭这个窗口：Noema Helper 会继续运行。之后想查看你的网站、文件夹和程序，再次打开 Noema Helper 即可。",
+  "helper.welcome.ok": "好"
 }

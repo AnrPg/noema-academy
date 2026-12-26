@@ -44,12 +44,13 @@ The file has mode 0600 on macOS and Linux. Windows keeps it in the user's own `%
 
 - TCP to `127.0.0.1:<port>`. The Companion binds 127.0.0.1 only and drops a peer that is not loopback.
 - One JSON object per line (`\n`), UTF-8.
-- Before authentication, a line may be at most 4 KiB, and the hello must arrive within 5 s. Otherwise the Companion
+- Before authentication, a line may be at most 4 KiB, and the hello must arrive within 1 s. Otherwise the Companion
   closes the connection.
 - After authentication, the Companion's requests are at most 64 KiB (the add-in's limit). An answer is at most 1 MiB of
   line plus 64 KiB of envelope. A longer line closes the connection.
-- At most 4 connections may wait for their handshake at once; one more is closed at once, before any challenge (a local
-  program cannot hold the listener with idle connections).
+- At most 4 connections may wait for their handshake at once. One more closes the oldest waiting one, never itself
+  (review D10): a local program that keeps idle connections open cannot keep the add-in out, because the add-in's
+  handshake takes milliseconds and the add-in's own connection is always the newest.
 - One add-in at a time. A new connection that authenticates replaces the old one, and the old one is closed (its pending
   requests fail as `bridge_missing`).
 

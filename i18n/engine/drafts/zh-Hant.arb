@@ -2611,6 +2611,7 @@
   "engine.act.tool.local.devices.addinOutdated": "增益集已過期",
   "engine.act.tool.local.devices.addinAbsent": "增益集未安裝",
   "engine.act.tool.local.devices.unpair": "解除配對…",
+  "engine.act.tool.local.devices.unpairLabel": "解除這台電腦（{device}）的配對",
   "engine.act.tool.local.devices.unpairQ": "要解除這台電腦的配對嗎？",
   "engine.act.tool.local.devices.unpairText": "此瀏覽器會忘記它的金鑰，這台電腦上的 Noema Helper 會忘記此網站。使用其程式的任務會停止，直到你重新配對。你的作業和分數會保留。",
   "engine.act.tool.local.devices.unpairGo": "解除配對",
@@ -2629,6 +2630,7 @@
   "engine.act.tool.local.files.unsupported": "這個 Noema Helper 不能下載起始檔案。請下載最新的 Noema Helper，或自己把 {files} 放進 {folder}。",
   "engine.act.tool.local.files.bad": "有一個起始檔案沒有完整收到，所以沒有保留。請再試一次。",
   "engine.act.tool.local.files.missing": "{folder} 中沒有 {file}。請把它放到那裡，然後再試一次。",
+  "engine.act.tool.local.files.refused": "請自己把 {files} 放進 {folder}：Noema Helper 不下載這類檔案。",
   "engine.act.tool.local.open": "在 {program} 中開啟",
   "engine.act.tool.local.opened": "正在 {program} 中開啟 {file}。",
   "engine.act.tool.local.blk.refusedTitle": "這個 Noema Helper 不適用於此網站",
@@ -2638,5 +2640,6 @@
   "engine.act.tool.local.blk.osText": "{program} 只能在 {systems} 上執行。請在這樣的電腦上完成此任務，或先略過。",
   "engine.act.tool.local.blk.addinFailed": "增益集未能安裝。請關閉 Fusion，然後再試一次。",
   "engine.act.tool.local.setup.refused": "這台電腦上的 Noema Helper 不適用於此網站。請從此頁面下載並開啟它，然後再按「連線」。",
-  "engine.act.tool.local.setup.keyText": "Noema Helper 的金鑰：{fingerprint}。它必須與 Helper 視窗中的相同；如果不同，請不要輸入代碼。"
+  "engine.act.tool.local.setup.keyText": "Noema Helper 的金鑰：{fingerprint}。它必須與 Helper 視窗中的相同；如果不同，請不要輸入代碼。",
+  "engine.act.tool.local.setup.rekeyed": "這台電腦上的 Noema Helper 換了新金鑰，因此這個瀏覽器已不再與它配對。請重新配對，並確認下面顯示的金鑰與 Helper 視窗中的相同。"
 }

@@ -18,8 +18,11 @@ companionContract('memory', async () => {
     blobs: { [sha256Hex(BLOB)]: BLOB },
   });
   await Promise.resolve();
+  const page = () => memoryCompanion({ app, origin: 'https://noema.anr.4kq.net', account: () => account, now: () => t });
   return {
-    companion: memoryCompanion({ app, origin: 'https://noema.anr.4kq.net', account: () => account, now: () => t }),
+    companion: page(),
+    // another browser on the same computer: its own tokens (review 2, D11)
+    browser: page,
     control: app.control,
     advance: ms => {
       t += ms;

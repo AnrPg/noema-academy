@@ -213,6 +213,15 @@ async fn pairing_then_token_calls() {
     assert_eq!(r.body["paired"], true);
     let r = t.get(&format!("/v1/hello?accountTag={TAG2}"), None).await;
     assert_eq!(r.body["paired"], false);
+    // this browser's own pairing (review 1 C18): its token's check, not another browser's of the account
+    let mine = crate::token::token_check_of(&crate::token::hash_hex(&token));
+    let r = t.get(&format!("/v1/hello?accountTag={TAG}&tokenCheck={mine}"), None).await;
+    assert_eq!(r.body["paired"], true);
+    let other = crate::token::token_check_of(&crate::token::hash_hex(&crate::token::new_token()));
+    let r = t.get(&format!("/v1/hello?accountTag={TAG}&tokenCheck={other}"), None).await;
+    assert_eq!(r.body["paired"], false, "another browser of the account is paired, this one is not");
+    let r = t.get("/v1/hello?tokenCheck=nothex", None).await;
+    assert_eq!(code_of(&r), "bad_request");
     let r = t.get("/v1/programs", Some(&token)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let ids: Vec<&str> = r.body.as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap()).collect();

@@ -90,8 +90,12 @@ pub fn schema() -> Value {
         },
         // what /v1/files writes (COMPANION_FILE_EXTS)
         "x-file-exts": crate::files::FILE_EXTS,
+        // the folder purposes the Helper's windows translate (COMPANION_GRANT_PURPOSES)
+        "x-grant-purposes": GRANT_PURPOSES,
         // the text a hello's signature covers starts with this line (companionHelloMessage; identity.rs)
         "x-hello-domain": crate::identity::HELLO_DOMAIN,
+        // the text a hello's tokenCheck hashes starts with this line (companionTokenCheck; token.rs)
+        "x-token-check-domain": crate::token::TOKEN_CHECK_DOMAIN,
         "x-scheme": "noema-companion",
         "x-routes": [
             route("GET", "/v1/hello", "no", None, "hello"),

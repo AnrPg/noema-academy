@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "dernière utilisation : {date}",
   "helper.devices.folders": "{n, plural, =0 {aucun dossier} one {# dossier} many {# dossiers} other {# dossiers}}",
   "helper.devices.forget": "Dissocier",
+  "helper.devices.forgetSite": "Dissocier {origin}",
   "helper.devices.confirm": "Dissocier {origin} ? Ce site aura besoin d’un nouveau code pour utiliser à nouveau cet ordinateur.",
   "helper.devices.cancel": "Annuler",
   "helper.devices.unpaired": "{origin} dissocié.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "Dossiers que Noema peut utiliser",
   "helper.folders.none": "Aucun dossier pour l’instant.",
   "helper.folders.remove": "Retirer",
+  "helper.folders.removeFolder": "Retirer {folder}",
   "helper.folders.removed": "{folder} retiré.",
   "helper.programs.title": "Logiciels",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "Sites associés : {n} · accessible depuis cet ordinateur seulement",
   "helper.tray.portTaken": "Un autre programme utilise le port 47613 : les pages peuvent mettre un peu plus de temps à trouver Noema Helper.",
+  "helper.tray.keyNotKept": "Impossible de lire la clé de Noema Helper dans ton trousseau : les sites doivent donc s’associer à nouveau. Déverrouille ton trousseau et redémarre Noema Helper pour garder tes associations.",
   "helper.tray.waiting": "En attente de toi : {n}…",
   "helper.tray.sites": "Sites et appareils…",
   "helper.tray.folders": "Dossiers…",
-  "helper.tray.quit": "Quitter Noema Helper"
+  "helper.tray.quit": "Quitter Noema Helper",
+  "helper.welcome.title": "Noema Helper est lancé",
+  "helper.welcome.tray": "Son icône se trouve près de l’horloge (sur Mac, dans la barre des menus en haut de l’écran ; sous Windows, elle peut se cacher sous la flèche ^). Clique dessus pour voir tes sites, tes dossiers et tes programmes.",
+  "helper.welcome.noTray": "Ce bureau n’a pas de zone de notification pour l’icône de Noema Helper.",
+  "helper.welcome.again": "Tu peux fermer cette fenêtre : Noema Helper continue de tourner. Pour voir plus tard tes sites, tes dossiers et tes programmes, ouvre de nouveau Noema Helper.",
+  "helper.welcome.ok": "OK"
 }

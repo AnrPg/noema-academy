@@ -7,6 +7,8 @@ The learner sees it as **Noema Helper** (owner's pick O1: window titles, tray, i
 
 It runs in the tray (menu bar on macOS) and has no main window (owner's pick M6 B): each thing the learner has to decide (a
 pairing code, consent to install the Fusion add-in, a folder for task files) opens its own small dialog that names the site.
+A start by hand (not the login item's, which passes `--autostart`) opens a small window that says the Helper is running and
+where its icon is (review 2 D8); where there is no tray, starting it again opens "Sites and devices", which then has Quit.
 
 ## Layout
 
@@ -76,11 +78,16 @@ did not give the file) and `internal` (500).
 - **A dialog per request** (`ask-<id>`): "Pair with a site" (the site, the code, the code's time left, the Helper's key
   fingerprint the page shows too, Deny), "Install the Fusion add-in?" (Not now / Install, then installed or "close Fusion
   and try again"), "Choose a folder" (what for, Refuse / Choose folder…). It opens on top, names the site, moves the focus to
-  its heading (never to a button), and closes itself once answered or once what it asked about is over.
+  its heading (never to a button), and closes itself once answered or once what it asked about is over. The pairing dialog
+  is the exception to "on top": the code is typed into the browser, so it opens without the focus and not on top (review 2
+  D9).
 - **The tray menu**: Noema Helper and its version; "Paired sites: n · reachable from this computer only"; a warning when
   another program holds port 47613; "Waiting for you: n…" (brings the dialogs back); the programs (Fusion and its add-in,
   Blender) and Locate Blender…; Sites and devices… and Folders… (two small windows: Unpair, with a confirmation, and Remove);
-  Start at login (a check mark); Quit Noema Helper. Closing a window never quits the Helper.
+  Start at login (a check mark); Quit Noema Helper. Closing a window never quits the Helper. When the kept key could not be
+  read at start (a locked keychain), a line says so: this run signs with a key of its own, pages ask to pair again, and a
+  restart with the keychain unlocked brings the kept key back (review 2 D1).
+- **Buttons in a list** name their row to screen readers: "Unpair https://…", "Remove Blender tasks" (review 2 D12).
 - **Screen readers** (review C13): only the status line under a dialog is a live region (a wrong code, the code's last minute
   and last half minute, the result); the per-second countdown is not announced; the code is read digit by digit.
 

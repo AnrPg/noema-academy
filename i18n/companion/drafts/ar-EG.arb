@@ -39,6 +39,7 @@
   "helper.devices.lastUsed": "آخر استخدام {date}",
   "helper.devices.folders": "{n, plural, =0 {لا مجلدات} zero {لا مجلدات} one {مجلد واحد} two {مجلدان} few {# مجلدات} many {# مجلدًا} other {# مجلد}}",
   "helper.devices.forget": "إلغاء الإقران",
+  "helper.devices.forgetSite": "إلغاء الإقران: {origin}",
   "helper.devices.confirm": "إلغاء الإقران مع {origin}؟ سيحتاج ذلك الموقع إلى رمز جديد لاستخدام هذا الكمبيوتر مرة أخرى.",
   "helper.devices.cancel": "إلغاء",
   "helper.devices.unpaired": "تم إلغاء الإقران مع {origin}.",
@@ -46,6 +47,7 @@
   "helper.folders.title": "المجلدات التي يمكن لـ Noema استخدامها",
   "helper.folders.none": "لا توجد مجلدات بعد.",
   "helper.folders.remove": "إزالة",
+  "helper.folders.removeFolder": "إزالة: {folder}",
   "helper.folders.removed": "تمت إزالة {folder}.",
   "helper.programs.title": "البرامج",
   "helper.programs.found": "{program} {version}",
@@ -63,8 +65,14 @@
   "helper.tray.about": "Noema Helper {version}",
   "helper.tray.status": "المواقع المقترنة: {n} · لا يمكن الوصول إليه إلا من هذا الكمبيوتر",
   "helper.tray.portTaken": "يستخدم برنامج آخر المنفذ 47613، لذلك قد تستغرق الصفحات وقتًا أطول قليلًا للعثور على Noema Helper.",
+  "helper.tray.keyNotKept": "تعذّرت قراءة مفتاح Noema Helper من سلسلة المفاتيح، لذلك يجب إقران المواقع من جديد. يكفي فتح قفل سلسلة المفاتيح وإعادة تشغيل Noema Helper للاحتفاظ بعمليات الإقران.",
   "helper.tray.waiting": "بانتظارك: {n}…",
   "helper.tray.sites": "المواقع والأجهزة…",
   "helper.tray.folders": "المجلدات…",
-  "helper.tray.quit": "إنهاء Noema Helper"
+  "helper.tray.quit": "إنهاء Noema Helper",
+  "helper.welcome.title": "Noema Helper يعمل الآن",
+  "helper.welcome.tray": "توجد أيقونته بجانب الساعة (على Mac في شريط القوائم أعلى الشاشة، وعلى Windows قد تختفي تحت السهم ^). بالنقر عليها تظهر مواقعك ومجلداتك وبرامجك.",
+  "helper.welcome.noTray": "لا يحتوي سطح المكتب هذا على منطقة تظهر فيها أيقونة Noema Helper.",
+  "helper.welcome.again": "يمكن إغلاق هذه النافذة، فـNoema Helper يبقى قيد التشغيل. ولرؤية مواقعك ومجلداتك وبرامجك لاحقًا، يكفي فتح Noema Helper مرة أخرى.",
+  "helper.welcome.ok": "حسنًا"
 }

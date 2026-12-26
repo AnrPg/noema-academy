@@ -40,7 +40,7 @@ pub fn router(core: Arc<Core>) -> Router {
         .route("/v1/files", post(handlers::files))
         .route("/v1/open", post(handlers::open))
         .route("/v1/events", get(handlers::events))
-        .fallback(|| async { ApiError::not_found("this route") })
+        .fallback(|| async { ApiError::invalid("there is no such route") })
         .layer(axum::middleware::from_fn_with_state(core.clone(), guard))
         .with_state(core)
 }

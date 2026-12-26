@@ -32,9 +32,11 @@ fn b64(b: &[u8]) -> String {
 }
 
 impl Identity {
-    /// The key kept in `secrets`, or a new one (kept there). A kept value that is not a key is replaced.
+    /// The key kept in `secrets`, or a new one (kept there) when none is kept. A kept value that is not a key is replaced.
+    /// A store that fails (a locked keychain, access denied: tried a few times) is an error and nothing is written, so the
+    /// kept key comes back at the next start (review D1); the caller then signs with an `ephemeral` key for this run.
     pub fn load_or_make(secrets: &Secrets) -> Result<Self, String> {
-        if let Some(kept) = secrets.get(SECRET_NAME) {
+        if let Some(kept) = secrets.get_patiently(SECRET_NAME, 3, 400)? {
             match base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(kept.trim()).ok().and_then(|d| Self::from_pkcs8(&d)) {
                 Some(me) => return Ok(me),
                 None => tracing::warn!("the kept hello key is not readable; a new one is made (pages must pair again)"),
@@ -118,6 +120,15 @@ mod tests {
         assert!(a.fingerprint().chars().all(|c| c == ' ' || c.is_ascii_hexdigit() && !c.is_ascii_lowercase()));
         s.set(SECRET_NAME, "not a key").unwrap();
         assert_ne!(Identity::load_or_make(&s).unwrap().public(), a.public(), "an unreadable key is replaced");
+    }
+
+    #[test]
+    fn a_store_that_fails_keeps_its_key() {
+        let dir = tempfile::tempdir().unwrap();
+        // reading a folder as the secrets file fails (not "not found"): no key is made, nothing is written
+        let s = Secrets::File(dir.path().to_path_buf(), std::sync::Mutex::new(()));
+        assert!(Identity::load_or_make(&s).is_err());
+        assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none(), "nothing written over the kept key");
     }
 
     #[test]

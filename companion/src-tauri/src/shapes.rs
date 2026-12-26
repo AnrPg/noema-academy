@@ -37,7 +37,7 @@ pub struct Hello {
     pub version: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub os: Option<Os>,
-    /// paired with this origin and the query's account tag (or the call's token)
+    /// paired with this origin and the query's tokenCheck (else its account tag, or the call's token)
     pub paired: bool,
     /// the Companion's Ed25519 public key, base64url (identity.rs; review C4)
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -51,7 +51,12 @@ pub struct Hello {
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HelloQuery {
+    /// paired with this origin and account (any of its browsers), when the page holds no token
     pub account_tag: Option<String>,
+    /// the page's own pairing (review 1 C18): `token::token_check` of its token, 64 hex; `paired` then says whether THIS
+    /// browser's pairing is kept (not another browser's of the same account). Never the token itself: a hello goes to a
+    /// port before its signature is checked.
+    pub token_check: Option<String>,
     /// the page's fresh nonce (32 hex): the answer is signed over it
     pub nonce: Option<String>,
 }

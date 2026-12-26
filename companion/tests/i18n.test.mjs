@@ -88,3 +88,9 @@ test('the window uses only keys that exist', () => {
   for (const k of used) assert.ok(k in en, `${k} is used by main.ts but not in en.arb`);
   for (const s of ['connected', 'installed', 'absent', 'outdated']) assert.ok(`helper.programs.addin.${s}` in en);
 });
+
+test('every folder purpose the Helper knows has its words (x-grant-purposes: helper.grant.purpose.<purpose>)', () => {
+  const schema = JSON.parse(readFileSync(join(ROOT, 'companion', 'schema', 'companion-api.v1.json'), 'utf8'));
+  assert.ok(schema['x-grant-purposes'].length > 0);
+  for (const p of schema['x-grant-purposes']) assert.ok(`helper.grant.purpose.${p}` in en, p);
+});

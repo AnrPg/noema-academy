@@ -128,6 +128,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 export interface ApiEnv {
   readonly NOEMA_API_VERSION?: string;
   readonly NOEMA_ENVIRONMENT?: string;
+  /** Node's own: `production` is a production server too (as NOEMA_ENVIRONMENT=production) */
+  readonly NODE_ENV?: string;
   /** comma-separated origins allowed from a browser */
   readonly NOEMA_API_ORIGINS?: string;
   /** https://<supabase>/auth/v1/.well-known/jwks.json */
@@ -243,6 +245,10 @@ function toolFilesFrom(baseUrl: string): ToolFiles {
 }
 
 /** the server runner from the environment, or none (both settings, and a secret long enough) */
+/** a production server: NOEMA_ENVIRONMENT=production or NODE_ENV=production (docs/API_SERVER.md) */
+export const productionEnv = (env: Pick<ApiEnv, 'NOEMA_ENVIRONMENT' | 'NODE_ENV'>): boolean =>
+  env.NOEMA_ENVIRONMENT === 'production' || env.NODE_ENV === 'production';
+
 export function codeRunnerFrom(env: Pick<ApiEnv, 'NOEMA_RUNNER_URL' | 'NOEMA_RUNNER_SECRET'>, now: () => number): CodeRunner | null {
   if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
   return runnerHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
@@ -704,6 +710,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)
+    // a production server never runs with a key of its own process: behind a load balancer a nonce issued by one replica
+    // would be refused at random by another (phase 6 review 2, C12); a development server keeps that fallback (one replica)
+    if (!nonceSecret && productionEnv(env))
+      throw new Error(
+        'noema-api: NOEMA_TOOL_NONCE_SECRET (or NOEMA_RUNNER_SECRET), at least 32 characters, is required in production (docs/API_SERVER.md)',
+      );
     packsUnread = !parts.toolTasks && !env.NOEMA_PACKS_URL;
     const published = parts.toolTasks ?? (env.NOEMA_PACKS_URL ? packsFrom(env.NOEMA_PACKS_URL) : undefined);
     // the owner key of a person on the runner, the tickets and terminal@1's check: keyed with the runner's secret (review R15)

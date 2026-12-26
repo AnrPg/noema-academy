@@ -2611,6 +2611,7 @@
   "engine.act.tool.local.devices.addinOutdated": "ऐड-इन पुराना है",
   "engine.act.tool.local.devices.addinAbsent": "ऐड-इन इंस्टॉल नहीं है",
   "engine.act.tool.local.devices.unpair": "जोड़ हटाएँ…",
+  "engine.act.tool.local.devices.unpairLabel": "इस कंप्यूटर का जोड़ हटाएँ ({device})",
   "engine.act.tool.local.devices.unpairQ": "इस कंप्यूटर का जोड़ हटाएँ?",
   "engine.act.tool.local.devices.unpairText": "यह ब्राउज़र अपनी कुंजी भूल जाता है, और इस कंप्यूटर पर Noema Helper यह साइट भूल जाता है। इसके प्रोग्राम इस्तेमाल करने वाले काम तब तक रुके रहते हैं जब तक आप फिर से नहीं जोड़ते। आपका काम और स्कोर बने रहते हैं।",
   "engine.act.tool.local.devices.unpairGo": "जोड़ हटाएँ",
@@ -2629,6 +2630,7 @@
   "engine.act.tool.local.files.unsupported": "यह Noema Helper शुरुआती फ़ाइलें डाउनलोड नहीं कर सकता। सबसे नया Noema Helper डाउनलोड करें, या {files} को खुद {folder} में रखें।",
   "engine.act.tool.local.files.bad": "एक शुरुआती फ़ाइल पूरी नहीं पहुँची, इसलिए उसे रखा नहीं गया। फिर कोशिश करें।",
   "engine.act.tool.local.files.missing": "{file} {folder} में नहीं है। उसे वहाँ रखें, फिर कोशिश करें।",
+  "engine.act.tool.local.files.refused": "{files} को खुद {folder} में रखें: Noema Helper इस तरह की फ़ाइलें डाउनलोड नहीं करता।",
   "engine.act.tool.local.open": "{program} में खोलें",
   "engine.act.tool.local.opened": "{file} {program} में खुल रही है।",
   "engine.act.tool.local.blk.refusedTitle": "यह Noema Helper इस साइट के साथ काम नहीं करता",
@@ -2638,5 +2640,6 @@
   "engine.act.tool.local.blk.osText": "{program} सिर्फ़ {systems} पर चलता है। यह टास्क ऐसे कंप्यूटर पर करें, या अभी इसे छोड़ दें।",
   "engine.act.tool.local.blk.addinFailed": "ऐड-इन इंस्टॉल नहीं हो सका। Fusion बंद करें, फिर कोशिश करें।",
   "engine.act.tool.local.setup.refused": "इस कंप्यूटर का Noema Helper इस साइट के साथ काम नहीं करता। इसे इस पेज से डाउनलोड करें, खोलें, फिर दोबारा कनेक्ट करें दबाएँ।",
-  "engine.act.tool.local.setup.keyText": "Noema Helper की कुंजी: {fingerprint}। यह Helper की विंडो में दिखी कुंजी जैसी ही होनी चाहिए; अगर नहीं है, तो कोड न लिखें।"
+  "engine.act.tool.local.setup.keyText": "Noema Helper की कुंजी: {fingerprint}। यह Helper की विंडो में दिखी कुंजी जैसी ही होनी चाहिए; अगर नहीं है, तो कोड न लिखें।",
+  "engine.act.tool.local.setup.rekeyed": "इस कंप्यूटर के Noema Helper की कुंजी नई है, इसलिए यह ब्राउज़र अब उससे जुड़ा नहीं है। फिर से जोड़ें, और देखें कि नीचे दिखी कुंजी वही है जो Helper की विंडो में है।"
 }

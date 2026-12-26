@@ -1,6 +1,6 @@
 /* The Companion contract (src/ports/contract/companion.contract.ts) against the REAL Companion (review C10, plan §2 and §8):
    the page's own http adapter (src/adapters/companion-http) speaks to a debug build started headless with a memory store
-   and `--control`, which takes the learner's side from stdin (headless.rs: answer, unpair-all, clock, sync). So the memory
+   and `--control`, which takes the learner's side from stdin (headless.rs: answer, unpair-all, clock, rekey, sync). So the memory
    Companion (the contract's reference) and the Rust one cannot drift apart unseen. The learner's computer around it:
    - Fusion: an add-in in Node (fakeAddin below) that speaks the bridge protocol 2 of companion/BRIDGE.md with the secret
      the Companion writes into bridge.json, and answers the contract's probe;
@@ -225,29 +225,33 @@ async function liveFixture() {
   };
 
   let account = 'acc_1';
-  const page = companionHttp({
-    fetch: (url, init) => fetch(url, { method: init.method, headers: { ...init.headers, origin: ORIGIN }, body: init.body, signal: init.signal }),
-    secrets: memoryDeviceSecrets(),
-    account: () => account,
-    origin: ORIGIN,
-    now: () => Date.now(),
-    permission: async () => 'granted',
-    ports: [apiPort, apiPort + 1, apiPort + 2, apiPort + 3],
-  });
+  /** a browser of this computer: its own token store, the same site and open account */
+  const browserPage = () =>
+    companionHttp({
+      fetch: (url, init) => fetch(url, { method: init.method, headers: { ...init.headers, origin: ORIGIN }, body: init.body, signal: init.signal }),
+      secrets: memoryDeviceSecrets(),
+      account: () => account,
+      origin: ORIGIN,
+      now: () => Date.now(),
+      permission: async () => 'granted',
+      ports: [apiPort, apiPort + 1, apiPort + 2, apiPort + 3],
+    });
   // every call waits for what came before it, and for its own output
   const opened = [];
-  const companion = Object.fromEntries(
-    Object.entries(page).map(([k, fn]) => [
-      k,
-      async (...a) => {
-        await sync();
-        const r = await fn(...a);
-        await sync();
-        if (k === 'open' && r.ok) opened.push(a[0].path);
-        return r;
-      },
-    ]),
-  );
+  const synced = page =>
+    Object.fromEntries(
+      Object.entries(page).map(([k, fn]) => [
+        k,
+        async (...a) => {
+          await sync();
+          const r = await fn(...a);
+          await sync();
+          if (k === 'open' && r.ok) opened.push(a[0].path);
+          return r;
+        },
+      ]),
+    );
+  const companion = synced(browserPage());
   const files = () => {
     const outFiles = {};
     const walk = d => {
@@ -291,6 +295,11 @@ async function liveFixture() {
     },
     paired: () => devices,
     files,
+    rekey: () => tell('rekey'),
+    writeOwn: (_grant, rel, content) => {
+      mkdirSync(join(grantDir, rel, '..'), { recursive: true });
+      writeFileSync(join(grantDir, rel), content);
+    },
     opened: () => opened,
     get running() {
       return running;
@@ -304,6 +313,7 @@ async function liveFixture() {
       account = a;
     },
     blob: { sha256: createHash('sha256').update(BLOB).digest('hex'), bytes: BLOB.length },
+    browser: () => synced(browserPage()),
     close: async () => {
       addin.disconnect();
       if (running) {

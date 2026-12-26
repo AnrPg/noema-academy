@@ -17,6 +17,8 @@ pub const WIRE: &[(&str, u16)] = &[
     ("bad_request", 400),
     ("denied", 403),
     ("outside_grant", 403),
+    // the file or the task folder to open or read is not there (the learner can put it there: review 2 D6)
+    ("not_found", 404),
     ("no_grant", 404),
     ("program_missing", 404),
     ("bridge_missing", 409),
@@ -92,8 +94,9 @@ impl ApiError {
     pub fn program_missing(message: impl Into<String>) -> Self {
         Self::new("program_missing", message)
     }
+    /// The file or the task folder to open or read is not there (the page says where to put it: review 2 D6).
     pub fn not_found(what: &str) -> Self {
-        Self::new("bad_request", format!("{what} is not there"))
+        Self::new("not_found", format!("{what} is not there"))
     }
     pub fn body(&self) -> Value {
         let mut e = json!({ "code": self.code, "message": self.message });
