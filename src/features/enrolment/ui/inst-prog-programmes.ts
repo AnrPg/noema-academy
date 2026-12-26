@@ -80,7 +80,7 @@ export class ProgProgramme extends ProgScreen {
       ...p.groups.map(g => ({
         key: g.key,
         title: g.name,
-        ...(g.minEcts ? { note: this.p('group.min', { n: g.minEcts }) } : {}),
+        ...(g.minEcts ? { note: this.p('group.min', { n: this.i18n.format.number(g.minEcts) }) } : {}),
         items: list.filter(e => e.kind === 'elective' && e.group === g.key),
       })),
       {
@@ -174,8 +174,16 @@ export class ProgProgramme extends ProgScreen {
     if (!cat.progress) return nothing;
     const earned = cat.progress.ectsEarned;
     return html`<div class="ia-card pg-earned">
-      <span class="ia-row"><b>${this.p('mine.earned', { n: earned, of: p.ects })}</b></span>
-      <meter class="pg-meter" min="0" max=${p.ects} .value=${earned} aria-label=${this.p('mine.earned', { n: earned, of: p.ects })}></meter>
+      <span class="ia-row"
+        ><b>${this.p('mine.earned', { n: this.i18n.format.number(earned), of: this.i18n.format.number(p.ects) })}</b></span
+      >
+      <meter
+        class="pg-meter"
+        min="0"
+        max=${p.ects}
+        .value=${earned}
+        aria-label=${this.p('mine.earned', { n: this.i18n.format.number(earned), of: this.i18n.format.number(p.ects) })}
+      ></meter>
     </div>`;
   }
 
@@ -190,14 +198,14 @@ export class ProgProgramme extends ProgScreen {
             <h1>${p.name}</h1>
             <span class="pg-meta"
               ><span>${p.code}</span><span>${this.ects(p.ects)}</span
-              ><span>${this.p('programme.perTerm', { n: p.maxTermEcts })}</span></span
+              ><span>${this.p('programme.perTerm', { n: this.i18n.format.number(p.maxTermEcts) })}</span></span
             >
           </div>
           ${this.#earned(cat, p)}
           ${this.views('prog.programme', [
             { key: 'outline', label: this.p('view.outline'), icon: 'list' },
             { key: 'board', label: this.p('view.board'), icon: 'cards' },
-            { key: 'table', label: this.p('view.table'), icon: 'report' },
+            { key: 'table', label: this.p('view.table'), icon: 'doc' },
           ])}
           <div class="pg-view" data-view=${this.view}>
             ${this.view === 'board' ? this.#board(cat, p) : this.view === 'table' ? this.#table(cat, p) : this.#outline(cat, p)}

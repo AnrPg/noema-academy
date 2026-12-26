@@ -68,7 +68,11 @@ export class ProgRegister extends ProgScreen {
   async #register(): Promise<void> {
     const c = this.ctx;
     if (!c) return;
-    const ids = [...this.#basket];
+    // only what the checks allow: a refused course stays in the basket with its reasons
+    const ids = [...this.#basket].filter(id => {
+      const r = this.#checks.get(id);
+      return !!r && !('error' in r) && r.outcome !== 'refuse';
+    });
     let done = 0,
       waiting = 0;
     for (const classId of ids) {
@@ -81,7 +85,9 @@ export class ProgRegister extends ProgScreen {
       else done++;
     }
     if (done || waiting) c.toast(this.p('register.done', { n: done, waiting }));
-    void this.#data.reload();
+    await this.#data.reload();
+    // what is left is checked again against the courses just taken (the term's credits, the timetable)
+    for (const id of this.#basket) void this.#check(id);
   }
 
   async #drop(e: Enrolment): Promise<void> {
@@ -165,7 +171,7 @@ export class ProgRegister extends ProgScreen {
     return html`<section class="ia-card ia-list pg-basket" aria-labelledby="pg-basket-h">
       <h2 id="pg-basket-h" class="ia-row">${icon('bookmark')}<span>${this.p('register.basket', { n: items.length })}</span></h2>
       <p class="ia-muted" role="status">
-        ${limit ? this.p('register.ectsOf', { now, adding, limit }) : this.p('register.ects', { now, adding })}
+        ${limit ? this.p('register.ectsOf', { now: this.i18n.format.number(now), adding: this.i18n.format.number(adding), limit: this.i18n.format.number(limit) }) : this.p('register.ects', { now: this.i18n.format.number(now), adding: this.i18n.format.number(adding) })}
       </p>
       ${
         items.length

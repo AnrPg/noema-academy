@@ -350,13 +350,13 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await noKeys(page, `${lang}: the window`);
       ok(await go(page, '#/inst/prog/registrations', 'noema-inst-prog-registrations [data-fill]'), `${lang}: registrations`);
       await noKeys(page, `${lang}: registrations`);
-      if (lang !== 'en') await shot(page, `prog-regs-${lang}`);
+      if (lang !== 'en') await wait(800).then(() => shot(page, `prog-regs-${lang}`));
       await ctx.close();
       const ctx2 = await sized(320);
       const learner = await openInst(ctx2, url, { fake, person: F.DEMO.learners[0], hash: '#/inst', lang });
       ok(await go(learner, '#/inst/prog/register', 'noema-inst-prog-register [data-add]'), `${lang}: registering`);
       await noKeys(learner, `${lang}: registering`);
-      if (lang !== 'en') await shot(learner, `prog-register-${lang}`);
+      if (lang !== 'en') await wait(800).then(() => shot(learner, `prog-register-${lang}`));
       await ctx2.close();
     }
   }

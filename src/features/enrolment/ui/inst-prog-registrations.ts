@@ -57,7 +57,7 @@ export class ProgRegistrations extends ProgScreen {
           <span class="pg-meta">
             <span>${this.p('regs.taken', { n: s.taken, of: s.places })}</span>
             ${waiting ? html`<span class="ia-pill pg-waiting">${this.p('regs.waiting', { n: waiting })}</span>` : nothing}
-            <span>${this.p('window.policyIn.' + s.policy)}</span>
+            <span>${this.p('window.policy')}: ${this.p('window.policy.' + s.policy)}</span>
           </span>
         </li>`;
       })}
@@ -82,7 +82,10 @@ export class ProgRegistrations extends ProgScreen {
             ({ l, problems }) =>
               html`<li class="ia-item" data-learner=${l.personId}>
                 <span class="ia-row"
-                  ><b>${this.#who(c, l.personId)}</b><span class="ia-muted">${this.p('regs.ects', { n: l.ects, of: l.limit })}</span></span
+                  ><b>${this.#who(c, l.personId)}</b
+                  ><span class="ia-muted"
+                    >${this.p('regs.ects', { n: this.i18n.format.number(l.ects), of: this.i18n.format.number(l.limit) })}</span
+                  ></span
                 >
                 <span class="ia-row">
                   ${problems.map(p => html`<span class="ia-pill ${p === 'waiting' ? 'pg-waiting' : 'pg-bad'}" data-problem=${p}>${this.p('regs.problem.' + p)}</span>`)}
