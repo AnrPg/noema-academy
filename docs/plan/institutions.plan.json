@@ -4222,7 +4222,8 @@
    ],
    "adrs": [
     "010",
-    "024"
+    "024",
+    "091"
    ],
    "patterns": [
     "Strategy (μέθοδοι)",
@@ -4246,27 +4247,43 @@
     "agents.list_warnings",
     "grade.apply_normalisation",
     "grade.create_progress_report",
+    "grade.draft_report_text",
     "grade.get_normalisation",
     "grade.get_report",
+    "grade.get_rules",
+    "grade.list_reports",
     "grade.preview_normalisation",
     "grade.publish_report",
     "grade.revert_normalisation",
+    "grade.review_report",
+    "grade.set_rules",
+    "grade.update_report",
+    "report.add_portfolio_piece",
+    "report.comment_portfolio_piece",
     "report.export_portfolio",
-    "report.get_portfolio"
+    "report.get_portfolio",
+    "report.update_portfolio_piece"
    ],
    "events": [
+    "EarlyWarningReviewed",
+    "GradeRulesSet",
     "NormalisationApplied",
     "NormalisationReverted",
+    "PortfolioCommented",
     "PortfolioExportRequested",
+    "PortfolioPieceAdded",
+    "PortfolioPieceChanged",
     "ProgressReportCreated",
     "ProgressReportPublished",
-    "WorkloadWarningAcknowledged"
+    "ProgressReportReviewed",
+    "ProgressReportUpdated",
+    "ReportTextDrafted"
    ],
    "acceptance": "Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ.",
-   "gate_fixture": "tests/normalisation.js",
+   "gate_fixture": "tests/grades_reports.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-REP",

@@ -2194,6 +2194,18 @@
       }
     },
     {
+      "name": "GradeRulesSet",
+      "type": "noema.grade.GradeRulesSet.v1",
+      "context": "C9",
+      "from": ["grade.set_rules"],
+      "process": false,
+      "codes": ["Ζ5", "Ζ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "NotificationDispatched",
       "type": "noema.comm.NotificationDispatched.v1",
       "context": "C11",
@@ -2709,6 +2721,42 @@
       }
     },
     {
+      "name": "PortfolioPieceAdded",
+      "type": "noema.report.PortfolioPieceAdded.v1",
+      "context": "C19",
+      "from": ["report.add_portfolio_piece"],
+      "process": false,
+      "codes": ["ΣΤ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PortfolioPieceChanged",
+      "type": "noema.report.PortfolioPieceChanged.v1",
+      "context": "C19",
+      "from": ["report.update_portfolio_piece"],
+      "process": false,
+      "codes": ["ΣΤ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PortfolioCommented",
+      "type": "noema.report.PortfolioCommented.v1",
+      "context": "C19",
+      "from": ["report.comment_portfolio_piece"],
+      "process": false,
+      "codes": ["ΣΤ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "PracticeGroupJoined",
       "type": "noema.tdev.PracticeGroupJoined.v1",
       "context": "C18",
@@ -2773,6 +2821,42 @@
       "type": "noema.grade.ProgressReportCreated.v1",
       "context": "C9",
       "from": ["grade.create_progress_report"],
+      "process": false,
+      "codes": ["Ζ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgressReportUpdated",
+      "type": "noema.grade.ProgressReportUpdated.v1",
+      "context": "C9",
+      "from": ["grade.update_report"],
+      "process": false,
+      "codes": ["Ζ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReportTextDrafted",
+      "type": "noema.grade.ReportTextDrafted.v1",
+      "context": "C9",
+      "from": ["grade.draft_report_text"],
+      "process": false,
+      "codes": ["Ζ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgressReportReviewed",
+      "type": "noema.grade.ProgressReportReviewed.v1",
+      "context": "C9",
+      "from": ["grade.review_report"],
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
@@ -4036,8 +4120,8 @@
       }
     },
     {
-      "name": "WorkloadWarningAcknowledged",
-      "type": "noema.agents.WorkloadWarningAcknowledged.v1",
+      "name": "EarlyWarningReviewed",
+      "type": "noema.agents.EarlyWarningReviewed.v1",
       "context": "C16",
       "from": ["agents.acknowledge_warning"],
       "process": false,

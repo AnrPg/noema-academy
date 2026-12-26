@@ -140,5 +140,7 @@
   "inst.notify.inbox.actions": "Actions sur les notifications",
   "inst.notify.inbox.today": "Aujourd’hui",
   "inst.notify.inbox.yesterday": "Hier",
-  "inst.notify.inbox.showAll": "Tout afficher"
+  "inst.notify.inbox.showAll": "Tout afficher",
+  "inst.notify.kind.grades.report.title": "Un bilan de progrès t’a été envoyé",
+  "inst.notify.kind.grades.report.name": "Bilans de progrès"
 }

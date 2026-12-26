@@ -17,6 +17,8 @@ import type { PeerStore } from './peer.ts';
 import type { TutoringStore } from './tutoring.ts';
 import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
+import type { GradesStore } from './grades.ts';
+import type { PortfolioStore } from './portfolio.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
 import type { LessonPlanStore } from './planning.ts';
@@ -180,6 +182,10 @@ export interface TenancyTx {
   readonly exams: ExamStore;
   /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
   readonly office: OfficeStore;
+  /** a school's rules for grades, reviews of early warnings, progress reports, normalisation runs (S1-GRD, docs/adr/091) */
+  readonly grades: GradesStore;
+  /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
+  readonly portfolio: PortfolioStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

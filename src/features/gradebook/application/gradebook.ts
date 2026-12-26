@@ -26,6 +26,7 @@ import type { CallContext, OperationBus } from '../../platform/application/opera
 import { mayRunAssignments, type AssignRefusal } from '../../assignments/domain/assignment.ts';
 import { builtinScale, passes, scaleProblem, toLabel, toScore } from '../domain/scales.ts';
 import { categoriesProblem, finalGrade, outcomeProgress, standing } from '../domain/book.ts';
+import { featureOn } from '../../org/application/features.ts';
 
 export interface GradebookDeps {
   readonly transact: TenancyUnitOfWork;
@@ -442,11 +443,28 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
           ...new Set(work.filter(w => w.classId === input.classId && w.learnerId === learnerId && w.excused).map(w => w.assignmentId)),
         ].sort();
       const classTitle = space?.title ?? wardClasses.find(c => c.classId === input.classId)?.title;
+      // normalisation (S1-GRD, docs/adr/091): an entry a run in force adjusted shows its adjusted value beside the raw
+      // one, and the final grade worked out from the adjusted values beside the raw final; the raw never changes
+      const adjusted = new Map<string, { adjusted: number; runId: string }>();
+      if (await featureOn(tx, input.tenantId, 'normalisation'))
+        for (const m of await tx.grades.marks(input.tenantId, { classId: input.classId, active: true }))
+          adjusted.set(m.entryId, { adjusted: m.adjusted, runId: m.runId });
+      const view = (e: GradeEntry): Record<string, unknown> => {
+        const a = adjusted.get(e.id);
+        return { ...entryView(e), ...(a ? { adjusted: a.adjusted, normalisationRun: a.runId } : {}) };
+      };
       const learners = (await learnersOf(tx, input.classId, r)).map(l => {
         const counted = standing(l.entries);
         if (!book || !scale)
-          return { learnerId: l.learnerId, categories: [], entries: counted.map(entryView), excusedFrom: excusedFrom(l.learnerId) };
+          return { learnerId: l.learnerId, categories: [], entries: counted.map(view), excusedFrom: excusedFrom(l.learnerId) };
         const g = finalGrade(book.categories, l.entries);
+        const touched = counted.some(e => adjusted.has(e.id));
+        const ga = touched
+          ? finalGrade(
+              book.categories,
+              l.entries.map(e => ({ ...e, score: adjusted.get(e.id)?.adjusted ?? e.score })),
+            ).final
+          : null;
         return {
           learnerId: l.learnerId,
           excusedFrom: excusedFrom(l.learnerId),
@@ -457,7 +475,8 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
             ...(c.mean !== null ? { mean: c.mean, label: toLabel(scale.def, c.mean) } : {}),
           })),
           ...(g.final !== null ? { final: g.final, finalLabel: toLabel(scale.def, g.final), passes: passes(scale.def, g.final) } : {}),
-          entries: counted.map(entryView),
+          ...(ga !== null ? { adjustedFinal: ga, adjustedFinalLabel: toLabel(scale.def, ga) } : {}),
+          entries: counted.map(view),
         };
       });
       return ok({

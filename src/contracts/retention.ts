@@ -267,5 +267,12 @@ export const EXPORT_PARTS = [
   'office_hours',
   'office_bookings',
   'staff_profiles',
+  // C9/C19 progress reports, normalisation and the portfolio (S1-GRD): the learner's reports, their adjusted marks, their
+  // portfolio and the comments on it or written by the person (the reviews of early warnings are the staff's suggestions,
+  // never shown to the learner: docs/adr/091)
+  'progress_reports',
+  'normalised_marks',
+  'portfolio_pieces',
+  'portfolio_comments',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

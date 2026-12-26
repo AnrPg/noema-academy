@@ -57,6 +57,10 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const b = id('bookingId');
       return b ? `#/inst/comm/office/booking/${b}` : '#/inst/comm/office';
     }
+    case 'grades.report': {
+      const r = id('reportId');
+      return r ? `#/inst/grades/report/${r}` : '#/inst/grades';
+    }
     case 'tutor.reminder': {
       const c = id('clientId');
       if (!c || tutor === undefined) return '#/inst/tutor';

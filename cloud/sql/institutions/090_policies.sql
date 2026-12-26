@@ -1386,6 +1386,82 @@ create policy staff_profile_parts_read on inst.staff_profile_parts for select us
 create policy staff_profile_parts_create on inst.staff_profile_parts for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
 create policy staff_profile_parts_remove on inst.staff_profile_parts for delete using (person_id = inst.current_person());
 
+-- grade_rules
+alter table inst.grade_rules enable row level security;
+drop policy if exists grade_rules_read on inst.grade_rules;
+drop policy if exists grade_rules_create on inst.grade_rules;
+drop policy if exists grade_rules_change on inst.grade_rules;
+drop policy if exists grade_rules_remove on inst.grade_rules;
+drop policy if exists grade_rules_own on inst.grade_rules;
+create policy grade_rules_read on inst.grade_rules for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy grade_rules_create on inst.grade_rules for insert with check (set_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+create policy grade_rules_change on inst.grade_rules for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (set_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+
+-- warning_reviews
+alter table inst.warning_reviews enable row level security;
+drop policy if exists warning_reviews_read on inst.warning_reviews;
+drop policy if exists warning_reviews_create on inst.warning_reviews;
+drop policy if exists warning_reviews_change on inst.warning_reviews;
+drop policy if exists warning_reviews_remove on inst.warning_reviews;
+drop policy if exists warning_reviews_own on inst.warning_reviews;
+create policy warning_reviews_read on inst.warning_reviews for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id));
+create policy warning_reviews_create on inst.warning_reviews for insert with check (reviewed_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id)));
+
+-- progress_reports
+alter table inst.progress_reports enable row level security;
+drop policy if exists progress_reports_read on inst.progress_reports;
+drop policy if exists progress_reports_create on inst.progress_reports;
+drop policy if exists progress_reports_change on inst.progress_reports;
+drop policy if exists progress_reports_remove on inst.progress_reports;
+drop policy if exists progress_reports_own on inst.progress_reports;
+create policy progress_reports_read on inst.progress_reports for select using ((inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id)) or (status = 'sent' and learner_id = inst.current_person()) or (status = 'sent' and inst.current_person() = any (recipients)));
+create policy progress_reports_create on inst.progress_reports for insert with check (created_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy progress_reports_change on inst.progress_reports for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (updated_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- normalisation_runs
+alter table inst.normalisation_runs enable row level security;
+drop policy if exists normalisation_runs_read on inst.normalisation_runs;
+drop policy if exists normalisation_runs_create on inst.normalisation_runs;
+drop policy if exists normalisation_runs_change on inst.normalisation_runs;
+drop policy if exists normalisation_runs_remove on inst.normalisation_runs;
+drop policy if exists normalisation_runs_own on inst.normalisation_runs;
+create policy normalisation_runs_read on inst.normalisation_runs for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy normalisation_runs_create on inst.normalisation_runs for insert with check (applied_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy normalisation_runs_change on inst.normalisation_runs for update using (status = 'active' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) with check (status = 'reverted' and reverted_by = inst.current_person());
+
+-- normalised_marks
+alter table inst.normalised_marks enable row level security;
+drop policy if exists normalised_marks_read on inst.normalised_marks;
+drop policy if exists normalised_marks_create on inst.normalised_marks;
+drop policy if exists normalised_marks_change on inst.normalised_marks;
+drop policy if exists normalised_marks_remove on inst.normalised_marks;
+drop policy if exists normalised_marks_own on inst.normalised_marks;
+create policy normalised_marks_read on inst.normalised_marks for select using (learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id)));
+create policy normalised_marks_create on inst.normalised_marks for insert with check (applied_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy normalised_marks_change on inst.normalised_marks for update using (status = 'active' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) with check (status = 'reverted');
+
+-- portfolio_pieces
+alter table inst.portfolio_pieces enable row level security;
+drop policy if exists portfolio_pieces_read on inst.portfolio_pieces;
+drop policy if exists portfolio_pieces_create on inst.portfolio_pieces;
+drop policy if exists portfolio_pieces_change on inst.portfolio_pieces;
+drop policy if exists portfolio_pieces_remove on inst.portfolio_pieces;
+drop policy if exists portfolio_pieces_own on inst.portfolio_pieces;
+create policy portfolio_pieces_read on inst.portfolio_pieces for select using (learner_id = inst.current_person() or ((visibility = 'school' or visibility = 'family') and inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true)) or (visibility = 'family' and inst.person_related(tenant_id, 'guardian_of', learner_id)));
+create policy portfolio_pieces_create on inst.portfolio_pieces for insert with check (learner_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy portfolio_pieces_change on inst.portfolio_pieces for update using (learner_id = inst.current_person()) with check (learner_id = inst.current_person());
+create policy portfolio_pieces_remove on inst.portfolio_pieces for delete using (learner_id = inst.current_person());
+
+-- portfolio_comments
+alter table inst.portfolio_comments enable row level security;
+drop policy if exists portfolio_comments_read on inst.portfolio_comments;
+drop policy if exists portfolio_comments_create on inst.portfolio_comments;
+drop policy if exists portfolio_comments_change on inst.portfolio_comments;
+drop policy if exists portfolio_comments_remove on inst.portfolio_comments;
+drop policy if exists portfolio_comments_own on inst.portfolio_comments;
+create policy portfolio_comments_read on inst.portfolio_comments for select using (learner_id = inst.current_person() or author_id = inst.current_person() or inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
+create policy portfolio_comments_create on inst.portfolio_comments for insert with check (author_id = inst.current_person() and inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$

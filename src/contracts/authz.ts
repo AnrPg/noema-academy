@@ -195,6 +195,18 @@ const examStaff = (): RowRule => ({
   ],
 });
 
+/** S1-GRD: a class's teachers, whoever oversees it (S1-HIER), the managers */
+const classStaff: RowRule = { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] };
+/** S1-GRD: whoever may see the learner in `learner_id` (a teacher of a class they are in now, a unit role, a manager) */
+const seesLearner: RowRule = { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'learner.view', teachers: true } };
+/** S1-GRD: who sets grade rules — the school's a manager, a unit's also whoever may manage the unit */
+const gradeRulesWriter: RowRule = {
+  any: [
+    manager('tenant_id'),
+    { all: [{ is: { column: 'scope', value: 'unit' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+  ],
+};
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
@@ -2140,6 +2152,87 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
     delete: { self: 'person_id' },
+  },
+  // S1-GRD (docs/adr/091): the school's grade rules — read by its staff; the school's set by a manager, a unit's by whoever
+  // may manage the unit
+  {
+    table: 'grade_rules',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'set_by' }, gradeRulesWriter] },
+    update: gradeRulesWriter,
+    updateCheck: { all: [{ self: 'set_by' }, gradeRulesWriter] },
+  },
+  // the reviews of early warnings: the class's teachers, its overseers and the managers, never the learner or a family;
+  // never changed
+  {
+    table: 'warning_reviews',
+    select: classStaff,
+    insert: { all: [{ self: 'reviewed_by' }, classStaff] },
+  },
+  // progress reports: the class's teachers and the managers write them; they and the class's overseers read them; once
+  // sent, the learner and the guardians it went to read it (a sent one never changes: 055's trigger)
+  {
+    table: 'progress_reports',
+    select: {
+      any: [
+        classStaff,
+        { all: [{ is: { column: 'status', value: 'sent' } }, { self: 'learner_id' }] },
+        { all: [{ is: { column: 'status', value: 'sent' } }, { listsSelf: 'recipients' }] },
+      ],
+    },
+    insert: { all: [{ self: 'created_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+    update: { any: [classTeacher, manager('tenant_id')] },
+    updateCheck: { all: [{ self: 'updated_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+  },
+  // normalisation runs: the tenant's staff read them (methods and group statistics, no learner); a member of the staff
+  // records one in their name and reverts it in theirs (the API decides who may normalise: the school's grade rules)
+  {
+    table: 'normalisation_runs',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'applied_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ is: { column: 'status', value: 'active' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    updateCheck: { all: [{ is: { column: 'status', value: 'reverted' } }, { self: 'reverted_by' }] },
+  },
+  // the adjusted marks, read as the grade entries are; written with their run, only reverted after
+  {
+    table: 'normalised_marks',
+    select: {
+      any: [{ self: 'learner_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } }, classStaff],
+    },
+    insert: { all: [{ self: 'applied_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    update: { all: [{ is: { column: 'status', value: 'active' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+    updateCheck: { is: { column: 'status', value: 'reverted' } },
+  },
+  // a learner's portfolio: theirs to keep; a piece shown to the school is read by whoever may see the learner, one shown to
+  // the family by their guardians too
+  {
+    table: 'portfolio_pieces',
+    select: {
+      any: [
+        { self: 'learner_id' },
+        {
+          all: [
+            { any: [{ is: { column: 'visibility', value: 'school' } }, { is: { column: 'visibility', value: 'family' } }] },
+            seesLearner,
+          ],
+        },
+        {
+          all: [
+            { is: { column: 'visibility', value: 'family' } },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+    update: { self: 'learner_id' },
+    delete: { self: 'learner_id' },
+  },
+  // the staff's comments on the pieces: written by whoever may see the learner, read by them and the learner
+  {
+    table: 'portfolio_comments',
+    select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
+    insert: { all: [{ self: 'author_id' }, seesLearner] },
   },
 ];
 

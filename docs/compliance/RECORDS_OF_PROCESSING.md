@@ -324,3 +324,17 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   syllabus and releases), P27 (exams) and P28 (office hours) on each fetch and not kept.
 - **Retention:** with the tenant while the person is a member; on a person's erasure their feeds are deleted; a feed is
   not part of the export (it holds nothing about the person but a hash, a version and the kinds).
+
+### P32 · Early warnings, progress reports, normalisation and the portfolio
+
+- **Tasks:** S1-GRD.
+- **Subjects and data:** learners: the signals of an early warning worked out from their attendance (P24), work (P9) and
+  grades (P10) on request and not kept, the staff's reviews of them (signals seen, decision, action, note); their progress
+  reports (the period's facts, the comment, whether an AI drafted it, its status, who approved and sent it, the guardians it
+  went to); their adjusted grades and the normalisation runs (method, settings, group statistics, who applied and reverted
+  them); their portfolio pieces (title, note, link, goals, date, who reads each) and the staff's comments; guardians: the
+  reports sent to them; staff: the school's grade rules they set.
+- **Retention:** with the tenant; on a learner's erasure their reviews, reports, adjusted marks, portfolio pieces and the
+  comments on them are deleted, and a person's name as the one who set, reviewed, wrote, approved, sent, applied or
+  reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
+  reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).

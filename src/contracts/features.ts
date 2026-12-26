@@ -13,7 +13,9 @@
  * each person's calendar feed (`calendar`, docs/adr/085), and the homework load across classes (`workload`) and
  * the oral check of authenticity (`oral_checks`, both docs/adr/086), and
  * a school's exams — the item bank, blueprints, variants, accommodations, oral and practical sheets (`exams`, docs/adr/087), and
- * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088).
+ * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
+ * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -39,6 +41,10 @@ export const FEATURES = [
   'oral_checks',
   'exams',
   'office',
+  'early_warning',
+  'progress_reports',
+  'normalisation',
+  'portfolio',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -297,6 +303,28 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'comm.list_bookings',
     'tutor.publish_profile',
     'tutor.get_public_profile',
+  ],
+  // early warnings as suggestions to the staff (docs/adr/091); off, the reviews stay
+  early_warning: ['agents.list_warnings', 'agents.acknowledge_warning'],
+  // progress reports for families (docs/adr/091); off, sent reports stay where they went, unread here
+  progress_reports: [
+    'grade.create_progress_report',
+    'grade.list_reports',
+    'grade.get_report',
+    'grade.update_report',
+    'grade.draft_report_text',
+    'grade.review_report',
+    'grade.publish_report',
+  ],
+  // normalisation of grades (docs/adr/091); off, the gradebook shows raw grades only, the runs stay
+  normalisation: ['grade.preview_normalisation', 'grade.apply_normalisation', 'grade.get_normalisation', 'grade.revert_normalisation'],
+  // each learner's portfolio (docs/adr/091)
+  portfolio: [
+    'report.get_portfolio',
+    'report.add_portfolio_piece',
+    'report.update_portfolio_piece',
+    'report.comment_portfolio_piece',
+    'report.export_portfolio',
   ],
 };
 

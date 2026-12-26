@@ -254,6 +254,14 @@
   "@email.notify.office.reminder.body": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind office.reminder (office hours, docs/adr/088). No time, place or names: the app shows them."
   },
+  "email.notify.grades.report.subject": "A progress report",
+  "@email.notify.grades.report.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of a notification of kind grades.report (progress reports, docs/adr/091). Short."
+  },
+  "email.notify.grades.report.body": "A progress report was sent to you by the school. Open the app to read it.",
+  "@email.notify.grades.report.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of a notification of kind grades.report (progress reports, docs/adr/091). No grades or names: the app shows them."
+  },
   "email.notify.common.open": "Open Noema Academy",
   "@email.notify.common.open": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The button (and, in the plain-text e-mail, the label before the link). Short."

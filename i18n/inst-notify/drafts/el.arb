@@ -140,5 +140,7 @@
   "inst.notify.inbox.actions": "Ενέργειες ειδοποιήσεων",
   "inst.notify.inbox.today": "Σήμερα",
   "inst.notify.inbox.yesterday": "Χθες",
-  "inst.notify.inbox.showAll": "Εμφάνιση όλων"
+  "inst.notify.inbox.showAll": "Εμφάνιση όλων",
+  "inst.notify.kind.grades.report.title": "Σου στάλθηκε αναφορά προόδου",
+  "inst.notify.kind.grades.report.name": "Αναφορές προόδου"
 }

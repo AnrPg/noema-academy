@@ -55,6 +55,8 @@
   "email.notify.office.cancelled.body": "Встреча в приёмные часы отменена. Открой приложение, чтобы узнать какая, и записаться на другое время.",
   "email.notify.office.reminder.subject": "Скоро приёмные часы",
   "email.notify.office.reminder.body": "В ближайшие сутки у тебя встреча в приёмные часы. Открой приложение, чтобы узнать, когда и где.",
+  "email.notify.grades.report.subject": "Отчёт об успеваемости",
+  "email.notify.grades.report.body": "Школа отправила тебе отчёт об успеваемости. Открой приложение, чтобы его прочитать.",
   "email.notify.common.open": "Открыть Noema Academy",
   "email.notify.common.why": "Вы получили это письмо, потому что выбрали e-mail для уведомлений такого типа. Это можно изменить в разделе Настройки › Уведомления."
 }

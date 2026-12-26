@@ -563,5 +563,13 @@
   "inst.notify.inbox.showAll": "Show all",
   "@inst.notify.inbox.showAll": {
     "description": "Notifications inbox: the menu entry that shows every notification again after \"Unread only\"."
+  },
+  "inst.notify.kind.grades.report.title": "A progress report was sent to you",
+  "@inst.notify.kind.grades.report.title": {
+    "description": "A notification of kind grades.report in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.grades.report.name": "Progress reports",
+  "@inst.notify.kind.grades.report.name": {
+    "description": "The kind grades.report as a row of the settings (a short name of what is told)."
   }
 }

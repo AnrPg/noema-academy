@@ -61,6 +61,8 @@ import { handleProfileOperations } from '../features/tutoring/application/profil
 import { handlePaymentOperations } from '../features/tutoring/application/payments.ts';
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
+import { handleGradesOperations } from '../features/gradebook/application/grades.ts';
+import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
@@ -298,6 +300,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  // a learner's own portfolio and the staff's comments on it (docs/adr/091): the operations decide whose
+  'report:write',
   // lesson planning: a teacher's own predictions (docs/adr/064), reteaching lessons
   'plan:read',
   'plan:write',
@@ -673,6 +677,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleReportOperations(own, { transact: tenancy, now, newId });
     // the gradebook (docs/adr/045)
     handleGradebookOperations(own, { transact: tenancy, now, newId });
+    // early warnings, progress reports, normalisation (docs/adr/091); IRT reads the exams' marks sheets (S1-MARK's
+    // integrator passes itemResponses: combinedResponses(examSheetResponses, <S1-MARK's source>))
+    handleGradesOperations(own, { transact: tenancy, now, newId });
+    // each learner's portfolio (docs/adr/091)
+    handlePortfolioOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
     // the class picture and reteaching lessons (docs/adr/047)

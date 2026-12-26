@@ -153,3 +153,35 @@ It is no AI system and takes no decision about a person.
   applied; observe-only decisions are the shadow (`src/features/agents/domain/outcomes.ts`, `agents.get_outcomes`,
   `agents.compare_interventions`); a promotion needs enough cases, a gain, and no worse guard (drop-out, frustration,
   over-confidence, time).
+
+### Ζ5
+
+- **Status:** built (S1-GRD, phase 4, ADR 091). Early warnings (`agents.list_warnings`, `agents.acknowledge_warning`):
+  attendance (S1-CLS), missing and late work and a drop of the grades of one learner in one class against the thresholds
+  the school sets (`src/features/gradebook/domain/warnings.ts`). Counts and means with fixed thresholds, no model; each
+  signal names what was measured, the threshold and the records it rests on. No emotion inference, no camera or voice.
+- **Oversight:** a suggestion to the class's staff only, never shown to the learner or the family and refused to agents; a
+  person names the signals they saw and decides (act with what they will do, seen, not a concern), and the review is kept;
+  nothing is sent or changed by a warning; the weekly digest shows counts per class, no names and no ranking of teachers.
+  Tests: tests/grades_reports.js, src/features/gradebook/domain/warnings.test.ts.
+
+### Ζ6
+
+- **Status:** built (S1-GRD, phase 4, ADR 091). Progress reports (`grade.create_progress_report` … `grade.publish_report`):
+  facts from the gradebook, attendance and work of a period; an AI may write the comment of a draft
+  (`grade.draft_report_text`, MCP, human oversight `review`), which marks the report as drafted by AI for good.
+- **Oversight:** an agent never approves or sends; a person edits, approves (only with a comment) and sends; the family
+  reads a report only once a person sent it; a sent report never changes. Tests: tests/grades_reports.js,
+  src/features/gradebook/domain/reports.test.ts.
+
+### Ζ7
+
+- **Status:** built (S1-GRD, phase 4, ADR 091). Normalisation (`grade.preview_normalisation`, `grade.apply_normalisation`,
+  `grade.revert_normalisation`): z and T scores, percentile ranks, curves and IRT (Rasch's partial credit model by JML,
+  2PL by marginal maximum likelihood with EM; deterministic, with a convergence check; `src/features/gradebook/domain/irt.ts`,
+  `normalise.ts`). Accuracy: parameter recovery on generated data of known truth (irt.test.ts); a run that does not converge
+  is refused; small samples and misfitting items are named in the run's warnings.
+- **Oversight:** previewed before anything is kept; applied only by a person the school's rules allow; the raw grades never
+  change and the adjusted ones are shown beside them; every run is recorded with its method, settings and statistics and
+  can be undone; groups under 5 learners are never compared; no teacher is ranked. Tests: tests/grades_reports.js,
+  src/features/gradebook/domain/irt.test.ts, normalise.test.ts.
