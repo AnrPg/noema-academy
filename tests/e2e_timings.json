@@ -124,6 +124,7 @@
 "org_small": 1,
 "org_tree": 2,
 "enrolment_states": 2,
+"course_copy": 3,
 "pack_i18n": 16,
 "pack_rules": 3,
 "pack_update": 13,

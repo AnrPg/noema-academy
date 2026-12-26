@@ -23,6 +23,7 @@ import type { LessonPlanStore } from './planning.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
 import type { SchoolStore } from './school.ts';
+import type { SchoolLibraryStore } from './school-library.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -150,6 +151,8 @@ export interface TenancyTx {
   readonly org: OrgStore;
   /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
   readonly school: SchoolStore;
+  /** the institution's library, its versions and the course copies made into classes (S1-LIB, docs/adr/078) */
+  readonly library: SchoolLibraryStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

@@ -16,11 +16,11 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Identity and access](iam.md) | 23 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 28 |
-| [Content library](library.md) | 2 |
+| [Content library](library.md) | 13 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 23 |
 | [pedagogy](pedagogy.md) | 14 |
-| [plan](plan.md) | 27 |
+| [plan](plan.md) | 29 |
 | [Platform](platform.md) | 8 |
 | [report](report.md) | 5 |
 | [tdev](tdev.md) | 10 |

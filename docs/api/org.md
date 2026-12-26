@@ -1561,7 +1561,8 @@ Output:
               "plan",
               "pedagogy",
               "school",
-              "enrolment"
+              "enrolment",
+              "library"
             ]
           },
           "enabled": {
@@ -2393,7 +2394,8 @@ Output:
                 "learner.view",
                 "learner.assess",
                 "enrolment.manage",
-                "record.support"
+                "record.support",
+                "library.approve"
               ]
             }
           },
@@ -2465,7 +2467,8 @@ Output:
                 "learner.view",
                 "learner.assess",
                 "enrolment.manage",
-                "record.support"
+                "record.support",
+                "library.approve"
               ]
             }
           },
@@ -3247,7 +3250,8 @@ Input:
         "plan",
         "pedagogy",
         "school",
-        "enrolment"
+        "enrolment",
+        "library"
       ]
     },
     "enabled": {
@@ -3279,7 +3283,8 @@ Output:
         "plan",
         "pedagogy",
         "school",
-        "enrolment"
+        "enrolment",
+        "library"
       ]
     },
     "enabled": {

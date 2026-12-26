@@ -105,6 +105,9 @@ NOT_EXPORTED = {
     'branding': "set as staff",
     'resources': "added as staff",
     'intakes': "kept as staff (the places a school offers, docs/adr/077)",
+    'library_items': "made as staff (the institution's library, docs/adr/078)",
+    'library_versions': "made, decided on and published as staff",
+    'course_copies': "made as staff; a copy names classes and ids, never a learner",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

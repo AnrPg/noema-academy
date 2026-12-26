@@ -370,6 +370,20 @@ begin
       execute 'update inst.guardian_links set linked_by = $3 where tenant_id = $1 and linked_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('guardian_links_linked_by', n);
     end if;
+    -- the institution's library (044_school_library.sql): the items, versions and course copies the person made, decided
+    -- on or published stay for the tenant, anonymised
+    if to_regclass('inst.library_items') is not null then
+      execute 'update inst.library_items set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_items_created_by', n);
+      execute 'update inst.library_versions set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_versions_made_by', n);
+      execute 'update inst.library_versions set decided_by = $3 where tenant_id = $1 and decided_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_versions_decided_by', n);
+      execute 'update inst.library_versions set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('library_versions_published_by', n);
+      execute 'update inst.course_copies set copied_by = $3 where tenant_id = $1 and copied_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('course_copies_copied_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

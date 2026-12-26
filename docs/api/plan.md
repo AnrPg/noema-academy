@@ -1665,6 +1665,195 @@ Example (teacher): Before publishing
 {"tenantId":"tn_abc123","planId":"lp_abc123"}
 ```
 
+## `plan.copy_course_to_term`
+
+Copy a course (a class the caller teaches, or a published course template of the library) into a class the caller teaches for a term of its calendar, as plan.preview_copy shows: plans and assignments as drafts, Roadmaps attached, due times moved to the new term, rubrics with their assignments. Nothing about learners ever copies. One copy per source, class and term (rule already_copied). A person’s act; nothing reaches learners until they publish.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/copy-course-to-term` |
+| MCP | — |
+| Scopes | `plan:write` |
+| Emits | `CourseCopied` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "toClassId",
+    "toTermId"
+  ],
+  "additionalProperties": false,
+  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "copyId": {
+      "type": "string",
+      "pattern": "^cc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+      }
+    },
+    "roadmaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^c[a-z0-9]{2,30}$"
+      }
+    },
+    "rubrics": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "moved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "dueAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "adjusted": {
+            "enum": [
+              "after_term",
+              "before_term",
+              "not_school_day"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "to",
+          "dueAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "enrolments",
+          "guardians",
+          "posts",
+          "submissions",
+          "grades",
+          "feedback",
+          "variants",
+          "extensions",
+          "groups",
+          "peer_reviews",
+          "reteaching",
+          "predictions",
+          "class_picture"
+        ]
+      }
+    },
+    "learners": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 0
+    }
+  },
+  "required": [
+    "copyId",
+    "toClassId",
+    "toTermId",
+    "plans",
+    "assignments",
+    "roadmaps",
+    "rubrics",
+    "moved",
+    "never",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Copy into next autumn
+
+```json
+{"tenantId":"tn_abc123","fromClassId":"cl_abc123","toClassId":"cl_def456","toTermId":"cp_autumn27"}
+```
+
 ## `plan.create_lesson_plan`
 
 Make a lesson plan (a draft): its minutes, phases with their items, the outcomes it serves, for a class or not yet, optionally working out a reteaching lesson of the class picture, read in a catalogue release (the newest when none is named). By a teacher of the class or a manager, in their own name.
@@ -7891,6 +8080,265 @@ Example (teacher): An exercise that serves an outcome
 
 ```json
 {"tenantId":"tn_abc123","outcomeId":"lo_abc123","subject":"phys","item":"ch3-q2"}
+```
+
+## `plan.preview_copy`
+
+What copying a course into a class for a term would make, before anything is made: the plans (as drafts), the Roadmaps (and whether the class follows one already), the assignments (as drafts) with each due day moved to the same day of the new term — the next school day when that one is not, the term’s last school day when past its end — and the rubrics. It names what never copies: everything about learners (learners: always 0).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/preview-copy` |
+| MCP | `noema_plan_preview_copy` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "fromTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^li_[A-Za-z0-9_-]{6,64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTermId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "toClassId",
+    "toTermId"
+  ],
+  "additionalProperties": false,
+  "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "toClassId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "toTerm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "startsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "startsOn",
+        "endsOn"
+      ],
+      "additionalProperties": false
+    },
+    "fromTerm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "startsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endsOn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "startsOn",
+        "endsOn"
+      ],
+      "additionalProperties": false
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "roadmaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "roadmapId": {
+            "type": "string",
+            "pattern": "^c[a-z0-9]{2,30}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "attached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roadmapId",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "dueAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "adjusted": {
+            "enum": [
+              "after_term",
+              "before_term",
+              "not_school_day"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "to",
+          "dueAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rubrics": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "enrolments",
+          "guardians",
+          "posts",
+          "submissions",
+          "grades",
+          "feedback",
+          "variants",
+          "extensions",
+          "groups",
+          "peer_reviews",
+          "reteaching",
+          "predictions",
+          "class_picture"
+        ]
+      }
+    },
+    "learners": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 0
+    },
+    "copiedBefore": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "toClassId",
+    "toTerm",
+    "timeZone",
+    "plans",
+    "roadmaps",
+    "assignments",
+    "never",
+    "learners"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Physics A of last spring into next autumn
+
+```json
+{"tenantId":"tn_abc123","fromClassId":"cl_abc123","toClassId":"cl_def456","toTermId":"cp_autumn27"}
 ```
 
 ## `plan.publish_lesson_plan`

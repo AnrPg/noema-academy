@@ -223,3 +223,13 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; an application closes with its decision and is kept with the learner's enrolment
   history. On a person's erasure their applications, record parts, accommodations, plans and guardian links are deleted
   and their name on the rest is anonymised; all of it is part of their export.
+
+### P21 · The institution's library and course copies
+
+- **Tasks:** S1-LIB.
+- **Subjects and data:** staff: who made a library item or a version, who sent, approved, returned (with a note) or
+  published it, who copied a course into a class for a term. No learner data: a version holds the body of a plan, an
+  assignment with its rubric, a Roadmap or a course — never a class's learners, their work, grades or anything about
+  them — and a course copy carries none (ADR 078).
+- **Retention:** with the tenant; on a person's erasure their name on items, versions and copies is anonymised; they are
+  staff work, not part of a person's export.

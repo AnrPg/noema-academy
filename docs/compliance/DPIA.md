@@ -376,3 +376,15 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   parts and anonymises their name on the rest; all of it is part of their export; the tenant's switch `enrolment` hides
   it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-LIB
+
+- **Processing:** who made, sent, approved, returned (with a note) or published a library version, and who copied a
+  course into a class for a term (ADR 078). No learner data: versions and copies hold plans, assignments, rubrics and
+  Roadmaps only.
+- **Risks:** learners' work or names travelling to another class or term with a copy; a teacher's returned versions read
+  as a judgement of the teacher. **Measures:** bodies carry no learner field; copies are drafts for the whole class and
+  record ids only; a draft or a returned version is seen by its maker and those who may approve in its unit only; events
+  carry ids and counts; on erasure a person's name on items, versions and copies is anonymised; the tenant's switch
+  `library` hides it all.
+- **Residual:** low. **Decision:** go.
