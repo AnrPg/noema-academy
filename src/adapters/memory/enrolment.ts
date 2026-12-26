@@ -155,7 +155,8 @@ export function eraseEnrolmentLife(
 }
 
 /** inst.export_parts for these tables. */
-export function exportEnrolmentLife(db: Db, tenantId: string, s: string): Record<string, Record<string, unknown>[]> {
+type LifePart = 'enrolment_changes' | 'applications' | 'student_records' | 'accommodations' | 'individual_plans' | 'guardian_links';
+export function exportEnrolmentLife(db: Db, tenantId: string, s: string): Record<LifePart, Record<string, unknown>[]> {
   const rows = <T extends object>(list: Iterable<T>, keep: (x: T) => boolean): Record<string, unknown>[] =>
     [...list].filter(keep).map(x => ({ ...x }) as Record<string, unknown>);
   return {

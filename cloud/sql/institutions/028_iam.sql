@@ -283,7 +283,13 @@ begin
     ('class_predictions',     'select to_jsonb(t) from inst.class_predictions t where t.tenant_id = $1 and t.made_by = $2'),
     ('unit_roles',            'select to_jsonb(t) from inst.unit_roles t where t.tenant_id = $1 and t.person_id = $2'),
     ('class_staff',           'select to_jsonb(t) from inst.class_staff t where t.tenant_id = $1 and t.person_id = $2'),
-    ('reservations',          'select to_jsonb(t) from inst.reservations t where t.tenant_id = $1 and t.reserved_by = $2')
+    ('reservations',          'select to_jsonb(t) from inst.reservations t where t.tenant_id = $1 and t.reserved_by = $2'),
+    ('enrolment_changes',     'select to_jsonb(t) from inst.enrolment_changes t where t.tenant_id = $1 and t.person_id = $2'),
+    ('applications',          'select to_jsonb(t) from inst.applications t where t.tenant_id = $1 and (t.applicant_id = $2 or t.learner_id = $2)'),
+    ('student_records',       'select to_jsonb(t) from inst.student_records t where t.tenant_id = $1 and t.person_id = $2'),
+    ('accommodations',        'select to_jsonb(t) from inst.accommodations t where t.tenant_id = $1 and t.person_id = $2'),
+    ('individual_plans',      'select to_jsonb(t) from inst.individual_plans t where t.tenant_id = $1 and t.person_id = $2'),
+    ('guardian_links',        'select to_jsonb(t) from inst.guardian_links t where t.tenant_id = $1 and (t.learner_id = $2 or t.guardian_id = $2)')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

@@ -338,6 +338,38 @@ begin
       execute 'update inst.reservations set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('reservations_cancelled_by', n);
     end if;
+    -- enrolment and the student record (043_enrolment_life.sql): the person's history, the applications they made or that
+    -- enrolled them, the parts of their record and their guardians go; what they changed for others stays, anonymised
+    if to_regclass('inst.intakes') is not null then
+      execute 'delete from inst.enrolment_changes where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('enrolment_changes', n);
+      execute 'delete from inst.applications where tenant_id = $1 and (applicant_id = $2 or learner_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('applications', n);
+      execute 'delete from inst.student_records where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('student_records', n);
+      execute 'delete from inst.accommodations where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('accommodations', n);
+      execute 'delete from inst.individual_plans where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('individual_plans', n);
+      execute 'delete from inst.guardian_links where tenant_id = $1 and (learner_id = $2 or guardian_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('guardian_links', n);
+      execute 'update inst.enrolment_changes set changed_by = $3 where tenant_id = $1 and changed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('enrolment_changes_changed_by', n);
+      execute 'update inst.applications set decided_by = $3 where tenant_id = $1 and decided_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('applications_decided_by', n);
+      execute 'update inst.applications set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('applications_updated_by', n);
+      execute 'update inst.intakes set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('intakes_updated_by', n);
+      execute 'update inst.student_records set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('student_records_updated_by', n);
+      execute 'update inst.accommodations set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('accommodations_updated_by', n);
+      execute 'update inst.individual_plans set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('individual_plans_updated_by', n);
+      execute 'update inst.guardian_links set linked_by = $3 where tenant_id = $1 and linked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('guardian_links_linked_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

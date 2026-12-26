@@ -486,7 +486,7 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       const audience = 'audience' in p ? p.audience : 'support';
       if (expected === 0) {
         const rows = await tx.query(
-          `insert into ${table} (tenant_id, person_id, ${column}${plan ? ', audience' : ''}, updated_by, updated_at, revision)
+          `insert into ${table} (tenant_id, person_id, ${column}, updated_by, updated_at, revision${plan ? ', audience' : ''})
            values ($1, $2, $3, $4, $5, $6${plan ? ', $7' : ''}) on conflict do nothing returning 1`,
           [p.tenantId, p.personId, p.sealed, p.updatedBy, p.updatedAt, p.revision, ...(plan ? [audience] : [])],
         );

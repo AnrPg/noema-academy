@@ -42,8 +42,10 @@ const block = (v: unknown, max: number): string | null => {
 };
 
 class Bad extends Error {
-  constructor(readonly path: string) {
+  readonly path: string;
+  constructor(path: string) {
     super(path);
+    this.path = path;
   }
 }
 /** an optional field: absent stays absent; present must pass */

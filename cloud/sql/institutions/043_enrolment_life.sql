@@ -293,25 +293,22 @@ begin
 end $$;
 revoke all on function inst.submit_application(text, text, text, text, bigint) from public;
 
--- ── the end of a membership (031) ends the person's enrolments as withdrawn ─────────────────────────────────────────
-create or replace function inst.end_membership(p_tenant text, p_person text, p_at bigint) returns boolean
-  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
-declare n integer;
+-- ── an enrolment ended by anything but the lifecycle (031's inst.end_membership: the end of a membership) ends as
+-- withdrawn, at a new revision, so its state always says whether it runs (enrolments_running_check)
+create or replace function inst.enrolment_ended_state() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
 begin
-  if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return false; end if;
-  perform pg_advisory_xact_lock(hashtextextended('inst.memberships:' || p_tenant, 0));
-  update inst.memberships set status = 'ended', updated_at = to_timestamp(p_at / 1000.0)
-   where tenant_id = p_tenant and person_id = p_person;
-  get diagnostics n = row_count;
-  if n <> 1 then return false; end if;
-  delete from inst.relations where tenant_id = p_tenant and (subject_id = p_person or object_id = p_person);
-  update inst.share_contracts set status = 'ended', ended_at = p_at, ended_by = inst.current_person()
-   where tenant_id = p_tenant and person_id = p_person and status in ('proposed', 'accepted');
-  update inst.enrolments set until_ms = p_at, state = 'withdrawn', updated_at = p_at, revision = revision + 1
-   where tenant_id = p_tenant and person_id = p_person and until_ms is null;
-  return true;
+  if old.until_ms is null and new.until_ms is not null and new.state = old.state and new.state in ('active', 'suspended') then
+    new.state := 'withdrawn';
+    new.suspended_until := null;
+    new.updated_at := new.until_ms;
+    if new.revision = old.revision then new.revision := old.revision + 1; end if;
+  end if;
+  return new;
 end $$;
-revoke all on function inst.end_membership(text, text, bigint) from public;
+revoke all on function inst.enrolment_ended_state() from public;
+drop trigger if exists enrolments_ended_state on inst.enrolments;
+create trigger enrolments_ended_state before update of until_ms on inst.enrolments for each row execute function inst.enrolment_ended_state();
 
 -- ── the feature switch `enrolment` (039) ─────────────────────────────────────────────────────────────────────────────
 alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
