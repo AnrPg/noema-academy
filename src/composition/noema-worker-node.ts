@@ -32,6 +32,7 @@ import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
 import { pgRosterDue } from '../adapters/postgres/roster.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
+import { aesGcmCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import { rosterConnector } from '../adapters/roster/index.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import { rosterService, syncDue } from '../features/integrations/application/roster.ts';
@@ -191,6 +192,9 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const authUrl = env['NOEMA_AUTH_URL'] ?? '';
   const authKey = env['NOEMA_AUTH_SERVICE_KEY'] ?? '';
   const rosterSecrets = secretBoxFrom(env['NOEMA_SECRETS_KEY']);
+  // an enrolment a source ends keeps its line of history, its reason sealed with the records' key (NOEMA_RECORD_KEYS,
+  // docs/adr/077); without it a sync that would end one is refused (no_key)
+  const rosterCipher = env['NOEMA_RECORD_KEYS'] ? aesGcmCipher(parseKeyRing(env['NOEMA_RECORD_KEYS'])) : null;
   const rosters =
     authUrl && authKey && rosterSecrets
       ? rosterService({
@@ -200,6 +204,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
           connector: rosterConnector({ fetch: pinnedFetch(), now: Date.now }),
           auth: gotrueAdmin({ url: authUrl, serviceKey: authKey, fetch: (u, i) => fetch(u, i), now: Date.now }),
           secrets: rosterSecrets,
+          cipher: rosterCipher,
         })
       : null;
   if (!rosters) tracer.log('warn', 'worker.rosters', { 'error.type': 'roster_settings_incomplete' });

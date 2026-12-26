@@ -45,6 +45,7 @@ import {
   type LifecycleAction,
   type PlanAudience,
   type RecordPart,
+  recordContext,
   type SealedPart,
   type SealedPlan,
 } from '../../../contracts/enrolment.ts';
@@ -87,7 +88,7 @@ const noKey = (): NoemaError =>
   });
 
 /** the seal's context: what a sealed value belongs to (a value moved to another row or part does not open) */
-const ctxOf = (tenantId: string, id: string, part: string): string => `${tenantId}|${id}|${part}`;
+const ctxOf = recordContext;
 
 const ACTION_EVENTS: Readonly<Record<LifecycleAction, string>> = {
   suspend: 'EnrolmentSuspended',

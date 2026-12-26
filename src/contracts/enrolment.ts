@@ -128,6 +128,17 @@ export const ENROL_RULES = [
 ] as const;
 export type EnrolRule = (typeof ENROL_RULES)[number];
 
+/** A sealed value's context: what it belongs to (tenant, row, part), bound into the seal (FieldCipher), so a value moved to
+ *  another row or part does not open. The reason of a change of an enrolment: `recordContext(tenant, changeId, 'reason')`. */
+export const recordContext = (tenantId: string, id: string, part: string): string => `${tenantId}|${id}|${part}`;
+
+/**
+ * The reason a roster source's run gives when it ends an enrolment it made (S1-SSO, docs/adr/079), kept sealed like any
+ * reason in the enrolment's history (inst.enrolment_changes, action withdraw). A code, not words: the screens show it
+ * as `inst.enrol.history.reason.roster_sync` (i18n/inst-enrol).
+ */
+export const ROSTER_END_REASON = 'roster_sync';
+
 export const ENROL_LIMITS = Object.freeze({
   maxReason: 500,
   maxDestination: 200,

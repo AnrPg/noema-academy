@@ -501,6 +501,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // the institution's library, course templates and course copies (S1-LIB)
     handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });
+    // the key that seals learners' records and the reasons of enrolment changes (S1-ENR, docs/adr/077): the lifecycle's and
+    // a roster's (an enrolment a source ends keeps its line of history)
+    const recordCipher =
+      parts.cipher !== undefined
+        ? parts.cipher
+        : env.NOEMA_RECORD_KEYS
+          ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
+          : db
+            ? null
+            : ephemeralCipher();
     // a school's sign-in and roster (S1-SSO, docs/adr/079): SSO connections, SCIM, children's cards, roster import and sync
     const authAdmin = parts.authAdmin ?? authAdminFrom(env, now);
     const secrets = parts.secrets !== undefined ? parts.secrets : secretBoxFrom(env.NOEMA_SECRETS_KEY);
@@ -523,6 +533,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       connector: parts.rosterConnector ?? rosterConnector({ fetch: ssoFetch, now }),
       auth: authAdmin,
       secrets,
+      cipher: recordCipher,
     });
     scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
     // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
@@ -564,14 +575,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       now,
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
-      cipher:
-        parts.cipher !== undefined
-          ? parts.cipher
-          : env.NOEMA_RECORD_KEYS
-            ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
-            : db
-              ? null
-              : ephemeralCipher(),
+      cipher: recordCipher,
     });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });

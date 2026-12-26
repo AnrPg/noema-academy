@@ -10,3 +10,4 @@ inst.enrol.plan.*            # inst.enrol.plan.<kind>: an individual plan's kind
 inst.enrol.audience.*        # inst.enrol.audience.<audience>: who sees the individual plan (PLAN_AUDIENCES)
 inst.enrol.relationship.*    # inst.enrol.relationship.<relationship>: a guardian's relationship (GUARDIAN_RELATIONSHIPS)
 inst.enrol.part.*            # inst.enrol.part.<part>: a part of the student record
+inst.enrol.history.reason.*  # inst.enrol.history.reason.<code>: a reason code in an enrolment's history (src/contracts/enrolment.ts ROSTER_END_REASON)
