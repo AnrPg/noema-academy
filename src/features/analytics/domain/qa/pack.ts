@@ -25,6 +25,7 @@ import {
   type QaTemplate,
   type QaValue,
 } from '../../../../contracts/qa-exports.ts';
+import { sha256Hex, utf8Length } from '../../../../kernel/bytes.ts';
 import { smallCell } from '../k-anon.ts';
 import type { Measures } from './measures.ts';
 
@@ -58,11 +59,7 @@ const csv = (rows: readonly (readonly (string | number | boolean | null)[])[]): 
 const binsText = (bins: readonly QaBin[]): string => bins.map(b => `${String(b.from)}-${String(b.to)}:${String(b.count)}`).join(';');
 const valueText = (v: QaValue): string | number | boolean | null => (Array.isArray(v) ? binsText(v as readonly QaBin[]) : (v as number | boolean | null));
 
-export async function sha256Hex(text: string): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
+const bytesOf = (text: string): number => utf8Length(text);
 
 /** The template's fields filled from the measures: a value, suppressed, or a gap with its reason. */
 export function packFields(t: QaTemplate, measures: Measures, off: ReadonlySet<QaSource>, min = MIN_GROUP): QaPackField[] {
@@ -85,7 +82,7 @@ export const gapsOf = (fields: readonly QaPackField[]): QaGap[] =>
     .map(f => ({ key: f.key, section: f.section, source: f.source, required: f.required, reason: f.reason as QaGap['reason'] }));
 
 /** The pack: its files (manifest.json, data.json, fields.csv, gaps.csv) and its checksum (manifest.json's sha-256). */
-export async function buildPack(t: QaTemplate, scope: QaScope, fields: readonly QaPackField[], min = MIN_GROUP): Promise<QaPack> {
+export function buildPack(t: QaTemplate, scope: QaScope, fields: readonly QaPackField[], min = MIN_GROUP): QaPack {
   const gaps = gapsOf(fields);
   const template = { id: t.id, version: t.version, standard: t.standard };
   const data = stableJson({
@@ -117,13 +114,11 @@ export async function buildPack(t: QaTemplate, scope: QaScope, fields: readonly 
       gaps: gaps.length,
     },
     gaps,
-    files: await Promise.all(
-      others.map(async f => ({ name: f.name, mediaType: f.mediaType, bytes: bytesOf(f.content), sha256: await sha256Hex(f.content) })),
-    ),
+    files: others.map(f => ({ name: f.name, mediaType: f.mediaType, bytes: bytesOf(f.content), sha256: sha256Hex(f.content) })),
   };
   const text = stableJson(manifest);
   return {
-    checksum: await sha256Hex(text),
+    checksum: sha256Hex(text),
     manifest,
     fields,
     files: [{ name: 'manifest.json', mediaType: 'application/json', content: text }, ...others],

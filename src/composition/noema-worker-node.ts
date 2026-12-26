@@ -48,6 +48,8 @@ import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import { rosterService, syncDue } from '../features/integrations/application/roster.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { qaPackJob } from '../features/analytics/application/qa/qa-exports.ts';
+import { qaTemplateCatalog } from '../plugins/qa/catalog.ts';
 
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
@@ -120,6 +122,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
   // the person's own proposals to the pedagogy catalogue are part of their export (phase-3 review S1-16)
   worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now, catalog: pgPedagogyTx(sql) }));
+  // U1-QA: a programme's quality-assurance pack, made as the person who asked and kept as an export's receipt (docs/adr/106)
+  worker.handleJob('report.export_qa_pack', qaPackJob({ transact: tenancy, now: Date.now, newId, templates: qaTemplateCatalog() }));
   // TH1-NOT: notification deliveries (e-mail through Brevo when NOEMA_BREVO_API_KEY, NOEMA_MAIL_FROM and NOEMA_SITE_URL,
   // the app's address the e-mail links to, are set; without them e-mail deliveries are skipped and the notifications
   // stay in the app)

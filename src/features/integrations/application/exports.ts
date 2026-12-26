@@ -37,11 +37,19 @@ export interface ExportContent {
   readonly snapshotId: string | null;
   /** the text's media type (default text/csv; S1-LRS's xAPI statements: application/json) */
   readonly mediaType?: 'text/csv' | 'application/json';
+  /**
+   * the content's own checksum, when its kind has one (U1-QA's pack: the sha-256 of its manifest, which names every
+   * file's): kept on the receipt and compared when worked out again, instead of the hash of `hashedText`
+   */
+  readonly digest?: string;
 }
 
 /** The text an export's hash is taken of. */
-export const hashedText = (c: Omit<ExportContent, 'rows' | 'snapshotId' | 'mediaType'>): string =>
+export const hashedText = (c: Omit<ExportContent, 'rows' | 'snapshotId' | 'mediaType' | 'digest'>): string =>
   c.content ?? (c.sheet ? JSON.stringify(c.sheet) : (c.files ?? []).map(f => `${f.name}\n${f.content}`).join('\n'));
+
+/** The checksum kept on an export's receipt: its own digest, else the sha-256 of its text. */
+export const checksumOf = async (c: ExportContent): Promise<string> => c.digest ?? (await sha256Hex(hashedText(c)));
 
 /** How an export kind is worked out again from its receipt (for integ.get_export). */
 export type Regenerate = (
@@ -80,7 +88,7 @@ export async function keepExport(
     params: x.params,
     snapshotId: x.content.snapshotId,
     rows: x.content.rows,
-    sha256: await sha256Hex(hashedText(x.content)),
+    sha256: await checksumOf(x.content),
     requestedBy: ctx.principal.id,
     requestedAt: now,
   };
@@ -282,7 +290,7 @@ export function handleExportOperations(bus: OperationBus, d: ExportDeps): void {
       if (!again) return ok({ data: { receipt: receiptView(r), same: false } });
       const c = await again(tx, ctx, k, r, now);
       if (!c.ok) return c;
-      const same = (await sha256Hex(hashedText(c.value))) === r.sha256;
+      const same = (await checksumOf(c.value)) === r.sha256;
       // the content went out again: audited as the export was
       await audited(tx, ctx, now, input.tenantId, op, r.id, [r.kind, same ? 'same' : 'changed']);
       return ok({ data: { receipt: receiptView(r), same, ...contentView(c.value) } });

@@ -148,7 +148,7 @@ export const EXPORT_RECEIPT = obj(
   ['id', 'kind', 'params', 'snapshotId', 'rows', 'sha256', 'requestedBy', 'requestedAt'],
 );
 const sheet = { type: 'object', description: 'noema.sheet.v1: typed columns and rows per sheet, ready for an XLSX file' };
-const files = arr(obj({ name: str({ maxLength: 60 }), content: str() }, ['name', 'content']));
+const files = arr(obj({ name: str({ maxLength: 60 }), content: str(), mediaType: oneOf(['text/csv', 'application/json']) }, ['name', 'content']));
 const receipt = EXPORT_RECEIPT;
 const exportOut = obj({ receipt, same: bool(), content: str(), sheet, files, mediaType: oneOf(['text/csv', 'application/json']) }, [
   'receipt',

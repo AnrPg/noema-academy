@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { QaScope, QaTemplate } from '../../../../contracts/qa-exports.ts';
 import { cohortMeasures, evaluationMeasures, graduateMeasures, median, registrationMeasures, resultsMeasures } from './measures.ts';
-import { buildPack, packFields, sha256Hex, stableJson } from './pack.ts';
+import { sha256Hex } from '../../../../kernel/bytes.ts';
+import { buildPack, packFields, stableJson } from './pack.ts';
 
 const T: QaTemplate = {
   id: 'test-board@1',
@@ -61,7 +62,7 @@ test('fields: a value, suppressed below five learners, or a gap with its reason;
     ],
   );
   // small bins are merged with their neighbours: no bin holds 1 to 4 grades
-  for (const b of fields[3]?.value as { count: number }[]) assert.ok(b.count === 0 || b.count >= 5, JSON.stringify(fields[3]?.value));
+  for (const b of fields[3]?.value as readonly { count: number }[]) assert.ok(b.count === 0 || b.count >= 5, JSON.stringify(fields[3]?.value));
   const without = packFields(T, {}, new Set());
   assert.deepEqual(
     without.map(f => f.reason),
@@ -71,22 +72,22 @@ test('fields: a value, suppressed below five learners, or a gap with its reason;
 
 test('the pack: the same input gives the same bytes; the manifest lists every file with its size and sha-256', async () => {
   const m = cohortMeasures(['a', 'b', 'c', 'd', 'e'].map(p => member(p, 10)), 0, 1000);
-  const one = await buildPack(T, scope, packFields(T, m, new Set()));
-  const two = await buildPack(T, scope, packFields(T, { ...m }, new Set()));
+  const one = buildPack(T, scope, packFields(T, m, new Set()));
+  const two = buildPack(T, scope, packFields(T, { ...m }, new Set()));
   assert.equal(one.checksum, two.checksum);
   assert.deepEqual(one.files, two.files);
   assert.deepEqual(one.files.map(f => f.name), ['manifest.json', 'data.json', 'fields.csv', 'gaps.csv']);
-  assert.equal(one.checksum, await sha256Hex(one.files[0]?.content ?? ''));
+  assert.equal(one.checksum, sha256Hex(one.files[0]?.content ?? ''));
   for (const f of one.manifest.files) {
     const file = one.files.find(x => x.name === f.name);
-    assert.equal(f.sha256, await sha256Hex(file?.content ?? ''));
+    assert.equal(f.sha256, sha256Hex(file?.content ?? ''));
     assert.equal(f.bytes, new TextEncoder().encode(file?.content ?? '').length);
   }
   assert.deepEqual(one.manifest.counts, { fields: 5, ok: 2, suppressed: 0, gaps: 3 });
   assert.deepEqual(one.manifest.gaps.map(g => g.key), ['a.graduates', 'a.grades', 'b.policy']);
   assert.match(one.files[2]?.content ?? '', /^section,key,measure,source,unit,learners,required,status,reason,value\r\n/);
   // another as-of day is another pack
-  const later = await buildPack(T, { ...scope, asOf: '2027-07-01' }, packFields(T, m, new Set()));
+  const later = buildPack(T, { ...scope, asOf: '2027-07-01' }, packFields(T, m, new Set()));
   assert.notEqual(later.checksum, one.checksum);
 });
 
