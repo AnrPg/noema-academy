@@ -240,6 +240,8 @@
   "inst.admin.retention.cat.class_posts": "Записи класса (дни)",
   "inst.admin.retention.cat.tutor_ledger": "Учёт оплат репетитора (дни)",
   "inst.admin.retention.cat.oral_checks": "Устные проверки работ (дни)",
+  "inst.admin.retention.cat.wellbeing_alerts": "Сигналы о благополучии (дни)",
+  "inst.admin.retention.cat.lrs_statements": "Журнал отправок в хранилище учебных записей (дни)",
   "inst.admin.members.people": "Люди",
   "inst.admin.members.peopleTip": "Меняй роль участника или удаляй его. Последний владелец остаётся: сначала передай организацию.",
   "inst.admin.members.roleOf": "Роль: {name}",

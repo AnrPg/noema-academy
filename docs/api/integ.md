@@ -247,6 +247,219 @@ Example (admin): Apply what I saw
 {"tenantId":"tn_abc123","runId":"rrun_abc123","digest":"0000000000000000000000000000000000000000000000000000000000000000"}
 ```
 
+## `integ.configure_lrs`
+
+Connect the school’s learning record store, or change it (a manager): its xAPI address (https, a public name), the version it speaks (1.0.3 or 2.0.0), its key and secret (sealed, never shown back; needed the first time, else only to change them), who the actor of a statement is (a pseudonym per school by default, or the learner’s id in the school’s roster), which statements go (handed in and attended by default; scored only when chosen), on what basis (the school’s task, or only learners whose consent to learning data is in force), and rotatePseudonyms to give every learner a new pseudonym. No name or e-mail ever goes.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/configure-lrs` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LrsConfigured` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "endpoint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "version": {
+      "enum": [
+        "1.0.3",
+        "2.0.0"
+      ]
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^:\\s]+$"
+    },
+    "secret": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "actor": {
+      "enum": [
+        "pseudonym",
+        "roster_id"
+      ]
+    },
+    "homePage": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "submitted",
+          "attended",
+          "scored"
+        ]
+      },
+      "maxItems": 3
+    },
+    "basis": {
+      "enum": [
+        "school",
+        "consent"
+      ]
+    },
+    "rotatePseudonyms": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "endpoint",
+    "version",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "endpoint": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "version": {
+          "enum": [
+            "1.0.3",
+            "2.0.0"
+          ]
+        },
+        "actor": {
+          "enum": [
+            "pseudonym",
+            "roster_id"
+          ]
+        },
+        "homePage": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "submitted",
+              "attended",
+              "scored"
+            ]
+          },
+          "maxItems": 3
+        },
+        "basis": {
+          "enum": [
+            "school",
+            "consent"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused"
+          ]
+        },
+        "keyHint": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastSentAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastErrorAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "endpoint",
+        "version",
+        "actor",
+        "homePage",
+        "kinds",
+        "basis",
+        "status",
+        "keyHint",
+        "updatedBy",
+        "updatedAt",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "pseudonymsRotated": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "config",
+    "pseudonymsRotated"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Connect the school’s LRS
+
+```json
+{"tenantId":"tn_abc123","endpoint":"https://lrs.example.org/xapi","version":"2.0.0","key":"noema","secret":"a-long-secret","revision":0}
+```
+
 ## `integ.connect_calendar`
 
 Make the signed-in person’s calendar feed in a tenant, or change it: a secret address (url, webcalUrl) to subscribe to in a calendar app (Google, Apple, Outlook), which keeps their lessons, the days of their syllabus, when content opens, due times and the school’s calendar up to date — as they may read them; a guardian’s holds their wards’ lessons, due times and school calendar too. kinds chooses what it holds (all by default). reset: a new address, and the old one stops working at once. A disconnected feed comes back with a new address. The address is a secret: keep it like a password.
@@ -1942,6 +2155,198 @@ Example (admin): What did last night’s sync do?
 {"tenantId":"tn_abc123","runId":"rrun_abc123"}
 ```
 
+## `integ.get_lrs_status`
+
+The school’s learning record store as its card shows it (a manager): whether one is connected, its settings without the secret (the first characters of the key only), sending or paused, the last statements accepted and the last failure, and the counts of the last 30 days (waiting, sent, failed, cancelled).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/get-lrs-status` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "configured": {
+      "type": "boolean"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "endpoint": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "version": {
+          "enum": [
+            "1.0.3",
+            "2.0.0"
+          ]
+        },
+        "actor": {
+          "enum": [
+            "pseudonym",
+            "roster_id"
+          ]
+        },
+        "homePage": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "submitted",
+              "attended",
+              "scored"
+            ]
+          },
+          "maxItems": 3
+        },
+        "basis": {
+          "enum": [
+            "school",
+            "consent"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused"
+          ]
+        },
+        "keyHint": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastSentAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastErrorAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "endpoint",
+        "version",
+        "actor",
+        "homePage",
+        "kinds",
+        "basis",
+        "status",
+        "keyHint",
+        "updatedBy",
+        "updatedAt",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sent": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "pending",
+        "sent",
+        "failed",
+        "cancelled"
+      ],
+      "additionalProperties": false
+    },
+    "since": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "configured",
+    "counts",
+    "since",
+    "at"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The LRS card
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `integ.get_sync_status`
 
 Every roster source of the school: its kind, whether it keeps in sync and when next, its last sync and run, a failure if the last one failed, and the runs that wait for a person (previews, and syncs held because they would remove too much). An owner or admin.
@@ -2596,6 +3001,151 @@ Example (admin): Our exports
 {"tenantId":"tn_abc123"}
 ```
 
+## `integ.list_lrs_statements`
+
+The record of what was sent to the school’s learning record store, newest first (a manager): each statement’s id, kind, activity, status, tries, the LRS’s last answer and when it went — never the learner’s name.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/list-lrs-statements` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "sending",
+        "sent",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "statements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "kind": {
+            "enum": [
+              "submitted",
+              "attended",
+              "scored"
+            ]
+          },
+          "object": {
+            "enum": [
+              "assignment",
+              "lesson",
+              "grade"
+            ]
+          },
+          "objectId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "sending",
+              "sent",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "occurredAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "dueAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "sentAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "lastStatus": {
+            "type": "integer"
+          },
+          "lastError": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "object",
+          "objectId",
+          "status",
+          "attempts",
+          "occurredAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "statements"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): What failed
+
+```json
+{"tenantId":"tn_abc123","status":"failed"}
+```
+
 ## `integ.preview_roster_import`
 
 See what an import would change before it does: read the source (a CSV given here, OneRoster CSV files given here, or a remote source read now), compare it with what this source brought before (the ExternalIdMap), and keep the plan as a run — people, classes, enrolments and guardians to add, update, remove or bring back, the lines that could not be read, and the plan’s digest. Nothing changes until integ.apply_roster_import. An owner or admin.
@@ -2846,6 +3396,288 @@ Example (admin): This year’s list from the office
 
 ```json
 {"tenantId":"tn_abc123","sourceId":"rsrc_abc123","csv":"id,role,given_name,family_name,email,class_id,class\ns1,learner,Lena,K,,c1,1A\nt1,teacher,Maria,P,maria@lyceum.edu.gr,c1,1A"}
+```
+
+## `integ.remove_lrs`
+
+Disconnect the school’s learning record store (a manager): its address, credentials and pseudonym key are deleted and what waits is cancelled; the record of what was sent stays until its retention period ends.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/remove-lrs` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LrsRemoved` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "removed": {
+      "type": "boolean"
+    },
+    "cancelled": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "removed",
+    "cancelled"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Disconnect the LRS
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `integ.retry_lrs_statements`
+
+Put the statements that failed for good back in the send queue (a manager; with cancelled, also those cancelled), for example once the LRS’s credentials are fixed.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/retry-lrs-statements` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LrsStatementsRetried` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "cancelled": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "retried": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "retried"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Try the failed ones again
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `integ.set_lrs_sending`
+
+Stop sending to the school’s learning record store, or start again (a manager). Paused, nothing new is queued and nothing is sent; what waits goes once sending starts again.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/set-lrs-sending` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LrsSendingSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "sending": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "sending",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "endpoint": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "version": {
+          "enum": [
+            "1.0.3",
+            "2.0.0"
+          ]
+        },
+        "actor": {
+          "enum": [
+            "pseudonym",
+            "roster_id"
+          ]
+        },
+        "homePage": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "submitted",
+              "attended",
+              "scored"
+            ]
+          },
+          "maxItems": 3
+        },
+        "basis": {
+          "enum": [
+            "school",
+            "consent"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused"
+          ]
+        },
+        "keyHint": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastSentAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastErrorAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "endpoint",
+        "version",
+        "actor",
+        "homePage",
+        "kinds",
+        "basis",
+        "status",
+        "keyHint",
+        "updatedBy",
+        "updatedAt",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "config"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Pause sending
+
+```json
+{"tenantId":"tn_abc123","sending":false,"revision":1}
 ```
 
 ## `integ.sync_oneroster`

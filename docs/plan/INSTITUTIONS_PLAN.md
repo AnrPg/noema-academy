@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 448 λειτουργίες API/MCP, 267 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 457 λειτουργίες API/MCP, 273 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -545,7 +545,7 @@ flowchart TB
 | **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/grades_reports.js | L, M |
 | **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS) | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/school_reports.js | M, M |
 | **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/school_learning.js | M, M |
-| **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
+| **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/lrs_wellbeing.js | M, H |
 | **UI-4** Οθόνες φάσης 4 | S1-REP, S1-LRS, S1-OFF, S1-LIB, S1-SSO, L4-ICS, TH1-COMM, LX-INST, LX-EXAM | Μ4 | Οθόνες σχολείου | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 4 | XL, M |
 
 ### Φάση 5: Πανεπιστήμιο
@@ -1574,13 +1574,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `integrations`, μέγεθος M, κίνδυνος H.
 - Προαπαιτεί: `S1-REP`, `L2-AGT`.
-- Contexts: C20, C16, C11. ADR: 021, 024. Μοτίβα: Adapter, Escalation.
+- Contexts: C20, C16, C11. ADR: 021, 024, 094. Μοτίβα: Adapter, Escalation.
 - Αρχεία: `src/features/integrations/lrs`, `src/features/agents/wellbeing`.
-- Λειτουργίες (4): `agents.list_wellbeing_alerts`, `agents.route_wellbeing_alert`, `integ.configure_lrs`, `integ.get_lrs_status`.
-- Γεγονότα (2): `LrsConfigured`, `WellbeingAlertRouted`.
+- Λειτουργίες (13): `agents.get_wellbeing_alert`, `agents.get_wellbeing_rules`, `agents.list_wellbeing_alerts`, `agents.review_wellbeing_alert`, `agents.route_wellbeing_alert`, `agents.scan_wellbeing`, `agents.set_wellbeing_rules`, `integ.configure_lrs`, `integ.get_lrs_status`, `integ.list_lrs_statements`, `integ.remove_lrs`, `integ.retry_lrs_statements`, `integ.set_lrs_sending`.
+- Γεγονότα (8): `LrsConfigured`, `LrsRemoved`, `LrsSendingSet`, `LrsStatementsRetried`, `WellbeingAlertReviewed`, `WellbeingAlertRouted`, `WellbeingRulesSet`, `WellbeingScanned`.
 - Παραδοτέα: xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review).
 - Αποδοχή: Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.
-- Πύλη: tests/wellbeing_route.js
+- Πύλη: tests/lrs_wellbeing.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

@@ -37,6 +37,7 @@ The provider of Noema Academy (the owner of noema-academy); particulars and cont
 | Ζ5 | Early warnings to the staff: attendance, missing or late work, a drop of the grades against the school's thresholds | A suggestion, never shown to the learner or the family; a person reviews it and decides; no emotion inference |
 | Ζ6 | An AI drafts the comment of a progress report | Only a draft, marked as AI's; a person edits, approves and sends it |
 | Ζ7 | Normalisation of an assessment's grades: z, T, percentile, curve, IRT (Rasch, 2PL) | Raw grades never change; previewed, recorded, undoable; groups of at least 5; IRT needs enough responses and may not converge |
+| Μ5 | Wellbeing alerts to the counsellor and the wellbeing alert reviewer: a sudden drop of hand-ins or attendance, many late nights of work, against the school's thresholds | A draft until a person reviews it; never shown to the learner, the family or the teachers; an invitation to talk only by a counsellor after review; no emotion inference, no camera or voice, no message read |
 
 - **Accuracy and robustness:** decisions are deterministic engines: the same events and the same policy version give
   the same decision, and every decision has a record that replays it (technical file §4, §6). The engines are tested

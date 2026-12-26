@@ -1,0 +1,8 @@
+inst.wellbeing.problem.*   # inst.wellbeing.problem.<rule>: why a wellbeing call was refused (src/contracts/wellbeing.ts WELLBEING_RULES, error params.rule)
+inst.wellbeing.signal.*    # inst.wellbeing.signal.<kind>: an alert's signals (WELLBEING_SIGNALS; the signal's key and numbers)
+inst.wellbeing.status.*    # inst.wellbeing.status.<status>: an alert's status (ALERT_STATUSES)
+inst.wellbeing.action.*    # inst.wellbeing.action.<action>: what a person does with an alert (ALERT_ACTIONS; the screens of UI-4)
+inst.wellbeing.target.*    # inst.wellbeing.target.<target>: whom an alert goes to (ROUTE_TARGETS)
+inst.wellbeing.origin.*    # inst.wellbeing.origin.<origin>: how an alert was raised (ALERT_ORIGINS)
+inst.wellbeing.explain     # agents.get_wellbeing_alert explanation.key
+inst.wellbeing.explain_not # agents.get_wellbeing_alert explanation.not

@@ -137,7 +137,7 @@ Input:
     },
     "role": {
       "type": "string",
-      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+      "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
     }
   },
   "required": [
@@ -175,7 +175,7 @@ Output:
     },
     "role": {
       "type": "string",
-      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+      "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
     },
     "roleName": {
       "type": "string"
@@ -196,7 +196,9 @@ Output:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -1025,11 +1027,13 @@ Input:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       },
       "minItems": 1,
-      "maxItems": 13
+      "maxItems": 15
     }
   },
   "required": [
@@ -1074,7 +1078,9 @@ Output:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -1258,7 +1264,9 @@ Input:
         "record.support",
         "library.approve",
         "announcement.publish",
-        "learning.overview"
+        "learning.overview",
+        "wellbeing.review",
+        "wellbeing.counsel"
       ]
     },
     "personId": {
@@ -1331,7 +1339,9 @@ Output:
         "record.support",
         "library.approve",
         "announcement.publish",
-        "learning.overview"
+        "learning.overview",
+        "wellbeing.review",
+        "wellbeing.counsel"
       ]
     },
     "reasons": {
@@ -2433,11 +2443,13 @@ Input:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       },
       "minItems": 1,
-      "maxItems": 28
+      "maxItems": 30
     },
     "expiresAt": {
       "type": "string",
@@ -2497,7 +2509,9 @@ Output:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -2960,7 +2974,9 @@ Output:
                     "record.support",
                     "library.approve",
                     "announcement.publish",
-                    "learning.overview"
+                    "learning.overview",
+                    "wellbeing.review",
+                    "wellbeing.counsel"
                   ]
                 },
                 "via": {
@@ -3020,7 +3036,9 @@ Output:
                 "record.support",
                 "library.approve",
                 "announcement.publish",
-                "learning.overview"
+                "learning.overview",
+                "wellbeing.review",
+                "wellbeing.counsel"
               ]
             }
           },
@@ -3828,7 +3846,9 @@ Output:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -3926,7 +3946,7 @@ Output:
     },
     "role": {
       "type": "string",
-      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+      "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
     },
     "roleName": {
       "type": "string"
@@ -3947,7 +3967,9 @@ Output:
           "record.support",
           "library.approve",
           "announcement.publish",
-          "learning.overview"
+          "learning.overview",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },

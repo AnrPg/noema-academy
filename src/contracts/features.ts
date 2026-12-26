@@ -19,9 +19,10 @@
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
  * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091),
  * the school's reports and its staff's workload (`school_reports`), the anonymous course evaluation (`course_evaluation`)
- * and the exports of reports (`report_exports`, all docs/adr/092), and
+ * and the exports of reports (`report_exports`, all docs/adr/092),
  * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/093; it needs
- *   `school` on too).
+ *   `school` on too), and
+ * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/094).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -56,6 +57,8 @@ export const FEATURES = [
   'course_evaluation',
   'report_exports',
   'programme_learning',
+  'lrs',
+  'wellbeing_alerts',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -379,6 +382,25 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
   report_exports: ['integ.export_report', 'integ.export_oneroster_results', 'integ.list_exports', 'integ.get_export'],
   // the school's learning aggregates (docs/adr/093); off, nothing is read and the worker works out no run, the last run stays
   programme_learning: ['report.get_programme_learning'],
+  // a school's learning record store (docs/adr/094); off, nothing is queued or sent, the record and the settings stay
+  lrs: [
+    'integ.configure_lrs',
+    'integ.get_lrs_status',
+    'integ.set_lrs_sending',
+    'integ.remove_lrs',
+    'integ.list_lrs_statements',
+    'integ.retry_lrs_statements',
+  ],
+  // wellbeing alerts to the counsellor (docs/adr/094); off, no scan runs and the alerts stay until their retention
+  wellbeing_alerts: [
+    'agents.set_wellbeing_rules',
+    'agents.get_wellbeing_rules',
+    'agents.scan_wellbeing',
+    'agents.list_wellbeing_alerts',
+    'agents.get_wellbeing_alert',
+    'agents.review_wellbeing_alert',
+    'agents.route_wellbeing_alert',
+  ],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

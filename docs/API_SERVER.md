@@ -287,6 +287,13 @@ unit, at least five learners in every cell shown; the feature `programme_learnin
 runs after `056_school_reports.sql` and before `090_policies.sql`, with `006_retention.sql` again (a learner's erasure asks
 for the next run); only the worker writes it, through functions that refuse a person, every quarter of an hour for the
 schools that are due (a day after the last run, or an hour after a refresh was asked for: `noema.worker.programme`).
+`058_lrs_wellbeing.sql` (a school's learning record store and its wellbeing alerts, docs/adr/094: the LRS configuration with
+its sealed credentials and pseudonym key, which the API's role writes and never reads, the send queue and record of
+statements, the worker's queue `integrations_lrs`, the wellbeing thresholds, alerts and their history, the unit roles
+`counsellor` and `wellbeing_reviewer`, the features `lrs` and `wellbeing_alerts`, the notification kinds
+`wellbeing.escalated` and `wellbeing.contact`) runs after `057_programme_learning.sql` and before `090_policies.sql`, with
+`006_retention.sql`, `031_platform_r2.sql` (the retention categories `wellbeing_alerts` and `lrs_statements`) and
+`028_iam.sql` again; `integ.configure_lrs` needs `NOEMA_SECRETS_KEY` on noema-api (without it: `no_secrets`).
 
 ### Applying migrations (staging and production)
 
@@ -327,6 +334,9 @@ Every quarter of an hour it syncs the roster sources that are due (docs/adr/079)
 `NOEMA_AUTH_SERVICE_KEY` and `NOEMA_SECRETS_KEY`, and needs `NOEMA_RECORD_KEYS` (the same key ring as the API's): an
 enrolment a source ends keeps its line of history, its reason sealed with it, and without it a sync that would end one is
 refused (`no_key`).
+It also sends the statements due to each school's learning record store (docs/adr/094), in its own loop, opening the
+schools' credentials and pseudonym keys with `NOEMA_SECRETS_KEY` (the same key as the API's; without it nothing is sent
+and what waits stays waiting); it calls no LRS whose name resolves to a private or cluster address.
 
 ## Image and deploy
 

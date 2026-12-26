@@ -383,7 +383,9 @@ Output:
               "grades",
               "class_posts",
               "tutor_ledger",
-              "oral_checks"
+              "oral_checks",
+              "wellbeing_alerts",
+              "lrs_statements"
             ]
           },
           "days": {
@@ -940,7 +942,9 @@ Input:
         "grades",
         "class_posts",
         "tutor_ledger",
-        "oral_checks"
+        "oral_checks",
+        "wellbeing_alerts",
+        "lrs_statements"
       ]
     },
     "days": {
@@ -978,7 +982,9 @@ Output:
         "grades",
         "class_posts",
         "tutor_ledger",
-        "oral_checks"
+        "oral_checks",
+        "wellbeing_alerts",
+        "lrs_statements"
       ]
     },
     "days": {

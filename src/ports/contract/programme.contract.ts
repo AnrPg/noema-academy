@@ -160,7 +160,9 @@ async function programmeSchool(run: TenancyUnitOfWork) {
     ...LEARNERS.map((l): [string, Role] => [l, 'learner']),
   ];
   for (const [personId, role] of members)
-    await run('o', tx => tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }));
+    await run('o', tx =>
+      tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+    );
   await run('o', tx =>
     tx.consent.signDpa({ tenantId: TN, textVersion: 'dpa@2026-12-23', signedBy: 'o', signerName: 'O', signerRole: 'Owner', signedAt: T0 }),
   );
@@ -172,7 +174,16 @@ async function programmeSchool(run: TenancyUnitOfWork) {
     await tx.school.createUnit(unit('ou_progmath', 'ou_progroot', 'department'));
     await tx.school.createUnit(unit('ou_progclsA', 'ou_progmath', 'class', { classId: CL }));
     await tx.school.saveRole(
-      { id: 'rl_overv001', tenantId: TN, name: 'Head', actions: ['learning.overview'], createdBy: 'o', createdAt: T0, updatedAt: T0, revision: 1 },
+      {
+        id: 'rl_overv001',
+        tenantId: TN,
+        name: 'Head',
+        actions: ['learning.overview'],
+        createdBy: 'o',
+        createdAt: T0,
+        updatedAt: T0,
+        revision: 1,
+      },
       0,
     );
     await tx.school.assignRole({
@@ -229,14 +240,21 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
         s.units.map(u => `${u.id}:${u.kind}:${u.classId ?? ''}`),
         ['ou_progclsA:class:cl_progA001', 'ou_progmath:department:', 'ou_progroot:school:'],
       );
-      assert.ok(s.teachers.some(x => x.classId === CL && x.personId === 't'), 'the class’s maker teaches it');
+      assert.ok(
+        s.teachers.some(x => x.classId === CL && x.personId === 't'),
+        'the class’s maker teaches it',
+      );
       assert.deepEqual(s.outcomes, [{ id: 'lo_prog0001' }]);
       assert.deepEqual(s.maps, [{ outcomeId: 'lo_prog0001', subject: 'math', item: 'q1' }]);
       assert.equal(s.timeZone.length > 0, true);
 
       for (const [i, l] of LEARNERS.entries())
         await run(l, tx =>
-          tx.share.receive([answer(l, i * 2, 'q1', T0 + 10 + i), answer(l, i * 2 + 1, 'q9', T0 + 20 + i), answer(l, 50 + i, 'q1', T0 + 30 * DAY)]),
+          tx.share.receive([
+            answer(l, i * 2, 'q1', T0 + 10 + i),
+            answer(l, i * 2 + 1, 'q9', T0 + 20 + i),
+            answer(l, 50 + i, 'q1', T0 + 30 * DAY),
+          ]),
         );
       const ev = await work.evidence(TN, T0, T0 + 7 * DAY, 100, 100);
       assert.deepEqual(
@@ -257,7 +275,11 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
       await work.save(
         run0(),
         [cov('ou_progroot', 1), cov('ou_progmath', 1), cov('ou_progclsA', 1)],
-        [cell('ou_progroot', 'lo_prog0001', 1), cell('ou_progroot', 'lo_prog0001', 2), cell('ou_progmath', 'lo_prog0001', 2, 'differencing')],
+        [
+          cell('ou_progroot', 'lo_prog0001', 1),
+          cell('ou_progroot', 'lo_prog0001', 2),
+          cell('ou_progmath', 'lo_prog0001', 2, 'differencing'),
+        ],
         [event],
         T0 + 500,
       );
@@ -269,7 +291,9 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
         run(p, async tx => ({
           run: await tx.programme.run(TN),
           cov: (await tx.programme.coverage(TN, units, ['lo_prog0001'])).map(c => c.unitId),
-          cells: (await tx.programme.cells(TN, units, ['lo_prog0001', ''], null)).map(c => `${c.unitId}:${String(c.week)}:${c.hidden ?? ''}`),
+          cells: (await tx.programme.cells(TN, units, ['lo_prog0001', ''], null)).map(
+            c => `${c.unitId}:${String(c.week)}:${c.hidden ?? ''}`,
+          ),
         }));
       const o = await read('o');
       assert.equal(o.run?.weeks, 2);

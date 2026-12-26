@@ -960,6 +960,14 @@
   "@inst.admin.retention.cat.oral_checks": {
     "description": "A kind of record kept for a number of days (a field label): the short talks with a learner about a piece of work, with the teacher’s notes and judgement, counted from the day a talk was closed."
   },
+  "inst.admin.retention.cat.wellbeing_alerts": "Wellbeing alerts (days)",
+  "@inst.admin.retention.cat.wellbeing_alerts": {
+    "description": "A kind of record kept for a number of days (a field label): the alerts about a learner's wellbeing that only the counsellor and the wellbeing alert reviewer read, with their reviews, counted from an alert's last change."
+  },
+  "inst.admin.retention.cat.lrs_statements": "Record of what was sent to the learning record store (days)",
+  "@inst.admin.retention.cat.lrs_statements": {
+    "description": "A kind of record kept for a number of days (a field label): the log of the learning statements sent to the school's learning record store (LRS, xAPI), counted from when a statement was made."
+  },
   "inst.admin.members.people": "People",
   "@inst.admin.members.people": {
     "description": "Heading: the institution's members"

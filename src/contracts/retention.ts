@@ -119,6 +119,22 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'A short talk about a piece of work, with the teacher’s notes and judgement, is kept, counted from the day it was closed, while the grade of that work may be questioned (GDPR art. 5(1)(c), 5(1)(e)).',
   },
+  {
+    id: 'wellbeing_alerts',
+    defaultDays: 90,
+    minDays: 14,
+    maxDays: 365,
+    basis:
+      'A wellbeing alert about a learner, with its reviews and notes, is kept only while the counsellor may still act on it, counted from its last change (GDPR art. 5(1)(c), 5(1)(e); a minor’s data, kept short).',
+  },
+  {
+    id: 'lrs_statements',
+    defaultDays: 30,
+    minDays: 7,
+    maxDays: 365,
+    basis:
+      'The record of what was sent to the school’s learning record store is kept while it may be sent again or looked into (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);

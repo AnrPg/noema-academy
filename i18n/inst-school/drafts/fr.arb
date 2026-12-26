@@ -66,5 +66,8 @@
   "inst.school.role.admin": "Admin de l’unité",
   "inst.school.role.teacher": "Enseignant·e de l’unité",
   "inst.school.role.staff": "Secrétariat de l’unité",
-  "inst.school.branding.own_theme": "Ton logo et ta couleur d’accent s’ajoutent au personnage et au thème de chacun ; ils ne les remplacent jamais."
+  "inst.school.branding.own_theme": "Ton logo et ta couleur d’accent s’ajoutent au personnage et au thème de chacun ; ils ne les remplacent jamais.",
+  "inst.school.problem.wellbeing_roles": "Seuls le conseiller scolaire et le relecteur des alertes de bien-être lisent les alertes de bien-être : donne plutôt l’un de ces rôles.",
+  "inst.school.role.counsellor": "Conseiller scolaire",
+  "inst.school.role.wellbeing_reviewer": "Relecteur des alertes de bien-être"
 }

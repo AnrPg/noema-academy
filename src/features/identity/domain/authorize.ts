@@ -11,7 +11,7 @@
  * always "no". Pure: the caller loads the facts (memberships, relations, grants) through the stores, under row-level
  * security that is generated from the same rules (src/contracts/authz.ts).
  */
-import { ACTIONS, type Action, type Relation, type UnitAction } from '../../../contracts/authz.ts';
+import { ACTIONS, isWellbeingAction, type Action, type Relation, type UnitAction } from '../../../contracts/authz.ts';
 import type { Membership, Role, Tenant } from '../../../contracts/tenancy.ts';
 
 export { ACTIONS, RELATIONS } from '../../../contracts/authz.ts';
@@ -38,11 +38,16 @@ export interface RoleDefinition {
 
 const all = (as: readonly Action[]): Permission[] => as.map(action => ({ action }));
 export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
-  { role: 'owner', summary: 'Answers for the tenant: everything an admin does, and signs the DPA.', permissions: all(ACTIONS) },
+  // the wellbeing actions are held only by the two unit roles that read wellbeing alerts (docs/adr/094), never tenant-wide
+  {
+    role: 'owner',
+    summary: 'Answers for the tenant: everything an admin does, and signs the DPA.',
+    permissions: all(ACTIONS.filter(a => !isWellbeingAction(a))),
+  },
   {
     role: 'admin',
     summary: 'Runs the tenant: its settings, people, relations, consents, service principals and grants (the owner alone signs the DPA).',
-    permissions: all(ACTIONS.filter(a => a !== 'dpa.sign')),
+    permissions: all(ACTIONS.filter(a => a !== 'dpa.sign' && !isWellbeingAction(a))),
   },
   {
     role: 'teacher',

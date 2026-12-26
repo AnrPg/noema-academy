@@ -240,6 +240,8 @@
   "inst.admin.retention.cat.class_posts": "Αναρτήσεις τάξης (ημέρες)",
   "inst.admin.retention.cat.tutor_ledger": "Λογιστικό ιδιαιτέρων (ημέρες)",
   "inst.admin.retention.cat.oral_checks": "Σύντομες προφορικές συζητήσεις για εργασίες (ημέρες)",
+  "inst.admin.retention.cat.wellbeing_alerts": "Ειδοποιήσεις ευημερίας (ημέρες)",
+  "inst.admin.retention.cat.lrs_statements": "Αρχείο αποστολών στην αποθήκη μαθησιακών δεδομένων (ημέρες)",
   "inst.admin.members.people": "Άτομα",
   "inst.admin.members.peopleTip": "Άλλαξε τον ρόλο ενός μέλους ή αφαίρεσέ το. Ο τελευταίος ιδιοκτήτης μένει: πρώτα παραδίδεις το ίδρυμα.",
   "inst.admin.members.roleOf": "Ρόλος: {name}",

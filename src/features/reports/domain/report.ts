@@ -92,6 +92,8 @@ const INST_AREAS: ReadonlySet<string> = new Set([
   'diagnosis',
   'reports',
   'programme',
+  'lrs',
+  'wellbeing',
 ]);
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');

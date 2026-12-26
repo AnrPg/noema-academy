@@ -1,0 +1,91 @@
+{
+  "@@locale": "en",
+  "inst.lrs.problem.endpoint": "The address of the LRS must be https and a public name.",
+  "@inst.lrs.problem.endpoint": {
+    "description": "Refusal (S1-LRS, docs/adr/094): the LRS address is not https or not a public name."
+  },
+  "inst.lrs.problem.home_page": "The home page must be an https address.",
+  "@inst.lrs.problem.home_page": {
+    "description": "Refusal: the actors' home page is not an https address."
+  },
+  "inst.lrs.problem.no_secrets": "The server can’t keep secrets now: ask the operator.",
+  "@inst.lrs.problem.no_secrets": {
+    "description": "Refusal: the server has no key to seal secrets (NOEMA_SECRETS_KEY)."
+  },
+  "inst.lrs.problem.credentials_needed": "Give both the key and the secret of the LRS.",
+  "@inst.lrs.problem.credentials_needed": {
+    "description": "Refusal: both the key and the secret of the LRS are needed."
+  },
+  "inst.lrs.problem.not_configured": "The school has no learning record store.",
+  "@inst.lrs.problem.not_configured": {
+    "description": "Refusal: the school has no learning record store."
+  },
+  "inst.lrs.problem.erasing": "Your data in this institution is being erased: nothing is written in your name now.",
+  "@inst.lrs.problem.erasing": {
+    "description": "Refusal: the person's data in the institution is being erased."
+  },
+  "inst.lrs.card.title": "Learning record store (xAPI)",
+  "@inst.lrs.card.title": {
+    "description": "The learning record store card on the screen \"Exports and learning record store\"."
+  },
+  "inst.lrs.kind.submitted": "Hand-ins",
+  "@inst.lrs.kind.submitted": {
+    "description": "What is sent to the LRS: hand-ins."
+  },
+  "inst.lrs.kind.attended": "Attendance",
+  "@inst.lrs.kind.attended": {
+    "description": "What is sent to the LRS: attendance."
+  },
+  "inst.lrs.kind.scored": "Grades",
+  "@inst.lrs.kind.scored": {
+    "description": "What is sent to the LRS: grades."
+  },
+  "inst.lrs.actor.pseudonym": "A pseudonym of your school (recommended)",
+  "@inst.lrs.actor.pseudonym": {
+    "description": "How a learner is named in the LRS: a pseudonym of the school (default)."
+  },
+  "inst.lrs.actor.roster_id": "The id from your roster",
+  "@inst.lrs.actor.roster_id": {
+    "description": "How a learner is named in the LRS: the roster's id."
+  },
+  "inst.lrs.basis.school": "Every learner (the school’s basis)",
+  "@inst.lrs.basis.school": {
+    "description": "On what basis statements are sent: the school's own (all learners)."
+  },
+  "inst.lrs.basis.consent": "Only learners who consented",
+  "@inst.lrs.basis.consent": {
+    "description": "On what basis statements are sent: only learners with the learning-data consent."
+  },
+  "inst.lrs.status.active": "Sending",
+  "@inst.lrs.status.active": {
+    "description": "The LRS sends."
+  },
+  "inst.lrs.status.paused": "Paused",
+  "@inst.lrs.status.paused": {
+    "description": "The LRS is paused: nothing new is added or sent."
+  },
+  "inst.lrs.statement.pending": "Waiting",
+  "@inst.lrs.statement.pending": {
+    "description": "A statement's status."
+  },
+  "inst.lrs.statement.sending": "Sending",
+  "@inst.lrs.statement.sending": {
+    "description": "A statement's status."
+  },
+  "inst.lrs.statement.sent": "Sent",
+  "@inst.lrs.statement.sent": {
+    "description": "A statement's status."
+  },
+  "inst.lrs.statement.failed": "Failed",
+  "@inst.lrs.statement.failed": {
+    "description": "A statement's status."
+  },
+  "inst.lrs.statement.cancelled": "Cancelled",
+  "@inst.lrs.statement.cancelled": {
+    "description": "A statement's status."
+  },
+  "inst.lrs.secret_hidden": "Kept sealed, never shown again",
+  "@inst.lrs.secret_hidden": {
+    "description": "Where the LRS secret would be: it is never shown back."
+  }
+}

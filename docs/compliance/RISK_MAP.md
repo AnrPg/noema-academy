@@ -73,6 +73,7 @@ tasks here in the same way before it closes.
 | S1-GRD | high-risk | yes | high | P32 |
 | S1-REP | no AI system | yes | medium | P33 |
 | LX-INST | no AI system | yes | medium | P34 |
+| S1-LRS | high-risk | yes | high | P35 |
 
 ## Tasks
 
@@ -601,3 +602,20 @@ tasks here in the same way before it closes.
   `programme_learning` hides it all.
 - **Residual:** low (a determined reader comparing runs across days could still learn of a learner who left or joined: the
   run is replaced whole and ADR 093 records the residual). **Decision:** go.
+
+### S1-LRS
+
+- **AI Act:** high-risk (Annex III point 3(b); code Μ5). Wellbeing alerts compare patterns of a learner's hand-ins and
+  attendance with the school's thresholds and suggest that a counsellor act; an agent may compute them, its output always
+  a draft (ADR 094). No model, no emotion inference. The learning record store (Λ3) uses no AI.
+- **Personal data:** yes. The times of hand-ins and the marks of attendance read for signals; alerts, their reviews and
+  notes, invitations to talk; statements about learning events sent to the school's LRS (pseudonymous by default) and the
+  record of what was sent; the LRS's sealed key and secret.
+- **Risk:** high. A minor labelled by a pattern, an alert reaching the learner, the family or the teachers unchecked,
+  staff reading alerts they have no business with, learning data leaving for a third party with names or without a
+  basis. Alerts are read only by the counsellor and the wellbeing alert reviewer of the learner's units, each with its
+  signals and thresholds; nothing leaves without a person's review, and an invitation to talk says nothing of the alert;
+  statements carry ids and pseudonyms, never a name, a piece of work or a note, only from a school that configured its own
+  LRS, and stop at once when paused or removed.
+- **Oversight:** people review, dismiss, escalate and route every alert, and configure, pause and remove the LRS; agents
+  only raise drafts; every change and refusal is in the audit log.

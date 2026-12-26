@@ -40,6 +40,8 @@ import { examFinalResults } from '../exam-results/final-results.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
 import { schoolReportsContract } from '../../ports/contract/school-reports.contract.ts';
+import { lrsContract } from '../../ports/contract/lrs.contract.ts';
+import { wellbeingContract } from '../../ports/contract/wellbeing.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { programmeContract } from '../../ports/contract/programme.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
@@ -49,6 +51,7 @@ import {
   memoryAuditAnchors,
   memoryDueAnnouncements,
   memoryItemStatsWork,
+  memoryLrsQueue,
   memoryOfficeReminders,
   memoryProgrammeWork,
   memoryTenancy,
@@ -151,6 +154,11 @@ officeContract('memory', () => {
 });
 gradesContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));
 schoolReportsContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));
+lrsContract('memory', () => {
+  const t = memoryTenancy(memoryOutbox(() => T0));
+  return Promise.resolve({ transact: t.transact, queue: memoryLrsQueue(t) });
+});
+wellbeingContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 programmeContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));

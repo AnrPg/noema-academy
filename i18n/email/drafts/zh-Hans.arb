@@ -58,5 +58,9 @@
   "email.notify.grades.report.subject": "学习进展报告",
   "email.notify.grades.report.body": "学校给你发送了一份学习进展报告。打开应用阅读。",
   "email.notify.common.open": "打开 Noema Academy",
-  "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
+  "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。",
+  "email.notify.wellbeing.escalated.subject": "一条交给你的身心健康提醒",
+  "email.notify.wellbeing.escalated.body": "有一条身心健康提醒交给你审阅。打开应用查看。",
+  "email.notify.wellbeing.contact.subject": "一个谈话邀请",
+  "email.notify.wellbeing.contact.body": "学校的辅导老师想和你谈谈。打开应用查看是谁。"
 }

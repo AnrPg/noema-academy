@@ -4453,7 +4453,8 @@
    ],
    "adrs": [
     "021",
-    "024"
+    "024",
+    "094"
    ],
    "patterns": [
     "Adapter",
@@ -4470,20 +4471,35 @@
     "WellbeingAlert με δρομολόγηση σε άνθρωπο (review)"
    ],
    "operations": [
+    "agents.get_wellbeing_alert",
+    "agents.get_wellbeing_rules",
     "agents.list_wellbeing_alerts",
+    "agents.review_wellbeing_alert",
     "agents.route_wellbeing_alert",
+    "agents.scan_wellbeing",
+    "agents.set_wellbeing_rules",
     "integ.configure_lrs",
-    "integ.get_lrs_status"
+    "integ.get_lrs_status",
+    "integ.list_lrs_statements",
+    "integ.remove_lrs",
+    "integ.retry_lrs_statements",
+    "integ.set_lrs_sending"
    ],
    "events": [
     "LrsConfigured",
-    "WellbeingAlertRouted"
+    "LrsRemoved",
+    "LrsSendingSet",
+    "LrsStatementsRetried",
+    "WellbeingAlertReviewed",
+    "WellbeingAlertRouted",
+    "WellbeingRulesSet",
+    "WellbeingScanned"
    ],
    "acceptance": "Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.",
-   "gate_fixture": "tests/wellbeing_route.js",
+   "gate_fixture": "tests/lrs_wellbeing.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "UI-4",

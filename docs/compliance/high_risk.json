@@ -14,6 +14,7 @@
     "Ξ28": { "point": "3(b)", "why": "Outcome evaluation decides which interventions and policies are used to steer learning." },
     "Ζ5": { "point": "3(b)", "why": "Early warnings evaluate a learner's attendance, work and grades against thresholds and suggest that the staff act (steer support)." },
     "Ζ6": { "point": "3(b)", "why": "An AI may draft the comment of a progress report, which evaluates a learner's outcomes for the family." },
-    "Ζ7": { "point": "3(b)", "why": "Normalisation, IRT above all, changes the grade a learner's outcome is read at (evaluates learning outcomes)." }
+    "Ζ7": { "point": "3(b)", "why": "Normalisation, IRT above all, changes the grade a learner's outcome is read at (evaluates learning outcomes)." },
+    "Μ5": { "point": "3(b)", "why": "Wellbeing alerts monitor patterns of a learner's activity and attendance against the school's thresholds and suggest that a counsellor act (steers support; minors among the learners)." }
   }
 }

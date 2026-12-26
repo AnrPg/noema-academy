@@ -97,3 +97,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |
 | [092](092-school-reports-workload-anonymous-evaluation-exports.md) | The school's reports, the staff's workload, the anonymous course evaluation and the exports | accepted |
 | [093](093-school-learning-aggregates.md) | The school's learning aggregates: coverage of outcomes and results by unit, k-anonymous, no teacher ranked | accepted |
+| [094](094-learning-record-store-and-wellbeing-alerts.md) | A school's learning record store and its wellbeing alerts | accepted |

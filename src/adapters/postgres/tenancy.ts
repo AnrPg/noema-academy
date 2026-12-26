@@ -29,6 +29,8 @@ import { pgWorkloadStore } from './workload.ts';
 import { pgOfficeStore } from './office.ts';
 import { pgGradesStore, pgPortfolioStore } from './grades.ts';
 import { pgSchoolReportsStore } from './school-reports.ts';
+import { pgLrsStore } from './lrs.ts';
+import { pgWellbeingStore } from './wellbeing.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -314,6 +316,8 @@ export const pgTenancyTx =
         grades: pgGradesStore(tx),
         portfolio: pgPortfolioStore(tx),
         schoolReports: pgSchoolReportsStore(tx),
+        lrs: pgLrsStore(tx),
+        wellbeing: pgWellbeingStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),
