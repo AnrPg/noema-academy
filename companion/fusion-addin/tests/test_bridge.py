@@ -46,10 +46,11 @@ class FakeCompanion:
             challenge = "c" * 32
             bc.send(self.conn, {"challenge": challenge})
             self.hello = json.loads(self.reader.line())
-            if self.hello.get("proof") != bc.proof(SECRET, "fusion", challenge):
+            mine = self.hello.get("challenge")
+            if self.hello.get("v") != 2 or self.hello.get("proof") != bc.proof(SECRET, "fusion", challenge, mine, self.port):
                 self.conn.close()
                 return False
-            welcome = "0" * 64 if self.bad_welcome else bc.proof(SECRET, "companion", self.hello["challenge"])
+            welcome = "0" * 64 if self.bad_welcome else bc.proof(SECRET, "companion", challenge, mine, self.port)
             bc.send(self.conn, {"welcome": welcome})
         else:
             self.hello = json.loads(self.reader.line())
@@ -112,9 +113,16 @@ class Helpers(unittest.TestCase):
                 write_config(d, 47613, auth=auth)
                 self.assertIsNone(bc.read_config(p), auth)
 
-    def test_proof_differs_by_role(self):
-        self.assertNotEqual(bc.proof(SECRET, "fusion", "abc"), bc.proof(SECRET, "companion", "abc"))
-        self.assertEqual(len(bc.proof(SECRET, "fusion", "abc")), 64)
+    def test_proof_differs_by_role_challenges_and_port(self):
+        p = bc.proof(SECRET, "fusion", "abc", "def", 47617)
+        self.assertEqual(len(p), 64)
+        self.assertNotEqual(p, bc.proof(SECRET, "companion", "abc", "def", 47617))
+        self.assertNotEqual(p, bc.proof(SECRET, "fusion", "abd", "def", 47617))
+        self.assertNotEqual(p, bc.proof(SECRET, "fusion", "abc", "deg", 47617))
+        self.assertNotEqual(p, bc.proof(SECRET, "fusion", "abc", "def", 47618), "a relay from another port fails")
+        # the Companion's own value (companion/src-tauri/src/bridge.rs proof_is_the_add_ins)
+        self.assertEqual(bc.proof("k", "fusion", "c", "a", 47617),
+                         "409a62305521e92f4796891359ec4a8961dd83b6bb0befa74751fc3b698e896b")
 
 
 class Client(unittest.TestCase):
@@ -130,7 +138,7 @@ class Client(unittest.TestCase):
             self.seen.append((req, deadline - time.monotonic()))
             return "NOEMA-PROBE %s {}" % req["nonce"]
 
-        self.client = bc.BridgeClient(path, "2.0.1", "1.0.0", snapshot or snap,
+        self.client = bc.BridgeClient(path, "2.0.1", "1.1.0", snapshot or snap,
                                       lambda nonce: "NOEMA-PROBE %s {\"timeout\":1}" % nonce)
         self.client.start()
         self.addCleanup(self.client.stop)

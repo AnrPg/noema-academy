@@ -1,0 +1,12 @@
+{
+  "@@locale": "tr",
+  "err.companion.absent": "Noema Helper bu bilgisayarda yanıt vermiyor. Başlatın, sonra tekrar deneyin.",
+  "err.companion.blocked": "Tarayıcınız bu sitenin Noema Helper’a ulaşmasına izin vermiyor. Bu site için “Bu cihazdaki uygulamalar ve hizmetler” iznini açın, sonra tekrar deneyin.",
+  "err.companion.unpaired": "Bu tarayıcı bu bilgisayardaki Noema Helper ile eşlenmemiş. Görevden ya da Ayarlar › Cihazlar’dan yeniden eşleyin.",
+  "err.companion.outdated": "Bu bilgisayardaki Noema Helper bu sayfa için çok eski. Güncellemeyi yükleyin, sonra tekrar deneyin.",
+  "err.companion.denied": "Noema Helper’ın penceresinde hayır dediniz, bu yüzden hiçbir şey değişmedi.",
+  "err.companion.program_missing": "Bu görevin gerektirdiği program bu bilgisayarda bulunamadı ya da gerekenden eski.",
+  "err.companion.bridge_missing": "Noema eklentisi Fusion’a bağlı değil. Görevden kurun ya da Fusion’ı açın, sonra tekrar deneyin.",
+  "err.companion.pair_code": "{left, plural, =0 {Bu kod Noema Helper’ın gösterdiği kod değil ve deneme hakkınız kalmadı. Baştan başlamak için Bağlan’a basın.} one {Bu kod Noema Helper’ın gösterdiği kod değil. # deneme hakkınız kaldı.} other {Bu kod Noema Helper’ın gösterdiği kod değil. # deneme hakkınız kaldı.}}",
+  "err.companion.pair_expired": "Bu kodun süresi doldu. Yeni bir kod almak için Bağlan’a basın."
+}

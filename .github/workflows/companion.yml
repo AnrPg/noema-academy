@@ -1,15 +1,19 @@
-# The Noema Companion (plan phase 6 §8): the Rust core and its checks, the Fusion add-in with its fake design, a Linux
-# end-to-end run of the local API (a fake Fusion bridge, Blender 4.2 LTS and 5.2 LTS probing the fixture .blend files), and,
-# on companion-v* tags and on demand only (macOS minutes cost more), the unsigned installers for Linux, Windows and macOS.
+# The Noema Helper (code name: the Companion; plan phase 6 §8): the Rust core and its checks (Linux, and its path rules on
+# Windows and macOS), the Fusion add-in with its fake design, a Linux end-to-end run of the local API (a fake Fusion
+# bridge, Blender 4.2 LTS and 5.2 LTS probing the fixture .blend files), the web port's contract suite against the real
+# Helper and a smoke test of its windows (review C10), and, on companion-v* tags and on demand only (macOS minutes cost
+# more), the unsigned installers for Linux, Windows and macOS, built only after the end-to-end run passed (review C22).
+# Release builds need the repository variable NOEMA_PACKS_URL (the public packs bucket, docs/API_SERVER.md), which the
+# Helper downloads a published task's files from (review C3); a tag build without it fails.
 # Signing is wired but skipped until the owner adds the secrets (O2): APPLE_CERTIFICATE…, WINDOWS_SIGN_COMMAND,
 # TAURI_SIGNING_PRIVATE_KEY. No third-party action: Rust comes from the runner's rustup, Tauri from companion/package-lock.json.
 name: companion
 on:
   pull_request:
-    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/contracts/workspaces.ts', 'src/contracts/tool-task.ts', 'src/adapters/companion-http/**', 'src/ports/companion.ts', 'src/ports/device-secrets.ts', 'src/ports/contract/companion.contract.ts', 'src/adapters/memory/companion.ts', 'src/adapters/memory/device-secrets.ts', 'src/adapters/testing/fake-companion.ts', 'src/kernel/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
   push:
     branches: [main]
-    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/adapters/companion-http/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', 'src/contracts/companion.ts', 'src/contracts/probe-fusion.ts', 'src/contracts/probe-blender.ts', 'src/contracts/workspaces.ts', 'src/contracts/tool-task.ts', 'src/adapters/companion-http/**', 'src/ports/companion.ts', 'src/ports/device-secrets.ts', 'src/ports/contract/companion.contract.ts', 'src/adapters/memory/companion.ts', 'src/adapters/memory/device-secrets.ts', 'src/adapters/testing/fake-companion.ts', 'src/kernel/**', 'cloud/runner/images/blender/probe/**', 'tests/blender_probe_paths.py', 'i18n/companion/**', '.github/workflows/companion.yml']
     tags: ['companion-v*']
   workflow_dispatch:
     inputs:
@@ -69,6 +73,29 @@ jobs:
           cargo deny --locked check licenses bans sources
           cargo audit   # fails on a vulnerability; "unmaintained" notices (the gtk3 bindings under Tauri) stay warnings
 
+  rust-os:
+    name: rust · cargo test · ${{ matrix.os }} (paths, drives, the system folders)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    defaults: { run: { working-directory: companion/src-tauri, shell: bash } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Rust ${{ env.RUST_VERSION }}
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          # the registry only: a target folder per OS costs more cache than it saves (review C22)
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: companion-registry-${{ runner.os }}-${{ hashFiles('companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-registry-${{ runner.os }}-
+      - run: cargo test --locked
+
   addin:
     name: fusion add-in · unittest · py_compile
     runs-on: ubuntu-24.04
@@ -101,18 +128,19 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Tauri's Linux libraries, Xvfb, the libraries Blender needs headless
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xvfb libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xvfb dbus imagemagick libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
       - name: Rust ${{ env.RUST_VERSION }}
         run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      # the rust job's cache, read only (the same debug profile; one writer per key: review C22)
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             companion/src-tauri/target
-          key: companion-e2e-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('companion/src-tauri/Cargo.lock') }}
-          restore-keys: companion-e2e-${{ runner.os }}-${{ env.RUST_VERSION }}-
+          key: companion-rust-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('companion/src-tauri/Cargo.lock') }}
+          restore-keys: companion-rust-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: Blender version
         id: b
         run: |
@@ -149,10 +177,16 @@ jobs:
         run: cargo test --locked --lib bridge_cross -- --nocapture
       - name: e2e — who may call, the bridge, pairing, the add-in install, a fake Fusion snapshot, grants, files, Blender, rate limits
         run: xvfb-run -a node --test --test-reporter=spec --experimental-strip-types --no-warnings companion/tests/e2e/local-api.test.mjs
+      - name: the web port's contract suite (src/ports/contract/companion.contract.ts) against the real Helper, through the page's own adapter
+        if: matrix.blender == '4.2'
+        run: node --test --test-reporter=spec --experimental-strip-types --no-warnings companion/tests/e2e/contract.test.mjs
+      - name: the Helper's windows — the GUI build under Xvfb opens a pairing dialog that renders (mockup M6 B)
+        if: matrix.blender == '4.2'
+        run: xvfb-run -a -s "-screen 0 1024x768x24" dbus-run-session -- companion/tests/e2e/gui-smoke.sh companion/src-tauri/target/debug/noema-companion
 
   bundle:
     name: bundle · ${{ matrix.os }}
-    needs: [rust, addin]
+    needs: [rust, rust-os, addin, e2e-linux]
     if: startsWith(github.ref, 'refs/tags/companion-v') || (github.event_name == 'workflow_dispatch' && inputs.bundle)
     strategy:
       fail-fast: false
@@ -177,6 +211,18 @@ jobs:
         with: { node-version: '22', cache: npm, cache-dependency-path: companion/package-lock.json }
       - run: npm ci --no-audit --no-fund
         working-directory: companion
+      - name: the packs bucket the Helper downloads task files from (repository variable NOEMA_PACKS_URL; review C3)
+        shell: bash
+        env: { NOEMA_PACKS_URL: '${{ vars.NOEMA_PACKS_URL }}' }
+        run: |
+          case "$NOEMA_PACKS_URL" in
+            https://*) echo "NOEMA_PACKS_URL=$NOEMA_PACKS_URL" >> "$GITHUB_ENV" ;;
+            *)
+              if [ "${GITHUB_REF#refs/tags/companion-v}" != "$GITHUB_REF" ]; then
+                echo "::error::set the repository variable NOEMA_PACKS_URL (https://…/storage/v1/object/public/noema-public): a release Helper without it cannot download a published task's files"; exit 1
+              fi
+              echo "::warning::NOEMA_PACKS_URL is not set: this test build cannot download a published task's files" ;;
+          esac
       - name: installers (unsigned and macOS ad-hoc "-" unless the owner has added the signing secrets)
         working-directory: companion
         shell: bash
@@ -205,7 +251,7 @@ jobs:
         run: |
           mkdir -p out
           find companion/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
-          if [ "$RUNNER_OS" = "macOS" ]; then (cd companion/src-tauri/target/release/bundle/macos && tar -czf "$GITHUB_WORKSPACE/out/Noema-Companion-$(uname -m).app.tar.gz" *.app); fi
+          if [ "$RUNNER_OS" = "macOS" ]; then (cd companion/src-tauri/target/release/bundle/macos && tar -czf "$GITHUB_WORKSPACE/out/Noema-Helper-$(uname -m).app.tar.gz" *.app); fi
           (cd out && ls -la && shasum -a 256 * > "SHA256SUMS-${{ matrix.os }}.txt")
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -225,4 +271,4 @@ jobs:
         with: { path: out, pattern: 'companion-*', merge-multiple: true }
       - name: a draft GitHub release with the installers (the owner publishes it)
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --title "Noema Companion ${GITHUB_REF_NAME#companion-v}" --notes "Unsigned build from ${GITHUB_SHA}. Check the SHA256SUMS files."
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --title "Noema Helper ${GITHUB_REF_NAME#companion-v}" --notes "Unsigned build from ${GITHUB_SHA}. Check the SHA256SUMS files."

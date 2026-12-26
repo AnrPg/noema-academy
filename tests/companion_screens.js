@@ -19,6 +19,12 @@
        a blocker's way out "Do it on our server" moves the course to our server;
      D Settings › Devices: this computer, its programs and the add-in's state, Unpair… asked first, Add this computer; at
        320 px and on desktop, nothing scrolls sideways.
+     E Fusion on a Linux computer: said first (Fusion runs on Windows and macOS), with Skip and no download (review C20);
+     F the app's own shell (index.html, tests/serve.js): Settings › Devices through #/me and #/me/devices, its crumbs, and a
+       pairing there (review C10).
+   Since review 1 of phase 6: the Helper signs its hello (C4); a Helper that does not serve this site is its own blocker
+   (refused, C9), the browser's switch is the loopback permission (blocked); Blender's starting file is downloaded into the
+   task folder and opened in Blender (C3); the folder's answer is read from the Helper's events (C24).
    Screenshots in $SHOTS (default /tmp/noema_shots): companion_*.png. */
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
@@ -33,20 +39,35 @@ const ok = (c, m) => { if (c) console.log('  ✓ ' + m); else { fails++; console
 
 /* ---------- the memory Companion app, bundled for this process ---------- */
 const APPJS = esbuild.buildSync({
-  stdin: { contents: "export { memoryCompanionApp } from './src/adapters/memory/companion.ts';", resolveDir: ROOT, loader: 'ts' },
+  stdin: { contents: "export { memoryCompanionApp } from './src/adapters/memory/companion.ts'; export * as C from './src/contracts/companion.ts';", resolveDir: ROOT, loader: 'ts' },
   bundle: true, format: 'cjs', platform: 'node', write: false, target: 'node18',
 }).outputFiles[0].text;
 const appMod = { exports: {} };
 new Function('module', 'exports', 'require', APPJS)(appMod, appMod.exports, require);
-const { memoryCompanionApp } = appMod.exports;
+const { memoryCompanionApp, C } = appMod.exports;
+/** the Helper's own Ed25519 key: its hello is signed (review C4, src/contracts/companion.ts companionHelloMessage), as the
+    Rust Helper's and the http adapter's fake (src/adapters/testing/fake-companion.ts) are */
+const b64url = b => Buffer.from(new Uint8Array(b)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const KEY = crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']).then(async pair => ({ pair, pub: b64url(await crypto.subtle.exportKey('raw', pair.publicKey)) }));
+async function signHello(body, origin, port, nonce) {
+  if (typeof C.companionHelloMessage !== 'function' || !body || typeof body !== 'object') return body;
+  const h = C.readHello(body); if (!h) return body;
+  const k = await KEY;
+  const out = { ...body, key: k.pub };
+  if (nonce) out.sig = b64url(await crypto.subtle.sign({ name: 'Ed25519' }, k.pair.privateKey, new TextEncoder().encode(C.companionHelloMessage(h, origin, port, nonce))));
+  return out;
+}
 const BRACKET = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/fusion/first-bracket.json'), 'utf8'));
 const FUSION = { id: 'fusion', found: true, version: '2.0.21', bridge: 'absent' };
 const BLENDER = { id: 'blender', found: true, version: '4.5.0' };
-/** the Helper of a test: a fresh app, the hello's api to lie about (outdated), a 403 for every call (blocked) */
+/** the Helper of a test: a fresh app, the hello's api to lie about (outdated), a 403 origin for every call (a Helper that does
+    not serve this site: refused), the published starting files it may download */
 const H = { app: null, api: null, forbid: false, pairings: [], calls: [] };
+const MUG = 'BLENDER-v402 the starter mug of a test';
+const MUG_SHA = require('crypto').createHash('sha256').update(MUG).digest('hex');
 function newHelper(programs) {
   H.app = memoryCompanionApp({
-    now: () => Date.now(), debug: true, version: '1.0.2', os: 'mac', programs,
+    now: () => Date.now(), debug: true, version: '1.0.2', os: 'mac', programs, blobs: { [MUG_SHA]: MUG },
     probe: r => r.program === 'fusion'
       ? `NOEMA-PROBE ${r.nonce} ${JSON.stringify(BRACKET)}\n`
       : `NOEMA-PROBE ${r.nonce} ${JSON.stringify({ files: [{ path: 'starter-mug.blend', ok: true }], objects: [] })}\n`,
@@ -64,7 +85,9 @@ const example = id => {
   return { ...rest, ...t, strings: { en } };
 };
 const FTASK = example('fusion-first-bracket');
-const BTASK = example('blender-first-mug');
+// the built pack's form: noema_lib puts the files of activities/<id>/files/ into workspace.blobs and local.blobs (by sha256)
+const BTASK = (b => ({ ...b, local: { ...b.local, blobs: { 'starter-mug.blend': { sha256: MUG_SHA, bytes: MUG.length } } } }))(example('blender-first-mug'));
+const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 const CSS = [...['engine/tokens.css', 'src/ui/styles/base.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), require('./actp.js').css()].join('\n');
 const js = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');
@@ -74,6 +97,8 @@ ${CSS}</style><body><div class="lesson"><p>Lesson text before the task.</p><div 
 <script>window.NOEMA_CONFIG = { apiUrl: 'https://api.noema.test', activities: { 'tool-task@1': true } };
 window.S = { settings: {} };
 window.Noema = { account: { id: 'acc-1' }, subject: { id: 'cad-course' } };
+// the course is published (Explore): its tasks' starting files come from the packs host, through the Helper
+window.Noema.subjectMeta = { id: 'cad-course', publicFrom: '${PUBLISHER}', publicId: 'cad-course' };
 </script>
 <script>${js('engine/vendor/intl-messageformat.iife.js')}</script>
 <script>${js('build/app.js')}</script>
@@ -144,6 +169,7 @@ async function routes(ctx) {
     });
     let out = r.body;
     if (u.pathname === '/v1/hello' && H.api !== null && out && typeof out === 'object') out = { ...out, api: H.api };
+    if (u.pathname === '/v1/hello' && r.status === 200) out = await signHello(out, origin, Number(u.port), u.searchParams.get('nonce'));
     if (u.pathname === '/v1/pair/start' && out && out.pairingId) H.pairings.push(out.pairingId);
     return route.fulfill({ status: r.status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(out ?? null) });
   });
@@ -166,10 +192,21 @@ const blocker = (p, b, ms) => waitFor(p, x => { const e = document.querySelector
 const has = (p, sel) => p.evaluate(s => !!document.querySelector(s), sel);
 const tryAgain = async p => { await p.click('[data-k=blocker] [data-k=try]'); };
 
-async function open(ctx, base, pip) {
+async function open(ctx, base, pip, os = 'mac') {
   const p = await ctx.newPage();
+  // the browser's system (detectOs): macOS unless a case is on Linux (Fusion does not run there, review C20)
+  if (os === 'mac')
+    await p.addInitScript(() => {
+      Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' });
+      Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: 'macOS' }) });
+    });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   if (process.env.DBG) p.on('console', m => console.log('    [page] ' + m.text()));
+  // the browser's loopback permission (Chrome's Local Network Access): it would ask (prompt), unless a case sets window.LNA ('denied')
+  await p.addInitScript(() => {
+    const q = navigator.permissions && navigator.permissions.query.bind(navigator.permissions);
+    if (q) navigator.permissions.query = d => (d && d.name === 'loopback-network' ? Promise.resolve({ state: window.LNA || 'prompt' }) : q(d));
+  });
   if (pip)
     // Document Picture-in-Picture, as Chrome has it: a small window of the page's own (here a popup)
     await p.addInitScript(() => {
@@ -286,16 +323,21 @@ async function fusionDesktop(browser, base) {
     ['noprog', () => H.app.control.setPrograms([]), 'Install Autodesk Fusion'],
     ['stopped', () => { H.app.control.setPrograms([{ ...FUSION, bridge: 'connected' }]); H.app.control.stop(); }, 'Start the Noema Helper'],
     ['outdated', () => { H.app.control.start(); H.api = 99; }, 'Update the Noema Helper'],
-    ['blocked', () => { H.api = null; H.forbid = true; }, 'Allow this site to reach the Noema Helper'],
+    ['refused', () => { H.api = null; H.forbid = true; }, 'This Noema Helper does not work with this site'],
+    ['blocked', () => { H.forbid = false; return p.evaluate(() => { window.LNA = 'denied'; }); }, 'Allow this site to reach the Noema Helper'],
   ];
   for (const [b, set, title] of cases) {
-    set();
+    await set();
     await reopen();
     const there = await blocker(p, b);
     ok(there && (await text(p, '[data-k=blocker] h4')).includes(title), `the blocker "${title}" (${b}) with one fix and Try again`);
     if (b === 'noprog') ok(await p.evaluate(() => /autodesk/.test(document.querySelector('[data-k=blocker] [data-k=fix]').href)), '  its fix: Get Fusion');
     if (b === 'stopped') ok(await p.evaluate(() => document.querySelector('[data-k=blocker] [data-k=fix]').href.startsWith('noema-companion:')), '  its fix opens the Helper (noema-companion://)');
     if (b === 'outdated') ok(await p.evaluate(() => /releases/.test(document.querySelector('[data-k=blocker] [data-k=fix]').href)), '  its fix: Download the update');
+    if (b === 'refused') {
+      ok(await p.evaluate(() => /releases/.test(document.querySelector('[data-k=blocker] [data-k=fix]').href)) && !(await has(p, '[data-k=blocker] .tt-lnapic')), '  a Helper that does not serve this site (403 origin, review C9): its fix is the download, not the browser’s switch');
+      await shot(p, 'blocker_refused');
+    }
     if (b === 'blocked') {
       ok(await has(p, '[data-k=blocker] .tt-lnapic') && /Apps and services on this device/.test(await text(p, '[data-k=blocker] .tt-lnapic')), '  the drawing of where to allow it');
       await shot(p, 'blocker_blocked');
@@ -310,7 +352,7 @@ async function fusionDesktop(browser, base) {
   ok(await p.evaluate(() => document.querySelector('[data-k=foot-check]').disabled || document.querySelector('[data-k=foot-check]').getAttribute('aria-disabled') === 'true'), 'a skipped task cannot be checked');
   await p.click('[data-k=unskip]');
   ok(await blocker(p, 'blocked'), 'Do it now: back to the blocker');
-  H.forbid = false;
+  await p.evaluate(() => { window.LNA = 'prompt'; });
   await tryAgain(p);
   ok(await waitFor(p, () => !!document.querySelector('[data-k=strip]') && !document.querySelector('[data-k=blocker]')), 'fixed, Try again: the task is ready again');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
@@ -386,10 +428,16 @@ async function blenderPlace(browser, base) {
   ok(await has(p, '[data-k=blocker] [data-k=to-server]'), 'its way out: Do it on our server');
   await p.click('[data-k=blocker] [data-k=fix]');
   await sleep(200);
-  H.app.control.answer('allowed', { label: '~/Noema', purpose: 'tasks' });
-  await tryAgain(p);
-  ok(await waitFor(p, () => !!document.querySelector('[data-k=strip]') && /Blender on this computer/.test(document.querySelector('[data-k=strip]').innerText)), 'the folder chosen in the Helper: the strip "Blender on this computer · connected"');
-  ok(/Save starter-mug\.blend in ~\/Noema\/cad-course\//.test(await text(p, '.tt-savein')), 'where to save: "' + (await text(p, '.tt-savein')) + '"');
+  ok(H.calls.includes('POST /v1/grants'), 'the Helper was asked for a folder');
+  H.app.control.answer('allowed', { label: '~/Noema', purpose: 'blender-tasks' });
+  // the page reads the Helper's events while its window asks (review C24): the answer moves on without Try again
+  ok(await waitFor(p, () => !!document.querySelector('[data-k=strip]') && /Blender on this computer/.test(document.querySelector('[data-k=strip]').innerText), null, 10000), 'the folder chosen in the Helper: the page reads its answer and shows the strip "Blender on this computer · connected"');
+  ok(/Save starter-mug\.blend in ~\/Noema\/cad-course\//.test(await text(p, '[data-k=savein]')), 'where to save: "' + (await text(p, '[data-k=savein]')) + '"');
+  // the starting files: downloaded by the Helper into the task folder before the learner starts (review C3)
+  ok(await waitFor(p, () => /The starting files are in ~\/Noema\/cad-course\/blender-first-mug: starter-mug\.blend/.test((document.querySelector('[data-k=files]') || {}).innerText || '')), 'the starting files are put into the task folder: "' + (await text(p, '[data-k=files]')) + '"');
+  ok(Object.keys(H.app.control.files()).some(k => k.endsWith('/cad-course/blender-first-mug/starter-mug.blend')) && H.calls.includes('POST /v1/files'), 'the Helper downloaded starter-mug.blend (by its sha256) into <grant>/cad-course/blender-first-mug');
+  await p.click('[data-k=open]');
+  ok(await waitFor(p, () => true) && (await (async () => { for (let i = 0; i < 40 && !H.app.control.opened().length; i++) await sleep(100); return H.app.control.opened().some(x => x.startsWith('blender:') && x.endsWith('/starter-mug.blend')); })()), 'Open in Blender: the Helper opens starter-mug.blend in Blender');
   await shot(p, 'blender_ready');
   await p.click('[data-k=foot-check]');
   ok(/exact checks, no AI/.test(await text(p, '.tt-checkarea')), 'the check: Blender on this computer reads the saved files, exact checks, no AI');
@@ -442,6 +490,65 @@ async function devicesPage(browser, base) {
   }
 }
 
+async function fusionOnLinux(browser, base) {
+  console.log('E · Fusion on a Linux computer (review C20)');
+  newHelper([FUSION]);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+  await routes(ctx);
+  const { p, errs } = await open(ctx, base, false, 'linux');
+  await mountTask(p, FTASK.id);
+  await start(p);
+  ok(await blocker(p, 'os'), 'the blocker "Fusion does not run on Linux" comes first');
+  const b = await text(p, '[data-k=blocker]');
+  ok(/Fusion does not run on Linux/.test(b) && /Windows and macOS only/.test(b), 'its words: "' + b.split('\n').filter(Boolean).slice(0, 2).join(' · ') + '"');
+  ok(!(await has(p, '[data-k=setup]')) && !(await has(p, '[data-k=blocker] [data-k=fix]')) && !(await has(p, '[data-k=blocker] [data-k=try]')), 'no download, no pairing, no Try again');
+  ok(await has(p, '[data-k=blocker] [data-k=skip]'), 'the way out: Skip this task');
+  ok(H.calls.length === 0, 'the Helper is never asked');
+  ok(await noSideways(p), 'nothing scrolls sideways');
+  await shot(p, 'blocker_os');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await ctx.close();
+}
+
+async function shellDevices(browser) {
+  console.log('F · the app shell: Settings › Devices through #/me (review C10)');
+  newHelper([BLENDER]);
+  const { appUrl } = require('./serve');
+  const url = await appUrl(ROOT);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+  // tool tasks on (opt-in, ADR 057) and no first-time questions, as a deployment's config.local.js would say
+  await ctx.route('**/config.local.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.NOEMA_CONFIG.onboarding = false; window.NOEMA_CONFIG.activities = Object.assign({}, window.NOEMA_CONFIG.activities, { 'tool-task@1': true });" }));
+  await routes(ctx);
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto(url); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); }); await p.reload();
+  await p.waitForFunction(() => !!(window.Noema && Noema.account && Noema.account.id), null, { timeout: 20000 });
+  await p.goto(url + '#/me');
+  const item = p.locator('.ns-view a, .ns-view button', { hasText: 'Devices' }).first();
+  await item.waitFor({ timeout: 15000 });
+  ok(/Computers where you use your own programs/.test(await item.innerText()), 'Settings has its Devices item — ' + (await item.innerText()).replace(/\s+/g, ' '));
+  await item.click();
+  ok(await waitFor(p, () => !!document.querySelector('.ns-devices [data-k=add], .ns-devices [data-k=none], .ns-devices [data-k=device]'), null, 20000), 'the page draws this computer (tool-task@1’s piece, loaded by the page)');
+  const page = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('.ns-view h1')?.textContent.trim(), crumbs: [...document.querySelectorAll('.ns-crumbs > *')].map(x => x.textContent.trim()).filter(x => x && x !== '›') }));
+  ok(page.hash === '#/me/devices' && page.h1 === 'Devices' && page.crumbs.join(' › ') === 'Settings › Devices', 'the item opens #/me/devices: "Devices", crumbs Settings › Devices — ' + JSON.stringify(page));
+  ok(/This computer is not paired/.test(await text(p, '.ns-devices')) && (await has(p, '.ns-devices [data-k=add]')), 'not paired yet: Add this computer');
+  ok(H.calls.length === 0, 'the Helper is asked only after a click');
+  await p.click('.ns-devices [data-k=add]');
+  await p.waitForSelector('.ns-devices [data-k=setup]');
+  await p.click('.ns-devices [data-k=have-it]');
+  await p.click('.ns-devices [data-k=connect]');
+  ok(await waitFor(p, () => !!document.querySelector('.ns-devices .tt-codein')), 'Connect in the app: the code field (the Helper answered this origin)');
+  const key = await text(p, '.ns-devices [data-k=key]');
+  ok(!key || /The Noema Helper’s key: [0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4}/.test(key), 'step 3 shows the Helper’s key when the Helper signs its hello (review C4): "' + key + '"');
+  const id = H.pairings[H.pairings.length - 1];
+  await p.fill('.ns-devices .tt-codein', H.app.control.codeOf(id));
+  await p.click('.ns-devices [data-k=pair]');
+  ok(await waitFor(p, () => !!document.querySelector('.ns-devices [data-k=device]')), 'paired from the app’s own Settings › Devices: this computer’s row');
+  await shot(p, 'shell_devices');
+  ok(errs.length === 0, 'no page errors in the shell' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await ctx.close();
+}
+
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -451,6 +558,8 @@ async function devicesPage(browser, base) {
     await fusionPhone(browser, base);
     await blenderPlace(browser, base);
     await devicesPage(browser, base);
+    await fusionOnLinux(browser, base);
+    await shellDevices(browser);
   } catch (e) {
     fails++;
     console.log('  ✗ ' + (e && e.stack || e));

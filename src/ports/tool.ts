@@ -131,6 +131,9 @@ export interface ToolCheckRequest {
 /** a tool task as its published pack holds it: what the server grades with instead of what the device sends */
 export interface PublishedToolTask {
   readonly tool: string;
+  /** where its author lets the learner work (its "environments", the default first; absent in the pack: the tool's default
+      only): learn.check_tool_task refuses any other (rule tool.where, reason not-offered; phase 6 review 1, C2) */
+  readonly environments?: readonly string[];
   readonly assertions: readonly Assertion[];
   readonly pass?: number;
   readonly queries?: readonly ToolQuery[];

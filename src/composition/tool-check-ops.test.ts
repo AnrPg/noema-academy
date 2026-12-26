@@ -36,6 +36,7 @@ const PACKS = {
           id: 'blender-bevel',
           runtime: 'tool-task@1',
           tool: 'fake@1',
+          environments: ['localstack', 'real'],
           steps: [{ id: 's', text: 't', hints: ['h1', 'h2'], checks: ['bevel'] }],
           checks: [{ id: 'bevel', path: 'items[name=cube].value.bevel', op: 'range', min: 0.09, max: 0.11 }],
         },

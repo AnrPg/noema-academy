@@ -10,6 +10,7 @@ pub mod error;
 pub mod events;
 pub mod files;
 pub mod headless;
+pub mod identity;
 pub mod limits;
 pub mod origin;
 pub mod pair;

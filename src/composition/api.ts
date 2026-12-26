@@ -186,6 +186,9 @@ export interface ApiEnv {
   readonly NOEMA_RUNNER_URL?: string;
   /** the key the API signs its calls to the runner with (the runner's NOEMA_RUNNER_SECRET; at least 32 characters) */
   readonly NOEMA_RUNNER_SECRET?: string;
+  /** the key of learn.tool_nonce's nonces (at least 32 characters), the same on every replica: a nonce one replica issued
+      is taken on another (phase 6 review 1, C12); unset: NOEMA_RUNNER_SECRET, else a key of this process (one replica only) */
+  readonly NOEMA_TOOL_NONCE_SECRET?: string;
   /** the TURN server's static auth secret (coturn use-auth-secret; at least 32 characters): the WebRTC stream of desktops */
   readonly NOEMA_TURN_SECRET?: string;
   /** the TURN URLs a browser is given, comma-separated (turn:host:3478?transport=udp,turns:host:443?transport=tcp) */
@@ -495,6 +498,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let calendarKeyUnset = false;
   /** no server runner configured: code.run_server answers runner.unavailable */
   let runnerUnset = false;
+  /** learn.tool_nonce's key, shared by the replicas (review C12): NOEMA_TOOL_NONCE_SECRET, else the runner's; null: this
+      process's own key (one replica only), said once at start */
+  const nonceSecret = [env.NOEMA_TOOL_NONCE_SECRET, env.NOEMA_RUNNER_SECRET].find(
+    (x): x is string => typeof x === 'string' && x.length >= MIN_SECRET_CHARS,
+  );
   // the runner's terminal workspaces and their one-time tickets (docs/adr/072 "Phase 4b"): the same settings as the runs
   const workspaces = parts.workspaceRunner !== undefined ? parts.workspaceRunner : workspaceRunnerFrom(env, now);
   const tickets: Tickets | null =
@@ -712,13 +720,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       limiter: memoryRateLimiter({ name: 'tool_checks', limit: 30, windowSec: 60 }, now),
       ...(published ? { published } : {}),
       ownerKey: owners,
-      // the single-use nonces of checks on the learner's own computer (docs/adr/083): keyed with the runner's secret where
-      // there is one, so every replica reads them; else a key of this process
+      // the single-use nonces of checks on the learner's own computer (docs/adr/083): keyed with a secret every replica
+      // shares (NOEMA_TOOL_NONCE_SECRET, else the runner's), so a nonce one replica issued is taken on another; else a key
+      // of this process (a development server, one replica), said once at start (review C12)
       nonces: createToolNonces({
-        secret:
-          env.NOEMA_RUNNER_SECRET && env.NOEMA_RUNNER_SECRET.length >= MIN_SECRET_CHARS
-            ? env.NOEMA_RUNNER_SECRET
-            : crypto.randomUUID() + crypto.randomUUID(),
+        secret: nonceSecret ?? crypto.randomUUID() + crypto.randomUUID(),
         now,
         random: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
       }),
@@ -792,6 +798,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
   if (calendarKeyUnset) tracer.log('warn', 'noema.api.calendar', { 'error.type': 'calendar_key_unset' });
   if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
+  // a nonce issued by one replica is "forged" on another unless they share a key (review C12)
+  if (!nonceSecret) tracer.log('warn', 'noema.api.tool_nonce', { 'error.type': 'nonce_secret_unset' });
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);

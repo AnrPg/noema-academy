@@ -39,12 +39,21 @@ pub struct Hello {
     pub os: Option<Os>,
     /// paired with this origin and the query's account tag (or the call's token)
     pub paired: bool,
+    /// the Companion's Ed25519 public key, base64url (identity.rs; review C4)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// the key's signature of `companionHelloMessage` (origin, port, the query's nonce, the fields above), base64url; only
+    /// when the query has a nonce
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sig: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HelloQuery {
     pub account_tag: Option<String>,
+    /// the page's fresh nonce (32 hex): the answer is signed over it
+    pub nonce: Option<String>,
 }
 
 /// `POST /v1/pair/start`
@@ -243,6 +252,8 @@ pub enum ConsentAbout {
 pub enum Outcome {
     Allowed,
     Denied,
+    // the learner allowed it, and it could not be done (the add-in's folder is held open by Fusion): try again
+    Failed,
 }
 
 /// What happened, for the page that polls `GET /v1/events?after=` (a list of these, `seq` growing by one): the learner's

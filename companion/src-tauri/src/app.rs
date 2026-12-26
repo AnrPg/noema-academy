@@ -1,69 +1,64 @@
-//! The Companion's shell (Tauri 2): a tray icon and one small window, hidden until something needs the learner (a pairing
-//! code, a consent, a folder). The window's frontend (companion/app) may call only the commands below (capabilities in
-//! src-tauri/capabilities/default.json): no shell, no file access, no dialog of its own; the native folder picker is
-//! opened here, in Rust. The window's layout waits for the owner's mockup pick (M6).
+//! The Noema Helper's shell (Tauri 2; the owner's mockup pick M6 B): no main window. Each thing that waits for the learner
+//! (a pairing code, the Fusion add-in consent, a folder to choose) opens its own small dialog that names the site
+//! (`ask-<id>`); everything else is in the tray menu: the status line, the programs, "Sites and devices…" and "Folders…"
+//! (two small windows), Start at login and Quit. The windows' frontend (companion/app) may call only the commands below
+//! (capabilities in src-tauri/capabilities/default.json): no shell, no file access, no dialog of its own; the native
+//! folder and file pickers are opened here, in Rust.
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 use crate::core::{Attention, Config, Core, DeviceView, GrantView, RequestKind, RequestView};
 use crate::pair::PendingPair;
-use crate::shapes::LocalProgram;
+use crate::shapes::Outcome;
 use crate::token::now_ms;
 
-pub const COMMANDS: &[&str] = &[
-    "window_state",
-    "refuse_pairing",
-    "answer_addin",
-    "choose_folder",
-    "deny_grant",
-    "unpair",
-    "revoke_grant",
-    "choose_blender",
-    "set_autostart",
-    "hide_window",
-];
+/// The name the learner sees (owner's pick O1); the binary, the data folder and the identifier keep "companion".
+pub const PRODUCT: &str = "Noema Helper";
+
+pub const COMMANDS: &[&str] =
+    &["window_state", "refuse_pairing", "answer_addin", "choose_folder", "deny_grant", "unpair", "revoke_grant", "close_window"];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowState {
     version: String,
-    port: u16,
-    bridge_port: u16,
     locale: String,
     secrets_fallback: bool,
-    autostart: bool,
+    /// this Helper's key, as the page shows it while pairing (review C4)
+    key_fingerprint: String,
+    /// another program holds the first port (pages look there first)
+    port_taken: bool,
+    port: u16,
     pairings: Vec<PendingPair>,
     requests: Vec<RequestView>,
     devices: Vec<DeviceView>,
     grants: Vec<GrantView>,
-    programs: Vec<LocalProgram>,
 }
 
 type C<'a> = State<'a, Arc<Core>>;
 
 #[tauri::command]
-async fn window_state(core: C<'_>) -> Result<WindowState, String> {
-    let c = core.inner().clone();
-    Ok(WindowState {
+fn window_state(core: C<'_>) -> WindowState {
+    let c = core.inner();
+    WindowState {
         version: env!("CARGO_PKG_VERSION").into(),
-        port: c.port(),
-        bridge_port: c.bridge_port.load(std::sync::atomic::Ordering::Relaxed),
         locale: sys_locale::get_locale().unwrap_or_else(|| "en".into()),
         secrets_fallback: c.secrets.is_fallback(),
-        autostart: c.store.read(|d| d.settings.autostart),
+        key_fingerprint: c.identity.fingerprint().to_string(),
+        port_taken: c.port_taken.load(std::sync::atomic::Ordering::Relaxed),
+        port: c.port(),
         pairings: c.pairings.pending(now_ms()),
         requests: c.requests(),
         devices: c.devices(),
         grants: c.grant_views(),
-        programs: c.programs().await,
-    })
+    }
 }
 
 #[tauri::command]
@@ -71,13 +66,15 @@ fn refuse_pairing(core: C<'_>, id: String) {
     core.refuse_pairing(&id);
 }
 
+/// The add-in consent: "allowed", "denied", "failed" (the install failed: close Fusion and try again), or null (gone).
 #[tauri::command]
-fn answer_addin(core: C<'_>, id: String, allow: bool) -> bool {
-    core.inner().answer_addin(&id, allow)
+fn answer_addin(core: C<'_>, id: String, allow: bool) -> Option<Outcome> {
+    core.inner().answer_addin_outcome(&id, allow)
 }
 
 /// The native folder picker (in Rust), for request `id`. Answers "granted", "cancelled" (the request still waits), "tooWide"
-/// (a drive, the root, the home folder or one of its parents: the request still waits, the window says why) or "gone".
+/// (a drive, the root, the home folder or one of its parents, a system or app-data folder: the request still waits, the
+/// dialog says why) or "gone".
 #[tauri::command]
 async fn choose_folder(app: AppHandle, core: C<'_>, id: String) -> Result<&'static str, String> {
     let Some(req) = core.requests().into_iter().find(|r| r.id == id) else { return Ok("gone") };
@@ -117,70 +114,217 @@ fn revoke_grant(core: C<'_>, id: String) -> bool {
     core.revoke_grant(&id)
 }
 
-/// The learner shows the Companion where Blender is (a picked Blender.app means its binary inside).
+/// A dialog closes itself (after its answer, or when what it asked about is over).
 #[tauri::command]
-async fn choose_blender(app: AppHandle, core: C<'_>) -> Result<bool, String> {
-    let d = app.dialog().file();
-    let picked = tauri::async_runtime::spawn_blocking(move || d.blocking_pick_file()).await.map_err(|e| e.to_string())?;
-    let Some(mut p) = picked.and_then(|p| p.into_path().ok()) else { return Ok(false) };
-    if p.extension().is_some_and(|e| e == "app") {
-        p = p.join("Contents/MacOS/Blender");
-    }
-    if !crate::programs::blender::looks_like_blender(&p) || crate::programs::blender::version(&p).await.is_none() {
-        return Ok(false);
-    }
-    core.store.update(|d| d.settings.blender_path = Some(p));
-    core.blender_changed();
-    Ok(true)
+fn close_window(window: WebviewWindow) {
+    let _ = window.close();
 }
 
-#[tauri::command]
-fn set_autostart(app: AppHandle, core: C<'_>, on: bool) -> Result<(), String> {
-    let m = app.autolaunch();
-    if on { m.enable() } else { m.disable() }.map_err(|e| e.to_string())?;
-    core.store.update(|d| d.settings.autostart = on);
-    Ok(())
-}
+// --- words -------------------------------------------------------------------------------------------------------------
 
-#[tauri::command]
-fn hide_window(app: AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.hide();
-    }
-}
+/// The Helper's words for its tray and window titles, from the frontend's catalogues (dist/i18n/<locale>.json), English
+/// when missing. `{name}` placeholders only (no plurals here).
+struct Words(serde_json::Map<String, serde_json::Value>);
 
-fn show(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
-        let _ = w.unminimize();
-        let _ = w.set_focus();
-    }
-}
-
-/// The tray menu's words, from the frontend's catalogues (dist/i18n/<locale>.json), English when missing.
-fn tray_words(app: &AppHandle) -> (String, String) {
-    let loc = sys_locale::get_locale().unwrap_or_else(|| "en".into());
-    let pick = |json: &serde_json::Value, k: &str| json.get(k).and_then(|v| v.as_str()).map(str::to_string);
-    let mut open = "Open Noema Companion".to_string();
-    let mut quit = "Quit".to_string();
-    let r = app.asset_resolver();
-    for cand in crate::i18n_candidates(&loc).iter().rev() {
-        if let Some(a) = r.get(format!("i18n/{cand}.json")) {
-            if let Ok(j) = serde_json::from_slice::<serde_json::Value>(&a.bytes) {
-                if let Some(v) = pick(&j, "helper.tray.open") {
-                    open = v;
-                }
-                if let Some(v) = pick(&j, "helper.tray.quit") {
-                    quit = v;
+impl Words {
+    fn load(app: &AppHandle) -> Words {
+        let loc = sys_locale::get_locale().unwrap_or_else(|| "en".into());
+        let r = app.asset_resolver();
+        let mut m = serde_json::Map::new();
+        for cand in crate::i18n_candidates(&loc) {
+            if let Some(a) = r.get(format!("i18n/{cand}.json")) {
+                if let Ok(serde_json::Value::Object(j)) = serde_json::from_slice::<serde_json::Value>(&a.bytes) {
+                    m.extend(j);
                 }
             }
         }
+        Words(m)
     }
-    (open, quit)
+
+    fn get(&self, key: &str, fallback: &str, values: &[(&str, &str)]) -> String {
+        let mut s = self.0.get(key).and_then(|v| v.as_str()).unwrap_or(fallback).to_string();
+        for (k, v) in values {
+            s = s.replace(&format!("{{{k}}}"), v);
+        }
+        s
+    }
+}
+
+// --- windows -----------------------------------------------------------------------------------------------------------
+
+/// Open (or bring forward) one of the Helper's small windows: `ask-<id>`, `sites` or `folders`. The page reads its label.
+fn open_window(app: &AppHandle, label: &str) {
+    if let Some(w) = app.get_webview_window(label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let words = app.state::<Words>();
+    let (title, w, h, ask) = if label.starts_with("ask-") {
+        (words.get("helper.title", PRODUCT, &[]), 420.0, 440.0, true)
+    } else if label == "folders" {
+        (words.get("helper.folders.title", "Folders", &[]), 460.0, 420.0, false)
+    } else {
+        (words.get("helper.devices.title", "Sites and devices", &[]), 460.0, 460.0, false)
+    };
+    let title = if ask { title } else { format!("{} · {title}", words.get("helper.title", PRODUCT, &[])) };
+    let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App(PathBuf::from("index.html")))
+        .title(title)
+        .inner_size(w, h)
+        .min_inner_size(340.0, 300.0)
+        .center()
+        .focused(true)
+        // a consent names the site and must not hide behind the browser that asked for it
+        .always_on_top(ask);
+    if let Err(e) = b.build() {
+        tracing::error!("a window could not open: {e}");
+    }
+}
+
+/// Everything that waits for the learner, each in its own dialog; when nothing waits, the list of sites.
+fn show(app: &AppHandle) {
+    let core = app.state::<Arc<Core>>();
+    let mut ids: Vec<String> = core.pairings.pending(now_ms()).into_iter().map(|p| p.id).collect();
+    ids.extend(core.requests().into_iter().map(|r| r.id));
+    if ids.is_empty() {
+        open_window(app, "sites");
+    }
+    for id in ids {
+        open_window(app, &format!("ask-{id}"));
+    }
+}
+
+// --- the tray ----------------------------------------------------------------------------------------------------------
+
+async fn tray_menu(app: &AppHandle, core: &Arc<Core>) -> tauri::Result<Menu<tauri::Wry>> {
+    let w = app.state::<Words>();
+    let programs = core.programs().await;
+    let sites = core.devices().iter().map(|d| d.origin.clone()).collect::<std::collections::BTreeSet<_>>().len();
+    let waiting = core.pairings.pending(now_ms()).len() + core.requests().len();
+    let autostart = core.store.read(|d| d.settings.autostart);
+    let version = env!("CARGO_PKG_VERSION");
+    let menu = Menu::new(app)?;
+    let off = |id: &str, text: String| MenuItem::with_id(app, id, text, false, None::<&str>);
+    menu.append(&off("about", w.get("helper.tray.about", "Noema Helper {version}", &[("version", version)]))?)?;
+    menu.append(&off(
+        "status",
+        w.get("helper.tray.status", "Paired sites: {n} · reachable from this computer only", &[("n", &sites.to_string())]),
+    )?)?;
+    if core.port_taken.load(std::sync::atomic::Ordering::Relaxed) {
+        menu.append(&off(
+            "portTaken",
+            w.get("helper.tray.portTaken", "Another program uses port 47613, so pages may take longer to find the Helper.", &[]),
+        )?)?;
+    }
+    if waiting > 0 {
+        let n = waiting.to_string();
+        menu.append(&MenuItem::with_id(
+            app,
+            "waiting",
+            w.get("helper.tray.waiting", "Waiting for you: {n}…", &[("n", &n)]),
+            true,
+            None::<&str>,
+        )?)?;
+    }
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&off("programs", w.get("helper.programs.title", "Programs", &[]))?)?;
+    for p in &programs {
+        let name = if p.id == crate::shapes::ProgramId::Fusion { "Autodesk Fusion" } else { "Blender" };
+        let id = format!("program-{}", p.id.as_str());
+        let mut line = if p.found {
+            w.get(
+                "helper.programs.found",
+                "{program} {version}",
+                &[("program", name), ("version", p.version.as_deref().unwrap_or(""))],
+            )
+        } else {
+            w.get("helper.programs.missing", "{program}: not found", &[("program", name)])
+        };
+        if let (true, Some(b)) = (p.found, p.bridge) {
+            let key = format!(
+                "helper.programs.addin.{}",
+                serde_json::to_value(b).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()
+            );
+            line = format!("{line} · {}", w.get(&key, "", &[]));
+        }
+        menu.append(&off(&id, line.trim_end_matches(" · ").to_string())?)?;
+    }
+    menu.append(&MenuItem::with_id(
+        app,
+        "blender",
+        w.get("helper.programs.chooseBlender", "Locate Blender…", &[]),
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&MenuItem::with_id(app, "sites", w.get("helper.tray.sites", "Sites and devices…", &[]), true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "folders", w.get("helper.tray.folders", "Folders…", &[]), true, None::<&str>)?)?;
+    menu.append(&CheckMenuItem::with_id(
+        app,
+        "autostart",
+        w.get("helper.settings.autostart", "Start at login", &[]),
+        true,
+        autostart,
+        None::<&str>,
+    )?)?;
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&MenuItem::with_id(app, "quit", w.get("helper.tray.quit", "Quit Noema Helper", &[]), true, None::<&str>)?)?;
+    Ok(menu)
+}
+
+/// Rebuild the tray menu (after each event, and every half minute for the programs and the add-in).
+fn refresh_tray(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let core = app.state::<Arc<Core>>().inner().clone();
+        match tray_menu(&app, &core).await {
+            Ok(menu) => {
+                if let Some(t) = app.tray_by_id("main") {
+                    let _ = t.set_menu(Some(menu));
+                }
+            }
+            Err(e) => tracing::error!("the tray menu: {e}"),
+        }
+    });
+}
+
+/// The learner shows the Helper where Blender is (a picked Blender.app means its binary inside); a file that is not
+/// Blender 4.2 or newer is said in a native message.
+fn locate_blender(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let d = app.dialog().file();
+        let Ok(picked) = tauri::async_runtime::spawn_blocking(move || d.blocking_pick_file()).await else { return };
+        let Some(mut p) = picked.and_then(|p| p.into_path().ok()) else { return };
+        if p.extension().is_some_and(|e| e == "app") {
+            p = p.join("Contents/MacOS/Blender");
+        }
+        let v = if crate::programs::blender::looks_like_blender(&p) { crate::programs::blender::version(&p).await } else { None };
+        if !v.is_some_and(crate::programs::blender::version_ok) {
+            let text = app.state::<Words>().get("helper.programs.notBlender", "That isn’t Blender 4.2 or newer.", &[]);
+            app.dialog().message(text).title(PRODUCT).kind(MessageDialogKind::Warning).show(|_| {});
+            return;
+        }
+        let core = app.state::<Arc<Core>>();
+        core.store.update(|d| d.settings.blender_path = Some(p));
+        core.blender_changed();
+    });
+}
+
+fn toggle_autostart(app: &AppHandle) {
+    let core = app.state::<Arc<Core>>();
+    let on = !core.store.read(|d| d.settings.autostart);
+    let m = app.autolaunch();
+    match if on { m.enable() } else { m.disable() } {
+        Ok(()) => core.store.update(|d| d.settings.autostart = on),
+        Err(e) => tracing::error!("start at login: {e}"),
+    }
+    refresh_tray(app);
 }
 
 pub fn run(cfg: Config) {
-    let core = Core::new(cfg).expect("the Companion's data folder");
+    let core = Core::new(cfg).expect("the Helper's data folder");
     let ports = crate::server::ports(None);
     let c2 = core.clone();
     let res = tauri::Builder::default()
@@ -199,53 +343,66 @@ pub fn run(cfg: Config) {
             deny_grant,
             unpair,
             revoke_grant,
-            choose_blender,
-            set_autostart,
-            hide_window
+            close_window
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            app.manage(Words::load(&handle));
             let h2 = handle.clone();
             c2.set_sink(Arc::new(move |a: Attention| {
-                if matches!(a, Attention::Pair(_) | Attention::Request(_)) {
-                    show(&h2);
+                match &a {
+                    Attention::Pair(p) => open_window(&h2, &format!("ask-{}", p.id)),
+                    Attention::Request(r) => open_window(&h2, &format!("ask-{}", r.id)),
+                    _ => {}
                 }
                 let _ = h2.emit("companion://attention", &a);
+                refresh_tray(&h2);
             }));
-            let (open_label, quit_label) = tray_words(&handle);
-            let open = MenuItem::with_id(app, "open", open_label, true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
-            let mut tray =
-                TrayIconBuilder::with_id("main").menu(&menu).tooltip("Noema Companion").on_menu_event(|app, e| {
-                    match e.id().as_ref() {
-                        "open" => show(app),
-                        "quit" => app.exit(0),
-                        _ => {}
-                    }
+            let words = app.state::<Words>();
+            let quit =
+                MenuItem::with_id(app, "quit", words.get("helper.tray.quit", "Quit Noema Helper", &[]), true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&quit])?;
+            let mut tray = TrayIconBuilder::with_id("main")
+                .menu(&menu)
+                .tooltip(words.get("helper.title", PRODUCT, &[]))
+                .on_menu_event(|app, e| match e.id().as_ref() {
+                    "waiting" => show(app),
+                    "sites" => open_window(app, "sites"),
+                    "folders" => open_window(app, "folders"),
+                    "blender" => locate_blender(app),
+                    "autostart" => toggle_autostart(app),
+                    "quit" => app.exit(0),
+                    _ => {}
                 });
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+            refresh_tray(&handle);
             let core = c2.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = crate::server::start(core, &ports).await {
                     tracing::error!("the API could not start: {e}");
                 }
             });
+            let h3 = handle.clone();
+            tauri::async_runtime::spawn(async move {
+                loop {
+                    tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+                    refresh_tray(&h3);
+                }
+            });
             Ok(())
         })
-        .on_window_event(|w, e| {
-            // closing the window hides it; the Companion keeps running in the tray
-            if let WindowEvent::CloseRequested { api, .. } = e {
-                api.prevent_close();
-                let _ = w.hide();
+        .build(tauri::generate_context!());
+    match res {
+        // the Helper lives in the tray: closing its last window does not quit it (only Quit does, with a code)
+        Ok(app) => app.run(|_app, e| {
+            if let RunEvent::ExitRequested { api, code: None, .. } = e {
+                api.prevent_exit();
             }
-        })
-        .run(tauri::generate_context!());
-    if let Err(e) = res {
-        tracing::error!("the Companion stopped: {e}");
+        }),
+        Err(e) => tracing::error!("the Helper stopped: {e}"),
     }
 }
 

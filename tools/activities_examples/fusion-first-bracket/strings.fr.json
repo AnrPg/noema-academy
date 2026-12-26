@@ -1,7 +1,7 @@
 {
  "t.title": "Ta première équerre paramétrique",
  "t.goal": "Modélise dans Fusion une équerre de 60 mm qui suit deux paramètres, width et thickness : une esquisse entièrement contrainte, une extrusion de profondeur thickness, des congés de 2 mm et un trou de 6 mm.",
- "t.cost": "Il te faut Autodesk Fusion sur ton propre ordinateur (Windows ou Mac), connecté avec une licence que tu as : Personal Use ou une licence Éducation suffisent. Noema Companion lit le design ouvert ; rien n’est envoyé que ce que lisent les vérifications.",
+ "t.cost": "Il te faut Autodesk Fusion sur ton propre ordinateur (Windows ou Mac), connecté avec une licence que tu as : Personal Use ou une licence Éducation suffisent. Noema Helper lit le design ouvert ; rien n’est envoyé que ce que lisent les vérifications.",
  "s.params": "Crée un nouveau design et ajoute deux paramètres utilisateur : width = 40 mm et thickness = 5 mm.",
  "h.params1": "Modify › Change Parameters, puis le + à côté de User Parameters.",
  "h.params2": "Nom width, Unit mm, Expression 40 mm ; puis thickness, mm, 5 mm.",

@@ -1,6 +1,7 @@
 //! The Companion's build (plan §7):
 //! - resources/blender_probe.py is the server's probe, byte for byte (cloud/runner/images/blender/probe/blender_probe.py):
-//!   copied here when it differs, and its SHA-256 given to the code (NOEMA_BLENDER_PROBE_SHA256); CI also compares them.
+//!   the build FAILS when they differ (it never edits a tracked file: review C25; copy it by hand), and its SHA-256 is given
+//!   to the code (NOEMA_BLENDER_PROBE_SHA256); CI also compares them.
 //! - the Fusion add-in (companion/fusion-addin/NoemaBridge, workstream W3) is embedded file by file ($OUT_DIR/addin_files.rs),
 //!   without its tests, caches and .pyc (Fusion's Python 3.14 refuses other versions' .pyc).
 //! - the frontend (../dist, made by `npm run build` in companion/) must exist for Tauri's context: a placeholder page is made
@@ -25,9 +26,7 @@ fn main() {
         "deny_grant",
         "unpair",
         "revoke_grant",
-        "choose_blender",
-        "set_autostart",
-        "hide_window",
+        "close_window",
     ];
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)))
         .expect("tauri build");
@@ -38,11 +37,14 @@ fn probe(manifest: &Path) {
     let ours = manifest.join("resources/blender_probe.py");
     println!("cargo:rerun-if-changed={}", server.display());
     println!("cargo:rerun-if-changed={}", ours.display());
+    // the server's probe is not there in a source package without the rest of the repository: ours is then the one
     if let Ok(b) = std::fs::read(&server) {
         if std::fs::read(&ours).ok().as_deref() != Some(&b[..]) {
-            std::fs::create_dir_all(ours.parent().unwrap()).unwrap();
-            std::fs::write(&ours, &b).unwrap();
-            println!("cargo:warning=resources/blender_probe.py updated from the server's probe: commit it");
+            panic!(
+                "companion/src-tauri/resources/blender_probe.py differs from cloud/runner/images/blender/probe/blender_probe.py: \
+                 copy the server's probe (cp cloud/runner/images/blender/probe/blender_probe.py companion/src-tauri/resources/) \
+                 and commit both"
+            );
         }
     }
     let bytes = std::fs::read(&ours).expect("resources/blender_probe.py (copied from cloud/runner/images/blender/probe/)");
@@ -106,7 +108,7 @@ fn dist(manifest: &Path) {
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(
             d.join("index.html"),
-            "<!doctype html><meta charset=utf-8><title>Noema Companion</title><p>Run npm run build in companion/.</p>",
+            "<!doctype html><meta charset=utf-8><title>Noema Helper</title><p>Run npm run build in companion/.</p>",
         )
         .unwrap();
         println!("cargo:warning=companion/dist was missing: a placeholder page was made (run `npm run build` in companion/)");

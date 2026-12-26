@@ -4,9 +4,12 @@
 //! challenge; the Companion answers with its proof (`welcome`). The secret never crosses the socket, so a program squatting
 //! the port learns nothing, and a browser can never use the listener (`GET / HTTP/1.1` is not a hello: closed without a
 //! word). Then the Companion sends requests (`snapshot`, `ping`) with string ids and the add-in answers each with the same id.
-//! One add-in at a time: a new authenticated connection replaces the old one.
+//! One add-in at a time: a new authenticated connection replaces the old one, whose socket is shut down. At most
+//! `BRIDGE_PENDING` connections may wait to authenticate at once; more are closed at once (review C15).
+//! Each proof covers both challenges and the bridge port the add-in dialled (protocol 2), so a program squatting the port
+//! that bridge.json names cannot relay the real Companion's challenge from another port.
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -17,7 +20,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::error::ApiError;
-use crate::limits::{BRIDGE_HELLO_BYTES, BRIDGE_HELLO_MS, BRIDGE_VERSION, PROBE_BYTES};
+use crate::limits::{BRIDGE_HELLO_BYTES, BRIDGE_HELLO_MS, BRIDGE_PENDING, BRIDGE_VERSION, PROBE_BYTES};
 use crate::shapes::BridgeState;
 
 /// What the hub tells the rest of the Companion (an event for the page, a change for the window).
@@ -33,6 +36,8 @@ pub struct Peer {
 
 struct Conn {
     generation: u64,
+    /// ends this connection (its socket is shut down) when a newer add-in replaces it
+    stop: Option<oneshot::Sender<()>>,
     tx: mpsc::Sender<String>,
     waiting: Arc<Mutex<HashMap<String, oneshot::Sender<Value>>>>,
     peer: Peer,
@@ -43,6 +48,10 @@ pub struct BridgeHub {
     conn: Mutex<Option<Conn>>,
     next: AtomicU64,
     on_change: OnChange,
+    /// connections that have not authenticated yet
+    pending: AtomicUsize,
+    /// the port this listener has (the proofs cover it)
+    port: AtomicU16,
 }
 
 #[derive(Deserialize)]
@@ -59,14 +68,30 @@ struct HelloMsg {
 }
 
 /// The protocol's name in the proofs.
-pub const PROTOCOL: &str = "noema-bridge/1";
+pub const PROTOCOL: &str = "noema-bridge/2";
 
-/// HMAC-SHA256 (lowercase hex) of `noema-bridge/1 <role> <challenge>` under the secret (UTF-8).
-pub fn proof(secret: &str, role: &str, challenge: &str) -> String {
+/// HMAC-SHA256 (lowercase hex), under the secret (UTF-8), of
+/// `noema-bridge/2 <role> <the Companion's challenge> <the add-in's challenge> <the bridge port>` (companion/BRIDGE.md).
+pub fn proof(secret: &str, role: &str, companion_challenge: &str, addin_challenge: &str, port: u16) -> String {
     use hmac::{KeyInit, Mac};
     let mut m = <hmac::Hmac<sha2::Sha256> as KeyInit>::new_from_slice(secret.as_bytes()).expect("any key length");
-    m.update(format!("{PROTOCOL} {role} {challenge}").as_bytes());
+    m.update(format!("{PROTOCOL} {role} {companion_challenge} {addin_challenge} {port}").as_bytes());
     hex::encode(m.finalize().into_bytes())
+}
+
+/// Counts a connection that has not authenticated yet, for as long as it lives (or until it authenticates).
+struct PendingSlot<'a>(Option<&'a AtomicUsize>);
+impl PendingSlot<'_> {
+    fn done(&mut self) {
+        if let Some(n) = self.0.take() {
+            n.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+impl Drop for PendingSlot<'_> {
+    fn drop(&mut self) {
+        self.done();
+    }
 }
 
 /// Read one line of at most `max` bytes (without its newline); None at the end, Err when it is longer.
@@ -101,7 +126,14 @@ async fn read_line<R: AsyncRead + Unpin>(r: &mut BufReader<R>, max: usize) -> st
 
 impl BridgeHub {
     pub fn new(secret: String, on_change: OnChange) -> Arc<Self> {
-        Arc::new(Self { secret, conn: Mutex::new(None), next: AtomicU64::new(1), on_change })
+        Arc::new(Self {
+            secret,
+            conn: Mutex::new(None),
+            next: AtomicU64::new(1),
+            on_change,
+            pending: AtomicUsize::new(0),
+            port: AtomicU16::new(0),
+        })
     }
 
     pub fn connected(&self) -> Option<Peer> {
@@ -110,10 +142,19 @@ impl BridgeHub {
 
     /// Accept add-ins until the listener fails.
     pub async fn serve(self: Arc<Self>, listener: TcpListener) {
+        if let Ok(a) = listener.local_addr() {
+            self.port.store(a.port(), Ordering::Relaxed);
+        }
         loop {
             match listener.accept().await {
                 Ok((stream, addr)) => {
                     if !addr.ip().is_loopback() {
+                        continue;
+                    }
+                    // a flood of connections that never authenticate (each may wait 5 s) is closed at once
+                    if self.pending.fetch_add(1, Ordering::Relaxed) >= BRIDGE_PENDING {
+                        self.pending.fetch_sub(1, Ordering::Relaxed);
+                        drop(stream);
                         continue;
                     }
                     let hub = self.clone();
@@ -132,7 +173,9 @@ impl BridgeHub {
     }
 
     async fn handle(self: Arc<Self>, stream: TcpStream) -> std::io::Result<()> {
+        let mut slot = PendingSlot(Some(&self.pending));
         let _ = stream.set_nodelay(true);
+        let port = self.port.load(Ordering::Relaxed);
         let (rd, mut wr) = stream.into_split();
         let mut rd = BufReader::with_capacity(64 * 1024, rd);
         let challenge = crate::token::new_secret()[..32].to_string();
@@ -144,28 +187,40 @@ impl BridgeHub {
             // not our add-in (a browser's request line, a port scan): close without a word
             return Ok(());
         };
-        let want = proof(&self.secret, "fusion", &challenge);
-        if hello.hello != "fusion" || !crate::token::ct_eq(hello.proof.as_bytes(), want.as_bytes()) {
+        // protocol 2 only (an older add-in shows as outdated, and the learner updates it); a challenge of its form
+        if hello.hello != "fusion" || hello.v != Some(BRIDGE_VERSION) || !valid_challenge(&hello.challenge) {
             return Ok(());
         }
-        if hello.v.is_some_and(|v| v != BRIDGE_VERSION) || !(16..=256).contains(&hello.challenge.len()) {
+        let want = proof(&self.secret, "fusion", &challenge, &hello.challenge, port);
+        if !crate::token::ct_eq(hello.proof.as_bytes(), want.as_bytes()) {
             return Ok(());
         }
-        let welcome =
-            json!({ "welcome": proof(&self.secret, "companion", &hello.challenge), "companion": env!("CARGO_PKG_VERSION") });
+        let welcome = json!({
+            "welcome": proof(&self.secret, "companion", &challenge, &hello.challenge, port),
+            "companion": env!("CARGO_PKG_VERSION"),
+        });
         wr.write_all(format!("{welcome}\n").as_bytes()).await?;
+        slot.done();
 
         let (tx, mut rx) = mpsc::channel::<String>(16);
+        let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
         let waiting: Arc<Mutex<HashMap<String, oneshot::Sender<Value>>>> = Arc::default();
         let generation = self.next.fetch_add(1, Ordering::Relaxed);
-        {
+        let replaced = {
             let mut c = self.conn.lock().unwrap_or_else(|e| e.into_inner());
-            *c = Some(Conn {
+            c.replace(Conn {
                 generation,
+                stop: Some(stop_tx),
                 tx,
                 waiting: waiting.clone(),
                 peer: Peer { fusion: hello.fusion.map(|s| cap(&s, 64)), addin: hello.addin.map(|s| cap(&s, 32)) },
-            });
+            })
+        };
+        // the add-in this one replaces: its socket is shut down now, not when its peer hangs up
+        if let Some(mut old) = replaced {
+            if let Some(s) = old.stop.take() {
+                let _ = s.send(());
+            }
         }
         (self.on_change)(BridgeState::Connected);
 
@@ -175,22 +230,27 @@ impl BridgeHub {
                     break;
                 }
             }
+            let _ = wr.shutdown().await;
         });
-        // answers: {"id": n, ...}; a line past the cap closes the connection
+        // answers: {"id": n, ...}; a line past the cap closes the connection; a newer add-in ends this one
         let res = loop {
-            match read_line(&mut rd, PROBE_BYTES + 64 * 1024).await {
-                Ok(Some(l)) => {
-                    let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
-                    let Some(id) = v.get("id").and_then(Value::as_str).map(str::to_string) else { continue };
-                    if let Some(w) = waiting.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
-                        let _ = w.send(v);
+            tokio::select! {
+                _ = &mut stop_rx => break Ok(()),
+                r = read_line(&mut rd, PROBE_BYTES + 64 * 1024) => match r {
+                    Ok(Some(l)) => {
+                        let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
+                        let Some(id) = v.get("id").and_then(Value::as_str).map(str::to_string) else { continue };
+                        if let Some(w) = waiting.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                            let _ = w.send(v);
+                        }
                     }
-                }
-                Ok(None) => break Ok(()),
-                Err(e) => break Err(e),
+                    Ok(None) => break Ok(()),
+                    Err(e) => break Err(e),
+                },
             }
         };
         writer.abort();
+        // dropping the read half and the aborted writer's write half closes the socket
         let mine = {
             let mut c = self.conn.lock().unwrap_or_else(|e| e.into_inner());
             if c.as_ref().is_some_and(|c| c.generation == generation) {
@@ -265,6 +325,11 @@ impl BridgeHub {
     }
 }
 
+/// The add-in's challenge: 16–256 characters of `[A-Za-z0-9_-]` (it is part of the text the proofs cover).
+fn valid_challenge(c: &str) -> bool {
+    (16..=256).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
 fn cap(s: &str, n: usize) -> String {
     s.chars().filter(|c| !c.is_control()).take(n).collect()
 }
@@ -294,16 +359,21 @@ mod tests {
 
     /// The add-in's side of the handshake, as companion/fusion-addin/NoemaBridge/bridge_client.py does it.
     async fn dial(port: u16, secret: &str) -> (BufReader<TcpStream>, Option<Value>) {
+        dial_as(port, port, secret, 2).await
+    }
+
+    /// The handshake with the proof made for `seen_port` (the port bridge.json named) and protocol `v`.
+    async fn dial_as(port: u16, seen_port: u16, secret: &str, v: u32) -> (BufReader<TcpStream>, Option<Value>) {
         let mut s = BufReader::new(TcpStream::connect(("127.0.0.1", port)).await.unwrap());
         let first: Value = serde_json::from_str(&line(&mut s).await).unwrap();
         let ch = first["challenge"].as_str().unwrap().to_string();
         let mine = "0123456789abcdef0123456789abcdef";
-        let hello = json!({"hello": "fusion", "v": 1, "fusion": "2.0.21000", "addin": "1.0.0", "proof": proof(secret, "fusion", &ch), "challenge": mine});
+        let hello = json!({"hello": "fusion", "v": v, "fusion": "2.0.21000", "addin": "1.1.0", "proof": proof(secret, "fusion", &ch, mine, seen_port), "challenge": mine});
         s.get_mut().write_all(format!("{hello}\n").as_bytes()).await.unwrap();
         let reply = line(&mut s).await;
         let v: Option<Value> = serde_json::from_str(&reply).ok();
         if let Some(w) = v.as_ref().and_then(|v| v["welcome"].as_str()) {
-            assert_eq!(w, proof(secret, "companion", mine), "the Companion proves the secret too");
+            assert_eq!(w, proof(secret, "companion", &ch, mine, seen_port), "the Companion proves the secret too");
         }
         (s, v)
     }
@@ -319,8 +389,47 @@ mod tests {
 
     #[test]
     fn proof_is_the_add_ins() {
-        // python3 -c 'import hmac,hashlib;print(hmac.new(b"k",b"noema-bridge/1 fusion c",hashlib.sha256).hexdigest())'
-        assert_eq!(proof("k", "fusion", "c"), "a13504b9e67e0a5f93ca101bfbd99a621622559b91fa2983fee49db4793b8505");
+        // python3 -c 'import hmac,hashlib;print(hmac.new(b"k",b"noema-bridge/2 fusion c a 47617",hashlib.sha256).hexdigest())'
+        assert_eq!(proof("k", "fusion", "c", "a", 47617), "409a62305521e92f4796891359ec4a8961dd83b6bb0befa74751fc3b698e896b");
+    }
+
+    #[tokio::test]
+    async fn a_relay_from_another_port_and_an_old_add_in_are_refused() {
+        let (hub, port, _) = hub().await;
+        // a squatter on the port bridge.json names relays the real listener's challenge: the add-in's proof covers that port
+        let (_s, reply) = dial_as(port, port.wrapping_add(1), SECRET, 2).await;
+        assert!(reply.is_none(), "a proof for another port is refused");
+        let (_s, reply) = dial_as(port, port, SECRET, 1).await;
+        assert!(reply.is_none(), "protocol 1 is refused (the add-in shows as outdated)");
+        assert!(hub.connected().is_none());
+    }
+
+    #[tokio::test]
+    async fn waiting_connections_are_capped_and_a_replaced_add_in_is_closed() {
+        let (hub, port, _) = hub().await;
+        let mut idle = Vec::new();
+        for _ in 0..BRIDGE_PENDING {
+            let mut s = BufReader::new(TcpStream::connect(("127.0.0.1", port)).await.unwrap());
+            line(&mut s).await;
+            idle.push(s);
+        }
+        // one more, while BRIDGE_PENDING wait without a hello: closed without even a challenge
+        let mut extra = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        let mut out = Vec::new();
+        let _ = tokio::time::timeout(Duration::from_secs(2), extra.read_to_end(&mut out)).await.expect("closed at once");
+        assert!(out.is_empty());
+        drop(idle);
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let (mut first, reply) = dial(port, SECRET).await;
+        assert!(reply.is_some());
+        until_connected(&hub, true).await;
+        let (_second, reply) = dial(port, SECRET).await;
+        assert!(reply.is_some());
+        // the first add-in's socket is shut down by the Companion
+        let mut rest = Vec::new();
+        let n = tokio::time::timeout(Duration::from_secs(2), first.read_to_end(&mut rest)).await.expect("the old socket closes");
+        assert_eq!(n.unwrap_or(0), 0);
+        assert!(hub.connected().is_some(), "the newer add-in stays");
     }
 
     #[tokio::test]
@@ -426,7 +535,7 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         let peer = hub.connected().expect("the add-in connected and passed the handshake");
-        assert_eq!(peer, Peer { fusion: Some("2.0.24518".into()), addin: Some("1.0.0".into()) });
+        assert_eq!(peer, Peer { fusion: Some("2.0.24518".into()), addin: Some("1.1.0".into()) });
 
         let pong = hub.request("ping", json!({}), Duration::from_secs(5)).await.unwrap();
         assert_eq!(pong["pong"], true);

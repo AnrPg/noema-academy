@@ -3358,7 +3358,7 @@ A single-use nonce for one check of a published tool task on the learner’s own
 | Kind | query |
 | Context | C13 |
 | Version | 1.0.0 |
-| HTTP | `GET /v1/learn/tool-nonce` |
+| HTTP | `POST /v1/learn/tool-nonce` |
 | MCP | — |
 | Scopes | `learn:write` |
 | Emits | — |

@@ -16030,5 +16030,154 @@
         "type": "String"
       }
     }
+  },
+  "engine.act.tool.local.files.placing": "Putting the starting files into {folder}…",
+  "@engine.act.tool.local.files.placing": {
+    "description": "Blender tasks on the learner's computer: the Noema Helper is downloading the task's starting files into the task folder. {folder} = the folder (as the Helper names it, e.g. ~/Noema/blender/blender-first-mug).",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.files.done": "The starting files are in {folder}: {files}.",
+  "@engine.act.tool.local.files.done": {
+    "description": "Blender tasks on the learner's computer: the task's starting files are in the task folder. {files} = file names, comma-separated; {folder} = the folder.",
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.files.own": "Put the starting files ({files}) into {folder}. This course is not published, so the Noema Helper cannot download them.",
+  "@engine.act.tool.local.files.own": {
+    "description": "Blender tasks on the learner's computer, a course of the learner's own (not published): the Helper may only download a published course's files, so the learner copies them. {files} = file names; {folder} = the folder.",
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.files.failed": "The starting files could not be put into {folder}. Try again.",
+  "@engine.act.tool.local.files.failed": {
+    "description": "Blender tasks on the learner's computer: downloading the starting files failed (the network, the Helper). {folder} = the folder.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.files.unsupported": "This Noema Helper cannot download starting files. Download the newest Noema Helper, or put {files} into {folder} yourself.",
+  "@engine.act.tool.local.files.unsupported": {
+    "description": "Blender tasks on the learner's computer: the Helper on this computer was built without downloads. {files} = file names; {folder} = the folder.",
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.files.bad": "A starting file did not arrive whole, so it was not kept. Try again.",
+  "@engine.act.tool.local.files.bad": {
+    "description": "Blender tasks on the learner's computer: a downloaded starting file was not the published one (its checksum differed); nothing was left behind."
+  },
+  "engine.act.tool.local.files.missing": "{file} is not in {folder}. Put it there, then try again.",
+  "@engine.act.tool.local.files.missing": {
+    "description": "Blender tasks on the learner's computer: Open in Blender found no such file in the task folder. {file} = a file name; {folder} = the folder.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.open": "Open in {program}",
+  "@engine.act.tool.local.open": {
+    "description": "Blender tasks on the learner's computer: a button that opens the task's file in the program on this computer. {program} = Blender.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.opened": "{file} is opening in {program}.",
+  "@engine.act.tool.local.opened": {
+    "description": "Said to screen readers after Open in Blender. {file} = a file name; {program} = Blender.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.refusedTitle": "This Noema Helper does not work with this site",
+  "@engine.act.tool.local.blk.refusedTitle": {
+    "description": "Blocker card title: a Noema Helper answers on this computer, but its build does not serve this site (another build is needed; the browser's permission is not the problem)."
+  },
+  "engine.act.tool.local.blk.refusedText": "The Noema Helper on this computer answered, but it was made for other sites, not for {site}. Download the Noema Helper from this page, open it, then press Try again.",
+  "@engine.act.tool.local.blk.refusedText": {
+    "description": "Blocker card text for blk.refusedTitle. {site} = this site's address (e.g. noema.example.com).",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.refusedBtn": "Download the Noema Helper",
+  "@engine.act.tool.local.blk.refusedBtn": {
+    "description": "Blocker card button for blk.refusedTitle: downloads the Helper for this system."
+  },
+  "engine.act.tool.local.blk.osTitle": "{program} does not run on {os}",
+  "@engine.act.tool.local.blk.osTitle": {
+    "description": "Blocker card title: the program (Autodesk Fusion) does not run on this computer's system. {program} = Fusion; {os} = Linux, Windows or macOS.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "os": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.osText": "{program} runs on {systems} only. Do this task on such a computer, or skip it for now.",
+  "@engine.act.tool.local.blk.osText": {
+    "description": "Blocker card text for blk.osTitle. {systems} = the systems, comma-separated (Windows, macOS).",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "systems": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.act.tool.local.blk.addinFailed": "The add-in could not be installed. Close Fusion, then try again.",
+  "@engine.act.tool.local.blk.addinFailed": {
+    "description": "Fusion tasks: the learner allowed the add-in's install in the Noema Helper's window, but it failed (usually Fusion holds its folder open)."
+  },
+  "engine.act.tool.local.setup.refused": "The Noema Helper on this computer does not work with this site. Download it from this page, open it, then press Connect again.",
+  "@engine.act.tool.local.setup.refused": {
+    "description": "Setup step 2 (Connect): a Noema Helper answered but does not serve this site. Connect = engine.act.tool.local.setup.connect."
+  },
+  "engine.act.tool.local.setup.keyText": "The Noema Helper’s key: {fingerprint}. It must be the same as in the Helper’s window; if it is not, do not type the code.",
+  "@engine.act.tool.local.setup.keyText": {
+    "description": "Setup step 3 (the code): the Helper's key, shown in its pairing window too, so the learner sees that the code comes from the real Helper. {fingerprint} = 4 groups of 4 letters and digits; keep it as it is.",
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
   }
 }

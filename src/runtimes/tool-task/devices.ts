@@ -194,7 +194,7 @@ export function mountDevices(box: HTMLElement, d: DevicesDeps): () => void {
           helper,
           program: null,
           downloads: d.downloads,
-          start: st === 'unpaired' || st === 'outdated' ? 1 : 0,
+          start: st === 'unpaired' || st === 'outdated' || st === 'refused' ? 1 : 0,
           say,
           warn: () => undefined,
           onPaired: () => {

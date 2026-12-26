@@ -1,7 +1,7 @@
 {
  "t.title": "Твой первый параметрический кронштейн",
  "t.goal": "Смоделируй в Fusion кронштейн 60 мм, который следует двум параметрам, width и thickness: полностью определённый эскиз, выдавливание на глубину thickness, скругления 2 мм и отверстие 6 мм.",
- "t.cost": "Нужен Autodesk Fusion на твоём компьютере (Windows или Mac) со входом по твоей лицензии: хватит Personal Use или учебной лицензии. Noema Companion читает открытый проект; отправляется только то, что читают проверки.",
+ "t.cost": "Нужен Autodesk Fusion на твоём компьютере (Windows или Mac) со входом по твоей лицензии: хватит Personal Use или учебной лицензии. Noema Helper читает открытый проект; отправляется только то, что читают проверки.",
  "s.params": "Создай новый проект и добавь два пользовательских параметра: width = 40 mm и thickness = 5 mm.",
  "h.params1": "Modify › Change Parameters, затем + рядом с User Parameters.",
  "h.params2": "Имя width, Unit mm, Expression 40 mm; затем thickness, mm, 5 mm.",

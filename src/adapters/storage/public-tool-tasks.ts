@@ -122,8 +122,12 @@ function published(a: O, packSha256: string, packVersion?: string): PublishedToo
     : 0;
   const workspace = workspaceOf(a.workspace);
   const local = localOf(a.local);
+  const environments = Array.isArray(a.environments)
+    ? (a.environments as unknown[]).filter((e): e is string => typeof e === 'string').slice(0, 8)
+    : null;
   return {
     tool: a.tool,
+    ...(environments ? { environments } : {}),
     assertions: (a.checks as unknown[]).filter(isO) as unknown as Assertion[],
     ...(workspace ? { workspace } : {}),
     ...(local ? { local } : {}),

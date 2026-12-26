@@ -1,6 +1,6 @@
 // The Noema Companion's entry. Release builds: the tray app. Debug builds also take the test flags of plan §8:
 //   --headless --store memory --test-origin http://127.0.0.1:<p> [--port <first>] [--test-packs-url <url>]
-//   [--auto-consent allow|deny] [--auto-grant <dir>] [--test-addin-base <dir>] [--test-fusion]
+//   [--auto-consent allow|deny] [--auto-grant <dir>] [--test-addin-base <dir>] [--test-fusion] [--control]
 // Any build: --print-schema (the local API's JSON schema, companion/schema/companion-api.v1.json).
 // A noema-companion:// link only brings the running Companion forward (single-instance + deep-link); it carries no data.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -31,6 +31,7 @@ fn main() {
             "--auto-grant" => cfg.auto_grant = Some(PathBuf::from(val())),
             "--test-addin-base" => cfg.test_addin_base = Some(PathBuf::from(val())),
             "--test-fusion" => cfg.test_fusion = true,
+            "--control" => cfg.control = true,
             "--port" => port = val().parse().ok(),
             // a deep link (noema-companion://…) or what an OS adds (-psn_… on old macOS): only brings the window forward
             _ => {}
@@ -44,7 +45,8 @@ fn main() {
         || cfg.auto_consent.is_some()
         || cfg.auto_grant.is_some()
         || cfg.test_addin_base.is_some()
-        || cfg.test_fusion;
+        || cfg.test_fusion
+        || cfg.control;
     if test_flags && !cfg!(debug_assertions) {
         eprintln!("the test flags exist in debug builds only");
         std::process::exit(2);

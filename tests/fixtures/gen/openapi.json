@@ -78503,7 +78503,7 @@
       }
     },
     "/v1/learn/tool-nonce": {
-      "get": {
+      "post": {
         "operationId": "learn.tool_nonce",
         "summary": "A single-use nonce for one check of a published tool task on the learner’s own computer (the Noema Companion’s probe).",
         "tags": [
@@ -78520,38 +78520,34 @@
             ]
           }
         ],
-        "parameters": [
-          {
-            "name": "input",
-            "in": "query",
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "activityId": {
-                      "type": "string",
-                      "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
-                    },
-                    "publisher": {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-                    },
-                    "subject": {
-                      "type": "string",
-                      "maxLength": 200
-                    }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "activityId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
                   },
-                  "required": [
-                    "activityId"
-                  ],
-                  "additionalProperties": false
-                }
+                  "publisher": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "activityId"
+                ],
+                "additionalProperties": false
               }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "The operation result",

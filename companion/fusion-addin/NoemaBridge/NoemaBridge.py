@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover
     import bridge_client  # type: ignore[no-redef]
     import snapshot  # type: ignore[no-redef]
 
-ADDIN_VERSION = "1.0.0"
+ADDIN_VERSION = "1.1.0"  # the manifest's version (1.1.0: bridge protocol 2)
 EVENT_ID = "noema.snapshot"
 SELECT_COMMAND = "SelectCommand"
 

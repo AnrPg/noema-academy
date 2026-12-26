@@ -7,7 +7,7 @@
    (Blender's probe file, our Fusion add-in NoemaBridge) and answers the probe's one line `NOEMA-PROBE <nonce> <json>`
    unparsed: the page parses it with the same parsers as the server (src/contracts/probe-blender.ts, probe-fusion.ts).
 
-     GET    /v1/hello?accountTag=…        no token   {app, api, version, os, paired}
+     GET    /v1/hello?nonce=…&accountTag=… no token  {app, api, version, os, paired, key, sig}  (signed: companionHelloMessage)
      POST   /v1/pair/start                no token   {deviceLabel?} → {pairingId, expiresAt}   (the Companion shows a 6-digit code)
      POST   /v1/pair/finish               the code   {pairingId, code, accountTag} → {token}   (shown once)
      DELETE /v1/pair                      token      forgets this origin's and account's token on both sides
@@ -23,7 +23,7 @@
    Every answer is JSON; a refusal is {error: {code, message}} with one of COMPANION_WIRE_ERRORS and its status. The token
    goes in `Authorization: Bearer <token>`; the browser's `Origin` must be one of COMPANION_ORIGINS (exact), the `Host` one of
    the loopback names with the Companion's port (else 421: DNS rebinding). Pure (no I/O). */
-import { sha256Hex } from '../kernel/bytes.ts';
+import { fromBase64, sha256Hex } from '../kernel/bytes.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import { parseBlenderProbe } from './probe-blender.ts';
 import { FUSION_LIM, parseFusionProbe } from './probe-fusion.ts';
@@ -103,7 +103,12 @@ export const BRIDGE_STATES: readonly BridgeState[] = ['connected', 'installed', 
 /** the oldest local Blender whose probe the Companion runs (O6 of the phase 6 plan: 4.2 LTS) */
 export const MIN_LOCAL_BLENDER = '4.2';
 
-/** /v1/hello: who answers (no user data, no path) */
+/** /v1/hello: who answers (no user data, no path). Asked with a fresh `nonce` (32 hex), the Companion signs its answer with
+    its own Ed25519 key, made at its first start (review C4): `sig` covers companionHelloMessage — the page's nonce, the
+    origin, the port the Companion listens on and the fields here — so a program squatting a Companion port can neither answer
+    as the Companion (no key) nor relay the real one from another port (the port is signed). A page that paired pins the
+    key and sends its token only to a port that signed with it; at the first pairing the learner compares
+    companionKeyFingerprint(key) on the page with the one in the Helper's pairing dialog */
 export interface CompanionHello {
   readonly app: typeof COMPANION_APP;
   readonly api: number;
@@ -111,6 +116,10 @@ export interface CompanionHello {
   readonly os?: LocalOs;
   /** is this origin, with the query's accountTag, paired */
   readonly paired: boolean;
+  /** the Companion's Ed25519 public key, base64url (43 characters) */
+  readonly key?: string;
+  /** its signature of companionHelloMessage, base64url (86 characters); only when the query had a nonce */
+  readonly sig?: string;
 }
 
 /** a program on the learner's computer as /v1/programs lists it: never its full path (`label` is what the learner may be
@@ -183,7 +192,9 @@ export type CompanionEvent =
       readonly at: number;
       readonly kind: 'consent';
       readonly about: 'addin' | 'grant';
-      readonly outcome: 'allowed' | 'denied';
+      /** failed: the learner allowed it, and it could not be done (the add-in's folder held open by Fusion: close Fusion
+          and try again) */
+      readonly outcome: 'allowed' | 'denied' | 'failed';
       readonly grant?: CompanionGrant;
     }
   | { readonly seq: number; readonly at: number; readonly kind: 'bridge'; readonly program: LocalProgramId; readonly state: BridgeState }
@@ -242,6 +253,33 @@ export const PAIR_CODE_RE = /^[0-9]{6}$/;
 export const GRANT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 /** the probe's nonce (as the runner's: 32 hex) */
 export const LOCAL_NONCE_RE = /^[0-9a-f]{32}$/;
+/** the Companion's Ed25519 public key and a signature, base64url without padding (32 and 64 bytes) */
+export const COMPANION_KEY_RE = /^[A-Za-z0-9_-]{43}$/;
+export const COMPANION_SIG_RE = /^[A-Za-z0-9_-]{86}$/;
+/** the first line of the text a hello's signature covers (a change of the text changes it) */
+export const COMPANION_HELLO_DOMAIN = 'noema-companion/1 hello';
+/** the starting files /v1/files writes (a page cannot make the Companion write a script, a shortcut or an app: review C16) */
+export const COMPANION_FILE_EXTS: readonly string[] = Object.freeze([
+  'blend',
+  'png',
+  'jpg',
+  'jpeg',
+  'exr',
+  'hdr',
+  'tif',
+  'tiff',
+  'webp',
+  'f3d',
+  'obj',
+  'fbx',
+  'stl',
+  'glb',
+  'gltf',
+  'bin',
+  'txt',
+  'csv',
+  'json',
+]);
 /** the account's tag the Companion keeps (never an e-mail or the account id): companionAccountTag */
 export const ACCOUNT_TAG_RE = /^[0-9a-f]{64}$/;
 const VERSION_RE = /^[0-9A-Za-z.+-]{1,40}$/;
@@ -255,6 +293,38 @@ export const companionAccountTag = (account: string, origin: string): string => 
 
 /** the name a page keeps its pairing token under in DeviceSecrets */
 export const companionSecretName = (account: string, origin: string): string => `${account}|companion:${origin}`;
+
+/** the text a hello's `sig` covers: one field per line (os "-" when absent); the port is the one the page called */
+export const companionHelloMessage = (
+  h: Pick<CompanionHello, 'app' | 'api' | 'version' | 'os' | 'paired'>,
+  origin: string,
+  port: number,
+  nonce: string,
+): string =>
+  [COMPANION_HELLO_DOMAIN, origin, String(port), nonce, h.app, String(h.api), h.version, h.os ?? '-', String(h.paired)].join('\n');
+
+/** base64url (no padding) → bytes, or null */
+export function fromBase64Url(text: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;
+  const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
+  return fromBase64(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+}
+
+/** what the learner compares on the page and in the Helper's pairing dialog: the first 8 bytes of the SHA-256 of the raw
+    public key, as 4 groups of 4 upper-case hex digits ("3F2A 91C0 7B1E 0D44"); null when the key is not one */
+export function companionKeyFingerprint(key: string): string | null {
+  const raw = COMPANION_KEY_RE.test(key) ? fromBase64Url(key) : null;
+  if (!raw || raw.length !== 32) return null;
+  const h = sha256Hex(raw).slice(0, 16).toUpperCase();
+  return [0, 4, 8, 12].map(i => h.slice(i, i + 4)).join(' ');
+}
+
+/** does /v1/files write a file of this name (its extension is one of COMPANION_FILE_EXTS, case-insensitive) */
+export function companionFileExtOk(path: string): boolean {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  return dot > 0 && COMPANION_FILE_EXTS.includes(name.slice(dot + 1).toLowerCase());
+}
 
 /** the task folder inside a grant: "<subject>/<folder or activity id>" */
 export const localTaskFolder = (subject: string, activity: string, folder?: string): string => `${subject}/${folder ?? activity}`;
@@ -326,6 +396,7 @@ export function localFileRequestProblem(v: unknown): string | null {
   if (!(typeof v.grant === 'string' && GRANT_ID_RE.test(v.grant))) return 'grant';
   if (!safePath(v.folder)) return 'folder';
   if (!safePath(v.path)) return 'path';
+  if (!companionFileExtOk(v.path)) return `path: a starting file (${COMPANION_FILE_EXTS.join(', ')})`;
   if (!(typeof v.publisher === 'string' && PUBLISHER_RE.test(v.publisher))) return 'publisher';
   if (!(typeof v.subject === 'string' && SUBJECT_RE.test(v.subject))) return 'subject';
   if (!(typeof v.sha256 === 'string' && SHA256_RE.test(v.sha256))) return 'sha256';
@@ -360,6 +431,8 @@ export function readHello(v: unknown): CompanionHello | null {
     version: v.version,
     paired: v.paired,
     ...((LOCAL_OSES as readonly unknown[]).includes(v.os) ? { os: v.os as LocalOs } : {}),
+    ...(typeof v.key === 'string' && COMPANION_KEY_RE.test(v.key) ? { key: v.key } : {}),
+    ...(typeof v.sig === 'string' && COMPANION_SIG_RE.test(v.sig) ? { sig: v.sig } : {}),
   };
 }
 
@@ -403,7 +476,11 @@ export function readEvents(v: unknown): CompanionEvent[] | null {
   for (const e of (v as unknown[]).slice(0, COMPANION_LIM.events)) {
     if (!isObj(e) || !(typeof e.seq === 'number' && Number.isInteger(e.seq) && e.seq > 0) || typeof e.at !== 'number') continue;
     const base = { seq: e.seq, at: e.at };
-    if (e.kind === 'consent' && (e.about === 'addin' || e.about === 'grant') && (e.outcome === 'allowed' || e.outcome === 'denied')) {
+    if (
+      e.kind === 'consent' &&
+      (e.about === 'addin' || e.about === 'grant') &&
+      (e.outcome === 'allowed' || e.outcome === 'denied' || e.outcome === 'failed')
+    ) {
       const grant = readGrant(e.grant);
       out.push({ ...base, kind: 'consent', about: e.about, outcome: e.outcome, ...(grant ? { grant } : {}) });
     } else if (
@@ -565,6 +642,8 @@ export function companionSchema(): Json {
     'x-origins': [...COMPANION_ORIGINS],
     'x-limits': { ...COMPANION_LIM },
     'x-errors': { ...COMPANION_WIRE_ERRORS },
+    'x-file-exts': [...COMPANION_FILE_EXTS],
+    'x-hello-domain': COMPANION_HELLO_DOMAIN,
     $defs: {
       hello: o(
         {
@@ -573,6 +652,8 @@ export function companionSchema(): Json {
           version: s(VERSION_RE),
           os: enumOf(LOCAL_OSES),
           paired: { type: 'boolean' },
+          key: s(COMPANION_KEY_RE),
+          sig: s(COMPANION_SIG_RE),
         },
         ['app', 'api', 'version', 'paired'],
       ),
@@ -630,7 +711,7 @@ export function companionSchema(): Json {
           at: { type: 'integer' },
           kind: enumOf(COMPANION_EVENT_KINDS),
           about: enumOf(['addin', 'grant']),
-          outcome: enumOf(['allowed', 'denied']),
+          outcome: enumOf(['allowed', 'denied', 'failed']),
           grant,
           program: enumOf(LOCAL_PROGRAM_IDS),
           state: enumOf(BRIDGE_STATES),

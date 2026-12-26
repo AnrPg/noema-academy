@@ -7,10 +7,10 @@
 name: ci
 on:
   pull_request:
-    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/wireshark/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
+    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
   push:
     branches: [main]
-    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/wireshark/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
+    paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/sql/**', 'cloud/runner/images/**', 'cloud/supabase.sql', 'index.html', 'companion/schema/**', 'companion/tests/schema.test.mjs', 'companion/fusion-addin/fakes/bracket-snapshot.json', '.github/workflows/ci.yml']
   workflow_dispatch: {}
 permissions: { contents: read }
 concurrency:   # a newer push to the same pull request cancels the run still going for the older one

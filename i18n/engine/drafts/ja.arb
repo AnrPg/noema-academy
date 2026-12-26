@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "しくみと読み取る内容",
   "engine.act.tool.local.devices.howText": "Noema Helper は、お使いのコンピューター上の小さな無料アプリです。サイトが接続できるのは、6 桁のコードでペアリングした後だけです。読むのは確認に必要なものだけで、確認を押したときに、選んだフォルダーの中だけを読みます。Fusion のデザインは Noema アドインを通じて読みます。ペアリングはいつでもここか Helper で解除できます。",
   "engine.act.tool.local.devices.placesTitle": "{program} の課題を行う場所",
-  "engine.act.tool.local.devices.placesNone": "{program} の課題をどこで行うか尋ねたコースはまだありません。"
+  "engine.act.tool.local.devices.placesNone": "{program} の課題をどこで行うか尋ねたコースはまだありません。",
+  "engine.act.tool.local.files.placing": "開始ファイルを {folder} に置いています…",
+  "engine.act.tool.local.files.done": "開始ファイルは {folder} にあります: {files}。",
+  "engine.act.tool.local.files.own": "開始ファイル ({files}) を {folder} に置いてください。このコースは公開されていないため、Noema Helper はダウンロードできません。",
+  "engine.act.tool.local.files.failed": "開始ファイルを {folder} に置けませんでした。もう一度お試しください。",
+  "engine.act.tool.local.files.unsupported": "この Noema Helper は開始ファイルをダウンロードできません。最新の Noema Helper をダウンロードするか、{files} を自分で {folder} に置いてください。",
+  "engine.act.tool.local.files.bad": "開始ファイルが完全に届かなかったため、保存しませんでした。もう一度お試しください。",
+  "engine.act.tool.local.files.missing": "{file} が {folder} にありません。そこに置いてから、もう一度お試しください。",
+  "engine.act.tool.local.open": "{program} で開く",
+  "engine.act.tool.local.opened": "{file} を {program} で開いています。",
+  "engine.act.tool.local.blk.refusedTitle": "この Noema Helper はこのサイトでは使えません",
+  "engine.act.tool.local.blk.refusedText": "このコンピューターの Noema Helper は応答しましたが、{site} 以外のサイト用に作られています。このページから Noema Helper をダウンロードして開き、「もう一度試す」を押してください。",
+  "engine.act.tool.local.blk.refusedBtn": "Noema Helper をダウンロード",
+  "engine.act.tool.local.blk.osTitle": "{program} は {os} では動きません",
+  "engine.act.tool.local.blk.osText": "{program} が動くのは {systems} だけです。そのようなコンピューターでこの課題を行うか、今はスキップしてください。",
+  "engine.act.tool.local.blk.addinFailed": "アドインをインストールできませんでした。Fusion を閉じてから、もう一度お試しください。",
+  "engine.act.tool.local.setup.refused": "このコンピューターの Noema Helper はこのサイトでは使えません。このページからダウンロードして開き、もう一度「接続」を押してください。",
+  "engine.act.tool.local.setup.keyText": "Noema Helper の鍵: {fingerprint}。Helper のウィンドウに表示されたものと同じはずです。違う場合はコードを入力しないでください。"
 }

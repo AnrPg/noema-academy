@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "Nasıl çalışır ve neyi okur",
   "engine.act.tool.local.devices.howText": "Noema Helper bilgisayarınızda küçük, ücretsiz bir uygulamadır. Bir site ona ancak 6 haneli kodla eşledikten sonra ulaşır. Yalnızca bir kontrolün gerektirdiğini, Kontrol et’e bastığınızda ve yalnızca seçtiğiniz klasörlerde okur; Fusion tasarımlarını Noema eklentisi aracılığıyla okur. Eşlemeyi istediğiniz zaman burada veya Helper’da kaldırabilirsiniz.",
   "engine.act.tool.local.devices.placesTitle": "{program} görevlerini nerede yapıyorsunuz",
-  "engine.act.tool.local.devices.placesNone": "Henüz hiçbir kurs {program} görevlerini nerede yaptığınızı sormadı."
+  "engine.act.tool.local.devices.placesNone": "Henüz hiçbir kurs {program} görevlerini nerede yaptığınızı sormadı.",
+  "engine.act.tool.local.files.placing": "Başlangıç dosyaları {folder} içine konuyor…",
+  "engine.act.tool.local.files.done": "Başlangıç dosyaları {folder} içinde: {files}.",
+  "engine.act.tool.local.files.own": "Başlangıç dosyalarını ({files}) {folder} içine koyun. Bu kurs yayımlanmadığı için Noema Helper onları indiremez.",
+  "engine.act.tool.local.files.failed": "Başlangıç dosyaları {folder} içine konamadı. Tekrar deneyin.",
+  "engine.act.tool.local.files.unsupported": "Bu Noema Helper başlangıç dosyalarını indiremiyor. En yeni Noema Helper’ı indirin ya da {files} dosyalarını kendiniz {folder} içine koyun.",
+  "engine.act.tool.local.files.bad": "Bir başlangıç dosyası eksiksiz gelmediği için saklanmadı. Tekrar deneyin.",
+  "engine.act.tool.local.files.missing": "{file}, {folder} içinde yok. Oraya koyun, sonra tekrar deneyin.",
+  "engine.act.tool.local.open": "{program} ile aç",
+  "engine.act.tool.local.opened": "{file}, {program} ile açılıyor.",
+  "engine.act.tool.local.blk.refusedTitle": "Bu Noema Helper bu siteyle çalışmıyor",
+  "engine.act.tool.local.blk.refusedText": "Bu bilgisayardaki Noema Helper yanıt verdi ama {site} dışındaki siteler için yapılmış. Noema Helper’ı bu sayfadan indirin, açın, sonra Tekrar dene’ye basın.",
+  "engine.act.tool.local.blk.refusedBtn": "Noema Helper’ı indir",
+  "engine.act.tool.local.blk.osTitle": "{program}, {os} üzerinde çalışmaz",
+  "engine.act.tool.local.blk.osText": "{program} yalnızca {systems} üzerinde çalışır. Bu görevi böyle bir bilgisayarda yapın ya da şimdilik atlayın.",
+  "engine.act.tool.local.blk.addinFailed": "Eklenti kurulamadı. Fusion’ı kapatın, sonra tekrar deneyin.",
+  "engine.act.tool.local.setup.refused": "Bu bilgisayardaki Noema Helper bu siteyle çalışmıyor. Onu bu sayfadan indirin, açın, sonra yeniden Bağlan’a basın.",
+  "engine.act.tool.local.setup.keyText": "Noema Helper’ın anahtarı: {fingerprint}. Helper’ın penceresindekiyle aynı olmalı; değilse kodu yazmayın."
 }

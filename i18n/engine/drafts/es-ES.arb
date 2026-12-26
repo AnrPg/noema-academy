@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "Cómo funciona y qué lee",
   "engine.act.tool.local.devices.howText": "Noema Helper es una pequeña app gratuita en tu ordenador. Un sitio solo llega a ella después de que la vincules con el código de 6 cifras. Solo lee lo que necesita una comprobación, cuando pulsas Comprobar, y solo en las carpetas que eliges; los diseños de Fusion los lee a través del complemento de Noema. Puedes desvincular en cualquier momento, aquí o en el Helper.",
   "engine.act.tool.local.devices.placesTitle": "Dónde haces las tareas de {program}",
-  "engine.act.tool.local.devices.placesNone": "Ningún curso ha preguntado aún dónde haces sus tareas de {program}."
+  "engine.act.tool.local.devices.placesNone": "Ningún curso ha preguntado aún dónde haces sus tareas de {program}.",
+  "engine.act.tool.local.files.placing": "Poniendo los archivos iniciales en {folder}…",
+  "engine.act.tool.local.files.done": "Los archivos iniciales están en {folder}: {files}.",
+  "engine.act.tool.local.files.own": "Pon los archivos iniciales ({files}) en {folder}. Este curso no está publicado, así que Noema Helper no puede descargarlos.",
+  "engine.act.tool.local.files.failed": "No se pudieron poner los archivos iniciales en {folder}. Vuelve a intentarlo.",
+  "engine.act.tool.local.files.unsupported": "Este Noema Helper no puede descargar archivos iniciales. Descarga el Noema Helper más reciente o pon tú mismo {files} en {folder}.",
+  "engine.act.tool.local.files.bad": "Un archivo inicial no llegó completo, así que no se guardó. Vuelve a intentarlo.",
+  "engine.act.tool.local.files.missing": "{file} no está en {folder}. Ponlo ahí y vuelve a intentarlo.",
+  "engine.act.tool.local.open": "Abrir en {program}",
+  "engine.act.tool.local.opened": "{file} se está abriendo en {program}.",
+  "engine.act.tool.local.blk.refusedTitle": "Este Noema Helper no funciona con este sitio",
+  "engine.act.tool.local.blk.refusedText": "El Noema Helper de este ordenador ha respondido, pero está hecho para otros sitios, no para {site}. Descarga Noema Helper desde esta página, ábrelo y pulsa Reintentar.",
+  "engine.act.tool.local.blk.refusedBtn": "Descargar Noema Helper",
+  "engine.act.tool.local.blk.osTitle": "{program} no funciona en {os}",
+  "engine.act.tool.local.blk.osText": "{program} solo funciona en {systems}. Haz esta tarea en un ordenador así o sáltala por ahora.",
+  "engine.act.tool.local.blk.addinFailed": "No se pudo instalar el complemento. Cierra Fusion y vuelve a intentarlo.",
+  "engine.act.tool.local.setup.refused": "El Noema Helper de este ordenador no funciona con este sitio. Descárgalo desde esta página, ábrelo y vuelve a pulsar Conectar.",
+  "engine.act.tool.local.setup.keyText": "Clave de Noema Helper: {fingerprint}. Debe ser la misma que en la ventana del Helper; si no lo es, no escribas el código."
 }

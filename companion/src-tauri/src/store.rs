@@ -50,6 +50,9 @@ pub struct Data {
     pub grants: Vec<GrantRecord>,
     #[serde(default)]
     pub settings: Settings,
+    /// the sha256 of the starting files the Companion wrote (files.rs: only these may be replaced), newest last
+    #[serde(default)]
+    pub downloaded: Vec<String>,
 }
 
 enum Backend {

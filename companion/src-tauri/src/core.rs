@@ -10,6 +10,7 @@ use serde::Serialize;
 use crate::bridge::BridgeHub;
 use crate::error::{ApiError, ApiResult};
 use crate::events::{Audience, EventLog};
+use crate::identity::{hello_message, Identity};
 use crate::limits::*;
 use crate::origin::Origins;
 use crate::pair::{Finish, Pairings, PendingPair};
@@ -38,6 +39,8 @@ pub struct Config {
     pub test_addin_base: Option<PathBuf>,
     /// debug builds: pretend Fusion is supported here (the Linux e2e, with a fake add-in)
     pub test_fusion: bool,
+    /// debug builds' headless mode: take the learner's answers and the test's knobs from stdin (headless.rs `--control`)
+    pub control: bool,
 }
 
 /// What needs the learner (the window comes forward, or the headless mode answers).
@@ -140,6 +143,10 @@ pub struct Core {
     bridge: OnceLock<Arc<BridgeHub>>,
     sink: OnceLock<AttentionSink>,
     blender_seen: Mutex<Option<FoundBlender>>,
+    /// the key that signs every hello (review C4)
+    pub identity: Identity,
+    /// the first Companion port was taken by another program when the API started (the window and the tray warn)
+    pub port_taken: std::sync::atomic::AtomicBool,
 }
 
 const BRIDGE_SECRET: &str = "bridge-secret";
@@ -150,7 +157,13 @@ impl Core {
             Some(d) => (Store::file(d)?, Secrets::system(d.clone())),
             None => (Store::memory(), Secrets::memory()),
         };
+        let identity = Identity::load_or_make(&secrets).unwrap_or_else(|e| {
+            tracing::error!("the hello key could not be kept ({e}); pages must pair again after each start");
+            Identity::ephemeral()
+        });
         let core = Arc::new(Self {
+            identity,
+            port_taken: std::sync::atomic::AtomicBool::new(false),
             origins: Origins::new(&cfg.test_origins),
             cfg,
             port: AtomicU16::new(0),
@@ -245,7 +258,11 @@ impl Core {
 
     // ---------------------------------------------------------------------------------------------------------- hello
 
-    pub fn hello(&self, origin: &str, account_tag: Option<&str>, bearer: Option<&str>) -> ApiResult<Hello> {
+    /// `GET /v1/hello`: who answers, signed over the page's `nonce` with the Companion's key (identity.rs).
+    pub fn hello(&self, origin: &str, account_tag: Option<&str>, bearer: Option<&str>, nonce: Option<&str>) -> ApiResult<Hello> {
+        if nonce.is_some_and(|n| !valid_nonce(n)) {
+            return Err(ApiError::invalid("the nonce is 32 hex"));
+        }
         self.per_origin.hit(origin, now_ms()).map_err(ApiError::rate_limited)?;
         let paired = match bearer {
             Some(_) => self.authenticate(origin, bearer).is_ok(),
@@ -253,13 +270,19 @@ impl Core {
                 account_tag.is_some_and(|a| self.store.read(|d| d.pairs.iter().any(|p| p.origin == origin && p.account_tag == a)))
             }
         };
-        Ok(Hello {
+        let mut h = Hello {
             app: APP_NAME.into(),
             api: API_VERSION,
             version: env!("CARGO_PKG_VERSION").into(),
             os: Some(Os::this()),
             paired,
-        })
+            key: Some(self.identity.public().to_string()),
+            sig: None,
+        };
+        if let Some(n) = nonce {
+            h.sig = Some(self.identity.sign(&hello_message(&h, origin, self.port(), n)));
+        }
+        Ok(h)
     }
 
     // ---------------------------------------------------------------------------------------------------------- pairing
@@ -300,12 +323,30 @@ impl Core {
                     last_used_at: now,
                 };
                 self.store.update(|d| {
-                    d.pairs.retain(|p| !(p.origin == origin && p.account_tag == req.account_tag));
+                    // several browsers (or profiles) of one account pair on their own (review C18): each has its token;
+                    // past PAIRS_PER_ACCOUNT the one of this account used least recently goes (its grants stay: they are
+                    // the account's)
+                    let mine = |p: &PairRecord| p.origin == origin && p.account_tag == req.account_tag;
+                    while d.pairs.iter().filter(|p| mine(p)).count() >= PAIRS_PER_ACCOUNT {
+                        if let Some(i) = d
+                            .pairs
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, p)| mine(p))
+                            .min_by_key(|(_, p)| p.last_used_at)
+                            .map(|(i, _)| i)
+                        {
+                            d.pairs.remove(i);
+                        }
+                    }
                     while d.pairs.len() >= PAIRS_MAX {
                         // the one used least recently goes
                         if let Some(i) = d.pairs.iter().enumerate().min_by_key(|(_, p)| p.last_used_at).map(|(i, _)| i) {
                             let gone = d.pairs.remove(i);
-                            d.grants.retain(|g| !(g.origin == gone.origin && g.account_tag == gone.account_tag));
+                            let left = d.pairs.iter().any(|p| p.origin == gone.origin && p.account_tag == gone.account_tag);
+                            if !left {
+                                d.grants.retain(|g| !(g.origin == gone.origin && g.account_tag == gone.account_tag));
+                            }
                         }
                     }
                     d.pairs.push(rec);
@@ -354,14 +395,20 @@ impl Core {
         let gone = self.store.update(|d| {
             let i = d.pairs.iter().position(|p| p.id == pair_id)?;
             let p = d.pairs.remove(i);
-            d.grants.retain(|g| !(g.origin == p.origin && g.account_tag == p.account_tag));
+            // the account's folders go with its last pairing on this computer
+            if !d.pairs.iter().any(|x| x.origin == p.origin && x.account_tag == p.account_tag) {
+                d.grants.retain(|g| !(g.origin == p.origin && g.account_tag == p.account_tag));
+            }
             Some(Caller { pair_id: p.id, origin: p.origin, account_tag: p.account_tag })
         });
         if let Some(c) = &gone {
-            self.requests
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .retain(|r| !(r.view.origin == c.origin && r.account_tag == c.account_tag));
+            let left = self.store.read(|d| d.pairs.iter().any(|p| p.origin == c.origin && p.account_tag == c.account_tag));
+            if !left {
+                self.requests
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .retain(|r| !(r.view.origin == c.origin && r.account_tag == c.account_tag));
+            }
             self.attention(Attention::Changed);
         }
         gone
@@ -532,40 +579,55 @@ impl Core {
         if state == BridgeState::Installed {
             return Ok(Addin { state: AddinState::Installed });
         }
+        if self.bridge_port.load(Ordering::Relaxed) == 0 {
+            // an add-in told port 0 could never dial: ask only once the bridge listens (a restart of the Helper)
+            return Err(ApiError::internal("the bridge has no port this run: restart the Noema Helper"));
+        }
         self.add_request(c, RequestKind::Addin { update: state == BridgeState::Outdated })?;
         Ok(Addin { state: AddinState::Pending })
     }
 
     /// The learner's answer to the add-in's consent (the window, or the headless test mode).
     pub fn answer_addin(self: &Arc<Self>, id: &str, allow: bool) -> bool {
-        let Some(q) = self.take_request(id) else { return false };
+        self.answer_addin_outcome(id, allow).is_some()
+    }
+
+    /// As answer_addin, with what came of it (the Helper's dialog says it: installed, or "close Fusion and try again").
+    pub fn answer_addin_outcome(self: &Arc<Self>, id: &str, allow: bool) -> Option<Outcome> {
+        let q = self.take_request(id)?;
         if !matches!(q.view.kind, RequestKind::Addin { .. }) {
             self.requests.lock().unwrap_or_else(|e| e.into_inner()).push(q);
-            return false;
+            return None;
         }
-        // an install that failed is told as "denied" (the contract has allowed/denied only); the log says why
+        // an install that failed is `failed` (review C11: the learner said yes; usually Fusion holds the folder open, so
+        // "close Fusion and try again"); the log says why
         let outcome = if !allow {
             Outcome::Denied
         } else {
             let port = self.bridge_port.load(Ordering::Relaxed);
-            match self.secrets.get_or_make(BRIDGE_SECRET) {
-                Ok(secret) => match fusion::install(&self.fusion_dirs(), port, &secret) {
-                    Ok(_) => Outcome::Allowed,
+            if port == 0 {
+                tracing::error!("add-in install refused: the bridge has no port this run");
+                Outcome::Failed
+            } else {
+                match self.secrets.get_or_make(BRIDGE_SECRET) {
+                    Ok(secret) => match fusion::install(&self.fusion_dirs(), port, &secret) {
+                        Ok(_) => Outcome::Allowed,
+                        Err(e) => {
+                            tracing::error!("add-in install failed: {e}");
+                            Outcome::Failed
+                        }
+                    },
                     Err(e) => {
-                        tracing::error!("add-in install failed: {e}");
-                        Outcome::Denied
+                        tracing::error!("no bridge secret: {e}");
+                        Outcome::Failed
                     }
-                },
-                Err(e) => {
-                    tracing::error!("no bridge secret: {e}");
-                    Outcome::Denied
                 }
             }
         };
         let to = Audience::Account { origin: q.view.origin, account_tag: q.account_tag };
         self.events.push(to, EventBody::Consent { about: ConsentAbout::Addin, outcome, grant: None }, now_ms());
         self.attention(Attention::Changed);
-        true
+        Some(outcome)
     }
 
     // ---------------------------------------------------------------------------------------------------------- grants
@@ -713,6 +775,12 @@ impl Core {
                 Ok(Observed { line })
             }
             ProgramId::Blender => {
+                // a missing program is said first, as for Fusion (the contract: before the request's own fields)
+                let (bin, v) =
+                    self.blender().await.ok_or_else(|| ApiError::program_missing("Blender was not found on this computer"))?;
+                if !v.is_some_and(blender::version_ok) {
+                    return Err(ApiError::program_missing("this Blender is older than 4.2"));
+                }
                 let grant =
                     req.grant.as_deref().ok_or_else(|| ApiError::invalid("grant: the id of a folder the learner picked"))?;
                 let folder =
@@ -738,11 +806,6 @@ impl Core {
                     }
                 }
                 let _g = self.probes.try_lock(ProgramId::Blender)?;
-                let (bin, v) =
-                    self.blender().await.ok_or_else(|| ApiError::program_missing("Blender was not found on this computer"))?;
-                if !v.is_some_and(blender::version_ok) {
-                    return Err(ApiError::program_missing("this Blender is older than 4.2"));
-                }
                 let line = blender::probe(&bin, &home, &req.nonce, &targets, budget(req.ms, BLENDER_MS)).await?;
                 Ok(Observed { line })
             }
@@ -769,8 +832,13 @@ impl Core {
         if !paths::valid_relative(&req.folder) || !paths::valid_relative(&req.path) {
             return Err(ApiError::invalid("folder and path are safe relative paths"));
         }
+        if !crate::files::ext_ok(&req.path) {
+            return Err(ApiError::invalid("the Companion writes only the programs' own files (.blend, textures, meshes)"));
+        }
         let target = paths::resolve_for_write(&root, &format!("{}/{}", req.folder, req.path))?;
-        crate::files::fetch(
+        let ledger = self.store.read(|d| d.downloaded.clone());
+        let ours = move |h: &str| ledger.iter().any(|x| x == h);
+        let wrote = crate::files::fetch(
             &self.http,
             &base,
             &req.publisher,
@@ -779,8 +847,18 @@ impl Core {
             req.bytes,
             &target,
             req.replace.unwrap_or(false),
+            &ours,
         )
         .await?;
+        if wrote {
+            self.store.update(|d| {
+                if !d.downloaded.contains(&req.sha256) {
+                    d.downloaded.push(req.sha256.clone());
+                }
+                let over = d.downloaded.len().saturating_sub(DOWNLOADS_KEPT);
+                d.downloaded.drain(..over);
+            });
+        }
         Ok(())
     }
 
@@ -844,15 +922,128 @@ pub fn valid_version(v: &str) -> bool {
     (1..=40).contains(&v.len()) && v.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'+' | b'-'))
 }
 
-/// A grant may not be a whole drive, the file system's root or the home folder itself (a folder of its own, §4).
+/// A grant may not be a whole drive, the file system's root, the home folder itself or one of its parents (a folder of its
+/// own, §4), nor a hidden or system folder (review C25): a dot-folder under the home folder (`~/.ssh`, `~/.config`), the
+/// programs' own data (`~/Library`, `%APPDATA%`, `%LOCALAPPDATA%`, `~/.local/share`), or a system folder outside the home
+/// folder (`/etc`, `C:\Windows`, `/Applications`, `C:\Program Files`).
 pub fn too_wide(p: &std::path::Path) -> bool {
     if p.parent().is_none() {
         return true;
     }
-    if let Some(h) = dirs::home_dir().and_then(|h| paths::dunce_canonicalize(&h).ok()) {
-        if paths::inside(p, &h) {
+    let home = dirs::home_dir().and_then(|h| paths::dunce_canonicalize(&h).ok());
+    if let Some(h) = &home {
+        if paths::inside(p, h) {
             return true;
         }
     }
-    false
+    // a hidden folder of the home folder (~/.ssh, ~/.config/…), at any depth under it
+    if let Some(h) = &home {
+        if let Ok(rel) = p.strip_prefix(h) {
+            if rel.components().any(|c| matches!(c, std::path::Component::Normal(n) if n.to_string_lossy().starts_with('.'))) {
+                return true;
+            }
+        }
+    }
+    let app_data = [dirs::data_dir(), dirs::data_local_dir(), dirs::config_dir(), dirs::cache_dir()]
+        .into_iter()
+        .flatten()
+        .chain(home.iter().map(|h| h.join("Library")))
+        .filter_map(|d| paths::dunce_canonicalize(&d).ok());
+    for d in app_data {
+        // inside the programs' data, or one of its parents
+        if paths::inside(&d, p) || paths::inside(p, &d) {
+            return true;
+        }
+    }
+    // outside the home folder: a folder of a data drive or volume, never the system's own
+    home.as_ref().is_none_or(|h| !paths::inside(h, p)) && system_folder(p)
+}
+
+/// A folder of the operating system or of installed programs (its first part under the root or the drive).
+fn system_folder(p: &std::path::Path) -> bool {
+    let top = p.components().find_map(|c| match c {
+        std::path::Component::Normal(n) => Some(n.to_string_lossy().to_ascii_lowercase()),
+        _ => None,
+    });
+    const SYSTEM: &[&str] = &[
+        // POSIX and macOS
+        "bin",
+        "boot",
+        "dev",
+        "etc",
+        "lib",
+        "lib32",
+        "lib64",
+        "libx32",
+        "proc",
+        "sbin",
+        "sys",
+        "usr",
+        "system",
+        "library",
+        "applications",
+        // Windows
+        "windows",
+        "program files",
+        "program files (x86)",
+        "programdata",
+    ];
+    top.is_some_and(|t| SYSTEM.contains(&t.as_str()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn too_wide_refuses_roots_home_hidden_app_data_and_system_folders() {
+        let home = dirs::home_dir().and_then(|h| paths::dunce_canonicalize(&h).ok()).unwrap();
+        assert!(too_wide(std::path::Path::new("/")));
+        assert!(too_wide(&home));
+        assert!(too_wide(&home.join(".ssh")), "a hidden folder of the home folder");
+        assert!(too_wide(&home.join(".config/noema")), "under a hidden folder");
+        assert!(!too_wide(&home.join("Noema")), "a folder of its own");
+        assert!(!too_wide(&home.join("Noema/blender")));
+        if let Some(d) = dirs::data_local_dir() {
+            assert!(too_wide(&d), "the programs' data");
+            assert!(too_wide(&d.join("x")));
+        }
+        if cfg!(unix) {
+            assert!(too_wide(std::path::Path::new("/etc")));
+            assert!(too_wide(std::path::Path::new("/usr/share")));
+            let t = tempfile::tempdir().unwrap();
+            let t = paths::dunce_canonicalize(t.path()).unwrap();
+            assert!(!too_wide(&t), "a temporary folder (tests) may be granted");
+        }
+        if cfg!(windows) {
+            assert!(too_wide(std::path::Path::new(r"C:\Windows\System32")));
+            assert!(too_wide(std::path::Path::new(r"C:\Program Files\Blender Foundation")));
+            assert!(!too_wide(std::path::Path::new(r"D:\Courses")));
+        }
+    }
+
+    #[test]
+    fn a_signed_hello_and_several_pairings_per_account() {
+        let core = Core::new(Config::default()).unwrap();
+        let o = crate::limits::ORIGINS[0];
+        let h = core.hello(o, None, None, Some(&"0".repeat(32))).unwrap();
+        assert_eq!(h.key.as_deref(), Some(core.identity.public()));
+        assert_eq!(h.sig.as_ref().map(String::len), Some(86));
+        assert!(core.hello(o, None, None, None).unwrap().sig.is_none(), "no nonce, nothing to sign");
+        assert_eq!(core.hello(o, None, None, Some("xyz")).unwrap_err().code, "bad_request");
+        let tag = "a".repeat(64);
+        let pair = |label: &str| {
+            let s = core.pair_start(o, PairStart { device_label: Some(label.into()) }).unwrap();
+            let code = core.pairings.pending(now_ms()).into_iter().find(|p| p.id == s.pairing_id).unwrap().code;
+            core.pair_finish(o, PairFinish { pairing_id: s.pairing_id, code, account_tag: tag.clone() }).unwrap().token
+        };
+        let a = pair("Chrome");
+        let b = pair("Edge");
+        assert!(core.authenticate(o, Some(&a)).is_ok(), "pairing a second browser leaves the first paired");
+        assert!(core.authenticate(o, Some(&b)).is_ok());
+        for i in 0..PAIRS_PER_ACCOUNT {
+            pair(&format!("p{i}"));
+        }
+        assert_eq!(core.devices().len(), PAIRS_PER_ACCOUNT, "at most PAIRS_PER_ACCOUNT per account");
+    }
 }

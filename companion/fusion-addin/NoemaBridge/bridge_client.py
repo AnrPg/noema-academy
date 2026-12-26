@@ -15,7 +15,8 @@ import socket
 import threading
 import time
 
-PROTOCOL = "noema-bridge/1"
+PROTOCOL = "noema-bridge/2"
+VERSION = 2  # the bridge protocol (BRIDGE.md "Versioning")
 HOST = "127.0.0.1"  # loopback only, whatever bridge.json says
 NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
 ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
@@ -27,9 +28,11 @@ HANDSHAKE_S = 5.0  # how long the add-in waits for each line of the handshake (t
 BACKOFF_S = (1, 2, 4, 8, 15, 30)
 
 
-def proof(secret, role, challenge):
-    """HMAC-SHA256 (hex) of `noema-bridge/1 <role> <challenge>` under the bridge secret."""
-    msg = ("%s %s %s" % (PROTOCOL, role, challenge)).encode("utf-8")
+def proof(secret, role, companion_challenge, addin_challenge, port):
+    """HMAC-SHA256 (hex), under the bridge secret, of
+    `noema-bridge/2 <role> <the Companion's challenge> <the add-in's challenge> <the bridge port>`: both challenges and the
+    port the add-in dialled, so a program squatting that port cannot relay the real Companion's challenge from another one."""
+    msg = ("%s %s %s %s %d" % (PROTOCOL, role, companion_challenge, addin_challenge, port)).encode("utf-8")
     return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
 
@@ -182,7 +185,7 @@ class BridgeClient:
         """BRIDGE.md §Handshake: the Companion sends {"challenge"}; the add-in answers with its hello, an HMAC proof and its
         own challenge; the Companion's {"welcome"} must prove the secret too (so a program squatting the port learns
         nothing). No challenge within 5 s, or anything else: the add-in hangs up. The secret never crosses the socket."""
-        hello = {"hello": "fusion", "v": 1, "fusion": self.fusion_version, "addin": self.addin_version}
+        hello = {"hello": "fusion", "v": VERSION, "fusion": self.fusion_version, "addin": self.addin_version}
         sock.settimeout(HANDSHAKE_S)
         try:
             first = json.loads(reader.line())
@@ -192,10 +195,11 @@ class BridgeClient:
         if not isinstance(challenge, str) or not (16 <= len(challenge) <= 256):
             return False
         mine = secrets.token_hex(16)
-        send(sock, dict(hello, proof=proof(cfg["secret"], "fusion", challenge), challenge=mine))
+        port = cfg["port"]
+        send(sock, dict(hello, proof=proof(cfg["secret"], "fusion", challenge, mine, port), challenge=mine))
         reply = json.loads(reader.line())
         welcome = reply.get("welcome") if isinstance(reply, dict) else None
-        return isinstance(welcome, str) and hmac.compare_digest(welcome, proof(cfg["secret"], "companion", mine))
+        return isinstance(welcome, str) and hmac.compare_digest(welcome, proof(cfg["secret"], "companion", challenge, mine, port))
 
     def serve_one(self, sock, raw):
         """One request line → one answer line (unknown ops and bad requests get {"id","error"})."""

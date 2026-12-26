@@ -36,9 +36,11 @@ export type {
     unasked   the browser would ask the learner first: status() does not ask unless `ask` (the first call comes from a click);
     unpaired  a Companion answers, but this site and account are not paired with it (or the pairing ended on either side);
     paired    ready;
-    outdated  the Companion speaks another version of the local API (the page or the Companion must be updated) */
-export type CompanionState = 'absent' | 'blocked' | 'unasked' | 'unpaired' | 'paired' | 'outdated';
-export const COMPANION_STATES: readonly CompanionState[] = ['absent', 'blocked', 'unasked', 'unpaired', 'paired', 'outdated'];
+    outdated  the Companion speaks another version of the local API (the page or the Companion must be updated);
+    refused   a Companion answers but does not serve this site (its build does not list this origin: 403 origin), so the
+              browser's permission cannot help: another build of the Helper can (phase 6 review 1, C9) */
+export type CompanionState = 'absent' | 'blocked' | 'unasked' | 'unpaired' | 'paired' | 'outdated' | 'refused';
+export const COMPANION_STATES: readonly CompanionState[] = ['absent', 'blocked', 'unasked', 'unpaired', 'paired', 'outdated', 'refused'];
 
 export interface CompanionStatus {
   readonly state: CompanionState;
@@ -59,8 +61,12 @@ export interface Companion {
   /** where the page stands; never an error for a Companion that is absent or refuses (that is a state). `ask`: the call
       comes from the learner's click, so the browser may ask for the loopback permission */
   status(opts?: { readonly ask?: boolean }): AsyncResult<CompanionStatus>;
-  /** starts a pairing: the Companion brings its window forward with the site's origin and a 6-digit code */
-  pair(start: { readonly deviceLabel?: string }): AsyncResult<{ readonly pairingId: string; readonly expiresAt?: number }>;
+  /** starts a pairing: the Companion brings its window forward with the site's origin and a 6-digit code; `fingerprint`: the
+      Helper's key as its window shows it ("3F2A 91C0 7B1E 0D44", a Companion that proved its signed hello), shown beside the
+      code field so a code typed for another program is a red flag (phase 6 review 1, C4; an adapter may leave it out) */
+  pair(start: {
+    readonly deviceLabel?: string;
+  }): AsyncResult<{ readonly pairingId: string; readonly expiresAt?: number; readonly fingerprint?: string }>;
   /** the code the learner typed: the token is kept on this device only (companion.pair_code: wrong, params.left;
       companion.pair_expired: expired, locked after 5 wrong codes, or unknown) */
   confirm(pairingId: string, code: string): AsyncResult<CompanionLink>;

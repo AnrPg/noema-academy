@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "Si funksionon dhe çfarë lexon",
   "engine.act.tool.local.devices.howText": "Noema Helper është një aplikacion i vogël falas në kompjuterin tuaj. Një sajt e arrin vetëm pasi ta çiftoni me kodin me 6 shifra. Lexon vetëm atë që i duhet një kontrolli, kur shtypni Kontrollo, dhe vetëm në dosjet që zgjidhni; projektet e Fusion i lexon përmes shtesës Noema. Mund ta hiqni çiftimin në çdo kohë, këtu ose te Helper.",
   "engine.act.tool.local.devices.placesTitle": "Ku i bëni detyrat me {program}",
-  "engine.act.tool.local.devices.placesNone": "Asnjë kurs nuk ka pyetur ende ku i bëni detyrat e tij me {program}."
+  "engine.act.tool.local.devices.placesNone": "Asnjë kurs nuk ka pyetur ende ku i bëni detyrat e tij me {program}.",
+  "engine.act.tool.local.files.placing": "Skedarët fillestarë po vendosen te {folder}…",
+  "engine.act.tool.local.files.done": "Skedarët fillestarë janë te {folder}: {files}.",
+  "engine.act.tool.local.files.own": "Vendosni skedarët fillestarë ({files}) te {folder}. Ky kurs nuk është publikuar, prandaj Noema Helper nuk mund t’i shkarkojë.",
+  "engine.act.tool.local.files.failed": "Skedarët fillestarë nuk u vendosën dot te {folder}. Provoni përsëri.",
+  "engine.act.tool.local.files.unsupported": "Ky Noema Helper nuk mund të shkarkojë skedarë fillestarë. Shkarkoni Noema Helper më të ri, ose vendosni vetë {files} te {folder}.",
+  "engine.act.tool.local.files.bad": "Një skedar fillestar nuk mbërriti i plotë, prandaj nuk u mbajt. Provoni përsëri.",
+  "engine.act.tool.local.files.missing": "{file} nuk është te {folder}. Vendoseni atje, pastaj provoni përsëri.",
+  "engine.act.tool.local.open": "Hape në {program}",
+  "engine.act.tool.local.opened": "{file} po hapet në {program}.",
+  "engine.act.tool.local.blk.refusedTitle": "Ky Noema Helper nuk punon me këtë sajt",
+  "engine.act.tool.local.blk.refusedText": "Noema Helper në këtë kompjuter u përgjigj, por është bërë për sajte të tjera, jo për {site}. Shkarkoni Noema Helper nga kjo faqe, hapeni, pastaj shtypni Provo përsëri.",
+  "engine.act.tool.local.blk.refusedBtn": "Shkarko Noema Helper",
+  "engine.act.tool.local.blk.osTitle": "{program} nuk punon në {os}",
+  "engine.act.tool.local.blk.osText": "{program} punon vetëm në {systems}. Bëjeni këtë detyrë në një kompjuter të tillë, ose kapërcejeni tani për tani.",
+  "engine.act.tool.local.blk.addinFailed": "Shtesa nuk u instalua dot. Mbyllni Fusion, pastaj provoni përsëri.",
+  "engine.act.tool.local.setup.refused": "Noema Helper në këtë kompjuter nuk punon me këtë sajt. Shkarkojeni nga kjo faqe, hapeni, pastaj shtypni përsëri Lidhu.",
+  "engine.act.tool.local.setup.keyText": "Çelësi i Noema Helper: {fingerprint}. Duhet të jetë i njëjtë me atë në dritaren e Helper; nëse nuk është, mos e shkruani kodin."
 }

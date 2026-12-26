@@ -2621,5 +2621,22 @@
   "engine.act.tool.local.devices.how": "工作方式与读取内容",
   "engine.act.tool.local.devices.howText": "Noema Helper 是你电脑上的一个免费小应用。只有在你用 6 位代码配对后，网站才能连接它。它只读取检查所需的内容，只在你按下检查时读取，而且只在你选择的文件夹中读取；Fusion 设计通过 Noema 插件读取。你可以随时在这里或在 Helper 中取消配对。",
   "engine.act.tool.local.devices.placesTitle": "你在哪里做 {program} 任务",
-  "engine.act.tool.local.devices.placesNone": "还没有课程询问你在哪里做它的 {program} 任务。"
+  "engine.act.tool.local.devices.placesNone": "还没有课程询问你在哪里做它的 {program} 任务。",
+  "engine.act.tool.local.files.placing": "正在把起始文件放进 {folder}…",
+  "engine.act.tool.local.files.done": "起始文件已在 {folder} 中：{files}。",
+  "engine.act.tool.local.files.own": "请把起始文件（{files}）放进 {folder}。这门课程没有发布，所以 Noema Helper 无法下载它们。",
+  "engine.act.tool.local.files.failed": "无法把起始文件放进 {folder}。请重试。",
+  "engine.act.tool.local.files.unsupported": "这个 Noema Helper 不能下载起始文件。请下载最新的 Noema Helper，或自己把 {files} 放进 {folder}。",
+  "engine.act.tool.local.files.bad": "有一个起始文件没有完整收到，所以没有保留。请重试。",
+  "engine.act.tool.local.files.missing": "{folder} 中没有 {file}。请把它放到那里，然后重试。",
+  "engine.act.tool.local.open": "在 {program} 中打开",
+  "engine.act.tool.local.opened": "正在 {program} 中打开 {file}。",
+  "engine.act.tool.local.blk.refusedTitle": "这个 Noema Helper 不适用于此网站",
+  "engine.act.tool.local.blk.refusedText": "这台电脑上的 Noema Helper 有回应，但它是为 {site} 以外的网站制作的。请从此页面下载 Noema Helper 并打开，然后按“重试”。",
+  "engine.act.tool.local.blk.refusedBtn": "下载 Noema Helper",
+  "engine.act.tool.local.blk.osTitle": "{program} 无法在 {os} 上运行",
+  "engine.act.tool.local.blk.osText": "{program} 只能在 {systems} 上运行。请在这样的电脑上完成此任务，或先跳过。",
+  "engine.act.tool.local.blk.addinFailed": "插件未能安装。请关闭 Fusion，然后重试。",
+  "engine.act.tool.local.setup.refused": "这台电脑上的 Noema Helper 不适用于此网站。请从此页面下载并打开它，然后再按“连接”。",
+  "engine.act.tool.local.setup.keyText": "Noema Helper 的密钥：{fingerprint}。它必须与 Helper 窗口中的相同；如果不同，请不要输入代码。"
 }

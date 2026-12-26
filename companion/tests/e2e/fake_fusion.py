@@ -28,7 +28,7 @@ def timeout_line(nonce):
 
 
 client = bridge_client.BridgeClient(
-    os.path.join(addin, "bridge.json"), "2.0.24518", "1.0.0", answer, timeout_line, log=lambda m: print("FAKE-FUSION log", m, flush=True)
+    os.path.join(addin, "bridge.json"), "2.0.24518", "1.1.0", answer, timeout_line, log=lambda m: print("FAKE-FUSION log", m, flush=True)
 )
 client.start()
 last = None

@@ -6,9 +6,12 @@
  *
  *   <expiry: 8 hex, seconds> <random: 8 hex> <HMAC-SHA256(key, person|activity|expiry|random): its first 16 hex>
  *
- * 32 hex in all, the probes' nonce form (LOCAL_NONCE_RE). Nothing is stored when one is issued; each API keeps the nonces it
- * has taken until they expire (several replicas share the key, not that memory: on two replicas one nonce could be taken
- * twice within its 5 minutes, by its own person, for the same activity — the accepted risk of the terminal's tickets).
+ * 32 hex in all, the probes' nonce form (LOCAL_NONCE_RE). `activity` is what the caller binds it to: learn.check_tool_task
+ * passes "<publisher>|<subject>|<activity id>" (phase 6 review 1, C12), so a nonce of one course's task is refused for
+ * another's. Nothing is stored when one is issued; each API keeps the nonces it has taken until they expire. The replicas
+ * share the key (NOEMA_TOOL_NONCE_SECRET, else NOEMA_RUNNER_SECRET), so a nonce issued by one is taken on another; they do
+ * not share that memory: on two replicas, or across a restart, one nonce could be taken twice within its 5 minutes, by its
+ * own person, for the same task — the accepted risk of the terminal's tickets (docs/adr/083 "Grading a published task").
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { hmacSha256Hex } from '../../../kernel/bytes.ts';

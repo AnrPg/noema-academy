@@ -7,7 +7,13 @@
  * `local-network-access` name is never queried): while the browser would still ask, status() answers `unasked` without a
  * call unless the call comes from the learner's click (`ask`).
  *
- * The port is found by trying COMPANION_PORTS in order (/v1/hello must answer app noema-companion). The pairing token is
+ * The port is found by trying COMPANION_PORTS in order: /v1/hello, asked with a fresh nonce, must answer app noema-companion
+ * SIGNED by the Companion's Ed25519 key over this origin, that port and the nonce (review C4: companionHelloMessage). Before
+ * pairing any key that signs is taken, and pair() gives its fingerprint for the page to show beside the code field (the
+ * Helper's dialog shows the same); confirm() pins that key with the token. Once paired, a hello that is unsigned, wrongly
+ * signed or signed by another key is not the Companion: the port is skipped, and the token goes only to a port whose hello
+ * this page verified within HELLO_FRESH_MS. A program squatting a Companion port thus gets no token, and cannot relay the
+ * real Companion's answer from another port (the port is signed). The pairing token is
  * kept in DeviceSecrets under "<account>|companion:<origin>" (encrypted, never synced) and goes in `Authorization: Bearer`.
  * A 401 from the Companion forgets it (the learner unpaired in the Companion). The Companion's refusals become the codes of
  * src/contracts/companion.ts companionWireError; a fetch that fails is companion.absent; a call that takes longer than its
@@ -20,6 +26,10 @@ import {
   COMPANION_LIM,
   COMPANION_PORTS,
   companionAccountTag,
+  companionHelloMessage,
+  companionKeyFingerprint,
+  fromBase64Url,
+  type CompanionHello,
   companionProbeMs,
   companionSecretName,
   companionWireError,
@@ -60,12 +70,42 @@ export interface CompanionHttpOptions {
   readonly timeout?: (ms: number) => AbortSignal;
   /** the ports to try (default COMPANION_PORTS) */
   readonly ports?: readonly number[];
+  /** checks an Ed25519 signature (default WebCrypto; false on any failure) */
+  readonly verify?: (key: Uint8Array, sig: Uint8Array, msg: Uint8Array) => Promise<boolean>;
+  /** a fresh nonce, 32 hex (default crypto.getRandomValues) */
+  readonly nonce?: () => string;
 }
 
 interface Stored {
   readonly token: string;
   readonly pairedAt: number;
+  /** the Companion's public key, pinned at pairing (a stored pairing without one is from before the signed hello: forgotten) */
+  readonly key: string;
 }
+
+/** how long a verified hello lets the page send its token to that port without asking again */
+export const HELLO_FRESH_MS = 5_000;
+
+/** an Ed25519 signature checked with WebCrypto (Chrome 137+, Edge, Firefox 129+, Safari 17+, Node 22) */
+export async function webCryptoVerify(key: Uint8Array, sig: Uint8Array, msg: Uint8Array): Promise<boolean> {
+  try {
+    const k = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, k, sig as BufferSource, msg as BufferSource);
+  } catch {
+    return false;
+  }
+}
+
+function randomNonce(): string {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** what a port's hello was: the Companion's (signed, with this key), the Companion's refusal of this site, or nothing */
+type Found =
+  | { readonly kind: 'hello'; readonly port: number; readonly hello: CompanionHello; readonly key: string }
+  | { readonly kind: 'refused'; readonly port: number };
 
 const isObj = (v: unknown): v is Readonly<Record<string, unknown>> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -87,7 +127,12 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
   const ports = o.ports ?? COMPANION_PORTS;
   const timeout = o.timeout ?? ((ms: number) => AbortSignal.timeout(ms));
   const permission = o.permission ?? browserLoopbackPermission;
-  let port: number | null = null;
+  const verify = o.verify ?? webCryptoVerify;
+  const nonce = o.nonce ?? randomNonce;
+  /** the port whose signed hello was verified last, with the key it signed with and when */
+  let port: { readonly port: number; readonly key: string; readonly at: number } | null = null;
+  /** the key of the pairing in progress (pair() → confirm()): the one whose fingerprint the page showed */
+  let pairing: { readonly pairingId: string; readonly key: string } | null = null;
   let asked = false;
   const secretName = (): string | null => {
     const a = o.account();
@@ -100,8 +145,8 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
     if (!raw) return null;
     try {
       const v = JSON.parse(raw) as unknown;
-      return isObj(v) && typeof v['token'] === 'string' && typeof v['pairedAt'] === 'number'
-        ? { token: v['token'], pairedAt: v['pairedAt'] }
+      return isObj(v) && typeof v['token'] === 'string' && typeof v['pairedAt'] === 'number' && typeof v['key'] === 'string'
+        ? { token: v['token'], pairedAt: v['pairedAt'], key: v['key'] }
         : null;
     } catch {
       // a value that is not ours: as if there were none (it is replaced at the next pairing)
@@ -149,21 +194,46 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
     }
   }
 
-  /** the port the Companion answers on: the known one, else the first of `ports` whose /v1/hello is the Companion's */
-  async function hello(tag: string | null): Promise<{ port: number; body: unknown; status: number } | null> {
-    const q = tag ? `?accountTag=${tag}` : '';
-    const order = port !== null ? [port, ...ports.filter(x => x !== port)] : [...ports];
+  /** is this hello signed, by `key` when given, over this origin, `p` and `n` */
+  async function signedBy(h: CompanionHello, p: number, n: string, key: string | null): Promise<boolean> {
+    if (!h.key || !h.sig || (key !== null && h.key !== key)) return false;
+    const k = fromBase64Url(h.key);
+    const sig = fromBase64Url(h.sig);
+    if (!k || k.length !== 32 || !sig || sig.length !== 64) return false;
+    return verify(k, sig, new TextEncoder().encode(companionHelloMessage(h, o.origin, p, n)));
+  }
+
+  /** the Companion's port: the first of `ports` (the last one found first) whose /v1/hello, asked with a fresh nonce, is
+      signed — by `key` when the page has pinned one. A Companion that refuses this site (403) is remembered, and the search
+      goes on (a program squatting the first port cannot make the page stop there). */
+  async function hello(tag: string | null, key: string | null): Promise<Found | null> {
+    const order = port !== null ? [port.port, ...ports.filter(x => x !== port?.port)] : [...ports];
+    let refused: Found | null = null;
     for (const p of order) {
+      const n = nonce();
+      const q = `?nonce=${n}${tag ? `&accountTag=${tag}` : ''}`;
       const r = await raw(p, 'GET', `/v1/hello${q}`, undefined, null, COMPANION_LIM.helloMs);
       if (r === null || r === 'timeout') continue;
-      // a 403 of the Companion (this origin is not one of its own) still says it is there; another app's answer is skipped
-      if (r.status === 200 ? readHello(r.body) : readWireError(r.body)) {
-        port = p;
-        return { port: p, ...r };
+      if (r.status === 200) {
+        const h = readHello(r.body);
+        if (h && h.key && (await signedBy(h, p, n, key))) {
+          port = { port: p, key: h.key, at: o.now() };
+          return { kind: 'hello', port: p, hello: h, key: h.key };
+        }
+        // unsigned, wrongly signed or another key: not this page's Companion (another app, or one squatting the port)
+        continue;
       }
+      if (r.status === 403 && readWireError(r.body)?.code === 'origin') refused ??= { kind: 'refused', port: p };
     }
     port = null;
-    return null;
+    return refused;
+  }
+
+  /** the port to send the token to: verified with `key` within HELLO_FRESH_MS, else found again */
+  async function trusted(key: string): Promise<number | null> {
+    if (port !== null && port.key === key && o.now() - port.at < HELLO_FRESH_MS) return port.port;
+    const h = await hello(null, key);
+    return h?.kind === 'hello' ? h.port : null;
   }
 
   /** a call that needs the token: the Companion's port, the token, the answer read by `read` (undefined: not an answer) */
@@ -177,18 +247,16 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
     if (!o.account()) return err(new NoemaError('companion.unpaired', 'no account is open'));
     const s = await stored();
     if (!s) return err(new NoemaError('companion.unpaired', 'this site is not paired with the Companion'));
-    let p = port;
-    if (p === null) {
-      const h = await hello(null);
-      if (!h) return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
-      p = h.port;
-    }
+    const absent = () => err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
+    let p = await trusted(s.key);
+    if (p === null) return absent();
     let r = await raw(p, method, path, body, s.token, ms);
     if (r === null) {
-      // the Companion may have moved to another port (restarted while ours was taken)
-      const h = await hello(null);
-      if (!h) return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
-      r = await raw(h.port, method, path, body, s.token, ms);
+      // the Companion may have moved to another port (restarted while ours was taken): found again, signed with its key
+      port = null;
+      p = await trusted(s.key);
+      if (p === null) return absent();
+      r = await raw(p, method, path, body, s.token, ms);
     }
     if (r === null) return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
     if (r === 'timeout') return err(new NoemaError('dependency.timeout', 'the Companion did not answer in time', { retryable: true }));
@@ -210,22 +278,22 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
       if (perm === 'prompt' && !opts?.ask && !asked) return ok({ state: 'unasked' } satisfies CompanionStatus);
       asked = true;
       const acc = o.account();
-      const h = await hello(acc ? companionAccountTag(acc, o.origin) : null);
+      const mine = await stored();
+      // paired: only the Companion that signs with the pinned key is ours (an impostor's port is skipped: absent)
+      const h = await hello(acc ? companionAccountTag(acc, o.origin) : null, mine?.key ?? null);
       if (!h) return ok({ state: 'absent' } satisfies CompanionStatus);
-      // the Companion answers, but not this site (a build without this origin): the learner cannot pair from here
-      if (h.status === 403) return ok({ state: 'blocked' } satisfies CompanionStatus);
-      const about = readHello(h.body);
-      if (!about) return ok({ state: 'absent' } satisfies CompanionStatus);
+      // a Companion answers, but not this site (a build without this origin): the browser's permission cannot help (C9)
+      if (h.kind === 'refused') return ok({ state: 'refused' } satisfies CompanionStatus);
+      const about = h.hello;
       const info = { version: about.version, api: about.api, ...(about.os ? { os: about.os } : {}) };
       if (about.api !== COMPANION_API) return ok({ state: 'outdated', ...info });
-      const mine = await stored();
       // the pairing ended in the Companion (its Devices list): forget the token here too
       if (mine && !about.paired) await forget();
       return ok({ state: mine && about.paired ? 'paired' : 'unpaired', ...info });
     },
     async pair(start) {
-      const h = await hello(null);
-      if (!h) return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
+      const h = await hello(null, null);
+      if (h?.kind !== 'hello') return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
       const r = await raw(
         h.port,
         'POST',
@@ -238,7 +306,13 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
       if (r === 'timeout') return err(new NoemaError('dependency.timeout', 'the Companion did not answer in time', { retryable: true }));
       if (r.status === 200 && isObj(r.body) && typeof r.body['pairingId'] === 'string') {
         const expiresAt = r.body['expiresAt'];
-        return ok({ pairingId: r.body['pairingId'], ...(typeof expiresAt === 'number' ? { expiresAt } : {}) });
+        const fingerprint = companionKeyFingerprint(h.key);
+        pairing = { pairingId: r.body['pairingId'], key: h.key };
+        return ok({
+          pairingId: r.body['pairingId'],
+          ...(typeof expiresAt === 'number' ? { expiresAt } : {}),
+          ...(fingerprint ? { fingerprint } : {}),
+        });
       }
       const w = readWireError(r.body);
       return err(
@@ -249,8 +323,11 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
       const acc = o.account();
       const name = secretName();
       if (!acc || !name) return err(new NoemaError('companion.unpaired', 'no account is open'));
-      const h = await hello(null);
-      if (!h) return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
+      // the code goes only to the Companion whose key the page showed when the pairing started
+      const key = pairing?.pairingId === pairingId ? pairing.key : null;
+      if (!key) return err(new NoemaError('companion.pair_expired', 'this pairing did not start on this page'));
+      const h = await hello(null, key);
+      if (h?.kind !== 'hello') return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
       const tag = companionAccountTag(acc, o.origin);
       const r = await raw(h.port, 'POST', '/v1/pair/finish', { pairingId, code, accountTag: tag }, null, COMPANION_LIM.callMs);
       if (r === null) return err(new NoemaError('companion.absent', 'no Companion answers on this computer'));
@@ -262,9 +339,10 @@ export function companionHttp(o: CompanionHttpOptions): Companion {
         );
       }
       const pairedAt = o.now();
-      await o.secrets.put(name, JSON.stringify({ token: r.body['token'], pairedAt } satisfies Stored));
-      const about = readHello(h.body);
-      return ok({ pairedAt, ...(about ? { version: about.version } : {}), ...(about?.os ? { os: about.os } : {}) } satisfies CompanionLink);
+      pairing = null;
+      await o.secrets.put(name, JSON.stringify({ token: r.body['token'], pairedAt, key } satisfies Stored));
+      const about = h.hello;
+      return ok({ pairedAt, version: about.version, ...(about.os ? { os: about.os } : {}) } satisfies CompanionLink);
     },
     async unpair() {
       const s = await stored();

@@ -10,6 +10,7 @@
    that it was paired (localStorage, no secret: the token stays in DeviceSecrets), so a Helper that stopped answering later is
    told apart from one never installed. Every word comes through the host's t() (engine.act.tool.local.*, err.companion.*). */
 import type { NoemaError } from '../../kernel/errors.ts';
+import type { AsyncResult } from '../../kernel/result.ts';
 import type { LocalOs, LocalProgram } from '../../contracts/companion.ts';
 import type { Companion, CompanionStatus } from '../../ports/companion.ts';
 import { h } from '../dom.ts';
@@ -27,6 +28,12 @@ export interface LocalHelper {
   readonly companion: Companion;
   state(): HelperReading | null;
   refresh(opts?: { readonly ask?: boolean }): Promise<HelperReading>;
+  /** a task's starting files into its folder on the computer (src/composition/tool-tasks-device.ts LocalTools.startFiles) */
+  startFiles?(req: {
+    readonly grant: string;
+    readonly folder: string;
+    readonly blobs: Readonly<Record<string, { readonly sha256: string; readonly bytes: number }>>;
+  }): AsyncResult<{ readonly placed: readonly string[]; readonly kept: readonly string[] }>;
 }
 /** where the Helper's installers are (config.js NOEMA_CONFIG.tools.helper; the composition's default otherwise) */
 export interface HelperDownloads {
@@ -118,6 +125,8 @@ export function setupCard(d: SetupDeps): HTMLElement {
   let busy = false;
   let found = '';
   let pairingId: string | null = null;
+  /** the Helper's key as its window shows it (review C4): the learner compares the two */
+  let fingerprint = '';
   let code = '';
   const card = h('div', { class: 'tt-setup', 'data-k': 'setup' });
 
@@ -147,6 +156,11 @@ export function setupCard(d: SetupDeps): HTMLElement {
       fail(t('engine.act.tool.local.setup.tooOld'));
       return;
     }
+    if (st === 'refused') {
+      // a Helper answers, but its build does not serve this site: the browser's switch cannot help (review C9)
+      fail(t('engine.act.tool.local.setup.refused'));
+      return;
+    }
     if (st === 'absent' || st === 'unasked') {
       fail(t('engine.act.tool.local.setup.noAnswer', { os }));
       return;
@@ -165,6 +179,7 @@ export function setupCard(d: SetupDeps): HTMLElement {
       return;
     }
     pairingId = p.value.pairingId;
+    fingerprint = p.value.fingerprint ?? '';
     at = 2;
     busy = false;
     code = '';
@@ -317,7 +332,11 @@ export function setupCard(d: SetupDeps): HTMLElement {
           2,
           t('engine.act.tool.local.setup.codeTitle'),
           [t('engine.act.tool.local.setup.codeText')],
-          [h('div', { class: 'tt-coderow' }, input, go), at === 2 ? errBox() : ''],
+          [
+            fingerprint ? h('p', { class: 'tt-ctx', 'data-k': 'key' }, t('engine.act.tool.local.setup.keyText', { fingerprint })) : '',
+            h('div', { class: 'tt-coderow' }, input, go),
+            at === 2 ? errBox() : '',
+          ],
           t('engine.act.tool.local.setup.paired'),
         ),
       ),

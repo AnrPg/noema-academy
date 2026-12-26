@@ -36,6 +36,7 @@ import type { RuntimeHost, RuntimeModule } from '../runtimes/types.ts';
 import { createToolTaskRuntime } from '../runtimes/tool-task/runtime.ts';
 import { mountToolSettings, type ToolSettingsDeps } from '../runtimes/tool-task/settings.ts';
 import { createDeviceTools, type DeviceTools, type PublishedRef } from './tool-tasks-device.ts';
+import { toolApiCalls } from './tool-api.ts';
 import { companionHttp } from '../adapters/companion-http/companion.ts';
 import { deviceTerminals } from '../adapters/device/terminal-gateway.ts';
 import { deviceStreams } from '../adapters/device/stream-gateway.ts';
@@ -355,18 +356,8 @@ const piece: ToolsPiece = {
           () => true,
           () => false,
         ),
-      call: G().NOEMA_CONFIG?.apiUrl
-        ? (input, headers) => {
-            const t = api();
-            return t ? t.callWith('learn.check_tool_task', input, { headers }) : Promise.reject(new Error('no API'));
-          }
-        : null,
-      nonceCall: G().NOEMA_CONFIG?.apiUrl
-        ? input => {
-            const t = api();
-            return t ? t.callWith('learn.tool_nonce', input, { headers: {} }) : Promise.reject(new Error('no API'));
-          }
-        : null,
+      // learn.check_tool_task (a command, with the key's header) and learn.tool_nonce (a query, no headers: review C1)
+      ...(G().NOEMA_CONFIG?.apiUrl ? toolApiCalls(api) : { call: null, nonceCall: null }),
       ...(o.extra ? { extra: o.extra } : {}),
     });
     return made;
