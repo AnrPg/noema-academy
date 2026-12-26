@@ -404,6 +404,29 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   and open previews are discarded; the tenant's switch `sso` hides it all.
 - **Residual:** low. **Decision:** go.
 
+### D1-SYL
+
+- **Processing:** a class's dated syllabus, the schedule on which its material opens, its weekly timetable and lessons:
+  who dated, released or timetabled them and which teacher teaches when and where (ADR 080). No learner data.
+- **Risks:** a teacher's week read beyond the school; material opening to learners before the teacher meant it.
+  **Measures:** a class's members and the managers read its schedule, its teachers and the managers change it, in their
+  own name; a release opens at the tenant's time and stays held back while the switch is off; events carry ids only; on
+  erasure a person's name on all of it is anonymised; the tenant's switch `schedule` hides it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-CLS
+
+- **Processing:** a class's standing groups and why each was proposed; video links to outside apps; live lessons with
+  the devices joined and the answers given; attendance per lesson and guardians' excuses (ADR 081).
+- **Risks:** a learner judged by a proposed group; attendance or an excuse (which may name an illness) read by other
+  families or staff who do not need it; a camera or voice brought in by a live lesson.
+  **Measures:** a proposal is a preview with a reason code that only the teacher turns into groups; a learner reads their
+  own attendance and a guardian their child's, without the class's other data; no camera, voice or recording, a video
+  link only points to an outside app; events carry ids only; on erasure a learner's answers, devices, attendance and
+  excuses are deleted and they leave every group; all of it is part of their export; the tenant's switch `lessons` hides
+  it all.
+- **Residual:** low. **Decision:** go.
+
 ### TH1-COMM
 
 - **Processing:** a school's announcements and who they reached; one-to-one conversations between staff, learners and

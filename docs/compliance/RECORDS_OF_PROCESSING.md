@@ -247,7 +247,16 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   and their name on the rest is anonymised; their cards (without the code or the secret) and map entries are part of
   their export.
 
-### P23 · A class at work: groups, video links, live lessons, attendance
+### P23 · A class's schedule: the dated syllabus, releases and the timetable
+
+- **Tasks:** D1-SYL.
+- **Subjects and data:** staff: who dated a class's syllabus, who scheduled or held back a release of material, who set a
+  class's timetable, which teacher teaches which lesson when and in which room, who cancelled a lesson. No learner data:
+  the syllabus, releases and timetable belong to the class, and a learner only reads them (ADR 080).
+- **Retention:** with the class; on a person's erasure their name on the syllabus, releases, timetable and lessons is
+  anonymised and the rows stay for the class; they are staff work, not part of a person's export.
+
+### P24 · A class at work: groups, video links, live lessons, attendance
 
 - **Tasks:** S1-CLS.
 - **Subjects and data:** class members: the standing groups they are in and why the app proposed them (a reason code,
@@ -259,7 +268,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   leave every group (a group of only them goes), and the names of staff on the rest are anonymised; their groups,
   answers, attendance and excuses are part of their export.
 
-### P24 · A school's announcements and conversations
+### P25 · A school's announcements and conversations
 
 - **Tasks:** TH1-COMM.
 - **Subjects and data:** members: the announcements they made or that reached them (who it reached when it went), the
