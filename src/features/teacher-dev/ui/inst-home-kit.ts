@@ -1,49 +1,11 @@
 /**
  * What the screens of phase 6's training home, advisor, reflection, insights, progress and badges share (UI-6, docs/adr/099,
- * 100): the catalogue's names of terms (pedagogy.get_term, read once per term and client) and their sheet (./inst-home-css.ts), adopted once.
+ * 100): their sheet (./inst-home-css.ts), adopted once (the names of terms: ./inst-terms.ts; the View switch: ./inst-base.ts).
  */
 import { adoptInstCss } from '../../../ui/screens/inst/kit.ts';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { TrainScreen } from './inst-base.ts';
 import type { LaterStore } from './model.ts';
 import { HOME6_CSS } from './inst-home-css.ts';
-
-/** a name in the catalogue's languages */
-export type Names = Readonly<Record<string, string | undefined>> & { readonly en: string };
-
-/** a name in the interface language, else English, else `fallback` (the term's id) */
-export const nameIn = (n: Names | null | undefined, locale: string, fallback: string): string => {
-  if (!n) return fallback;
-  return n[locale.slice(0, 2)] ?? n.en;
-};
-
-const TERMS = new WeakMap<object, Map<string, Promise<Names | null>>>();
-
-/** the catalogue's names of a term (null: not there, or not read: the screen shows its id) */
-export function termNames(ctx: Pick<InstContext, 'ops'>, term: string): Promise<Names | null> {
-  let m = TERMS.get(ctx.ops);
-  if (!m) TERMS.set(ctx.ops, (m = new Map<string, Promise<Names | null>>()));
-  let p = m.get(term);
-  if (!p) {
-    const mine = m;
-    p = ctx.ops.pedagogyGetTerm({ term }).then(
-      r => r.term.name as Names,
-      () => {
-        mine.delete(term);
-        return null;
-      },
-    );
-    m.set(term, p);
-  }
-  return p;
-}
-
-/** the names of many terms at once, by id */
-export async function termsNamed(ctx: Pick<InstContext, 'ops'>, terms: Iterable<string>): Promise<ReadonlyMap<string, Names | null>> {
-  const ids = [...new Set(terms)];
-  const names = await Promise.all(ids.map(t => termNames(ctx, t)));
-  return new Map(ids.map((t, i) => [t, names[i] ?? null]));
-}
 
 /** a training screen of phase 6: the training sheet and this one */
 export class Train6Screen extends TrainScreen {

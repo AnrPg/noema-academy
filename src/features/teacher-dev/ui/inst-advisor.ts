@@ -17,7 +17,8 @@ import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { btn, linkBtn, muted, row } from './inst-base.ts';
-import { advisorOff, nameIn, putAdvisorOff, termNames, Train6Screen, type Names } from './inst-home-kit.ts';
+import { advisorOff, putAdvisorOff, Train6Screen } from './inst-home-kit.ts';
+import { nameIn, termNames, type Names } from './inst-terms.ts';
 import { deviceStore } from './model.ts';
 
 export type Weekly = TdevGetWeeklySuggestionOutput;

@@ -4,14 +4,11 @@
  *  · tabsOf — tabs with the keyboard of a tablist (arrows, Home, End), the panel below;
  *  · levelOf / levelText — a criterion of a run in words, never a number: where the run lies between the engine's
  *    reference plays of the same seed (UI-6's rule: training measures the teacher privately, in words);
- *  · TermNames — the catalogue's names of the terms a debrief cites (pedagogy.get_term, read once each), as links to
- *    the catalogue's term; until a name is read (or when the catalogue has none) the id's words stand in;
  *  · seatNo — a virtual learner's number from their seat (s07 → 7).
  */
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { adoptInstCss, instTip, type InstScreen } from '../../../ui/screens/inst/kit.ts';
 import { TrainScreen } from './inst-base.ts';
 import { T6SIM_CSS } from './inst-t6sim-css.ts';
@@ -105,48 +102,6 @@ export function levelList(
   </ul>`;
 }
 const dots = (l: Level): TemplateResult => html`<span class=${'t6-dots t6-' + l} aria-hidden="true"><i></i><i></i><i></i></span>`;
-
-/** the words of a catalogue term's id, while its name is not read (error-analysis → error analysis) */
-const idWords = (id: string): string => id.replace(/-/g, ' ');
-
-/** the names of the catalogue's terms a screen cites, read once each (pedagogy.get_term) */
-export class TermNames {
-  #names = new Map<string, string>();
-  #asked = new Set<string>();
-  #host: InstScreen;
-  constructor(host: InstScreen) {
-    this.#host = host;
-  }
-  /** reads the names not read yet, in the interface's language */
-  load(c: InstContext, ids: readonly string[], locale: string): void {
-    const todo = [...new Set(ids)].filter(id => !this.#asked.has(id));
-    if (!todo.length) return;
-    for (const id of todo) this.#asked.add(id);
-    void Promise.all(
-      todo.map(id =>
-        c.ops.pedagogyGetTerm({ term: id }).then(
-          r => {
-            const n = r.term.name as Readonly<Record<string, string | undefined>>;
-            this.#names.set(id, n[locale] ?? n['en'] ?? idWords(id));
-          },
-          () => undefined,
-        ),
-      ),
-    ).then(() => {
-      this.#host.requestUpdate();
-    });
-  }
-  name(id: string): string {
-    return this.#names.get(id) ?? idWords(id);
-  }
-  /** the terms as links to the catalogue */
-  links(c: InstContext, ids: readonly string[]): TemplateResult | typeof nothing {
-    if (!ids.length) return nothing;
-    return html`<span class="t6-terms"
-      >${[...new Set(ids)].map(id => html`<a href=${c.href('catalog.term', { term: id })} class="t6-term">${this.name(id)}</a>`)}</span
-    >`;
-  }
-}
 
 /** a virtual learner's number from their seat: s07 → 7 */
 export const seatNo = (seat: string): number => Number(seat.replace(/\D/g, '')) || 0;

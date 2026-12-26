@@ -23,7 +23,8 @@ import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { btn, muted, row, type SimRun } from './inst-base.ts';
 import { classDebrief, type ClassDebrief } from './inst-class-debrief.ts';
 import { TrainingPractice, type Kind } from './inst-practice.ts';
-import { seatNo, T6Screen, TermNames } from './inst-t6sim-kit.ts';
+import { seatNo, T6Screen } from './inst-t6sim-kit.ts';
+import { TermNames } from './inst-terms.ts';
 
 /* ── the list ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
