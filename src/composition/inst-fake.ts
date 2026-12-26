@@ -29,6 +29,8 @@ import { instScreens } from './inst-screens.ts';
 
 export const FAKE_API_URL = 'https://api.inst.test';
 export const fakeToken = (person: string): string => 'fake:' + person;
+/** the fake's key of the secret box (32 bytes of 7, base64): a test key, never a real one */
+const FAKE_SECRETS_KEY = 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=';
 
 export interface FakeInstitutions {
   readonly api: Api;
@@ -61,7 +63,8 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
   const store = memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) });
   const files = memoryFiles();
   const made = createApi(
-    { NOEMA_API_VERSION: 'fake', NOEMA_ENVIRONMENT: 'development', NOEMA_API_ORIGINS: '*' },
+    // a fixed test key seals the tenants' secrets (a school's LRS, docs/adr/097), so their screens can be tried
+    { NOEMA_API_VERSION: 'fake', NOEMA_ENVIRONMENT: 'development', NOEMA_API_ORIGINS: '*', NOEMA_SECRETS_KEY: FAKE_SECRETS_KEY },
     {
       now: clock,
       newId,

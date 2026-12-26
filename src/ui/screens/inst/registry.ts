@@ -26,7 +26,19 @@ import type { IconName } from '../../kit/icons.ts';
  * i18n/inst-tdev) have no nav entry of their own: their screens open from the Teaching page's tiles
  * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent.
  */
-export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'] as const;
+export const INST_AREAS = [
+  'home',
+  'tutor',
+  'class',
+  'assign',
+  'grades',
+  'admin',
+  'notify',
+  'teach',
+  'catalog',
+  'training',
+  'reports',
+] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */
@@ -130,6 +142,12 @@ export interface InstScreenDef {
    * tenant (NO_TENANT, roles [])
    */
   readonly open?: true;
+  /**
+   * asked once per person and tenant when its roles alone do not say who may use it (a unit's role, e.g. the school
+   * counsellor's wellbeing alerts, docs/adr/097): its nav entry is shown only once this answers true (a failed ask: false).
+   * The server still checks every operation; the screen opened by its address shows the server's refusal.
+   */
+  readonly shows?: (ctx: InstContext) => Promise<boolean>;
 }
 
 /** The tenant of a context for an `open` screen when the person belongs to none yet. */

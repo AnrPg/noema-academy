@@ -999,5 +999,581 @@
   "inst.grades.piece.visibility.family": "Me, the school and my family",
   "@inst.grades.piece.visibility.family": {
     "description": "Who reads a portfolio piece (S1-GRD), the learner’s choice."
+  },
+  "inst.grades.book.more": "More for this class",
+  "@inst.grades.book.more": {
+    "description": "The ⋮ menu of a gradebook: more pages of the class (UI-4)."
+  },
+  "inst.grades.warn.column": "Warning",
+  "@inst.grades.warn.column": {
+    "description": "Header of the gradebook’s early-warning column (staff only)."
+  },
+  "inst.grades.warn.suggested": "Suggested",
+  "@inst.grades.warn.suggested": {
+    "description": "Pill in the warning column: the agent suggests this learner may need help (not reviewed yet)."
+  },
+  "inst.grades.warn.open": "Reasons for {learner}",
+  "@inst.grades.warn.open": {
+    "description": "Accessible name of the pill that opens a learner’s warning."
+  },
+  "inst.grades.warn.only": "A suggestion from this class’s work, for its teachers only. The learner and the family never see it.",
+  "@inst.grades.warn.only": {
+    "description": "ⓘ of the warnings: who sees them."
+  },
+  "inst.grades.warn.lastDecision": "Last time: {decision}",
+  "@inst.grades.warn.lastDecision": {
+    "description": "The last decision taken on a warning."
+  },
+  "inst.grades.warn.what": "If you act, what will you do?",
+  "@inst.grades.warn.what": {
+    "description": "Label: what the teacher will do when they act on a warning."
+  },
+  "inst.grades.warn.pickAction": "Choose…",
+  "@inst.grades.warn.pickAction": {
+    "description": "Empty choice of the action list."
+  },
+  "inst.grades.warn.note": "Note (only staff see it)",
+  "@inst.grades.warn.note": {
+    "description": "Label of the private note on a warning."
+  },
+  "inst.grades.warn.close": "Close",
+  "@inst.grades.warn.close": {
+    "description": "Button: close the reasons of a warning."
+  },
+  "inst.grades.warn.saved": "Saved. Nothing was sent to anyone.",
+  "@inst.grades.warn.saved": {
+    "description": "Toast after a decision on a warning."
+  },
+  "inst.grades.warn.digest": "Early warnings this week",
+  "@inst.grades.warn.digest": {
+    "description": "Menu entry: the weekly digest of warnings."
+  },
+  "inst.grades.warn.digestTitle": "Early warnings",
+  "@inst.grades.warn.digestTitle": {
+    "description": "Title of the weekly digest of early warnings."
+  },
+  "inst.grades.warn.nav": "Warnings",
+  "@inst.grades.warn.nav": {
+    "description": "Nav entry (sub-tab of Grades): the early warnings digest."
+  },
+  "inst.grades.warn.navSub": "Who may need help, and why",
+  "@inst.grades.warn.navSub": {
+    "description": "Subtitle of the warnings nav entry."
+  },
+  "inst.grades.warn.count": "{n, plural, one {# suggestion} other {# suggestions}}",
+  "@inst.grades.warn.count": {
+    "description": "Pill: how many suggestions a class has."
+  },
+  "inst.grades.warn.newCount": "{n, plural, one {# new} other {# new}}",
+  "@inst.grades.warn.newCount": {
+    "description": "Pill: how many suggestions are new."
+  },
+  "inst.grades.warn.none": "None",
+  "@inst.grades.warn.none": {
+    "description": "Pill: a class with no suggestion."
+  },
+  "inst.grades.warn.openClass": "Open the gradebook",
+  "@inst.grades.warn.openClass": {
+    "description": "Button: open the class’s gradebook with its warning column."
+  },
+  "inst.grades.warn.noClasses": "You teach no class yet.",
+  "@inst.grades.warn.noClasses": {
+    "description": "Digest: the person teaches no class."
+  },
+  "inst.grades.reports.short": "Progress reports",
+  "@inst.grades.reports.short": {
+    "description": "Crumb / menu entry: a class’s progress reports for families."
+  },
+  "inst.grades.reports.one": "Progress report",
+  "@inst.grades.reports.one": {
+    "description": "Crumb of one sent progress report."
+  },
+  "inst.grades.reports.title": "Reports · {class}",
+  "@inst.grades.reports.title": {
+    "description": "Title of a class’s progress reports."
+  },
+  "inst.grades.reports.more": "More",
+  "@inst.grades.reports.more": {
+    "description": "Accessible name of the ⋮ menu of progress reports."
+  },
+  "inst.grades.reports.newPeriod": "Reports for a new period",
+  "@inst.grades.reports.newPeriod": {
+    "description": "Making the reports of a new period."
+  },
+  "inst.grades.reports.periodLabel": "Name of the period",
+  "@inst.grades.reports.periodLabel": {
+    "description": "Field: the period’s name."
+  },
+  "inst.grades.reports.periodHint": "e.g. First term",
+  "@inst.grades.reports.periodHint": {
+    "description": "Placeholder of the period’s name."
+  },
+  "inst.grades.reports.from": "From",
+  "@inst.grades.reports.from": {
+    "description": "Field: the first day."
+  },
+  "inst.grades.reports.to": "To",
+  "@inst.grades.reports.to": {
+    "description": "Field: the last day."
+  },
+  "inst.grades.reports.make": "Make drafts",
+  "@inst.grades.reports.make": {
+    "description": "Button: make a draft report for every learner."
+  },
+  "inst.grades.reports.created": "{n, plural, one {# draft made from the gradebook.} other {# drafts made from the gradebook.}}",
+  "@inst.grades.reports.created": {
+    "description": "Toast after drafts were made."
+  },
+  "inst.grades.reports.period": "Period",
+  "@inst.grades.reports.period": {
+    "description": "Field: which period’s reports are shown."
+  },
+  "inst.grades.reports.views": "View",
+  "@inst.grades.reports.views": {
+    "description": "Accessible name of the reports’ view switch."
+  },
+  "inst.grades.reports.view.list": "Class list",
+  "@inst.grades.reports.view.list": {
+    "description": "View B: the class list with each report’s status."
+  },
+  "inst.grades.reports.view.one": "One at a time",
+  "@inst.grades.reports.view.one": {
+    "description": "View A: one learner at a time."
+  },
+  "inst.grades.reports.view.family": "What the family sees",
+  "@inst.grades.reports.view.family": {
+    "description": "View C: the editor beside what the family sees."
+  },
+  "inst.grades.reports.commentMissing": "Comment missing",
+  "@inst.grades.reports.commentMissing": {
+    "description": "Status pill: a draft without a comment."
+  },
+  "inst.grades.reports.final": "Average",
+  "@inst.grades.reports.final": {
+    "description": "Fact of a report: the final grade."
+  },
+  "inst.grades.reports.goals": "Goals reached",
+  "@inst.grades.reports.goals": {
+    "description": "Fact of a report: learning goals reached."
+  },
+  "inst.grades.reports.goalsOf": "{n} of {of}",
+  "@inst.grades.reports.goalsOf": {
+    "description": "Goals reached of all."
+  },
+  "inst.grades.reports.attendance": "Attendance",
+  "@inst.grades.reports.attendance": {
+    "description": "Fact of a report: attendance rate."
+  },
+  "inst.grades.reports.work": "Work handed in",
+  "@inst.grades.reports.work": {
+    "description": "Fact of a report: work handed in."
+  },
+  "inst.grades.reports.workOf": "{n} of {of}",
+  "@inst.grades.reports.workOf": {
+    "description": "Work handed in of all due."
+  },
+  "inst.grades.reports.comment": "Your comment",
+  "@inst.grades.reports.comment": {
+    "description": "Label of the teacher’s comment on a report."
+  },
+  "inst.grades.reports.aiNote": "An AI drafted this text. Read and edit it: it reaches the family only once you approve it.",
+  "@inst.grades.reports.aiNote": {
+    "description": "Note under an AI-drafted comment."
+  },
+  "inst.grades.reports.save": "Save",
+  "@inst.grades.reports.save": {
+    "description": "Button: save the comment."
+  },
+  "inst.grades.reports.approve": "Approve",
+  "@inst.grades.reports.approve": {
+    "description": "Button: approve the report (ready to send)."
+  },
+  "inst.grades.reports.submit": "Ask for a review",
+  "@inst.grades.reports.submit": {
+    "description": "Menu: hand the report to a colleague for review."
+  },
+  "inst.grades.reports.return": "Back to draft",
+  "@inst.grades.reports.return": {
+    "description": "Menu: send the report back to draft."
+  },
+  "inst.grades.reports.refresh": "Take the grades again",
+  "@inst.grades.reports.refresh": {
+    "description": "Menu: take the facts from the gradebook again."
+  },
+  "inst.grades.reports.saved.save": "Saved.",
+  "@inst.grades.reports.saved.save": {
+    "description": "Toast: comment saved."
+  },
+  "inst.grades.reports.saved.approve": "Approved: ready to publish.",
+  "@inst.grades.reports.saved.approve": {
+    "description": "Toast: report approved."
+  },
+  "inst.grades.reports.saved.submit": "Handed for review.",
+  "@inst.grades.reports.saved.submit": {
+    "description": "Toast: report handed for review."
+  },
+  "inst.grades.reports.saved.return": "Back to draft.",
+  "@inst.grades.reports.saved.return": {
+    "description": "Toast: report back to draft."
+  },
+  "inst.grades.reports.saved.refresh": "The grades were taken again.",
+  "@inst.grades.reports.saved.refresh": {
+    "description": "Toast: facts taken again."
+  },
+  "inst.grades.reports.publish": "{n, plural, one {Publish # approved} other {Publish # approved}}",
+  "@inst.grades.reports.publish": {
+    "description": "Button: publish the approved reports to the families."
+  },
+  "inst.grades.reports.publishTip": "Each approved report goes to its learner and to the guardians who receive reports, with a notice. A sent report never changes.",
+  "@inst.grades.reports.publishTip": {
+    "description": "ⓘ of Publish."
+  },
+  "inst.grades.reports.published": "{n, plural, one {# report sent} other {# reports sent}} · {people, plural, one {# person told} other {# people told}}",
+  "@inst.grades.reports.published": {
+    "description": "Toast after publishing."
+  },
+  "inst.grades.reports.nOf": "{n} of {of}",
+  "@inst.grades.reports.nOf": {
+    "description": "Position in the one-at-a-time view."
+  },
+  "inst.grades.reports.prev": "Previous",
+  "@inst.grades.reports.prev": {
+    "description": "Button: previous learner."
+  },
+  "inst.grades.reports.next": "Next",
+  "@inst.grades.reports.next": {
+    "description": "Button: next learner."
+  },
+  "inst.grades.reports.learner": "Learner",
+  "@inst.grades.reports.learner": {
+    "description": "Field: which learner’s report."
+  },
+  "inst.grades.reports.previewAs": "Preview as",
+  "@inst.grades.reports.previewAs": {
+    "description": "Accessible name of the preview’s switch."
+  },
+  "inst.grades.reports.asGuardian": "Guardian",
+  "@inst.grades.reports.asGuardian": {
+    "description": "Preview as a guardian."
+  },
+  "inst.grades.reports.asLearner": "Learner",
+  "@inst.grades.reports.asLearner": {
+    "description": "Preview as the learner."
+  },
+  "inst.grades.reports.nextGuardian": "Questions? Write to the teacher or book a meeting.",
+  "@inst.grades.reports.nextGuardian": {
+    "description": "Family view: what a guardian may do next."
+  },
+  "inst.grades.reports.nextLearner": "Talk with your teacher about your goals for the next period.",
+  "@inst.grades.reports.nextLearner": {
+    "description": "Family view: what the learner may do next."
+  },
+  "inst.grades.reports.sentTitle": "{learner} · {class}",
+  "@inst.grades.reports.sentTitle": {
+    "description": "Title of a sent report."
+  },
+  "inst.grades.reports.sentOn": "Sent on {when}",
+  "@inst.grades.reports.sentOn": {
+    "description": "When a report was sent."
+  },
+  "inst.grades.norm.short": "Normalisation",
+  "@inst.grades.norm.short": {
+    "description": "Crumb / menu entry: normalisation."
+  },
+  "inst.grades.norm.title": "Normalise · {class}",
+  "@inst.grades.norm.title": {
+    "description": "Title of normalisation."
+  },
+  "inst.grades.norm.preview": "Preview",
+  "@inst.grades.norm.preview": {
+    "description": "Pill: what is shown is a preview."
+  },
+  "inst.grades.norm.rawStays": "Raw grades stay as they are; the adjusted grade is shown beside them. You can undo any time.",
+  "@inst.grades.norm.rawStays": {
+    "description": "Note: raw grades never change."
+  },
+  "inst.grades.norm.category": "Assessment (category)",
+  "@inst.grades.norm.category": {
+    "description": "Field: the gradebook category of the assessment."
+  },
+  "inst.grades.norm.method": "Method",
+  "@inst.grades.norm.method": {
+    "description": "Field: the normalisation method."
+  },
+  "inst.grades.norm.choice.t": "T score",
+  "@inst.grades.norm.choice.t": {
+    "description": "Method: T score."
+  },
+  "inst.grades.norm.choice.z": "z score",
+  "@inst.grades.norm.choice.z": {
+    "description": "Method: z score."
+  },
+  "inst.grades.norm.choice.percentile": "Percentile rank",
+  "@inst.grades.norm.choice.percentile": {
+    "description": "Method: percentile rank."
+  },
+  "inst.grades.norm.choice.curve_add": "Curve: add points",
+  "@inst.grades.norm.choice.curve_add": {
+    "description": "Method: add points (never above full marks)."
+  },
+  "inst.grades.norm.choice.curve_top": "Curve: best grade to a top",
+  "@inst.grades.norm.choice.curve_top": {
+    "description": "Method: scale the best grade up to a top."
+  },
+  "inst.grades.norm.choice.curve_root": "Curve: square root",
+  "@inst.grades.norm.choice.curve_root": {
+    "description": "Method: the root curve."
+  },
+  "inst.grades.norm.choice.irt_rasch": "IRT: Rasch (partial credit)",
+  "@inst.grades.norm.choice.irt_rasch": {
+    "description": "Method: IRT, Rasch’s partial credit model."
+  },
+  "inst.grades.norm.choice.irt_2pl": "IRT: 2PL (right or wrong)",
+  "@inst.grades.norm.choice.irt_2pl": {
+    "description": "Method: IRT, two-parameter logistic."
+  },
+  "inst.grades.norm.mean": "Mean (%)",
+  "@inst.grades.norm.mean": {
+    "description": "Field: target mean, in percent."
+  },
+  "inst.grades.norm.spread": "Spread (%)",
+  "@inst.grades.norm.spread": {
+    "description": "Field: target spread, in percent."
+  },
+  "inst.grades.norm.points": "Points to add (%)",
+  "@inst.grades.norm.points": {
+    "description": "Field: points added, in percent."
+  },
+  "inst.grades.norm.top": "Top for the best grade (%)",
+  "@inst.grades.norm.top": {
+    "description": "Field: the top the best grade goes to, in percent."
+  },
+  "inst.grades.norm.exam": "Exam",
+  "@inst.grades.norm.exam": {
+    "description": "Field: the exam whose item responses IRT reads."
+  },
+  "inst.grades.norm.pickExam": "Choose an exam…",
+  "@inst.grades.norm.pickExam": {
+    "description": "Empty choice of the exam list."
+  },
+  "inst.grades.norm.irtNote": "IRT reads each learner’s answers item by item from the exam’s marks sheet; the adjusted grade is the expected share of the exam at their ability.",
+  "@inst.grades.norm.irtNote": {
+    "description": "Note under IRT."
+  },
+  "inst.grades.norm.doPreview": "Preview",
+  "@inst.grades.norm.doPreview": {
+    "description": "Button: preview the adjusted grades."
+  },
+  "inst.grades.norm.raw": "Raw",
+  "@inst.grades.norm.raw": {
+    "description": "Column: the raw grade."
+  },
+  "inst.grades.norm.adjusted": "Adjusted",
+  "@inst.grades.norm.adjusted": {
+    "description": "Column: the adjusted grade."
+  },
+  "inst.grades.norm.warnings": "{n, plural, one {# warning from the method: check the grades before you apply.} other {# warnings from the method: check the grades before you apply.}}",
+  "@inst.grades.norm.warnings": {
+    "description": "How many warnings the method gave."
+  },
+  "inst.grades.norm.apply": "{n, plural, one {Apply to #} other {Apply to #}}",
+  "@inst.grades.norm.apply": {
+    "description": "Button: apply to N learners."
+  },
+  "inst.grades.norm.applyTip": "Every run is kept with who ran it and when, and can be undone from the history below.",
+  "@inst.grades.norm.applyTip": {
+    "description": "ⓘ of Apply."
+  },
+  "inst.grades.norm.applied": "{n, plural, one {Applied to # grade. Undo it in the history.} other {Applied to # grades. Undo it in the history.}}",
+  "@inst.grades.norm.applied": {
+    "description": "Toast after applying."
+  },
+  "inst.grades.norm.history": "History",
+  "@inst.grades.norm.history": {
+    "description": "Heading: the runs of normalisation."
+  },
+  "inst.grades.norm.noRuns": "No normalisation yet.",
+  "@inst.grades.norm.noRuns": {
+    "description": "No run yet."
+  },
+  "inst.grades.norm.status.active": "In force",
+  "@inst.grades.norm.status.active": {
+    "description": "A run in force."
+  },
+  "inst.grades.norm.status.reverted": "Undone",
+  "@inst.grades.norm.status.reverted": {
+    "description": "A run undone."
+  },
+  "inst.grades.norm.runLine": "{category} · {who} · {when} · {n, plural, one {# grade} other {# grades}}",
+  "@inst.grades.norm.runLine": {
+    "description": "A run’s line in the history."
+  },
+  "inst.grades.norm.revert": "Undo",
+  "@inst.grades.norm.revert": {
+    "description": "Button: undo a run."
+  },
+  "inst.grades.norm.reason": "Why (kept in the history)",
+  "@inst.grades.norm.reason": {
+    "description": "Field: why a run is undone."
+  },
+  "inst.grades.norm.reverted": "Undone: the raw grades count again.",
+  "@inst.grades.norm.reverted": {
+    "description": "Toast after undoing."
+  },
+  "inst.grades.pf.short": "Portfolio",
+  "@inst.grades.pf.short": {
+    "description": "Crumb / link: a learner’s portfolio."
+  },
+  "inst.grades.pf.nav": "Portfolio",
+  "@inst.grades.pf.nav": {
+    "description": "Nav entry (learner): my portfolio."
+  },
+  "inst.grades.pf.navSub": "Your best work, your way",
+  "@inst.grades.pf.navSub": {
+    "description": "Subtitle of the portfolio nav entry."
+  },
+  "inst.grades.pf.mine": "My portfolio",
+  "@inst.grades.pf.mine": {
+    "description": "Title: the learner’s own portfolio."
+  },
+  "inst.grades.pf.title": "Portfolio · {learner}",
+  "@inst.grades.pf.title": {
+    "description": "Title: a learner’s portfolio (staff, family)."
+  },
+  "inst.grades.pf.add": "Add a piece",
+  "@inst.grades.pf.add": {
+    "description": "Button: add a piece."
+  },
+  "inst.grades.pf.export": "Export",
+  "@inst.grades.pf.export": {
+    "description": "Button: export the portfolio as data."
+  },
+  "inst.grades.pf.exported": "Exported.",
+  "@inst.grades.pf.exported": {
+    "description": "Toast after export."
+  },
+  "inst.grades.pf.views": "View",
+  "@inst.grades.pf.views": {
+    "description": "Accessible name of the portfolio view switch."
+  },
+  "inst.grades.pf.view.timeline": "Timeline",
+  "@inst.grades.pf.view.timeline": {
+    "description": "View B: a timeline."
+  },
+  "inst.grades.pf.view.goals": "By goal",
+  "@inst.grades.pf.view.goals": {
+    "description": "View C: by goal."
+  },
+  "inst.grades.pf.filter": "Show",
+  "@inst.grades.pf.filter": {
+    "description": "Accessible name of the kind filter."
+  },
+  "inst.grades.pf.all": "All",
+  "@inst.grades.pf.all": {
+    "description": "Filter: every kind."
+  },
+  "inst.grades.pf.starred": "Starred",
+  "@inst.grades.pf.starred": {
+    "description": "Filter / pill: starred pieces."
+  },
+  "inst.grades.pf.noneHere": "Nothing here with this filter.",
+  "@inst.grades.pf.noneHere": {
+    "description": "No piece matches the filter."
+  },
+  "inst.grades.pf.emptyOwn": "Your portfolio is empty. Add a piece you’re proud of.",
+  "@inst.grades.pf.emptyOwn": {
+    "description": "The learner’s portfolio is empty."
+  },
+  "inst.grades.pf.empty": "Nothing has been shared here yet.",
+  "@inst.grades.pf.empty": {
+    "description": "A portfolio with nothing shown to the reader."
+  },
+  "inst.grades.pf.kind": "Kind",
+  "@inst.grades.pf.kind": {
+    "description": "Field: kind of piece."
+  },
+  "inst.grades.pf.when": "Date",
+  "@inst.grades.pf.when": {
+    "description": "Field: date of the piece."
+  },
+  "inst.grades.pf.pieceTitle": "Title",
+  "@inst.grades.pf.pieceTitle": {
+    "description": "Field: title of the piece."
+  },
+  "inst.grades.pf.note": "Your note",
+  "@inst.grades.pf.note": {
+    "description": "Field: the learner’s note."
+  },
+  "inst.grades.pf.url": "Link (optional)",
+  "@inst.grades.pf.url": {
+    "description": "Field: a link to the work."
+  },
+  "inst.grades.pf.who": "Who sees it",
+  "@inst.grades.pf.who": {
+    "description": "Field: who reads the piece."
+  },
+  "inst.grades.pf.starFirst": "Star it: show it first",
+  "@inst.grades.pf.starFirst": {
+    "description": "Checkbox: star the piece (shown first)."
+  },
+  "inst.grades.pf.save": "Save",
+  "@inst.grades.pf.save": {
+    "description": "Button: save a piece."
+  },
+  "inst.grades.pf.added": "Added to your portfolio.",
+  "@inst.grades.pf.added": {
+    "description": "Toast: piece added."
+  },
+  "inst.grades.pf.removed": "Removed.",
+  "@inst.grades.pf.removed": {
+    "description": "Toast: piece removed."
+  },
+  "inst.grades.pf.result": "{total} / {max}",
+  "@inst.grades.pf.result": {
+    "description": "An exam piece’s released result."
+  },
+  "inst.grades.pf.open": "Open",
+  "@inst.grades.pf.open": {
+    "description": "Link: open the piece’s link."
+  },
+  "inst.grades.pf.star": "Star",
+  "@inst.grades.pf.star": {
+    "description": "Button: star a piece."
+  },
+  "inst.grades.pf.unstar": "Unstar",
+  "@inst.grades.pf.unstar": {
+    "description": "Button: remove the star."
+  },
+  "inst.grades.pf.more": "More for this piece",
+  "@inst.grades.pf.more": {
+    "description": "Accessible name of a piece’s ⋮ menu."
+  },
+  "inst.grades.pf.remove": "Remove",
+  "@inst.grades.pf.remove": {
+    "description": "Menu: remove a piece."
+  },
+  "inst.grades.pf.comment": "Your comment to the learner",
+  "@inst.grades.pf.comment": {
+    "description": "Field: a teacher’s comment on a piece."
+  },
+  "inst.grades.pf.send": "Send",
+  "@inst.grades.pf.send": {
+    "description": "Button: send the comment."
+  },
+  "inst.grades.pf.commented": "Comment sent.",
+  "@inst.grades.pf.commented": {
+    "description": "Toast after a comment."
+  },
+  "inst.grades.pf.noGoals": "No piece names a goal yet.",
+  "@inst.grades.pf.noGoals": {
+    "description": "No goal has pieces yet."
+  },
+  "inst.grades.pf.noProgress": "no grade yet",
+  "@inst.grades.pf.noProgress": {
+    "description": "No progress read for a goal."
+  },
+  "inst.grades.pf.pieces": "{n, plural, one {# piece} other {# pieces}}",
+  "@inst.grades.pf.pieces": {
+    "description": "How many pieces show a goal."
   }
 }

@@ -300,6 +300,31 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 
 `tests/inst_grades.js` is this area's gate.
 
+#### Phase 4 screens: Grades & reports (docs/adr/091, 095, 096, 097)
+Grades (staff, in the Grades section):
+
+| Screen | What it does |
+|---|---|
+| **Gradebook** (`grades/class/:classId`) | A Warning column (B): a suggestion per learner opens its reasons, and the teacher acts, marks it seen or not a concern; ⋮ opens Progress reports, Normalise and Warnings |
+| **Warnings** (`grades/warnings`) | The digest (C): suggestions per class, no names, never ranked |
+| **Progress reports** (`grades/class/:classId/reports`) | Class list with each report's state (B, default); One at a time (A) and What the family sees (C) as views; write, approve, publish the approved |
+| **Normalise** (`grades/class/:classId/normalise`) | A category, a method (T, z, percentile, curves, IRT), Preview raw beside adjusted, Apply, and Undo with a reason in the history |
+| **Portfolio** (`grades/portfolio/:learnerId`) | The timeline (B) with filters by kind and starred (A), a By goal view; the staff comment on a piece |
+
+The learner: **My portfolio** (`grades/portfolio`, Grades section) adds, stars and shares pieces (only me, the school, my family), and exports them; **Evaluations** (`reports/evaluate/:evaluationId?`, Classes section) answers a course evaluation anonymously. The family: **a sent report** (`grades/report/:reportId`, opened from its notification) and the learner's portfolio pieces shared with them.
+
+The Reports section (staff; sub-tabs in this order):
+
+| Screen | What it does |
+|---|---|
+| **Reports** (`reports`) | Tabs of the school's reports (B): attendance, results, homework load, exam calendar, staff workload, learning by outcome; a unit and a term; ⋮ Refresh and Export CSV; groups under five hidden |
+| **Learning** (`reports/learning`) | Goal coverage (A, default), Heat map (B) and Over the term (C); only for whom the school lets read it |
+| **Evaluations** (`reports/evaluations`) | The evaluations with their answers count (results only once closed and five or more), Open an evaluation and the questionnaire; one evaluation's Results, Comments and As the learner sees it (`reports/evaluations/:evaluationId`); Review comments (`reports/evaluations/review`) |
+| **Exports** (`reports/exports`) | Two cards (A): a new export and the learning record store; Past exports and Set up the LRS as views |
+| **Wellbeing** (`wellbeing`) | Review cards (A) for the school counsellor and the wellbeing alert reviewers only: acknowledge, note, hand to the counsellor, invite to a talk, dismiss; one alert at `wellbeing/alert/:alertId` |
+
+Early warnings and wellbeing alerts are never shown to a learner or a family. `tests/inst_reports.js` is the gate of these screens; `tests/inst_grades.js` checks the warnings column.
+
 ### Teaching (`#/inst/teaching…`, docs/adr/054 §Phase 3, 060, 061, 064; owner, admin, teacher)
 The workspace's **Teaching** section (docs/adr/073): its sub-tabs are Overview (the Teaching page), Lesson plans, Pedagogy
 catalogue and Training; every screen below keeps the section selected and its sub-tabs on top.

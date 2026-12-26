@@ -302,6 +302,8 @@ export class NoemaInstArea extends InstScreen {
   #people = new Map<string, InstPeople>();
   /** has a one-tutor practice a class (per person and tenant): R2-S3-14 */
   #hasClass = new Map<string, boolean | 'asking'>();
+  /** the answers of the nav entries' own asks (InstScreenDef.shows), by person, tenant and screen */
+  #shows = new Map<string, boolean | 'asking'>();
   /** per person and tenant: is the institution's setup done (org.get_setup), so "Get started" leaves the nav */
   #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
@@ -600,6 +602,7 @@ export class NoemaInstArea extends InstScreen {
       this.#loadedFor = d;
       this.#people.clear();
       this.#hasClass.clear();
+      this.#shows.clear();
       this.#setupDone.clear();
       this.#terms.clear();
       this.#told = '';
@@ -768,7 +771,29 @@ export class NoemaInstArea extends InstScreen {
    * where a group's first class is made. Until the answer is in, those entries wait; a failed read shows them all.
    */
   #visible(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
-    return this.#practice(ctx, this.#setup(ctx, entries, here));
+    return this.#asked(ctx, this.#practice(ctx, this.#setup(ctx, entries, here)), here);
+  }
+
+  /** the entries whose own ask (InstScreenDef.shows) answered true, or that have none; the one open now stays */
+  #asked(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
+    return entries.filter(e => {
+      if (!e.shows || e.id === here) return true;
+      const k = ctx.person + '|' + ctx.tenant.id + '|' + e.id;
+      const v = this.#shows.get(k);
+      if (v === undefined) {
+        this.#shows.set(k, 'asking');
+        e.shows(ctx).then(
+          yes => {
+            this.#shows.set(k, yes);
+            if (yes) this.requestUpdate();
+          },
+          () => {
+            this.#shows.set(k, false);
+          },
+        );
+      }
+      return v === true;
+    });
   }
 
   /**

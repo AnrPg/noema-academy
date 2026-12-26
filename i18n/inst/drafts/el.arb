@@ -81,6 +81,7 @@
   "inst.area.teach": "Διδασκαλία",
   "inst.area.catalog": "Κατάλογος παιδαγωγικής",
   "inst.area.training": "Εξάσκηση",
+  "inst.area.reports": "Αναφορές",
   "inst.space.learn": "Η μάθησή μου",
   "inst.space.learnSub": "Ό,τι μαθαίνεις για τον εαυτό σου",
   "inst.space.kind.work": "Χώρος εργασίας",
@@ -161,5 +162,6 @@
   "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το προσχέδιο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει.",
   "inst.space.tab.plans": "Σχέδια",
   "inst.space.tab.catalog": "Κατάλογος",
-  "inst.space.tab.training": "Εξάσκηση"
+  "inst.space.tab.training": "Εξάσκηση",
+  "inst.space.sec.reports": "Αναφορές"
 }

@@ -81,6 +81,7 @@
   "inst.area.teach": "Enseignement",
   "inst.area.catalog": "Catalogue de pédagogie",
   "inst.area.training": "Entraînement",
+  "inst.area.reports": "Rapports",
   "inst.space.learn": "Mon apprentissage",
   "inst.space.learnSub": "Ce que tu apprends pour toi",
   "inst.space.kind.work": "Espace de travail",
@@ -161,5 +162,6 @@
   "inst.term.courses.university": "Unités d’enseignement",
   "inst.err.input.constraint.ai_draft_unpublished": "Le brouillon de Claude attend sa relecture : il n’est copié qu’une fois que tu l’as publié, et archivé qu’une fois que tu as décidé de son sort.",
   "inst.err.input.constraint.ai_draft_discarded": "Un brouillon de Claude abandonné n’est jamais copié : il n’a jamais été publié.",
-  "inst.err.auth.forbidden.ai_draft_author": "Seule la personne qui a demandé ce brouillon à Claude, ou un enseignant de sa classe, peut le publier."
+  "inst.err.auth.forbidden.ai_draft_author": "Seule la personne qui a demandé ce brouillon à Claude, ou un enseignant de sa classe, peut le publier.",
+  "inst.space.sec.reports": "Rapports"
 }

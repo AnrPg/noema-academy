@@ -324,6 +324,10 @@
   "@inst.area.training": {
     "description": "Name of the teacher training area (opened from the Teaching page)."
   },
+  "inst.area.reports": "Reports",
+  "@inst.area.reports": {
+    "description": "Nav entry of the reports area (the school's reports, learning across the school, course evaluations, exports, wellbeing alerts)."
+  },
   "inst.space.learn": "My learning",
   "@inst.space.learn": {
     "description": "The learner's own space (subjects, languages, Roadmaps), in the space switcher and on \"Where to?\"."
@@ -647,5 +651,9 @@
   "inst.err.auth.forbidden.ai_draft_author": "Only the person who asked Claude for this draft, or a teacher of its class, can publish it.",
   "@inst.err.auth.forbidden.ai_draft_author": {
     "description": "Server refusal auth.forbidden, reason ai_draft_author: a manager tried to publish another teacher's draft by Claude (ADR 061)."
+  },
+  "inst.space.sec.reports": "Reports",
+  "@inst.space.sec.reports": {
+    "description": "Section (tab) of the workspace: the school’s reports, learning across the school, course evaluations, exports and wellbeing alerts (UI-4)."
   }
 }

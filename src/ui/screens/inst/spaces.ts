@@ -110,6 +110,12 @@ const lessons: SectionDef = {
   ids: ['tutor.mine', 'tutor.lessons', 'tutor.lessonReport'],
 };
 const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
+/**
+ * the school's reports (UI-4, docs/adr/095, 096, 097): the reports' tabs, learning across the school, the course
+ * evaluations, the exports and the learning record store, and the counsellor's wellbeing alerts (its entry only for the
+ * two wellbeing roles: InstScreenDef.shows); its sub-tabs in the order of their nav entries
+ */
+const reports: SectionDef = { key: 'reports', icon: 'star', label: { key: 'inst.space.sec.reports' }, areas: ['reports'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
@@ -124,6 +130,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     teaching,
     messages,
     { key: 'org', icon: 'gear', label: { key: 'inst.space.sec.org' }, ids: ORG_IDS, areas: ['admin'] },
+    reports,
     { key: 'compliance', icon: 'lock', label: { key: 'inst.space.sec.compliance' }, ids: COMPLIANCE_IDS },
   ],
   tutor: [
@@ -139,7 +146,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
   ],
   school: [
     today(),
-    { ...classes, ids: ['class.sharing', 'class.contract'] },
+    { ...classes, ids: ['class.sharing', 'class.contract', 'reports.answer'] },
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
     grades,
     lessons,
@@ -189,7 +196,7 @@ export function spaceSections(
     const mine = entries.filter(e => sectionOf(reg, kind, e) === def);
     const named = (def.subs ?? [])
       .map(id => reg.get(id))
-      .filter((s): s is InstScreenDef => !!s && opens(s, tenant) && sectionOf(reg, kind, s) === def);
+      .filter((s): s is InstScreenDef => !!s && opens(s, tenant) && sectionOf(reg, kind, s) === def && (!s.shows || entries.includes(s)));
     // a section's own list first, then its nav entries it does not name, each once
     const subs = def.subs ? [...named, ...mine.filter(e => !named.includes(e))] : mine;
     const first = subs[0];

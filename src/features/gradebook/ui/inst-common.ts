@@ -146,6 +146,20 @@ export const GRADES_CSS = css`
 .ia-grades .gr-book td[data-label]::before{content:attr(data-label);color:var(--ia-ink2)}}
 .ia-grades .gr-ok{background:var(--ok-soft,#e7f4ec);color:var(--ok-text,#1d6b3c)}
 .ia-grades .gr-warn{background:var(--warn-soft,#fbf0dc);color:var(--warn-text,#7a4b00)}
+.ia-grades button.gr-wpill{min-height:32px;border:1px solid transparent;font:inherit;font-size:.8rem;cursor:pointer}
+.ia-grades button.gr-wpill[aria-expanded='true']{border-color:currentColor}
+.ia-grades button.gr-wpill:focus-visible{outline:2px solid var(--ia-acc);outline-offset:2px}
+.ia-grades .gr-wpanel{gap:10px;background:var(--bg,#f6f4ef)}
+.ia-grades .gr-reasons{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+.ia-grades .gr-wcol{white-space:nowrap}
+.ia-grades .gr-linkish{padding:0;border:0;background:none;color:var(--ia-acc);font:inherit;text-align:start;cursor:pointer;min-height:24px;overflow-wrap:anywhere}
+.ia-grades .gr-linkish:focus-visible{outline:2px solid var(--ia-acc);outline-offset:2px}
+.ia-grades dl.gr-facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0}
+.ia-grades dl.gr-facts div{display:grid;min-width:0}
+.ia-grades dl.gr-facts dt{color:var(--ia-ink2);font-size:.85rem}
+.ia-grades dl.gr-facts dd{margin:0;font-weight:600}
+.ia-grades .gr-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;min-width:0}
+.ia-grades .gr-only svg.i{inline-size:14px;block-size:14px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 `;
 
 /** The base of the area's screens: the kit's InstScreen with the area's own sheet. */
