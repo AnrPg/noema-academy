@@ -583,7 +583,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   // a CASE 1.1 package (docs/adr/094): read by the anti-corruption layer (domain/outcomes/case.ts) into a framework,
   // imported as plan.import_framework imports one, its CASE identifiers kept (CaseLinkStore) and its aligning
   // associations made outcome maps; the same package again (its identifiers and content) changes nothing
-  bus.handle('plan.import_case_framework', async (input: { tenantId: string; package: unknown }, ctx) => {
+  bus.handle('plan.import_case_framework', async (input: { tenantId: string; package: unknown; dryRun?: boolean }, ctx) => {
     const now = d.now();
     const op = 'plan.import_case_framework';
     const read = readCasePackage(input.package);
@@ -601,6 +601,54 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       );
       const kept = (await tx.plans.frameworks(input.tenantId)).filter(f => before.has(f.id));
       const same = kept.find(f => f.hash === c.hash);
+      if (input.dryRun) {
+        // the newest framework this document became: its items by CASE identifier, with the outcome each became
+        const prev = [...kept].sort((a, b) => b.importedAt - a.importedAt || b.id.localeCompare(a.id))[0];
+        const links = prev ? (await tx.caseLinks.caseLinks(input.tenantId, { frameworkId: prev.id })).filter(l => l.kind === 'item') : [];
+        const was = prev
+          ? new Map((await tx.plans.outcomes(input.tenantId, { frameworkId: prev.id, limit: 5000 })).map(o => [o.id, o]))
+          : new Map<string, LearningOutcome>();
+        const byCase = new Map(links.map(l => [l.caseId, l.outcomeId ? was.get(l.outcomeId) : undefined]));
+        const items = c.items.map((it, i) => {
+          const o = content.outcomes[i];
+          const code = o?.code ?? it.code;
+          const text = (o?.text ?? '').trim();
+          const b = byCase.get(it.identifier);
+          const change = !byCase.has(it.identifier) ? 'new' : b && b.code === code && b.text === text ? 'same' : 'changed';
+          return {
+            caseId: it.identifier,
+            code,
+            text,
+            change,
+            ...(change === 'changed' && b ? { before: { code: b.code, text: b.text } } : {}),
+          };
+        });
+        const now_ = new Set(c.items.map(it => it.identifier));
+        const gone = links
+          .filter(l => !now_.has(l.caseId))
+          .map(l => ({ caseId: l.caseId, code: was.get(l.outcomeId ?? '')?.code ?? '', text: was.get(l.outcomeId ?? '')?.text ?? '' }));
+        const taken =
+          !same &&
+          (kept.some(f => f.version === content.version) || !!(await tx.plans.framework(input.tenantId, content.name, content.version)));
+        return ok({
+          data: {
+            ...(same ? { framework: frameworkView(same) } : {}),
+            status: 'preview',
+            outcomes: content.outcomes.length,
+            associations: c.associations.length,
+            preview: {
+              name: content.name,
+              version: content.version,
+              outcome: same ? 'unchanged' : taken ? 'version_taken' : prev ? 'update' : 'new',
+              ...(prev ? { previous: { id: prev.id, version: prev.version } } : {}),
+              items,
+              gone,
+            },
+          },
+          // a dry run writes nothing and emits nothing
+          noop: true,
+        });
+      }
       if (same)
         return ok({
           data: { framework: frameworkView(same), status: 'unchanged', outcomes: same.outcomes, associations: c.associations.length },

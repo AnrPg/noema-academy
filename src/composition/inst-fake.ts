@@ -26,6 +26,7 @@ import type { InstContext, InstTenant } from '../ui/screens/inst/registry.ts';
 import { instPeople } from '../ui/screens/inst/kit.ts';
 import { createApi, forgetOf, type Api } from './api.ts';
 import { instScreens } from './inst-screens.ts';
+import { fakeLms, type FakeLms } from './inst-fake-lms.ts';
 
 export const FAKE_API_URL = 'https://api.inst.test';
 export const fakeToken = (person: string): string => 'fake:' + person;
@@ -36,6 +37,8 @@ export interface FakeInstitutions {
   readonly store: MemoryTenancy;
   /** the file store behind the server: files.put(token, bytes, mime, now) stands for a device's upload of a part */
   readonly files: MemoryFiles;
+  /** the learning platform the server reaches (its tool fetch; inst-fake-lms.ts) */
+  readonly lms: FakeLms;
   now(): number;
   /** moves the server's clock (ms since the epoch) */
   setNow(t: number): void;
@@ -60,6 +63,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
   const jobs = memoryJobStore();
   const store = memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) });
   const files = memoryFiles();
+  const lms = fakeLms();
   const made = createApi(
     { NOEMA_API_VERSION: 'fake', NOEMA_ENVIRONMENT: 'development', NOEMA_API_ORIGINS: '*' },
     {
@@ -69,6 +73,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
       outbox,
       tenancy: store.transact,
       files,
+      toolFetch: lms.fetch,
       verifier: {
         // "fake:<id>" is that person; "fake-service:<id>" the platform's service acting for them (what creates a school)
         verify: token =>
@@ -105,6 +110,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
     api,
     store,
     files,
+    lms,
     now: clock,
     setNow: t => {
       now = t;

@@ -166,5 +166,9 @@
   "inst.area.enrol": "Εγγραφές και φάκελοι",
   "inst.space.group.setup": "Ρύθμιση",
   "inst.space.group.people": "Άνθρωποι",
-  "inst.space.group.pick": "Ομάδα σελίδων"
+  "inst.space.group.pick": "Ομάδα σελίδων",
+  "inst.space.group.label": "Ομάδα",
+  "inst.space.group.academic": "Ακαδημαϊκά",
+  "inst.area.prog": "Προγράμματα και εγγραφές",
+  "inst.area.lms": "Πλατφόρμες μάθησης"
 }

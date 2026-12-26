@@ -13,6 +13,7 @@ const course = (id: string, code: string, over: Partial<Course> = {}): Course =>
   ects: 6,
   prerequisites: [],
   unitId: null,
+  components: [],
   status: 'active',
   updatedBy: 's',
   updatedAt: 0,

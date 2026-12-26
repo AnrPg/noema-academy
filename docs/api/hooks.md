@@ -468,6 +468,8 @@ Input:
           "LtiDeepLinkCreated",
           "LtiLaunched",
           "LtiPlatformRegistered",
+          "LtiRosterSyncSet",
+          "LtiRosterSynced",
           "MarkersAssigned",
           "MarksReconciled",
           "MembershipChanged",
@@ -592,7 +594,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 263
+      "maxItems": 265
     },
     "description": {
       "type": "string",

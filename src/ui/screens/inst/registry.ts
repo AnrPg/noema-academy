@@ -42,6 +42,9 @@ export const INST_AREAS = [
   'training',
   'school',
   'enrol',
+  // phase 5 (docs/adr/103): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
+  'prog',
+  'lms',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 

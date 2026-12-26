@@ -883,5 +883,9 @@
   "inst.enrol.ui.change.noEnrolment": "This learner has no enrolment to change.",
   "@inst.enrol.ui.change.noEnrolment": {
     "description": "Empty."
+  },
+  "inst.enrol.problem.group_unknown": "There is no such elective group in this {programmeWord}: give each group a key of its own and a name, and put only electives in a group.",
+  "@inst.enrol.problem.group_unknown": {
+    "description": "Refusal: a programme's elective group is unknown, its key is taken twice or badly formed, or a compulsory course was put in a group; {programmeWord} is the tenant's word for programme"
   }
 }

@@ -206,6 +206,19 @@ const ok = (cond, what) => {
   ok(code(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'y' }, 's')) === 'ok', 'overbooking by 100 %: the office registers y into a second seat');
   ok(why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'auth.forbidden' || why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'not_allowed', 'a learner registers no one else');
 
+  /* 7b · what the screens read (docs/adr/103): sections with seats, the settings kept, who registered and who waits */
+  const secs = data(await run('enrol.list_sections', { tenantId }, 'l'));
+  const s101 = secs?.sections?.find(x => x.classId === cls.phy101a);
+  ok(s101 && s101.courseId === phy101.id && s101.taken >= 2 && s101.policy === 'overbook_percent' && s101.waiting === undefined, 'a learner reads the sections, their seats and policy (not who waits)');
+  ok(data(await run('enrol.list_sections', { tenantId }, 's'))?.sections?.find(x => x.classId === cls.phy101a)?.waiting === 1, 'the office reads how many wait');
+  const kept = data(await run('enrol.get_registration_settings', { tenantId }, 's'));
+  ok(kept?.effective?.window?.opens === '2027-01-15' && kept.settings.some(x => x.key === 'enrolment.capacity_policy' && x.level === 'section'), 'the office reads the settings kept and the window that holds');
+  ok(why(await run('enrol.get_registration_settings', { tenantId }, 'l')) !== 'ok', 'a learner reads no settings');
+  const regs = data(await run('enrol.list_registrations', { tenantId }, 's'));
+  const lRow = regs?.learners?.find(x => x.personId === 'l');
+  ok(lRow && lRow.ects === 30 && lRow.limit === 30 && regs.learners.some(x => x.waiting.length === 1 && x.waiting[0].position === 1), 'the office reads each learner’s ECTS, limit and waitlist places');
+  ok(why(await run('enrol.list_registrations', { tenantId }, 't')) !== 'ok', 'a teacher reads none');
+
   /* 8 · dropping */
   const mine = data(await run('enrol.get_programme_progress', { tenantId }, winner));
   const reg = mine?.courses?.find(c => c.courseId === phy101.id);
@@ -256,12 +269,22 @@ const ok = (cond, what) => {
   ok(BULK_BODY_OPERATIONS.includes('plan.import_case_framework'), 'a CASE package takes the bulk body limits');
   ok(why(await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 't')) === 'not_allowed', 'a teacher imports no framework');
   ok(why(await run('plan.import_case_framework', { tenantId, package: { CFDocument: {} } }, 'o')) === 'case_invalid', 'a package that is not CASE says where');
+  const dry0r = await run('plan.import_case_framework', { tenantId, package: pkg('2025'), dryRun: true }, 'o');
+  const dry0 = data(dry0r);
+  ok(dry0?.status === 'preview' && dry0.preview.outcome === 'new' && dry0.preview.items.every(i => i.change === 'new') && !(await run('plan.list_frameworks', { tenantId }, 'o')).value?.frameworks?.length, 'a dry run previews a new framework and writes nothing (docs/adr/103)');
   const imp = data(await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 'o'));
   ok(imp?.status === 'created' && imp.outcomes === 2 && imp.mapped === 1, 'a CFPackage becomes a framework of 2 outcomes, its exactMatchOf an outcome map (FrameworkImported)');
   const same = await run('plan.import_case_framework', { tenantId, package: pkg('2025') }, 'o');
   ok(data(same)?.status === 'unchanged' && data(same).framework.id === imp.framework.id, 'the same package again changes nothing (keyed by its CASE identifiers)');
   const extra = [{ identifier: 'it-3', uri: 'u', fullStatement: 'Energy', humanCodingScheme: 'PHY.2', CFDocumentURI: link('doc-phy'), lastChangeDateTime: T }];
   ok(why(await run('plan.import_case_framework', { tenantId, package: pkg('2025', extra) }, 'o')) === 'version_taken', 'other content under the same version is refused');
+  const changed = JSON.parse(JSON.stringify(pkg('2026', extra)));
+  changed.CFItems[0].fullStatement = 'Forces, motion and momentum';
+  changed.CFItems.splice(1, 1);
+  const dry = data(await run('plan.import_case_framework', { tenantId, package: changed, dryRun: true }, 'o'));
+  const ch = Object.fromEntries((dry?.preview?.items ?? []).map(i => [i.caseId, i.change]));
+  ok(dry?.preview?.outcome === 'update' && ch['it-1'] === 'changed' && ch['it-3'] === 'new' && dry.preview.gone.map(g => g.caseId).join() === 'it-2' && dry.preview.items[0].before.text === 'Forces and motion', 'a dry run of a new version: changed, new and gone, item by item');
+  ok(data(await run('plan.import_case_framework', { tenantId, package: pkg('2025'), dryRun: true }, 'o'))?.preview?.outcome === 'unchanged', 'a dry run of the same package: unchanged');
   const v2 = data(await run('plan.import_case_framework', { tenantId, package: pkg('2026', extra) }, 'o'));
   ok(v2?.status === 'created' && v2.outcomes === 3 && v2.framework.id !== imp.framework.id, 'a new version is a new framework');
 
@@ -299,7 +322,7 @@ const ok = (cond, what) => {
       for (const [p, role] of [['s', 'staff'], ['t', 'teacher'], ...Array.from({ length: 8 }, (_, i) => [`r${i}`, 'learner'])])
         await pg('o', tx => tx.tenancy.addMembership({ tenantId: TP, personId: p, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }));
       await pg('t', tx => tx.classroom.createSpace({ id: 'cl_pgrace01', tenantId: TP, title: 'A', unitId: null, createdBy: 't', createdAt: T0 }));
-      await pg('s', tx => tx.programmes.saveCourse({ id: 'co_pgrace01', tenantId: TP, code: 'R1', title: 'R', ects: 5, prerequisites: [], unitId: null, status: 'active', updatedBy: 's', updatedAt: T0, revision: 1 }, 0));
+      await pg('s', tx => tx.programmes.saveCourse({ id: 'co_pgrace01', tenantId: TP, code: 'R1', title: 'R', ects: 5, prerequisites: [], components: [], unitId: null, status: 'active', updatedBy: 's', updatedAt: T0, revision: 1 }, 0));
       await pg('s', tx => tx.enrolment.saveIntake({ id: 'in_pgrace01', tenantId: TP, name: 'R', unitId: null, classId: 'cl_pgrace01', places: 1, open: false, offerDays: 7, updatedBy: 's', updatedAt: T0, revision: 1 }, 0));
       await pg('s', tx => tx.programmes.saveSection({ tenantId: TP, classId: 'cl_pgrace01', courseId: 'co_pgrace01', intakeId: 'in_pgrace01', termId: null, offeredBy: 's', offeredAt: T0, revision: 1 }, 0));
       const e = p => ({ id: `en_pgrace_${p}`, tenantId: TP, personId: p, invitationId: null, role: 'learner', classId: 'cl_pgrace01', from: T0, until: null, state: 'active', unitId: null, applicationId: null, previousId: null, suspendedUntil: null, revision: 1, updatedAt: T0 });

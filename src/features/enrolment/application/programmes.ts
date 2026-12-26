@@ -44,6 +44,7 @@ import {
   type CatalogueRule,
   type Course,
   type CourseSection,
+  type ElectiveGroup,
   type Programme,
   type ProgrammeCourse,
   type ProgrammeProgress,
@@ -63,7 +64,7 @@ import { featureOn, switchedOff } from '../../org/application/features.ts';
 import { localDay } from '../../org/domain/calendar.ts';
 import { resolveSetting, type SettingAssignment, type SettingScope } from '../../platform/domain/settings.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { checkPrerequisites, checkProgramme, courseEctsProblem } from '../domain/catalogue.ts';
+import { checkGroups, checkPrerequisites, checkProgramme, cleanComponents, courseEctsProblem } from '../domain/catalogue.ts';
 import { cleanReason } from '../domain/lifecycle.ts';
 import { cleanWindow, dropProblem, eligibility, type Eligibility, type Reason, type RunningCourse } from '../domain/registration.ts';
 import { enrolmentView, enrolRule } from './life.ts';
@@ -106,6 +107,7 @@ export const courseView = (c: Course): Record<string, unknown> => ({
   ects: c.ects,
   prerequisites: [...c.prerequisites],
   ...(c.unitId !== null ? { unitId: c.unitId } : {}),
+  components: [...c.components],
   status: c.status,
   revision: c.revision,
 });
@@ -117,7 +119,13 @@ export const programmeView = (p: Programme): Record<string, unknown> => ({
   ...(p.unitId !== null ? { unitId: p.unitId } : {}),
   ects: p.ects,
   maxTermEcts: p.maxTermEcts,
-  courses: p.courses.map(c => ({ courseId: c.courseId, kind: c.kind })),
+  courses: p.courses.map(c => ({
+    courseId: c.courseId,
+    kind: c.kind,
+    ...(c.semester !== undefined ? { semester: c.semester } : {}),
+    ...(c.group !== undefined ? { group: c.group } : {}),
+  })),
+  groups: p.groups.map(g => ({ ...g })),
   status: p.status,
   revision: p.revision,
 });
@@ -391,6 +399,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         ects: number;
         prerequisites?: string[];
         unitId?: string;
+        components?: string[];
         status?: Course['status'];
       },
       ctx,
@@ -417,6 +426,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           ects: input.ects,
           prerequisites: pre.value,
           unitId: input.unitId ?? null,
+          components: input.components !== undefined ? cleanComponents(input.components) : [...(was?.components ?? [])],
           status: input.status ?? 'active',
           updatedBy: ctx.principal.id,
           updatedAt: now,
@@ -466,6 +476,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         ects: number;
         maxTermEcts?: number;
         courses: ProgrammeCourse[];
+        groups?: ElectiveGroup[];
         unitId?: string;
         status?: Programme['status'];
       },
@@ -480,7 +491,13 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         if (input.programmeId !== undefined && !was) return err(notFound('programme', input.programmeId));
         if (was && input.revision !== was.revision) return err(stale('programme'));
         const maxTermEcts = input.maxTermEcts ?? was?.maxTermEcts ?? PL.defaultTermEcts;
-        const checked = checkProgramme({ ects: input.ects, maxTermEcts, courses: input.courses }, await catalogue(tx, input.tenantId));
+        const groups = checkGroups(input.groups ?? was?.groups ?? [], input.ects);
+        if (!groups.ok)
+          return refuse(tx, ctx, input.tenantId, op, was?.id ?? null, catalogueRule(groups.rule, groups.message, groups.params));
+        const checked = checkProgramme(
+          { ects: input.ects, maxTermEcts, courses: input.courses, groups: groups.value },
+          await catalogue(tx, input.tenantId),
+        );
         if (!checked.ok)
           return refuse(tx, ctx, input.tenantId, op, was?.id ?? null, catalogueRule(checked.rule, checked.message, checked.params));
         const p: Programme = {
@@ -492,6 +509,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           ects: input.ects,
           maxTermEcts,
           courses: checked.value,
+          groups: groups.value,
           status: input.status ?? 'active',
           updatedBy: ctx.principal.id,
           updatedAt: now,
@@ -971,6 +989,139 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       ]);
       const saved = (await tx.enrolment.enrolment(e.id)) ?? next;
       return ok({ data: { enrolment: enrolmentView(saved), courseId: f.section.courseId }, events });
+    }),
+  );
+
+  // ── what the screens read (docs/adr/103) ─────────────────────────────────────────────────────────────────────────
+  /** the capacity policy and overbooking a section has (the registry's resolver) */
+  const policyOf = (rows: readonly RegistrationSetting[], tenantId: string, classId?: string): { policy: CapacityPolicy; pct: number } => {
+    const scope: SettingScope = { tenant: tenantId, ...(classId ? { section: classId } : {}) };
+    const v = registrationSetting('enrolment.capacity_policy', rows, scope);
+    const pct = registrationSetting('enrolment.overbook_percent', rows, scope);
+    return {
+      policy: (CAPACITY_POLICIES as readonly unknown[]).includes(v) ? (v as CapacityPolicy) : 'waitlist',
+      pct: typeof pct === 'number' ? pct : 0,
+    };
+  };
+  const waitingIn = (apps: readonly Application[]): Application[] =>
+    apps
+      .filter(a => a.kind === 'registration' && (a.status === 'waitlisted' || a.status === 'submitted'))
+      .sort((a, b) => (a.waitlistedAt ?? a.submittedAt) - (b.waitlistedAt ?? b.submittedAt) || a.id.localeCompare(b.id));
+
+  bus.handle('enrol.list_sections', async (input: { tenantId: string; termId?: string; courseId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, 'enrol.list_sections', input.tenantId);
+      if (!g.ok) return g;
+      const now = d.now();
+      const all = (await tx.programmes.sections(input.tenantId, input.courseId ? { courseId: input.courseId } : {})).filter(
+        s => input.termId === undefined || s.termId === input.termId,
+      );
+      const office = await mayIn(tx, ctx.principal.id, 'enrolment.manage', input.tenantId, []);
+      const offers = new Map(
+        (
+          await tx.programmes.offerings(
+            input.tenantId,
+            all.map(s => s.classId),
+          )
+        ).map(o => [o.classId, o]),
+      );
+      const rows = await tx.programmes.settings(input.tenantId);
+      const sections = [];
+      for (const s of all) {
+        const intake = await tx.enrolment.intake(input.tenantId, s.intakeId);
+        const taken = await tx.enrolment.intakeTaken(input.tenantId, s.intakeId, now);
+        const places = intake?.places ?? 0;
+        const o = offers.get(s.classId);
+        const { policy } = policyOf(rows, input.tenantId, s.classId);
+        const waiting = office ? waitingIn(await tx.enrolment.applications(input.tenantId, { intakeId: s.intakeId })).length : null;
+        sections.push({
+          classId: s.classId,
+          courseId: s.courseId,
+          ...(s.termId !== null ? { termId: s.termId } : {}),
+          title: o?.title ?? intake?.name ?? '',
+          slots: (o?.slots ?? []).map(x => ({ ...x })),
+          teacherIds: [...(o?.teacherIds ?? [])],
+          places,
+          taken,
+          free: Math.max(0, places - taken),
+          ...(waiting !== null ? { waiting } : {}),
+          policy,
+        });
+      }
+      return ok({ data: { sections } });
+    }),
+  );
+
+  bus.handle('enrol.get_registration_settings', async (input: { tenantId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const op = 'enrol.get_registration_settings';
+      const g = await gate(tx, ctx, op, input.tenantId);
+      if (!g.ok) return g;
+      if (!holds(await tx.tenancy.myMembership(input.tenantId), ['owner', 'admin', 'staff'])) {
+        await denied(tx, ctx, input.tenantId, op, null, 'not_allowed');
+        return err(forbidden(op));
+      }
+      const rows = await tx.programmes.settings(input.tenantId);
+      const w = cleanWindow(registrationSetting('enrolment.window', rows, { tenant: input.tenantId }));
+      const { policy, pct } = policyOf(rows, input.tenantId);
+      return ok({
+        data: {
+          settings: rows
+            .filter(r => r.value !== null)
+            .map(r => ({ key: r.key, level: r.level, target: r.target, value: r.value, lock: r.lock, setAt: iso(r.setAt) })),
+          effective: { ...(w && w !== 'invalid' ? { window: w } : {}), policy, overbookPercent: pct },
+        },
+      });
+    }),
+  );
+
+  bus.handle('enrol.list_registrations', async (input: { tenantId: string; termId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const op = 'enrol.list_registrations';
+      const g = await gate(tx, ctx, op, input.tenantId);
+      if (!g.ok) return g;
+      if (!(await mayIn(tx, ctx.principal.id, 'enrolment.manage', input.tenantId, []))) {
+        await denied(tx, ctx, input.tenantId, op, null, 'not_allowed');
+        return err(forbidden(op));
+      }
+      const sections = (await tx.programmes.sections(input.tenantId)).filter(s => input.termId === undefined || s.termId === input.termId);
+      const byClass = new Map(sections.map(s => [s.classId, s]));
+      const courses = await catalogue(tx, input.tenantId);
+      const enrolments = (await tx.programmes.registrations(input.tenantId, [...byClass.keys()])).filter(e => isRunning(e.state));
+      const programmes = new Map((await tx.programmes.programmes(input.tenantId)).map(p => [p.id, p]));
+      type Row = {
+        personId: string;
+        sections: { classId: string; courseId: string; enrolmentId: string }[];
+        waiting: { classId: string; courseId: string; applicationId: string; position: number; since: string }[];
+      };
+      const people = new Map<string, Row>();
+      const row = (id: string): Row => {
+        let r = people.get(id);
+        if (!r) people.set(id, (r = { personId: id, sections: [], waiting: [] }));
+        return r;
+      };
+      for (const e of enrolments) {
+        const s = e.classId ? byClass.get(e.classId) : undefined;
+        if (s) row(e.personId).sections.push({ classId: s.classId, courseId: s.courseId, enrolmentId: e.id });
+      }
+      for (const s of sections)
+        waitingIn(await tx.enrolment.applications(input.tenantId, { intakeId: s.intakeId })).forEach((a, i) =>
+          row(a.applicantId).waiting.push({
+            classId: s.classId,
+            courseId: s.courseId,
+            applicationId: a.id,
+            position: i + 1,
+            since: iso(a.waitlistedAt ?? a.submittedAt),
+          }),
+        );
+      const learners = [];
+      for (const r of [...people.values()].sort((a, b) => a.personId.localeCompare(b.personId))) {
+        const mine = (await tx.programmes.members(input.tenantId, r.personId)).filter(m => m.until === null).map(m => m.programmeId);
+        const limit = Math.min(...mine.map(id => programmes.get(id)?.maxTermEcts ?? PL.defaultTermEcts), PL.maxTermEcts);
+        const ects = [...new Set(r.sections.map(x => x.courseId))].reduce((n, id) => n + (courses.get(id)?.ects ?? 0), 0);
+        learners.push({ ...r, programmeIds: mine, ects, limit: mine.length ? limit : PL.defaultTermEcts });
+      }
+      return ok({ data: { learners } });
     }),
   );
 

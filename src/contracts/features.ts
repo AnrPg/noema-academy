@@ -386,7 +386,17 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
   ],
   // off, no platform is registered or changed, no login or launch is taken (the launch page says so), nothing is deep
   // linked, no score is queued or sent and no roster is read; the platforms, links and scores stay (docs/adr/092)
-  lti: ['integ.register_lti_platform', 'integ.lti_launch', 'integ.lti_deep_link', 'integ.lti_post_score', 'integ.lti_members'],
+  lti: [
+    'integ.register_lti_platform',
+    'integ.lti_launch',
+    'integ.lti_deep_link',
+    'integ.lti_post_score',
+    'integ.lti_members',
+    'integ.list_lti_platforms',
+    'integ.lti_class_status',
+    'integ.lti_apply_members',
+    'integ.set_lti_roster_sync',
+  ],
   // programmes, courses with their ECTS, sections and course registration (docs/adr/093); the CASE import of outcome
   // frameworks is lesson planning's (`plan`)
   programmes: [
@@ -401,6 +411,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'enrol.enrol_in_section',
     'enrol.drop_section',
     'enrol.get_programme_progress',
+    'enrol.list_sections',
+    'enrol.get_registration_settings',
+    'enrol.list_registrations',
   ],
   // the school's reports and its staff's workload (docs/adr/095); off, the snapshots stay
   school_reports: ['report.get_institution_report', 'report.get_teacher_workload', 'report.refresh'],

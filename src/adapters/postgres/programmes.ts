@@ -1,5 +1,5 @@
 /**
- * ProgrammeStore and CaseLinkStore over cloud/sql/institutions/057_programmes.sql (plan U1-PROG, docs/adr/093, 100). It
+ * ProgrammeStore and CaseLinkStore over cloud/sql/institutions/057_programmes.sql (plan U1-PROG, docs/adr/093, 094). It
  * runs in the tenancy transaction, which names the person; row-level security decides what that person reads and
  * writes. Registering, waiting for a seat and dropping go through the file's security-definer functions, which lock the
  * section's row and count its seats under the lock. Statements are parameterised.
@@ -11,9 +11,13 @@ import {
   type CourseSection,
   type Programme,
   type ProgrammeCourse,
+  type CourseComponent,
+  type ElectiveGroup,
   type ProgrammeMember,
   type RegistrationSetting,
+  type SectionOffering,
 } from '../../contracts/programmes.ts';
+import { ENROLMENT_COLUMNS, enrolmentOf, type EnrolmentRow } from './enrolment.ts';
 import type { CaseLink, CaseLinkStore } from '../../ports/case-links.ts';
 import type { CatalogueWrite, ProgrammeStore, RegisterResult } from '../../ports/programmes.ts';
 import type { SqlClient } from '../../ports/sql.ts';
@@ -30,12 +34,13 @@ interface CourseRow {
   ects: string | number;
   prerequisites: string[];
   unit_id: string | null;
+  components: CourseComponent[] | null;
   status: Course['status'];
   updated_by: string;
   updated_at: Ms;
   revision: number;
 }
-const COURSE = 'id, tenant_id, code, title, ects, prerequisites, unit_id, status, updated_by, updated_at, revision';
+const COURSE = 'id, tenant_id, code, title, ects, prerequisites, unit_id, status, updated_by, updated_at, revision, components';
 const courseOf = (r: CourseRow): Course => ({
   id: r.id,
   tenantId: r.tenant_id,
@@ -44,6 +49,7 @@ const courseOf = (r: CourseRow): Course => ({
   ects: Number(r.ects),
   prerequisites: r.prerequisites,
   unitId: r.unit_id,
+  components: r.components ?? [],
   status: r.status,
   updatedBy: r.updated_by,
   updatedAt: n(r.updated_at),
@@ -59,12 +65,13 @@ interface ProgrammeRow {
   ects: string | number;
   max_term_ects: string | number;
   courses: ProgrammeCourse[];
+  groups: ElectiveGroup[] | null;
   status: Programme['status'];
   updated_by: string;
   updated_at: Ms;
   revision: number;
 }
-const PROGRAMME = 'id, tenant_id, code, name, unit_id, ects, max_term_ects, courses, status, updated_by, updated_at, revision';
+const PROGRAMME = 'id, tenant_id, code, name, unit_id, ects, max_term_ects, courses, status, updated_by, updated_at, revision, groups';
 const programmeOf = (r: ProgrammeRow): Programme => ({
   id: r.id,
   tenantId: r.tenant_id,
@@ -74,6 +81,7 @@ const programmeOf = (r: ProgrammeRow): Programme => ({
   ects: Number(r.ects),
   maxTermEcts: Number(r.max_term_ects),
   courses: r.courses,
+  groups: r.groups ?? [],
   status: r.status,
   updatedBy: r.updated_by,
   updatedAt: n(r.updated_at),
@@ -137,17 +145,18 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
         c.updatedBy,
         c.updatedAt,
         c.revision,
+        [...c.components],
       ];
       const rows =
         expected === 0
           ? await tx.query(
-              `insert into inst.courses (${COURSE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict (id) do nothing returning 1`,
+              `insert into inst.courses (${COURSE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) on conflict (id) do nothing returning 1`,
               args,
             )
           : await tx.query(
               `update inst.courses set code = $3, title = $4, ects = $5, prerequisites = $6, unit_id = $7, status = $8, updated_by = $9,
-                      updated_at = $10, revision = $11
-                where id = $1 and tenant_id = $2 and revision = $12 returning 1`,
+                      updated_at = $10, revision = $11, components = $12
+                where id = $1 and tenant_id = $2 and revision = $13 returning 1`,
               [...args, expected],
             );
       return rows.length === 1 ? 'ok' : 'stale';
@@ -174,17 +183,18 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
         p.updatedBy,
         p.updatedAt,
         p.revision,
+        JSON.stringify(p.groups),
       ];
       const rows =
         expected === 0
           ? await tx.query(
-              `insert into inst.programmes (${PROGRAMME}) values ($1, $2, $3, $4, $5, $6, $7, ($8::text)::jsonb, $9, $10, $11, $12) on conflict (id) do nothing returning 1`,
+              `insert into inst.programmes (${PROGRAMME}) values ($1, $2, $3, $4, $5, $6, $7, ($8::text)::jsonb, $9, $10, $11, $12, ($13::text)::jsonb) on conflict (id) do nothing returning 1`,
               args,
             )
           : await tx.query(
               `update inst.programmes set code = $3, name = $4, unit_id = $5, ects = $6, max_term_ects = $7, courses = ($8::text)::jsonb, status = $9,
-                      updated_by = $10, updated_at = $11, revision = $12
-                where id = $1 and tenant_id = $2 and revision = $13 returning 1`,
+                      updated_by = $10, updated_at = $11, revision = $12, groups = ($13::text)::jsonb
+                where id = $1 and tenant_id = $2 and revision = $14 returning 1`,
               [...args, expected],
             );
       return rows.length === 1 ? 'ok' : 'stale';
@@ -298,6 +308,24 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
         change.reasonSealed,
       ]);
       return rows[0]?.r === true;
+    },
+    async offerings(tenantId, classIds): Promise<readonly SectionOffering[]> {
+      if (!classIds.length) return [];
+      const rows = await tx.query<{
+        class_id: string;
+        title: string;
+        slots: SectionOffering['slots'] | null;
+        teacher_ids: string[] | null;
+      }>(`select class_id, title, slots, teacher_ids from inst.section_offerings($1, $2)`, [tenantId, [...classIds]]);
+      return rows.map(r => ({ classId: r.class_id, title: r.title, slots: r.slots ?? [], teacherIds: r.teacher_ids ?? [] }));
+    },
+    async registrations(tenantId, classIds) {
+      if (!classIds.length) return [];
+      const rows = await tx.query<EnrolmentRow>(
+        `select ${ENROLMENT_COLUMNS} from inst.enrolments where tenant_id = $1 and role = 'learner' and class_id = any ($2) order by from_ms, id limit 20000`,
+        [tenantId, [...classIds]],
+      );
+      return rows.map(enrolmentOf);
     },
     async progress(tenantId, personId) {
       const programmes = (

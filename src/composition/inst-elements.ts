@@ -14,6 +14,8 @@ import { CATALOG_ELEMENTS } from '../features/pedagogy/ui/inst-elements.ts';
 import { TRAINING_ELEMENTS } from '../features/teacher-dev/ui/inst-elements.ts';
 import { SCHOOL_ELEMENTS } from '../features/org/ui/school-elements.ts';
 import { ENROL_ELEMENTS } from '../features/enrolment/ui/inst-elements.ts';
+import { PROG_ELEMENTS } from '../features/enrolment/ui/prog-elements.ts';
+import { LMS_ELEMENTS } from '../features/integrations/ui/inst-elements.ts';
 
 export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = {
   tutor: TUTOR_ELEMENTS,
@@ -27,6 +29,8 @@ export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = 
   training: TRAINING_ELEMENTS,
   school: SCHOOL_ELEMENTS,
   enrol: ENROL_ELEMENTS,
+  prog: PROG_ELEMENTS,
+  lms: LMS_ELEMENTS,
 };
 
 /** an area's elements without its piece */

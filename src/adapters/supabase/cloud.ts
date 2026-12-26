@@ -185,6 +185,15 @@ export function supabaseCloud(client: SupabaseClient, fetchPublic: (url: string)
       const kept = client.setSession(r.value, 'refreshed');
       return kept ? ok(userOf(kept)) : err(notSignedIn());
     },
+    async adoptSession(refreshToken) {
+      if (!refreshToken) return err(notSignedIn());
+      const r = await body('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        auth: false,
+        body: { refresh_token: refreshToken },
+      });
+      return r.ok ? signedIn(r.value) : r;
+    },
     oauthAuthorization: async id => {
       const r = await body('/auth/v1/oauth/authorizations/' + enc(id));
       return r.ok ? ok((r.value ?? null) as Json) : r;

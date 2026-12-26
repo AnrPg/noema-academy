@@ -455,3 +455,29 @@ sub-tab Pedagogy catalogue (docs/adr/073); "under More" holds only on a phone wh
 | **Search** (`teaching/catalog/search`) | One box with the best matches as you type (↑ ↓ Enter), Show all (or Enter) grouped by axis with the count, the terms opened lately on this tab; Filters fold below: family, axis, evidence (or not rated), field — alone they list every term they let through |
 
 `tests/inst_catalog.js` is this area's gate (320 and 1280 px, axe, the main actions, five languages).
+
+### Learning platforms (`#/inst/lms…`, owner and admin; docs/adr/092, 103)
+Organisation › Setup › LMS.
+| Screen | What it does |
+|---|---|
+| **Platforms** (`lms`) | A card per platform (its kind and host, deployments in ⓘ): launches, class lists, deep linking and grades back, each with a line, amber or red when it needs a look; Edit; Connect a platform |
+| **Connect** (`lms/connect`, `?platform=` to change one) | Four steps in the platform's own words: which platform, copy to it, paste back (the usual addresses from the issuer), check and save; any step at any time |
+| **Class list** (`lms/class/<class>`, teachers and managers; from the class's menu) | Compare, then Apply (default) · Automatic with its log · People with their source |
+| **Launch** (`lms/launch`, after `#/lti`) | The welcome the first time; open in a new tab when asked; a teacher's pick with its preview, then Add |
+| **Gradebook marks** (Grades › gradebook of a linked class) | Each grade sent, waiting or refused beside the final grade; Send again |
+
+`tests/inst_phase5_lms.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Programmes and registration (`#/inst/prog…`, a university; docs/adr/093, 094, 103)
+Organisation › Academic for the office; a learner's pages are under Grades.
+| Screen | What it does |
+|---|---|
+| **Programmes** (`prog`) | A card per programme with its courses and electives |
+| **Programme** (`prog/programme/<id>`; a learner's **My programme** `prog/mine`) | Outline (default) · Semester board · Table; a course opens over the page with its sections and what it needs and opens; a learner sees what they earned and where they stand |
+| **Course catalogue** (`prog/catalogue`) | Searchable list (default) · Week of sections · By year and kind; group, sort and filters |
+| **Registration window** (`prog/window`) | One form (default) · Rules as sentences; exceptions as sentences |
+| **Registrations** (`prog/registrations`) | Fill per section (default) · Students with problems · Requests |
+| **Import learning outcomes** (`prog/outcomes`, owner and admin) | A CASE 1.1 file or paste: side by side (default) · Three steps; Import |
+| **Register for courses** (`prog/register`, a learner) | Basket with checks (default) · Build your week · Guided steps; my courses this term with Drop |
+
+`tests/inst_phase5_prog.js` is this area's gate (320 and 1280 px, axe, five languages).

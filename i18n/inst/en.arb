@@ -658,7 +658,7 @@
   },
   "inst.space.group.setup": "Setup",
   "@inst.space.group.setup": {
-    "description": "A group of the Organisation section’s sub-tabs: setting the institution up (structure, calendar, branding, rooms, sign-in)."
+    "description": "A group of the Organisation section’s sub-tabs: setting the institution up (structure, calendar, branding, rooms, sign-in) and its learning platforms (LMS)."
   },
   "inst.space.group.people": "People",
   "@inst.space.group.people": {
@@ -667,5 +667,21 @@
   "inst.space.group.pick": "Group of pages",
   "@inst.space.group.pick": {
     "description": "Hidden label of the picker of a section’s group of sub-tabs (Setup or People)."
+  },
+  "inst.space.group.label": "Group",
+  "@inst.space.group.label": {
+    "description": "The name of the menu that chooses a group of Organisation's pages (Setup, People, Academic): heard by a screen reader."
+  },
+  "inst.space.group.academic": "Academic",
+  "@inst.space.group.academic": {
+    "description": "A group of Organisation's pages: programmes, the course catalogue, registration and learning outcomes."
+  },
+  "inst.area.prog": "Programmes and registration",
+  "@inst.area.prog": {
+    "description": "Name of the area of degree programmes, the course catalogue and course registration (a university)."
+  },
+  "inst.area.lms": "Learning platforms",
+  "@inst.area.lms": {
+    "description": "Name of the area of the learning platforms (LMS) connected by LTI."
   }
 }

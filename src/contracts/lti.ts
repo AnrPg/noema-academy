@@ -82,6 +82,8 @@ export const LTI = Object.freeze({
   assertionType: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
   /** the custom parameter our deep-linked resource links carry: what they open */
   targetParam: 'noema_target',
+  /** the custom parameter of a deep-linked item the teacher asked to open in a new tab (value `window`) */
+  openParam: 'noema_open',
 });
 
 export const LTI_MESSAGE_TYPES = [LTI.message.resourceLink, LTI.message.deepLinkingRequest] as const;
@@ -145,6 +147,7 @@ export const LTI_RULES = [
   'registrar_gone',
   'platform_refused',
   'platform_unreachable',
+  'no_key',
 ] as const;
 export type LtiRule = (typeof LTI_RULES)[number];
 
@@ -179,6 +182,12 @@ export const LTI_LIMITS = Object.freeze({
   tokenMarginMs: 60_000,
   /** what a score is worth by default when the assignment has no points */
   defaultScoreMaximum: 100,
+  /** a course's class list: the syncs it remembers, how often the worker syncs it, and how soon a launch syncs it again */
+  maxRosterLog: 20,
+  rosterEveryMs: 86_400_000,
+  rosterAtLaunchMs: 3_600_000,
+  /** the health of a platform counts the people who launched in this long */
+  healthWindowMs: 7 * 86_400_000,
 });
 
 export const PLATFORM_STATUSES = ['active', 'disabled'] as const;
@@ -226,6 +235,22 @@ export interface LtiUser {
   readonly lastLaunchAt: number;
 }
 
+export const ROSTER_TRIGGERS = ['manual', 'auto', 'launch'] as const;
+export type RosterTrigger = (typeof ROSTER_TRIGGERS)[number];
+
+/** One sync of a course's class list (integ.lti_apply_members): what changed, or why it could not run. */
+export interface RosterSyncEntry {
+  readonly at: number;
+  readonly trigger: RosterTrigger;
+  readonly joined: number;
+  readonly left: number;
+  readonly same: number;
+  /** members of the course on the platform who have not launched yet (no person here) */
+  readonly waiting: number;
+  /** why it did not run (an LTI rule or an error code); null: it ran */
+  readonly error: string | null;
+}
+
 /** A platform's course (context) linked to a class, with its service endpoints as the last launch gave them. */
 export interface LtiContext {
   readonly tenantId: string;
@@ -238,8 +263,43 @@ export interface LtiContext {
   readonly lineItemsUrl: string | null;
   /** AGS scopes the platform grants in this context */
   readonly agsScopes: readonly string[];
+  /** the class list follows the platform's by itself (nightly, and at a launch) */
+  readonly rosterSync: boolean;
+  /** the last syncs of the class list, newest first (at most LTI_LIMITS.maxRosterLog) */
+  readonly rosterLog: readonly RosterSyncEntry[];
   readonly createdAt: number;
   readonly updatedAt: number;
+}
+
+/** How a platform is doing, from what Noema keeps (integ.list_lti_platforms). */
+export interface LtiPlatformHealth {
+  /** people who launched since the window's start, and the last launch */
+  readonly people: number;
+  readonly lastLaunchAt: number | null;
+  /** courses linked; of them, with a gradebook service and with a class-list service */
+  readonly courses: number;
+  readonly gradeCourses: number;
+  readonly rosterCourses: number;
+  /** courses whose class list follows the platform, and the last sync of any */
+  readonly rosterSyncing: number;
+  readonly lastRosterAt: number | null;
+  readonly lastRosterError: string | null;
+  /** deep-linking requests answered in the last day, gradebook columns */
+  readonly picks: number;
+  readonly lineItems: number;
+  /** the scores by status; the oldest waiting one (its creation), the last sent */
+  readonly pending: number;
+  readonly failed: number;
+  readonly sent: number;
+  readonly oldestPendingAt: number | null;
+  readonly lastSentAt: number | null;
+}
+
+/** A course whose class list is due a sync by the worker, with the manager it acts as. */
+export interface DueRoster {
+  readonly tenantId: string;
+  readonly classId: string;
+  readonly registeredBy: string;
 }
 
 /** An assignment of a class tied to the platform's line item (LineItem). */
@@ -293,6 +353,11 @@ export interface LaunchFacts {
   } | null;
   /** where the platform asks to go back to (launch_presentation.return_url) */
   readonly returnUrl: string | null;
+  /**
+   * where the launch shows (our deep-linked item's custom.noema_open, else launch_presentation.document_target): a new tab
+   * (window) or inside the platform's page (iframe); null: the platform did not say. Absent in a launch kept before it.
+   */
+  readonly presentation?: 'window' | 'iframe' | null;
 }
 
 /** A verified launch the app takes once (integ.lti_launch). */

@@ -220,5 +220,6 @@
   "inst.enrol.ui.change.follow.placeFreed": "Une place libérée va au premier de la liste d’attente.",
   "inst.enrol.ui.change.confirm": "Confirmer",
   "inst.enrol.ui.change.done": "Fait : {change}.",
-  "inst.enrol.ui.change.noEnrolment": "Cet élève n’a pas d’inscription à modifier."
+  "inst.enrol.ui.change.noEnrolment": "Cet élève n’a pas d’inscription à modifier.",
+  "inst.enrol.problem.group_unknown": "Ce groupe d’options n’existe pas dans ce {programmeWord} : donne à chaque groupe sa propre clé et un nom, et ne mets que des options dans un groupe."
 }

@@ -105,7 +105,11 @@ export interface InstShell {
 interface InstWindow {
   NOEMA_CONFIG?: { institutions?: unknown; apiUrl?: unknown };
   NoemaCore?: {
-    cloud?: { token?: () => Promise<string | null>; session?: () => { user?: { id?: string } } | null };
+    cloud?: {
+      token?: () => Promise<string | null>;
+      session?: () => { user?: { id?: string } } | null;
+      adoptSession?: (refreshToken: string) => Promise<void>;
+    };
     i18nRuntime?: { t(key: string, vars?: Record<string, unknown> | null): string; locale?: string };
   };
   Noema?: { toast?: (t: string, ms?: number) => void; openAccountPicker?: () => unknown };
@@ -297,6 +301,42 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
         host.textContent = T('inst.err.other');
       },
     );
+  });
+  // #/lti?tenant&launch&access_token&refresh_token… — noema-api's answer to a launch from a learning platform
+  // (src/features/integrations/application/lti/endpoints.ts, docs/adr/103): the tokens leave the address at once (the
+  // history keeps only tenant and launch), the session becomes this device's, then the launch's page opens
+  shell.registerPage('lti', () => {
+    const q = new URLSearchParams(location.hash.replace(/^#\/lti\/?\??/, ''));
+    const tenant = q.get('tenant') ?? '';
+    const launch = q.get('launch') ?? '';
+    const refresh = q.get('refresh_token') ?? '';
+    const host = shell.page({ crumbs: [[T('inst.lti.door.title')]] });
+    const say = (key: string): void => {
+      const p = host.ownerDocument.createElement('p');
+      p.className = 'ns-muted';
+      p.setAttribute('role', 'status');
+      p.textContent = T(key);
+      host.replaceChildren(p);
+    };
+    const onward = (): void => {
+      if (tenant) deps.remember(tenant);
+      location.replace('#/inst/lms/launch?launch=' + encodeURIComponent(launch));
+    };
+    if (refresh) history.replaceState(history.state, '', `#/lti?tenant=${encodeURIComponent(tenant)}&launch=${encodeURIComponent(launch)}`);
+    const adopt = win.NoemaCore?.cloud?.adoptSession;
+    if (!refresh && launch && person()) {
+      onward(); // a reload: the session was adopted already
+      return;
+    }
+    if (!launch || !refresh || !adopt) {
+      say('inst.lti.door.failed');
+      return;
+    }
+    say('inst.lti.door.signing');
+    adopt(refresh).then(onward, (e: unknown) => {
+      console.error('[inst] lti', e);
+      say('inst.lti.door.failed');
+    });
   });
   shell.registerPage('inst', () => {
     const hash = location.hash;

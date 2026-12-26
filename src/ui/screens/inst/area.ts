@@ -989,10 +989,11 @@ export class NoemaInstArea extends InstScreen {
     const cur = sections.find(x => x.def === at);
     this.#report(ctx, L.tenants, sections, cur, count);
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
-    // a section with groups of sub-tabs (Organisation: Setup · People): a picker of the group, then its sub-tabs only
+    // a section with groups of sub-tabs (Organisation: Setup · People · Academic, docs/adr/103): a picker of the group, then its sub-tabs only
     const groups = cur?.def.groups;
-    const groupAt = groups ? groupOf(groups, (subAt ?? cur.subs[0])?.id ?? '') : undefined;
-    const shown = cur && groups ? cur.subs.filter(e => groupOf(groups, e.id) === groupAt) : (cur?.subs ?? []);
+    const groupFrom = subAt ?? cur?.subs[0];
+    const groupAt = groups && groupFrom ? groupOf(groups, groupFrom) : undefined;
+    const shown = cur && groups ? cur.subs.filter(e => groupOf(groups, e) === groupAt) : (cur?.subs ?? []);
     const groupPick = groups
       ? html`<label class="ia-vh" for="ia-subgroup">${this.t('inst.space.group.pick')}</label
           ><select
@@ -1000,12 +1001,12 @@ export class NoemaInstArea extends InstScreen {
             class="ia-subgroup"
             @change=${(e: Event) => {
               const g = groups.find(x => x.key === (e.target as HTMLSelectElement).value);
-              const to = g ? cur.subs.find(x => groupOf(groups, x.id) === g) : undefined;
+              const to = g ? cur.subs.find(x => groupOf(groups, x) === g) : undefined;
               if (to) ctx.go(reg.href(to.id));
             }}
           >
             ${groups
-              .filter(g => cur.subs.some(x => groupOf(groups, x.id) === g))
+              .filter(g => cur.subs.some(x => groupOf(groups, x) === g))
               .map(g => html`<option value=${g.key} ?selected=${g === groupAt}>${this.t(g.label)}</option>`)}
           </select>`
       : nothing;

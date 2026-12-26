@@ -182,8 +182,20 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
           : null,
       deepLinking,
       returnUrl: isObj(presentation) ? httpsUrl(presentation['return_url']) : null,
+      presentation: presentationOf(
+        isObj(custom) ? custom[LTI.openParam] : undefined,
+        isObj(presentation) ? presentation['document_target'] : undefined,
+      ),
     },
   };
+}
+
+/** where a launch shows: our item's custom.noema_open (window), else the platform's document_target */
+function presentationOf(open: unknown, target: unknown): 'window' | 'iframe' | null {
+  if (open === 'window') return 'window';
+  if (target === 'window' || target === 'popup') return 'window';
+  if (target === 'iframe' || target === 'frame') return 'iframe';
+  return null;
 }
 
 /* ── the login's state ────────────────────────────────────────────────────────────────────────────────────────────── */

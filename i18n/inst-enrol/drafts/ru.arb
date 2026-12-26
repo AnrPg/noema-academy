@@ -220,5 +220,6 @@
   "inst.enrol.ui.change.follow.placeFreed": "Освободившееся место получит первый в листе ожидания.",
   "inst.enrol.ui.change.confirm": "Подтвердить",
   "inst.enrol.ui.change.done": "Готово: {change}.",
-  "inst.enrol.ui.change.noEnrolment": "У этого ученика нет зачисления для изменения."
+  "inst.enrol.ui.change.noEnrolment": "У этого ученика нет зачисления для изменения.",
+  "inst.enrol.problem.group_unknown": "В этой программе ({programmeWord}) нет такой группы по выбору: дай каждой группе свой ключ и название и включай в группы только курсы по выбору."
 }

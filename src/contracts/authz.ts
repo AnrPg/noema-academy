@@ -2889,6 +2889,8 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'office_remind',
   'lti_score_claim',
   'lti_score_finish',
+  // a linked course's class list that follows the platform (docs/adr/103)
+  'lti_roster_due',
   // a school's learning record store: the send queue (docs/adr/097)
   'lrs_enqueue',
   'lrs_claim',
