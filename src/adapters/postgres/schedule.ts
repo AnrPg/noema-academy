@@ -1,5 +1,5 @@
 /**
- * ScheduleStore over cloud/sql/institutions/046_schedule.sql (plan D1-SYL, docs/adr/085), in the tenancy transaction:
+ * ScheduleStore over cloud/sql/institutions/046_schedule.sql (plan D1-SYL, docs/adr/080), in the tenancy transaction:
  * row-level security names the person, the foreign keys hold a syllabus to a Roadmap attached to the class and a
  * release to its syllabus, the exclusion constraints refuse a meeting that overlaps another of its teacher or class (DO
  * NOTHING: `addMeeting` answers false, nothing inserted), and the trigger meeting_change cancels a cancelled meeting's

@@ -1,4 +1,4 @@
--- noema-api: a class's schedule (plan D1-SYL, docs/adr/085). The syllabus (a Roadmap attached to a class, with its steps
+-- noema-api: a class's schedule (plan D1-SYL, docs/adr/080). The syllabus (a Roadmap attached to a class, with its steps
 -- in order and the day each is taught), the publication schedule (a Roadmap or a step opens to the class's learners at a
 -- wall-clock time of the tenant's time zone, kept with the instant it stands for), the timetable of a class (weekly slots
 -- with a teacher and a room) and its meetings (one per slot on each school day of the class's calendar). A meeting holds

@@ -3,10 +3,12 @@
 -- published may be deleted (a published plan never changes, so it is only archived). Duplicating a plan is an insert
 -- like any other (033's policy and trigger). Who archived or deleted a plan is in the audit log, not on the plan, so
 -- the column holds no person's data. The guard of a plan (archiving changes nothing else; an archived plan does not
--- change) and the review operations (an agent's copy of a plan) are redefined here, not in 033: production and staging
--- applied 033 already (v2.0.0), so a change to it would never run there; this file brings fresh and migrated databases to
--- the same functions. The rows' rules are the generated ones (090_policies.sql:
--- lesson_plans_remove, a draft by those who may change it). Runs after 038 and before 090_policies.sql.
+-- change) and the review operations (an agent's copy of a plan) are redefined here: every file runs again on every
+-- deploy, in order, so the newest definition of a function wins (docs/adr/014 §Migrations), and the later files must not
+-- define them again. A person asks the log whether they deleted a plan themselves (inst.audit_did, phase-3 review R4-09).
+-- The rows' rules are the generated ones (090_policies.sql: lesson_plans_remove, a draft by those who may delete it, as
+-- the use case decides: its author, a teacher of its class when the author is no longer one, a manager). Runs after 038
+-- and before 090_policies.sql.
 -- Idempotent: safe to run again. Needs 033 and 038.
 
 alter table inst.lesson_plans add column if not exists archived_at bigint;
@@ -108,9 +110,21 @@ create trigger lesson_plan_ai_settle_delete after delete on inst.lesson_plans
   for each row when (old.ai_ref is not null and old.status = 'draft')
   execute function inst.lesson_plan_ai_settle_delete();
 
+-- whether the person asking did this action on this target in the tenant, and it succeeded: their own entry of the log,
+-- whatever their role (a manager reads the whole log through its policy; anyone else only this). A retried delete of a
+-- plan answers "already" only for a plan the person deleted; any other id they cannot read is not found (R4-09).
+create or replace function inst.audit_did(p_tenant text, p_action text, p_target text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select exists (select 1 from inst.audit_log l
+                  where l.tenant_id = p_tenant and l.action = p_action and l.target = p_target and l.outcome = 'ok'
+                    and l.actor_id = inst.current_person())
+$$;
+revoke all on function inst.audit_did(text, text, text) from public;
+
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant update (archived_at) on inst.lesson_plans to noema_app';
     execute 'grant delete on inst.lesson_plans to noema_app';
+    execute 'grant execute on function inst.audit_did(text, text, text) to noema_app';
   end if;
 end $$;

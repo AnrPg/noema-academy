@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan D1-SYL (docs/adr/085): a class's schedule over the operation bus, in memory. "Content appears exactly at
+// Gate of plan D1-SYL (docs/adr/080): a class's schedule over the operation bus, in memory. "Content appears exactly at
 // the tenant's time": a Roadmap attached to a class becomes its syllabus with a day for each step (by hand, or spread over
 // its lessons, skipping holidays); a Roadmap or a step opens to the learners at a day and a wall-clock time of the
 // tenant's time zone (LocalDay semantics: the tenant's day, not UTC's), exactly from that instant on, DST-safe (a skipped

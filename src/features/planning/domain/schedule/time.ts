@@ -1,5 +1,5 @@
 /**
- * Wall-clock time in a time zone (plan D1-SYL, docs/adr/085), pure: the instant a day and a time of a named IANA zone
+ * Wall-clock time in a time zone (plan D1-SYL, docs/adr/080), pure: the instant a day and a time of a named IANA zone
  * (the tenant's) stand for, and back. Days are LocalDays ("YYYY-MM-DD", src/kernel/day.ts): calendar dates with no time
  * zone of their own, compared as strings; the instant is worked out only where a moment is needed (a release opens, a
  * lesson starts).

@@ -7,6 +7,7 @@
   owner accepts them, and this ADR is accepted with it.
 * **See:** ADR 001 (interactive activities, the protocol), ADR 011 (the operation registry), ADR 052 (code@1: hints ×0.85,
   the runtime as a plugin), ADR 056 (the code workshop), docs/TOOL_TASKS.md, docs/INTERACTIVE_CODE.md
+* **See also:** ADR 074 (Blender and Wireshark: `blender@1` and `wireshark@1`, desktop tools checked by their images' probes, and their binary starting files).
 
 ## Context
 

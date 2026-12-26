@@ -1,0 +1,20 @@
+{
+ "t.title": "Find the login",
+ "t.goal": "Someone logged in to a web shop over plain HTTP. Find the form post in captures/login.pcapng, keep it in a capture of its own, and save a picture the page loaded.",
+ "s.column": "Add a column that shows each HTTP request's host (the field http.host).",
+ "h.column1": "Open a packet with an HTTP request, unfold Hypertext Transfer Protocol and find the Host line.",
+ "h.column2": "Right-click the Host line › Apply as Column. Wireshark saves the column in your profile.",
+ "s.button": "Make a filter button that shows only the form posts: http.request.method == \"POST\".",
+ "h.button1": "The + at the right end of the display filter bar adds a button.",
+ "h.button2": "Label Logins, filter http.request.method == \"POST\", OK. Click it to try it.",
+ "s.export": "With only the posts displayed, save them as exports/logins.pcapng.",
+ "h.export1": "File › Export Specified Packets keeps the packets the filter displays.",
+ "h.export2": "Choose All packets › Displayed, the folder exports (make it if needed), name logins.pcapng, format pcapng.",
+ "s.object": "Save the picture logo.png that the page loaded as exports/logo.png.",
+ "h.object1": "File › Export Objects › HTTP lists every file the capture carried over HTTP.",
+ "h.object2": "Select logo.png, Save, and put it in the folder exports with the same name.",
+ "c.column": "your profile shows the column http.host",
+ "c.button": "a filter button shows the POST requests",
+ "c.logins": "exports/logins.pcapng holds exactly the form post",
+ "c.logo": "exports/logo.png is the picture from the capture"
+}

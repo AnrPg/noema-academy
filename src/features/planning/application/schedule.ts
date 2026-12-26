@@ -1,5 +1,5 @@
 /**
- * A class's schedule on the operation bus (plan D1-SYL, docs/adr/085): the syllabus (plan.attach_roadmap, get_syllabus,
+ * A class's schedule on the operation bus (plan D1-SYL, docs/adr/080): the syllabus (plan.attach_roadmap, get_syllabus,
  * schedule_steps), the publication schedule (plan.schedule_release, get_release_schedule) and the timetable with its
  * meetings (class.set_timetable, get_timetable, export_ics). Every call runs as the signed-in person in one unit of
  * work, so row-level security applies and a change commits with its event (ADR 013) and its audit entry.

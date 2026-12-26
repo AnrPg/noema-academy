@@ -188,6 +188,7 @@ export const INTERNAL_ERROR_CODES = [
   'runner.signature', // a call to the runner without a valid, fresh, unused HMAC signature (Noema-Runner-Signature)
   'sandbox.failed', // the sandbox backend (Docker Engine, the Kubernetes API) refused or failed a step of a run
   'workspace.ticket', // a terminal's WebSocket without a valid, fresh, unused ticket of its person and workspace (docs/adr/072 "Phase 4b")
+  'workspace.probe', // an image's own probe gave no reading that may be graded: its output cut at its cap, or without its one line (params.reason; docs/adr/072 "Phase 5")
 ] as const;
 
 /** Internal codes the learner may be told about, and the catalog key of the words (the ErrorReporter's notice and

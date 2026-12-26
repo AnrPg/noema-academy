@@ -62,7 +62,7 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C13',
     summary: 'Open the learner’s terminal workspace for a tool task (or get the open one back) and a one-time ticket for its terminal.',
     description:
-      'One workspace per learner: the same activity gets its workspace back, another activity closes the first. A task of a published pack names it (publisher, subject): the server reads the task from the published pack and opens the image, files and folder the pack names, not those sent; a task that is not there, or not a workspace task, is refused (input.constraint, rule workspace.published). A local pack’s task cannot be checked: it may open a terminal workspace, and a desktop only where the deployment allows it (NOEMA_RUNNER_DESKTOPS=all; by default a desktop needs a published task). It is a small Linux machine on the server runner under gVisor with no network, its home holding the task’s files; it closes after 15 minutes without typing and after 2 hours at most. The answer carries a ticket for the terminal’s WebSocket (path): bound to the person and the workspace, good for 30 seconds, taken once; open again to reconnect. With workspaceId, only that workspace is reconnected: one that has closed answers workspace.closed. At most 10 new workspaces in 10 minutes and 30 tickets a minute per person. No runner configured or none answering: runner.unavailable.',
+      'One workspace per learner: the same activity gets its workspace back, another activity closes the first. A task of a published pack names it (publisher, subject): the server reads the task from the published pack and opens the image, files and folder the pack names, not those sent; a task that is not there, or not a workspace task, is refused (input.constraint, rule workspace.published). A local pack’s task cannot be checked: it may open a terminal workspace, and a desktop only where the deployment allows it (NOEMA_RUNNER_DESKTOPS=all; by default a desktop needs a published task). It is a small Linux machine on the server runner under gVisor with no network, its home holding the task’s files; it closes after 15 minutes without typing and after 2 hours at most. The answer carries a ticket for the terminal’s WebSocket (path): bound to the person and the workspace, good for 30 seconds, taken once; open again to reconnect. With workspaceId, only that workspace is reconnected: one that has closed answers workspace.closed. At most 10 new workspaces in 10 minutes and 30 tickets a minute per person. No runner configured or none answering: runner.unavailable. A desktop task of a published pack may also name the file its program opens (workspace.open) and binary starting files (workspace.blobs), which the server reads from the published pack before it opens anything and uploads into the new desktop before its program starts; a file that cannot be read opens nothing (input.constraint, rule workspace.published), and a file that cannot be uploaded closes the new desktop and answers why.',
     audiences: ['learner'],
     scope: 'code:write',
     runs: 'server',
@@ -122,12 +122,14 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
       'runner.busy',
       'sandbox.failed',
       'workspace.closed',
+      'dependency.unavailable',
     ],
     emits: ['WorkspaceOpened'],
     idempotent: false,
     // above the API's own wait for the runner (OPEN_TIMEOUT_MS, 150 s: a cold pod on Kubernetes), so a client that honours
-    // this never gives up first (review 2 S8)
-    timeoutMs: 160_000,
+    // this never gives up first (review 2 S8); phase 5: plus the uploads of a desktop's starting files (UPLOAD_BUDGET_MS,
+    // 90 s) after it opened
+    timeoutMs: 250_000,
     costClass: 'high',
     examples: [
       {

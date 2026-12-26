@@ -62,6 +62,8 @@ import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import type { ToolFetch } from '../adapters/tool-http/rest.ts';
 import { publicToolTasks } from '../adapters/storage/public-tool-tasks.ts';
+import { publicToolFiles } from '../adapters/storage/public-tool-files.ts';
+import type { ToolFiles } from '../ports/tool-files.ts';
 import type { ToolTaskSource } from '../ports/tool.ts';
 import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/pedagogy.ts';
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
@@ -122,7 +124,8 @@ export interface ApiEnv {
   readonly NOEMA_MAX_BODY_BYTES?: string;
   readonly NOEMA_MAX_SERVICE_BODY_BYTES?: string;
   readonly NOEMA_OPERATION_BODY_BYTES?: string;
-  /** the bytes of request bodies the process holds at once (default 1 GiB, at least 512 MiB); past it: 503, Retry-After */
+  /** the bytes of request bodies the process holds at once (default 1 GiB, keep it above 512 MiB); past it, or past a
+   *  caller's quarter of it: 503, Retry-After; a body larger than all of it: 413 (docs/adr/029, R4-01, R4-14) */
   readonly NOEMA_BODY_BUDGET_BYTES?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
@@ -172,6 +175,18 @@ function packsFrom(baseUrl: string): ToolTaskSource {
         ...(init.headers ? { headers: init.headers } : {}),
         redirect: 'error',
       });
+      return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
+    },
+  });
+}
+
+/** the published tool files (phase 5: a desktop task's workspace.blobs) from the same public bucket: content-addressed,
+    streamed with the size the pack names as a cap, hash-checked and kept in an LRU of 512 MB */
+function toolFilesFrom(baseUrl: string): ToolFiles {
+  return publicToolFiles({
+    baseUrl,
+    fetch: async (u, init) => {
+      const r = await fetch(u, { ...(init.signal ? { signal: init.signal } : {}), redirect: 'error' });
       return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
     },
   });
@@ -294,6 +309,8 @@ export interface ApiParts {
   readonly toolFetch?: ToolFetch;
   /** the published tool tasks (default: from NOEMA_PACKS_URL, or none) */
   readonly toolTasks?: ToolTaskSource;
+  /** the published tool files (default: from NOEMA_PACKS_URL, or none) */
+  readonly toolFiles?: ToolFiles;
   /** the server runner (default: from NOEMA_RUNNER_URL and NOEMA_RUNNER_SECRET, or none) */
   readonly codeRunner?: CodeRunner | null;
   /** the runner's terminal workspaces (default: from the same settings, or none) */
@@ -528,6 +545,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       turn: parts.turn !== undefined ? parts.turn : turnFrom(env),
       // who may open what (review R7): a published task as its pack names it; desktops per NOEMA_RUNNER_DESKTOPS, 6 an hour
       ...(published ? { published } : {}),
+      // phase 5: a published desktop task's starting files, read from the same bucket and uploaded after the open
+      ...(parts.toolFiles ? { toolFiles: parts.toolFiles } : env.NOEMA_PACKS_URL ? { toolFiles: toolFilesFrom(env.NOEMA_PACKS_URL) } : {}),
+      sleep: ms => new Promise<void>(r => setTimeout(r, ms)),
       desktops: desktopPolicy(env.NOEMA_RUNNER_DESKTOPS),
       desktopLimiter: memoryRateLimiter({ name: 'workspace_desktops', limit: 6, windowSec: 3600 }, now),
       ownerKey: owners,

@@ -630,9 +630,17 @@ try:
     ok(psql("delete from inst.lesson_plans where id = 'lp_rlsdl001' returning 1", 't') == ['1'], '041: its maker deletes an AI draft')
     ok(psql("select id || ':' || status || ':' || coalesce(decided_by, '-') from inst.oversight_items where id like 'ov_rlsdl%' order by id")
        == ['ov_rlsdl01:rejected:t', 'ov_rlsdl02:rejected:t', 'ov_rlsdl03:pending:-', 'ov_rlsdl04:pending:-'], '041: deleting it settles its maker’s items (an agent’s copy too) as rejected by the person, never a forged one or another draft’s')
+    # round 3 S1R3-10: the policy is as wide as the use case (mayDiscardPlan): a co-teacher of the class reads and changes
+    # t's draft but does not delete it; its author and a manager do
+    ok(psql("select count(*) from inst.lesson_plans where id = 'lp_rlsar001'", 'c') == ['1'] and gone('lp_rlsar001', 'c'), 'S1R3-10: a co-teacher does not delete another teacher’s draft')
     ok(psql("delete from inst.lesson_plans where id = 'lp_rlsar001' returning 1", 't') == ['1'], '041: a plain draft never published is deleted')
     psql("delete from inst.oversight_items where id like 'ov_rlsdl%'")
-    psql("delete from inst.lesson_plans where id = 'lp_rlsdl002'")
+    ok(psql("delete from inst.lesson_plans where id = 'lp_rlsdl002' returning 1", 'b') == ['1'], 'S1R3-10: a manager deletes a teacher’s draft')
+    # round 4 R4-09: a person asks the log only whether they did an action themselves
+    psql("select seq from inst.audit_append('tn_b', 'plan.delete_draft', 'lp_rlsar001', 'ok', '{}', null, 73)", 't')
+    ok(psql("select inst.audit_did('tn_b', 'plan.delete_draft', 'lp_rlsar001')", 't') == ['t']
+       and psql("select inst.audit_did('tn_b', 'plan.delete_draft', 'lp_rlsar001')", 'c') == ['f']
+       and psql("select inst.audit_did('tn_b', 'plan.delete_draft', 'lp_rlsdl002')", 't') == ['f'], 'R4-09: audit_did tells a person only of their own deletes')
 
     # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch
@@ -773,7 +781,7 @@ try:
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/pedagogy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'the PedagogyCatalogStore contract passes on PostgreSQL as noema_app' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 
-    # a school's structure (042_school.sql, docs/adr/080, 081): a role given in a unit holds there and below, never above
+    # a school's structure (042_school.sql, docs/adr/075, 076): a role given in a unit holds there and below, never above
     # or beside; rooms are never booked twice for the same time, whoever writes
     ou = "insert into inst.org_units (id, tenant_id, parent_id, kind, name, class_id, created_by, created_at, updated_at) values ('{id}', 'tn_b', {parent}, '{kind}', '{id}', {cls}, '{who}', 1, 1)"
     mk = lambda i, parent, kind, who='b', cls='null': psql(ou.format(id=i, parent=f"'{parent}'" if parent else 'null', kind=kind, who=who, cls=cls), who)

@@ -313,14 +313,14 @@
   "inst.plan.ai.shelveWhy": "Si le brouillon de Claude remplace « {title} », archive-le pour que les deux ne restent pas dans tes listes et tes compteurs.",
   "inst.plan.ai.shelved": "« {title} » archivé",
   "inst.plan.ai.copyAfter": "Dupliquer : publie d’abord",
-  "inst.plan.ai.copyWhy": "Le brouillon de Claude n’est copié qu’une fois publié. Publie-le ou abandonne-le d’abord : une copie ne contourne pas la relecture.",
+  "inst.plan.ai.copyWhy": "Le brouillon de Claude n’est copié qu’une fois publié. Publie-le d’abord : une copie ne contourne pas la relecture.",
   "inst.plan.unsaved.stale": "Ce plan a changé depuis que tu as modifié ses phases. Garde tes phases (en enregistrant, elles remplacent celles enregistrées), prends celles enregistrées ou copie les tiennes.",
   "inst.plan.unsaved.staleFinal": "Ce plan a changé depuis que tu as modifié ses phases et ne peut plus changer. Copie tes phases pour t’en servir ailleurs.",
   "inst.plan.unsaved.keepMine": "Garder mes phases",
   "inst.plan.unsaved.takeSaved": "Prendre celles enregistrées",
   "inst.plan.unsaved.copy": "Copier mes phases",
   "inst.plan.unsaved.copied": "Tes phases sont copiées",
-  "inst.plan.ai.unsavedThere": "La page du plan garde des phases non enregistrées de toi. Après l’enregistrement ici, elle te demandera si tu les gardes.",
+  "inst.plan.ai.unsavedThere": "La page du plan garde tes phases non enregistrées. Après l’enregistrement ici, elle te demandera si tu les gardes.",
   "inst.plan.ai.backToPlan": "Retour au plan",
   "inst.plan.cov.yourPlans": "Compté sur les plans que tu vois : ceux de tes classes.",
   "inst.plan.schedule.problem.not_attached": "Cette feuille de route n’est pas liée à ce {classWord} : lie-la d’abord.",
@@ -338,5 +338,7 @@
   "inst.plan.schedule.problem.too_many_meetings": "Cet emploi du temps donne trop de cours : raccourcis-le ou divise-le.",
   "inst.plan.schedule.problem.range": "Choisis une période de 62 jours au plus, le dernier jour pas avant le premier.",
   "inst.plan.schedule.problem.one_view": "Regarde un {classWord}, un enseignant ou une salle à la fois.",
-  "inst.plan.schedule.problem.erasing": "Tes données ici sont en cours d’effacement : rien ne peut être changé en ton nom pour l’instant."
+  "inst.plan.schedule.problem.erasing": "Tes données ici sont en cours d’effacement : rien ne peut être changé en ton nom pour l’instant.",
+  "inst.plan.unsaved.staleBusy": "Tu as aussi des phases mises de côté d’avant le changement de ce plan. Enregistre ou abandonne tes modifications en cours pour garder plutôt celles-là, ou copie-les.",
+  "inst.plan.unsaved.forget": "Les oublier"
 }

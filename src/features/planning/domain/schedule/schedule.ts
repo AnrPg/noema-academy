@@ -1,5 +1,5 @@
 /**
- * A class's schedule (plan D1-SYL, docs/adr/085), pure: checking a syllabus's steps, dating them by hand or spreading
+ * A class's schedule (plan D1-SYL, docs/adr/080), pure: checking a syllabus's steps, dating them by hand or spreading
  * them over the class's lessons, when content is open, checking a timetable's slots, the meetings a timetable gives on
  * the school days of the class's calendar, and a calendar file (iCalendar, RFC 5545) of meetings. The application
  * (src/features/planning/application/schedule.ts) reads the stores and the calendar and writes what these decide.

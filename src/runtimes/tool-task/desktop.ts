@@ -24,7 +24,7 @@ import type { Assertion } from '../../contracts/tool-task.ts';
 import type { OpenedDesktop, StreamClient, StreamGateway, StreamIce, StreamSession, StreamStats } from '../../ports/stream.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
-import { btn, chip, info, spinner, tile, type T } from './kit.ts';
+import { TOOL_NAMES, btn, chip, info, spinner, tile, type T } from './kit.ts';
 import { resultList, scoreWords, verdictWords } from './result.ts';
 import { gradedChecks, type TaskModel, type TaskSession } from './session.ts';
 import { ICE_RENEW_MIN_MS, connectStream, iceRenewInMs, type PolicyTimers, type Run, type Outcome } from './stream-policy.ts';
@@ -89,11 +89,16 @@ const openWords = (e: NoemaError): string =>
             ? e.params['reason'] === 'off'
               ? 'engine.act.tool.desk.off'
               : 'engine.act.tool.desk.publishedOnly'
-            : 'engine.act.tool.desk.cannotOpen';
+            : // phase 5: the published task's starting files (workspace.blobs) could not be read beside its pack
+              e.code === 'input.constraint' && e.params['rule'] === 'workspace.published' && e.params['reason'] === 'unreadable'
+              ? 'engine.act.tool.desk.filesMissing'
+              : 'engine.act.tool.desk.cannotOpen';
 
 /** draws the desktop task into the full-screen dialog `fs` → what closes it */
 export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close(): void } {
   const { t, tt, task, session } = d;
+  /** the program's name where the tool has one (Blender, Wireshark): the overlay says what opens */
+  const program = Object.prototype.hasOwnProperty.call(TOOL_NAMES, task.tool) ? TOOL_NAMES[task.tool] : undefined;
   const doc = fs.ownerDocument;
   const win = doc.defaultView;
   const timers: PolicyTimers = d.timers ?? {
@@ -365,7 +370,12 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
           'p',
           { class: 'hd' },
           spinner(),
-          t(p.k === 'connecting' && p.fallback ? 'engine.act.tool.desk.tryingText' : 'engine.act.tool.desk.opening'),
+          p.k === 'connecting' && p.fallback
+            ? t('engine.act.tool.desk.tryingText')
+            : // a program with a name (blender@1, wireshark@1) is named; desktop@1's is any program
+              program
+              ? t('engine.act.tool.desk.openingProgram', { program })
+              : t('engine.act.tool.desk.opening'),
         ),
       );
     } else if (p.k === 'lost') {
@@ -861,7 +871,12 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
             ? 'engine.act.tool.term.rateLimited'
             : r.error.code === 'runner.unavailable' || r.error.code === 'dependency.unavailable'
               ? 'engine.act.tool.desk.noServer'
-              : 'engine.act.tool.cannotCheck',
+              : // phase 5: an image's probe that did not finish in time, or whose reading of the saved file is refused
+                r.error.code === 'dependency.timeout'
+                ? 'engine.act.tool.desk.probeSlow'
+                : r.error.code === 'workspace.probe'
+                  ? 'engine.act.tool.desk.fileBroken'
+                  : 'engine.act.tool.cannotCheck',
       );
       if (r.error.code === 'workspace.closed') {
         dropStream();

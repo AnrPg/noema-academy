@@ -4,15 +4,30 @@
     (NOEMA_TEST_WORKSPACE_IMAGE); the workspace pod's settings; the exit code of an exec's status. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { workspacesContract } from '../../ports/contract/workspaces.contract.ts';
+import { createHash } from 'node:crypto';
+import { homeFiles, workspacesContract } from '../../ports/contract/workspaces.contract.ts';
 import { WORKSPACE_KEEPALIVE } from '../../contracts/workspaces.ts';
 import { DESKTOP_MAIN, DESKTOP_READY } from '../../contracts/desktops.ts';
 import { memoryWorkspaces } from '../memory/workspaces.ts';
 import { fakeKubernetes } from '../testing/fake-kubernetes.ts';
 import { dockerWorkspaces } from './docker-workspaces.ts';
 import { exitOfStatus, kubernetesWorkspaces, workspacePodSpec } from './kubernetes-workspaces.ts';
+import type { Workspaces } from '../../ports/workspaces.ts';
 
-workspacesContract('memory', () => ({ workspaces: memoryWorkspaces(), image: 'noema-run-workspace:test', now: Date.now }));
+const sha = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
+
+workspacesContract('memory', () => {
+  const workspaces = memoryWorkspaces();
+  return {
+    workspaces,
+    image: 'noema-run-workspace:test',
+    now: Date.now,
+    files: id =>
+      Promise.resolve(
+        Object.fromEntries([...(workspaces.get(id)?.uploaded ?? new Map<string, Uint8Array>())].map(([p, b]) => [p, sha(b)])),
+      ),
+  };
+});
 
 function kube(protocols?: readonly string[]) {
   const fake = fakeKubernetes({
@@ -28,7 +43,13 @@ function kube(protocols?: readonly string[]) {
     sleep: () => new Promise(r => setTimeout(r, 1)),
     pollMs: 1,
   });
-  return { fake, workspaces };
+  const files = (id: string): Promise<Record<string, string>> => {
+    const lead = `noema-ws-${id}/`;
+    return Promise.resolve(
+      Object.fromEntries([...fake.uploads].filter(([k]) => k.startsWith(lead)).map(([k, b]) => [k.slice(lead.length), sha(b)])),
+    );
+  };
+  return { fake, workspaces, files };
 }
 workspacesContract('kubernetes (fake API, v5.channel.k8s.io)', () => ({ ...kube(), image: 'noema-run-workspace:test', now: Date.now }));
 workspacesContract('kubernetes (fake API that speaks only v4)', () => ({
@@ -37,12 +58,14 @@ workspacesContract('kubernetes (fake API that speaks only v4)', () => ({
   now: Date.now,
 }));
 
+/** a real backend: the files of a home read by an exec in it */
+const withHome = (workspaces: Workspaces) => ({ workspaces, files: (id: string) => homeFiles(workspaces, id) });
 const dockerImage = process.env['NOEMA_TEST_WORKSPACE_IMAGE'];
 if (dockerImage)
   workspacesContract(
     'docker (gVisor)',
     () => ({
-      workspaces: dockerWorkspaces({ runtime: process.env['NOEMA_TEST_RUNTIME'] ?? 'runsc', now: Date.now }),
+      ...withHome(dockerWorkspaces({ runtime: process.env['NOEMA_TEST_RUNTIME'] ?? 'runsc', now: Date.now })),
       image: dockerImage,
       now: Date.now,
       real: true,
@@ -56,7 +79,7 @@ if (desktopImage)
   workspacesContract(
     'docker desktop (gVisor)',
     () => ({
-      workspaces: dockerWorkspaces({ runtime: process.env['NOEMA_TEST_RUNTIME'] ?? 'runsc', now: Date.now }),
+      ...withHome(dockerWorkspaces({ runtime: process.env['NOEMA_TEST_RUNTIME'] ?? 'runsc', now: Date.now })),
       image: desktopImage,
       now: Date.now,
       real: true,

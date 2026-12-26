@@ -720,9 +720,10 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.duplicate_lesson_plan',
     context: 'C5',
     summary:
-      'Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release, never its review items nor its reteaching lesson. Claude’s draft is copied only once a person published it, which approved it: one pending review, discarded or rejected is refused (rule ai_draft_unpublished, or ai_draft_rejected; publish or discard it first, a copy is no way around the review). A person’s copy is a plain plan of theirs; an agent’s copy is marked as AI-written and waits for review.',
-    // 1.1.0: Claude's unpublished draft is not copied (ai_draft_unpublished), round 3 S2-3-01..03, S1R3-04
-    version: '1.1.0',
+      'Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release, never its review items nor its reteaching lesson. Claude’s draft is copied only once a person published it, which approved it: one pending review is refused (rule ai_draft_unpublished: publish it first, a copy is no way around the review), one discarded or rejected is never copied (rule ai_draft_discarded, or ai_draft_rejected). A person’s copy is a plain plan of theirs; an agent’s copy is marked as AI-written and waits for review.',
+    // 1.1.0: Claude's unpublished draft is not copied (ai_draft_unpublished), round 3 S2-3-01..03, S1R3-04; 1.2.0: a
+    // discarded one has its own rule (ai_draft_discarded), round 4 R4-07
+    version: '1.2.0',
     audiences: ['teacher', 'admin'],
     input: obj({ ...planRef, title: text(MAX_PLAN_TITLE), classId: CLASS_ID }, ['tenantId', 'planId', 'title']),
     output: plan,

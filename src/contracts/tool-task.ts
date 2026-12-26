@@ -9,6 +9,8 @@
    the adapters (src/adapters/*) and the API's handler share one engine and one catalogue of tools. */
 import { fromBase64, toBase64, utf8Bytes, utf8Text } from '../kernel/bytes.ts';
 import { PATTERN_LIM, compilePattern } from './tool-pattern.ts';
+import { BLENDER_PATHS } from './probe-blender.ts';
+import { WIRESHARK_PATHS } from './probe-wireshark.ts';
 
 /** the runtime id of a tool task */
 export const TOOL_TASK = 'tool-task@1';
@@ -68,6 +70,8 @@ export interface ToolDescriptor {
   /** the workspace is a desktop whose program is streamed as a picture (desktop@1: Selkies or KasmVNC, docs/TOOL_TASKS.md
       §20); its task's "workspace.image" is one of DESKTOP_IMAGE_IDS (src/contracts/streams.ts) */
   readonly desktop?: boolean;
+  /** the workspace images its tasks may name (WORKSPACE_IMAGES ids, phase 5: blender@1 → blender); none: any of its kind */
+  readonly images?: readonly string[];
 }
 
 /** every tool a pack may name (tool-task@1 "tool"); src/composition/tools.ts registers an adapter for each, and a test
@@ -255,7 +259,41 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
     scopePattern: '^[a-z0-9]{20}$',
     workspace: true,
     desktop: true,
-    paths: Object.freeze(['files.path', 'files.type', 'files.size']),
+    paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256']),
+  }),
+  // Blender (docs/TOOL_TASKS.md §21, docs/adr/072 "Phase 5"): the real Blender in a streamed desktop of its own image, checked
+  // by the image's probe of the saved .blend files and renders (src/contracts/probe-blender.ts) and the common file probe
+  'blender@1': Object.freeze({
+    id: 'blender@1',
+    channel: 'C',
+    environments: Object.freeze([
+      Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['files', 'blender']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    scopePattern: '^[a-z0-9]{20}$',
+    workspace: true,
+    desktop: true,
+    images: Object.freeze(['blender']),
+    paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...BLENDER_PATHS]),
+  }),
+  // Wireshark (docs/TOOL_TASKS.md §22): Debian's Wireshark 4.4 in a streamed desktop, no live capture; checked by the image's
+  // probe of the profiles, the captures under the home and the task's dissections (src/contracts/probe-wireshark.ts)
+  'wireshark@1': Object.freeze({
+    id: 'wireshark@1',
+    channel: 'C',
+    environments: Object.freeze([
+      Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['files', 'wireshark', 'captures']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    scopePattern: '^[a-z0-9]{20}$',
+    workspace: true,
+    desktop: true,
+    images: Object.freeze(['wireshark']),
+    paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...WIRESHARK_PATHS]),
   }),
 });
 

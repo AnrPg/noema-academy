@@ -1,5 +1,5 @@
 /**
- * A class's schedule (plan D1-SYL, docs/adr/085), shared by the operations' schemas (catalog/schedule.ts), the
+ * A class's schedule (plan D1-SYL, docs/adr/080), shared by the operations' schemas (catalog/schedule.ts), the
  * ScheduleStore port and its adapters, and the planning feature.
  *
  *  · The syllabus: a Roadmap attached to a class (C4-SPACE, class.attach_roadmap) becomes the class's plan of study with

@@ -1,5 +1,5 @@
 /**
- * A class's schedule (plan D1-SYL, docs/adr/085), on the server (noema-api): the syllabus — a Roadmap of the class with a
+ * A class's schedule (plan D1-SYL, docs/adr/080), on the server (noema-api): the syllabus — a Roadmap of the class with a
  * day for each step (plan.attach_roadmap, get_syllabus, schedule_steps; context C5) —, the publication schedule —
  * content that opens to the class's learners at an exact time of the tenant's time zone (plan.schedule_release,
  * get_release_schedule; C5) — and the timetable with its meetings, per class, per teacher, per room and per person, with

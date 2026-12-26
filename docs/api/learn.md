@@ -188,7 +188,7 @@ Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Found
 | MCP | — |
 | Scopes | `learn:write` |
 | Emits | `ToolTaskChecked` |
-| Errors | `auth.forbidden`, `dependency.timeout`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `plugin.unknown`, `rate.limited`, `tool.credential_missing`, `tool.denied`, `tool.unreachable` |
+| Errors | `auth.forbidden`, `dependency.timeout`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `plugin.unknown`, `rate.limited`, `tool.credential_missing`, `tool.denied`, `tool.unreachable`, `workspace.probe` |
 | Runs | server |
 
 Input:

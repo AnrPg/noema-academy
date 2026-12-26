@@ -1252,7 +1252,7 @@
   "@inst.plan.ai.copyAfter": {
     "description": "The editor’s ⋮ menu on Claude’s draft not yet published: in place of Duplicate, opens why it is not copied yet."
   },
-  "inst.plan.ai.copyWhy": "Claude’s draft is copied only once it’s published. Publish or discard it first: a copy is no way around the review.",
+  "inst.plan.ai.copyWhy": "Claude’s draft is copied only once a person has published it. Publish it first: a copy is no way around the review.",
   "@inst.plan.ai.copyWhy": {
     "description": "Why Claude’s draft not yet published cannot be duplicated (ADR 061)."
   },
@@ -1355,5 +1355,13 @@
   "inst.plan.schedule.problem.erasing": "Your data here is being erased: nothing can be changed in your name now.",
   "@inst.plan.schedule.problem.erasing": {
     "description": "Refusal: the person's erasure is open"
+  },
+  "inst.plan.unsaved.staleBusy": "You also set aside phases from before this plan changed. Save or discard your current changes to keep those instead, or copy them.",
+  "@inst.plan.unsaved.staleBusy": {
+    "description": "The editor: phases set aside from an older revision wait for an answer while the person has other unsaved changes; Keep mine comes back once those are saved or discarded (R4-02)."
+  },
+  "inst.plan.unsaved.forget": "Forget them",
+  "@inst.plan.unsaved.forget": {
+    "description": "Button: forget the phases set aside from an older revision (the question is answered)."
   }
 }

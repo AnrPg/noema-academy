@@ -68,6 +68,12 @@ answers 503 with `Retry-After: 5`. An answer sent before the body arrived whole 
 after a grace of 2 s or 1 MiB, so a refused body is not read to its end. The ingress settings above stay as they are: the
 ingress must still let a 512 MiB catalogue release through, and the API now refuses the large bodies it does not want.
 
+Since round 4 of the phase-3 review (R4-01), `assign.submit` (2 MiB) and `learn.share_events` (4 MiB) have limits of
+their own, sized from their schemas, for every caller; the 250 MiB and 500 MiB apply to `plan.import_framework` and
+`pedagogy.import_release` only. One caller holds at most a quarter of the body budget at once; past it the server answers
+503 with `Retry-After: 5`. A body larger than the whole budget is refused with 413. A client that keeps sending a refused
+body may see the connection reset before it reads the answer: treat that like a 503 (docs/adr/029).
+
 ## HTTP
 
 | | |
@@ -222,8 +228,9 @@ setting it to `true`, gives the tenants' own switches back.
 
 The migrate Job applies `cloud/sql/institutions/` with `psql -v ON_ERROR_STOP=1 -f <file>` as the database's owner,
 before the image that needs them rolls out. It runs every file on every run, in order: `001_platform.sql`, then the
-others by their names, then `090_policies.sql` and `900_grants.sql` (docs/adr/014 §Migrations). Every file is
+others by their names, then `090_policies.sql` (docs/adr/014 §Migrations). Every file is
 idempotent, so a database on any earlier release reaches today's schema by one run of the whole list.
+There is no file of grants: each file grants `noema_app` the rights to what it makes, where that role exists.
 `tests/rls_isolation.py` builds a database from the newest release tag's files, runs every one of today's files the same
 way and compares the schema with a fresh build.
 

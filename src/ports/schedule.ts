@@ -1,5 +1,5 @@
 /**
- * ScheduleStore (plan D1-SYL, docs/adr/085): a class's syllabus (its Roadmaps with their dated steps), its publication
+ * ScheduleStore (plan D1-SYL, docs/adr/080): a class's syllabus (its Roadmaps with their dated steps), its publication
  * schedule, its timetable and the meetings that timetable gives. It runs inside a tenancy unit of work
  * (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts) and
  * cloud/sql/institutions/046_schedule.sql decide: a class's members read its syllabus and schedule, its teachers and the

@@ -4,12 +4,18 @@
  *
  *   open     one workspace per learner (the owner: a hash of the person's id, never the id) and activity: the same
  *            activity again gets the same workspace back; another activity closes the first ("replaced"). The task's files
- *            go to /in with the runner's own rc file (/in/.noema/bashrc); at most `max` workspaces on this runner
- *            (runner.busy past that, retryable)
+ *            go to /in with the runner's own rc file (/in/.noema/bashrc); at most `max` workspaces on this runner,
+ *            of them at most maxPerImage of one image (Blender: 4) (runner.busy past either, retryable)
  *   connect  the terminal of a WebSocket: one shell per workspace, kept while the browser is away (a dropped connection
  *            reconnects to the same shell, and the last 64 KB it printed are replayed); a second connection replaces the
  *            first; typing (or Stay) is what keeps it open; a shell that ends (exit) is started again
- *   probe    the fixed read-only probe (PROBE_SCRIPT) with a fresh nonce → the snapshot of terminal@1
+ *   probe    the fixed read-only probe (PROBE_SCRIPT) with a fresh nonce → the snapshot of terminal@1; a desktop's files with
+ *            their sha256; an image with a probe of its own (phase 5: Blender, Wireshark) runs it at the same time, with a
+ *            nonce of its own and the task's probe targets as argv, and its parts (blender; wireshark, captures) join the
+ *            snapshot. Its output cut at its cap, or without its one line, is refused (workspace.probe), never graded
+ *   upload   a file into the home (phase 5: a task's blobs, after the open): Workspaces.upload, whose noema-put checks the
+ *            sha256; once the open's announced uploads are all there, the runner writes ~/.noema/uploaded and the desktop's
+ *            program starts (noema-desktop waits for it)
  *   stream   a desktop's stream (phase 4c, docs/adr/072 "Phase 4c"): a tunnel to one of its streamers (KasmVNC, Selkies'
  *            signalling) on the sandbox's loopback; what the browser sends on it, and a stream that is open, keep the desktop
  *            open as typing keeps a terminal (closed 15 min after the last stream went away, 2 h at most)
@@ -35,14 +41,21 @@
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, OK_VOID, type AsyncResult, type Result } from '../../../kernel/result.ts';
+import { sha256Hex } from '../../../kernel/bytes.ts';
 import {
   OWNER_RE,
+  SHA256_RE,
+  UPLOADED_MARK,
   WORKSPACE_BASHRC,
+  WORKSPACE_HOME,
   WORKSPACE_IMAGES,
   WORKSPACE_LIM,
+  WORKSPACE_PATH_RE,
   parseProbe,
   probeCommand,
+  probeTargetsProblem,
   workspaceFilesProblem,
+  type ProbeTargets,
   type TerminalClientMessage,
   type TerminalServerMessage,
   type WorkspaceEnd,
@@ -53,6 +66,8 @@ import {
 import type { ByteStream, TerminalStream, WorkspaceSpec, Workspaces } from '../../../ports/workspaces.ts';
 import { DESKTOP_LIM, DESKTOP_MAIN, DESKTOP_READY, STREAM_ENDPOINTS, STREAM_TEST_ACTIVITY } from '../../../contracts/desktops.ts';
 import type { StreamKind } from '../../../contracts/streams.ts';
+import { imageProbeCommand, parseImageProbe } from '../../../contracts/probes.ts';
+import { wiresharkQueriesProblem } from '../../../contracts/probe-wireshark.ts';
 
 export interface WorkspaceManagerDeps {
   readonly workspaces: Workspaces;
@@ -65,6 +80,10 @@ export interface WorkspaceManagerDeps {
   readonly newNonce: () => string;
   /** workspaces at once on this runner (default 20); the test desktops are counted apart: at most ceil(max / 4) more */
   readonly max?: number;
+  /** at most this many workspaces of one image at once, within `max` (default MAX_PER_IMAGE: 4 Blender desktops, 3 CPUs
+      and 4 GB each; runner-node.ts: NOEMA_RUNNER_MAX_BLENDER). The quota component is computed with it
+      (cloud/runner/k8s/components/quota) */
+  readonly maxPerImage?: Readonly<Record<string, number>>;
   readonly idleMs?: number;
   readonly maxMs?: number;
   readonly report?: (what: string, e: NoemaError) => void;
@@ -101,6 +120,10 @@ export interface OpenInput {
   readonly streams?: readonly StreamKind[];
   /** closes this long after it opened when that is before the cap */
   readonly capMs?: number;
+  /** a desktop: the home-relative file its program opens at start (NOEMA_DESKTOP_OPEN) */
+  readonly open?: string;
+  /** a desktop: the files the API uploads after the open; its program starts once they are all there */
+  readonly uploads?: number;
 }
 
 /** how much of what the shell printed is kept for a reconnect */
@@ -140,13 +163,23 @@ interface Session {
   ready: Promise<Result<void>>;
   /** a desktop's streams open now */
   tunnels: Set<ByteStream>;
+  /** the uploads the open announced, the paths uploaded so far, and whether ~/.noema/uploaded is written */
+  readonly uploads: number;
+  readonly uploaded: Set<string>;
+  marked: boolean;
 }
 
 export interface WorkspaceManager {
   open(input: OpenInput): AsyncResult<WorkspaceState>;
   state(id: string, owner: string): Result<WorkspaceState>;
   close(id: string, owner: string): AsyncResult<void>;
-  probe(id: string, owner: string): AsyncResult<WorkspaceSnapshot>;
+  probe(id: string, owner: string, opts?: { readonly targets?: ProbeTargets }): AsyncResult<WorkspaceSnapshot>;
+  /** a file into the home (a task's blob); the open's last one marks the uploads done */
+  upload(
+    id: string,
+    owner: string,
+    file: { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array },
+  ): AsyncResult<void>;
   /** a desktop's stream of this kind: a tunnel to its streamer (workspace.closed when it is not the owner's open desktop) */
   stream(id: string, owner: string, kind: StreamKind): AsyncResult<ByteStream>;
   connect(
@@ -161,14 +194,26 @@ export interface WorkspaceManager {
   load(): { readonly open: number; readonly max: number };
 }
 
+/** an image probe's reading that cannot be graded (review: never graded on a cut or forged output) */
+const probeRefused = (reason: string, detail: string): NoemaError =>
+  new NoemaError('workspace.probe', `the workspace's probe gave no reading (${reason}): ${detail}`, { params: { reason } });
+
 const closedError = (id: string): NoemaError =>
   new NoemaError('workspace.closed', 'This workspace has closed and its files are gone. Start a new one.', {
     params: { workspace: id },
     status: 410,
   });
 
+/** the problems of a task's dissections for an image's probe (only Wireshark's takes them) */
+const queriesWhy = (kind: string | undefined, qs: unknown): string | null =>
+  kind === 'wireshark' ? wiresharkQueriesProblem(qs) : 'this image’s probe takes no queries';
+
+/** the images with a cap of their own on a runner (WorkspaceManagerDeps.maxPerImage) */
+export const MAX_PER_IMAGE: Readonly<Record<string, number>> = Object.freeze({ blender: 4 });
+
 export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManager {
   const max = Math.max(1, d.max ?? 20);
+  const perImage = d.maxPerImage ?? MAX_PER_IMAGE;
   const maxTests = Math.max(1, Math.ceil(max / 4));
   const idleMs = d.idleMs ?? WORKSPACE_LIM.idleMs;
   const maxMs = d.maxMs ?? WORKSPACE_LIM.maxMs;
@@ -332,6 +377,11 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       );
     const why = workspaceFilesProblem(input.files ?? {}, input.cwd);
     if (why) return err(new NoemaError('input.invalid', why, { params: { path: '/files' } }));
+    if (input.open !== undefined && !(image.kind === 'desktop' && WORKSPACE_PATH_RE.test(input.open) && !input.open.startsWith('-')))
+      return err(new NoemaError('input.invalid', 'open is a file under the home, of a desktop', { params: { path: '/open' } }));
+    const uploads = input.uploads ?? 0;
+    if (!(Number.isInteger(uploads) && uploads >= 0 && uploads <= WORKSPACE_LIM.blobs))
+      return err(new NoemaError('input.invalid', `uploads is 0–${String(WORKSPACE_LIM.blobs)}`, { params: { path: '/uploads' } }));
     const test = input.activity === STREAM_TEST_ACTIVITY;
     if (test && image.kind !== 'desktop')
       return err(new NoemaError('input.invalid', 'the connection test opens a desktop', { params: { path: '/image' } }));
@@ -353,6 +403,18 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         new NoemaError('runner.busy', 'every workspace of the runner is taken: try again in a few minutes', {
           retryable: true,
           params: { retryAfterMs: 30_000 },
+        }),
+      );
+    // an image with a cap of its own (Blender: 3 CPUs, 4 GB each) has at most that many of the learners' workspaces at once
+    const ofImage = !test && Object.hasOwn(perImage, image.id) ? perImage[image.id] : undefined;
+    if (
+      ofImage !== undefined &&
+      [...sessions.values()].filter(s => s.activity !== STREAM_TEST_ACTIVITY && s.image === image.id).length >= ofImage
+    )
+      return err(
+        new NoemaError('runner.busy', `every ${image.id} workspace of the runner is taken: try again in a few minutes`, {
+          retryable: true,
+          params: { retryAfterMs: 30_000, image: image.id },
         }),
       );
     const now = d.now();
@@ -395,13 +457,23 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         settle = r;
       }),
       tunnels: new Set(),
+      uploads,
+      uploaded: new Set(),
+      marked: false,
     };
     sessions.set(id, s);
     const spec: WorkspaceSpec = {
       id,
       image: d.imageOf(image),
       files: { ...(input.files ?? {}), '.noema/bashrc': WORKSPACE_BASHRC },
-      env: desktop ? { NOEMA_CWD: cwd, NOEMA_STREAMERS: [...streams].reverse().join(' ') } : { NOEMA_CWD: cwd },
+      env: desktop
+        ? {
+            NOEMA_CWD: cwd,
+            NOEMA_STREAMERS: [...streams].reverse().join(' '),
+            ...(input.open ? { NOEMA_DESKTOP_OPEN: input.open } : {}),
+            ...(uploads ? { NOEMA_WAIT_UPLOADS: '1' } : {}),
+          }
+        : { NOEMA_CWD: cwd },
       limits,
       deadlineAt: s.closesAt,
       ...(desktop
@@ -409,7 +481,7 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
             command: DESKTOP_MAIN,
             readyPath: DESKTOP_READY,
             network: streams.includes('selkies') ? ('stream' as const) : ('none' as const),
-            shmMb: 256,
+            shmMb: image.shmMb ?? 256,
           }
         : {}),
     };
@@ -449,18 +521,67 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       return OK_VOID;
     },
 
-    async probe(id, owner) {
+    async probe(id, owner, opts = {}) {
       const s = mine(id, owner);
       if (!s || s.status !== 'on') return err(closedError(id));
+      const image = WORKSPACE_IMAGES[s.image];
+      const t = opts.targets;
+      if (t) {
+        const why = probeTargetsProblem(image, t.targets) ?? (t.queries ? queriesWhy(image?.probe?.kind, t.queries) : null);
+        if (why) return err(new NoemaError('input.invalid', why, { params: { path: '/targets' } }));
+      }
       const nonce = d.newNonce();
-      const r = await d.workspaces.exec(id, probeCommand(nonce), { timeoutMs: WORKSPACE_LIM.probeMs, maxBytes: WORKSPACE_LIM.probeBytes });
+      const common = d.workspaces.exec(id, probeCommand(nonce, { hash: s.kind === 'desktop' }), {
+        timeoutMs: WORKSPACE_LIM.probeMs,
+        maxBytes: WORKSPACE_LIM.probeBytes,
+      });
+      // the image's own probe at the same time, with a nonce of its own (its output never mixes with the common probe's)
+      const own = image?.probe;
+      const nonce2 = own ? d.newNonce() : '';
+      const special = own ? d.workspaces.exec(id, imageProbeCommand(own, nonce2, t), { timeoutMs: own.ms, maxBytes: own.bytes }) : null;
+      const [r, x] = await Promise.all([common, special]);
+      for (const a of [r, x]) {
+        if (a && !a.ok) {
+          if (a.error.code === 'workspace.closed') await end(s, 'failed');
+          return a;
+        }
+      }
+      if (!r.ok) return r;
+      if (r.value.timedOut || (x?.ok === true && x.value.timedOut))
+        return err(new NoemaError('dependency.timeout', 'the workspace did not answer the check in time', { retryable: true }));
+      const snap = parseProbe(r.value.stdout, nonce);
+      if (!own || !x?.ok) return ok(snap);
+      if (x.value.truncated) return err(probeRefused('truncated', `its output passed ${String(own.bytes)} bytes`));
+      const read = parseImageProbe(own.kind, x.value.stdout, nonce2);
+      if (!read.ok) return err(probeRefused(read.why, `exit ${String(x.value.exitCode)}: ${x.value.stderr.trim().slice(-200)}`));
+      return ok({ ...snap, ...read.value });
+    },
+
+    async upload(id, owner, file) {
+      const s = mine(id, owner);
+      if (!s) return err(closedError(id));
+      const r0 = await s.ready;
+      if (!r0.ok || s.status !== 'on') return err(closedError(id));
+      if (!SHA256_RE.test(file.sha256) || sha256Hex(file.bytes) !== file.sha256)
+        return err(new NoemaError('input.invalid', `the bytes of ${file.path} are not of that sha256`, { params: { path: '/sha256' } }));
+      const r = await d.workspaces.upload(id, file.path, file.bytes, { sha256: file.sha256, timeoutMs: WORKSPACE_LIM.uploadMs });
       if (!r.ok) {
         if (r.error.code === 'workspace.closed') await end(s, 'failed');
         return r;
       }
-      if (r.value.timedOut)
-        return err(new NoemaError('dependency.timeout', 'the workspace did not answer the check in time', { retryable: true }));
-      return ok(parseProbe(r.value.stdout, nonce));
+      s.uploaded.add(file.path);
+      s.lastActiveAt = d.now();
+      if (s.uploads && !s.marked && s.uploaded.size >= s.uploads) {
+        // the uploads are over: the desktop's program may start (noema-desktop waits for this file)
+        const m = await d.workspaces.exec(id, ['touch', `${WORKSPACE_HOME}/${UPLOADED_MARK}`], { timeoutMs: 10_000, maxBytes: 4096 });
+        if (!m.ok) return m;
+        if (m.value.exitCode !== 0)
+          return err(
+            new NoemaError('sandbox.failed', 'the uploads could not be marked done', { params: { step: 'upload' }, retryable: true }),
+          );
+        s.marked = true;
+      }
+      return OK_VOID;
     },
 
     async stream(id, owner, kind) {

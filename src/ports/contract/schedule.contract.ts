@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The ScheduleStore contract (plan D1-SYL, docs/adr/085): every adapter passes it, with the same answers as
+ * The ScheduleStore contract (plan D1-SYL, docs/adr/080): every adapter passes it, with the same answers as
  * cloud/sql/institutions/046_schedule.sql and the generated policies. A syllabus leans on a Roadmap attached to the class
  * and moves on by revision; the class's members read it, its teachers change it; releases are kept one per Roadmap and
  * step; a teacher and a class are never in two active meetings at once; a cancelled meeting gives its room back; every

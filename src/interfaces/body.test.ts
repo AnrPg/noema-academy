@@ -1,6 +1,6 @@
 /* src/interfaces/body.ts (docs/adr/029, "Body limits"; phase-3 review S1R3-03): a body is counted as it arrives, kept as
    the chunks that came (nothing allocated from Content-Length), refused past its limit (413) or past the process's
-   budget (503), and its stream is cancelled at once when refused. */
+   budget or the caller's share of it (503), and its stream is cancelled at once when refused. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bodyBudget, bodyBudgetOf, DEFAULT_BODY_BUDGET, readBody } from './body.ts';
@@ -26,16 +26,30 @@ const reset = (): void => {
   Object.assign(seen, { pulled: 0, cancelled: false });
 };
 
-test('a body is read whole as it arrives, joined once', async () => {
+test('a body is read whole as it arrives, decoded chunk by chunk, never joined into a second buffer (R4-14)', async () => {
   reset();
   const r = await readBody(req(chunked(4, 100)), 1000);
   assert.ok(r.ok);
-  assert.equal(r.bytes.byteLength, 400);
+  assert.equal(r.size, 400);
+  assert.equal(r.text(), ' '.repeat(400));
+  assert.equal(r.text(), ' '.repeat(400), 'decoded once, the same text again');
   reset();
   const one = await readBody(req(chunked(1, 100)), 1000);
-  assert.ok(one.ok && one.bytes.byteLength === 100);
+  assert.ok(one.ok && one.size === 100);
   const none = await readBody(req(null), 1000);
-  assert.ok(none.ok && none.bytes.byteLength === 0);
+  assert.ok(none.ok && none.size === 0 && none.text() === '');
+  // a character split between two chunks is decoded whole
+  const bytes = new TextEncoder().encode('{"t":"σχέδιο"}');
+  const split = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(bytes.slice(0, 7));
+      c.enqueue(bytes.slice(7));
+      c.close();
+    },
+  });
+  const both = await readBody(req(split), 1000);
+  assert.ok(both.ok);
+  assert.equal(both.text(), '{"t":"σχέδιο"}');
 });
 
 test('past its limit: 413, the stream cancelled at once; a declared length over it is refused before a byte', async () => {
@@ -101,9 +115,54 @@ test('the budget: bytes are taken as they arrive, given back when refused or rel
   assert.equal(budget.inFlight(), 0);
 });
 
+test('one caller holds at most a quarter of the budget: the others’ bodies still fit (R4-01)', async () => {
+  const budget = bodyBudget(4000);
+  assert.equal(budget.share, 1000);
+  const open: ReadableStreamDefaultController<Uint8Array>[] = [];
+  const stalled = (): ReadableStream<Uint8Array> =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new Uint8Array(300));
+        open.push(c);
+      },
+    });
+  // an attacker's stalled bodies: three fit in its share, the fourth passes it and is refused with 503
+  const held = [0, 1, 2].map(() => readBody(req(stalled()), 500, budget, 'p:attacker'));
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(budget.inFlight('p:attacker'), 900);
+  assert.deepEqual(await readBody(req(stalled()), 500, budget, 'p:attacker'), { ok: false, status: 503 });
+  assert.equal(budget.inFlight('p:attacker'), 900, 'the refused body gave its bytes back');
+  // someone else's body still fits
+  reset();
+  const other = await readBody(req(chunked(5, 100)), 500, budget, 'p:other');
+  assert.ok(other.ok, 'another caller is not starved');
+  assert.equal(budget.inFlight(), 1400);
+  other.release();
+  assert.equal(budget.inFlight('p:other'), 0);
+  for (const c of open.slice(0, 3)) c.close();
+  for (const r of await Promise.all(held)) if (r.ok) r.release();
+  assert.equal(budget.inFlight(), 0);
+  assert.equal(budget.inFlight('p:attacker'), 0);
+  // a body whose own limit is above the share (the service's catalogue release) may hold up to that limit
+  reset();
+  const big = await readBody(req(chunked(15, 100)), 2000, budget, 'p:svc');
+  assert.ok(big.ok && big.size === 1500);
+  big.release();
+});
+
+test('a body larger than the whole budget is 413, never a 503 to retry for ever (R4-14)', async () => {
+  const budget = bodyBudget(1000);
+  reset();
+  assert.deepEqual(await readBody(req(chunked(20, 100), { 'content-length': '2000' }), 5000, budget), { ok: false, status: 413 });
+  reset();
+  assert.deepEqual(await readBody(req(chunked(20, 100)), 5000, budget), { ok: false, status: 413 }, 'chunked, past the budget');
+  assert.equal(budget.inFlight(), 0);
+});
+
 test('NOEMA_BODY_BUDGET_BYTES: 1 GiB unless a whole number of bytes', () => {
   assert.equal(DEFAULT_BODY_BUDGET, 1024 * MiB);
   assert.equal(bodyBudgetOf({}).max, DEFAULT_BODY_BUDGET);
+  assert.equal(bodyBudgetOf({}).share, 256 * MiB, 'a quarter: above a person’s 250 MiB');
   assert.equal(bodyBudgetOf({ NOEMA_BODY_BUDGET_BYTES: ' 2147483648 ' }).max, 2 * 1024 * MiB);
   assert.equal(bodyBudgetOf({ NOEMA_BODY_BUDGET_BYTES: '0' }).max, DEFAULT_BODY_BUDGET);
   assert.equal(bodyBudgetOf({ NOEMA_BODY_BUDGET_BYTES: '1e9' }).max, DEFAULT_BODY_BUDGET);
