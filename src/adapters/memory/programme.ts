@@ -26,24 +26,28 @@ import type { Syllabus } from '../../contracts/schedule.ts';
 import type { CalendarPeriod, ClassStaff, OrgUnit } from '../../contracts/school.ts';
 import { stampTime, type SharedEvent } from '../../contracts/share.ts';
 import type { RelationTuple } from '../../ports/access.ts';
-import type { ProgrammeStore, ProgrammeWork } from '../../ports/programme.ts';
+import type { ProgrammeLearningStore, ProgrammeWork } from '../../ports/programme.ts';
 
-export interface ProgrammeTables {
+export interface ProgrammeLearningTables {
   programmeRuns: Map<string, ProgrammeRun>;
   programmeCoverage: CoverageRow[];
   programmeCells: ResultCell[];
 }
 
-export const emptyProgrammeTables = (): ProgrammeTables => ({ programmeRuns: new Map(), programmeCoverage: [], programmeCells: [] });
+export const emptyProgrammeLearningTables = (): ProgrammeLearningTables => ({
+  programmeRuns: new Map(),
+  programmeCoverage: [],
+  programmeCells: [],
+});
 /** A copy of the tables (a unit of work's rollback point). */
-export const copyProgrammeTables = (t: ProgrammeTables): ProgrammeTables => ({
+export const copyProgrammeLearningTables = (t: ProgrammeLearningTables): ProgrammeLearningTables => ({
   programmeRuns: new Map(t.programmeRuns),
   programmeCoverage: [...t.programmeCoverage],
   programmeCells: [...t.programmeCells],
 });
 
 /** what the worker reads, as the memory tenancy keeps it */
-interface Sources extends ProgrammeTables {
+interface Sources extends ProgrammeLearningTables {
   orgUnits: Map<string, OrgUnit>;
   spaces: Map<string, ClassSpace>;
   enrolments: Enrolment[];
@@ -69,7 +73,7 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const rootOf = (t: Sources, tenantId: string): OrgUnit | undefined =>
   [...t.orgUnits.values()].find(u => u.tenantId === tenantId && u.parentId === null && u.status === 'active');
 
-export function programmeFor(db: { t: Sources }, f: RowFacts): ProgrammeStore {
+export function programmeFor(db: { t: Sources }, f: RowFacts): ProgrammeLearningStore {
   const pr = policyOf('programme_runs');
   const pc = policyOf('programme_coverage');
   const pl = policyOf('programme_cells');

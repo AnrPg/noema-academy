@@ -18,6 +18,8 @@
  * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
  * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091),
+ * LTI 1.3 Advantage — launches from learning platforms, deep linking, grades to them and their rosters (`lti`, docs/adr/092),
+ * programmes, courses with their ECTS credits and course registration (`programmes`, docs/adr/093),
  * the school's reports and its staff's workload (`school_reports`), the anonymous course evaluation (`course_evaluation`)
  * and the exports of reports (`report_exports`, all docs/adr/095),
  * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/096; it needs
@@ -53,6 +55,8 @@ export const FEATURES = [
   'progress_reports',
   'normalisation',
   'portfolio',
+  'lti',
+  'programmes',
   'school_reports',
   'course_evaluation',
   'report_exports',
@@ -89,6 +93,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'plan.list_outcomes',
     'plan.list_frameworks',
     'plan.get_outcome_coverage',
+    'plan.import_case_framework',
     'plan.create_lesson_plan',
     'plan.update_lesson_plan',
     'plan.get_lesson_plan',
@@ -362,6 +367,24 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.update_portfolio_piece',
     'report.comment_portfolio_piece',
     'report.export_portfolio',
+  ],
+  // off, no platform is registered or changed, no login or launch is taken (the launch page says so), nothing is deep
+  // linked, no score is queued or sent and no roster is read; the platforms, links and scores stay (docs/adr/092)
+  lti: ['integ.register_lti_platform', 'integ.lti_launch', 'integ.lti_deep_link', 'integ.lti_post_score', 'integ.lti_members'],
+  // programmes, courses with their ECTS, sections and course registration (docs/adr/093); the CASE import of outcome
+  // frameworks is lesson planning's (`plan`)
+  programmes: [
+    'enrol.define_course',
+    'enrol.list_courses',
+    'enrol.define_programme',
+    'enrol.list_programmes',
+    'enrol.admit_to_programme',
+    'enrol.offer_section',
+    'enrol.set_registration_setting',
+    'enrol.check_eligibility',
+    'enrol.enrol_in_section',
+    'enrol.drop_section',
+    'enrol.get_programme_progress',
   ],
   // the school's reports and its staff's workload (docs/adr/095); off, the snapshots stay
   school_reports: ['report.get_institution_report', 'report.get_teacher_workload', 'report.refresh'],

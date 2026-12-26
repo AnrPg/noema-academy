@@ -119,6 +119,7 @@ interface ApplicationRow {
   id: string;
   tenant_id: string;
   intake_id: string;
+  kind: Application['kind'];
   applicant_id: string;
   unit_id: string | null;
   class_id: string | null;
@@ -139,11 +140,12 @@ interface ApplicationRow {
   revision: number;
 }
 const APPLICATION_COLUMNS =
-  'id, tenant_id, intake_id, applicant_id, unit_id, class_id, status, details_sealed, submitted_at, waitlisted_at, decided_by, decided_at, decision_sealed, invitation_id, offer_code, offer_expires_at, learner_id, enrolment_id, updated_by, updated_at, revision';
+  'id, tenant_id, intake_id, kind, applicant_id, unit_id, class_id, status, details_sealed, submitted_at, waitlisted_at, decided_by, decided_at, decision_sealed, invitation_id, offer_code, offer_expires_at, learner_id, enrolment_id, updated_by, updated_at, revision';
 const applicationOf = (r: ApplicationRow): Application => ({
   id: r.id,
   tenantId: r.tenant_id,
   intakeId: r.intake_id,
+  kind: r.kind,
   applicantId: r.applicant_id,
   unitId: r.unit_id,
   classId: r.class_id,

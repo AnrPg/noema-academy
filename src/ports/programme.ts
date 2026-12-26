@@ -1,7 +1,7 @@
 /**
  * The school's learning aggregates (plan LX-INST, docs/adr/096). Two ports over cloud/sql/institutions/059_programme_learning.sql:
  *
- *  · ProgrammeStore runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level
+ *  · ProgrammeLearningStore runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level
  *    security (TABLE_POLICIES in src/contracts/authz.ts) lets the tenant's managers read every unit's coverage and
  *    results, and a person whose role in a unit allows `learning.overview` that unit's and those below it; the run's
  *    window and counts are the tenant's staff's. Nobody writes them but the worker; a manager (or whoever may overview the
@@ -12,7 +12,7 @@
 import type { CloudEvent } from '../contracts/events/cloudevents.ts';
 import type { CoverageRow, ProgrammeEvidence, ProgrammeRun, ProgrammeSources, ResultCell } from '../contracts/programme.ts';
 
-export interface ProgrammeStore {
+export interface ProgrammeLearningStore {
   /** The tenant's latest run (null: none yet, or not the person's to read). */
   run(tenantId: string): Promise<ProgrammeRun | null>;
   /** The coverage rows of these units and outcomes the person may read. */

@@ -1,0 +1,461 @@
+/**
+ * LtiStore and LtiScoreQueue over cloud/sql/institutions/056_lti.sql (plan U1-LTI, docs/adr/092). The store runs in the
+ * tenancy transaction, where row-level security names the person; a login's platform comes from inst.lti_platform_find
+ * and an issuer's clash from inst.lti_issuer_taken (security definer); a launch's nonce is unique per platform (a replay
+ * inserts nothing). The queue is the worker's: inst.lti_score_claim and inst.lti_score_finish. Statements are
+ * parameterised; a launch's facts travel as jsonb, AGS scopes as text[].
+ */
+import { NoemaError } from '../../kernel/errors.ts';
+import type {
+  LaunchFacts,
+  LtiContext,
+  LtiLaunch,
+  LtiLineItem,
+  LtiPlatform,
+  LtiScore,
+  LtiUser,
+  PlatformStatus,
+  ScoreStatus,
+} from '../../contracts/lti.ts';
+import type { LtiScoreQueue, LtiStore } from '../../ports/lti.ts';
+import type { SqlClient } from '../../ports/sql.ts';
+
+type Num = number | string;
+/** a jsonb value as the driver gives it (parsed, or its text) */
+const json = (v: unknown): unknown => (typeof v === 'string' ? (JSON.parse(v) as unknown) : v);
+const n = (v: Num): number => Number(v);
+const nn = (v: Num | null): number | null => (v === null ? null : Number(v));
+
+interface PlatformRow {
+  id: string;
+  tenant_id: string;
+  issuer: string;
+  client_id: string;
+  auth_login_url: string;
+  auth_token_url: string;
+  jwks_url: string;
+  token_audience: string | null;
+  registered_by: string;
+  status: string;
+  revision: Num;
+  created_at: Num;
+  updated_at: Num;
+}
+const PLATFORM =
+  'id, tenant_id, issuer, client_id, auth_login_url, auth_token_url, jwks_url, token_audience, registered_by, status, revision, created_at, updated_at';
+export const platformOf = (r: PlatformRow): LtiPlatform =>
+  Object.freeze({
+    id: r.id,
+    tenantId: r.tenant_id,
+    issuer: r.issuer,
+    clientId: r.client_id,
+    authLoginUrl: r.auth_login_url,
+    authTokenUrl: r.auth_token_url,
+    jwksUrl: r.jwks_url,
+    tokenAudience: r.token_audience,
+    registeredBy: r.registered_by,
+    status: r.status as PlatformStatus,
+    revision: n(r.revision),
+    createdAt: n(r.created_at),
+    updatedAt: n(r.updated_at),
+  });
+
+interface UserRow {
+  tenant_id: string;
+  platform_id: string;
+  sub: string;
+  person_id: string;
+  created_at: Num;
+  last_launch_at: Num;
+}
+const USER = 'tenant_id, platform_id, sub, person_id, created_at, last_launch_at';
+const userOf = (r: UserRow): LtiUser =>
+  Object.freeze({
+    tenantId: r.tenant_id,
+    platformId: r.platform_id,
+    sub: r.sub,
+    personId: r.person_id,
+    createdAt: n(r.created_at),
+    lastLaunchAt: n(r.last_launch_at),
+  });
+
+interface ContextRow {
+  tenant_id: string;
+  platform_id: string;
+  context_id: string;
+  class_id: string;
+  memberships_url: string | null;
+  line_items_url: string | null;
+  ags_scopes: string[];
+  created_at: Num;
+  updated_at: Num;
+}
+const CONTEXT = 'tenant_id, platform_id, context_id, class_id, memberships_url, line_items_url, ags_scopes, created_at, updated_at';
+const contextOf = (r: ContextRow): LtiContext =>
+  Object.freeze({
+    tenantId: r.tenant_id,
+    platformId: r.platform_id,
+    contextId: r.context_id,
+    classId: r.class_id,
+    membershipsUrl: r.memberships_url,
+    lineItemsUrl: r.line_items_url,
+    agsScopes: Object.freeze([...r.ags_scopes]),
+    createdAt: n(r.created_at),
+    updatedAt: n(r.updated_at),
+  });
+
+interface LineRow {
+  id: string;
+  tenant_id: string;
+  platform_id: string;
+  class_id: string;
+  context_id: string;
+  assignment_id: string;
+  line_item_url: string | null;
+  label: string;
+  score_maximum: Num;
+  created_at: Num;
+  updated_at: Num;
+}
+const LINE = 'id, tenant_id, platform_id, class_id, context_id, assignment_id, line_item_url, label, score_maximum, created_at, updated_at';
+export const lineOf = (r: LineRow): LtiLineItem =>
+  Object.freeze({
+    id: r.id,
+    tenantId: r.tenant_id,
+    platformId: r.platform_id,
+    classId: r.class_id,
+    contextId: r.context_id,
+    assignmentId: r.assignment_id,
+    lineItemUrl: r.line_item_url,
+    label: r.label,
+    scoreMaximum: n(r.score_maximum),
+    createdAt: n(r.created_at),
+    updatedAt: n(r.updated_at),
+  });
+
+interface LaunchRow {
+  id: string;
+  tenant_id: string;
+  platform_id: string;
+  nonce: string;
+  person_id: string | null;
+  facts: LaunchFacts;
+  created_at: Num;
+  expires_at: Num;
+  used_at: Num | null;
+  class_id: string | null;
+  answered_at: Num | null;
+}
+const LAUNCH = 'id, tenant_id, platform_id, nonce, person_id, facts, created_at, expires_at, used_at, class_id, answered_at';
+const launchOf = (r: LaunchRow): LtiLaunch =>
+  Object.freeze({
+    id: r.id,
+    tenantId: r.tenant_id,
+    platformId: r.platform_id,
+    nonce: r.nonce,
+    personId: r.person_id,
+    facts: json(r.facts) as LaunchFacts,
+    createdAt: n(r.created_at),
+    expiresAt: n(r.expires_at),
+    usedAt: nn(r.used_at),
+    classId: r.class_id,
+    answeredAt: nn(r.answered_at),
+  });
+
+interface ScoreRow {
+  id: string;
+  tenant_id: string;
+  platform_id: string;
+  line_item_id: string;
+  class_id: string;
+  learner_id: string;
+  user_sub: string;
+  score: Num;
+  entry_id: string;
+  status: string;
+  attempts: Num;
+  next_at: Num;
+  http_status: Num | null;
+  error: string | null;
+  requested_by: string;
+  created_at: Num;
+  updated_at: Num;
+}
+const SCORE =
+  'id, tenant_id, platform_id, line_item_id, class_id, learner_id, user_sub, score, entry_id, status, attempts, next_at, http_status, error, requested_by, created_at, updated_at';
+export const scoreOf = (r: ScoreRow): LtiScore =>
+  Object.freeze({
+    id: r.id,
+    tenantId: r.tenant_id,
+    platformId: r.platform_id,
+    lineItemId: r.line_item_id,
+    classId: r.class_id,
+    learnerId: r.learner_id,
+    userSub: r.user_sub,
+    score: n(r.score),
+    entryId: r.entry_id,
+    status: r.status as ScoreStatus,
+    attempts: n(r.attempts),
+    nextAt: n(r.next_at),
+    httpStatus: nn(r.http_status),
+    error: r.error,
+    requestedBy: r.requested_by,
+    createdAt: n(r.created_at),
+    updatedAt: n(r.updated_at),
+  });
+
+/** launches older than this go when a new one comes in the tenant */
+const LAUNCH_KEEP_MS = 86_400_000;
+
+export function pgLtiStore(tx: SqlClient): LtiStore {
+  return {
+    async platforms(tenantId) {
+      return (
+        await tx.query<PlatformRow>(`select ${PLATFORM} from inst.lti_platforms where tenant_id = $1 order by created_at, id`, [tenantId])
+      ).map(platformOf);
+    },
+    async platform(tenantId, id) {
+      const rows = await tx.query<PlatformRow>(`select ${PLATFORM} from inst.lti_platforms where tenant_id = $1 and id = $2`, [
+        tenantId,
+        id,
+      ]);
+      return rows[0] ? platformOf(rows[0]) : null;
+    },
+    async savePlatform(p, expected) {
+      const taken = await tx.query<{ t: boolean }>('select inst.lti_issuer_taken($1, $2, $3) as t', [p.issuer, p.clientId, p.id]);
+      if (taken[0]?.t) throw new NoemaError('input.constraint', 'refused: issuer_taken', { params: { rule: 'issuer_taken' } });
+      const values = [
+        p.id,
+        p.tenantId,
+        p.issuer,
+        p.clientId,
+        p.authLoginUrl,
+        p.authTokenUrl,
+        p.jwksUrl,
+        p.tokenAudience,
+        p.registeredBy,
+        p.status,
+        p.revision,
+        p.createdAt,
+        p.updatedAt,
+      ];
+      if (expected === 0) {
+        const rows = await tx.query<{ id: string }>(
+          `insert into inst.lti_platforms (${PLATFORM}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           on conflict do nothing returning id`,
+          values,
+        );
+        return rows.length === 1;
+      }
+      const rows = await tx.query<{ id: string }>(
+        `update inst.lti_platforms set issuer = $3, client_id = $4, auth_login_url = $5, auth_token_url = $6, jwks_url = $7,
+                token_audience = $8, registered_by = $9, status = $10, revision = $11, updated_at = $12
+          where id = $1 and tenant_id = $2 and revision = $13 returning id`,
+        [...values.slice(0, 11), p.updatedAt, expected],
+      );
+      return rows.length === 1;
+    },
+    async deployments(tenantId, platformId) {
+      const rows = await tx.query<{ tenant_id: string; platform_id: string; deployment_id: string; created_at: Num }>(
+        'select tenant_id, platform_id, deployment_id, created_at from inst.lti_deployments where tenant_id = $1 and platform_id = $2 order by deployment_id',
+        [tenantId, platformId],
+      );
+      return rows.map(r =>
+        Object.freeze({ tenantId: r.tenant_id, platformId: r.platform_id, deploymentId: r.deployment_id, createdAt: n(r.created_at) }),
+      );
+    },
+    async setDeployments(tenantId, platformId, ids, at) {
+      await tx.query(
+        'delete from inst.lti_deployments where tenant_id = $1 and platform_id = $2 and not (deployment_id = any ($3::text[]))',
+        [tenantId, platformId, [...ids]],
+      );
+      await tx.query(
+        `insert into inst.lti_deployments (tenant_id, platform_id, deployment_id, created_at)
+         select $1, $2, d, $4 from unnest($3::text[]) as d on conflict do nothing`,
+        [tenantId, platformId, [...ids], at],
+      );
+    },
+    async findPlatform(issuer, clientId) {
+      const rows = await tx.query<{ f: { platform: PlatformRow; deployments: string[] } | null }>(
+        'select inst.lti_platform_find($1, $2) as f',
+        [issuer, clientId],
+      );
+      const f = json(rows[0]?.f ?? null) as { platform: PlatformRow; deployments: string[] } | null;
+      return f ? { platform: platformOf(f.platform), deploymentIds: Object.freeze([...f.deployments]) } : null;
+    },
+
+    async user(platformId, sub) {
+      const rows = await tx.query<UserRow>(`select ${USER} from inst.lti_users where platform_id = $1 and sub = $2`, [platformId, sub]);
+      return rows[0] ? userOf(rows[0]) : null;
+    },
+    async usersOf(tenantId, platformId, people) {
+      const rows = await tx.query<UserRow>(
+        `select ${USER} from inst.lti_users where tenant_id = $1 and platform_id = $2 and ($3::text[] is null or person_id = any ($3::text[]))`,
+        [tenantId, platformId, people === null ? null : [...people]],
+      );
+      return rows.map(userOf);
+    },
+    async saveUser(u) {
+      await tx.query(
+        `insert into inst.lti_users (${USER}) values ($1, $2, $3, $4, $5, $6)
+         on conflict (platform_id, sub) do update set last_launch_at = excluded.last_launch_at
+          where inst.lti_users.tenant_id = excluded.tenant_id and inst.lti_users.person_id = excluded.person_id`,
+        [u.tenantId, u.platformId, u.sub, u.personId, u.createdAt, u.lastLaunchAt],
+      );
+    },
+    async context(platformId, contextId) {
+      const rows = await tx.query<ContextRow>(`select ${CONTEXT} from inst.lti_contexts where platform_id = $1 and context_id = $2`, [
+        platformId,
+        contextId,
+      ]);
+      return rows[0] ? contextOf(rows[0]) : null;
+    },
+    async contextOfClass(tenantId, classId) {
+      const rows = await tx.query<ContextRow>(
+        `select ${CONTEXT} from inst.lti_contexts where tenant_id = $1 and class_id = $2 order by updated_at desc limit 1`,
+        [tenantId, classId],
+      );
+      return rows[0] ? contextOf(rows[0]) : null;
+    },
+    async saveContext(c) {
+      await tx.query(
+        `insert into inst.lti_contexts (${CONTEXT}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         on conflict (platform_id, context_id) do update set memberships_url = excluded.memberships_url,
+           line_items_url = excluded.line_items_url, ags_scopes = excluded.ags_scopes, class_id = excluded.class_id,
+           updated_at = excluded.updated_at
+          where inst.lti_contexts.tenant_id = excluded.tenant_id`,
+        [c.tenantId, c.platformId, c.contextId, c.classId, c.membershipsUrl, c.lineItemsUrl, [...c.agsScopes], c.createdAt, c.updatedAt],
+      );
+    },
+
+    async lineItem(tenantId, classId, assignmentId) {
+      const rows = await tx.query<LineRow>(
+        `select ${LINE} from inst.lti_line_items where tenant_id = $1 and class_id = $2 and assignment_id = $3`,
+        [tenantId, classId, assignmentId],
+      );
+      return rows[0] ? lineOf(rows[0]) : null;
+    },
+    async saveLineItem(l) {
+      await tx.query(
+        `insert into inst.lti_line_items (${LINE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         on conflict (id) do update set line_item_url = excluded.line_item_url, label = excluded.label,
+           score_maximum = excluded.score_maximum, context_id = excluded.context_id, platform_id = excluded.platform_id,
+           updated_at = excluded.updated_at
+          where inst.lti_line_items.tenant_id = excluded.tenant_id and inst.lti_line_items.class_id = excluded.class_id`,
+        [
+          l.id,
+          l.tenantId,
+          l.platformId,
+          l.classId,
+          l.contextId,
+          l.assignmentId,
+          l.lineItemUrl,
+          l.label,
+          l.scoreMaximum,
+          l.createdAt,
+          l.updatedAt,
+        ],
+      );
+    },
+
+    async addLaunch(l) {
+      await tx.query('delete from inst.lti_launches where tenant_id = $1 and created_at < $2', [l.tenantId, l.createdAt - LAUNCH_KEEP_MS]);
+      const rows = await tx.query<{ id: string }>(
+        `insert into inst.lti_launches (${LAUNCH}) values ($1, $2, $3, $4, $5, ($6::text)::jsonb, $7, $8, $9, $10, $11)
+         on conflict (platform_id, nonce) do nothing returning id`,
+        [
+          l.id,
+          l.tenantId,
+          l.platformId,
+          l.nonce,
+          l.personId,
+          JSON.stringify(l.facts),
+          l.createdAt,
+          l.expiresAt,
+          l.usedAt,
+          l.classId,
+          l.answeredAt,
+        ],
+      );
+      return rows.length === 1;
+    },
+    async launch(tenantId, id) {
+      const rows = await tx.query<LaunchRow>(`select ${LAUNCH} from inst.lti_launches where tenant_id = $1 and id = $2`, [tenantId, id]);
+      return rows[0] ? launchOf(rows[0]) : null;
+    },
+    async saveLaunch(l, was) {
+      const rows = await tx.query<{ id: string }>(
+        `update inst.lti_launches set person_id = $3, used_at = $4, class_id = $5, answered_at = $6
+          where tenant_id = $1 and id = $2 and used_at is not distinct from $7 and answered_at is not distinct from $8 returning id`,
+        [l.tenantId, l.id, l.personId, l.usedAt, l.classId, l.answeredAt, was.usedAt, was.answeredAt],
+      );
+      return rows.length === 1;
+    },
+
+    async addScores(list) {
+      for (const s of list)
+        await tx.query(
+          `insert into inst.lti_scores (${SCORE}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+          [
+            s.id,
+            s.tenantId,
+            s.platformId,
+            s.lineItemId,
+            s.classId,
+            s.learnerId,
+            s.userSub,
+            s.score,
+            s.entryId,
+            s.status,
+            s.attempts,
+            s.nextAt,
+            s.httpStatus,
+            s.error,
+            s.requestedBy,
+            s.createdAt,
+            s.updatedAt,
+          ],
+        );
+    },
+    async scores(tenantId, lineItemId) {
+      return (
+        await tx.query<ScoreRow>(
+          `select ${SCORE} from inst.lti_scores where tenant_id = $1 and line_item_id = $2 order by created_at desc, id desc`,
+          [tenantId, lineItemId],
+        )
+      ).map(scoreOf);
+    },
+  };
+}
+
+/** The worker's queue of scores (inst.lti_score_claim, inst.lti_score_finish). */
+export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
+  return {
+    async claim(now, limit) {
+      const rows = await db.query<{
+        w: { score: ScoreRow; platform: PlatformRow; line_item: LineRow; line_items_url: string | null };
+      }>('select w from inst.lti_score_claim($1, $2) as w', [now, limit]);
+      return rows
+        .map(row => json(row.w) as typeof row.w)
+        .map(w => ({
+          score: scoreOf(w.score),
+          platform: platformOf(w.platform),
+          lineItem: lineOf(w.line_item),
+          lineItemsUrl: w.line_items_url,
+        }));
+    },
+    async finish(id, attempt, o) {
+      const rows = await db.query<{ ok: boolean }>('select inst.lti_score_finish($1, $2, $3, $4, $5, $6, $7, $8) as ok', [
+        id,
+        attempt,
+        o.status,
+        o.at,
+        o.retryAt,
+        o.httpStatus,
+        o.error,
+        o.lineItemUrl,
+      ]);
+      return rows[0]?.ok === true;
+    },
+  };
+}

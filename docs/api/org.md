@@ -1577,6 +1577,8 @@ Output:
               "progress_reports",
               "normalisation",
               "portfolio",
+              "lti",
+              "programmes",
               "school_reports",
               "course_evaluation",
               "report_exports",
@@ -1741,7 +1743,11 @@ Output:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
@@ -3294,6 +3300,8 @@ Input:
         "progress_reports",
         "normalisation",
         "portfolio",
+        "lti",
+        "programmes",
         "school_reports",
         "course_evaluation",
         "report_exports",
@@ -3347,6 +3355,8 @@ Output:
         "progress_reports",
         "normalisation",
         "portfolio",
+        "lti",
+        "programmes",
         "school_reports",
         "course_evaluation",
         "report_exports",
@@ -3473,7 +3483,11 @@ Input:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {
@@ -3584,7 +3598,11 @@ Output:
               "client",
               "clients",
               "lesson",
-              "lessons"
+              "lessons",
+              "programme",
+              "programmes",
+              "course",
+              "courses"
             ]
           },
           "locale": {

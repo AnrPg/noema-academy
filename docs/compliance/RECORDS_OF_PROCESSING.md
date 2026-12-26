@@ -362,6 +362,20 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
 
+### P33 · Learning platforms (LTI 1.3)
+
+- **Tasks:** U1-LTI.
+- **Subjects and data:** members of a school who come from its learning platform: the platform's user id and the person it
+  is linked to, when they last launched; for 10 minutes after a launch its facts as the platform sent them (name,
+  address, locale, roles, course, resource link, service addresses); the course linked to a class; for learners, the
+  grades queued for and sent to the platform's gradebook (P10), with when and what the platform answered; managers: who
+  registered a platform; teachers: who queued scores. The course roster read from the platform is shown and not kept.
+- **Recipients:** the school's learning platform (its gradebook receives the scores a teacher sends; the school is its
+  controller).
+- **Retention:** with the tenant; a launch is deleted a day after it was made; on a person's erasure their links,
+  launches and queued scores are deleted and their name as the one who registered a platform or queued scores is
+  anonymised; their links are part of their export (`lti_accounts`).
+
 ### P34 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
 
 - **Tasks:** S1-REP.
@@ -402,3 +416,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   statements, alerts and reviews are deleted and a person's name on a configuration, rules, alerts and reviews is
   anonymised; alerts and reviews are not part of the export (the staff's working record, given on an access request by the
   school as controller).
+
+### P37 · Programmes, ECTS and course registration
+
+- **Tasks:** U1-PROG.
+- **Subjects and data:** learners: their admissions to programmes (programme, who admitted them, when); their
+  registrations in sections, which are enrolments with their history (P20); the courses completed and the ECTS earned,
+  read from those enrolments and not kept apart; staff: who wrote a course, a programme, a section or a setting of
+  registration. The CASE identifiers of an imported outcome framework hold no person.
+- **Retention:** with the tenant; on a person's erasure their admissions are deleted and their name on the courses,
+  programmes, sections, settings and admissions they wrote is anonymised; their admissions are part of their export
+  (`programme_members`), their registrations with their enrolments.

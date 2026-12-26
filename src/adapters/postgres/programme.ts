@@ -1,6 +1,6 @@
 /**
  * The school's learning aggregates over cloud/sql/institutions/059_programme_learning.sql (plan LX-INST, docs/adr/096).
- * pgProgrammeStore reads the run, coverage and cells in the tenancy transaction (row-level security names the person) and
+ * pgProgrammeLearningStore reads the run, coverage and cells in the tenancy transaction (row-level security names the person) and
  * asks for a refresh through inst.programme_request_refresh; pgProgrammeWork is the worker's, through the functions
  * refused to a person, and saves a run with its event in one transaction. Statements are parameterised; rows travel as JSON.
  */
@@ -13,7 +13,7 @@ import type {
   ProgrammeState,
   ResultCell,
 } from '../../contracts/programme.ts';
-import type { ProgrammeStore, ProgrammeWork } from '../../ports/programme.ts';
+import type { ProgrammeLearningStore, ProgrammeWork } from '../../ports/programme.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import { pgOutbox } from './dispatch.ts';
 
@@ -104,7 +104,7 @@ const cellOf = (r: CellRow): ResultCell => ({
   hidden: r.hidden,
 });
 
-export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
+export function pgProgrammeLearningStore(tx: SqlClient): ProgrammeLearningStore {
   return {
     async run(tenantId) {
       const rows = await tx.query<RunRow>(`select ${RUN} from inst.programme_runs where tenant_id = $1`, [tenantId]);

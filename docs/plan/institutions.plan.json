@@ -4567,7 +4567,8 @@
     "C20"
    ],
    "adrs": [
-    "021"
+    "021",
+    "092"
    ],
    "patterns": [
     "Adapter",
@@ -4576,7 +4577,9 @@
    "complexity": "L",
    "risk": "H",
    "allowed_paths": [
-    "src/features/integrations/lti"
+    "src/features/integrations/application/lti",
+    "src/features/integrations/domain/lti",
+    "src/adapters/lti"
    ],
    "deliverables": [
     "Launch, Deep Linking, AGS, NRPS"
@@ -4598,7 +4601,7 @@
    "gate_fixture": "tests/lti_conformance.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "U1-PROG",
@@ -4618,7 +4621,9 @@
     "C5"
    ],
    "adrs": [
-    "021"
+    "021",
+    "093",
+    "094"
    ],
    "patterns": [
     "Window",
@@ -4647,7 +4652,7 @@
    "gate_fixture": "tests/enrol_window.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "U1-GRAD",

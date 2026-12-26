@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The ProgrammeStore and ProgrammeWork contract (plan LX-INST, docs/adr/096): every adapter passes it, with the same
+ * The ProgrammeLearningStore and ProgrammeWork contract (plan LX-INST, docs/adr/096): every adapter passes it, with the same
  * answers as cloud/sql/institutions/059_programme_learning.sql and the generated policies. The worker finds the tenants
  * due a run (a school structure, the switches not off, no run, an old one, or a refresh asked for), reads their structure
  * and evidence (only shared raw answers on mapped items, in the window), and saves; the managers read every unit's rows,
@@ -230,7 +230,7 @@ async function programmeSchool(run: TenancyUnitOfWork) {
 }
 
 export function programmeContract(name: string, make: ProgrammeFactory): void {
-  describe(`ProgrammeStore contract: ${name}`, () => {
+  describe(`ProgrammeLearningStore contract: ${name}`, () => {
     test('the worker finds the school, reads its structure and the window’s mapped answers, saves; readers see what is theirs', async () => {
       const { transact: run, work } = await make();
       await programmeSchool(run);

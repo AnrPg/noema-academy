@@ -298,6 +298,10 @@ export const EXPORT_PARTS = [
   'normalised_marks',
   'portfolio_pieces',
   'portfolio_comments',
+  // C20 LTI 1.3 Advantage (U1-LTI, docs/adr/092): the person's accounts on learning platforms (their ids there)
+  'lti_accounts',
+  // C3 programmes (U1-PROG, docs/adr/093): the person's places in programmes (their sections are their enrolments)
+  'programme_members',
   // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
   // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',

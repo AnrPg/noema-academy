@@ -95,6 +95,9 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [089](089-marking-blind-appeals-item-analysis.md) | Marking a school's exams: blind marking, moderation, release, appeals and item analysis | accepted |
 | [090](090-diagnosis-after-the-score-is-final.md) | The diagnosis after an exam's score is final | accepted |
 | [091](091-early-warnings-progress-reports-normalisation-portfolio.md) | Early warnings, progress reports, normalisation of grades and the portfolio | accepted |
+| [092](092-lti-1-3-advantage.md) | LTI 1.3 Advantage: launches, deep linking, grades and rosters from learning platforms | accepted |
+| [093](093-programmes-ects-and-course-registration.md) | Programmes, ECTS and course registration | accepted |
+| [094](094-case-frameworks-into-learning-outcomes.md) | CASE 1.1 frameworks into learning outcomes | accepted |
 | [095](095-school-reports-workload-anonymous-evaluation-exports.md) | The school's reports, the staff's workload, the anonymous course evaluation and the exports | accepted |
 | [096](096-school-learning-aggregates.md) | The school's learning aggregates: coverage of outcomes and results by unit, k-anonymous, no teacher ranked | accepted |
 | [097](097-learning-record-store-and-wellbeing-alerts.md) | A school's learning record store and its wellbeing alerts | accepted |

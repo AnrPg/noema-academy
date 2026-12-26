@@ -272,6 +272,11 @@ const gradeRulesWriter: RowRule = {
   ],
 };
 
+/** U1-PROG: the office, or whoever may manage enrolments in the row's unit */
+const registrarOrUnit: RowRule = {
+  any: [registrar('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } }],
+};
+
 /** S1-LRS: a counsellor or a wellbeing alert reviewer whose role reaches the learner in `learner_id` (docs/adr/097) */
 const wellbeingReviewer: RowRule = { wellbeingFor: { tenant: 'tenant_id', person: 'learner_id', action: 'wellbeing.review' } };
 
@@ -2429,6 +2434,112 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
     insert: { all: [{ self: 'author_id' }, seesLearner] },
   },
+  // LTI 1.3 Advantage (U1-LTI, docs/adr/092): a tenant's managers keep its learning platforms, their deployments and the
+  // links (a launch acts for the manager who registered its platform); a person reads their own link and launch (and marks
+  // their deep-linking request answered); a class's teachers read its course link and line items, make a line item and
+  // queue its scores in their own name; the worker sends the scores (inst.lti_score_claim, inst.lti_score_finish)
+  {
+    table: 'lti_platforms',
+    // the staff read a platform (its addresses, never a secret): a class's teachers read its course's roster through it
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+  },
+  { table: 'lti_deployments', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'lti_users',
+    // a person their own; a teacher of a class the learner is in now (their grades go to the platform under it)
+    select: {
+      any: [
+        manager('tenant_id'),
+        { self: 'person_id' },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    insert: manager('tenant_id'),
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'lti_contexts',
+    select: { any: [manager('tenant_id'), classTeacher] },
+    insert: manager('tenant_id'),
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'lti_line_items',
+    select: { any: [manager('tenant_id'), classTeacher] },
+    insert: { any: [manager('tenant_id'), classTeacher] },
+    update: { any: [manager('tenant_id'), classTeacher] },
+  },
+  {
+    table: 'lti_launches',
+    select: { any: [manager('tenant_id'), { self: 'person_id' }] },
+    insert: manager('tenant_id'),
+    update: { any: [manager('tenant_id'), { self: 'person_id' }] },
+    delete: manager('tenant_id'),
+  },
+  {
+    table: 'lti_scores',
+    select: { any: [manager('tenant_id'), classTeacher] },
+    insert: { all: [{ any: [manager('tenant_id'), classTeacher] }, { self: 'requested_by' }] },
+  },
+  // ── programmes, courses and course registration (U1-PROG, docs/adr/093) ───────────────────────────────────────────
+  // the catalogue and the programmes: every member reads them; the office, or whoever may manage enrolments in the unit
+  // that keeps one, writes it
+  {
+    table: 'courses',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  {
+    table: 'programmes',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  // who is admitted to a programme: the learner, their guardians, whoever may see the learner (a unit role above one of
+  // their enrolments, a teacher of theirs now), the office; admitted by the office or a role in the programme's unit
+  {
+    table: 'programme_members',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        registrar('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'enrolment.manage' } },
+        { learnerMay: { tenant: 'tenant_id', person: 'person_id', action: 'learner.view', teachers: true } },
+      ],
+    },
+    insert: { all: [{ self: 'admitted_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+  },
+  // a class offered as a section of a course: every member reads it; the office or a role in the class's unit offers it
+  {
+    table: 'course_sections',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'offered_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'offered_by' }, registrarOrUnit] },
+  },
+  // the settings of registration (the window, the capacity policy, overbooking): read by every member, set by the office
+  {
+    table: 'registration_settings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
+    update: registrar('tenant_id'),
+    updateCheck: { all: [{ self: 'set_by' }, registrar('tenant_id')] },
+  },
+  // the CASE identifiers of an imported outcome framework (docs/adr/094): read by every member, written by a manager
+  // with the framework's import
+  {
+    table: 'case_links',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: manager('tenant_id'),
+  },
   // S1-REP (docs/adr/095): a report kept when refreshed — numbers past the minimum group, no learner named. A report about
   // learners is read and refreshed by whoever may see the unit's learners (learner.view), the staff's workload by whoever
   // may manage the unit; the whole school's (no unit) by a manager
@@ -2631,6 +2742,8 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'comm_announcement_failed',
   // reminders of office hours (docs/adr/088)
   'office_remind',
+  'lti_score_claim',
+  'lti_score_finish',
   // a school's learning record store: the send queue (docs/adr/097)
   'lrs_enqueue',
   'lrs_claim',

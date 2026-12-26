@@ -119,7 +119,7 @@ export const requestProgrammeRefresh = (tx: TenancyTx, tenantId: string, now: nu
 
 /* ── the operation ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export interface ProgrammeDeps {
+export interface ProgrammeLearningDeps {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
 }
@@ -175,7 +175,7 @@ const resultView = (c: ResultCell): Record<string, unknown> =>
       };
 const byName = (a: OrgUnit, b: OrgUnit): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1);
 
-export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): void {
+export function handleProgrammeLearningOperations(bus: OperationBus, d: ProgrammeLearningDeps): void {
   const OP = 'report.get_programme_learning';
   const refuse = async (
     tx: TenancyTx,

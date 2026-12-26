@@ -1,6 +1,6 @@
 /**
  * The school's learning aggregates (plan LX-INST, docs/adr/096), shared by the operation's schemas
- * (catalog/programme.ts), the ProgrammeStore and ProgrammeWork ports and their adapters, and the analytics feature.
+ * (catalog/programme.ts), the ProgrammeLearningStore and ProgrammeWork ports and their adapters, and the analytics feature.
  *
  *  · What a school's managers and the heads of its units see: per learning outcome (PD2-PLAN, lo_…), how many classes of a
  *    unit teach it (a step of their syllabus, D1-SYL; a published lesson plan, PD2-PLAN), set work on it (a published

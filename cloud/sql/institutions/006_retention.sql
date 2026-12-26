@@ -690,6 +690,38 @@ begin
       execute 'update inst.normalised_marks set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('normalised_marks_applied_by', n);
     end if;
+    -- LTI 1.3 Advantage (056_lti.sql, docs/adr/092): the person's links to learning platforms, their launches and the
+    -- scores waiting to go out for them go; the platforms they registered and the scores they queued stay, anonymised (a
+    -- platform's launches stop until another manager registers it again)
+    if to_regclass('inst.lti_users') is not null then
+      execute 'delete from inst.lti_users where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lti_users', n);
+      execute 'delete from inst.lti_launches where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lti_launches', n);
+      execute 'delete from inst.lti_scores where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('lti_scores', n);
+      execute 'update inst.lti_platforms set registered_by = $3 where tenant_id = $1 and registered_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lti_platforms_registered_by', n);
+      execute 'update inst.lti_scores set requested_by = $3 where tenant_id = $1 and requested_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lti_scores_requested_by', n);
+    end if;
+    -- programmes and course registration (057_programmes.sql): the person's places in programmes go (their section
+    -- enrolments are the enrolments' own, above); their name on the courses, programmes, sections, settings and
+    -- admissions they wrote stays for the school, anonymised
+    if to_regclass('inst.programme_members') is not null then
+      execute 'delete from inst.programme_members where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('programme_members', n);
+      execute 'update inst.programme_members set admitted_by = $3 where tenant_id = $1 and admitted_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('programme_members_admitted_by', n);
+      execute 'update inst.courses set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('courses_updated_by', n);
+      execute 'update inst.programmes set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('programmes_updated_by', n);
+      execute 'update inst.course_sections set offered_by = $3 where tenant_id = $1 and offered_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('course_sections_offered_by', n);
+      execute 'update inst.registration_settings set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('registration_settings_set_by', n);
+    end if;
     -- school reports, the anonymous course evaluation and exports (058_school_reports.sql): the person's lines of the
     -- ledger go (their answers name no one and stay); their name on snapshots, forms, evaluations, reviews of texts and
     -- export receipts is anonymised, and they leave the teachers of the evaluations they were evaluated in

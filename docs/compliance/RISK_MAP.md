@@ -71,6 +71,8 @@ tasks here in the same way before it closes.
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
 | S1-GRD | high-risk | yes | high | P32 |
+| U1-LTI | no AI system | yes | medium | P33, P10 |
+| U1-PROG | no AI system | yes | low | P37, P20 |
 | S1-REP | no AI system | yes | medium | P34 |
 | LX-INST | no AI system | yes | medium | P35 |
 | S1-LRS | high-risk | yes | high | P36 |
@@ -558,6 +560,38 @@ tasks here in the same way before it closes.
 - **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
   normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
   audit log.
+
+### U1-LTI
+
+- **AI Act:** no AI system. LTI 1.3 Advantage (ADR 092): a school's learning platform launches the app, a teacher places
+  classes and assignments in it by deep linking, released grades go to its gradebook when a teacher asks, and its course
+  roster is read; by fixed rules, nothing is inferred about anyone, and none of it is offered to agents.
+- **Personal data:** yes. The platform's user id of each person who came from it and the person it is linked to; the
+  launch's facts (name, address, roles, course) for 10 minutes; the course's link to a class; queued and sent scores
+  (learner, grade, when, the platform's answer); the course roster read from the platform on request and not kept.
+- **Risk:** medium. A forged or replayed launch signing someone in, or making them a manager; a platform naming someone
+  else's address to take over their account; grades leaving to the wrong course or person. Every launch's signature,
+  issuer, audience, deployment, nonce and time are checked, a nonce is used once, the state is bound to the browser; an
+  address is trusted only on a domain the school proved, otherwise the account is the platform's own; nobody becomes a
+  manager through LTI; scores leave only when a teacher asks, only for learners linked to that course's platform.
+- **Oversight:** a manager registers each platform and its deployments and can switch LTI off; teachers decide what is
+  deep-linked and when grades are sent; every change and refusal is in the audit log.
+
+### U1-PROG
+
+- **AI Act:** no AI system. Programmes, courses with their ECTS credits and course registration in a window, and the
+  CASE 1.1 import of outcome frameworks (ADR 093, 094; code Β7) follow fixed rules: prerequisites, the window, the term's
+  ECTS limit and the seats are checked as written; nothing is predicted, ranked or inferred, and an imported framework
+  becomes learning outcomes a manager keeps.
+- **Personal data:** yes. A learner's admissions to programmes (who admitted them, when); their registrations in
+  sections, which are their enrolments with their history (P20); the courses they completed and the ECTS earned, read
+  from those enrolments and not kept apart; staff: who wrote a course, a programme, a section or a setting.
+- **Risk:** low. A learner refused or waitlisted wrongly, or two learners given the last seat; a registration made for
+  someone without their say. Every reason of a refusal is told with its rule; the last seat is taken under the section's
+  row lock; a learner registers themself, the office or a role allowing `enrolment.manage` in the unit registers others,
+  a teacher registers no one; registration is closed while no window is set.
+- **Oversight:** the office keeps the catalogue, the programmes, the sections and the window, and can switch
+  `programmes` off with the data kept; every change and refusal is in the audit log.
 
 ### S1-REP
 

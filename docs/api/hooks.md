@@ -375,6 +375,7 @@ Input:
           "CorrectionProposed",
           "CoteacherAdded",
           "CourseCopied",
+          "CourseDefined",
           "CredentialOfferedToWallet",
           "CredentialRevoked",
           "CredentialRuleDefined",
@@ -508,6 +509,8 @@ Input:
           "PortfolioPieceChanged",
           "ProbeOffered",
           "ProfilePublished",
+          "ProgrammeAdmitted",
+          "ProgrammeDefined",
           "ProgrammeLearningRefreshed",
           "ProgressReportCreated",
           "ProgressReportPublished",
@@ -517,6 +520,8 @@ Input:
           "ProposalRaised",
           "QaPackExportRequested",
           "RefundRecorded",
+          "RegistrationSettingSet",
+          "RegistrationWaitlisted",
           "RelationAdded",
           "RelationRemoved",
           "RemediationStarted",
@@ -544,6 +549,7 @@ Input:
           "RubricSet",
           "RuleVersionPublished",
           "ScorePosted",
+          "SectionOffered",
           "ServicePrincipalCreated",
           "ServicePrincipalDisabled",
           "SessionPlanned",
@@ -585,7 +591,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 256
+      "maxItems": 262
     },
     "description": {
       "type": "string",

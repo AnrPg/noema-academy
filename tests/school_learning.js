@@ -37,7 +37,7 @@ const ok = (cond, what) => {
   const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { handleSchoolOperations } = await src('features/org/application/school.ts');
   const { handleUnitRoleOperations } = await src('features/identity/application/unit-roles.ts');
-  const { handleProgrammeOperations, refreshProgrammeLearning, requestProgrammeRefresh } = await src(
+  const { handleProgrammeLearningOperations, refreshProgrammeLearning, requestProgrammeRefresh } = await src(
     'features/analytics/application/programme.ts',
   );
   const { handleSchoolReportOperations } = await src('features/analytics/application/school-reports.ts');
@@ -69,7 +69,7 @@ const ok = (cond, what) => {
   handleFeatureSwitchOperations(bus, deps);
   handleSchoolOperations(bus, { ...deps, random, dns: fixedDns() });
   handleUnitRoleOperations(bus, deps);
-  handleProgrammeOperations(bus, { transact: store.transact, now: clock });
+  handleProgrammeLearningOperations(bus, { transact: store.transact, now: clock });
   // S1-REP's reports and exports, where this report is a tab (docs/adr/095, 096)
   handleSchoolReportOperations(bus, deps);
   handleExportOperations(bus, deps);

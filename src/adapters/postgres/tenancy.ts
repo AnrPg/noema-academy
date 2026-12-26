@@ -22,12 +22,14 @@ import { pgCalendarFeedStore } from './calendar.ts';
 import { pgExamStore } from './exams.ts';
 import { pgMarkingStore } from './marking.ts';
 import { pgExamDiagnosisStore } from './exam-diagnosis.ts';
-import { pgProgrammeStore } from './programme.ts';
+import { pgProgrammeLearningStore } from './programme.ts';
 import { pgLessonStore } from './lessons.ts';
 import { pgMessagingStore } from './messaging.ts';
 import { pgWorkloadStore } from './workload.ts';
 import { pgOfficeStore } from './office.ts';
 import { pgGradesStore, pgPortfolioStore } from './grades.ts';
+import { pgLtiStore } from './lti.ts';
+import { pgCaseLinkStore, pgProgrammeStore } from './programmes.ts';
 import { pgSchoolReportsStore } from './school-reports.ts';
 import { pgLrsStore } from './lrs.ts';
 import { pgWellbeingStore } from './wellbeing.ts';
@@ -307,7 +309,7 @@ export const pgTenancyTx =
         exams: pgExamStore(tx),
         marking: pgMarkingStore(tx),
         examDiagnosis: pgExamDiagnosisStore(tx),
-        programme: pgProgrammeStore(tx),
+        programme: pgProgrammeLearningStore(tx),
         lessons: pgLessonStore(tx),
         messaging: pgMessagingStore(tx),
         calendar: pgCalendarFeedStore(tx),
@@ -315,6 +317,9 @@ export const pgTenancyTx =
         office: pgOfficeStore(tx),
         grades: pgGradesStore(tx),
         portfolio: pgPortfolioStore(tx),
+        lti: pgLtiStore(tx),
+        programmes: pgProgrammeStore(tx),
+        caseLinks: pgCaseLinkStore(tx),
         schoolReports: pgSchoolReportsStore(tx),
         lrs: pgLrsStore(tx),
         wellbeing: pgWellbeingStore(tx),

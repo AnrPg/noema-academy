@@ -563,6 +563,42 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
   what each does not know). **Decision:** go.
 
+### U1-LTI
+
+- **Processing:** LTI 1.3 launches from a school's learning platform (the platform's user id linked to a person, the
+  launch's name, address, roles and course kept for 10 minutes, the course linked to a class, enrolment with the mapped
+  role); deep-linking responses; the outbox of scores sent to the platform's gradebook; the course roster read on request
+  (ADR 092).
+- **Risks:** a forged, altered or replayed launch signing someone in; login CSRF; a platform taking over an account by
+  naming its address; a role raised to manager; grades sent to the wrong person or course, or without the teacher's say;
+  tokens or keys leaking.
+  **Measures:** the id_token's RS256 signature is checked against the platform's JWKS and every claim the 1EdTech
+  certification checks (issuer, audience, azp, deployment, nonce, times, message type, version, roles, user, resource
+  link); a nonce is used once; the login's state is signed by the tool's key and bound to the browser by a cookie; an
+  address is trusted only on a domain the school proved, otherwise the account gets an address of its own; launch roles
+  map to teacher or learner only; launches act for the manager who registered the platform, under row-level security;
+  scores leave only on a teacher's request, only for learners linked to that platform, through an outbox that retries;
+  the tool's keys are a secret of the deployment, the session travels in the URL fragment, the launch page sends
+  no-store and no-referrer; events carry ids and counts only, the audit codes only; erasure deletes a person's links,
+  launches and queued scores; their links are part of the export; the switch `lti` turns it all off.
+- **Residual:** low (a browser that blocks third-party cookies cannot launch in an iframe and is told to open a new
+  window). **Decision:** go.
+
+### U1-PROG
+
+- **Processing:** the course catalogue with ECTS credits and prerequisites, programmes of study and a learner's
+  admissions to them, classes offered as sections, registration in a window with a term's ECTS limit, the waitlist of a
+  full section, dropping a section, and a learner's progress (courses completed, ECTS earned) read from their enrolments
+  (ADR 093); the CASE 1.1 import of outcome frameworks, which holds no person (ADR 094).
+- **Risks:** a learner registered by someone without the right, or refused without knowing why; two learners given the
+  last seat; a learner's progress read by staff with no business with it; registration opening by accident.
+  **Measures:** a learner registers themself, the office or a role allowing `enrolment.manage` in the unit registers
+  others, a teacher no one; every failed rule is told; the seat is taken under the section's row lock; progress is read
+  as the row rules of enrolments allow (the learner, their guardians and teachers, the office); no window set means
+  closed; events carry ids only; on erasure a person's admissions go and their name on what they wrote is anonymised,
+  their admissions are part of their export; the switch `programmes` turns it all off.
+- **Residual:** low. **Decision:** go.
+
 ### S1-REP
 
 - **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's

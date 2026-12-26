@@ -66,7 +66,7 @@ const week = obj({ week: int({ minimum: 1 }), from: DAY, mastered: COUNT, develo
   'none',
 ]);
 
-export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
+export const PROGRAMME_LEARNING_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'report.get_programme_learning',
     context: 'C19',

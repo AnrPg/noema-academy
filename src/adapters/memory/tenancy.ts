@@ -98,6 +98,15 @@ import {
 } from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
 import {
+  caseLinksFor,
+  copyProgrammeTables,
+  emptyProgrammeTables,
+  eraseProgrammes,
+  exportProgrammes,
+  programmesFor,
+  type ProgrammeTables,
+} from './programmes.ts';
+import {
   copySchoolReportsTables,
   emptySchoolReportsTables,
   eraseSchoolReports,
@@ -106,6 +115,7 @@ import {
   type SchoolReportsTables,
 } from './school-reports.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
+import { copyLtiTables, emptyLtiTables, eraseLti, exportLti, ltiFor, type LtiTables } from './lti.ts';
 import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
 import {
   copyWellbeingTables,
@@ -151,7 +161,13 @@ import type { FeatureSwitch } from '../../contracts/features.ts';
 import { featureKey, featuresFor } from './features.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
-import { copyProgrammeTables, emptyProgrammeTables, programmeFor, programmeWorkOver, type ProgrammeTables } from './programme.ts';
+import {
+  copyProgrammeLearningTables,
+  emptyProgrammeLearningTables,
+  programmeFor,
+  programmeWorkOver,
+  type ProgrammeLearningTables,
+} from './programme.ts';
 import type { ProgrammeWork } from '../../ports/programme.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
 import type { ItemStatsWork } from '../../ports/quality.ts';
@@ -193,9 +209,11 @@ interface Tables
     ExamTables,
     MarkingTables,
     ExamDiagnosisTables,
-    ProgrammeTables,
+    ProgrammeLearningTables,
     OfficeTables,
     GradesTables,
+    LtiTables,
+    ProgrammeTables,
     SchoolReportsTables,
     LrsTables,
     WellbeingTables {
@@ -410,9 +428,11 @@ const copy = (t: Tables): Tables => ({
   ...copyExamTables(t),
   ...copyMarkingTables(t),
   ...copyExamDiagnosisTables(t),
-  ...copyProgrammeTables(t),
+  ...copyProgrammeLearningTables(t),
   ...copyOfficeTables(t),
   ...copyGradesTables(t),
+  ...copyLtiTables(t),
+  ...copyProgrammeTables(t),
   ...copySchoolReportsTables(t),
   ...copyLrsTables(t),
   ...copyWellbeingTables(t),
@@ -1993,6 +2013,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grades = eraseGrades(db, t, who, anon);
           Object.assign(erased, grades.erased);
           Object.assign(anonymised, grades.anonymised);
+          // LTI 1.3 Advantage (056_lti.sql)
+          const lti = eraseLti(db, t, who, anon);
+          Object.assign(erased, lti.erased);
+          Object.assign(anonymised, lti.anonymised);
+          // programmes and course registration (057_programmes.sql)
+          const progs = eraseProgrammes(db, t, who, anon);
+          Object.assign(erased, progs.erased);
+          Object.assign(anonymised, progs.anonymised);
           // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
           const reports = eraseSchoolReports(db, t, who, anon);
           Object.assign(erased, reports.erased);
@@ -2142,6 +2170,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
         ...exportEnrolmentLife(db, tenantId, s),
         ...exportGrades(db, tenantId, s),
+        ...exportLti(db, tenantId, s),
         ...exportSchoolReports(db, tenantId, s),
         // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
         child_credentials: t.childCredentials
@@ -2175,6 +2204,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         office_bookings: rows(t.officeBookings.values(), x => inT(x) && (x.staffId === s || x.attendeeId === s || x.bookedBy === s)),
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
         ...exportExamDiagnoses(t, tenantId, s),
+        ...exportProgrammes(db, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3185,9 +3215,11 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamTables(),
     ...emptyMarkingTables(),
     ...emptyExamDiagnosisTables(),
-    ...emptyProgrammeTables(),
+    ...emptyProgrammeLearningTables(),
     ...emptyOfficeTables(),
     ...emptyGradesTables(),
+    ...emptyLtiTables(),
+    ...emptyProgrammeTables(),
     ...emptySchoolReportsTables(),
     ...emptyLrsTables(),
     ...emptyWellbeingTables(),
@@ -3252,6 +3284,9 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             office: officeFor(db, factsFor(db, person)),
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
+            lti: ltiFor(db, factsFor(db, person)),
+            programmes: programmesFor(db, factsFor(db, person)),
+            caseLinks: caseLinksFor(db, factsFor(db, person)),
             schoolReports: schoolReportsFor(db, factsFor(db, person)),
             lrs: lrsFor(db, factsFor(db, person)),
             wellbeing: wellbeingFor(db, factsFor(db, person)),
