@@ -9,7 +9,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [audit](audit.md) | 12 |
 | [class](class.md) | 9 |
 | [code](code.md) | 6 |
-| [comm](comm.md) | 8 |
+| [comm](comm.md) | 20 |
 | [enrol](enrol.md) | 6 |
 | [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |

@@ -4,12 +4,14 @@
  * refusal of the server means for the learner, the bond with a person, and what waits for me.
  */
 import { textOf } from '../../../kernel/text.ts';
+import { SOCIAL_LIMITS } from '../../../contracts/messaging.ts';
 import { forms, searchTerms } from '../../search/domain/translit.ts';
 import type { BuddyRow, InboxRow } from '../../../ports/social.ts';
 
 export type { BuddyRow, InboxRow } from '../../../ports/social.ts';
 
-export const MAX_BODY = 4000;
+/** a message's length (docs/SOCIAL.md §4; the same limit holds in a school's conversations, docs/adr/087) */
+export const MAX_BODY = SOCIAL_LIMITS.maxBody;
 export const MAX_NAME = 80;
 
 /** A name as it is kept for the search (the app-wide transliteration rule). */

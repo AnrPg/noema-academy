@@ -15,6 +15,9 @@ export const NOTIFY_KINDS = [
   'assign.peer_review',
   'tutor.report',
   'tutor.reminder',
+  // a school's announcements and conversations (TH1-COMM, docs/adr/087)
+  'comm.announcement',
+  'comm.message',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
@@ -35,6 +38,8 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'assign.peer_review': ['email'],
   'tutor.report': ['email'],
   'tutor.reminder': ['email'],
+  'comm.announcement': ['email'],
+  'comm.message': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

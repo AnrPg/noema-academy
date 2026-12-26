@@ -3,7 +3,8 @@
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
  * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
- * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081).
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081) — and
+ * a school's announcements and conversations (`comm`, docs/adr/087).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -13,7 +14,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'comm'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -99,6 +100,22 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.add_coteacher',
     'class.add_assistant',
     'class.list_staff',
+  ],
+  // a school's announcements and conversations (docs/adr/087); off, a scheduled announcement waits (it goes when the
+  // switch is on again, if it is still due within its year) and the notifications of TH1-NOT are not governed
+  comm: [
+    'comm.announce',
+    'comm.schedule_announcement',
+    'comm.cancel_announcement',
+    'comm.list_announcements',
+    'comm.get_announcement',
+    'comm.send_message',
+    'comm.list_conversations',
+    'comm.get_conversation',
+    'comm.mark_conversation_read',
+    'comm.get_messaging_rules',
+    'comm.set_messaging_rules',
+    'comm.set_guardian_rules',
   ],
 };
 

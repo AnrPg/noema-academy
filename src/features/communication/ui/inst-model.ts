@@ -150,6 +150,11 @@ export function noticeTarget(
       if (client && learner) return { screen: 'tutor.lessons', params: { clientId: client } };
       if (client && staff) return { screen: 'tutor.client', params: { clientId: client } };
       return null;
+    // a school's announcements and conversations (docs/adr/087): their screens come with UI-4; until then the inbox
+    // is the place
+    case 'comm.announcement':
+    case 'comm.message':
+      return null;
     case 'share.proposed':
     case 'share.ended':
       return contract && roles.includes('learner') ? { screen: 'class.contract', params: { contractId: contract } } : null;

@@ -1560,7 +1560,8 @@ Output:
               "tdev",
               "plan",
               "pedagogy",
-              "school"
+              "school",
+              "comm"
             ]
           },
           "enabled": {
@@ -2390,7 +2391,8 @@ Output:
                 "resource.reserve",
                 "class.staff",
                 "learner.view",
-                "learner.assess"
+                "learner.assess",
+                "announcement.publish"
               ]
             }
           },
@@ -2460,7 +2462,8 @@ Output:
                 "resource.reserve",
                 "class.staff",
                 "learner.view",
-                "learner.assess"
+                "learner.assess",
+                "announcement.publish"
               ]
             }
           },
@@ -3241,7 +3244,8 @@ Input:
         "tdev",
         "plan",
         "pedagogy",
-        "school"
+        "school",
+        "comm"
       ]
     },
     "enabled": {
@@ -3272,7 +3276,8 @@ Output:
         "tdev",
         "plan",
         "pedagogy",
-        "school"
+        "school",
+        "comm"
       ]
     },
     "enabled": {

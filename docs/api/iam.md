@@ -191,7 +191,8 @@ Output:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "announcement.publish"
         ]
       }
     },
@@ -384,11 +385,12 @@ Input:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "announcement.publish"
         ]
       },
       "minItems": 1,
-      "maxItems": 8
+      "maxItems": 9
     }
   },
   "required": [
@@ -428,7 +430,8 @@ Output:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "announcement.publish"
         ]
       }
     },
@@ -607,7 +610,8 @@ Input:
         "calendar.manage",
         "resource.manage",
         "resource.reserve",
-        "class.staff"
+        "class.staff",
+        "announcement.publish"
       ]
     },
     "personId": {
@@ -675,7 +679,8 @@ Output:
         "calendar.manage",
         "resource.manage",
         "resource.reserve",
-        "class.staff"
+        "class.staff",
+        "announcement.publish"
       ]
     },
     "reasons": {
@@ -1202,11 +1207,12 @@ Input:
           "calendar.manage",
           "resource.manage",
           "resource.reserve",
-          "class.staff"
+          "class.staff",
+          "announcement.publish"
         ]
       },
       "minItems": 1,
-      "maxItems": 23
+      "maxItems": 24
     },
     "expiresAt": {
       "type": "string",
@@ -1261,7 +1267,8 @@ Output:
           "calendar.manage",
           "resource.manage",
           "resource.reserve",
-          "class.staff"
+          "class.staff",
+          "announcement.publish"
         ]
       }
     },
@@ -1719,7 +1726,8 @@ Output:
                     "calendar.manage",
                     "resource.manage",
                     "resource.reserve",
-                    "class.staff"
+                    "class.staff",
+                    "announcement.publish"
                   ]
                 },
                 "via": {
@@ -1774,7 +1782,8 @@ Output:
                 "resource.reserve",
                 "class.staff",
                 "learner.view",
-                "learner.assess"
+                "learner.assess",
+                "announcement.publish"
               ]
             }
           },
@@ -2304,7 +2313,8 @@ Output:
           "calendar.manage",
           "resource.manage",
           "resource.reserve",
-          "class.staff"
+          "class.staff",
+          "announcement.publish"
         ]
       }
     },
@@ -2418,7 +2428,8 @@ Output:
           "resource.reserve",
           "class.staff",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "announcement.publish"
         ]
       }
     },

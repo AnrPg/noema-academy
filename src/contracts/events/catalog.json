@@ -3382,6 +3382,54 @@
       "schema": {
         "type": "object"
       }
+    },
+    {
+      "name": "AnnouncementCancelled",
+      "type": "noema.comm.AnnouncementCancelled.v1",
+      "context": "C11",
+      "from": ["comm.cancel_announcement"],
+      "process": false,
+      "codes": ["Θ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ConversationRead",
+      "type": "noema.comm.ConversationRead.v1",
+      "context": "C11",
+      "from": ["comm.mark_conversation_read"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MessagingRulesSet",
+      "type": "noema.comm.MessagingRulesSet.v1",
+      "context": "C11",
+      "from": ["comm.set_messaging_rules"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GuardianMessagingRulesSet",
+      "type": "noema.comm.GuardianMessagingRulesSet.v1",
+      "context": "C11",
+      "from": ["comm.set_guardian_rules"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "personal_ids",
+      "schema": {
+        "type": "object"
+      }
     }
   ]
 }

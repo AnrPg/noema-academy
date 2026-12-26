@@ -25,6 +25,7 @@ import { handleInvitationOperations } from '../features/enrolment/application/in
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
+import { handleMessagingOperations } from '../features/communication/application/messaging.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
 import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
@@ -448,6 +449,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleShareOperations(own, { transact: tenancy, now, newId });
     // notifications and their choices (TH1-NOT)
     handleNotifyOperations(own, { transact: tenancy, now, newId, vapidPublicKey: env.NOEMA_VAPID_PUBLIC_KEY ?? null });
+    // a school's announcements and conversations (TH1-COMM, docs/adr/087)
+    handleMessagingOperations(own, { transact: tenancy, now, newId });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
