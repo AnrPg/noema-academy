@@ -20,6 +20,8 @@ import { brevoMailer } from '../adapters/brevo/mailer.ts';
 import { webPusher } from '../adapters/webpush/webpush.ts';
 import type { Pusher } from '../ports/pusher.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
+import { publishDueAnnouncements } from '../features/communication/application/messaging.ts';
+import { pgDueAnnouncements } from '../adapters/postgres/messaging.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
 import { pgAuditAnchors } from '../adapters/postgres/audit.ts';
@@ -27,6 +29,12 @@ import { anchorChains } from '../features/compliance/application/audit.ts';
 import { httpWebhookSender } from '../adapters/webhooks/http.ts';
 import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
 import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
+import { pgRosterDue } from '../adapters/postgres/roster.ts';
+import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
+import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
+import { rosterConnector } from '../adapters/roster/index.ts';
+import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
+import { rosterService, syncDue } from '../features/integrations/application/roster.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -178,12 +186,38 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const anchors = pgAuditAnchors(sql);
   // without the key nothing is anchored, and audit.verify_chain later reports the entries as unanchored (R2-S1-04): say so
   if (!anchorKey) tracer.log('warn', 'worker.anchors', { 'error.type': 'anchor_key_missing' });
+  // S1-SSO: the roster sources that keep in sync, as the manager who connected each (docs/adr/079); accounts through
+  // Supabase Auth's admin API (NOEMA_AUTH_URL, NOEMA_AUTH_SERVICE_KEY) and the sources' secrets (NOEMA_SECRETS_KEY)
+  const authUrl = env['NOEMA_AUTH_URL'] ?? '';
+  const authKey = env['NOEMA_AUTH_SERVICE_KEY'] ?? '';
+  const rosterSecrets = secretBoxFrom(env['NOEMA_SECRETS_KEY']);
+  const rosters =
+    authUrl && authKey && rosterSecrets
+      ? rosterService({
+          transact: tenancy,
+          now: Date.now,
+          newId,
+          connector: rosterConnector({ fetch: pinnedFetch(), now: Date.now }),
+          auth: gotrueAdmin({ url: authUrl, serviceKey: authKey, fetch: (u, i) => fetch(u, i), now: Date.now }),
+          secrets: rosterSecrets,
+        })
+      : null;
+  if (!rosters) tracer.log('warn', 'worker.rosters', { 'error.type': 'roster_settings_incomplete' });
+  const rosterDue = pgRosterDue(sql);
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
+    // S1-SSO: the roster sources due a sync, every quarter of an hour (each keeps its own every N hours)
+    { id: 'noema.worker.rosters', every: 900_000, run: () => (rosters ? syncDue(rosters, rosterDue, Date.now()) : Promise.resolve()) },
     // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
     { id: 'noema.worker.reminders', every: 300_000, run: () => reminders.remind(Date.now(), 86_400_000, 200) },
     // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
+    // TH1-COMM: the scheduled announcements whose time has come go, each as its author (docs/adr/082)
+    {
+      id: 'noema.worker.announcements',
+      every: 60_000,
+      run: () => publishDueAnnouncements({ transact: tenancy, now: Date.now, newId, due: pgDueAnnouncements(sql) }),
+    },
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },

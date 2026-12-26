@@ -787,5 +787,249 @@
   "inst.class.pic.withCount": "{title} ({n})",
   "@inst.class.pic.withCount": {
     "description": "A folded part of the class picture with how many rows it has. {title}: its name; {n}: a number."
+  },
+  "inst.class.problem.erasing": "Your data here is being erased: nothing new is saved in your name.",
+  "@inst.class.problem.erasing": {
+    "description": "Refusal: the person's erasure is under way"
+  },
+  "inst.class.problem.not_learner": "Only the {learnerWord} of this {classWord} can do this.",
+  "@inst.class.problem.not_learner": {
+    "description": "Refusal: the person named is not a learner of the class (or the caller is not, for joining, answering, checking in). {learnerWord}, {classWord}: the tenant's own word"
+  },
+  "inst.class.problem.group_size": "A group has 1 to 10 members.",
+  "@inst.class.problem.group_size": {
+    "description": "Refusal: a group of the wrong size"
+  },
+  "inst.class.problem.group_overlap": "Someone here is already in another group of this {classWord}: take them out of it first.",
+  "@inst.class.problem.group_overlap": {
+    "description": "Refusal: a learner would be in two active groups of the class. {classWord}: the tenant's own word"
+  },
+  "inst.class.problem.too_many_groups": "This {classWord} has as many groups as it can have: dissolve one first.",
+  "@inst.class.problem.too_many_groups": {
+    "description": "Refusal: the class has as many active groups as it may. {classWord}: the tenant's own word"
+  },
+  "inst.class.problem.group_dissolved": "This group was dissolved: nothing changes in it any more.",
+  "@inst.class.problem.group_dissolved": {
+    "description": "Refusal: the group was dissolved"
+  },
+  "inst.class.problem.group_reason": "This proposal is out of date: ask for the groups again.",
+  "@inst.class.problem.group_reason": {
+    "description": "Refusal: a proposed group came with a reason the app never gives"
+  },
+  "inst.class.problem.video_url": "Paste the meeting’s https address (for example from Zoom, Meet or Teams).",
+  "@inst.class.problem.video_url": {
+    "description": "Refusal: not an https address of a meeting"
+  },
+  "inst.class.problem.video_span": "A meeting ends after it starts, at most 12 hours later.",
+  "@inst.class.problem.video_span": {
+    "description": "Refusal: a dated meeting with a wrong start or end"
+  },
+  "inst.class.problem.video_standing": "This {classWord} has its link already: remove it first, or give the new one a date.",
+  "@inst.class.problem.video_standing": {
+    "description": "Refusal: the class has a standing link already. {classWord}: the tenant's own word"
+  },
+  "inst.class.problem.live_running": "A live {lessonWord} is already running in this {classWord}.",
+  "@inst.class.problem.live_running": {
+    "description": "Refusal: a live lesson of the class is running already. {lessonWord}, {classWord}: the tenant's own word"
+  },
+  "inst.class.problem.live_ended": "This live {lessonWord} has ended.",
+  "@inst.class.problem.live_ended": {
+    "description": "Refusal: the live lesson has ended. {lessonWord}: the tenant's own word"
+  },
+  "inst.class.problem.live_full": "The room is full: 30 devices have joined already.",
+  "@inst.class.problem.live_full": {
+    "description": "Refusal: the live lesson has 30 devices already"
+  },
+  "inst.class.problem.live_not_joined": "Join the live {lessonWord} first.",
+  "@inst.class.problem.live_not_joined": {
+    "description": "Refusal: the device answers before joining. {lessonWord}: the tenant's own word"
+  },
+  "inst.class.problem.join_code": "No live {lessonWord} has this code: check the six digits on the board.",
+  "@inst.class.problem.join_code": {
+    "description": "Refusal: no live lesson with that code. {lessonWord}: the tenant's own word"
+  },
+  "inst.class.problem.question_options": "A choice question has 2 to 8 different options; other questions have none.",
+  "@inst.class.problem.question_options": {
+    "description": "Refusal: a choice question needs 2 to 8 different options (others none)"
+  },
+  "inst.class.problem.question_correct": "The right answer does not fit this question (a text question has none).",
+  "@inst.class.problem.question_correct": {
+    "description": "Refusal: the right answer does not fit the question"
+  },
+  "inst.class.problem.too_many_questions": "This live {lessonWord} has as many questions as it can: start a new one.",
+  "@inst.class.problem.too_many_questions": {
+    "description": "Refusal: the live lesson has 200 questions already. {lessonWord}: the tenant's own word"
+  },
+  "inst.class.problem.no_open_question": "No question is open right now.",
+  "@inst.class.problem.no_open_question": {
+    "description": "Refusal: no question is open"
+  },
+  "inst.class.problem.question_closed": "This question is closed: no more answers.",
+  "@inst.class.problem.question_closed": {
+    "description": "Refusal: the question is closed"
+  },
+  "inst.class.problem.answer_kind": "This answer does not fit the question: pick an option, type a number or a few words.",
+  "@inst.class.problem.answer_kind": {
+    "description": "Refusal: the answer does not fit the question"
+  },
+  "inst.class.problem.lesson_time": "Pick a time within about a year from today, and a span of a year at most.",
+  "@inst.class.problem.lesson_time": {
+    "description": "Refusal: a time that cannot be a lesson's (or a span too long)"
+  },
+  "inst.class.problem.check_in_closed": "The check-in for this {lessonWord} is closed: ask your teacher.",
+  "@inst.class.problem.check_in_closed": {
+    "description": "Refusal: the QR check-in is closed (or the learner is marked already). {lessonWord}: the tenant's own word"
+  },
+  "inst.class.problem.check_in_minutes": "A check-in stays open for 2 hours at most.",
+  "@inst.class.problem.check_in_minutes": {
+    "description": "Refusal: check-in open too long"
+  },
+  "inst.class.problem.qr_code": "This code has expired: scan the QR on the board again.",
+  "@inst.class.problem.qr_code": {
+    "description": "Refusal: the scanned code is not the one on the board now"
+  },
+  "inst.class.problem.excuse_span": "An excuse ends after it starts and covers 31 days at most.",
+  "@inst.class.problem.excuse_span": {
+    "description": "Refusal: an excuse spans a wrong time or more than 31 days"
+  },
+  "inst.class.problem.excuse_learner": "This person is not a {learnerWord} of this {classWord}.",
+  "@inst.class.problem.excuse_learner": {
+    "description": "Refusal: the excuse names someone who is not a learner of the class. {learnerWord}, {classWord}: the tenant's own word"
+  },
+  "inst.class.problem.mark_learner": "Mark only the {learnerWord} of this {classWord}, each once.",
+  "@inst.class.problem.mark_learner": {
+    "description": "Refusal: a mark names someone who is not a learner of the class (or twice). {learnerWord}, {classWord}: the tenant's own word"
+  },
+  "inst.class.group.reason.mixed": "Mixed levels, so they can help each other.",
+  "@inst.class.group.reason.mixed": {
+    "description": "Why a proposed group: its levels are mixed"
+  },
+  "inst.class.group.reason.mixed_outcome": "Mixed levels, with someone who masters {outcome}.",
+  "@inst.class.group.reason.mixed_outcome": {
+    "description": "Why a proposed group: mixed, with someone who masters the outcome. {outcome}: the outcome"
+  },
+  "inst.class.group.reason.same_gap": "They all need more work on {outcome}.",
+  "@inst.class.group.reason.same_gap": {
+    "description": "Why a proposed group: they share a gap. {outcome}: the outcome"
+  },
+  "inst.class.group.reason.no_gap": "Doing well in everything so far.",
+  "@inst.class.group.reason.no_gap": {
+    "description": "Why a proposed group: no gap"
+  },
+  "inst.class.group.reason.no_data": "No grades yet: grouped at random.",
+  "@inst.class.group.reason.no_data": {
+    "description": "Why a proposed group: no grades yet"
+  },
+  "inst.class.group.reason.random": "At random.",
+  "@inst.class.group.reason.random": {
+    "description": "Why a proposed group: at random"
+  },
+  "inst.class.group.strategy.mixed": "Mixed levels",
+  "@inst.class.group.strategy.mixed": {
+    "description": "How the app proposes groups: mixed levels"
+  },
+  "inst.class.group.strategy.same_gap": "The same gap together",
+  "@inst.class.group.strategy.same_gap": {
+    "description": "How the app proposes groups: the same gap together"
+  },
+  "inst.class.group.strategy.random": "At random",
+  "@inst.class.group.strategy.random": {
+    "description": "How the app proposes groups: at random"
+  },
+  "inst.class.group.name": "Group {number}",
+  "@inst.class.group.name": {
+    "description": "A group with no name. {number}: its number"
+  },
+  "inst.class.attendance.present": "Present",
+  "@inst.class.attendance.present": {
+    "description": "An attendance status on a sheet"
+  },
+  "inst.class.attendance.late": "Late",
+  "@inst.class.attendance.late": {
+    "description": "An attendance status on a sheet"
+  },
+  "inst.class.attendance.absent": "Absent",
+  "@inst.class.attendance.absent": {
+    "description": "An attendance status on a sheet"
+  },
+  "inst.class.attendance.excused": "Excused",
+  "@inst.class.attendance.excused": {
+    "description": "An attendance status on a sheet"
+  },
+  "inst.class.attendance.unmarked": "Not marked",
+  "@inst.class.attendance.unmarked": {
+    "description": "An attendance status on a sheet"
+  },
+  "inst.class.excuse.illness": "Illness",
+  "@inst.class.excuse.illness": {
+    "description": "Why a learner was away (an excuse's kind)"
+  },
+  "inst.class.excuse.appointment": "Appointment",
+  "@inst.class.excuse.appointment": {
+    "description": "Why a learner was away (an excuse's kind)"
+  },
+  "inst.class.excuse.family": "Family reasons",
+  "@inst.class.excuse.family": {
+    "description": "Why a learner was away (an excuse's kind)"
+  },
+  "inst.class.excuse.other": "Other",
+  "@inst.class.excuse.other": {
+    "description": "Why a learner was away (an excuse's kind)"
+  },
+  "inst.class.live.kind.choice": "Choice",
+  "@inst.class.live.kind.choice": {
+    "description": "A live question's kind"
+  },
+  "inst.class.live.kind.number": "Number",
+  "@inst.class.live.kind.number": {
+    "description": "A live question's kind"
+  },
+  "inst.class.live.kind.text": "Short text",
+  "@inst.class.live.kind.text": {
+    "description": "A live question's kind"
+  },
+  "inst.class.live.state.open": "Open",
+  "@inst.class.live.state.open": {
+    "description": "A live question's state"
+  },
+  "inst.class.live.state.closed": "Closed",
+  "@inst.class.live.state.closed": {
+    "description": "A live question's state"
+  },
+  "inst.class.live.state.revealed": "Answers shown",
+  "@inst.class.live.state.revealed": {
+    "description": "A live question's state"
+  },
+  "inst.class.video.provider.zoom": "Zoom",
+  "@inst.class.video.provider.zoom": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.meet": "Google Meet",
+  "@inst.class.video.provider.meet": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.teams": "Microsoft Teams",
+  "@inst.class.video.provider.teams": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.webex": "Webex",
+  "@inst.class.video.provider.webex": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.jitsi": "Jitsi Meet",
+  "@inst.class.video.provider.jitsi": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.bigbluebutton": "BigBlueButton",
+  "@inst.class.video.provider.bigbluebutton": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.whereby": "Whereby",
+  "@inst.class.video.provider.whereby": {
+    "description": "A meeting app's name (a brand: keep it)"
+  },
+  "inst.class.video.provider.other": "Online meeting",
+  "@inst.class.video.provider.other": {
+    "description": "A meeting app the app does not know"
   }
 }

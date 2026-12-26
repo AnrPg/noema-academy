@@ -26,6 +26,12 @@ import { TOOL_OPERATIONS } from './tools.ts';
 import { TDEV_OPERATIONS } from './tdev.ts';
 import { CODE_OPERATIONS } from './code.ts';
 import { SCHOOL_OPERATIONS } from './school.ts';
+import { SCHOOL_LIBRARY_OPERATIONS } from './school-library.ts';
+import { SSO_OPERATIONS } from './sso.ts';
+import { ROSTER_OPERATIONS } from './roster.ts';
+import { SCHEDULE_OPERATIONS } from './schedule.ts';
+import { LESSON_OPERATIONS } from './lessons.ts';
+import { MESSAGING_OPERATIONS } from './messaging.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -57,4 +63,10 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...CODE_OPERATIONS,
   ...WORKSPACE_OPERATIONS,
   ...SCHOOL_OPERATIONS,
+  ...SCHOOL_LIBRARY_OPERATIONS,
+  ...SSO_OPERATIONS,
+  ...ROSTER_OPERATIONS,
+  ...SCHEDULE_OPERATIONS,
+  ...LESSON_OPERATIONS,
+  ...MESSAGING_OPERATIONS,
 ];

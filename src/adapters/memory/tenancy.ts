@@ -54,6 +54,35 @@ import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { orgFor } from './org.ts';
 import { copySchoolTables, emptySchoolTables, mayInUnitFor, schoolFor } from './school.ts';
+import {
+  copyEnrolmentTables,
+  emptyEnrolmentTables,
+  enrolmentLifeFor,
+  eraseEnrolmentLife,
+  exportEnrolmentLife,
+  fromOffer,
+  mayForLearnerFor,
+  withUnit,
+  type EnrolmentTables,
+} from './enrolment.ts';
+import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './school-library.ts';
+import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
+import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
+import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
+import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
+import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
+import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
+import {
+  announcedToFor,
+  sendsAnnouncementIn,
+  copyMessagingTables,
+  emptyMessagingTables,
+  inConversationFor,
+  memoryDueAnnouncementsOver,
+  messagingFor,
+  type MessagingTables,
+} from './messaging.ts';
+import type { DueAnnouncements } from '../../ports/messaging.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -118,7 +147,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables {
+interface Tables extends SsoTables, RosterTables, MessagingTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -211,6 +240,33 @@ interface Tables {
   resources: Map<string, Resource>;
   reservations: Map<string, Reservation>;
   classStaff: ClassStaff[];
+  /** the lifecycle, applications and the student record (043_enrolment_life.sql) */
+  intakes: EnrolmentTables['intakes'];
+  applications: EnrolmentTables['applications'];
+  enrolmentChanges: EnrolmentTables['enrolmentChanges'];
+  studentRecords: EnrolmentTables['studentRecords'];
+  accommodations: EnrolmentTables['accommodations'];
+  individualPlans: EnrolmentTables['individualPlans'];
+  guardianLinks: EnrolmentTables['guardianLinks'];
+  /** the institution's library and course copies (044_school_library.sql) */
+  libraryItems: Map<string, LibraryItem>;
+  libraryVersions: LibraryVersion[];
+  courseCopies: CourseCopy[];
+  /** a class's schedule (046_schedule.sql) */
+  syllabi: Map<string, Syllabus>;
+  releases: ContentRelease[];
+  timetables: Map<string, Timetable>;
+  meetings: Map<string, Meeting>;
+  /** a class at work (047_lessons.sql) */
+  classGroups: LessonTables['classGroups'];
+  videoLinks: LessonTables['videoLinks'];
+  liveSessions: LessonTables['liveSessions'];
+  liveQuestions: LessonTables['liveQuestions'];
+  liveParticipants: LessonTables['liveParticipants'];
+  liveAnswers: LessonTables['liveAnswers'];
+  attendanceLessons: LessonTables['attendanceLessons'];
+  attendanceRecords: LessonTables['attendanceRecords'];
+  absenceExcuses: LessonTables['absenceExcuses'];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -287,6 +343,13 @@ const copy = (t: Tables): Tables => ({
   comments: [...t.comments],
   webhookDeliveries: [...t.webhookDeliveries],
   ...copySchoolTables(t),
+  ...copyEnrolmentTables(t),
+  ...copyLibraryTables(t),
+  ...copySsoTables(t),
+  ...copyRosterTables(t),
+  ...copyScheduleTables(t),
+  ...copyLessonTables(t),
+  ...copyMessagingTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -298,7 +361,23 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
   const related = (tenant: string, relation: Relation, object: string): boolean =>
     !!active(tenant) &&
     db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object);
-  return {
+  const inClass = (tenant: string, classId: string, teacher: boolean): boolean => {
+    const c = db.t.spaces.get(classId);
+    if (!c || c.tenantId !== tenant || !active(tenant)) return false;
+    return (
+      c.createdBy === person ||
+      related(tenant, 'co_teacher', c.createdBy) ||
+      db.t.enrolments.some(
+        e =>
+          e.tenantId === tenant && e.classId === classId && e.personId === person && e.until === null && (!teacher || e.role === 'teacher'),
+      ) ||
+      // a co-teacher teaches it, an assistant is a member (042_school.sql)
+      db.t.classStaff.some(
+        x => x.tenantId === tenant && x.classId === classId && x.personId === person && (!teacher || x.role === 'coteacher'),
+      )
+    );
+  };
+  const facts: RowFacts = {
     person,
     holds: (tenant: string, roles?: readonly Role[]) => {
       const m = active(tenant);
@@ -308,32 +387,32 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
       db.t.tenants.get(tenant)?.createdBy === person && ![...db.t.members.values()].some(m => m.tenantId === tenant),
     marked: (tenant: string, who: string) => db.t.underAge.has(key(tenant, who)),
     related: (tenant: string, relation: Relation, object: string) => related(tenant, relation, object),
-    inClass: (tenant: string, classId: string, teacher: boolean) => {
-      const c = db.t.spaces.get(classId);
-      if (!c || c.tenantId !== tenant || !active(tenant)) return false;
-      return (
-        c.createdBy === person ||
-        related(tenant, 'co_teacher', c.createdBy) ||
-        db.t.enrolments.some(
-          e =>
-            e.tenantId === tenant &&
-            e.classId === classId &&
-            e.personId === person &&
-            e.until === null &&
-            (!teacher || e.role === 'teacher'),
-        ) ||
-        // a co-teacher teaches it, an assistant is a member (042_school.sql)
-        db.t.classStaff.some(
-          x => x.tenantId === tenant && x.classId === classId && x.personId === person && (!teacher || x.role === 'coteacher'),
-        )
-      );
-    },
+    inClass,
     mayInUnit: mayInUnitFor(db, person),
+    mayForLearner: mayForLearnerFor(db, person, inClass),
+    // inst.person_oversees_class (047_lessons.sql): a manager, or a role in the class's unit or above that allows
+    // learner.view while the switch `school` is on
+    oversees: (tenant: string, classId: string) => {
+      const m = active(tenant);
+      if (!m) return false;
+      const u = [...db.t.orgUnits.values()].find(x => x.tenantId === tenant && x.classId === classId);
+      if (!u) return false;
+      if (m.roles.includes('owner') || m.roles.includes('admin')) return true;
+      const on =
+        db.t.platformSettings.get('school.enabled') !== false && db.t.featureSwitches.get(featureKey(tenant, 'school'))?.enabled !== false;
+      return on && mayInUnitFor(db, person)(tenant, u.id, 'learner.view');
+    },
+    // a school's conversations and announcements (048_messaging.sql)
+    inConversation: inConversationFor(db, person),
+    announcedTo: announcedToFor(db, person),
+    sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
   };
+  return facts;
 }
 
 const relationRow = (r: RelationTuple) => ({
   tenant_id: r.tenantId,
+  relation: r.relation,
   subject_id: r.subjectId,
   object_id: r.objectId,
   created_by: r.createdBy,
@@ -613,8 +692,11 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       db.t.members.set(key(tenantId, who), { ...m, status: 'ended', updatedAt: now });
       db.t.relations = db.t.relations.filter(r => !(r.tenantId === tenantId && (r.subjectId === who || r.objectId === who)));
       // as inst.end_membership (R2-S1-03): their enrolments end now, and the share contracts that still run with them
+      // (043: they end as withdrawn)
       db.t.enrolments = db.t.enrolments.map(e =>
-        e.tenantId === tenantId && e.personId === who && e.until === null ? { ...e, until: now } : e,
+        e.tenantId === tenantId && e.personId === who && e.until === null
+          ? { ...e, until: now, state: 'withdrawn', updatedAt: now, revision: e.revision + 1 }
+          : e,
       );
       for (const [k, c] of db.t.shareContracts)
         if (c.tenantId === tenantId && c.personId === who && (c.status === 'proposed' || c.status === 'accepted'))
@@ -1308,6 +1390,47 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             cancelledBy: r.cancelledBy === who ? anon : r.cancelledBy,
           });
         }
+        // a class at work (047_lessons.sql): the learner's live answers, devices, marks and excuses go, they leave the
+        // class's groups (a group of them alone goes); what the person made stays, anonymised (as 006)
+        [db.t.liveAnswers, erased['live_answers']] = count(db.t.liveAnswers, x => x.tenantId === t && x.learnerId === who);
+        [db.t.liveParticipants, erased['live_participants']] = count(db.t.liveParticipants, x => x.tenantId === t && x.learnerId === who);
+        [db.t.attendanceRecords, erased['attendance_records']] = count(
+          db.t.attendanceRecords,
+          x => x.tenantId === t && x.learnerId === who,
+        );
+        [db.t.absenceExcuses, erased['absence_excuses']] = count(db.t.absenceExcuses, x => x.tenantId === t && x.learnerId === who);
+        erased['class_groups'] = 0;
+        erased['class_groups_members'] = 0;
+        for (const [k, g] of [...db.t.classGroups])
+          if (g.tenantId === t && g.members.includes(who)) {
+            if (g.members.length === 1) {
+              db.t.classGroups.delete(k);
+              erased['class_groups'] += 1;
+            } else {
+              db.t.classGroups.set(k, { ...g, members: g.members.filter(m => m !== who) });
+              erased['class_groups_members'] += 1;
+            }
+          }
+        for (const [k, g] of db.t.classGroups)
+          if (g.tenantId === t && (g.formedBy === who || g.updatedBy === who)) {
+            if (g.formedBy === who) tick('class_groups_formed_by');
+            if (g.updatedBy === who) tick('class_groups_updated_by');
+            db.t.classGroups.set(k, {
+              ...g,
+              formedBy: g.formedBy === who ? anon : g.formedBy,
+              updatedBy: g.updatedBy === who ? anon : g.updatedBy,
+            });
+          }
+        anonymise(db.t.videoLinks, 'addedBy', 'class_video_links_added_by');
+        anonymise(db.t.liveSessions, 'startedBy', 'live_sessions_started_by');
+        anonymise(db.t.liveQuestions, 'askedBy', 'live_questions_asked_by');
+        anonymise(db.t.attendanceLessons, 'openedBy', 'attendance_lessons_opened_by');
+        db.t.attendanceRecords = db.t.attendanceRecords.map(x =>
+          x.tenantId === t && x.markedBy === who ? (tick('attendance_records_marked_by'), { ...x, markedBy: anon }) : x,
+        );
+        db.t.absenceExcuses = db.t.absenceExcuses.map(x =>
+          x.tenantId === t && x.givenBy === who ? (tick('absence_excuses_given_by'), { ...x, givenBy: anon }) : x,
+        );
         for (const k of [
           'unit_roles_granted_by',
           'unit_roles_revoked_by',
@@ -1319,8 +1442,235 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           'resources_created_by',
           'reservations_reserved_by',
           'reservations_cancelled_by',
+          'class_groups_formed_by',
+          'class_groups_updated_by',
+          'class_video_links_added_by',
+          'live_sessions_started_by',
+          'live_questions_asked_by',
+          'attendance_lessons_opened_by',
+          'attendance_records_marked_by',
+          'absence_excuses_given_by',
         ])
           anonymised[k] = tallies[k] ?? 0;
+        // the institution's library (044_school_library.sql): the items, versions and course copies a person made, sent,
+        // decided on or published stay for the tenant, anonymised
+        {
+          const n = { items: 0, made: 0, decided: 0, published: 0, copied: 0 };
+          for (const [k, i] of db.t.libraryItems)
+            if (i.tenantId === t && i.createdBy === who) {
+              n.items++;
+              db.t.libraryItems.set(k, { ...i, createdBy: anon });
+            }
+          db.t.libraryVersions = db.t.libraryVersions.map(v => {
+            if (v.tenantId !== t) return v;
+            if (v.madeBy === who) n.made++;
+            if (v.decidedBy === who) n.decided++;
+            if (v.publishedBy === who) n.published++;
+            return {
+              ...v,
+              madeBy: v.madeBy === who ? anon : v.madeBy,
+              decidedBy: v.decidedBy === who ? anon : v.decidedBy,
+              publishedBy: v.publishedBy === who ? anon : v.publishedBy,
+            };
+          });
+          db.t.courseCopies = db.t.courseCopies.map(c => {
+            if (c.tenantId !== t || c.copiedBy !== who) return c;
+            n.copied++;
+            return { ...c, copiedBy: anon };
+          });
+          anonymised['library_items_created_by'] = n.items;
+          anonymised['library_versions_made_by'] = n.made;
+          anonymised['library_versions_decided_by'] = n.decided;
+          anonymised['library_versions_published_by'] = n.published;
+          anonymised['course_copies_copied_by'] = n.copied;
+        }
+        // sign-in and rosters (045_sso_roster.sql): the person's cards, the map's entries and the planned changes about them
+        // go, open previews are discarded; what they made stays, anonymised (every count reported, zeros too, as 006)
+        [db.t.childCredentials, erased['child_credentials']] = count(db.t.childCredentials, x => x.tenantId === t && x.personId === who);
+        const theirIds = new Set(
+          [...db.t.externalIds.values()].filter(x => x.tenantId === t && x.kind === 'person' && x.personId === who).map(x => x.externalId),
+        );
+        let changesGone = 0;
+        for (const [runId, list] of db.t.rosterChanges) {
+          const run = db.t.rosterRuns.get(runId);
+          if (!run || run.tenantId !== t) continue;
+          const kept = list.filter(c => {
+            const [a = '', b = ''] = c.externalId.split('|');
+            return !(
+              (c.kind === 'person' && c.internalId === who) ||
+              (c.kind !== 'person' && c.kind !== 'class' && (theirIds.has(a) || theirIds.has(b))) ||
+              (c.kind === 'person' && theirIds.has(c.externalId))
+            );
+          });
+          changesGone += list.length - kept.length;
+          db.t.rosterChanges.set(runId, kept);
+        }
+        erased['roster_changes'] = changesGone;
+        let mapGone = 0;
+        for (const [k, x] of db.t.externalIds)
+          if (x.tenantId === t && x.personId === who) {
+            db.t.externalIds.delete(k);
+            mapGone++;
+          }
+        erased['external_ids'] = mapGone;
+        let open = 0;
+        for (const [k, r] of db.t.rosterRuns)
+          if (r.tenantId === t && (r.status === 'previewed' || r.status === 'held')) {
+            db.t.rosterRuns.set(k, { ...r, status: 'discarded', roster: null });
+            open++;
+          }
+        erased['roster_runs_open'] = open;
+        const ssoTally: Record<string, number> = {
+          child_credentials_issued_by: 0,
+          class_sign_ins_created_by: 0,
+          sso_connections_updated_by: 0,
+          scim_tokens_created_by: 0,
+          roster_sources_connected_by: 0,
+          roster_runs_created_by: 0,
+          roster_runs_applied_by: 0,
+        };
+        const bump = (k: string): void => {
+          ssoTally[k] = (ssoTally[k] ?? 0) + 1;
+        };
+        db.t.childCredentials = db.t.childCredentials.map(x =>
+          x.tenantId === t && x.issuedBy === who ? (bump('child_credentials_issued_by'), { ...x, issuedBy: anon }) : x,
+        );
+        for (const [k, x] of db.t.classSignIns)
+          if (x.tenantId === t && x.createdBy === who) {
+            bump('class_sign_ins_created_by');
+            db.t.classSignIns.set(k, { ...x, createdBy: anon });
+          }
+        for (const [k, x] of db.t.ssoConnections)
+          if (x.tenantId === t && x.updatedBy === who) {
+            bump('sso_connections_updated_by');
+            db.t.ssoConnections.set(k, { ...x, updatedBy: anon });
+          }
+        db.t.scimTokens = db.t.scimTokens.map(x =>
+          x.tenantId === t && x.createdBy === who ? (bump('scim_tokens_created_by'), { ...x, createdBy: anon }) : x,
+        );
+        for (const [k, x] of db.t.rosterSources)
+          if (x.tenantId === t && x.connectedBy === who) {
+            bump('roster_sources_connected_by');
+            db.t.rosterSources.set(k, { ...x, connectedBy: anon });
+          }
+        for (const [k, x] of db.t.rosterRuns) {
+          if (x.tenantId !== t || (x.createdBy !== who && x.appliedBy !== who)) continue;
+          if (x.createdBy === who) bump('roster_runs_created_by');
+          if (x.appliedBy === who) bump('roster_runs_applied_by');
+          db.t.rosterRuns.set(k, {
+            ...x,
+            createdBy: x.createdBy === who ? anon : x.createdBy,
+            appliedBy: x.appliedBy === who ? anon : x.appliedBy,
+          });
+        }
+        Object.assign(anonymised, ssoTally);
+        // a class's schedule (046_schedule.sql): what the person dated, released or timetabled stays for the class,
+        // anonymised; the lessons they teach keep their place with the teacher anonymised
+        {
+          const n: Record<string, number> = {
+            class_syllabi_updated_by: 0,
+            content_releases_scheduled_by: 0,
+            timetables_set_by: 0,
+            timetables_teacher: 0,
+            meetings_teacher_id: 0,
+            meetings_cancelled_by: 0,
+          };
+          const bump = (key: string): void => {
+            n[key] = (n[key] ?? 0) + 1;
+          };
+          for (const [key, x] of db.t.syllabi)
+            if (x.tenantId === t && x.updatedBy === who) {
+              bump('class_syllabi_updated_by');
+              db.t.syllabi.set(key, { ...x, updatedBy: anon });
+            }
+          db.t.releases = db.t.releases.map(x => {
+            if (x.tenantId !== t || x.scheduledBy !== who) return x;
+            bump('content_releases_scheduled_by');
+            return { ...x, scheduledBy: anon };
+          });
+          for (const [key, x] of db.t.timetables) {
+            if (x.tenantId !== t) continue;
+            const by = x.setBy === who;
+            const teaches = x.slots.some(sl => sl.teacherId === who);
+            if (by) bump('timetables_set_by');
+            if (teaches) bump('timetables_teacher');
+            if (by || teaches)
+              db.t.timetables.set(key, {
+                ...x,
+                setBy: by ? anon : x.setBy,
+                slots: x.slots.map(sl => (sl.teacherId === who ? { ...sl, teacherId: anon } : sl)),
+              });
+          }
+          for (const [key, x] of db.t.meetings) {
+            if (x.tenantId !== t || (x.teacherId !== who && x.cancelledBy !== who)) continue;
+            if (x.teacherId === who) bump('meetings_teacher_id');
+            if (x.cancelledBy === who) bump('meetings_cancelled_by');
+            db.t.meetings.set(key, {
+              ...x,
+              teacherId: x.teacherId === who ? anon : x.teacherId,
+              cancelledBy: x.cancelledBy === who ? anon : x.cancelledBy,
+            });
+          }
+          Object.assign(anonymised, n);
+        }
+        // a school's announcements and conversations (048_messaging.sql): the messages the person wrote, their read marks,
+        // the announcements that reached them and their rules as a guardian (or a guardian's for them) go; the
+        // conversations they were in, the announcements they made and the school's rules they set stay, anonymised
+        [db.t.conversationMessages, erased['conversation_messages']] = count(
+          db.t.conversationMessages,
+          x => x.tenantId === t && x.authorId === who,
+        );
+        const reads = [...db.t.conversationReads].filter(([, x]) => x.tenantId === t && x.personId === who);
+        for (const [k] of reads) db.t.conversationReads.delete(k);
+        erased['conversation_reads'] = reads.length;
+        [db.t.announcementRecipients, erased['announcement_recipients']] = count(
+          db.t.announcementRecipients,
+          x => x.tenantId === t && x.personId === who,
+        );
+        const guards = [...db.t.guardianRules].filter(([, x]) => x.tenantId === t && (x.guardianId === who || x.wardId === who));
+        for (const [k] of guards) db.t.guardianRules.delete(k);
+        erased['guardian_messaging_rules'] = guards.length;
+        const comm = { party: 0, minor: 0, created: 0, annCreated: 0, annUpdated: 0, published: 0, rules: 0 };
+        for (const [k, c] of db.t.conversations) {
+          if (c.tenantId !== t || (c.partyA !== who && c.partyB !== who && c.minorId !== who && c.createdBy !== who)) continue;
+          if (c.partyA === who || c.partyB === who) comm.party++;
+          if (c.minorId === who) comm.minor++;
+          if (c.createdBy === who) comm.created++;
+          db.t.conversations.set(k, {
+            ...c,
+            partyA: c.partyA === who ? anon : c.partyA,
+            partyB: c.partyB === who ? anon : c.partyB,
+            minorId: c.minorId === who ? null : c.minorId,
+            createdBy: c.createdBy === who ? anon : c.createdBy,
+          });
+        }
+        for (const [k, x] of db.t.announcements) {
+          if (x.tenantId !== t || (x.createdBy !== who && x.updatedBy !== who)) continue;
+          if (x.createdBy === who) comm.annCreated++;
+          if (x.updatedBy === who) comm.annUpdated++;
+          db.t.announcements.set(k, {
+            ...x,
+            createdBy: x.createdBy === who ? anon : x.createdBy,
+            updatedBy: x.updatedBy === who ? anon : x.updatedBy,
+          });
+        }
+        db.t.announcementRecipients = db.t.announcementRecipients.map(x =>
+          x.tenantId === t && x.publishedBy === who ? (comm.published++, { ...x, publishedBy: anon }) : x,
+        );
+        const rules = db.t.messagingRules.get(t);
+        if (rules && rules.updatedBy === who) {
+          db.t.messagingRules.set(t, { ...rules, updatedBy: anon });
+          comm.rules++;
+        }
+        Object.assign(anonymised, {
+          conversations_party: comm.party,
+          conversations_minor_id: comm.minor,
+          conversations_created_by: comm.created,
+          announcements_created_by: comm.annCreated,
+          announcements_updated_by: comm.annUpdated,
+          announcement_recipients_published_by: comm.published,
+          messaging_rules_updated_by: comm.rules,
+        });
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -1505,6 +1855,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           assignment_extensions_granted_by: grantedBy,
         });
         [db.t.enrolments, erased['enrolments']] = count(db.t.enrolments, x => x.tenantId === t && x.personId === who);
+        // the lifecycle, applications and the record (043_enrolment_life.sql)
+        {
+          const life = eraseEnrolmentLife(db, t, who, anon);
+          Object.assign(erased, life.erased);
+          Object.assign(anonymised, life.anonymised);
+        }
         let made = 0;
         let revoked = 0;
         for (const [k, i] of db.t.invitations) {
@@ -1642,6 +1998,32 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
+        ...exportEnrolmentLife(db, tenantId, s),
+        // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
+        child_credentials: t.childCredentials
+          .filter(x => inT(x) && x.personId === s)
+          .map(x => ({
+            tenantId: x.tenantId,
+            classId: x.classId,
+            personId: x.personId,
+            cardName: x.cardName,
+            version: x.version,
+            status: x.status,
+            issuedBy: x.issuedBy,
+            issuedAt: x.issuedAt,
+            failures: x.failures,
+            lockedUntil: x.lockedUntil,
+            lastSignInAt: x.lastSignInAt,
+          })),
+        external_ids: rows(t.externalIds.values(), x => inT(x) && x.personId === s),
+        class_groups: rows(t.classGroups.values(), x => inT(x) && x.members.includes(s)),
+        live_answers: rows(t.liveAnswers, x => inT(x) && x.learnerId === s),
+        attendance_records: rows(t.attendanceRecords, x => inT(x) && x.learnerId === s),
+        absence_excuses: rows(t.absenceExcuses, x => inT(x) && (x.learnerId === s || x.givenBy === s)),
+        conversations: rows(t.conversations.values(), x => inT(x) && (x.partyA === s || x.partyB === s)),
+        conversation_messages: rows(t.conversationMessages, x => inT(x) && x.authorId === s),
+        announcement_recipients: rows(t.announcementRecipients, x => inT(x) && x.personId === s),
+        guardian_messaging_rules: rows(t.guardianRules.values(), x => inT(x) && (x.guardianId === s || x.wardId === s)),
       };
       return Promise.resolve(out);
     },
@@ -1760,6 +2142,7 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
   });
   const byCode = (code: string): Invitation | undefined => [...db.t.invitations.values()].find(i => i.code === code);
   return {
+    ...enrolmentLifeFor(db, f),
     createInvitation(i) {
       if (i.uses !== 0 || i.revokedAt !== null || !rowAllowed(pi.insert, row(i), f)) return refused('this invitation');
       if (byCode(i.code)) return Promise.resolve(false);
@@ -1847,7 +2230,8 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
         // an invited membership becomes active by accepting; the role is added when missing
         db.t.members.set(k, { ...m, roles: m.roles.includes(i.role) ? m.roles : [...m.roles, i.role], status: 'active', updatedAt: at });
       db.t.invitations.set(i.id, { ...i, uses: i.uses + 1 });
-      const e: Enrolment = {
+      // an enrolment that comes from an offered place names its application, which is enrolled (043's triggers)
+      const e: Enrolment = fromOffer(db, {
         id: enrolmentId,
         tenantId: t.id,
         personId: person,
@@ -1856,7 +2240,14 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
         classId: i.classId,
         from: at,
         until: null,
-      };
+        state: 'active',
+        unitId: null,
+        applicationId: null,
+        previousId: null,
+        suspendedUntil: null,
+        revision: 1,
+        updatedAt: at,
+      });
       db.t.enrolments.push(e);
       return Promise.resolve({
         status: 'enrolled',
@@ -1870,16 +2261,23 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
     },
     enrolment(id) {
       const e = db.t.enrolments.find(x => x.id === id);
+      const row = e && withUnit(db, e);
       return Promise.resolve(
-        e && rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId, class_id: e.classId }, f) ? e : null,
+        row && rowAllowed(pe.select, { tenant_id: row.tenantId, person_id: row.personId, class_id: row.classId, unit_id: row.unitId }, f)
+          ? row
+          : null,
       );
     },
     myEnrolments(tenantId) {
       return Promise.resolve(
-        db.t.enrolments.filter(
-          e =>
-            e.tenantId === tenantId && e.personId === person && rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId }, f),
-        ),
+        db.t.enrolments
+          .filter(
+            e =>
+              e.tenantId === tenantId &&
+              e.personId === person &&
+              rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId }, f),
+          )
+          .map(e => withUnit(db, e)),
       );
     },
   };
@@ -1904,8 +2302,14 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     return !!c && rowAllowed(ps.select, spaceRow(c), f);
   };
   const newestFirst = (a: ClassPost, b: ClassPost) => b.seq - a.seq;
+  // the class's unit is the tree's (042_school.sql: the unit of kind class that names it), never the class's own column
+  const placed = (c: ClassSpace): ClassSpace => ({
+    ...c,
+    unitId: [...db.t.orgUnits.values()].find(u => u.tenantId === c.tenantId && u.classId === c.id)?.id ?? null,
+  });
   return {
     createSpace(s) {
+      if (s.unitId !== null) return Promise.reject(new Error('a class is placed in the tree with SchoolStore.createUnit'));
       if (!rowAllowed(ps.insert, spaceRow(s), f)) return refused('this class');
       if (db.t.spaces.has(s.id)) return Promise.reject(new Error(`class ${s.id} exists`));
       db.t.spaces.set(s.id, s);
@@ -1913,13 +2317,14 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     },
     space(id) {
       const c = db.t.spaces.get(id);
-      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? c : null);
+      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? placed(c) : null);
     },
     spaces(tenantId) {
       return Promise.resolve(
         [...db.t.spaces.values()]
           .filter(c => c.tenantId === tenantId && rowAllowed(ps.select, spaceRow(c), f))
-          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1)),
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1))
+          .map(placed),
       );
     },
     standing(tenantId, classId) {
@@ -2006,7 +2411,7 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
         // as inst.notification_origin: someone who is not staff tells only the one who invited them that they joined
         if (n.kind === 'enrol.joined' && !f.holds(n.tenantId, ['owner', 'admin', 'teacher'])) {
           const e = db.t.enrolments.find(x => x.id === n.source && x.tenantId === n.tenantId && x.personId === n.createdBy);
-          const i = e ? db.t.invitations.get(e.invitationId) : undefined;
+          const i = e?.invitationId ? db.t.invitations.get(e.invitationId) : undefined;
           if (!i || i.createdBy !== n.personId) return refused('this notification');
         }
       }
@@ -2613,6 +3018,13 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     grades: [],
     comments: [],
     ...emptySchoolTables(),
+    ...emptyEnrolmentTables(),
+    ...emptyLibraryTables(),
+    ...emptySsoTables(),
+    ...emptyRosterTables(),
+    ...emptyScheduleTables(),
+    ...emptyLessonTables(),
+    ...emptyMessagingTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2659,6 +3071,12 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             school: schoolFor(db, factsFor(db, person)),
+            library: schoolLibraryFor(db, factsFor(db, person)),
+            sso: ssoFor(db, factsFor(db, person)),
+            roster: rosterFor(db, factsFor(db, person)),
+            schedule: scheduleFor(db, factsFor(db, person)),
+            lessons: lessonsFor(db, factsFor(db, person)),
+            messaging: messagingFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
@@ -2723,3 +3141,6 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
  *  commit together (in a unit of work run as the worker). */
 export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
   itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));
+
+/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
+export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

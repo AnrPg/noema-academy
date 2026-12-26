@@ -6,3 +6,4 @@ inst.plan.list.show.*   # inst.plan.list.show.<filter>: the filters of the list 
 inst.plan.ped.family.*   # inst.plan.ped.family.<family>: a template's family (src/contracts planning templates)
 inst.plan.ped.mode.*   # inst.plan.ped.mode.<locked|restricted>: how a template fixes an axis
 inst.plan.ped.step.*   # inst.plan.ped.step.<step>: the three steps of choosing the pedagogy (inst-pedagogy.ts STEPS)
+inst.plan.schedule.problem.*   # inst.plan.schedule.problem.<rule>: a refusal of a class's schedule (src/contracts/schedule.ts SCHEDULE_RULES, error params.rule); a class is the tenant's own word {classWord}

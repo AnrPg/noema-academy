@@ -2,6 +2,969 @@
 
 Generated from the operation registry. Do not edit.
 
+## `comm.announce`
+
+Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/announce` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `AnnouncementPublished` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit",
+        "class"
+      ]
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "audience": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "staff",
+          "learners",
+          "guardians"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "scope",
+    "audience",
+    "title",
+    "body"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit",
+        "class"
+      ]
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "audience": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "staff",
+          "learners",
+          "guardians"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "scheduled",
+        "published",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "sendAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "recipients": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "createdBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "editable": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "scope",
+    "audience",
+    "title",
+    "body",
+    "status",
+    "sendAt",
+    "recipients",
+    "createdBy",
+    "createdAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The school closes early on Friday
+
+```json
+{"tenantId":"tn_abc123","scope":"school","audience":["staff","learners","guardians"],"title":"Early closing on Friday","body":"Lessons end at 12:00 on Friday 5 March."}
+```
+
+## `comm.cancel_announcement`
+
+Cancel a scheduled announcement before it goes. Cancelling twice changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/cancel-announcement` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `AnnouncementCancelled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "announcementId": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "announcementId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit",
+        "class"
+      ]
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "audience": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "staff",
+          "learners",
+          "guardians"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "scheduled",
+        "published",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "sendAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "recipients": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "createdBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "editable": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "scope",
+    "audience",
+    "title",
+    "body",
+    "status",
+    "sendAt",
+    "recipients",
+    "createdBy",
+    "createdAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Not needed after all
+
+```json
+{"tenantId":"tn_abc123","announcementId":"an_abc12345"}
+```
+
+## `comm.get_announcement`
+
+One announcement you may read (one that reached you, or one you may manage).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/get-announcement` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "announcementId": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "announcementId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit",
+        "class"
+      ]
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "audience": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "staff",
+          "learners",
+          "guardians"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "scheduled",
+        "published",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "sendAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "recipients": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "createdBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "editable": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "scope",
+    "audience",
+    "title",
+    "body",
+    "status",
+    "sendAt",
+    "recipients",
+    "createdBy",
+    "createdAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Open it
+
+```json
+{"tenantId":"tn_abc123","announcementId":"an_abc12345"}
+```
+
+## `comm.get_conversation`
+
+One conversation: its rule in force, and its messages newest first, in pages. To see whether you may write to someone before you do, give `with` (a person) instead: the rule in force between you, and the conversation if there is one.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/get-conversation` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "conversationId": {
+      "type": "string",
+      "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "with": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "conversation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "with": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "parties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "watching": {
+          "type": "boolean"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "unread": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rule": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "staff",
+                "adult",
+                "minor",
+                "guardian",
+                "peers",
+                "none"
+              ]
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "rule": {
+              "enum": [
+                "self",
+                "not_member",
+                "no_relation",
+                "learners_may_not_start",
+                "peers_off",
+                "minor_peers_off",
+                "minor_teachers_only",
+                "minor_no_staff",
+                "rate",
+                "empty",
+                "observer",
+                "scope_unit",
+                "scope_class",
+                "unit_unknown",
+                "class_unknown",
+                "no_audience",
+                "no_recipients",
+                "too_many_recipients",
+                "send_at_past",
+                "send_at_far",
+                "not_scheduled",
+                "erasing"
+              ]
+            },
+            "contact": {
+              "enum": [
+                "teachers",
+                "staff",
+                "none"
+              ]
+            },
+            "by": {
+              "enum": [
+                "school",
+                "guardian"
+              ]
+            },
+            "guardianSees": {
+              "type": "boolean"
+            },
+            "observers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "outsideSchoolHours": {
+              "enum": [
+                "allowed"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "allowed",
+            "guardianSees",
+            "observers",
+            "outsideSchoolHours"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "with",
+        "parties",
+        "watching",
+        "lastMessageAt",
+        "unread",
+        "rule"
+      ],
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "staff",
+            "adult",
+            "minor",
+            "guardian",
+            "peers",
+            "none"
+          ]
+        },
+        "allowed": {
+          "type": "boolean"
+        },
+        "rule": {
+          "enum": [
+            "self",
+            "not_member",
+            "no_relation",
+            "learners_may_not_start",
+            "peers_off",
+            "minor_peers_off",
+            "minor_teachers_only",
+            "minor_no_staff",
+            "rate",
+            "empty",
+            "observer",
+            "scope_unit",
+            "scope_class",
+            "unit_unknown",
+            "class_unknown",
+            "no_audience",
+            "no_recipients",
+            "too_many_recipients",
+            "send_at_past",
+            "send_at_far",
+            "not_scheduled",
+            "erasing"
+          ]
+        },
+        "contact": {
+          "enum": [
+            "teachers",
+            "staff",
+            "none"
+          ]
+        },
+        "by": {
+          "enum": [
+            "school",
+            "guardian"
+          ]
+        },
+        "guardianSees": {
+          "type": "boolean"
+        },
+        "observers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "outsideSchoolHours": {
+          "enum": [
+            "allowed"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "allowed",
+        "guardianSees",
+        "observers",
+        "outsideSchoolHours"
+      ],
+      "additionalProperties": false
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ms_[A-Za-z0-9_-]{6,64}$"
+          },
+          "conversationId": {
+            "type": "string",
+            "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "authorId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "authorId",
+          "body",
+          "createdAt",
+          "mine"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "rule",
+    "messages"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Read it
+
+```json
+{"tenantId":"tn_abc123","conversationId":"cn_abc12345"}
+```
+
+## `comm.get_messaging_rules`
+
+The school’s rules for conversations (every member reads them) and, for a guardian, their own rules for each ward of theirs (the defaults where they set none).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/get-messaging-rules` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "school": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnersMayMessageLearners": {
+          "type": "boolean"
+        },
+        "learnersMayStart": {
+          "type": "boolean"
+        },
+        "minorContact": {
+          "enum": [
+            "teachers",
+            "staff"
+          ]
+        },
+        "outsideSchoolHours": {
+          "enum": [
+            "allowed"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "tenantId",
+        "learnersMayMessageLearners",
+        "learnersMayStart",
+        "minorContact",
+        "outsideSchoolHours",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "wards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "wardId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "staffContact": {
+            "enum": [
+              "school",
+              "teachers",
+              "none"
+            ]
+          },
+          "peers": {
+            "type": "boolean"
+          },
+          "sees": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "wardId",
+          "staffContact",
+          "peers",
+          "sees"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "school",
+    "wards"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): The rules
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `comm.get_notifications`
 
 Your notifications, newest first, in pages, with how many are unread and what became of their e-mails: each names its kind and the ids it is about; the app says it in your language.
@@ -70,7 +1033,9 @@ Output:
               "assign.resubmit",
               "assign.peer_review",
               "tutor.report",
-              "tutor.reminder"
+              "tutor.reminder",
+              "comm.announcement",
+              "comm.message"
             ]
           },
           "params": {
@@ -299,6 +1264,26 @@ Output:
             ]
           },
           "maxItems": 2
+        },
+        "comm.announcement": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.message": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -465,6 +1450,460 @@ Example (learner): Is this browser mine?
 {"endpoint":"https://fcm.googleapis.com/fcm/send/abc123"}
 ```
 
+## `comm.list_announcements`
+
+Announcements, newest first, in pages: those that reached you (received), and those you may manage — yours, your unit’s, your class’s, all of them for a manager — in every state (managed). Without a choice, both.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/list-announcements` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "received": {
+      "type": "boolean"
+    },
+    "managed": {
+      "type": "boolean"
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "announcements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "scope": {
+            "enum": [
+              "school",
+              "unit",
+              "class"
+            ]
+          },
+          "unitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "audience": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "staff",
+                "learners",
+                "guardians"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "published",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "sendAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "publishedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "recipients": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "scope",
+          "audience",
+          "title",
+          "body",
+          "status",
+          "sendAt",
+          "recipients",
+          "createdBy",
+          "createdAt",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "announcements"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): What the school said
+
+```json
+{"tenantId":"tn_abc123","received":true}
+```
+
+## `comm.list_conversations`
+
+Your conversations in the school, newest message first, in pages: each with the other person, how many messages you have not read and the rule in force (shown on top of it). A guardian also sees their ward’s conversations with staff (watching), unless they opted out.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/list-conversations` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "conversations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "with": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "watching": {
+            "type": "boolean"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rule": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "staff",
+                  "adult",
+                  "minor",
+                  "guardian",
+                  "peers",
+                  "none"
+                ]
+              },
+              "allowed": {
+                "type": "boolean"
+              },
+              "rule": {
+                "enum": [
+                  "self",
+                  "not_member",
+                  "no_relation",
+                  "learners_may_not_start",
+                  "peers_off",
+                  "minor_peers_off",
+                  "minor_teachers_only",
+                  "minor_no_staff",
+                  "rate",
+                  "empty",
+                  "observer",
+                  "scope_unit",
+                  "scope_class",
+                  "unit_unknown",
+                  "class_unknown",
+                  "no_audience",
+                  "no_recipients",
+                  "too_many_recipients",
+                  "send_at_past",
+                  "send_at_far",
+                  "not_scheduled",
+                  "erasing"
+                ]
+              },
+              "contact": {
+                "enum": [
+                  "teachers",
+                  "staff",
+                  "none"
+                ]
+              },
+              "by": {
+                "enum": [
+                  "school",
+                  "guardian"
+                ]
+              },
+              "guardianSees": {
+                "type": "boolean"
+              },
+              "observers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "outsideSchoolHours": {
+                "enum": [
+                  "allowed"
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "allowed",
+              "guardianSees",
+              "observers",
+              "outsideSchoolHours"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "with",
+          "parties",
+          "watching",
+          "lastMessageAt",
+          "unread",
+          "rule"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "conversations"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My messages
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `comm.mark_conversation_read`
+
+Mark a conversation read up to now (a mark only moves forward).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/mark-conversation-read` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `ConversationRead` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "conversationId": {
+      "type": "string",
+      "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "conversationId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "conversationId": {
+      "type": "string",
+      "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "readAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "conversationId",
+    "readAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Read
+
+```json
+{"tenantId":"tn_abc123","conversationId":"cn_abc12345"}
+```
+
 ## `comm.mark_read`
 
 Mark your notifications read: those named, or all of them.
@@ -531,6 +1970,653 @@ Example (learner): All read
 
 ```json
 {"all":true}
+```
+
+## `comm.schedule_announcement`
+
+Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/schedule-announcement` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `AnnouncementScheduled` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit",
+        "class"
+      ]
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "audience": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "staff",
+          "learners",
+          "guardians"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "announcementId": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sendAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "sendAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^an_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "scope": {
+      "enum": [
+        "school",
+        "unit",
+        "class"
+      ]
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "audience": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "staff",
+          "learners",
+          "guardians"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "scheduled",
+        "published",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "sendAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "recipients": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "createdBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "editable": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "scope",
+    "audience",
+    "title",
+    "body",
+    "status",
+    "sendAt",
+    "recipients",
+    "createdBy",
+    "createdAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): A reminder to 2B’s families on Monday morning
+
+```json
+{"tenantId":"tn_abc123","scope":"class","classId":"cl_2b000001","audience":["guardians"],"title":"Museum visit","body":"Please sign the form for Wednesday’s visit.","sendAt":"2027-03-01T08:00:00+02:00"}
+```
+
+## `comm.send_message`
+
+Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/send-message` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `MessageSent` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "conversationId": {
+      "type": "string",
+      "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "body"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "conversation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "with": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "parties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "watching": {
+          "type": "boolean"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "unread": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rule": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "staff",
+                "adult",
+                "minor",
+                "guardian",
+                "peers",
+                "none"
+              ]
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "rule": {
+              "enum": [
+                "self",
+                "not_member",
+                "no_relation",
+                "learners_may_not_start",
+                "peers_off",
+                "minor_peers_off",
+                "minor_teachers_only",
+                "minor_no_staff",
+                "rate",
+                "empty",
+                "observer",
+                "scope_unit",
+                "scope_class",
+                "unit_unknown",
+                "class_unknown",
+                "no_audience",
+                "no_recipients",
+                "too_many_recipients",
+                "send_at_past",
+                "send_at_far",
+                "not_scheduled",
+                "erasing"
+              ]
+            },
+            "contact": {
+              "enum": [
+                "teachers",
+                "staff",
+                "none"
+              ]
+            },
+            "by": {
+              "enum": [
+                "school",
+                "guardian"
+              ]
+            },
+            "guardianSees": {
+              "type": "boolean"
+            },
+            "observers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "outsideSchoolHours": {
+              "enum": [
+                "allowed"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "allowed",
+            "guardianSees",
+            "observers",
+            "outsideSchoolHours"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "with",
+        "parties",
+        "watching",
+        "lastMessageAt",
+        "unread",
+        "rule"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ms_[A-Za-z0-9_-]{6,64}$"
+        },
+        "conversationId": {
+          "type": "string",
+          "pattern": "^cn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "body": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "mine": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "authorId",
+        "body",
+        "createdAt",
+        "mine"
+      ],
+      "additionalProperties": false
+    },
+    "started": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "conversation",
+    "message",
+    "started"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): A question to the maths teacher
+
+```json
+{"tenantId":"tn_abc123","to":"p_teacher1","body":"Could we talk about the test on Thursday?"}
+```
+
+## `comm.set_guardian_rules`
+
+As a guardian, set your rules for a ward under 18: who on the staff may converse with them (as the school says, their teachers only, or nobody — then staff write to you), whether they may converse with other learners, and whether you see their conversations with staff (on by default). They only ever narrow the school’s rules. What you leave out stays as it was.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/set-guardian-rules` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `GuardianMessagingRulesSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "wardId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "staffContact": {
+      "enum": [
+        "school",
+        "teachers",
+        "none"
+      ]
+    },
+    "peers": {
+      "type": "boolean"
+    },
+    "sees": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "wardId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "wardId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "staffContact": {
+      "enum": [
+        "school",
+        "teachers",
+        "none"
+      ]
+    },
+    "peers": {
+      "type": "boolean"
+    },
+    "sees": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "wardId",
+    "staffContact",
+    "peers",
+    "sees"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): I do not need to read them
+
+```json
+{"tenantId":"tn_abc123","wardId":"p_child1","sees":false}
+```
+
+## `comm.set_messaging_rules`
+
+Set the school’s rules for conversations (a manager): whether learners may write to other learners of their classes, whether learners may start a conversation with staff (they may always answer), and who on the staff may converse with a learner under 18 (their teachers, or any staff; a guardian may narrow it). What you leave out stays as it was.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/set-messaging-rules` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `MessagingRulesSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnersMayMessageLearners": {
+      "type": "boolean"
+    },
+    "learnersMayStart": {
+      "type": "boolean"
+    },
+    "minorContact": {
+      "enum": [
+        "teachers",
+        "staff"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnersMayMessageLearners": {
+      "type": "boolean"
+    },
+    "learnersMayStart": {
+      "type": "boolean"
+    },
+    "minorContact": {
+      "enum": [
+        "teachers",
+        "staff"
+      ]
+    },
+    "outsideSchoolHours": {
+      "enum": [
+        "allowed"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "learnersMayMessageLearners",
+    "learnersMayStart",
+    "minorContact",
+    "outsideSchoolHours",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Any staff may write to minors
+
+```json
+{"tenantId":"tn_abc123","minorContact":"staff"}
 ```
 
 ## `comm.set_preferences`
@@ -649,6 +2735,26 @@ Input:
           "maxItems": 2
         },
         "tutor.reminder": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.message": {
           "type": "array",
           "items": {
             "enum": [
@@ -796,6 +2902,26 @@ Output:
           "maxItems": 2
         },
         "tutor.reminder": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.message": {
           "type": "array",
           "items": {
             "enum": [

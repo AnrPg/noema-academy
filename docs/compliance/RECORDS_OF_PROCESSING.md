@@ -212,3 +212,69 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   role, a calendar, the branding or a room.
 - **Retention:** with the tenant; on a person's erasure their unit roles and class places are deleted and their name on
   the rest is anonymised; their roles, reservations and class places are part of their export.
+
+### P20 · Applications, the enrolment lifecycle and the student record
+
+- **Tasks:** S1-ENR.
+- **Subjects and data:** applicants and their families: the application (the child's name and birth date, the family's
+  name and contact, a note), its decision and reason, the place on the waitlist; learners: every change of their
+  enrolment (from, to, why, who, when), the student record's details, accommodations (special-category data when they
+  rest on health), individual plan and guardians with their contacts; who made or changed any of it.
+- **Retention:** with the tenant; an application closes with its decision and is kept with the learner's enrolment
+  history. On a person's erasure their applications, record parts, accommodations, plans and guardian links are deleted
+  and their name on the rest is anonymised; all of it is part of their export.
+
+### P21 · The institution's library and course copies
+
+- **Tasks:** S1-LIB.
+- **Subjects and data:** staff: who made a library item or a version, who sent, approved, returned (with a note) or
+  published it, who copied a course into a class for a term. No learner data: a version holds the body of a plan, an
+  assignment with its rubric, a Roadmap or a course — never a class's learners, their work, grades or anything about
+  them — and a course copy carries none (ADR 078).
+- **Retention:** with the tenant; on a person's erasure their name on items, versions and copies is anonymised; they are
+  staff work, not part of a person's export.
+
+### P22 · A school's sign-in and rosters
+
+- **Tasks:** S1-SSO.
+- **Subjects and data:** members, children included: the records a school's sources give (the source's id, given and
+  family name, school e-mail address, grade, role, classes, guardians), kept in the ExternalIdMap with the values last
+  applied; each import's planned changes; a child's sign-in card (a picture code, a QR secret, its version, wrong tries
+  and lock); a class's sign-in page; who configured a sign-in connection, issued a SCIM token, connected a source, ran or
+  applied an import, or issued and printed cards.
+- **Retention:** with the tenant; an import's whole roster only until it is applied or discarded (a week at most); on a
+  person's erasure their cards, map entries and the planned changes about them are deleted, open previews are discarded
+  and their name on the rest is anonymised; their cards (without the code or the secret) and map entries are part of
+  their export.
+
+### P23 · A class's schedule: the dated syllabus, releases and the timetable
+
+- **Tasks:** D1-SYL.
+- **Subjects and data:** staff: who dated a class's syllabus, who scheduled or held back a release of material, who set a
+  class's timetable, which teacher teaches which lesson when and in which room, who cancelled a lesson. No learner data:
+  the syllabus, releases and timetable belong to the class, and a learner only reads them (ADR 080).
+- **Retention:** with the class; on a person's erasure their name on the syllabus, releases, timetable and lessons is
+  anonymised and the rows stay for the class; they are staff work, not part of a person's export.
+
+### P24 · A class at work: groups, video links, live lessons, attendance
+
+- **Tasks:** S1-CLS.
+- **Subjects and data:** class members: the standing groups they are in and why the app proposed them (a reason code,
+  never a score shown to a learner); a live lesson's devices joined and the answers given to each question; attendance
+  per lesson (present, late or absent, minutes late, a note, how it was marked: by hand or by a QR check-in), excuses a
+  guardian gave (the span, a kind and an optional note), which turn an absence into an excused one. Video links hold only an outside address; no
+  camera, voice or recording is processed.
+- **Retention:** with the class; on a learner's erasure their answers, devices, attendance and excuses are deleted, they
+  leave every group (a group of only them goes), and the names of staff on the rest are anonymised; their groups,
+  answers, attendance and excuses are part of their export.
+
+### P25 · A school's announcements and conversations
+
+- **Tasks:** TH1-COMM.
+- **Subjects and data:** members: the announcements they made or that reached them (who it reached when it went), the
+  messages they wrote in a conversation with another member and when they last read it; for a learner under 18, that a
+  conversation with staff is theirs (so their guardians may read it); a guardian's choices for a ward (who on the staff may
+  write to them, messages with other learners, whether the guardian reads them); the school's rules for conversations.
+- **Retention:** with the tenant; on a person's erasure their messages, read marks, received announcements and the
+  guardian choices by or about them are deleted, and their name on the conversations and announcements that stay is
+  anonymised; their conversations, messages, received announcements and guardian choices are part of their export.

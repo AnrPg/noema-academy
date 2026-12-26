@@ -1,0 +1,187 @@
+{
+  "@@locale": "en",
+  "inst.comm.problem.self": "You can’t write to yourself.",
+  "@inst.comm.problem.self": {
+    "description": "Refusal: a message to oneself"
+  },
+  "inst.comm.problem.not_member": "This person isn’t a member of the school.",
+  "@inst.comm.problem.not_member": {
+    "description": "Refusal: the other person is not an active member of the school"
+  },
+  "inst.comm.problem.no_relation": "Nothing links you to this person at school, so you can’t write to them here.",
+  "@inst.comm.problem.no_relation": {
+    "description": "Refusal: nothing links the two people (not their teacher, guardian or classmate)"
+  },
+  "inst.comm.problem.learners_may_not_start": "At this school learners answer staff but don’t start conversations; wait for a message, or ask in your {classWord}.",
+  "@inst.comm.problem.learners_may_not_start": {
+    "description": "Refusal: the school lets learners answer staff but not start a conversation"
+  },
+  "inst.comm.problem.peers_off": "The school doesn’t let learners message each other here.",
+  "@inst.comm.problem.peers_off": {
+    "description": "Refusal: the school does not allow learners to message each other"
+  },
+  "inst.comm.problem.minor_peers_off": "A guardian has turned off messages with other learners for this learner.",
+  "@inst.comm.problem.minor_peers_off": {
+    "description": "Refusal: a guardian of a learner under 18 turned off messages with other learners"
+  },
+  "inst.comm.problem.minor_teachers_only": "Only this learner’s teachers and the school office can write to them.",
+  "@inst.comm.problem.minor_teachers_only": {
+    "description": "Refusal: only the teachers of a learner under 18 (and the school office) may write to them; set by the school or a guardian (params.by)"
+  },
+  "inst.comm.problem.minor_no_staff": "A guardian has turned off messages from staff for this learner; write to the guardian instead.",
+  "@inst.comm.problem.minor_no_staff": {
+    "description": "Refusal: a guardian of a learner under 18 turned off messages with staff"
+  },
+  "inst.comm.problem.rate": "That’s a lot of messages: you can send {max, plural, one {# message} other {# messages}} a minute. Wait a moment.",
+  "@inst.comm.problem.rate": {
+    "description": "Refusal: too many messages in a minute"
+  },
+  "inst.comm.problem.empty": "Write something first.",
+  "@inst.comm.problem.empty": {
+    "description": "Refusal: an empty message"
+  },
+  "inst.comm.problem.observer": "You read this conversation as a guardian; to write, start your own conversation with the teacher.",
+  "@inst.comm.problem.observer": {
+    "description": "Refusal: a guardian who reads a ward’s conversation does not write in it"
+  },
+  "inst.comm.problem.scope_unit": "Pick the {unitWord} the announcement goes to.",
+  "@inst.comm.problem.scope_unit": {
+    "description": "Refusal: an announcement to a unit names no unit"
+  },
+  "inst.comm.problem.scope_class": "Pick the {classWord} the announcement goes to.",
+  "@inst.comm.problem.scope_class": {
+    "description": "Refusal: an announcement to a class names no class"
+  },
+  "inst.comm.problem.unit_unknown": "There’s no such {unitWord} here, or it’s archived.",
+  "@inst.comm.problem.unit_unknown": {
+    "description": "Refusal: no such active unit"
+  },
+  "inst.comm.problem.class_unknown": "There’s no such {classWord} here.",
+  "@inst.comm.problem.class_unknown": {
+    "description": "Refusal: no such class"
+  },
+  "inst.comm.problem.no_audience": "Choose who gets it: staff, learners, guardians or several.",
+  "@inst.comm.problem.no_audience": {
+    "description": "Refusal: an announcement with no audience"
+  },
+  "inst.comm.problem.no_recipients": "Nobody would get this announcement right now: there’s nobody of that kind there yet.",
+  "@inst.comm.problem.no_recipients": {
+    "description": "Refusal: nobody there to receive the announcement now"
+  },
+  "inst.comm.problem.too_many_recipients": "One announcement reaches at most {max, plural, one {# person} other {# people}}; choose a smaller group.",
+  "@inst.comm.problem.too_many_recipients": {
+    "description": "Refusal: more people than one announcement reaches"
+  },
+  "inst.comm.problem.send_at_past": "Pick a time at least a minute from now, or send it now.",
+  "@inst.comm.problem.send_at_past": {
+    "description": "Refusal: a scheduled time in the past or less than a minute ahead"
+  },
+  "inst.comm.problem.send_at_far": "You can schedule up to a year ahead.",
+  "@inst.comm.problem.send_at_far": {
+    "description": "Refusal: a scheduled time more than a year ahead"
+  },
+  "inst.comm.problem.not_scheduled": "This announcement isn’t waiting any more, so it can’t be changed or cancelled.",
+  "@inst.comm.problem.not_scheduled": {
+    "description": "Refusal: the announcement is no longer scheduled (it went, was cancelled or failed)"
+  },
+  "inst.comm.problem.erasing": "Your data at this school is being erased, so you can’t write here any more.",
+  "@inst.comm.problem.erasing": {
+    "description": "Refusal: the person’s data in the school is being erased"
+  },
+  "inst.comm.rule.staff": "Between colleagues.",
+  "@inst.comm.rule.staff": {
+    "description": "The rule in force on top of a conversation between two members of staff"
+  },
+  "inst.comm.rule.adult": "Between staff and an adult learner.",
+  "@inst.comm.rule.adult": {
+    "description": "The rule in force: staff and an adult learner"
+  },
+  "inst.comm.rule.minor": "With a learner under 18: the school’s and the guardians’ rules apply.",
+  "@inst.comm.rule.minor": {
+    "description": "The rule in force: staff and a learner under 18"
+  },
+  "inst.comm.rule.guardian": "With a guardian.",
+  "@inst.comm.rule.guardian": {
+    "description": "The rule in force: a guardian and staff, or a guardian and their ward"
+  },
+  "inst.comm.rule.peers": "Between learners, as the school allows.",
+  "@inst.comm.rule.peers": {
+    "description": "The rule in force: two learners"
+  },
+  "inst.comm.rule.none": "No conversation is possible here.",
+  "@inst.comm.rule.none": {
+    "description": "The rule in force: nothing allows a conversation"
+  },
+  "inst.comm.rule.guardianSees": "The learner’s guardian can read this conversation.",
+  "@inst.comm.rule.guardianSees": {
+    "description": "Shown on top when a guardian of the learner under 18 reads the conversation"
+  },
+  "inst.comm.rule.watching": "You can read this conversation because you’re the learner’s guardian; you can turn this off in the messaging settings.",
+  "@inst.comm.rule.watching": {
+    "description": "Shown on top for a guardian who reads a ward’s conversation with staff"
+  },
+  "inst.comm.rule.anyHour": "You can write at any hour; e-mails and push notifications wait for the end of the other person’s quiet hours.",
+  "@inst.comm.rule.anyHour": {
+    "description": "Shown on top: messages may be sent at any hour; the recipient’s quiet hours hold e-mail and push"
+  },
+  "inst.comm.rule.contact.teachers": "Their teachers and the school office can write to them.",
+  "@inst.comm.rule.contact.teachers": {
+    "description": "Who on the staff may write to a learner under 18: their teachers (and the office)"
+  },
+  "inst.comm.rule.contact.staff": "Any member of staff can write to them.",
+  "@inst.comm.rule.contact.staff": {
+    "description": "Who on the staff may write to a learner under 18: any staff"
+  },
+  "inst.comm.rule.contact.none": "Staff can’t write to them.",
+  "@inst.comm.rule.contact.none": {
+    "description": "Who on the staff may write to a learner under 18: nobody (a guardian’s choice)"
+  },
+  "inst.comm.rule.by.school": "Set by the school.",
+  "@inst.comm.rule.by.school": {
+    "description": "Who set the contact rule: the school"
+  },
+  "inst.comm.rule.by.guardian": "Set by a guardian.",
+  "@inst.comm.rule.by.guardian": {
+    "description": "Who set the contact rule: a guardian"
+  },
+  "inst.comm.status.scheduled": "Scheduled",
+  "@inst.comm.status.scheduled": {
+    "description": "An announcement waiting for its time"
+  },
+  "inst.comm.status.published": "Sent",
+  "@inst.comm.status.published": {
+    "description": "An announcement that went"
+  },
+  "inst.comm.status.cancelled": "Cancelled",
+  "@inst.comm.status.cancelled": {
+    "description": "An announcement cancelled before it went"
+  },
+  "inst.comm.status.failed": "Not sent: its author can no longer announce there",
+  "@inst.comm.status.failed": {
+    "description": "An announcement its author could no longer send when it was due"
+  },
+  "inst.comm.scope.school": "The whole school",
+  "@inst.comm.scope.school": {
+    "description": "Where an announcement goes: the whole school"
+  },
+  "inst.comm.scope.unit": "A {unitWord} and everything under it",
+  "@inst.comm.scope.unit": {
+    "description": "Where an announcement goes: a unit and every unit below it"
+  },
+  "inst.comm.scope.class": "One {classWord}",
+  "@inst.comm.scope.class": {
+    "description": "Where an announcement goes: one class"
+  },
+  "inst.comm.audience.staff": "Staff",
+  "@inst.comm.audience.staff": {
+    "description": "Who in the scope gets an announcement: staff"
+  },
+  "inst.comm.audience.learners": "Learners",
+  "@inst.comm.audience.learners": {
+    "description": "Who in the scope gets an announcement: learners"
+  },
+  "inst.comm.audience.guardians": "Guardians",
+  "@inst.comm.audience.guardians": {
+    "description": "Who in the scope gets an announcement: the guardians of those learners"
+  }
+}

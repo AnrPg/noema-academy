@@ -224,5 +224,28 @@ export const EXPORT_PARTS = [
   'unit_roles',
   'class_staff',
   'reservations',
+  // C3 enrolment and the student record (S1-ENR, docs/adr/077): the history of the person's enrolments, the applications
+  // they made or that enrolled them, the parts of their record (sealed) and their guardians
+  'enrolment_changes',
+  'applications',
+  'student_records',
+  'accommodations',
+  'individual_plans',
+  'guardian_links',
+  // C1/C20 sign-in and rosters (S1-SSO): the person's sign-in cards (never the code or the QR secret) and what the
+  // school's sources said about them
+  'child_credentials',
+  'external_ids',
+  // C4 a class at work (S1-CLS): the person's groups, live answers, attendance marks and excuses
+  'class_groups',
+  'live_answers',
+  'attendance_records',
+  'absence_excuses',
+  // C11 a school's conversations and announcements (TH1-COMM): the conversations the person is in, the messages they
+  // wrote, the announcements that reached them, their rules as a guardian or a guardian's for them
+  'conversations',
+  'conversation_messages',
+  'announcement_recipients',
+  'guardian_messaging_rules',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

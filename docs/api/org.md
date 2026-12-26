@@ -1560,7 +1560,13 @@ Output:
               "tdev",
               "plan",
               "pedagogy",
-              "school"
+              "school",
+              "enrolment",
+              "library",
+              "sso",
+              "schedule",
+              "lessons",
+              "comm"
             ]
           },
           "enabled": {
@@ -2390,7 +2396,11 @@ Output:
                 "resource.reserve",
                 "class.staff",
                 "learner.view",
-                "learner.assess"
+                "learner.assess",
+                "enrolment.manage",
+                "record.support",
+                "library.approve",
+                "announcement.publish"
               ]
             }
           },
@@ -2460,7 +2470,11 @@ Output:
                 "resource.reserve",
                 "class.staff",
                 "learner.view",
-                "learner.assess"
+                "learner.assess",
+                "enrolment.manage",
+                "record.support",
+                "library.approve",
+                "announcement.publish"
               ]
             }
           },
@@ -3241,7 +3255,13 @@ Input:
         "tdev",
         "plan",
         "pedagogy",
-        "school"
+        "school",
+        "enrolment",
+        "library",
+        "sso",
+        "schedule",
+        "lessons",
+        "comm"
       ]
     },
     "enabled": {
@@ -3272,7 +3292,13 @@ Output:
         "tdev",
         "plan",
         "pedagogy",
-        "school"
+        "school",
+        "enrolment",
+        "library",
+        "sso",
+        "schedule",
+        "lessons",
+        "comm"
       ]
     },
     "enabled": {
