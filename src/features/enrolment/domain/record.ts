@@ -29,7 +29,12 @@ import {
 export type Cleaned<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly rule: EnrolRule; readonly path: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const isDay = (s: unknown): s is string => typeof s === 'string' && DAY.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+/** a real day: 2019-02-31 matches the pattern but is no day */
+const isDay = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !DAY.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+};
 const line = (v: unknown, max: number): string | null => {
   if (typeof v !== 'string') return null;
   const t = v.replace(/\s+/g, ' ').trim();

@@ -276,9 +276,27 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
     classId === null ? null : ((await tx.school.unitOfClass(tenantId, classId))?.id ?? null);
   const parentOf = async (tx: TenancyTx, tenantId: string, unitId: string | null): Promise<string | null | undefined> =>
     unitId === null ? undefined : ((await tx.school.unit(tenantId, unitId))?.parentId ?? undefined);
-  const classOf = async (tx: TenancyTx, tenantId: string, classId: string) => {
+  /** whether a class of the tenant is there for the caller: one they see, or one placed in the school's tree */
+  const classOf = async (tx: TenancyTx, tenantId: string, classId: string): Promise<boolean> => {
     const c = await tx.classroom.space(classId);
-    return c && c.tenantId === tenantId ? c : null;
+    if (c) return c.tenantId === tenantId;
+    return (await tx.school.unitOfClass(tenantId, classId)) !== null;
+  };
+  /**
+   * Whether `personId` is an active member with `role`: a keyed read where the caller may (a manager), else the directory
+   * the office may list (staff see every member), page by page.
+   */
+  const memberWith = async (tx: TenancyTx, tenantId: string, personId: string, role: 'learner' | 'guardian'): Promise<boolean> => {
+    const m = await tx.tenancy.member(tenantId, personId);
+    if (m) return m.status === 'active' && m.roles.includes(role);
+    let after: { at: number; personId: string } | undefined;
+    for (;;) {
+      const page = await tx.tenancy.members(tenantId, { role, limit: 500, ...(after ? { after } : {}) });
+      if (page.some(x => x.personId === personId && x.status === 'active')) return true;
+      const last = page[page.length - 1];
+      if (page.length < 500 || !last) return false;
+      after = { at: last.createdAt, personId: last.personId };
+    }
   };
   /** whether the person may make learner invitations (an offered place is one): the office or a teacher */
   const mayOffer = async (tx: TenancyTx, tenantId: string): Promise<boolean> =>
@@ -983,12 +1001,12 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const person = ctx.principal.id;
         const g = await gate(tx, ctx, op, input.tenantId, { write: true, sealed: true });
         if (!g.ok) return g;
-        const learner = await tx.tenancy.member(input.tenantId, input.personId);
         const places = await tx.enrolment.learnerPlaces(input.tenantId, input.personId);
         const action: UnitAction = input.part === 'details' ? 'enrolment.manage' : 'record.support';
         const may = await allowed(tx, ctx, op, input.tenantId, action, places.unitIds, input.personId);
         if (!may.ok) return may;
-        if (!learner && !places.classIds.length && !places.unitIds.length) return err(notFound('learner', input.personId));
+        if (!places.classIds.length && !places.unitIds.length && !(await memberWith(tx, input.tenantId, input.personId, 'learner')))
+          return err(notFound('learner', input.personId));
         const value =
           input.part === 'details'
             ? cleanDetails(input.details)
@@ -1012,14 +1030,12 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
             revision: p.revision,
           }),
         ];
-        // an exam (S1-ASM) listens: the accommodations changed (ids and kinds only, never the details)
+        // an exam (S1-ASM) listens: the accommodations changed (ids only: what they are is read with readAccommodations)
         if (input.part === 'accommodations')
           es.push(
             event(ctx, 'AccommodationChanged', input.personId, input.tenantId, {
               tenantId: input.tenantId,
               personId: input.personId,
-              kinds: [...new Set((value.value as Accommodation[]).map(a => a.kind))],
-              changesWhatIsMeasured: (value.value as Accommodation[]).some(a => a.alters.length > 0),
               revision: p.revision,
             }),
           );
@@ -1055,8 +1071,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const places = await tx.enrolment.learnerPlaces(input.tenantId, input.learnerId);
         const may = await allowed(tx, ctx, op, input.tenantId, 'enrolment.manage', places.unitIds, input.learnerId);
         if (!may.ok) return may;
-        const learner = await tx.tenancy.member(input.tenantId, input.learnerId);
-        if (!learner || learner.status !== 'active' || !learner.roles.includes('learner'))
+        if (!places.classIds.length && !places.unitIds.length && !(await memberWith(tx, input.tenantId, input.learnerId, 'learner')))
           return err(notFound('learner', input.learnerId));
         const contact = cleanContact(input.contact);
         if (!contact.ok) return refuse(tx, ctx, input.tenantId, op, input.learnerId, contact.rule, 'Some of the contact is not right.', { path: contact.path });
@@ -1066,8 +1081,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         if (was && input.revision !== was.revision) return err(stale(was.revision));
         const guardianId = input.guardianId ?? was?.guardianId ?? null;
         if (guardianId !== null) {
-          const gm = await tx.tenancy.member(input.tenantId, guardianId);
-          if (!gm || gm.status !== 'active' || !gm.roles.includes('guardian') || guardianId === input.learnerId)
+          if (guardianId === input.learnerId || !(await memberWith(tx, input.tenantId, guardianId, 'guardian')))
             return refuse(tx, ctx, input.tenantId, op, guardianId, 'guardian_unknown', 'That person is not a guardian in this institution.');
           if (!was && links.some(l => l.guardianId === guardianId))
             return refuse(tx, ctx, input.tenantId, op, guardianId, 'guardian_unknown', 'That guardian is linked to this learner already.', { linked: true });
