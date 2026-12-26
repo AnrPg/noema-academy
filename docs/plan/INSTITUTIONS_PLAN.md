@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 419 λειτουργίες API/MCP, 248 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 440 λειτουργίες API/MCP, 263 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -540,9 +540,9 @@ flowchart TB
 | **S1-ASG** Φόρτος ανάμεσα στα μαθήματα και αυθεντικότητα | A1-ASG, S1-CLS | Ε8, Ε9 | WorkloadCalendar με προειδοποίηση; AuthenticityCheck (προφορικός έλεγχος, όχι proctoring) | Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση. Πύλη: tests/homework_load.js | L, M |
 | **S1-ASM** ★ Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις | S1-ENR, A1-ASG | ΣΤ1, ΣΤ2, ΣΤ3, ΣΤ4, ΣΤ8 | Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές | Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint. Πύλη: tests/exam_blueprint.js | XL, H |
 | **S1-OFF** Ώρες γραφείου και δημόσιο προφίλ | TH1-COMM, T1-TUT | Θ4, Ι5 | OfficeHours, Booking; PublicProfile | Κράτηση ώρας γραφείου σέβεται το ημερολόγιο. Πύλη: tests/office_hours.js | S, L |
-| **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/post_final_diagnosis.js | M, M |
-| **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/blind_marking.js | L, H |
-| **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/normalisation.js | L, M |
+| **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/exam_diagnosis.js | M, M |
+| **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/marking_appeals.js | L, H |
+| **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/grades_reports.js | L, M |
 | **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
 | **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
 | **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
@@ -1504,11 +1504,13 @@ flowchart TB
 
 - Φάση 4, πακέτο LX, ροή εργασίας `assessment`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-ASM`, `LX-DIAG`.
-- Contexts: C8, C15. ADR: 026. Μοτίβα: Blueprint, State machine.
-- Αρχεία: `src/features/assessment/postfinal`.
+- Contexts: C8, C15. ADR: 026, 090. Μοτίβα: Blueprint, State machine.
+- Αρχεία: `src/features/assessment/application/postfinal`, `src/features/assessment/domain/postfinal`.
+- Λειτουργίες (4): `assess.approve_diagnosis`, `assess.diagnose`, `assess.get_diagnosis`, `assess.set_diagnosis_map`.
+- Γεγονότα (3): `DiagnosisMapSet`, `ExamDiagnosed`, `ExamDiagnosisApproved`.
 - Παραδοτέα: Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά.
 - Αποδοχή: Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised.
-- Πύλη: tests/post_final_diagnosis.js
+- Πύλη: tests/exam_diagnosis.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1516,13 +1518,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assessment`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-ASM`.
-- Contexts: C8, C19. ADR: 010, 024. Μοτίβα: Blinding policy, State machine.
-- Αρχεία: `src/features/assessment/marking`.
-- Λειτουργίες (11): `assess.assign_markers`, `assess.auto_grade`, `assess.compute_item_analysis`, `assess.decide_appeal`, `assess.file_appeal`, `assess.get_appeal_history`, `assess.get_item_analysis`, `assess.get_marking_queue`, `assess.mark`, `assess.reconcile_marks`, `assess.reveal_identities`.
-- Γεγονότα (8): `AppealFiled`, `AppealResolved`, `AutoGradeProduced`, `IdentitiesRevealed`, `ItemAnalysisComputed`, `MarkersAssigned`, `MarksReconciled`, `ResponseMarked`.
+- Contexts: C8, C19. ADR: 010, 024, 089. Μοτίβα: Blinding policy, State machine.
+- Αρχεία: `src/features/assessment`.
+- Λειτουργίες (19): `assess.assign_markers`, `assess.auto_grade`, `assess.compute_item_analysis`, `assess.decide_appeal`, `assess.file_appeal`, `assess.finalise_marks`, `assess.get_appeal_history`, `assess.get_item_analysis`, `assess.get_marking_queue`, `assess.get_results`, `assess.list_appeals`, `assess.list_item_flags`, `assess.mark`, `assess.reconcile_marks`, `assess.record_responses`, `assess.release_results`, `assess.reveal_identities`, `assess.review_appeal`, `assess.review_item_flag`.
+- Γεγονότα (13): `AppealFiled`, `AppealResolved`, `AppealUnderReview`, `AutoGradeProduced`, `IdentitiesRevealed`, `ItemAnalysisComputed`, `ItemFlagReviewed`, `MarkersAssigned`, `MarksReconciled`, `ResponseMarked`, `ResponsesRecorded`, `ResultsReleased`, `ScoreFinalised`.
 - Παραδοτέα: Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial.
 - Αποδοχή: Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται.
-- Πύλη: tests/blind_marking.js
+- Πύλη: tests/marking_appeals.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -1530,13 +1532,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `gradebook`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `G1-BOOK`, `S1-MARK`, `L2-AGT`.
-- Contexts: C9, C16, C19. ADR: 010, 024. Μοτίβα: Strategy (μέθοδοι), Preview, Derived record.
+- Contexts: C9, C16, C19. ADR: 010, 024, 091. Μοτίβα: Strategy (μέθοδοι), Preview, Derived record.
 - Αρχεία: `src/features/gradebook`, `src/features/analytics/portfolio`.
-- Λειτουργίες (11): `agents.acknowledge_warning`, `agents.list_warnings`, `grade.apply_normalisation`, `grade.create_progress_report`, `grade.get_normalisation`, `grade.get_report`, `grade.preview_normalisation`, `grade.publish_report`, `grade.revert_normalisation`, `report.export_portfolio`, `report.get_portfolio`.
-- Γεγονότα (6): `NormalisationApplied`, `NormalisationReverted`, `PortfolioExportRequested`, `ProgressReportCreated`, `ProgressReportPublished`, `WorkloadWarningAcknowledged`.
+- Λειτουργίες (20): `agents.acknowledge_warning`, `agents.list_warnings`, `grade.apply_normalisation`, `grade.create_progress_report`, `grade.draft_report_text`, `grade.get_normalisation`, `grade.get_report`, `grade.get_rules`, `grade.list_reports`, `grade.preview_normalisation`, `grade.publish_report`, `grade.revert_normalisation`, `grade.review_report`, `grade.set_rules`, `grade.update_report`, `report.add_portfolio_piece`, `report.comment_portfolio_piece`, `report.export_portfolio`, `report.get_portfolio`, `report.update_portfolio_piece`.
+- Γεγονότα (13): `EarlyWarningReviewed`, `GradeRulesSet`, `NormalisationApplied`, `NormalisationReverted`, `PortfolioCommented`, `PortfolioExportRequested`, `PortfolioPieceAdded`, `PortfolioPieceChanged`, `ProgressReportCreated`, `ProgressReportPublished`, `ProgressReportReviewed`, `ProgressReportUpdated`, `ReportTextDrafted`.
 - Παραδοτέα: EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio.
 - Αποδοχή: Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ.
-- Πύλη: tests/normalisation.js
+- Πύλη: tests/grades_reports.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

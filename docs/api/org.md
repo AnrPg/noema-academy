@@ -1571,7 +1571,12 @@ Output:
               "workload",
               "oral_checks",
               "exams",
-              "office"
+              "office",
+              "exam_diagnosis",
+              "early_warning",
+              "progress_reports",
+              "normalisation",
+              "portfolio"
             ]
           },
           "enabled": {
@@ -3271,7 +3276,12 @@ Input:
         "workload",
         "oral_checks",
         "exams",
-        "office"
+        "office",
+        "exam_diagnosis",
+        "early_warning",
+        "progress_reports",
+        "normalisation",
+        "portfolio"
       ]
     },
     "enabled": {
@@ -3313,7 +3323,12 @@ Output:
         "workload",
         "oral_checks",
         "exams",
-        "office"
+        "office",
+        "exam_diagnosis",
+        "early_warning",
+        "progress_reports",
+        "normalisation",
+        "portfolio"
       ]
     },
     "enabled": {

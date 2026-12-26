@@ -491,6 +491,24 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   it all.
 - **Residual:** low. **Decision:** go.
 
+### S1-MARK
+
+- **Processing:** learners' answers to a school's exams under anonymous codes, their marks (with who gave them, when, the
+  rubric levels and the history of changes), results per item and in total, the release into the gradebook, appeals by
+  learners or guardians and their decisions, and item analysis over the scripts (ADR 089).
+- **Risks:** a marker biased by knowing whose paper it is; a mark changed without trace; results shown before a person
+  released them, or to the wrong people; a learner identified through statistics of a small group; markers or teachers
+  judged by their learners' results; an appeal decided by the person who gave the mark.
+  **Measures:** the code ↔ learner link is in one table markers cannot read; the staff see names only after the reveal,
+  an early one with a reason kept and audited; marks are insert-only (row-level security grants no update or delete),
+  each change names the mark it replaces and why; final marks are locked; results reach learners and guardians only
+  through a person's release (row-level security on the script's status); appeals are reviewed by someone who did not mark
+  the answer where possible and a regrade keeps the original; item analysis shows nothing under five scripts and names no
+  learner, marker or teacher; events carry ids and counts only; erasure deletes the learner's scripts, answers, marks and
+  appeals and anonymises markers and reviewers on the rest; scripts, answers, marks and appeals are part of the learner's
+  export; the tenant's switch `exams` hides it all.
+- **Residual:** low. **Decision:** go.
+
 ### S1-OFF
 
 - **Processing:** a member of the staff's office hours and the bookings of their slots by learners, guardians (for
@@ -506,3 +524,41 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   public and never a room's or a call's link; notes and links never go into an event, a notification or an e-mail; refusals
   are audited with their rule; the tenant's switch `office` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### LX-EXAM
+
+- **Processing:** each learner's diagnosis after an exam's scores are final: per learning outcome the points on their own
+  and with support apart, the state reached, the misconceptions the distractors chosen point to, the rubric's criteria at
+  their top and low levels, the next step; drafts for the exam's staff, approved reports for the learner and their
+  guardians (ADR 090).
+- **Risks:** profiling a minor's learning from one exam; a misconception read from a slip; a report reaching a family
+  unchecked; supported performance or an accommodation counted against a learner; a diagnosis drifting from the marks it
+  reads; data kept beyond its use.
+  **Measures:** a strict check that the scores are final (S1-MARK's release by a person) before anything is worked out or
+  read; read-only access to the results (the port has no write); one wrong option is only a weak sign and two isomorph
+  families are needed for a next step; supported performance is shown apart and never decides a state, and an
+  accommodation's reason is never shown; every report is a draft only the exam's staff read until a person approves it
+  (row-level security lets the learner and guardians read approved ones only); an agent approves nothing; a regrade makes
+  the diagnosis stale and withdraws a changed approval; the learner model takes only independent evidence and only
+  through the learner's own share contract; events carry ids only; erasure deletes the learner's diagnoses and anonymises
+  the staff's names; their diagnoses are part of their export; the tenant's switch `exam_diagnosis` hides it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-GRD
+
+- **Processing:** early warnings worked out from a learner's attendance, work and grades, and the staff's reviews of them;
+  progress reports for families; normalisation runs and adjusted grades; each learner's portfolio and the staff's comments
+  (ADR 091).
+- **Risks:** profiling a learner as "at risk" in front of them, their family or other staff; a report or an AI's wording
+  reaching a family unchecked; a grade changed by an opaque model or lost; teachers judged by their learners' results;
+  portfolio pieces shown to more people than the learner chose.
+  **Measures:** warnings are worked out on request, never stored, read only by the class's staff and never by the learner,
+  the family or an agent, each with its reasons and the school's thresholds, and a person decides; no emotion inference,
+  no camera or voice; an AI's draft of a report is marked, and only a person approves and sends it to the learner and the
+  guardians who receive reports; a sent report never changes; normalisation keeps raw grades apart and unchanged, needs
+  groups of at least 5, is previewed, recorded and undoable and run only by whom the school's rules allow; no view ranks
+  teachers; each portfolio piece is read only by whom its learner chose; events carry ids only and the audit codes only;
+  erasure deletes the learner's reviews, reports, adjusted marks and portfolio and anonymises names elsewhere; reports,
+  adjusted marks and the portfolio are part of the export; each part has its tenant's switch.
+- **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
+  what each does not know). **Decision:** go.

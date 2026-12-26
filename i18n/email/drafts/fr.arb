@@ -55,6 +55,8 @@
   "email.notify.office.cancelled.body": "Un rendez-vous de permanence a été annulé. Ouvre l’application pour voir lequel et réserver un autre moment.",
   "email.notify.office.reminder.subject": "Permanence bientôt",
   "email.notify.office.reminder.body": "Tu as un rendez-vous de permanence dans moins d’un jour. Ouvre l’application pour voir quand et où.",
+  "email.notify.grades.report.subject": "Un bilan de progrès",
+  "email.notify.grades.report.body": "L’établissement t’a envoyé un bilan de progrès. Ouvre l’application pour le lire.",
   "email.notify.common.open": "Ouvrir Noema Academy",
   "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications."
 }

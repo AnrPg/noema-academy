@@ -259,17 +259,25 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   // the homework load across classes, and the oral check of authenticity (docs/adr/086)
   def('workload.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ε8'] }),
   def('oral_checks.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ε9'] }),
-  // a school's exams (docs/adr/087): the item bank, blueprints, variants, accommodations, oral and practical sheets
+  // a school's exams (docs/adr/087): the item bank, blueprints, variants, accommodations, oral and practical sheets; their
+  // marking, appeals and item analysis (docs/adr/089)
   def('exams.enabled', {
     schema: bool,
     default: true,
     levels: [P, T],
     direction: 'off_only',
     directionFrom: T,
-    codes: ['ΣΤ1', 'ΣΤ2', 'ΣΤ3', 'ΣΤ4', 'ΣΤ8'],
+    codes: ['ΣΤ1', 'ΣΤ2', 'ΣΤ3', 'ΣΤ4', 'ΣΤ5', 'ΣΤ6', 'ΣΤ7', 'ΣΤ8'],
   }),
   // office hours, their bookings and the staff's public profiles (docs/adr/088)
   def('office.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Θ4', 'Ι5'] }),
+  // the diagnosis after an exam's score is final (docs/adr/090): per learner and outcome, approved by a person
+  def('exam_diagnosis.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ30'] }),
+  // early warnings to the staff, progress reports for families, normalisation of grades, the portfolio (docs/adr/091)
+  def('early_warning.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ5'] }),
+  def('progress_reports.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ6'] }),
+  def('normalisation.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ7'] }),
+  def('portfolio.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['ΣΤ9'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

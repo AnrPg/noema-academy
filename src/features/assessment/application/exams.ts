@@ -21,8 +21,8 @@
  *    what an exam applies is sealed in the sitting by the same cipher. Without a key ring they answer
  *    dependency.unavailable (no_key).
  *  · S1-MARK's extension points: a sitting (exam id + learner id) carries the variant, the minutes and the comparability
- *    flag its responses, marks, appeals and item analysis build on; `released` below is where its release opens a
- *    learner's sheet.
+ *    flag its responses, marks, appeals and item analysis build on; a learner's sheet shows its marks once a person
+ *    released the exam's results to that learner (releasedLearners, docs/adr/089).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
@@ -68,6 +68,7 @@ import { applyTo, type Decision } from '../domain/accommodations.ts';
 import { checkBlueprint, cleanBlueprint } from '../domain/blueprint.ts';
 import { cleanContent, cleanFamily, withValues } from '../domain/items.ts';
 import { newSeed } from '../domain/seed.ts';
+import { releasedLearners } from './marking.ts';
 import {
   bankDifficulty,
   cellsMatch,
@@ -114,8 +115,6 @@ const noKey = (): NoemaError =>
 const automated = (ctx: CallContext): boolean => ctx.principal.kind === 'agent' || ctx.principal.kind === 'service';
 /** the seal's context of what an exam applied to a learner (a value moved to another sitting does not open) */
 const appliedCtx = (tenantId: string, examId: string, learnerId: string): string => `${tenantId}|${examId}|${learnerId}|applied`;
-/** S1-MARK's release: until a person releases an exam's results, a learner's sheet shows no marks */
-const released = (): boolean => false;
 
 /* ── L4-ICS's extension points: a person's exams in their calendar feed ───────────────────────────────────────────── */
 
@@ -1840,7 +1839,9 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
         ...(input.learnerId !== undefined ? { learnerId: input.learnerId } : {}),
         sheet: sh.sheet,
       });
-      return ok({ data: sheetView(e, sh.sheet, sh.criteria, sittings, marks, () => staff || released()) });
+      // S1-MARK's release: until a person releases an exam's results to a learner, their sheet shows no marks
+      const released = staff ? new Set<string>() : await releasedLearners(tx, e.tenantId, e.id);
+      return ok({ data: sheetView(e, sh.sheet, sh.criteria, sittings, marks, s => staff || released.has(s.learnerId)) });
     }),
   );
 }

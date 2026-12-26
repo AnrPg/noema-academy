@@ -87,7 +87,17 @@ import {
 } from './messaging.ts';
 import type { DueAnnouncements } from '../../ports/messaging.ts';
 import { copyExamTables, emptyExamTables, eraseExams, examsFor, exportExams, type ExamTables } from './exams.ts';
+import { copyMarkingTables, emptyMarkingTables, eraseMarking, exportMarking, markingFor, type MarkingTables } from './marking.ts';
+import {
+  copyExamDiagnosisTables,
+  emptyExamDiagnosisTables,
+  eraseExamDiagnoses,
+  examDiagnosisFor,
+  exportExamDiagnoses,
+  type ExamDiagnosisTables,
+} from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
+import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
 import type { OfficeReminders } from '../../ports/office.ts';
 import type {
   Branding,
@@ -153,7 +163,17 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables extends SsoTables, RosterTables, MessagingTables, CalendarTables, ExamTables, OfficeTables {
+interface Tables
+  extends
+    SsoTables,
+    RosterTables,
+    MessagingTables,
+    CalendarTables,
+    ExamTables,
+    MarkingTables,
+    ExamDiagnosisTables,
+    OfficeTables,
+    GradesTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -363,7 +383,10 @@ const copy = (t: Tables): Tables => ({
   ...copyMessagingTables(t),
   ...copyWorkloadTables(t),
   ...copyExamTables(t),
+  ...copyMarkingTables(t),
+  ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
+  ...copyGradesTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1697,7 +1720,18 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         Object.assign(anonymised, load.anonymised);
         // a school's exams (051_exams.sql): the learner's sittings and marks go; what the person made stays, anonymised
         {
+          // marking first (053_marking.sql): the learner's scripts, responses, scores and appeals go before their sittings
+          const m = eraseMarking(db.t, t, who, anon);
+          Object.assign(erased, m.erased);
+          Object.assign(anonymised, m.anonymised);
           const x = eraseExams(db.t, t, who, anon);
+          Object.assign(erased, x.erased);
+          Object.assign(anonymised, x.anonymised);
+        }
+        // the diagnosis after the score is final (054_exam_diagnosis.sql): the learner's diagnoses go; the maps and what the
+        // person computed or approved for others stay, anonymised
+        {
+          const x = eraseExamDiagnoses(db.t, t, who, anon);
           Object.assign(erased, x.erased);
           Object.assign(anonymised, x.anonymised);
         }
@@ -1915,6 +1949,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const life = eraseEnrolmentLife(db, t, who, anon);
           Object.assign(erased, life.erased);
           Object.assign(anonymised, life.anonymised);
+          // early warnings, progress reports, normalisation and the portfolio (055_grades_reports.sql)
+          const grades = eraseGrades(db, t, who, anon);
+          Object.assign(erased, grades.erased);
+          Object.assign(anonymised, grades.anonymised);
         }
         let made = 0;
         let revoked = 0;
@@ -2054,6 +2092,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
         reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
         ...exportEnrolmentLife(db, tenantId, s),
+        ...exportGrades(db, tenantId, s),
         // sign-in and rosters (S1-SSO): the person's cards without their secrets, and what the sources said about them
         child_credentials: t.childCredentials
           .filter(x => inT(x) && x.personId === s)
@@ -2081,9 +2120,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         guardian_messaging_rules: rows(t.guardianRules.values(), x => inT(x) && (x.guardianId === s || x.wardId === s)),
         oral_checks: rows(t.oralChecks.values(), x => inT(x) && x.learnerId === s),
         ...exportExams(t, tenantId, s),
+        ...exportMarking(t, tenantId, s),
         office_hours: rows(t.officeHours.values(), x => inT(x) && x.staffId === s),
         office_bookings: rows(t.officeBookings.values(), x => inT(x) && (x.staffId === s || x.attendeeId === s || x.bookedBy === s)),
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
+        ...exportExamDiagnoses(t, tenantId, s),
       };
       return Promise.resolve(out);
     },
@@ -3090,7 +3131,10 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyMessagingTables(),
     ...emptyWorkloadTables(),
     ...emptyExamTables(),
+    ...emptyMarkingTables(),
+    ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
+    ...emptyGradesTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3146,7 +3190,11 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             calendar: calendarFor(db, factsFor(db, person)),
             workload: workloadFor(db, factsFor(db, person)),
             exams: examsFor(db, factsFor(db, person)),
+            marking: markingFor(db, factsFor(db, person)),
+            examDiagnosis: examDiagnosisFor(db, factsFor(db, person)),
             office: officeFor(db, factsFor(db, person)),
+            grades: gradesFor(db, factsFor(db, person)),
+            portfolio: portfolioFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

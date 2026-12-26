@@ -54,6 +54,7 @@ export const DEFAULT_BODY_LIMITS: BodyLimits = { anonymous: MiB, small: MiB, per
  *   pedagogy.import_release  a whole catalogue release (the service only, its own 512 MiB)
  *   plan.import_framework    a framework of up to 2000 learning outcomes, imported whole
  *   assess.add_items         up to 100 items of an exam bank, each with its stem, options and key (S1-ASM)
+ *   assess.record_responses  up to 100 answers to an exam, each text up to 8000 characters (S1-MARK; its own 4 MiB)
  *   assign.submit            a learner's hand-in: their text and the results of every item (its own 2 MiB)
  *   learn.share_events       a batch of up to 500 learning events from the learner's device (its own 4 MiB)
  *   learn.check_tool_task    a probe line of up to 1 MiB from the learner's computer (docs/adr/083; its own 3 MiB)
@@ -62,6 +63,7 @@ export const DEFAULT_BODY_LIMITS: BodyLimits = { anonymous: MiB, small: MiB, per
  */
 export const BULK_BODY_OPERATIONS: readonly string[] = Object.freeze([
   'assess.add_items',
+  'assess.record_responses',
   'assign.submit',
   'learn.check_tool_task',
   // a school's roster: a CSV or OneRoster's CSV files (S1-SSO, docs/adr/079)

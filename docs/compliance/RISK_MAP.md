@@ -67,7 +67,10 @@ tasks here in the same way before it closes.
 | L4-ICS | no AI system | yes | low | P29 |
 | S1-ASG | no AI system | yes | medium | P26 |
 | S1-ASM | no AI system | yes | high | P27 |
+| S1-MARK | no AI system | yes | high | P30 |
 | S1-OFF | no AI system | yes | low | P28 |
+| LX-EXAM | no AI system | yes | high | P31 |
+| S1-GRD | high-risk | yes | high | P32 |
 
 ## Tasks
 
@@ -486,6 +489,24 @@ tasks here in the same way before it closes.
   proctoring (no camera, voice or emotion inference): variants and a short oral check stand in for it; every change and
   every refusal is in the audit log.
 
+### S1-MARK
+
+- **AI Act:** no AI system. Marking an exam, blind marking under codes, moderation, the release of results, appeals and
+  item analysis (ADR 089): people give every mark that needs judgement; the key marks choice items and short answers that
+  match it, a fixed rule; item analysis is classical statistics a person reads. It sits in the context of Annex III point 3
+  (evaluating learning outcomes): should a later task let a model propose marks, they come as drafts a person approves
+  and that task is classed again. No proctoring.
+- **Personal data:** yes. Each learner's answers, marks with their markers and history, results, appeals and their
+  decisions (learners may be under 18; guardians appeal for them); markers' names on their marks.
+- **Risk:** high. A wrong, biased or lost mark decides a learner's progress. Blind marking under codes (markers never read
+  which learner has which code; an early reveal needs a reason and is audited as such); a sample marked twice with a
+  disagreement threshold and an agreed mark; marks never overwritten (a change names the mark it replaces and why); marks
+  locked when final; release only by a person's call, into the gradebook; appeals within a window, reviewed by someone
+  who did not mark the answer where possible, a regrade replacing (not erasing) the mark and correcting the gradebook
+  with its reason; no figure about fewer than five learners; no figure compares markers or teachers.
+- **Oversight:** people set up, mark, moderate, finalise, reveal, release, review and decide; an agent's or a service's
+  change is refused; item flags only inform the bank's authors, who decide; every change and refusal is audited.
+
 ### S1-OFF
 
 - **AI Act:** no AI system. Office hours, booking a slot and the staff's public profiles (ADR 088): fixed rules decide
@@ -499,3 +520,38 @@ tasks here in the same way before it closes.
   an e-mail address or phone number is never shown unless switched on, and the public link never shows the call's link.
 - **Oversight:** people publish, book, cancel and choose every part; every change and every refused booking is in the audit
   log.
+
+### LX-EXAM
+
+- **AI Act:** no AI system. The diagnosis after an exam's score is final (ADR 090): fixed rules read each learner's final
+  results per learning outcome (shares of points, the distractors a staff member tagged with a misconception, rubric
+  levels); nothing is generated, predicted or inferred by a model, nobody is ranked, and no change is taken from an agent.
+  It sits in the context of Annex III point 3 (evaluating learning outcomes, steering learning): should a later task let a
+  model read responses or write the report, that task is classed again.
+- **Personal data:** yes, of minors above all. What each learner has and has not mastered per outcome, the misconceptions
+  their answers point to, whether they sat with an accommodation that changes what is measured (shown as "supported",
+  never its reason), the approving teacher's note; guardians read their ward's.
+- **Risk:** high. A label that follows a child (a misconception read from one slip, a weak result read as a fixed trait), a
+  report shown to a family before a person checked it, a diagnosis that changes or second-guesses a mark, help or an
+  accommodation counted against a learner. Nothing runs before the scores are final (a strict state check) and nothing
+  changes a mark; one wrong option is a weak sign that decides no next step (two isomorph families at least); supported
+  performance is shown apart and never decides the state; a regrade makes the old diagnosis stale and withdraws a changed
+  approval; the learner model takes only independent evidence, through the learner's own share contract.
+- **Oversight:** a person sets the map, runs the diagnosis and approves each learner's report before the learner or a
+  guardian sees it; the suggestions of next work stay the teacher's; every change and every refusal is in the audit log.
+
+### S1-GRD
+
+- **AI Act:** high-risk (Annex III point 3(b); codes Ζ5, Ζ6, Ζ7). Early warnings evaluate a learner's attendance, work and
+  grades against thresholds; an AI may draft a progress report's comment; normalisation (IRT above all) changes the grade a
+  result is read at (ADR 091). The portfolio (ΣΤ9) uses no AI.
+- **Personal data:** yes. Attendance, work and grades read for warnings, the staff's reviews and notes; progress reports
+  and who they went to; adjusted grades; a learner's portfolio pieces, their notes and links, and the staff's comments.
+- **Risk:** high. A learner labelled by a warning or a report, a family reading what the staff did not approve, a grade
+  changed unfairly or opaquely by a model, teachers compared by their learners' results. Warnings are suggestions to the
+  class's staff only, with their reasons, reviewed by a person; reports reach the family only when a person sends them, an
+  AI's draft marked so; normalisation keeps every raw grade, is previewed, recorded and undoable, never compares groups
+  under 5 and never ranks a teacher.
+- **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
+  normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
+  audit log.
