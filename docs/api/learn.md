@@ -475,6 +475,33 @@ Output:
       ],
       "additionalProperties": false,
       "description": "a published grade: the pack its checks were read from"
+    },
+    "saved": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "the home-relative path of the task’s main target (a .blend, a capture)"
+        },
+        "at": {
+          "type": "string",
+          "description": "when that file was saved (ISO 8601), as its probe read it"
+        },
+        "problem": {
+          "enum": [
+            "missing",
+            "unreadable",
+            "too-big"
+          ],
+          "description": "the file could not be read: missing (not saved yet), unreadable (not a file of the program), too-big"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "description": "a Blender or Wireshark task (blender@1, wireshark@1): the saved file its image’s probe read, so the device can say “Checked <file> as saved at <time>” (the live program is never read)"
     }
   },
   "required": [

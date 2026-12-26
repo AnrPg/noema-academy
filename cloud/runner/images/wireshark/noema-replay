@@ -10,10 +10,15 @@ type) with the time of the replay, so the capture looks live.
 The extcap protocol (Wireshark Developer's Guide, "Extcap: Developer Guide"; doc/extcap_example.py):
   --extcap-interfaces [--extcap-version=X]          extcap {version}{help} + one `interface {value}{display}` per file
   --extcap-interface I --extcap-dlts                one `dlt {number}{name}{display}`: the file's link type
-  --extcap-interface I --extcap-config              the arguments: --speed, --loop, --max-gap
+  --extcap-interface I --extcap-config              the arguments: --speed, --loop, --max-gap (that capture filters are not
+                                                    supported is said by the help file and the tooltips, not by an
+                                                    argument: review P15)
   --extcap-interface I --capture --fifo F [--extcap-capture-filter X] [args]
 Capture filters are not supported (the replay has no BPF): a capture with one fails with a message saying so; use a
 display filter. The pcap reader is the probe's (/opt/noema/probe/wireshark_probe.py), stdlib only.
+
+The replay never floods Wireshark, which keeps every packet in memory (review P14): at most MAX_PPS packets a second,
+whatever the speed and the longest pause, and a loop waits at least LOOP_PAUSE_S before it starts again.
 """
 import argparse
 import os
@@ -42,6 +47,10 @@ DLT_NAMES = {0: 'NULL', 1: 'EN10MB', 101: 'RAW', 105: 'IEEE802_11', 113: 'LINUX_
              228: 'IPV4', 229: 'IPV6', 276: 'LINUX_SLL2'}
 
 ERR_ARG, ERR_IFACE, ERR_FIFO, ERR_FILTER, ERR_FILE = 1, 2, 3, 4, 5
+# the replay's floor (review P14): at most this many packets a second, and this pause between two rounds of a loop
+MAX_PPS = 2000
+LOOP_PAUSE_S = 0.1
+NO_FILTERS = 'Capture filters are not supported by Lesson traffic: leave it empty and use a display filter'
 
 
 def live_dir():
@@ -101,14 +110,13 @@ def extcap_dlts(iface):
 
 
 def extcap_config():
+    # no text field for the note (review P15): the sentence is in the tooltips and the help file
     print('arg {number=0}{call=--speed}{display=Speed}{tooltip=Replay speed: 1 = the original gaps between packets, '
-          '2 = twice as fast}{type=double}{range=0.1,100}{default=1}')
+          '2 = twice as fast. %s.}{type=double}{range=0.1,100}{default=1}' % NO_FILTERS)
     print('arg {number=1}{call=--loop}{display=Loop}{tooltip=Start again from the first packet at the end of the file}'
           '{type=boolflag}{default=false}')
     print('arg {number=2}{call=--max-gap}{display=Longest pause (s)}{tooltip=A longer gap between two packets is '
           'shortened to this many seconds}{type=double}{range=0,60}{default=5}')
-    print('arg {number=3}{call=--note}{display=Note}{tooltip=Capture filters are not supported by Lesson traffic: '
-          'use a display filter}{type=string}{default=Capture filters are not supported; use a display filter}')
     return 0
 
 
@@ -155,9 +163,9 @@ def capture(iface, fifo, speed, loop, max_gap, cfilter, count=None):
             for ts, _lt, data in frames:
                 if prev is not None:
                     gap = max(0.0, (ts - prev) / 1e9)
-                    gap = min(gap, max_gap) / speed
-                    if gap > 0:
-                        time.sleep(gap)
+                    # never faster than MAX_PPS (review P14: a loop with no pause would fill Wireshark's memory)
+                    gap = max(min(gap, max_gap) / speed, 1.0 / MAX_PPS)
+                    time.sleep(gap)
                 prev = ts
                 out.write(record(time.time_ns(), data))
                 sent += 1
@@ -165,7 +173,7 @@ def capture(iface, fifo, speed, loop, max_gap, cfilter, count=None):
                     return 0
             if not loop:
                 return 0
-            time.sleep(min(1.0, max_gap) / speed)
+            time.sleep(max(LOOP_PAUSE_S, min(1.0, max_gap) / speed))
     except BrokenPipeError:
         return 0  # Wireshark stopped the capture
     finally:
@@ -196,7 +204,7 @@ def main(argv):
     ap.add_argument('--speed', type=float, default=1.0)
     ap.add_argument('--loop', action='store_true')
     ap.add_argument('--max-gap', type=float, default=5.0)
-    ap.add_argument('--note', default='')
+    ap.add_argument('--note', default='')  # an argument of version 1.0 that a saved preference may still pass: ignored
     ap.add_argument('--count', type=int, help='stop after this many packets (tests)')
     args, _unknown = ap.parse_known_args(argv)
     if args.extcap_interfaces:

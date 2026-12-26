@@ -307,5 +307,11 @@ docs/adr/074 records the decisions; here is what they ask of whoever builds and 
   open and 45 s for the check; the 160 s above are no longer enough.
 - **The quota**: `components/quota` counts desktops of 3 CPUs and 4 GB; lower `NOEMA_RUNNER_MAX_WORKSPACES` where the nodes
   cannot hold that many Blender desktops at once.
+  `NOEMA_RUNNER_MAX_BLENDER` (default 4) caps the Blender desktops one runner holds at once, within
+  `NOEMA_RUNNER_MAX_WORKSPACES`; past it an open is `runner.busy` (retryable). The quota is sized for it: at the defaults
+  (8 runs, 20 workspaces of which 4 Blender desktops, 5 test desktops, the runner) `requests.cpu` 66, `requests.memory`
+  70 Gi, `limits.cpu` 68, `limits.memory` 72 Gi, ephemeral storage 36 Gi, 40 pods and 80 ConfigMaps; the LimitRange lets
+  one container ask for at most 3 CPUs and 4 Gi (a Blender desktop). Lower `NOEMA_RUNNER_MAX_BLENDER` with the quota where
+  the nodes are smaller (each Blender desktop: 3 CPUs, 4 Gi, 4 Gi of ephemeral storage).
 - **Starting files in storage**: publishing puts each at `noema-public/<owner>/<subject>/tool-files/<sha256>`; the API reads
   them from `NOEMA_PACKS_URL` and keeps an LRU of 512 MB in memory.

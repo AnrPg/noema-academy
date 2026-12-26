@@ -15085,6 +15085,26 @@
   "@engine.act.tool.desk.fileBroken": {
     "description": "Error of Check my work in a Blender or Wireshark task: the program's reading of the saved file gave nothing that can be graded (workspace.probe: its output cut or unreadable). 'the program' is the streamed program (Blender, Wireshark)."
   },
+  "engine.act.tool.desk.savedAt": "Checked {file} as saved at {time}.",
+  "@engine.act.tool.desk.savedAt": {
+    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task (phase 5, Q2 A): which saved file the check read ({file}: its path under the learner's home, e.g. mug.blend, never translated) and when it was saved ({time}: a short local time, or a date and time on another day). Shaded when that save is more than 10 minutes older than the check."
+  },
+  "engine.act.tool.desk.savedTip": "Checks read the file on disk, not the program window. Changes you have not saved are not seen: save in the program, then check again.",
+  "@engine.act.tool.desk.savedTip": {
+    "description": "Tooltip of the 'Checked … as saved at …' line: a check reads the saved file only, never the live program (Blender, Wireshark)."
+  },
+  "engine.act.tool.desk.notSaved": "We found no saved {file}. Save it in the program, then check again.",
+  "@engine.act.tool.desk.notSaved": {
+    "description": "Line at the top of the result of Check my work in a Blender or Wireshark task when the task's main file ({file}: its path under the learner's home, never translated) is not there: the learner has not saved it yet (or saved it under another name)."
+  },
+  "engine.act.tool.desk.probeTooBig": "Your saved work is too large to check here. Remove what the task does not need, save, then check again.",
+  "@engine.act.tool.desk.probeTooBig": {
+    "description": "Error of Check my work in a Blender or Wireshark task: the reading of the saved file was too large (workspace.probe, reason truncated), or the main file is over the size the check reads. 'the task' is the exercise."
+  },
+  "engine.act.tool.desk.probeFailed": "Your saved work could not be checked on our server. Check again in a moment; if it keeps happening, tell the course’s author.",
+  "@engine.act.tool.desk.probeFailed": {
+    "description": "Error of Check my work in a Blender or Wireshark task: the server's reading of the saved files failed in a way saving again does not mend (workspace.probe: no reading, or one that cannot be read)."
+  },
   "engine.act.tool.desk.phoneBanner": "View only on a phone. Open the task on a larger screen to work in it.",
   "@engine.act.tool.desk.phoneBanner": {
     "description": "Banner above the picture on a phone (narrow screen): no input reaches the program."

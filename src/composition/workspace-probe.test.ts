@@ -2,13 +2,20 @@
 /** Phase 5 on the runner (docs/adr/072 "Phase 5"): a desktop opens its task's file and waits for the uploads; an upload checks
     its sha256 and the last one writes ~/.noema/uploaded; the probe of an image with a probe of its own runs both probes with
     two nonces and the targets as argv, merges the parts, and refuses a cut, missing or doubled line; the targets are checked
-    again on the runner; the common probe hashes a desktop's files. Then the runner's routes: the probe body and PUT files. */
+    again on the runner; the common probe hashes a desktop's files (the checked ones first, then by path: review P11). The image's
+    own probe runs only for its parts (review P4), and Blender's without targets still answers (review P3). Then the runner's
+    routes: the probe body and PUT files, whose signature is checked before any of its body is read (review P6). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { ownerKey, parseProbe, probeCommand, UPLOADED_MARK, WORKSPACE_HOME } from '../contracts/workspaces.ts';
+import { ownerKey, parseProbe, PROBE_SCRIPT, probeCommand, UPLOADED_MARK, WORKSPACE_HOME, WORKSPACE_LIM } from '../contracts/workspaces.ts';
+import { SIGNATURE_HEADER } from '../adapters/runner-http/signature.ts';
 import { memoryWorkspaces } from '../adapters/memory/workspaces.ts';
 import type { ExecResult } from '../ports/workspaces.ts';
 import { createWorkspaceManager } from '../features/code-runner/application/workspaces.ts';
@@ -203,9 +210,137 @@ test('the runner’s routes: the probe’s targets in its signed body, a file by
     assert.ok(p.ok, p.ok ? '' : p.error.message);
     assert.equal(p.value.blender?.['main'], 'mug.blend');
     const huge = await runner.probe(a.value.id, ME, {
-      targets: { targets: Array.from({ length: 8 }, (_, i) => `${String(i)}${'m'.repeat(1100)}.blend`) },
+      targets: { targets: Array.from({ length: 8 }, (_, i) => `${String(i)}${'m'.repeat(2100)}.blend`) },
     });
     assert.ok(!huge.ok, 'a probe body over its cap is refused');
+  } finally {
+    await service.workspaces.closeAll();
+    srv.closeAllConnections();
+    await new Promise<void>(r => {
+      srv.close(() => {
+        r();
+      });
+    });
+  }
+});
+
+test('review P3, P4: Blender’s probe without targets still runs (nonce only); a check of files.* alone runs no image probe', async () => {
+  const seen: (readonly string[])[] = [];
+  const { manager } = setup(argv => {
+    seen.push(argv);
+    if (argv[0] === '/opt/noema/probe/blender')
+      return { stdout: `NOEMA-PROBE ${argv[1] ?? ''} ${JSON.stringify({ main: null, files: [], renders: [{ path: 'renders/a.png' }] })}` };
+    return { stdout: `${N1}\tF\tf\t12\tmug.blend\0`, exitCode: 0 };
+  });
+  const a = await manager.open({ owner: ME, activity: 'blender-first-mug', image: 'blender' });
+  assert.ok(a.ok);
+  const p = await manager.probe(a.value.id, ME);
+  assert.ok(p.ok, p.ok ? '' : `${p.error.code} ${p.error.message}`);
+  assert.deepEqual(
+    seen.find(c => c[0] === '/opt/noema/probe/blender'),
+    ['/opt/noema/probe/blender', N2],
+    'no targets: the nonce alone',
+  );
+  assert.equal(p.value.blender?.['main'], null, 'no main file');
+  seen.length = 0;
+  const files = await manager.probe(a.value.id, ME, { parts: ['files'] });
+  assert.ok(files.ok);
+  assert.equal(seen.filter(c => c[0] === '/opt/noema/probe/blender').length, 0, 'files.* alone: no second Blender');
+  assert.equal(files.value.blender, undefined);
+  seen.length = 0;
+  assert.ok((await manager.probe(a.value.id, ME, { parts: ['files', 'blender'], targets: { targets: ['mug.blend'] } })).ok);
+  assert.equal(seen.filter(c => c[0] === '/opt/noema/probe/blender').length, 1);
+  for (const bad of [{ parts: ['../x'] }, { hashFirst: ['../x'] }, { hashFirst: Array.from({ length: 17 }, (_, i) => `f${String(i)}`) }]) {
+    const r = await manager.probe(a.value.id, ME, bad);
+    assert.ok(!r.ok && r.error.code === 'input.invalid', JSON.stringify(bad).slice(0, 60));
+  }
+});
+
+test('review P11: the common probe hashes the checked files first, then the others by path; past the budget a file has sha256 null', () => {
+  const home = mkdtempSync(join(tmpdir(), 'noema-p11-'));
+  try {
+    // seven files of 10 MB (sparse) are 70 MB, past the probe's 64 MB: which ones are hashed must not depend on the folder
+    const names = ['g.bin', 'c.bin', 'a.bin', 'f.bin', 'b.bin', 'e.bin', 'd.bin'];
+    for (const f of names) {
+      writeFileSync(join(home, f), '');
+      truncateSync(join(home, f), WORKSPACE_LIM.hashFileBytes);
+    }
+    const script = PROBE_SCRIPT.split(WORKSPACE_HOME).join(home);
+    const run = (first: readonly string[]) => {
+      const argv = probeCommand(N1, { hash: true, hashFirst: first });
+      const out = execFileSync(
+        '/bin/bash',
+        [...argv.slice(1, argv.indexOf(PROBE_SCRIPT)), script, ...argv.slice(argv.indexOf(PROBE_SCRIPT) + 1)],
+        {
+          maxBuffer: 1 << 20,
+        },
+      ).toString('utf8');
+      return Object.fromEntries(parseProbe(out, N1).files.map(f => [f.path, f.sha256 === null ? null : f.sha256 ? 'hash' : 'none']));
+    };
+    assert.deepEqual(run([]), {
+      'a.bin': 'hash',
+      'b.bin': 'hash',
+      'c.bin': 'hash',
+      'd.bin': 'hash',
+      'e.bin': 'hash',
+      'f.bin': 'hash',
+      'g.bin': null,
+    });
+    const first = run(['g.bin']);
+    assert.equal(first['g.bin'], 'hash', 'the checked file first');
+    assert.equal(first['f.bin'], null, 'then the others by path, until the budget');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('review P6: an upload whose signature is wrong is refused before its body is read, and holds no upload slot', async () => {
+  const SECRET = 'test-only-runner-key-'.padEnd(40, 'k');
+  let n = 0;
+  const service = createRunnerService(
+    { NOEMA_RUNNER_SECRET: SECRET },
+    { workspaces: memoryWorkspaces(), log: () => undefined, newId: () => `id${String(++n)}` },
+  );
+  const srv = createServer((req, res) => {
+    service.handle(req, res);
+  });
+  await new Promise<void>(r => srv.listen(0, '127.0.0.1', r));
+  const port = (srv.address() as AddressInfo).port;
+  try {
+    // five slow uploads with a fresh-looking but wrong signature, each announcing 32 MB and sending 1 KB, then nothing
+    const answers = await Promise.all(
+      Array.from(
+        { length: 5 },
+        () =>
+          new Promise<number>((resolve, reject) => {
+            const req = request({
+              host: '127.0.0.1',
+              port,
+              method: 'PUT',
+              path: `/v1/workspaces/${'a'.repeat(20)}/files?owner=${ME}&path=mug.blend&sha256=${'c'.repeat(64)}`,
+              headers: {
+                [SIGNATURE_HEADER]: `t=${String(Math.floor(Date.now() / 1000))},v1=${'0'.repeat(64)}`,
+                'content-type': 'application/octet-stream',
+                'content-length': String(WORKSPACE_LIM.blobBytes),
+              },
+            });
+            req.on('response', res => {
+              res.resume();
+              resolve(res.statusCode ?? 0);
+            });
+            req.on('error', reject);
+            req.write(new Uint8Array(1024));
+          }),
+      ),
+    );
+    for (const status of answers) assert.equal(status, 401, 'refused at once, the body unread');
+    // a real upload still finds a slot
+    const runner = workspacesHttp({ url: `http://127.0.0.1:${String(port)}`, secret: SECRET, now: Date.now });
+    const a = await runner.open({ owner: ME, activity: 'blender-first-mug', image: 'blender', uploads: 1 });
+    assert.ok(a.ok);
+    const bytes = new Uint8Array([1, 2, 3]);
+    const up = await runner.upload(a.value.id, ME, { path: 'mug.blend', sha256: sha(bytes), bytes });
+    assert.ok(up.ok, up.ok ? '' : up.error.message);
   } finally {
     await service.workspaces.closeAll();
     srv.closeAllConnections();

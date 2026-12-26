@@ -59,7 +59,8 @@ const object: Shape = {
     scale: 'nums',
     dimensions: 'nums',
     hidden: 'bool',
-    materials: { list: 'str', max: BLENDER_LIM.slots },
+    // the material slots in their order (slot 0 first: review P18)
+    materials: { list: 'str', max: BLENDER_LIM.slots, ordered: true },
     modifiers: { list: modifier, max: BLENDER_LIM.modifiers },
     mesh: { obj: { vertices: 'int', edges: 'int', faces: 'int', uvLayers: 'int', shadeSmooth: 'bool' } },
     light: { obj: { type: 'str', energy: 'num', color: 'nums' } },

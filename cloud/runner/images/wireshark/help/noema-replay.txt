@@ -9,5 +9,7 @@ Options (the gear next to the interface):
   Loop             start again from the first packet at the end of the file
   Longest pause    a longer gap between two packets is shortened to this many seconds
 
+The replay sends at most 2,000 packets a second, and a loop pauses at least 0.1 s before it starts again.
+
 Capture filters are not supported: the replay has no packet filter. Leave the capture filter empty and use a display
 filter (the bar above the packet list) instead.

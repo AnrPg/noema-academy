@@ -1,8 +1,10 @@
 /// <reference types="node" />
-/** Phase 5 (docs/adr/072 "Phase 5"): code.open_workspace of a published Blender or Wireshark task reads its starting files
-    (workspace.blobs) from the published pack before it opens anything, opens the desktop with the file its program opens and
-    how many files follow, uploads them (runner.busy tried again), closes a desktop whose files could not be uploaded, and
-    uploads nothing into a workspace that was open already. The tools and their images come from TOOL_CATALOG. */
+/** Phase 5 (docs/adr/072 "Phase 5"): code.open_workspace of a published Blender or Wireshark task opens the desktop with
+    the file its program opens and how many files follow, then reads its starting files (workspace.blobs) from the published
+    pack (after the policy and rate checks, and only for a desktop that needs them: review P9) and uploads them (runner.busy
+    tried again, all within UPLOAD_BUDGET_MS: review P10), closes a desktop whose files could not be read or uploaded, uploads
+    nothing into a workspace that was open already with all its files, and sends them again to one whose uploads were cut
+    (review P8). The tools and their images come from TOOL_CATALOG. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NoemaError } from '../kernel/errors.ts';
@@ -10,6 +12,7 @@ import { err } from '../kernel/result.ts';
 import { sha256Hex } from '../kernel/bytes.ts';
 import { defaultRegistry } from '../contracts/operations/index.ts';
 import type { WorkspaceRunner } from '../ports/workspaces.ts';
+import type { RateLimiter } from '../ports/rate-limit.ts';
 import { memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { memoryToolTasks } from '../adapters/memory/tool-tasks.ts';
@@ -57,7 +60,19 @@ const PACK = {
   },
 };
 
-function setup(o: { busy?: number; failUpload?: boolean; files?: boolean } = {}) {
+function setup(
+  o: {
+    busy?: number;
+    failUpload?: boolean;
+    files?: boolean;
+    /** the uploads after this many fail, and the close that follows fails too (the open's uploads were cut: review P8) */
+    cutAfter?: number;
+    /** each upload takes this long on the clock (review P10) */
+    uploadMs?: number;
+    desktopLimiter?: RateLimiter;
+    desktops?: 'off' | 'published' | 'all';
+  } = {},
+) {
   let n = 0;
   let clock = 1_798_100_000_000;
   const now = (): number => clock;
@@ -65,7 +80,10 @@ function setup(o: { busy?: number; failUpload?: boolean; files?: boolean } = {})
   const opened: Parameters<WorkspaceRunner['open']>[0][] = [];
   const uploads: string[] = [];
   const closed: string[] = [];
+  const timeouts: (number | undefined)[] = [];
   let busy = o.busy ?? 0;
+  let cut = o.cutAfter;
+  let failClose = o.cutAfter !== undefined;
   const runner: WorkspaceRunner = {
     ...mem,
     open(input) {
@@ -74,9 +92,19 @@ function setup(o: { busy?: number; failUpload?: boolean; files?: boolean } = {})
     },
     close(id, owner) {
       closed.push(id);
+      if (failClose) {
+        failClose = false;
+        return Promise.resolve(err(new NoemaError('runner.unavailable', 'the runner went away', { retryable: true })));
+      }
       return mem.close(id, owner);
     },
-    upload(id, owner, f) {
+    upload(id, owner, f, opts) {
+      timeouts.push(opts?.timeoutMs);
+      if (o.uploadMs) clock += o.uploadMs;
+      if (cut !== undefined && uploads.length >= cut) {
+        cut = undefined;
+        return Promise.resolve(err(new NoemaError('dependency.timeout', 'the API stopped', { retryable: true })));
+      }
       if (busy > 0) {
         busy--;
         return Promise.resolve(err(new NoemaError('runner.busy', 'busy', { retryable: true })));
@@ -100,6 +128,8 @@ function setup(o: { busy?: number; failUpload?: boolean; files?: boolean } = {})
     newId: () => `ev${String(++n)}`,
     published: memoryToolTasks({ [`${PUBLISHER}/three-d`]: PACK }),
     ...(o.files === false ? {} : { toolFiles: files }),
+    ...(o.desktopLimiter ? { desktopLimiter: o.desktopLimiter } : {}),
+    ...(o.desktops ? { desktops: o.desktops } : {}),
     sleep: ms => {
       waits.push(ms);
       clock += ms;
@@ -108,7 +138,7 @@ function setup(o: { busy?: number; failUpload?: boolean; files?: boolean } = {})
   });
   const open = (activityId: string) =>
     bus.call('code.open_workspace', { activityId, publisher: PUBLISHER, subject: 'three-d', kind: 'desktop' }, me);
-  return { open, mem, opened, uploads, closed, waits, files, tick: (ms: number) => (clock += ms) };
+  return { open, mem, opened, uploads, closed, waits, files, timeouts, tick: (ms: number) => (clock += ms) };
 }
 
 test('a Blender task: its files are read, the desktop opened with its file and count, then the files uploaded', async () => {
@@ -143,11 +173,14 @@ test('a Wireshark task opens the wireshark image with its capture; a task withou
   assert.equal(s.opened.at(1)?.open, undefined);
 });
 
-test('a file that cannot be read opens nothing; an image the tool may not name is no task; no file source refuses', async () => {
+test('a file that cannot be read closes the desktop; an image the tool may not name is no task; no file source refuses', async () => {
   const s = setup();
   const r = await s.open('missing');
   assert.ok(!r.ok && r.error.code === 'input.constraint' && r.error.params.rule === 'workspace.published');
-  assert.equal(s.opened.length, 0, 'nothing opened');
+  // the files are read after the open (review P9): the desktop that cannot have them is closed, never handed out
+  assert.equal(s.opened.length, 1);
+  assert.deepEqual(s.closed.length, 1, 'the desktop is closed');
+  assert.equal(s.uploads.length, 0);
   const w = await s.open('wrong-image');
   assert.ok(!w.ok && w.error.params.reason === 'no-task');
   const none = await setup({ files: false }).open('mug');
@@ -169,4 +202,60 @@ test('runner.busy is tried again with growing waits; a failed upload closes the 
   assert.ok(!gaveUp.ok && gaveUp.error.code === 'runner.busy');
   assert.ok(always.waits.reduce((a, b) => a + b, 0) <= 90_000);
   assert.equal(always.closed.length, 1);
+});
+
+test('review P9: a refused open (rate, policy) and a reused desktop with all its files read no published file', async () => {
+  const no: RateLimiter = {
+    policy: { name: 'desktops', limit: 6, windowSec: 3600 },
+    take: () => Promise.resolve({ allowed: false, remaining: 0, resetSec: 60 }),
+  };
+  const limited = setup({ desktopLimiter: no });
+  const r = await limited.open('mug');
+  assert.ok(!r.ok && r.error.code === 'rate.limited');
+  assert.equal(limited.files.asked(), 0, 'no blob read for a refused open');
+  assert.equal(limited.opened.length, 0);
+  const off = setup({ desktops: 'off' });
+  const o = await off.open('mug');
+  assert.ok(!o.ok && o.error.params.rule === 'workspace.desktops');
+  assert.equal(off.files.asked(), 0);
+  const s = setup();
+  assert.ok((await s.open('mug')).ok);
+  assert.equal(s.files.asked(), 2);
+  s.tick(1_000);
+  const again = await s.open('mug');
+  assert.ok(again.ok && (again.value.data as { reused: boolean }).reused);
+  assert.equal(s.files.asked(), 2, 'a reused desktop with its files reads none again');
+});
+
+test('review P8: a desktop whose uploads were cut is reused and sent its files again; the runner keeps what it had', async () => {
+  const s = setup({ cutAfter: 1 });
+  const first = await s.open('mug');
+  assert.ok(!first.ok && first.error.code === 'dependency.timeout');
+  assert.equal(s.closed.length, 1, 'the close was asked, and failed');
+  assert.deepEqual(s.uploads, ['mug.blend']);
+  s.tick(1_000);
+  const again = await s.open('mug');
+  assert.ok(again.ok, again.ok ? '' : again.error.message);
+  const data = again.value.data as { workspaceId: string; reused: boolean; workspace: { uploadsPending?: number } };
+  assert.equal(data.reused, true);
+  // both sent again; the one it had is answered ok, the missing one is put
+  assert.deepEqual(s.uploads, ['mug.blend', 'mug.blend', 'tex/wood.png']);
+  const held = s.mem.held(data.workspaceId);
+  assert.equal(held?.uploaded.size, 2);
+  assert.equal(held.state.uploadsPending, undefined, 'nothing pending any more');
+  // and a third open uploads nothing
+  s.tick(1_000);
+  assert.ok((await s.open('mug')).ok);
+  assert.equal(s.uploads.length, 3);
+});
+
+test('review P10: each upload is bounded by what is left of the budget; past it the desktop is closed (dependency.timeout)', async () => {
+  const slow = setup({ uploadMs: 50_000 });
+  assert.ok((await slow.open('mug')).ok);
+  assert.deepEqual(slow.timeouts, [90_000, 40_000], 'the second upload gets what is left');
+  const s = setup({ uploadMs: 100_000 });
+  const r = await s.open('mug');
+  assert.ok(!r.ok && r.error.code === 'dependency.timeout' && r.error.retryable);
+  assert.equal(s.closed.length, 1, 'the desktop is closed');
+  assert.equal(s.timeouts.length, 1, 'no upload is started past the budget');
 });

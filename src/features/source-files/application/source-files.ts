@@ -382,7 +382,9 @@ export function createSourceFiles(d: SourceFilesDeps) {
 
   /** A pack's tool tasks' starting files (phase 5: workspace.blobs), for publishing: from the account's folder
       (packs/<subject>/activities/<id>/files/<path>) or the site the pack came from, each checked by its size and sha256; one
-      that cannot be had is reported and left out (the published task then cannot be opened, and says so). */
+      that cannot be had is reported and left out (the published task then cannot be opened, and says so).
+      Review P2: when any is left out, forSharing with tools refuses (files.tool_missing, naming them): a course is never
+      published without a starting file its tasks open. */
   async function toolFilesForSharing(acc: string, pack: PackLike, o: { readonly base?: string | null } = {}) {
     const files: Array<{ srcId: string; blob: Blob; name: string; type: string; tool: string }> = [],
       missing: string[] = [];
@@ -424,7 +426,18 @@ export function createSourceFiles(d: SourceFilesDeps) {
         if (rec?.blob) out.push({ srcId: src, blob: rec.blob, name: rec.name || m.name, type: rec.type || m.type || '' });
       }
     if (o.pack) out.push(...(await activityFilesForSharing(acc, o.pack, { base: o.base ?? null })).files);
-    if (o.pack && o.tools) out.push(...(await toolFilesForSharing(acc, o.pack, { base: o.base ?? null })).files);
+    if (o.pack && o.tools) {
+      const t = await toolFilesForSharing(acc, o.pack, { base: o.base ?? null });
+      if (t.missing.length) {
+        const files = t.missing.join(', ');
+        throw new NoemaError(
+          'files.tool_missing',
+          `These starting files of the course’s tasks could not be read, so it was not published: ${files}. Publish again in a moment; if it keeps happening, upload the course again with its files.`,
+          { params: { files } },
+        );
+      }
+      out.push(...t.files);
+    }
     return out;
   }
 

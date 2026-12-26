@@ -177,7 +177,7 @@ export interface ToolBlob {
   readonly sha256: string;
   readonly bytes: number;
 }
-const BLOB_PATH = /^(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)*$/;
+const BLOB_PATH = /^(?!\.noema(?:\/|$))(?!.*(?:^|\/)\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)*$/;
 /** The pack's tool tasks' starting files (each sha256 once). */
 export const toolBlobs = (p: PackLike | null | undefined): ToolBlob[] => {
   const out: ToolBlob[] = [];

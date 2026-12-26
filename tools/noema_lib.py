@@ -220,7 +220,10 @@ def _tool_blobs(sdir, aid, a, probs):
         if size > TOOL_BLOB_BYTES:
             probs.append(f"ERROR activity {aid}: {where} is {size} bytes, more than {TOOL_BLOB_BYTES >> 20} MB"); continue
         total += size
-        blobs[path] = {"sha256": hashlib.sha256(open(f, "rb").read()).hexdigest(), "bytes": size}
+        h = hashlib.sha256()
+        with open(f, "rb") as fh:  # streamed and closed (review P19)
+            for chunk in iter(lambda: fh.read(1 << 20), b""): h.update(chunk)
+        blobs[path] = {"sha256": h.hexdigest(), "bytes": size}
     if len(blobs) > TOOL_BLOBS: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {len(blobs)} files, at most {TOOL_BLOBS}")
     if total > TOOL_BLOBS_BYTES: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {total} bytes, at most {TOOL_BLOBS_BYTES >> 20} MB in all")
     for p in blobs:

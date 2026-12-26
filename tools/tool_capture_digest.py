@@ -3,8 +3,9 @@
 
     python3 tools/tool_capture_digest.py <capture> ["<display filter>"] [--json]
 
-With a filter, tshark keeps the frames it matches (`tshark -n -r <capture> -Y <filter> -w <tmp>`, as Wireshark's
-File ▸ Export Specified Packets ▸ Displayed does), then the digest is computed on what it wrote; without one, on the
+With a filter, tshark keeps the frames it matches (`tshark -n -2 -r <capture> -Y <filter> -w <tmp>`, as Wireshark's
+File ▸ Export Specified Packets ▸ Displayed does: two passes, so fields that need later frames, such as http.response_in,
+match as in the window; review P1), then the digest is computed on what it wrote; without one, on the
 capture itself. The digest is the probe's (cloud/runner/images/wireshark/probe/wireshark_probe.py, loaded here by its
 path, so both compute the same thing with the same code): sha256 over the sorted sha256 values of the frames' captured
 bytes, joined by newlines. It ignores the file format (pcap or pcapng, µs or ns, gzip), timestamps, frame order and
@@ -46,7 +47,7 @@ def filtered(path, flt, tshark=None):
     with tempfile.TemporaryDirectory(prefix='noema-digest-') as d:
         out = os.path.join(d, 'out.pcapng')
         env = dict(os.environ, HOME=d, XDG_CONFIG_HOME=d)
-        p = subprocess.run(tshark + ['-n', '-r', path, '-Y', flt, '-w', out], capture_output=True, env=env,
+        p = subprocess.run(tshark + ['-n', '-2', '-r', path, '-Y', flt, '-w', out], capture_output=True, env=env,
                            stdin=subprocess.DEVNULL, timeout=120)
         if p.returncode != 0:
             raise RuntimeError(p.stderr.decode('utf-8', 'replace').strip() or 'tshark failed')

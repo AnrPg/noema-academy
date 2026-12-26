@@ -7,7 +7,7 @@
  */
 import { TOOL_CATALOG, type ToolDescriptor } from '../../contracts/tool-task.ts';
 import type { Tool } from '../../ports/tool.ts';
-import { workspaceProbeTool, type WorkspaceToolDeps } from '../terminal/tool.ts';
+import { workspaceProbeTool, type WorkspaceToolDeps } from '../workspace-probe/tool.ts';
 
 export function blenderTool(d: WorkspaceToolDeps): Tool {
   // the targets without dissections (Blender's probe takes none)

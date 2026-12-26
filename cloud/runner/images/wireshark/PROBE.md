@@ -28,7 +28,7 @@ python3 (`-I -S`), stdlib only, the probe's reader. It speaks Wireshark's extcap
 |---|---|
 | `--extcap-interfaces [--extcap-version=X]` | `extcap {version=1.0}{display=…}{help=file:///opt/noema/wireshark/noema-replay.txt}`, then `interface {value=noema-replay-<file>}{display=Lesson traffic: <file>}` for each file of `~/captures/live/` (`.pcapng`, `.pcap`, `.cap`, `.pcapng.gz`, `.pcap.gz`; names of `[A-Za-z0-9._+-]`, regular files, not links; at most 16, sorted) |
 | `--extcap-interface I --extcap-dlts` | `dlt {number=<the file's link type>}{name=EN10MB…}{display=…}` |
-| `--extcap-interface I --extcap-config` | `--speed` (double 0.1–100, default 1), `--loop` (boolflag), `--max-gap` (double 0–60 s, default 5: a longer pause between two packets is shortened to it), `--note` (a string whose default says that capture filters are not supported) |
+| `--extcap-interface I --extcap-config` | `--speed` (double 0.1–100, default 1), `--loop` (boolflag), `--max-gap` (double 0–60 s, default 5: a longer pause between two packets is shortened to it), no other argument: that capture filters are not supported is in the Speed tooltip and the help file (review P15; `--note` of version 1.0 is still accepted and ignored). At most 2,000 packets a second and a pause of at least 0.1 s between loops (review P14) |
 | `--extcap-interface I --capture --fifo F [--extcap-capture-filter X] [options]` | writes a pcap stream (nanosecond, little endian, the file's link type) to the fifo: each packet after its original gap ÷ speed, stamped with the time of the replay; with `--loop` again from the start; ends at the end of the file, when Wireshark closes the fifo or on SIGTERM |
 
 A non-empty capture filter makes the capture fail (exit 4) with "Lesson traffic does not support capture filters … use a
@@ -50,12 +50,19 @@ tests. Wireshark lists the interfaces when it starts: a file added later shows a
   one goes to `problems[]`. Targets ending in a capture extension (`.pcapng .pcap .cap .pcapng.gz .pcap.gz .ntar`) are
   read as captures, in target order; others are ignored here (the common file probe gives their sha256). With no target
   at all, the capture files under the home are read instead (not in hidden folders, depth ≤ 4, sorted, at most 20).
+- Captures are read within a budget of their own (review P12): none is started after 12 s of the probe's time, and at
+  most 128 MB are read in all; a capture past either is listed with its size and savedAt and `error` `noTime` or
+  `noBudget`, not read. A capture already read by an earlier probe of the same desktop, unchanged (path, inode, size,
+  mtime), is answered from a cache in `/tmp/noema-probe-wireshark-cache.json` (at most 40 entries). Tasks should name
+  their captures as targets: a scan of the whole home reads the learner's exports and `captures/live/` too.
 - `--queries` is a JSON array of at most 5 author queries `{"id", "capture", "filter", "fields"}`, as
   `wiresharkQueriesProblem` (src/contracts/probe-wireshark.ts) checks them when the task is published; the probe checks
   them again: `id` `[A-Za-z0-9_-]{1,40}`; `capture` a home-relative capture path (`WORKSPACE_PATH_RE`, not beginning with
   `-`, a capture extension; it need not be a target); `filter` a display filter of ≤ 200 characters without `$` (no
   macros) or control characters, possibly empty; `fields` 1–8 field names. Each runs
-  `tshark -n -r <capture> -T fields -E separator=/t -E occurrence=a -E aggregator=, -E quote=n [-Y <filter>] -e <field>…`
+  `tshark -n -2 -r <capture> -T fields -E separator=/t -E occurrence=a -E aggregator=, -E quote=n [-Y <filter>] -e <field>…`
+  (two passes, `-2`, as Wireshark's window: fields that need later frames, such as `http.response_in`, `dns.response_in`
+  or `http.time`, are there too; review P1)
   with `HOME` and `XDG_CONFIG_HOME` a fresh empty folder in /tmp (none of the learner's preferences, profiles, personal
   plugins or Lua plugins), `WIRESHARK_EXTCAP_DIR=/opt/noema/empty` (no extcaps), stdin closed, at most 8 s each and
   18 s in all for the probe. The arguments are argv entries: never a shell, never a script.
@@ -144,7 +151,7 @@ ns, either byte order, gzip), timestamps, frame order and comments do not change
 sha256 of the empty string (`e3b0c442…b855`).
 
 `tools/tool_capture_digest.py <capture> ["<display filter>"] [--json]` computes the digest a task expects with the same
-code (it loads `probe/wireshark_probe.py` by its path): with a filter, of what `tshark -n -r <capture> -Y <filter> -w …`
+code (it loads `probe/wireshark_probe.py` by its path): with a filter, of what `tshark -n -2 -r <capture> -Y <filter> -w …`
 keeps, as Wireshark's File ▸ Export Specified Packets ▸ All displayed writes it.
 
 ### Tests

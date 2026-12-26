@@ -296,6 +296,14 @@ test('the warnings: blobs reach the learner only when published; a big Blender r
     /1 starting file\(s\) \(activities\/first-mug\/files\/\) reach the learner only from the published course/,
   );
   assert.deepEqual(toolTaskWarnings(desk()), []);
+  // review P12: a Wireshark task without capture targets is warned of; with them it is not
+  const shark = (probe?: unknown): Record<string, unknown> => ({
+    ...mug(),
+    tool: 'wireshark@1',
+    workspace: { image: 'wireshark', ...(probe ? { probe } : {}) },
+  });
+  assert.match(toolTaskWarnings(shark()).join('\n'), /workspace\.probe\.targets: name the captures/);
+  assert.doesNotMatch(toolTaskWarnings(shark({ targets: ['captures/login.pcapng'] })).join('\n'), /name the captures/);
   const render = (c: Record<string, unknown>): string[] => toolTaskWarnings({ ...mug(), workspace: { image: 'blender' }, checks: [c] });
   const at = 'blender.files[0].scenes[0].render.';
   assert.match(render({ id: 'hd', path: `${at}resolutionX`, op: 'equals', value: 1920 }).join(), /resolutionX 1920 .* slow/);

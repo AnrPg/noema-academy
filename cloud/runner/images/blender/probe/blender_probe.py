@@ -25,7 +25,7 @@ MAX_SCENES = 20
 MAX_LIST = 200  # names in one list (a collection's objects, an object's materials, a material's nodes)
 MAX_RENDERS = 50
 MAX_STR = 256
-MAX_BLEND_BYTES = 512 * 1024 * 1024
+MAX_BLEND_BYTES = 128 * 1024 * 1024  # larger files are not opened (too-big): the probe shares the learner's 4 GB
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".exr", ".bmp", ".webp", ".tif", ".tiff", ".tga", ".hdr")
 
 
@@ -378,13 +378,14 @@ def renders_of(h):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    if len(argv) < 2:
-        print("usage: -- <nonce> <file.blend>...", file=sys.stderr)
+    if len(argv) < 1:
+        print("usage: -- <nonce> [<file.blend>...]", file=sys.stderr)
         sys.exit(2)
     nonce, targets = argv[0], argv[1 : 1 + MAX_FILES]
     h = home()
     files = [file_of(h, t) for t in targets]
-    result = {"main": s(targets[0]), "files": files, "renders": renders_of(h)}
+    # no target (a task that names none: review P3): the renders only, and no main file
+    result = {"main": s(targets[0]) if targets else None, "files": files, "renders": renders_of(h)}
     line = "NOEMA-PROBE %s %s\n" % (nonce, json.dumps(result, separators=(",", ":"), ensure_ascii=False, allow_nan=False))
     try:
         out = os.fdopen(3, "w", encoding="utf-8")

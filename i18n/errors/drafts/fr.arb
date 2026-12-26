@@ -42,6 +42,7 @@
   "err.files.no_pack_json": "Ce zip n’est pas un paquet Noema Academy (pas de pack.json dedans).",
   "err.files.bad_pack_json": "Le pack.json du paquet n’est pas valide : {detail}",
   "err.files.no_writer": "L’outil de création de paquets n’est pas disponible.",
+  "err.files.tool_missing": "Ces fichiers de départ des tâches du cours n’ont pas pu être lus, donc il n’a pas été publié : {files}. Publie-le de nouveau dans un instant ; si cela se reproduit, téléverse de nouveau le cours avec ses fichiers.",
   "err.roadmap.restructure": "La nouvelle organisation n'a pas pu être appliquée : {detail}",
   "err.packgen.no_file_read": "Aucun des fichiers de cette étape n’a pu être lu sur cet appareil.",
   "err.packgen.invalid": "Le pack généré n’est pas valide : {list}",

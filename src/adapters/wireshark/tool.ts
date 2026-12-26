@@ -8,7 +8,7 @@
  */
 import { TOOL_CATALOG, type ToolDescriptor } from '../../contracts/tool-task.ts';
 import type { Tool } from '../../ports/tool.ts';
-import { workspaceProbeTool, type WorkspaceToolDeps } from '../terminal/tool.ts';
+import { workspaceProbeTool, type WorkspaceToolDeps } from '../workspace-probe/tool.ts';
 
 export function wiresharkTool(d: WorkspaceToolDeps): Tool {
   return workspaceProbeTool(d, TOOL_CATALOG['wireshark@1'] as ToolDescriptor, s => s.probe);

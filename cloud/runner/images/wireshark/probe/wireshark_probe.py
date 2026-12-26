@@ -11,7 +11,15 @@ the nonce from the first line of stdin instead (it then never shows in the proce
 It reads and never writes in the home: the learner's Wireshark profiles (~/.config/wireshark), the recent state, the
 capture files the task names as targets (home-relative paths, checked again here; with no target at all, the capture
 files under the home) with its own pcap/pcapng reader, and, when the task gives author queries, runs tshark on them (-n,
-no Lua plugins of the learner's, no extcaps, an empty personal folder in /tmp, removed afterwards).
+no Lua plugins of the learner's, no extcaps, an empty personal folder in /tmp, removed afterwards). tshark runs two passes
+(-2), as Wireshark's window does, so fields that need later frames (http.response_in, dns.response_in, http.time…) are
+there too (review P1).
+
+Captures are read within a budget of their own (review P12): at most LIM['capturesMs'] of the probe's time and
+LIM['captureTotalBytes'] read in all, the targets in their order; a capture past either is listed with error noTime or
+noBudget (it is not read), so the probe always answers within its time. A capture read before, unchanged (its path, size
+and mtime), is answered from a small cache in /tmp (the probe's own, in the learner's sandbox; the learner could forge it
+as they could forge the output: docs/adr/074 "Accepted risks").
 
 The pcap/pcapng reader (read_capture, capture_digest) is pure Python, stdlib only, and is shared: the extcap noema-replay
 imports it from here, and tools/tool_capture_digest.py loads this file by its path.
@@ -34,7 +42,7 @@ LIM = {
     'captureBytes': 50 * 1024 * 1024,  # per capture file (on disk; a gzip's content too)
     'frames': 1_000_000,  # per capture file
     'comments': 20,  # comments kept per capture (the section's and the frames')
-    'profiles': 20,
+    'profiles': 21,  # Default and at most 20 more (src/contracts/probe-wireshark.ts WIRESHARK_LIM.profiles)
     'columns': 64,
     'buttons': 64,
     'filters': 64,
@@ -48,6 +56,9 @@ LIM = {
     'queryRows': 50,
     'queryMs': 8000,  # per query
     'totalMs': 18000,  # the whole probe stops starting new work after this
+    'capturesMs': 12000,  # captures are not started past this (review P12), so the queries keep some of the time
+    'captureTotalBytes': 128 * 1024 * 1024,  # bytes of captures read by one probe, in all (review P12)
+    'cacheEntries': 40,  # captures remembered in the cache
     'prefFileBytes': 512 * 1024,
 }
 PATH_RE = re.compile(r'^(?!\.noema(?:/|$))(?!.*(?:^|/)\.\.?(?:/|$))[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$')
@@ -293,11 +304,65 @@ def link_name(lt):
     return None if lt is None else LINK_NAMES.get(lt, 'LINKTYPE_%d' % lt)
 
 
-def capture_summary(home, rel):
+CACHE = '/tmp/noema-probe-wireshark-cache.json'
+
+
+def load_cache():
+    try:
+        with open(CACHE, 'rb') as f:
+            c = json.loads(f.read(4 * 1024 * 1024).decode('utf-8'))
+        return c if isinstance(c, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_cache(c):
+    try:
+        keep = dict(list(c.items())[-LIM['cacheEntries']:])
+        tmp = CACHE + '.%d' % os.getpid()
+        with open(tmp, 'w') as f:
+            json.dump(keep, f, separators=(',', ':'))
+        os.replace(tmp, CACHE)
+    except OSError:
+        pass
+
+
+def read_captures(home, names, cache):
+    """the summaries of `names`, in order, within the probe's capture budget (time and bytes, review P12); a capture read
+    before with the same size and mtime comes from `cache`"""
+    out, used = [], 0
+    for rel in names:
+        p = os.path.join(home, rel)
+        try:
+            st = os.stat(p)
+        except OSError:
+            st = None
+        key = '%s\0%s\0%d\0%d\0%d' % (home, rel, st.st_ino, st.st_size, st.st_mtime_ns) if st else None
+        if key and key in cache and isinstance(cache[key], dict):
+            out.append(cache[key])
+            continue
+        if st and os.path.isfile(p):
+            if elapsed_ms() > LIM['capturesMs']:
+                out.append({'path': rel, 'ok': False, 'error': 'noTime', 'size': st.st_size,
+                            'savedAt': round(st.st_mtime, 3)})
+                continue
+            if used + min(st.st_size, LIM['captureBytes']) > LIM['captureTotalBytes']:
+                out.append({'path': rel, 'ok': False, 'error': 'noBudget', 'size': st.st_size,
+                            'savedAt': round(st.st_mtime, 3)})
+                continue
+            used += min(st.st_size, LIM['captureBytes'])
+        item = capture_summary(home, rel, st)
+        if key:
+            cache[key] = item
+        out.append(item)
+    return out
+
+
+def capture_summary(home, rel, st=None):
     p = os.path.join(home, rel)
     item = {'path': rel, 'ok': False}
     try:
-        st = os.stat(p)
+        st = st or os.stat(p)
     except OSError:
         item['error'] = 'missing'
         return item
@@ -487,7 +552,7 @@ def read_profiles(conf):
     except OSError:
         names = []
     for n in names:
-        if len(res) > LIM['profiles']:
+        if len(res) >= LIM['profiles']:
             break
         if PROFILE_RE.match(n) and os.path.isdir(os.path.join(pd, n)) and not os.path.islink(os.path.join(pd, n)):
             res.append(read_profile(n, os.path.join(pd, n)))
@@ -534,7 +599,8 @@ def run_query(home, q, tshark, sandbox_home):
     if not os.path.isfile(os.path.join(home, q['capture'])):
         res['error'] = 'missing'
         return res
-    cmd = [tshark, '-n', '-r', os.path.join(home, q['capture']), '-T', 'fields', '-E', 'separator=/t',
+    # -2: two passes, as Wireshark's window, so a filter on http.response_in or dns.response_in keeps what it shows (review P1)
+    cmd = [tshark, '-n', '-2', '-r', os.path.join(home, q['capture']), '-T', 'fields', '-E', 'separator=/t',
            '-E', 'occurrence=a', '-E', 'aggregator=,', '-E', 'quote=n']
     if q.get('filter'):
         cmd += ['-Y', q['filter']]
@@ -626,7 +692,9 @@ def main(argv):
     last, recent = read_recent_common(conf)
     ws = {'profiles': read_profiles(conf), 'lastProfile': last, 'recentFilters': recent}
     names = [t for t in targets if t.lower().endswith(CAPTURE_EXT)] if targets_in else scan_captures(home)
-    captures = [capture_summary(home, t) for t in names[:LIM['captures']]]
+    cache = load_cache()
+    captures = read_captures(home, names[:LIM['captures']], cache)
+    save_cache(cache)
     if queries is not None:
         try:
             qs = json.loads(queries)

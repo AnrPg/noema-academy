@@ -22,11 +22,14 @@
  *
  * Phase 5 (docs/adr/072 "Phase 5: Blender and Wireshark"): a desktop task of a published pack may name the file its program
  * opens (workspace.open) and binary starting files (workspace.blobs {path: {sha256, bytes}}, published beside the pack at
- * <publisher>/<subject>/tool-files/<sha256>). The API reads each file from the ToolFiles port before it opens anything (a file
- * that cannot be read opens nothing), opens the desktop telling the runner how many files follow (its program starts once
- * they are there), then uploads them one by one (WorkspaceRunner.upload; runner.busy is tried again within UPLOAD_BUDGET_MS).
- * A file that cannot be uploaded closes the new desktop and answers the error: a desktop without its files is never handed
- * out. A workspace that was open already (reused) gets nothing again. The tools whose tasks open a workspace, and the images
+ * <publisher>/<subject>/tool-files/<sha256>). The API opens the desktop telling the runner how many files follow (its program
+ * starts once they are there), then reads each file from the ToolFiles port (after the policy, the runner and the rate
+ * limits, and only for a desktop that needs them: review P9) and uploads them one by one (WorkspaceRunner.upload; runner.busy
+ * is tried again), the reads and the uploads all within UPLOAD_BUDGET_MS (review P10: each bounded by what is left of it).
+ * A file that cannot be read or uploaded closes the desktop and answers the error: a desktop without its files is never
+ * handed out. A workspace that was open already (reused) gets nothing again, unless the runner says its uploads are not all
+ * there (uploadsPending: an open whose uploads were cut, review P8); it then gets them again and the runner skips the ones it
+ * has. The tools whose tasks open a workspace, and the images
  * each may name, come from TOOL_CATALOG (terminal@1, desktop@1, blender@1, wireshark@1).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -78,8 +81,8 @@ export interface WorkspaceOpsDeps {
   readonly sleep?: (ms: number) => Promise<void>;
 }
 
-/** how long the uploads of one open may take in all, runner.busy retries included (code.open_workspace's timeoutMs is above
-    the runner's open, 150 s, plus this) */
+/** how long the reads and the uploads of one open's files may take in all, runner.busy retries included (code.open_workspace's
+    timeoutMs is above the runner's open, 150 s, plus this) */
 export const UPLOAD_BUDGET_MS = 90_000;
 /** the first wait after runner.busy, doubled up to 8 s */
 const BUSY_WAIT_MS = 500;
@@ -156,14 +159,24 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       return notOpened('workspace.published', 'no-source', 'this server cannot read published files, so it cannot open this task');
     return { ...w, publisher: input.publisher, subject: input.subject };
   };
-  /** each blob's bytes, read before anything is opened */
+  /** the reason a budget ran out (review P10): the open answers dependency.timeout, retryable */
+  const overBudget = (): NoemaError =>
+    new NoemaError('dependency.timeout', 'the starting files did not reach the desktop in time: try again', { retryable: true });
+  /** each blob's bytes (after the open, for a desktop that still needs them: review P9), each read bounded by what is left of
+      the budget `until` */
   const readBlobs = async (
     w: PublishedWorkspace,
+    until: number,
   ): Promise<NoemaError | { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array }[]> => {
     const out: { path: string; sha256: string; bytes: Uint8Array }[] = [];
     for (const [path, b] of Object.entries(w.blobs ?? {})) {
       if (!d.toolFiles) return notOpened('workspace.published', 'no-source', 'this server cannot read published files');
-      const r = await d.toolFiles.get({ publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes });
+      const left = until - d.now();
+      if (left <= 0) return overBudget();
+      const r = await d.toolFiles.get(
+        { publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes },
+        { timeoutMs: left },
+      );
       if (!r.ok)
         return r.error.retryable
           ? r.error
@@ -172,18 +185,22 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
     }
     return out;
   };
-  /** the files into a new desktop, one by one; runner.busy is tried again until UPLOAD_BUDGET_MS has passed */
+  /** the files into a desktop, one by one, each bounded by what is left of the budget `until` (review P10); runner.busy is
+      tried again within it. A file the runner has already (a reused desktop whose uploads were cut: review P8) is answered
+      ok by the runner */
   const uploadAll = async (
     runner: WorkspaceRunner,
     id: string,
     owner: string,
     files: readonly { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array }[],
+    until: number,
   ): Promise<NoemaError | null> => {
-    const until = d.now() + UPLOAD_BUDGET_MS;
     for (const f of files) {
       let wait = BUSY_WAIT_MS;
       for (;;) {
-        const r = await runner.upload(id, owner, f);
+        const left = until - d.now();
+        if (left <= 0) return overBudget();
+        const r = await runner.upload(id, owner, f, { timeoutMs: left });
         if (r.ok) break;
         if (r.error.code !== 'runner.busy' || !d.sleep || d.now() + wait > until) return r.error;
         await d.sleep(wait);
@@ -248,9 +265,8 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
           ...(task.cwd !== undefined ? { cwd: task.cwd } : {}),
         }
       : asked;
-    // phase 5: the published files are read before anything is opened
-    const blobs = task ? await readBlobs(task) : [];
-    if (blobs instanceof NoemaError) return err(blobs);
+    // phase 5: the published files are read after the cheap checks and the open, and only for a desktop that needs them
+    const blobCount = task?.blobs ? Object.keys(task.blobs).length : 0;
     const imageId = input.image ?? (input.kind === 'desktop' ? 'desktop' : 'workspace');
     const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, imageId) ? WORKSPACE_IMAGES[imageId] : undefined;
     if (image && input.kind && image.kind !== input.kind)
@@ -307,13 +323,17 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
         ...(input.cwd !== undefined ? { cwd: input.cwd } : {}),
         ...(desktop ? { streams: servable() } : {}),
         ...(desktop && task?.open !== undefined ? { open: task.open } : {}),
-        ...(desktop && blobs.length > 0 ? { uploads: blobs.length } : {}),
+        ...(desktop && blobCount > 0 ? { uploads: blobCount } : {}),
       });
       if (!r.ok) return r;
       state = r.value;
       reused = state.startedAt < before;
-      if (!reused && blobs.length > 0) {
-        const failed = await uploadAll(d.runner, state.id, owner, blobs);
+      // a new desktop gets its files; a reused one only when its uploads were cut (the API stopped between the open and the
+      // last upload: review P8) or are still going (a second open while the first uploads), and the runner skips what it has
+      if (task && blobCount > 0 && (!reused || (state.uploadsPending ?? 0) > 0)) {
+        const until = d.now() + UPLOAD_BUDGET_MS;
+        const blobs = await readBlobs(task, until);
+        const failed = blobs instanceof NoemaError ? blobs : await uploadAll(d.runner, state.id, owner, blobs, until);
         if (failed) {
           // a desktop without its files is never handed out: it is closed, and the open may be tried again
           await d.runner.close(state.id, owner);

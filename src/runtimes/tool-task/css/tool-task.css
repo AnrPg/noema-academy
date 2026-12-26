@@ -666,6 +666,28 @@ html.tt-open {
   display: grid;
   gap: 8px;
 }
+/* which saved file a program's check read (phase 5, Q2 A): shaded when that save is old or the file could not be read */
+.tt-saved {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--ink2);
+  background: var(--bg2);
+  border-radius: 8px;
+  padding: 4px 9px;
+  overflow-wrap: anywhere;
+}
+.tt-saved .tt-i {
+  width: 14px;
+  height: 14px;
+  color: var(--ink3);
+}
+.tt-saved.old {
+  background: var(--warn-bg);
+}
 .tt-res {
   display: grid;
   gap: 8px;

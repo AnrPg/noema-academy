@@ -525,3 +525,121 @@ test('phase 5: a published Blender task is observed with ITS probe targets, neve
   assert.deepEqual(runner.probes, [{ targets: ['mug.blend'] }], 'the published targets only');
   assert.deepEqual(asked, [40_000], 'Blender’s probe 30 s + 10 s');
 });
+
+test('phase 5 review: the check asks only for its parts, hashes its checked files first, and answers which save it read (Q2 A)', async () => {
+  const { memoryWorkspaceRunner } = await import('../adapters/memory/workspace-runner.ts');
+  const { blenderTool } = await import('../adapters/blender/tool.ts');
+  const { wiresharkTool } = await import('../adapters/wireshark/tool.ts');
+  const { ownerKey } = await import('../contracts/workspaces.ts');
+  let saved: 'yes' | 'no' | 'broken' = 'yes';
+  const runner = memoryWorkspaceRunner({
+    now: () => T0,
+    imageProbe: (image, t) =>
+      image === 'blender'
+        ? {
+            blender: {
+              main: t?.targets[0] ?? null,
+              files: [
+                saved === 'yes'
+                  ? { path: 'mug.blend', ok: true, savedAt: '2026-12-24T09:58:00Z', objects: [] }
+                  : { path: 'mug.blend', ok: false, error: saved === 'no' ? 'missing' : 'unreadable', savedAt: null },
+              ],
+            },
+          }
+        : { wireshark: {}, captures: [{ path: 'dns.pcapng', ok: true, savedAt: 1766570400.5, frames: 3 }] },
+  });
+  const me0 = ownerKey('maria');
+  const blend = await runner.open({ owner: me0, activity: 'mug', image: 'blender' });
+  assert.ok(blend.ok);
+  const item = (id: string, tool: string, image: string, checks: unknown[], targets: string[]) => ({
+    id,
+    runtime: 'tool-task@1',
+    tool,
+    environments: ['workspace'],
+    steps: [{ id: 's', text: 't', hints: [], checks: [(checks[0] as { id: string }).id] }],
+    checks,
+    workspace: { image, probe: { targets } },
+  });
+  const packs = {
+    [`${PUBLISHER}/three-d`]: {
+      id: 'three-d',
+      activities: {
+        format: 'noema.activities/v1',
+        items: [
+          item(
+            'mug',
+            'blender@1',
+            'blender',
+            [{ id: 'main', path: 'blender.files[path=mug.blend].ok', op: 'equals', value: true }],
+            ['mug.blend'],
+          ),
+          item(
+            'render',
+            'blender@1',
+            'blender',
+            [{ id: 'png', path: 'files[path=renders/mug.png].sha256', op: 'equals', value: 'a'.repeat(64) }],
+            ['mug.blend'],
+          ),
+          item(
+            'dns',
+            'wireshark@1',
+            'wireshark',
+            [{ id: 'cap', path: 'captures[path=dns.pcapng].frames', op: 'equals', value: 3 }],
+            ['dns.pcapng'],
+          ),
+        ],
+      },
+    },
+  };
+  let n = 0;
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
+  const store = memoryTenancy(memoryOutbox(() => T0));
+  handleToolTaskOperations(bus, {
+    transact: store.transact,
+    now: () => T0,
+    newId: () => `id${String(++n).padStart(6, '0')}`,
+    tools: createToolRegistry({ fetch: () => Promise.reject(new Error('none')), now: () => T0 }, [
+      blenderTool({ runner, now: () => T0 }),
+      wiresharkTool({ runner, now: () => T0 }),
+    ]),
+    published: memoryToolTasks(packs),
+    deadlineMs: 20_000,
+    workspaceDeadline: () => new AbortController().signal,
+  });
+  const check = (activityId: string, tool: string, scope: string) =>
+    bus.call<{ passed: boolean; saved?: unknown }>(
+      'learn.check_tool_task',
+      {
+        activityId,
+        tool,
+        environment: 'workspace',
+        scope,
+        publisher: PUBLISHER,
+        subject: 'three-d',
+        assertions: [{ id: 'x', path: 'files', op: 'exists' }],
+        hintsUsed: 0,
+      },
+      me(),
+    );
+  const r = await check('mug', 'blender@1', blend.value.id);
+  assert.ok(r.ok, r.ok ? '' : r.error.message);
+  assert.deepEqual(r.value.data.saved, { file: 'mug.blend', at: '2026-12-24T09:58:00Z' }, 'Checked mug.blend as saved at …');
+  assert.deepEqual(runner.probeOptions.at(-1), { parts: ['blender'], hashFirst: ['mug.blend'] });
+  saved = 'no';
+  const none = await check('mug', 'blender@1', blend.value.id);
+  assert.ok(none.ok);
+  assert.deepEqual(none.value.data.saved, { file: 'mug.blend', problem: 'missing' }, 'not saved yet: said, not a bare ✗');
+  saved = 'broken';
+  const broken = await check('mug', 'blender@1', blend.value.id);
+  assert.ok(broken.ok && (broken.value.data.saved as { problem?: string }).problem === 'unreadable');
+  // a check of files.* alone (review P4): the runner is asked for files only, and its files hashed first (P11)
+  const files = await check('render', 'blender@1', blend.value.id);
+  assert.ok(files.ok);
+  assert.deepEqual(runner.probeOptions.at(-1), { parts: ['files'], hashFirst: ['renders/mug.png', 'mug.blend'] });
+  assert.equal(files.value.data.saved, undefined, 'no image probe: no saved line');
+  const shark = await runner.open({ owner: me0, activity: 'dns', image: 'wireshark' });
+  assert.ok(shark.ok);
+  const w = await check('dns', 'wireshark@1', shark.value.id);
+  assert.ok(w.ok, w.ok ? '' : w.error.message);
+  assert.deepEqual(w.value.data.saved, { file: 'dns.pcapng', at: '2025-12-24T10:00:00.500Z' }, 'a capture’s savedAt (seconds) as ISO');
+});

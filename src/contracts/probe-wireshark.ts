@@ -22,6 +22,8 @@ export const WIRESHARK_LIM = Object.freeze({
   colorRules: 128,
   prefs: 64,
   recentFilters: 32,
+  /** a profile's Decode As entries */
+  decodeAs: 64,
   captures: 20,
   /** a capture larger than this is listed without being read (the probe's own cap) */
   captureBytes: 50 * 1024 * 1024,
@@ -115,6 +117,11 @@ const profile: Shape = {
       max: WIRESHARK_LIM.colorRules,
     },
     prefs: { list: { obj: { name: 'str', value: 'str' } }, max: WIRESHARK_LIM.prefs, sortBy: 'name' },
+    // review P18: what PROBE.md lists as extra, now checkable (Decode As tcp.port 8080 → HTTP; whether the profile has its own
+    // columns and colouring rules)
+    columnsSource: 'str',
+    colorRulesSource: 'str',
+    decodeAs: { list: { obj: { table: 'str', value: 'str', protocol: 'str' } }, max: WIRESHARK_LIM.decodeAs, sortBy: 'table' },
   },
 };
 
@@ -124,7 +131,8 @@ export const WIRESHARK_SHAPE: Shape = {
   obj: {
     profiles: { list: profile, max: WIRESHARK_LIM.profiles, sortBy: 'name' },
     lastProfile: 'str',
-    recentFilters: { list: 'str', max: WIRESHARK_LIM.recentFilters },
+    // most recent first (review P18: its order is what it says)
+    recentFilters: { list: 'str', max: WIRESHARK_LIM.recentFilters, ordered: true },
     dissected: {
       list: {
         obj: {
@@ -158,6 +166,8 @@ export const CAPTURES_SHAPE: Shape = {
       linkType: 'str',
       comments: { list: 'str', max: WIRESHARK_LIM.comments },
       digest: 'str',
+      // the file's mtime, seconds since the epoch (review P18; the check's "as saved at" line, Q2 A)
+      savedAt: 'num',
     },
   },
   max: WIRESHARK_LIM.captures,
