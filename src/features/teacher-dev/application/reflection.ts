@@ -268,7 +268,7 @@ export function handleReflectionOperations(bus: OperationBus, d: ReflectionDeps)
         data: {
           notice: NOT_A_CAUSE_KEY,
           classes: byClass.size,
-          lessons: rs.length,
+          lessons: inClass.length,
           from: iso(from),
           cut,
           indications: ind.map(x => ({
