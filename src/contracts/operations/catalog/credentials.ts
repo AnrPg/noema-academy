@@ -509,6 +509,8 @@ const CREDENTIAL_ID = str({ pattern: CRED_ID.credential });
 const AWARD_ID = str({ pattern: CRED_ID.award });
 const OFFER_ID = str({ pattern: CRED_ID.offer });
 const OUTCOME_ID = str({ minLength: 1, maxLength: 80 });
+/** a page's cursor over the tenant's learners (S1-10) */
+const AFTER = str({ pattern: '^\\d{1,16}~.{1,200}$' });
 const FORMATS = arr(oneOf([...CREDENTIAL_FORMATS]), { minItems: 1, maxItems: 3 });
 const credErrors = ['state.not_found', 'state.stale_revision', 'input.constraint', 'auth.forbidden'] as const;
 const APPROVE = { aiActHighRisk: false, humanOversight: 'approve' } as const;
@@ -770,6 +772,7 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
         candidates: bool(),
         personId: PERSON,
         suggest: source,
+        after: AFTER,
       },
       ['tenantId'],
     ),
@@ -777,6 +780,8 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
       {
         micros: arr(microView),
         candidates: arr(candidate),
+        /** more learners after this page: ask again with after */
+        next: AFTER,
         awards: arr(awardView),
         evidence: candidate,
         suggestion: obj({ criteria: arr(criterion), outcomes: arr(outcomeView) }, ['criteria', 'outcomes']),
@@ -798,7 +803,7 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'cred.award_micro',
     context: 'C10',
-    summary: `Award a micro-credential: to learners named (who meet every criterion, weighed now; up to ${String(CL.maxBatch)}), or by a sweep over its candidates — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.`,
+    summary: `Award a micro-credential: to learners named (who meet every criterion, weighed now; up to ${String(CL.maxBatch)}), or by a sweep over its candidates (${String(CL.pageSize)} learners a call, then \`next\`; the worker also sweeps every automatic one daily and for a learner whose grades change) — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.`,
     audiences: ['admin'],
     input: obj(
       {
@@ -808,6 +813,7 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
         personIds: arr(PERSON, { minItems: 1, maxItems: CL.maxBatch }),
         awardIds: arr(AWARD_ID, { minItems: 1, maxItems: CL.maxBatch }),
         note: str({ maxLength: CL.maxNote }),
+        after: AFTER,
       },
       ['tenantId', 'microId', 'action'],
     ),
@@ -816,6 +822,8 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
         awards: arr(awardView),
         credentials: arr(credentialView),
         skipped: arr(obj({ personId: PERSON, awardId: AWARD_ID, rule: str(), results: arr(result) }, ['rule'])),
+        /** a sweep with more learners after this page: sweep again with after */
+        next: AFTER,
       },
       ['awards', 'credentials', 'skipped'],
     ),

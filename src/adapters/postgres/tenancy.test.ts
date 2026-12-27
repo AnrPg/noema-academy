@@ -17,6 +17,7 @@ import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
 import { programmesContract } from '../../ports/contract/programmes.contract.ts';
 import { graduationContract } from '../../ports/contract/graduation.contract.ts';
 import { credentialsContract } from '../../ports/contract/credentials.contract.ts';
+import { pgMicroSweepDue } from './credentials.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
 import { notifyContract } from '../../ports/contract/notify.contract.ts';
@@ -88,7 +89,7 @@ if (!url) {
   enrolmentContract('postgres', fresh);
   programmesContract('postgres', fresh);
   graduationContract('postgres', fresh);
-  credentialsContract('postgres', fresh);
+  credentialsContract('postgres', fresh, () => pgMicroSweepDue(db));
   classroomContract('postgres', fresh);
   shareContract('postgres', fresh);
   notifyContract('postgres', fresh);

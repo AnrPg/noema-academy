@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import type { Award, Credential, MicroCredential, WalletOffer } from '../../contracts/credentials.ts';
 import type { Role } from '../../contracts/tenancy.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+import type { MicroSweepDue } from '../credentials.ts';
 
 const T0 = Date.UTC(2026, 11, 26, 10);
 const TN = 'tn_cred01';
@@ -106,7 +107,7 @@ const offer = (id: string, over: Partial<WalletOffer> = {}): WalletOffer => ({
   ...over,
 });
 
-export function credentialsContract(name: string, make: TenancyFactory): void {
+export function credentialsContract(name: string, make: TenancyFactory, dueOf?: () => MicroSweepDue): void {
   describe(`CredentialStore contract: ${name}`, () => {
     // o owns the tenant, s is the office (staff), t a teacher, l and m learners, g l's guardian; p is outside
     async function school() {
@@ -218,6 +219,52 @@ export function credentialsContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('m', tx => tx.credentials.awards(TN, { personId: 'l' })), []);
       assert.equal((await run('s', tx => tx.credentials.awards(TN, { microId: 'mc_000001' }))).length, 3);
     });
+
+    test('counts per micro-credential: what the reader may read (phase-5 review S1-10)', async () => {
+      const run = await school();
+      await run('s', tx => tx.credentials.saveMicro(micro(), 0));
+      await run('s', tx => tx.credentials.saveMicro(micro({ id: 'mc_000002', name: 'Other' }), 0));
+      await run('s', tx => tx.credentials.issue(credential('cr_0000000000000001', 'l', 0)));
+      await run('s', tx => tx.credentials.issue(credential('cr_0000000000000002', 'm', 1)));
+      await run('s', tx => tx.credentials.saveAward(award('aw_000001', 'l'), 0));
+      const counts = async (who: string) =>
+        (await run(who, tx => tx.credentials.microCounts(TN, ['mc_000001', 'mc_000002']))).map(c => [c.microId, c.issued, c.held]);
+      assert.deepEqual(await counts('s'), [
+        ['mc_000001', 2, 1],
+        ['mc_000002', 0, 0],
+      ]);
+      assert.deepEqual(await counts('l'), [
+        ['mc_000001', 1, 1],
+        ['mc_000002', 0, 0],
+      ]);
+      assert.deepEqual(await counts('p'), []);
+      assert.deepEqual(await run('s', tx => tx.credentials.microCounts('tn_other1', ['mc_000001'])), []);
+    });
+
+    test(
+      'the worker’s sweep: automatic ones claimed once a period, the oldest first (phase-5 review S1-05)',
+      { skip: !dueOf },
+      async () => {
+        const run = await school();
+        await run('s', tx => tx.credentials.saveMicro(micro({ awardMode: 'auto' }), 0));
+        await run('s', tx => tx.credentials.saveMicro(micro({ id: 'mc_000002', awardMode: 'review' }), 0));
+        await run('s', tx => tx.credentials.saveMicro(micro({ id: 'mc_000003', awardMode: 'manual' }), 0));
+        await run('s', tx => tx.credentials.saveMicro(micro({ id: 'mc_000004', awardMode: 'auto', status: 'retired' }), 0));
+        const due = dueOf?.();
+        if (!due) return;
+        const DAY = 86_400_000;
+        const ids = (xs: readonly { microId: string }[]) => xs.map(x => x.microId);
+        assert.deepEqual(await due.micros(TN), [
+          { tenantId: TN, microId: 'mc_000001', updatedBy: 's' },
+          { tenantId: TN, microId: 'mc_000002', updatedBy: 's' },
+        ]);
+        assert.deepEqual(await due.micros('tn_other1'), []);
+        assert.deepEqual(ids(await due.claim(T0, DAY, 1)), ['mc_000001'], 'at most the limit');
+        assert.deepEqual(ids(await due.claim(T0, DAY, 10)), ['mc_000002'], 'a claimed one waits its period');
+        assert.deepEqual(await due.claim(T0 + DAY - 1, DAY, 10), []);
+        assert.deepEqual(ids(await due.claim(T0 + DAY, DAY, 10)), ['mc_000001', 'mc_000002']);
+      },
+    );
 
     test('nobody: the public facts, the issuer once it issued, an offer taken once and redeemed once', async () => {
       const run = await school();

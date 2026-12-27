@@ -37,7 +37,10 @@ export const CRED_LIMITS = Object.freeze({
   /** credentials issued (or awards decided) in one call */
   maxBatch: 100,
   /** learners weighed in one look at a micro-credential's candidates */
-  maxCandidates: 500,
+  /** the learners one call weighs (candidates) or sweeps, then `next` (phase-5 review S1-10) */
+  pageSize: 100,
+  /** the automatic sweep of a micro-credential (auto, review): once a day, and for a learner an event names (S1-05) */
+  sweepEveryMs: 86_400_000,
   maxNote: 500,
   maxEcts: 720,
   /** a credential checked by its file (the PDF, the JSON or the JWT): base64 in a body a stranger sends, under 1 MiB */

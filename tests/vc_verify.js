@@ -138,6 +138,8 @@ process.on('exit', () => {
   const { ringSigner, ephemeralSigningKeys } = await src('adapters/signer/ed25519.ts');
   const { pdfPrinter } = await src('adapters/pdf/pdf.ts');
   const { nodeVcCrypto } = await src('adapters/vc/node-vc.ts');
+  const { memoryMicroSweepDue } = await src('adapters/memory/credentials.ts');
+  const { sweepDueMicros, microSweepConsumer, CRED_SWEEP_SUBSCRIBER } = await src('features/credentials/application/vc/sweep.ts');
   const { PERSON_SCOPES } = await src('composition/api.ts');
   const { CRED_RULES, CERTIFICATE_WORDS } = await src('contracts/credentials.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
@@ -951,6 +953,68 @@ process.on('exit', () => {
     data(await run('cred.award_micro', { tenantId, microId: gradeMicro?.id, action: 'award', personIds: ['l'] }, 'o'))?.awards?.[0]
       ?.state === 'issued',
     'S1-11: a manager weighs it and awards',
+  );
+
+  // S1-05: "Automatic, with review" — the worker sweeps every automatic micro-credential once a day and at once for the
+  // learners a grade, an exam's diagnosis or a completed course names, as the person who defined it; a page at a time
+  const sweepDeps = {
+    due: memoryMicroSweepDue(store.db),
+    now: clock,
+    awardAs: (personId, input) => bus.call('cred.award_micro', input, who(personId)),
+  };
+  const autoMicro = data(
+    await run(
+      'cred.define_micro',
+      { ...microIn, name: 'Course done, automatic', criteria: [{ kind: 'course', courseId: course?.id }], awardMode: 'auto' },
+      'o',
+    ),
+  );
+  const autoOf = async (micro, person) =>
+    (await store.transact('o', tx => tx.credentials.awards(tenantId, { microId: micro, personId: person })))[0]?.state ?? null;
+  ok(
+    CRED_SWEEP_SUBSCRIBER.events.includes('GradeRecorded') && CRED_SWEEP_SUBSCRIBER.events.includes('StudentGraduated'),
+    'S1-05: the worker listens for grades, approved diagnoses and completed courses',
+  );
+  await microSweepConsumer(sweepDeps)({
+    specversion: '1.0',
+    id: 'ev_grade1',
+    source: 'noema-api/grade',
+    type: 'noema.grade.GradeRecorded.v1',
+    time: new Date(now).toISOString(),
+    tenantid: tenantId,
+    data: { tenantId, classId: 'x', learnerId: 'l', entryId: 'e1' },
+  });
+  ok(
+    (await autoOf(autoMicro?.id, 'l')) === 'issued' && (await autoOf(autoMicro?.id, 'm')) === null,
+    'S1-05: a grade recorded for l awards l at once (issued: automatic), and nobody else',
+  );
+  const dailyMicro = data(
+    await run(
+      'cred.define_micro',
+      { ...microIn, name: 'Course done, daily', criteria: [{ kind: 'course', courseId: course?.id }], awardMode: 'auto' },
+      'o',
+    ),
+  );
+  const daily = await sweepDueMicros(sweepDeps, 50);
+  ok(
+    daily.swept >= 2 && (await autoOf(dailyMicro?.id, 'l')) === 'issued' && (await autoOf(dailyMicro?.id, 'm')) === null,
+    'S1-05: the daily sweep awards whoever meets the criteria',
+  );
+  ok((await sweepDueMicros(sweepDeps, 50)).swept === 0, 'S1-05: once a day: a micro-credential swept is not due again the same day');
+  const byS = await store.transact('o', tx => tx.credentials.awards(tenantId, { microId: dailyMicro?.id }));
+  ok(
+    byS.every(a => a.by === 'auto' && a.createdBy === 'o'),
+    'S1-05: its awards say automatic, made as the person who defined it',
+  );
+  // S1-10: candidates and the manual sweep go a page at a time (the cursor is the next learner's place)
+  const page = data(await run('cred.list_micro', { tenantId, microId: autoMicro?.id, candidates: true }, 'o'));
+  ok(page?.candidates?.length > 0 && page.next === undefined, 'S1-10: one page holds a small school, with no next');
+  const past = data(await run('cred.list_micro', { tenantId, microId: autoMicro?.id, candidates: true, after: '9999999999999~zz' }, 'o'));
+  ok(past?.candidates?.length === 0, 'S1-10: a page after the last learner is empty');
+  ok(
+    code(await run('cred.award_micro', { tenantId, microId: autoMicro?.id, action: 'sweep', after: 'not a cursor' }, 'o')) ===
+      'input.invalid',
+    'S1-10: a cursor that is not one is refused',
   );
 
   // S1-06: for life — a holder who has left, under a switch turned off, still takes their PDF, their signed credential and

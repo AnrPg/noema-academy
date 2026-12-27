@@ -95,7 +95,19 @@ portable to the learner's digital wallet as a standard verifiable credential tha
   decides between two officers at once; a confirmation or a decline is written at the revision read), and only the
   winner issues the credential and records it on the award in the same transaction; the loser's learner is skipped
   (`already_awarded`, `award_decided`) and nothing is issued for them (phase-5 review S1-07).
-  The sweep runs when the office asks (a scheduled sweep is an open question).
+  The sweep runs on its own (the owner's "Automatic, with review"; phase-5 review S1-05): the worker sweeps every active
+  micro-credential of an active tenant whose mode is review or auto once a day (`inst.micro_credentials.swept_at`,
+  claimed by one replica with `inst.cred_sweep_claim`, checked hourly), and at once for the learners an event names — a
+  grade recorded (GradeRecorded), an exam's diagnoses approved (ExamDiagnosisApproved), a course completed
+  (StudentGraduated) — over the tenant's automatic ones (`inst.cred_sweep_micros`). Each sweep is cred.award_micro
+  (action sweep) called as the person who defined the micro-credential last, so every rule of the operation holds (their
+  membership and office, the switch, the grades they read, one open award); someone who may no longer award it sweeps
+  nothing, and the refusal is in the audit log. The worker sweeps only with the API's signing keys
+  (NOEMA_SIGNING_KEYS); without them it sweeps nothing and says so. The office may still sweep by hand.
+- A school's learners are read a page at a time (phase-5 review S1-10): cred.list_micro's candidates and a sweep go
+  through 100 learners per call, in the order they joined, and answer `next`, the cursor of the following page
+  (`after`); the worker follows the pages. The counts of the list (issued, held for review) are counted by the store
+  (`CredentialStore.microCounts`), not by reading every credential.
 
 ### Who and where
 

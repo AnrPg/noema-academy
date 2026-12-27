@@ -51,6 +51,21 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { qaPackJob } from '../features/analytics/application/qa/qa-exports.ts';
 import { qaTemplateCatalog } from '../plugins/qa/catalog.ts';
+import { readFileSync } from 'node:fs';
+import { defaultRegistry } from '../contracts/operations/index.ts';
+import { createOperationBus } from '../features/platform/application/operation-bus.ts';
+import { handleCredentialOperations } from '../features/credentials/application/vc/credentials.ts';
+import {
+  CRED_SWEEP_SUBSCRIBER,
+  microSweepConsumer,
+  sweepDueMicros,
+  type MicroSweepDeps,
+} from '../features/credentials/application/vc/sweep.ts';
+import { pgMicroSweepDue } from '../adapters/postgres/credentials.ts';
+import { nodeVcCrypto } from '../adapters/vc/node-vc.ts';
+import { lazySigner, parseSigningKeys } from '../adapters/signer/ed25519.ts';
+import { pdfPrinter, readTrueType, type TrueType } from '../adapters/pdf/pdf.ts';
+import { PERSON_SCOPES } from './api.ts';
 
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
@@ -277,6 +292,52 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     ? { transact: tenancy, now: Date.now, newId, advantage: ltiScores.advantage, cipher: rosterCipher }
     : null;
   const ltiRosterDue = pgLtiRosterDue(sql);
+  // C1-CRED: the automatic micro-credentials (award mode auto or review) are swept by the worker (docs/adr/104; phase-5
+  // review S1-05), each as the person who defined it last, through the same operation (cred.award_micro, action sweep) and
+  // with the API's signing keys (NOEMA_SIGNING_KEYS, NOEMA_PDF_FONT, NOEMA_API_PUBLIC_URL, NOEMA_SITE_URL); without the keys
+  // nothing is swept (an award signed with keys nobody can check would be worthless)
+  const microSweep = ((): MicroSweepDeps | null => {
+    const keys = env['NOEMA_SIGNING_KEYS'] ?? '';
+    if (!keys) {
+      tracer.log('warn', 'worker.credentials', { 'error.type': 'signing_keys_unset' });
+      return null;
+    }
+    let font: TrueType | undefined;
+    try {
+      if (env['NOEMA_PDF_FONT']) font = readTrueType(new Uint8Array(readFileSync(env['NOEMA_PDF_FONT'])));
+    } catch {
+      tracer.log('warn', 'worker.credentials', { 'error.type': 'pdf_font_unreadable' });
+    }
+    const words = (() => {
+      try {
+        return loadEmailCatalogs(
+          env['NOEMA_CRED_I18N_DIR'] ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred'),
+        );
+      } catch {
+        return {};
+      }
+    })();
+    const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: Date.now }, newId });
+    handleCredentialOperations(bus, {
+      transact: tenancy,
+      now: Date.now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      signer: lazySigner(() => parseSigningKeys(keys)),
+      printer: pdfPrinter(font ? { font } : {}),
+      vc: nodeVcCrypto(),
+      words,
+      apiBase: env['NOEMA_API_PUBLIC_URL'] ?? 'https://api.noema-academy.com',
+      checkBase: `${(env['NOEMA_SITE_URL'] ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`,
+    });
+    return {
+      due: pgMicroSweepDue(sql),
+      now: Date.now,
+      awardAs: (personId, input) =>
+        bus.call<{ next?: string }>('cred.award_micro', input, { principal: { id: personId, kind: 'learner', scopes: PERSON_SCOPES } }),
+    };
+  })();
+  if (microSweep) worker.subscribe(CRED_SWEEP_SUBSCRIBER, microSweepConsumer(microSweep));
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // S1-SSO: the roster sources due a sync, every quarter of an hour (each keeps its own every N hours)
     { id: 'noema.worker.rosters', every: 900_000, run: () => (rosters ? syncDue(rosters, rosterDue, Date.now()) : Promise.resolve()) },
@@ -304,6 +365,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
     // LX-INST: the school's learning aggregates, once a day per tenant or within the hour of a refresh asked for (docs/adr/096)
     { id: 'noema.worker.programme', every: 900_000, run: () => refreshProgrammeLearning(programme) },
+    // C1-CRED: the automatic micro-credentials due their daily sweep, checked hourly (docs/adr/104)
+    { id: 'noema.worker.cred_sweep', every: 3_600_000, run: () => (microSweep ? sweepDueMicros(microSweep, 50) : Promise.resolve()) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },
     // S1-09: each chain's head is signed hourly with a key the database never sees (NOEMA_AUDIT_ANCHOR_KEY)

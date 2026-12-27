@@ -40,6 +40,24 @@ export interface IssuerFacts {
   readonly country: string;
 }
 
+/** A micro-credential the worker sweeps, as the person who defined it last (phase-5 review S1-05). */
+export interface DueSweep {
+  readonly tenantId: string;
+  readonly microId: string;
+  readonly updatedBy: string;
+}
+
+/** The worker's (no person's) micro-credentials awarded automatically (auto, review). */
+export interface MicroSweepDue {
+  /**
+   * The active ones of active tenants whose daily sweep is due (never swept, or longer ago than `every`), claimed: marked
+   * swept now, so another replica does not take them (inst.cred_sweep_claim); the oldest first, at most `limit` (≤ 200).
+   */
+  claim(now: number, every: number, limit: number): Promise<readonly DueSweep[]>;
+  /** A tenant's active ones, to sweep for the learners an event names (inst.cred_sweep_micros). */
+  micros(tenantId: string): Promise<readonly DueSweep[]>;
+}
+
 export interface CredentialStore {
   /** Keep a micro-credential: new (`expected` 0) or at revision `expected` (false: stale, or not allowed). */
   saveMicro(m: MicroCredential, expected: number): Promise<boolean>;
@@ -63,6 +81,14 @@ export interface CredentialStore {
   mine(): Promise<readonly Credential[]>;
   /** Revoke a credential not yet revoked (false: none, revoked already, or not allowed). */
   revoke(tenantId: string, id: string, r: Revocation): Promise<boolean>;
+  /**
+   * For each micro-credential named: how many credentials were issued for it and how many awards wait for review, of
+   * those the person may read, counted by the store (phase-5 review S1-10); only the micro-credentials they may read, by id.
+   */
+  microCounts(
+    tenantId: string,
+    microIds: readonly string[],
+  ): Promise<readonly { readonly microId: string; readonly issued: number; readonly held: number }[]>;
   /** Keep an award: new (`expected` 0) or at revision `expected` (false: stale, an open award exists, or not allowed). */
   saveAward(a: Award, expected: number): Promise<boolean>;
   /** The awards the person may read (of a micro-credential, of a learner, those named), newest first. */

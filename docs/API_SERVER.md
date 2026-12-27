@@ -443,3 +443,6 @@ seen within five minutes) and, for wallets (OID4VCI 1.0, pre-authorized code),
 `/.well-known/oauth-authorization-server/cred/v1/issuers/<tenant>`. These addresses are part of every credential issued:
 `NOEMA_API_PUBLIC_URL` must not change once credentials are issued. The certificate's QR code opens the app's check page
 `<NOEMA_SITE_URL>/#/check/<code>`, which asks cred.public_verify. Signing needs `NOEMA_SIGNING_KEYS`; no other secret.
+The automatic micro-credentials are swept by noema-worker (docs/adr/104), which therefore needs the same
+`NOEMA_SIGNING_KEYS`, `NOEMA_PDF_FONT`, `NOEMA_API_PUBLIC_URL` and `NOEMA_SITE_URL` as noema-api; without the keys it
+sweeps nothing (`signing_keys_unset` in its log).

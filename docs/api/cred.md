@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `cred.award_micro`
 
-Award a micro-credential: to learners named (who meet every criterion, weighed now; up to 100), or by a sweep over its candidates — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.
+Award a micro-credential: to learners named (who meet every criterion, weighed now; up to 100), or by a sweep over its candidates (100 learners a call, then `next`; the worker also sweeps every automatic one daily and for a learner whose grades change) — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.
 
 | | |
 |---|---|
@@ -62,6 +62,10 @@ Input:
     "note": {
       "type": "string",
       "maxLength": 500
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     }
   },
   "required": [
@@ -548,6 +552,10 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     }
   },
   "required": [
@@ -2832,6 +2840,10 @@ Input:
         "kind"
       ],
       "additionalProperties": false
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     }
   },
   "required": [
@@ -3310,6 +3322,10 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     },
     "awards": {
       "type": "array",

@@ -26,8 +26,11 @@ create table if not exists inst.micro_credentials (
   updated_by  text not null,
   updated_at  bigint not null,
   revision    integer not null default 1 check (revision >= 1),
+  -- when the worker last swept it (auto, review: phase-5 review S1-05), its own mark
+  swept_at    bigint,
   unique (tenant_id, id)
 );
+alter table inst.micro_credentials add column if not exists swept_at bigint;
 
 -- ── issued credentials: frozen but for their revocation ──────────────────────────────────────────────────────────────
 create table if not exists inst.credentials (
@@ -211,6 +214,49 @@ begin
 end $$;
 revoke all on function inst.cred_take_place(text, integer) from public;
 
+-- ── the automatic sweep (the worker's, phase-5 review S1-05) ─────────────────────────────────────────────────────────
+
+-- the micro-credentials awarded automatically (auto, review), active, of active tenants, whose daily sweep is due,
+-- claimed (marked swept now; another replica skips those locked), the oldest first; the worker then sweeps each as the
+-- person who defined it last (the operation checks that they still may)
+create or replace function inst.cred_sweep_claim(p_now bigint, p_every bigint, p_limit integer)
+  returns table (tenant_id text, micro_id text, updated_by text)
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+#variable_conflict use_column
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  return query
+    with due as (
+      select m.id from inst.micro_credentials m
+       where m.status = 'active' and m.award_mode in ('auto', 'review') and coalesce(m.swept_at, 0) <= p_now - p_every
+         and exists (select 1 from inst.tenants t where t.id = m.tenant_id and t.status = 'active' and t.enabled)
+       order by coalesce(m.swept_at, 0), m.id
+       limit greatest(0, least(p_limit, 200))
+       for update of m skip locked)
+    update inst.micro_credentials m set swept_at = p_now from due where m.id = due.id
+    returning m.tenant_id, m.id, m.updated_by;
+end $$;
+revoke all on function inst.cred_sweep_claim(bigint, bigint, integer) from public;
+
+-- a tenant's micro-credentials awarded automatically, to sweep for the learners an event names
+create or replace function inst.cred_sweep_micros(p_tenant text)
+  returns table (tenant_id text, micro_id text, updated_by text)
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+#variable_conflict use_column
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  return query
+    select m.tenant_id, m.id, m.updated_by from inst.micro_credentials m
+     where m.tenant_id = p_tenant and m.status = 'active' and m.award_mode in ('auto', 'review')
+       and exists (select 1 from inst.tenants t where t.id = m.tenant_id and t.status = 'active' and t.enabled)
+     order by m.id;
+end $$;
+revoke all on function inst.cred_sweep_micros(text) from public;
+
 -- ── what nobody may ask (wallets, verifiers, the public check page) ──────────────────────────────────────────────────
 
 -- the public check of a credential or a transcript by its code: what it is, who issued it, when, whether it was revoked
@@ -383,5 +429,14 @@ do $$ begin
     execute 'revoke delete, truncate on inst.credentials, inst.credential_offers from noema_app';
     execute 'grant execute on function inst.cred_public(text), inst.cred_issuer(text), inst.cred_revoked(text, integer), '
          || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, text, bigint, integer), inst.cred_take_place(text, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
+  end if;
+end $$;
+
+-- the worker's functions belong to noema_worker when it exists (028's rule, WORKER_FUNCTIONS), else to the shared noema_app
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_worker') then
+    execute 'grant execute on function inst.cred_sweep_claim(bigint, bigint, integer), inst.cred_sweep_micros(text) to noema_worker';
+  elsif exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.cred_sweep_claim(bigint, bigint, integer), inst.cred_sweep_micros(text) to noema_app';
   end if;
 end $$;

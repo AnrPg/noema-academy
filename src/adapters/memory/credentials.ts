@@ -18,7 +18,7 @@ import type { Transcript } from '../../contracts/graduation.ts';
 import type { Course, Programme } from '../../contracts/programmes.ts';
 import type { OrgSettings } from '../../contracts/org.ts';
 import type { Tenant } from '../../contracts/tenancy.ts';
-import type { CredentialStore } from '../../ports/credentials.ts';
+import type { CredentialStore, DueSweep, MicroSweepDue } from '../../ports/credentials.ts';
 
 export interface CredentialTables {
   microCredentials: Map<string, MicroCredential>;
@@ -345,6 +345,25 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
       db.t.credentialAwards.set(a.id, row);
       return Promise.resolve(true);
     },
+    microCounts(tenantId, microIds) {
+      return Promise.resolve(
+        [...new Set(microIds)]
+          .filter(id => {
+            const m = db.t.microCredentials.get(id);
+            return m?.tenantId === tenantId && rowAllowed(P.micro.select, microRow(m), f);
+          })
+          .sort()
+          .map(microId => ({
+            microId,
+            issued: [...db.t.credentials.values()].filter(
+              c => c.tenantId === tenantId && c.achievement.microId === microId && rowAllowed(P.credential.select, credentialRow(c), f),
+            ).length,
+            held: [...db.t.credentialAwards.values()].filter(
+              a => a.tenantId === tenantId && a.microId === microId && a.state === 'held' && rowAllowed(P.award.select, awardRow(a), f),
+            ).length,
+          })),
+      );
+    },
     awards(tenantId, filter) {
       return Promise.resolve(
         [...db.t.credentialAwards.values()]
@@ -495,6 +514,36 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
         vc: json(c.vc),
         configurations: [...o.configurations],
       });
+    },
+  };
+}
+
+/** The worker's micro-credentials awarded automatically (inst.cred_sweep_claim, inst.cred_sweep_micros; S1-05). */
+export function memoryMicroSweepDue(db: Db): MicroSweepDue {
+  // when each was swept last (inst.micro_credentials.swept_at): the worker's own mark
+  const swept = new Map<string, number>();
+  const live = (tenantId: string): boolean => {
+    const t = db.t.tenants.get(tenantId);
+    return !!t && t.status === 'active' && t.enabled;
+  };
+  const of = (m: MicroCredential): DueSweep => ({ tenantId: m.tenantId, microId: m.id, updatedBy: m.updatedBy });
+  const automatic = (m: MicroCredential): boolean => m.status === 'active' && m.awardMode !== 'manual' && live(m.tenantId);
+  return {
+    claim(now, every, limit) {
+      const due = [...db.t.microCredentials.values()]
+        .filter(m => automatic(m) && (swept.get(m.id) ?? 0) <= now - every)
+        .sort((a, b) => (swept.get(a.id) ?? 0) - (swept.get(b.id) ?? 0) || a.id.localeCompare(b.id))
+        .slice(0, Math.max(0, Math.min(limit, 200)));
+      for (const m of due) swept.set(m.id, now);
+      return Promise.resolve(due.map(of));
+    },
+    micros(tenantId) {
+      return Promise.resolve(
+        [...db.t.microCredentials.values()]
+          .filter(m => m.tenantId === tenantId && automatic(m))
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .map(of),
+      );
     },
   };
 }

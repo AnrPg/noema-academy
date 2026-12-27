@@ -26,7 +26,7 @@ import {
   type WalletOffer,
   type AwardMode,
 } from '../../contracts/credentials.ts';
-import type { CredentialStore, IssuerFacts, OfferTaken, PeekedOffer } from '../../ports/credentials.ts';
+import type { CredentialStore, IssuerFacts, MicroSweepDue, OfferTaken, PeekedOffer } from '../../ports/credentials.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 type Ms = number | string;
@@ -374,6 +374,16 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
       );
       return rows.length === 1;
     },
+    async microCounts(tenantId, microIds) {
+      const rows = await tx.query<{ micro_id: string; issued: Ms; held: Ms }>(
+        `select m.id as micro_id,
+                (select count(*) from inst.credentials c where c.tenant_id = m.tenant_id and c.micro_id = m.id) as issued,
+                (select count(*) from inst.credential_awards a where a.tenant_id = m.tenant_id and a.micro_id = m.id and a.state = 'held') as held
+           from inst.micro_credentials m where m.tenant_id = $1 and m.id = any ($2) order by m.id`,
+        [tenantId, [...microIds]],
+      );
+      return rows.map(r => ({ microId: r.micro_id, issued: n(r.issued), held: n(r.held) }));
+    },
     async awards(tenantId, filter) {
       const rows = await tx.query<AwardRow>(
         `select ${AWARD} from inst.credential_awards
@@ -456,6 +466,22 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
         tokenTtlMs,
       ]);
       return rows[0]?.r ?? null;
+    },
+  };
+}
+
+/** The worker's micro-credentials awarded automatically (inst.cred_sweep_claim, inst.cred_sweep_micros; S1-05). */
+export function pgMicroSweepDue(db: SqlClient): MicroSweepDue {
+  type Row = { tenant_id: string; micro_id: string; updated_by: string };
+  const of = (r: Row) => ({ tenantId: r.tenant_id, microId: r.micro_id, updatedBy: r.updated_by });
+  return {
+    async claim(now, every, limit) {
+      return (
+        await db.query<Row>('select tenant_id, micro_id, updated_by from inst.cred_sweep_claim($1, $2, $3)', [now, every, limit])
+      ).map(of);
+    },
+    async micros(tenantId) {
+      return (await db.query<Row>('select tenant_id, micro_id, updated_by from inst.cred_sweep_micros($1)', [tenantId])).map(of);
     },
   };
 }

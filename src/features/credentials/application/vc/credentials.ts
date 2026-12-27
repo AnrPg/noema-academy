@@ -230,18 +230,41 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   /* ── evidence ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
   /** what the criteria read about a learner, with the caller's rights */
+  /**
+   * What every learner's evidence shares, read once per unit of work: the scales and each class's gradebook (phase-5
+   * review S1-10: a page of candidates read them once, not once per learner).
+   */
+  const shared = new WeakMap<
+    TenancyTx,
+    { scales?: Promise<Record<string, ScaleDef>>; books: Map<string, ReturnType<TenancyTx['gradebook']['book']>> }
+  >();
+  const sharedOf = (tx: TenancyTx) => {
+    let m = shared.get(tx);
+    if (!m) shared.set(tx, (m = { books: new Map() }));
+    return m;
+  };
+  const scalesIn = (tx: TenancyTx, tenantId: string): Promise<Record<string, ScaleDef>> => {
+    const m = sharedOf(tx);
+    return (m.scales ??= scalesOf(tx, tenantId));
+  };
+  const bookIn = (tx: TenancyTx, tenantId: string, classId: string): ReturnType<TenancyTx['gradebook']['book']> => {
+    const m = sharedOf(tx);
+    let b = m.books.get(classId);
+    if (!b) m.books.set(classId, (b = tx.gradebook.book(tenantId, classId)));
+    return b;
+  };
   const learnerFacts = async (tx: TenancyTx, tenantId: string, personId: string, criteria: readonly Criterion[]): Promise<LearnerFacts> => {
     const outcomeIds = new Set(criteria.flatMap(c => (c.kind === 'outcome' ? [c.outcomeId] : [])));
     const courseIds = new Set(criteria.flatMap(c => (c.kind === 'course' ? [c.courseId] : [])));
     const outcomes: Record<string, { gradebook: OutcomeFacts['gradebook'][number][]; exams: OutcomeFacts['exams'][number][] }> = {};
     for (const o of outcomeIds) outcomes[o] = { gradebook: [], exams: [] };
-    const scales = await scalesOf(tx, tenantId);
+    const scales = await scalesIn(tx, tenantId);
     if (outcomeIds.size) {
       const entries = await tx.gradebook.entriesOf(tenantId, personId);
       const byClass = new Map<string, typeof entries>();
       for (const e of entries) byClass.set(e.classId, [...(byClass.get(e.classId) ?? []), e]);
       for (const [classId, es] of byClass) {
-        const book = await tx.gradebook.book(tenantId, classId);
+        const book = await bookIn(tx, tenantId, classId);
         if (!book) continue;
         for (const p of outcomeProgress(es, book.mastery))
           outcomes[p.outcome]?.gradebook.push({ classId, entries: p.entries, mean: Math.round(p.mean), mastery: book.mastery });
@@ -258,7 +281,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           courses[id] = { completed: false, score: null, grade: null, scale: null };
           continue;
         }
-        const book = await tx.gradebook.book(tenantId, rec.classId);
+        const book = await bookIn(tx, tenantId, rec.classId);
         const score = book ? finalGrade(book.categories, await tx.gradebook.entries(rec.classId, personId)).final : null;
         const def = book ? scales[book.scale] : undefined;
         courses[id] = { completed: true, score, grade: def && score !== null ? toLabel(def, score) : null, scale: book?.scale ?? null };
@@ -299,7 +322,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     criteria: readonly Criterion[],
   ): Promise<CriterionResult[]> => {
     const facts = await learnerFacts(tx, tenantId, personId, criteria);
-    const scales = await scalesOf(tx, tenantId);
+    const scales = await scalesIn(tx, tenantId);
     return weigh(criteria, facts, c => {
       const def = c.scale ? scales[c.scale] : undefined;
       return def && c.minGrade !== undefined ? threshold(def, c.minGrade) : null;
@@ -687,6 +710,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         candidates?: boolean;
         personId?: string;
         suggest?: MicroSource;
+        after?: string;
       },
       ctx,
     ) =>
@@ -700,24 +724,21 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         if (input.microId && !micros.length) return err(notFound('micro-credential', input.microId));
         const one = input.microId ? micros[0] : undefined;
         const mayOffice = await office(tx, ctx.principal.id, input.tenantId, one?.unitId ?? null);
+        // counted by the store, not loaded (phase-5 review S1-10)
         const counts = new Map<string, { issued: number; held: number }>();
-        if (mayOffice)
-          for (const m of micros) {
-            const aw = await tx.credentials.awards(input.tenantId, { microId: m.id });
-            const issued = (await tx.credentials.credentials(input.tenantId, { microId: m.id, limit: 100_000 })).length;
-            counts.set(m.id, { issued, held: aw.filter(a => a.state === 'held').length });
-          }
+        if (mayOffice && micros.length)
+          for (const c of await tx.credentials.microCounts(
+            input.tenantId,
+            micros.map(m => m.id),
+          ))
+            counts.set(c.microId, { issued: c.issued, held: c.held });
         const out: Record<string, unknown> = {
           micros: await Promise.all(micros.map(async m => microView(m, await outcomesOf(tx, m.tenantId, m.criteria), counts.get(m.id)))),
         };
         if (one && (input.candidates || input.personId)) {
-          const people = input.personId
-            ? [input.personId]
-            : mayOffice
-              ? (await tx.tenancy.members(input.tenantId, { role: 'learner', limit: CL.maxCandidates }))
-                  .filter(x => x.status === 'active')
-                  .map(x => x.personId)
-              : [];
+          const page = input.personId || !mayOffice ? null : await learnersPage(tx, input.tenantId, input.after);
+          const people = input.personId ? [input.personId] : (page?.people ?? []);
+          if (page?.next) out['next'] = page.next;
           if (input.candidates && !mayOffice) return notAllowed(tx, ctx, input.tenantId, op, one.id);
           if (input.personId && !(await mayRead(tx, ctx, input.tenantId, input.personId, one.unitId)))
             return notAllowed(tx, ctx, input.tenantId, op, input.personId);
@@ -793,6 +814,24 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       }),
   );
 
+  /** one page of the tenant's active learners after a cursor (`<joined at>~<person>`), and the cursor of the next */
+  const learnersPage = async (
+    tx: TenancyTx,
+    tenantId: string,
+    after: string | undefined,
+  ): Promise<{ people: string[]; next: string | null }> => {
+    const m = after ? /^(\d{1,16})~(.+)$/.exec(after) : null;
+    const rows = await tx.tenancy.members(tenantId, {
+      role: 'learner',
+      limit: CL.pageSize,
+      ...(m ? { after: { at: Number(m[1]), personId: m[2] ?? '' } } : {}),
+    });
+    const last = rows[rows.length - 1];
+    return {
+      people: rows.filter(x => x.status === 'active').map(x => x.personId),
+      next: rows.length === CL.pageSize && last ? `${String(last.createdAt)}~${last.personId}` : null,
+    };
+  };
   /** the people the office may award: learners of the tenant, by name */
   const learnerNames = async (tx: TenancyTx, tenantId: string, ids: readonly string[]): Promise<Map<string, string>> =>
     new Map((await tx.tenancy.people(tenantId, ids)).map(p => [p.personId, p.displayName]));
@@ -807,6 +846,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         personIds?: string[];
         awardIds?: string[];
         note?: string;
+        after?: string;
       },
       ctx,
     ) =>
@@ -867,13 +907,13 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           );
         };
 
+        let next: string | null = null;
         if (input.action === 'award' || input.action === 'sweep') {
-          const people =
-            input.action === 'award'
-              ? [...new Set(input.personIds ?? [])]
-              : (await tx.tenancy.members(input.tenantId, { role: 'learner', limit: CL.maxCandidates }))
-                  .filter(x => x.status === 'active')
-                  .map(x => x.personId);
+          // a sweep: the learners named (the worker, for those an event names), else one page of the tenant's learners
+          // after `after`, then `next` (phase-5 review S1-05, S1-10)
+          const page = input.action === 'sweep' && !input.personIds ? await learnersPage(tx, input.tenantId, input.after) : null;
+          next = page?.next ?? null;
+          const people = page ? page.people : [...new Set(input.personIds ?? [])];
           if (input.action === 'award' && !people.length)
             return refuse(tx, ctx, input.tenantId, op, m.id, 'not_a_learner', 'Name the learners.');
           if (input.action === 'sweep' && m.awardMode === 'manual')
@@ -975,7 +1015,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
             changed(next);
           }
         }
-        if (!events.length) return ok({ data: { awards: [], credentials: [], skipped }, noop: true });
+        if (!events.length) return ok({ data: { awards: [], credentials: [], skipped, ...(next ? { next } : {}) }, noop: true });
         const ids = await emit(tx, events);
         await audited(tx, ctx, now, m.tenantId, op, m.id);
         const names = await learnerNames(
@@ -984,7 +1024,12 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           awardsOut.map(a => a.personId),
         );
         return ok({
-          data: { awards: awardsOut.map(a => awardView(a, names.get(a.personId))), credentials: credentialsOut, skipped },
+          data: {
+            awards: awardsOut.map(a => awardView(a, names.get(a.personId))),
+            credentials: credentialsOut,
+            skipped,
+            ...(next ? { next } : {}),
+          },
           events: ids,
         });
       }),
