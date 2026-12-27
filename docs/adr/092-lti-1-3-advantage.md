@@ -14,18 +14,24 @@
 
 ## Decision
 
-### Noema Academy is an LTI 1.3 tool; a tenant's manager registers each platform
+### Noema Academy is an LTI 1.3 tool; a tenant's owner registers each platform
 
-- `integ.register_lti_platform` (a manager; a person, never an agent or a service): the platform's issuer, our client id
+- `integ.register_lti_platform` (an owner — changed by phase-5 review S1-13, 2026-12-27, from any manager; a person,
+  never an agent or a service): the platform's issuer, our client id
   there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint (and the token audience when the platform names
   one), its JWKS, the deployment ids the tenant answers for (`inst.lti_platforms`, `inst.lti_deployments`;
   056_lti.sql). Every address is https. **One platform per issuer and client id across all tenants**
   (`issuer_taken`): a launch must find exactly one tenant. The answer carries what the platform's administrator types in:
   the login URL, the launch (= redirect = deep-linking) URL and the tool's JWKS URL, and whether the keys are set.
+- **Only an owner, and the other owners are told** (phase-5 review S1-13). A platform's issuer and JWKS are whatever the
+  registering person typed, and its launches sign people in, so an admin who is not an owner registers none
+  (`auth.forbidden`, reason `not_owner`; the row rules of `lti_platforms` and `lti_deployments` say the same), and every
+  other active owner of the tenant gets a notification of the new kind `integ.lti_platform` (by e-mail by default:
+  params `platformId`, `change` registered or changed; it opens the institution's learning platforms).
 - **The registering manager is the one the launches act for.** The tool's work in the tenant — links of platform users to
   people, the course's class, enrolments — is done in their name, under the database's rules, as a roster sync acts for
   the manager who connected it (ADR 079). A platform whose manager no longer manages the tenant takes no launch
-  (`registrar_gone`) until a manager registers it again.
+  (`registrar_gone`) until an owner registers it again; a registrar who stops being an owner stops its launches.
 
 ### The tool's keys
 
@@ -74,7 +80,16 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   time, an account is made through Supabase Auth's admin API: with the token's address **only when its domain is one the
   tenant proved** (`tx.sso.routeDomain`), so the account is the one the school's sign-in uses; otherwise with an address
   of its own, `lti-<sha256(platform|sub)>@no-mail.noema.invalid` — a platform can never take over an account elsewhere by
-  naming its address. The person becomes a member with the role the launch's roles map to (within the tenant's member
+  naming its address.
+- **Account linking trust (changed by phase-5 review S1-13, 2026-12-27).** A platform is whatever its owner typed, so a
+  token's address on the proved domain stands for an existing account only when that account is no one else's to
+  protect: one made by this launch, one an LTI launch of this tenant made before (Supabase's `app_metadata.noema_origin`
+  = `lti:<tenant>`, set when the account is made), or one whose every identity is the tenant's own SSO for that domain
+  (`sso:<provider id>` of its SAML connection, `google` or `azure` of its Google or Microsoft connection). An account with
+  a password or another sign-in (a person's own account on the institution's address) is never handed to a platform: the
+  person gets the tenant's own account for that platform and subject (the `no-mail` address above), and the two accounts
+  stay apart (linking them by the person's own sign-in is left to a later screen). `AuthAdmin.ensureAccount` takes the
+  origin and answers the account's origin and identities' providers. The person becomes a member with the role the launch's roles map to (within the tenant's member
   limit, `too_many_members`).
 - **Roles** (changed by phase-5 review S1-02, 2026-12-27). Instructor of the context and its sub-roles
   (TeachingAssistant among them; also their short names) teach; Learner of the context learns, and so do an unknown role,

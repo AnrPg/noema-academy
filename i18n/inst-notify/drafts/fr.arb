@@ -152,5 +152,7 @@
   "inst.notify.kind.cred.issued.title": "Tu as une nouvelle attestation",
   "inst.notify.kind.cred.issued.name": "Certificats et attestations délivrés pour toi",
   "inst.notify.kind.cred.revoked.title": "Une de tes attestations a été révoquée",
-  "inst.notify.kind.cred.revoked.name": "Révocations de tes attestations"
+  "inst.notify.kind.cred.revoked.name": "Révocations de tes attestations",
+  "inst.notify.kind.integ.lti_platform.title": "Une plateforme d’apprentissage a été connectée ou modifiée",
+  "inst.notify.kind.integ.lti_platform.name": "Plateformes d’apprentissage connectées"
 }

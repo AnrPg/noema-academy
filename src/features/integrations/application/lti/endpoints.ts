@@ -246,22 +246,45 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
   };
 
   /** the platform's user's person: linked before, else an account (an address the tenant proved, or one of its own) */
+  /**
+   * Whose account a launch's person is (phase-5 review S1-13). A platform is whatever its owner typed, so the address it
+   * sends stands for an account only when that account is no one else's to protect: one made now, one an LTI launch of
+   * this tenant made before, or one that signs in only through this tenant's own SSO on the address's proved domain.
+   * Any other account (a password, a sign-in elsewhere) is never handed to a platform: the person gets the tenant's
+   * own account for this platform and subject, with no address.
+   */
   const personOf = async (platform: LtiPlatform, f: LaunchFacts): Promise<{ personId: string; linked: boolean } | LaunchRule> => {
     const first = await d.transact(platform.registeredBy, async tx => {
       if (!(await registrarHolds(tx, platform.tenantId))) return 'registrar_gone' as const;
       const had = await tx.lti.user(platform.id, f.sub);
-      if (had) return { personId: had.personId, email: null };
+      if (had) return { personId: had.personId, email: null, route: null };
       const domain = f.email?.split('@')[1] ?? null;
       const route = domain ? await tx.sso.routeDomain(domain) : null;
-      const email =
-        f.email && route?.tenantId === platform.tenantId
-          ? f.email
-          : `lti-${sha256Hex(`${platform.id}|${f.sub}`).slice(0, 32)}@${NO_MAIL_DOMAIN}`;
-      return { personId: null, email };
+      return { personId: null, email: f.email && route?.tenantId === platform.tenantId ? f.email : null, route };
     });
     if (typeof first === 'string') return first;
     if (first.personId !== null) return { personId: first.personId, linked: true };
-    const account = await d.auth.ensureAccount({ email: first.email, name: f.name ?? f.email ?? f.sub.slice(0, 120) });
+    const name = f.name ?? f.email ?? f.sub.slice(0, 120);
+    const origin = `lti:${platform.tenantId}`;
+    if (first.email !== null && first.route) {
+      const r = first.route;
+      const tenantSso =
+        r.kind === 'saml' && r.providerId
+          ? [`sso:${r.providerId}`]
+          : r.kind === 'google'
+            ? ['google']
+            : r.kind === 'microsoft'
+              ? ['azure']
+              : [];
+      const account = await d.auth.ensureAccount({ email: first.email, name, origin });
+      const ours =
+        account.created ||
+        account.origin === origin ||
+        (account.providers.length > 0 && account.providers.every(p => tenantSso.includes(p)));
+      if (ours) return { personId: account.personId, linked: false };
+    }
+    const local = `lti-${sha256Hex(`${platform.id}|${f.sub}`).slice(0, 32)}@${NO_MAIL_DOMAIN}`;
+    const account = await d.auth.ensureAccount({ email: local, name, origin });
     return { personId: account.personId, linked: false };
   };
 

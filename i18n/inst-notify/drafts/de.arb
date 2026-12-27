@@ -152,5 +152,7 @@
   "inst.notify.kind.cred.issued.title": "Du hast einen neuen Nachweis",
   "inst.notify.kind.cred.issued.name": "Zertifikate und Nachweise für dich",
   "inst.notify.kind.cred.revoked.title": "Einer deiner Nachweise wurde widerrufen",
-  "inst.notify.kind.cred.revoked.name": "Widerrufene Nachweise"
+  "inst.notify.kind.cred.revoked.name": "Widerrufene Nachweise",
+  "inst.notify.kind.integ.lti_platform.title": "Eine Lernplattform wurde verbunden oder geändert",
+  "inst.notify.kind.integ.lti_platform.name": "Verbundene Lernplattformen"
 }

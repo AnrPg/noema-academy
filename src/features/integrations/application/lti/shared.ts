@@ -3,7 +3,7 @@
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
 import type { LtiRule } from '../../../../contracts/lti.ts';
-import { MANAGERS, holds, type Role } from '../../../../contracts/tenancy.ts';
+import { holds, type Role } from '../../../../contracts/tenancy.ts';
 import type { TenancyTx } from '../../../../ports/tenancy.ts';
 
 export const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
@@ -20,7 +20,13 @@ export async function ensureMember(tx: TenancyTx, tenantId: string, personId: st
   else if (!m.roles.includes(role)) await tx.tenancy.setRoles(tenantId, personId, [...m.roles, role], now);
 }
 
-/** Does the platform's manager still manage the tenant? (the launches act for them) */
+/**
+ * Is the platform's registrar still an owner of the tenant? (the launches act for them; only an owner registers a
+ * platform, phase-5 review S1-13)
+ */
 export async function registrarHolds(tx: TenancyTx, tenantId: string): Promise<boolean> {
-  return holds(await tx.tenancy.myMembership(tenantId), MANAGERS);
+  return holds(await tx.tenancy.myMembership(tenantId), REGISTRARS);
 }
+
+/** who registers a learning platform: its launches sign people in, so only an owner (phase-5 review S1-13) */
+export const REGISTRARS: readonly Role[] = Object.freeze(['owner']);

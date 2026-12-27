@@ -290,6 +290,14 @@ const ok = (cond, what) => {
   await store.transact('o', tx =>
     tx.tenancy.addMembership({ tenantId, personId: 't', roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }),
   );
+  // S1-13: a second owner (told of a platform registered) and an admin who is no owner (registers none)
+  for (const [p, roles] of [
+    ['o2', ['owner']],
+    ['ad', ['admin']],
+  ])
+    await store.transact('o', tx =>
+      tx.tenancy.addMembership({ tenantId, personId: p, roles, status: 'active', createdAt: now, updatedAt: now }),
+    );
   await run('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
 
   /* 1 · the platform registered ─────────────────────────────────────────────────────────────────────────────────── */
@@ -303,6 +311,13 @@ const ok = (cond, what) => {
     deploymentIds: ['dep-1', 'dep-2'],
   };
   ok(code(await run('integ.register_lti_platform', reg, 't')) === 'auth.forbidden', 'a teacher registers no platform');
+  {
+    const byAdmin = await run('integ.register_lti_platform', reg, 'ad');
+    ok(
+      code(byAdmin) === 'auth.forbidden' && byAdmin.error.params.reason === 'not_owner',
+      'S1-13: an admin who is no owner registers no platform',
+    );
+  }
   ok(why(await run('integ.register_lti_platform', reg, 'o', 'agent')) === 'not_a_person', 'an agent registers none');
   ok(
     !(await run('integ.register_lti_platform', { ...reg, jwksUrl: 'http://lms.example.test/certs' }, 'o')).ok,
@@ -315,6 +330,13 @@ const ok = (cond, what) => {
     p1.ok && /^lp_/.test(platform.platformId) && platform.revision === 1 && platform.deploymentIds.join() === 'dep-1,dep-2',
     'the owner registers the platform (LtiPlatformRegistered)',
   );
+  {
+    const told = await store.transact('o2', tx => tx.notify.mine(null, 20, false));
+    ok(
+      told.some(n => n.kind === 'integ.lti_platform' && n.params.platformId === platform.platformId && n.params.change === 'registered'),
+      'S1-13: the other owners are told a platform was registered',
+    );
+  }
   ok(
     platform.tool &&
       platform.tool.loginUrl === API + LTI_PATHS.login &&
@@ -686,7 +708,10 @@ const ok = (cond, what) => {
       await roleOf(
         c => ({
           ...c,
-          [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner', 'http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor'],
+          [C.roles]: [
+            'http://purl.imsglobal.org/vocab/lis/v2/membership#Learner',
+            'http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor',
+          ],
         }),
         'lm-1',
       )
@@ -721,6 +746,21 @@ const ok = (cond, what) => {
     ok(
       auth.accounts.get('maria@lyceum.example.org') === personOfToken(a.token),
       'an address on a proved domain links that address’s account',
+    );
+    // S1-13: an account someone made themself (a password) is never handed to a platform: the tenant's own account instead
+    const rector = auth.signUp('rector@lyceum.example.org');
+    const b = await accepted(c => ({ ...c, email: 'rector@lyceum.example.org' }), { sub: 'rector-1' });
+    const got = personOfToken(b.token);
+    ok(got && got !== rector, 'S1-13: an address whose account has a password signs in as the tenant’s own account, not that account');
+    // an account that signs in only through the tenant's own SSO on its proved domain is linked
+    const sso = auth.signUp('nikos@lyceum.example.org', ['google']);
+    const c2 = await accepted(c => ({ ...c, email: 'nikos@lyceum.example.org' }), { sub: 'nikos-1' });
+    ok(personOfToken(c2.token) === sso, 'S1-13: an account of the tenant’s own SSO alone is linked');
+    // one an LTI launch of this tenant made is linked again (another platform's subject, the same address)
+    const again = await accepted(c => ({ ...c, email: 'Maria@Lyceum.example.org' }), { sub: 'maria-2' });
+    ok(
+      personOfToken(again.token) === auth.accounts.get('maria@lyceum.example.org'),
+      'S1-13: an account a launch of this tenant made is linked',
     );
   }
 
@@ -1219,10 +1259,16 @@ const ok = (cond, what) => {
     const none = await post(g, { id_token: token, state, lti_storage_value: '' }, { cookie: null });
     ok(rule(none) === 'browser', 'S1-04: the platform kept nothing: refused (browser), no loop');
     const okRes = await post(g, { id_token: token, state, lti_storage_value: value }, { cookie: null });
-    ok(okRes.status === 303 && (okRes.headers.get('location') ?? '').includes('#/lti?'), 'S1-04: the binding from the platform’s storage: launched');
+    ok(
+      okRes.status === 303 && (okRes.headers.get('location') ?? '').includes('#/lti?'),
+      'S1-04: the binding from the platform’s storage: launched',
+    );
     const g2 = await login();
     const t2 = sign(claimsFor(g2.nonce, { sub: 'store-2' }));
-    ok(rule(await post(g2, { id_token: t2, state: g2.state }, { cookie: null })) === 'browser', 'without lti_storage_target and no cookie: refused (browser)');
+    ok(
+      rule(await post(g2, { id_token: t2, state: g2.state }, { cookie: null })) === 'browser',
+      'without lti_storage_target and no cookie: refused (browser)',
+    );
   }
 
   /* 9 · postgres: a lecture hall's first launches into a new course at once (review 1 S1-03) ───────────────────────── */
@@ -1239,26 +1285,90 @@ const ok = (cond, what) => {
       await admin.query(`delete from inst.tenants where id = '${TP}'`);
       await pg('o', tx =>
         tx.tenancy.createTenant(
-          { id: TP, kind: 'university', name: 'Race', country: 'GR', status: 'active', enabled: true, maxMembers: 100, structure: 'units', createdBy: 'o', createdAt: T0, updatedAt: T0, revision: 1 },
+          {
+            id: TP,
+            kind: 'university',
+            name: 'Race',
+            country: 'GR',
+            status: 'active',
+            enabled: true,
+            maxMembers: 100,
+            structure: 'units',
+            createdBy: 'o',
+            createdAt: T0,
+            updatedAt: T0,
+            revision: 1,
+          },
           { tenantId: TP, personId: 'o', roles: ['owner', 'admin'], status: 'active', createdAt: T0, updatedAt: T0 },
         ),
       );
       const people = Array.from({ length: 8 }, (_, i) => `lr${i}`);
       for (const p of people)
-        await pg('o', tx => tx.tenancy.addMembership({ tenantId: TP, personId: p, roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }));
-      const plat = { id: 'lp_ltirace1', tenantId: TP, issuer: 'https://race.example.test', clientId: 'race', authLoginUrl: 'https://race.example.test/a', authTokenUrl: 'https://race.example.test/t', jwksUrl: 'https://race.example.test/j', tokenAudience: null, registeredBy: 'o', status: 'active', revision: 1, createdAt: T0, updatedAt: T0 };
+        await pg('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TP, personId: p, roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      const plat = {
+        id: 'lp_ltirace1',
+        tenantId: TP,
+        issuer: 'https://race.example.test',
+        clientId: 'race',
+        authLoginUrl: 'https://race.example.test/a',
+        authTokenUrl: 'https://race.example.test/t',
+        jwksUrl: 'https://race.example.test/j',
+        tokenAudience: null,
+        registeredBy: 'o',
+        status: 'active',
+        revision: 1,
+        createdAt: T0,
+        updatedAt: T0,
+      };
       await pg('o', tx => tx.lti.savePlatform(plat, 0));
-      const factsOf = p => ({ issuer: plat.issuer, clientId: plat.clientId, messageType: LTI.message.resourceLink, deploymentId: 'dep-1', sub: `sub-${p}`, role: 'learner', roles: [], name: null, email: null, locale: null, context: { id: 'course-new', title: 'New course' }, resourceLinkId: 'rl-1', targetLinkUri: LAUNCH, target: null, ags: null, nrps: null, deepLinking: null, returnUrl: null });
+      const factsOf = p => ({
+        issuer: plat.issuer,
+        clientId: plat.clientId,
+        messageType: LTI.message.resourceLink,
+        deploymentId: 'dep-1',
+        sub: `sub-${p}`,
+        role: 'learner',
+        roles: [],
+        name: null,
+        email: null,
+        locale: null,
+        context: { id: 'course-new', title: 'New course' },
+        resourceLinkId: 'rl-1',
+        targetLinkUri: LAUNCH,
+        target: null,
+        ags: null,
+        nrps: null,
+        deepLinking: null,
+        returnUrl: null,
+      });
       // every learner launches, and the first one twice (a double click: two nonces)
       const launches = [...people.map((p, i) => [p, `ll_race${String(i).padStart(4, '0')}`]), [people[0], 'll_racedbl1']];
       for (const [p, id] of launches)
-        await pg('o', tx => tx.lti.addLaunch({ id, tenantId: TP, platformId: plat.id, nonce: `nonce-${id}-xxxxxxxxxxxx`, personId: p, facts: factsOf(p), createdAt: T0, expiresAt: T0 + 600_000, usedAt: null, classId: null, answeredAt: null }));
+        await pg('o', tx =>
+          tx.lti.addLaunch({
+            id,
+            tenantId: TP,
+            platformId: plat.id,
+            nonce: `nonce-${id}-xxxxxxxxxxxx`,
+            personId: p,
+            facts: factsOf(p),
+            createdAt: T0,
+            expiresAt: T0 + 600_000,
+            usedAt: null,
+            classId: null,
+            answeredAt: null,
+          }),
+        );
       const pgBus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 + 1000 }, newId: () => `op${++n}` });
       handleLtiOperations(pgBus, { ...ltiDeps, transact: pg, now: () => T0 + 1000 });
       const results = await Promise.all(launches.map(([p, id]) => pgBus.call('integ.lti_launch', { tenantId: TP, launchId: id }, who(p))));
       const classes = new Set(results.filter(r => r.ok).map(r => r.value.data.classId));
       const spaces = await admin.query(`select count(*)::int as n from inst.class_spaces where tenant_id = '${TP}'`);
-      const running = await admin.query(`select person_id, count(*)::int as n from inst.enrolments where tenant_id = '${TP}' and until_ms is null group by person_id`);
+      const running = await admin.query(
+        `select person_id, count(*)::int as n from inst.enrolments where tenant_id = '${TP}' and until_ms is null group by person_id`,
+      );
       ok(
         results.every(r => r.ok) && classes.size === 1 && spaces[0]?.n === 1,
         `S1-03 postgres: nine launches at once into a new course make one class (${classes.size} classes answered, ${spaces[0]?.n} made)`,
@@ -1269,12 +1379,22 @@ const ok = (cond, what) => {
       );
       // a sync's log entry beside a launch's services: neither is lost
       await Promise.all([
-        pg('o', tx => tx.lti.logRoster(plat.id, 'course-new', { at: T0 + 5, trigger: 'manual', joined: 0, left: 0, same: 8, waiting: 0, error: null }, T0 + 5)),
+        pg('o', tx =>
+          tx.lti.logRoster(
+            plat.id,
+            'course-new',
+            { at: T0 + 5, trigger: 'manual', joined: 0, left: 0, same: 8, waiting: 0, error: null },
+            T0 + 5,
+          ),
+        ),
         pg('o', tx => tx.lti.updateContext(plat.id, 'course-new', { rosterSync: true, updatedAt: T0 + 5 })),
         pg('o', tx => tx.lti.updateContext(plat.id, 'course-new', { membershipsUrl: 'https://race.example.test/nrps', updatedAt: T0 + 5 })),
       ]);
       const c = await pg('o', tx => tx.lti.context(plat.id, 'course-new'));
-      ok(c?.rosterLog.length === 1 && c.rosterSync === true && c.membershipsUrl === 'https://race.example.test/nrps', 'S1-03 postgres: a toggle, a log entry and a launch’s services together all stay');
+      ok(
+        c?.rosterLog.length === 1 && c.rosterSync === true && c.membershipsUrl === 'https://race.example.test/nrps',
+        'S1-03 postgres: a toggle, a log entry and a launch’s services together all stay',
+      );
     } finally {
       await admin.query(`delete from inst.tenants where id = '${TP}'`).catch(() => undefined);
       await db.end();

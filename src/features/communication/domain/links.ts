@@ -85,6 +85,9 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const c = id('credentialId');
       return c ? `#/inst/grades/credentials/${c}` : '#/inst/grades/credentials';
     }
+    // a learning platform registered or changed (phase-5 review S1-13): the institution's learning platforms
+    case 'integ.lti_platform':
+      return '#/inst/lms';
   }
 }
 

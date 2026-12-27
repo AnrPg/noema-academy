@@ -152,5 +152,7 @@
   "inst.notify.kind.cred.issued.title": "Έχεις ένα νέο πιστοποιητικό",
   "inst.notify.kind.cred.issued.name": "Πιστοποιητικά που σου εκδίδονται",
   "inst.notify.kind.cred.revoked.title": "Ένα από τα πιστοποιητικά σου ανακλήθηκε",
-  "inst.notify.kind.cred.revoked.name": "Ανακλήσεις πιστοποιητικών σου"
+  "inst.notify.kind.cred.revoked.name": "Ανακλήσεις πιστοποιητικών σου",
+  "inst.notify.kind.integ.lti_platform.title": "Μια πλατφόρμα μάθησης συνδέθηκε ή άλλαξε",
+  "inst.notify.kind.integ.lti_platform.name": "Συνδεδεμένες πλατφόρμες μάθησης"
 }

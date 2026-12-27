@@ -4732,7 +4732,7 @@ Example (admin): This year’s list from the office
 
 ## `integ.register_lti_platform`
 
-Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the manager who registers it last (people, classes and enrolments the launches make). disabled: no launch is taken, the links stay. A tenant’s owner or admin.
+Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the owner who registers it last (people, classes and enrolments the launches make); a token’s address stands only for an account made by this tenant’s launches or by its own SSO, never for one with a password or another sign-in. The other owners are notified. disabled: no launch is taken, the links stay. A tenant’s owner (an admin who is no owner is refused: not_owner).
 
 | | |
 |---|---|

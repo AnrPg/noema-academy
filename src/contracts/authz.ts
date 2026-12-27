@@ -835,6 +835,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // credentials (docs/adr/104, 105): the office tells a holder of a credential issued to them, or revoked
             { all: [{ is: { column: 'kind', value: 'cred.issued' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'cred.revoked' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // a learning platform registered or changed (phase-5 review S1-13): an owner tells the other owners
+            { all: [{ is: { column: 'kind', value: 'integ.lti_platform' } }, { member: { tenant: 'tenant_id', roles: ['owner'] } }] },
           ],
         },
       ],
@@ -2514,11 +2516,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'lti_platforms',
     // the staff read a platform (its addresses, never a secret): a class's teachers read its course's roster through it
     select: { member: { tenant: 'tenant_id', roles: STAFF } },
-    insert: { all: [manager('tenant_id'), { self: 'registered_by' }] },
-    update: manager('tenant_id'),
-    updateCheck: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+    // an owner alone registers or changes one: its launches sign people in (phase-5 review S1-13)
+    insert: { all: [{ member: { tenant: 'tenant_id', roles: ['owner'] } }, { self: 'registered_by' }] },
+    update: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+    updateCheck: { all: [{ member: { tenant: 'tenant_id', roles: ['owner'] } }, { self: 'registered_by' }] },
   },
-  { table: 'lti_deployments', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'lti_deployments',
+    select: manager('tenant_id'),
+    insert: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+    delete: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+  },
   {
     table: 'lti_users',
     // a person their own; a teacher of a class the learner is in now (their grades go to the platform under it)

@@ -44,7 +44,8 @@ import type { CallContext, OperationBus } from '../../../platform/application/op
 import { featureOn, switchedOff } from '../../../org/application/features.ts';
 import { mayRunAssignments } from '../../../assignments/domain/assignment.ts';
 import { deepLinkResponse, type DeepLinkItem } from '../../domain/lti/messages.ts';
-import { ensureMember, ltiRule, registrarHolds, safeId } from './shared.ts';
+import { tell } from '../../../communication/application/notify.ts';
+import { ensureMember, ltiRule, REGISTRARS, registrarHolds, safeId } from './shared.ts';
 import { syncLtiRoster } from './roster.ts';
 
 export { ensureMember, ltiRule, registrarHolds, safeId };
@@ -196,6 +197,11 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
       if (!allowed.ok) return allowed;
       const g = await personGate(tx, ctx, op, input.tenantId, true);
       if (!g.ok) return g;
+      // an owner alone: a platform's launches sign people in (phase-5 review S1-13)
+      if (!holds(await tx.tenancy.myMembership(input.tenantId), REGISTRARS)) {
+        await denied(tx, ctx, input.tenantId, op, 'not_owner');
+        return err(new NoemaError('auth.forbidden', `${op} refused (not_owner)`, { params: { action: op, reason: 'not_owner' } }));
+      }
       const now = d.now();
       const was = input.platformId !== undefined ? await tx.lti.platform(input.tenantId, input.platformId) : null;
       if (input.platformId !== undefined && !was) return err(notFound('lti_platform', input.platformId));
@@ -235,6 +241,18 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         deployments: ids.length,
       });
       await tx.outbox.append([ev]);
+      // every other owner is told: a platform added or changed is a way in (S1-13)
+      const owners = await tx.tenancy.members(p.tenantId, { role: 'owner', limit: 100 });
+      await tell(tx, {
+        tenantId: p.tenantId,
+        kind: 'integ.lti_platform',
+        params: { platformId: p.id, change: was ? 'changed' : 'registered' },
+        source: `lti_platform:${p.id}:${String(p.revision)}`,
+        by: person,
+        at: now,
+        to: owners.filter(m => m.status === 'active').map(m => m.personId),
+        newId: d.newId,
+      });
       return ok({ data: view(p, [...ids].sort()), events: [ev.id] });
     });
   });

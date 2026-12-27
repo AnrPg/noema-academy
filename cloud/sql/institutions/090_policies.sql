@@ -363,7 +363,7 @@ drop policy if exists notifications_change on inst.notifications;
 drop policy if exists notifications_remove on inst.notifications;
 drop policy if exists notifications_own on inst.notifications;
 create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
-create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.issued' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.revoked' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.issued' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.revoked' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'integ.lti_platform' and inst.person_holds(tenant_id, array['owner']))));
 create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
 
 -- notification_deliveries
@@ -1694,8 +1694,8 @@ drop policy if exists lti_platforms_change on inst.lti_platforms;
 drop policy if exists lti_platforms_remove on inst.lti_platforms;
 drop policy if exists lti_platforms_own on inst.lti_platforms;
 create policy lti_platforms_read on inst.lti_platforms for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
-create policy lti_platforms_create on inst.lti_platforms for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and registered_by = inst.current_person());
-create policy lti_platforms_change on inst.lti_platforms for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and registered_by = inst.current_person());
+create policy lti_platforms_create on inst.lti_platforms for insert with check (inst.person_holds(tenant_id, array['owner']) and registered_by = inst.current_person());
+create policy lti_platforms_change on inst.lti_platforms for update using (inst.person_holds(tenant_id, array['owner'])) with check (inst.person_holds(tenant_id, array['owner']) and registered_by = inst.current_person());
 
 -- lti_deployments
 alter table inst.lti_deployments enable row level security;
@@ -1705,8 +1705,8 @@ drop policy if exists lti_deployments_change on inst.lti_deployments;
 drop policy if exists lti_deployments_remove on inst.lti_deployments;
 drop policy if exists lti_deployments_own on inst.lti_deployments;
 create policy lti_deployments_read on inst.lti_deployments for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy lti_deployments_create on inst.lti_deployments for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy lti_deployments_remove on inst.lti_deployments for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_deployments_create on inst.lti_deployments for insert with check (inst.person_holds(tenant_id, array['owner']));
+create policy lti_deployments_remove on inst.lti_deployments for delete using (inst.person_holds(tenant_id, array['owner']));
 
 -- lti_users
 alter table inst.lti_users enable row level security;

@@ -611,5 +611,13 @@
   "inst.notify.kind.cred.revoked.name": "Credentials of yours revoked",
   "@inst.notify.kind.cred.revoked.name": {
     "description": "The kind cred.revoked as a row of the settings."
+  },
+  "inst.notify.kind.integ.lti_platform.title": "A learning platform was connected or changed",
+  "@inst.notify.kind.integ.lti_platform.title": {
+    "description": "A notification of kind integ.lti_platform in the list: another owner of the institution registered or changed a learning platform (LMS) whose launches sign people in (phase-5 review S1-13). One short sentence, factual."
+  },
+  "inst.notify.kind.integ.lti_platform.name": "Learning platforms connected",
+  "@inst.notify.kind.integ.lti_platform.name": {
+    "description": "The kind integ.lti_platform as a row of the settings."
   }
 }
