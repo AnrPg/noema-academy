@@ -90,6 +90,9 @@
 - agents.scan_wellbeing (a counsellor or a reviewer, or an agent for one of them: L2-AGT, marked `agent`) raises a draft
   alert per learner with signals within the role's reach, or updates the open one; it never raises again what a person
   dismissed within the window. A draft is `new` until a person reviews it.
+- The human oversight of an agent's scan (AI Act art. 14) is that review, by a counsellor or a wellbeing alert reviewer:
+  the scan's descriptor asks for no item in the managers' oversight queue (`humanOversight: none`), since the managers
+  are those this ADR keeps out of wellbeing data (phase-4 review S1-14).
 - agents.review_wellbeing_alert: acknowledge, dismiss or add a note (a person; an agent never). agents.route_wellbeing_alert:
   hand the alert to the counsellors (escalate: they are told, `wellbeing.escalated`, with the alert's id only), or — a
   counsellor alone, after a person's review, with the reason written down — invite the learner, their guardians with
