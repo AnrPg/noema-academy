@@ -33,7 +33,7 @@ export const COURSE_SCREENS: readonly InstScreenDef[] = [
     tag: 'noema-inst-course-timetable',
     title: 'inst.course.tt.title',
     roles: ['owner', 'admin', 'teacher', 'staff', 'learner', 'guardian'],
-    nav: { label: 'inst.course.tt.nav', icon: 'today', order: 65, sub: 'inst.course.tt.navSub' },
+    nav: { label: 'inst.course.tt.nav', icon: 'today', order: 68, sub: 'inst.course.tt.navSub' },
   },
   {
     id: 'course.copy',

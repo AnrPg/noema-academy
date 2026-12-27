@@ -20,7 +20,7 @@ export const LOAD_SCREENS: readonly InstScreenDef[] = [
     tag: 'noema-inst-load-week',
     title: 'inst.assign.load.week.title',
     roles: TEACH,
-    nav: { label: 'inst.assign.load.nav', icon: 'progress', order: 32, sub: 'inst.assign.load.navSub' },
+    nav: { label: 'inst.assign.load.nav', icon: 'progress', order: 34, sub: 'inst.assign.load.navSub' },
   },
   {
     id: 'load.units',
@@ -29,7 +29,7 @@ export const LOAD_SCREENS: readonly InstScreenDef[] = [
     tag: 'noema-inst-load-units',
     title: 'inst.assign.load.heat.title',
     roles: TEACH,
-    nav: { label: 'inst.assign.load.heat.nav', icon: 'level', order: 33, sub: 'inst.assign.load.heat.navSub' },
+    nav: { label: 'inst.assign.load.heat.nav', icon: 'level', order: 35, sub: 'inst.assign.load.heat.navSub' },
   },
   {
     id: 'load.oral',
@@ -38,7 +38,7 @@ export const LOAD_SCREENS: readonly InstScreenDef[] = [
     tag: 'noema-inst-load-oral',
     title: 'inst.assign.oral.list',
     roles: TEACH,
-    nav: { label: 'inst.assign.oral.nav', icon: 'chat', order: 34, sub: 'inst.assign.oral.navSub' },
+    nav: { label: 'inst.assign.oral.nav', icon: 'chat', order: 36, sub: 'inst.assign.oral.navSub' },
   },
   {
     id: 'load.history',
@@ -56,6 +56,6 @@ export const LOAD_SCREENS: readonly InstScreenDef[] = [
     tag: 'noema-inst-load-mine',
     title: 'inst.assign.load.mine.title',
     roles: ['learner'],
-    nav: { label: 'inst.assign.load.mine.nav', icon: 'progress', order: 35, sub: 'inst.assign.load.mine.navSub' },
+    nav: { label: 'inst.assign.load.mine.nav', icon: 'progress', order: 37, sub: 'inst.assign.load.mine.navSub' },
   },
 ];

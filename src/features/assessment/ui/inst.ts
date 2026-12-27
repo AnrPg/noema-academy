@@ -34,7 +34,7 @@ export const EXAM_SCREENS: readonly InstScreenDef[] = [
   screen('appeals', 'exams/appeals', 'appeals.title', STAFF, { parent: 'exam.list' }),
   screen('appeal', 'exams/appeals/:appealId', 'appeal.title', STAFF, { parent: 'exam.appeals' }),
   screen('mine', 'exams/mine', 'mine.title', LEARNER, { nav: { label: 'inst.exam.ui.mine.nav', icon: 'doc', order: 33 } }),
-  screen('results', 'exams/results', 'results.title', FAMILY, { nav: { label: 'inst.exam.ui.results.nav', icon: 'report', order: 42 } }),
+  screen('results', 'exams/results', 'results.title', FAMILY, { nav: { label: 'inst.exam.ui.results.nav', icon: 'report', order: 44 } }),
   screen('result', 'exams/:examId/result/:learnerId', 'result.title', FAMILY, { parent: 'exam.results' }),
   screen('exam', 'exams/:examId', 'exam.title', STAFF, { parent: 'exam.list' }),
   screen('blueprint', 'exams/:examId/blueprint', 'blueprint.title', STAFF, { parent: 'exam.exam' }),

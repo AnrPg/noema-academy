@@ -444,7 +444,7 @@
   "@inst.space.tab.training": {
     "description": "The Teaching section’s Training sub-tab, its short name under its icon on a phone (S3R3-13: «Тренировка» broke over two lines at 320 px)."
   },
-  "inst.space.sec.work": "Work",
+  "inst.space.sec.work": "Work & exams",
   "@inst.space.sec.work": {
     "description": "Section (tab) of the workspace: assignments and exams to set and grade."
   },
@@ -695,5 +695,49 @@
   "inst.space.sec.reports": "Reports",
   "@inst.space.sec.reports": {
     "description": "Section (tab) of the workspace: the school’s reports, learning across the school, course evaluations, exports and wellbeing alerts (UI-4)."
+  },
+  "inst.space.tab.tasks": "Tasks",
+  "@inst.space.tab.tasks": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): assignments."
+  },
+  "inst.space.tab.exams": "Exams",
+  "@inst.space.tab.exams": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): exams."
+  },
+  "inst.space.tab.load": "Load",
+  "@inst.space.tab.load": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): the homework load."
+  },
+  "inst.space.tab.years": "Years",
+  "@inst.space.tab.years": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): the year groups’ load."
+  },
+  "inst.space.tab.oral": "Oral",
+  "@inst.space.tab.oral": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): oral checks."
+  },
+  "inst.space.tab.inbox": "Alerts",
+  "@inst.space.tab.inbox": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): notifications."
+  },
+  "inst.space.tab.chats": "Chats",
+  "@inst.space.tab.chats": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): conversations."
+  },
+  "inst.space.tab.news": "News",
+  "@inst.space.tab.news": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): announcements."
+  },
+  "inst.space.tab.hours": "Hours",
+  "@inst.space.tab.hours": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): office hours."
+  },
+  "inst.space.tab.profile": "Profile",
+  "@inst.space.tab.profile": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): the public profile."
+  },
+  "inst.space.group.settings": "Settings",
+  "@inst.space.group.settings": {
+    "description": "The Organisation section’s group of its settings and webhooks."
   }
 }

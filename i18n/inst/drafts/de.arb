@@ -111,7 +111,7 @@
   "inst.space.tab.plans": "Pläne",
   "inst.space.tab.catalog": "Katalog",
   "inst.space.tab.training": "Training",
-  "inst.space.sec.work": "Aufgaben",
+  "inst.space.sec.work": "Aufgaben & Prüfungen",
   "inst.term.class": "Klasse",
   "inst.term.class.tutor": "Gruppe",
   "inst.term.class.centre": "Gruppe",
@@ -173,5 +173,16 @@
   "inst.area.course": "Kurse",
   "inst.space.sec.timetable": "Stundenplan",
   "inst.area.reports": "Berichte",
-  "inst.space.sec.reports": "Berichte"
+  "inst.space.sec.reports": "Berichte",
+  "inst.space.tab.tasks": "Aufgaben",
+  "inst.space.tab.exams": "Prüfungen",
+  "inst.space.tab.load": "Last",
+  "inst.space.tab.years": "Jahrgänge",
+  "inst.space.tab.oral": "Mündlich",
+  "inst.space.tab.inbox": "Hinweise",
+  "inst.space.tab.chats": "Chats",
+  "inst.space.tab.news": "News",
+  "inst.space.tab.hours": "Sprechzeit",
+  "inst.space.tab.profile": "Profil",
+  "inst.space.group.settings": "Einstellungen"
 }
