@@ -255,5 +255,13 @@
   "inst.lti.from.backAny": "Back to your learning platform",
   "@inst.lti.from.backAny": {
     "description": "The link back to the learning platform's course, when the platform's product is unknown."
+  },
+  "inst.lti.from.lineOnly": "From {lms}",
+  "@inst.lti.from.lineOnly": {
+    "description": "Line on a tab opened from a learning platform whose course takes no grades back (the platform's product name)"
+  },
+  "inst.lti.from.lineAnyOnly": "From your learning platform",
+  "@inst.lti.from.lineAnyOnly": {
+    "description": "Line on a tab opened from a learning platform of unknown kind whose course takes no grades back"
   }
 }

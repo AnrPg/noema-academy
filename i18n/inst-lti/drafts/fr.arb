@@ -62,5 +62,7 @@
   "inst.lti.from.line": "Depuis {lms} · les notes y retournent",
   "inst.lti.from.back": "Retour à {lms}",
   "inst.lti.from.lineAny": "Depuis ta plateforme d’apprentissage · les notes y retournent",
-  "inst.lti.from.backAny": "Retour à ta plateforme d’apprentissage"
+  "inst.lti.from.backAny": "Retour à ta plateforme d’apprentissage",
+  "inst.lti.from.lineOnly": "Depuis {lms}",
+  "inst.lti.from.lineAnyOnly": "Depuis ta plateforme d’apprentissage"
 }

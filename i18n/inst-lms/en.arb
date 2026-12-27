@@ -488,10 +488,6 @@
   "@inst.lms.launch.title": {
     "description": "Heading of the launch page"
   },
-  "inst.lms.launch.theLms": "your learning platform",
-  "@inst.lms.launch.theLms": {
-    "description": "Used as {lms} when the platform is unknown"
-  },
   "inst.lms.launch.back": "Back to the course",
   "@inst.lms.launch.back": {
     "description": "Link back to the platform"

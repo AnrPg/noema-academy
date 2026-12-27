@@ -62,5 +62,7 @@
   "inst.lti.from.line": "Из {lms} · оценки уходят туда",
   "inst.lti.from.back": "Назад в {lms}",
   "inst.lti.from.lineAny": "С твоей учебной платформы · оценки уходят туда",
-  "inst.lti.from.backAny": "Назад на учебную платформу"
+  "inst.lti.from.backAny": "Назад на учебную платформу",
+  "inst.lti.from.lineOnly": "Из {lms}",
+  "inst.lti.from.lineAnyOnly": "С твоей учебной платформы"
 }

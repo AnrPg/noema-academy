@@ -62,5 +62,7 @@
   "inst.lti.from.line": "Aus {lms} · Noten gehen dorthin zurück",
   "inst.lti.from.back": "Zurück zu {lms}",
   "inst.lti.from.lineAny": "Aus deiner Lernplattform · Noten gehen dorthin zurück",
-  "inst.lti.from.backAny": "Zurück zur Lernplattform"
+  "inst.lti.from.backAny": "Zurück zur Lernplattform",
+  "inst.lti.from.lineOnly": "Aus {lms}",
+  "inst.lti.from.lineAnyOnly": "Aus deiner Lernplattform"
 }

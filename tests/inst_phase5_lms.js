@@ -300,9 +300,10 @@ const SHOTS = process.env.SHOTS || '';
       );
       await fits(page, 'the welcome', 'lms-launch-welcome');
       // the platform opened Noema in a window of its own (not in its frame): Start carries where it came from
+      const startHref = (await page.getAttribute('noema-inst-lms-launch .lm-start', 'href')) || '';
       ok(
-        /[?&]from=https%3A%2F%2Fmoodle\./.test((await page.getAttribute('noema-inst-lms-launch .lm-start', 'href')) || ''),
-        'Start carries the platform’s return address',
+        new RegExp(`[?&]lti=${lms.learnerLaunch}$`).test(startHref) && !/from=|https/.test(startHref),
+        'Start carries the launch’s id only, never an address (review 2 S2-R2-06)',
       );
       await page.click('noema-inst-lms-launch .lm-start');
       ok(
@@ -340,6 +341,30 @@ const SHOTS = process.env.SHOTS || '';
       const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
       await go(page, '#/inst?from=' + encodeURIComponent('javascript:alert(1)'), 'noema-inst-area .ia-outlet');
       ok(!(await page.$('noema-inst-area .ia-origin')), 'an address that is not https is never shown');
+      // review 2 S2-R2-06: a crafted link cannot plant a "Back to Moodle" that leads elsewhere
+      await go(page, `#/inst/class/${demo.classId}?from=` + encodeURIComponent('https://moodle.attacker.example/login'), 'noema-inst-area .ia-outlet');
+      await go(page, '#/inst', 'noema-inst-area .ia-outlet');
+      ok(!(await page.$('noema-inst-area .ia-origin')), 'a forged ?from= https address plants no line');
+      await go(page, `#/inst/class/${demo.classId}?lti=ll_never_taken`, 'noema-inst-area .ia-outlet');
+      ok(!(await page.$('noema-inst-area .ia-origin')), 'a launch this browser never took shows no line');
+      await ctx.close();
+    }
+    // the teacher's new tab: the launch page hands the platform to the tab it opens, which shows the line (once)
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+      await page.evaluate(
+        ([id, l]) => {
+          localStorage.setItem('noema-lti:handoff:' + id, JSON.stringify({ ...l, at: Date.now() }));
+        },
+        ['ll_tab', { url: L.DEMO_LMS.issuer + '/course/view.php?id=101', issuer: L.DEMO_LMS.issuer, grades: false }],
+      );
+      await go(page, `#/inst/class/${demo.classId}?lti=ll_tab`, 'noema-inst-area .ia-origin');
+      ok(
+        /From Moodle/.test(await text(page, 'noema-inst-area .ia-origin')) && !/grades/.test(await text(page, 'noema-inst-area .ia-origin')),
+        'a hand-off from the launch page: “From Moodle”, without “grades go back” when the course takes none',
+      );
+      ok((await page.evaluate(() => localStorage.getItem('noema-lti:handoff:ll_tab'))) === null, 'the hand-off is taken once');
       await ctx.close();
     }
 

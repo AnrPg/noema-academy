@@ -438,6 +438,8 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             }
           : {}),
         ...(f.returnUrl ? { returnUrl: f.returnUrl } : {}),
+        issuer: platform.issuer,
+        gradesBack: !!f.ags?.scopes.includes(LTI.scope.score),
         ...shared(f.name, f.email),
       },
       events: r.value.events,

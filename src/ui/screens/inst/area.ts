@@ -1089,21 +1089,27 @@ export class NoemaInstArea extends InstScreen {
     );
   }
 
-  /** "From Moodle · grades go back there · Back to Moodle" (review 1 S2-12) */
+  /** "From Moodle · grades go back there · Back to Moodle" (review 1 S2-12); "From Moodle" alone when grades do not */
   #origin(): TemplateResult | typeof nothing {
     const o = this.origin;
     if (!o) return nothing;
     const lms = o.lms;
     return html`<p class="ia-row ia-muted ia-origin" role="note">
       <span class="ia-ico" aria-hidden="true">${icon('share')}</span
-      ><span>${lms ? this.t('inst.lti.from.line', { lms }) : this.t('inst.lti.from.lineAny')}</span
+      ><span
+        >${
+          lms
+            ? this.t(o.grades ? 'inst.lti.from.line' : 'inst.lti.from.lineOnly', { lms })
+            : this.t(o.grades ? 'inst.lti.from.lineAny' : 'inst.lti.from.lineAnyOnly')
+        }</span
       ><a href=${o.url} target="_top" rel="noopener">${lms ? this.t('inst.lti.from.back', { lms }) : this.t('inst.lti.from.backAny')}</a>
     </p>`;
   }
 }
 
-/** the learning platform a tab came from: its product's name ('' when unknown) and the address back */
+/** the learning platform a tab came from: its product's name ('' when unknown), the address back, grades sent back */
 export interface InstOrigin {
   readonly lms: string;
   readonly url: string;
+  readonly grades: boolean;
 }

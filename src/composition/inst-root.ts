@@ -10,14 +10,7 @@ import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
-import {
-  defineInst,
-  type InstArea,
-  type InstAreaDeps,
-  type InstElements,
-  type InstOrigin,
-  type NoemaInstArea,
-} from '../ui/screens/inst/index.ts';
+import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
@@ -25,7 +18,7 @@ import { sectionOf, spaceKindOf, spaceSections, termWord } from '../ui/screens/i
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
 import { CRED_CHECK_TAG, CRED_WALLET_TAG } from '../features/credentials/ui/cred-inst.ts';
-import { kindOfIssuer, lmsBrand } from '../features/integrations/ui/lms-kind.ts';
+import { originOf } from '../features/integrations/ui/lti-origin.ts';
 
 export interface InstRootOptions {
   readonly win?: Window;
@@ -192,35 +185,4 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       };
     },
   };
-}
-
-const ORIGIN_KEY = 'noema-lti:from';
-
-/**
- * The learning platform this tab came from (review 1 S2-12): a launch that opens Noema in its own tab carries the
- * platform's return address as ?from= (a new tab shares no storage with the platform's frame), kept for this tab's
- * session; only an https address is taken. Null: the tab came from none.
- */
-function originOf(win: Window, hash: string): InstOrigin | null {
-  const q = hash.indexOf('?');
-  const from = httpsUrl(q < 0 ? null : new URLSearchParams(hash.slice(q + 1)).get('from'));
-  let url = from;
-  try {
-    const store = win.sessionStorage;
-    if (from) store.setItem(ORIGIN_KEY, from.href);
-    else url = httpsUrl(store.getItem(ORIGIN_KEY));
-  } catch (e) {
-    if (!(e instanceof DOMException)) throw e; // no storage, or full: the line shows while the address carries it
-  }
-  return url ? { lms: lmsBrand(kindOfIssuer(url.href)), url: url.href } : null;
-}
-
-/** an https address, else null */
-function httpsUrl(s: string | null): URL | null {
-  try {
-    const u = new URL(s ?? '');
-    return u.protocol === 'https:' ? u : null;
-  } catch {
-    return null;
-  }
 }
