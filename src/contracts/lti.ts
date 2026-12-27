@@ -82,6 +82,8 @@ export const LTI = Object.freeze({
   assertionType: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
   /** the custom parameter our deep-linked resource links carry: what they open */
   targetParam: 'noema_target',
+  /** the custom parameter of a deep-linked item the teacher asked to open in a new tab (value `window`) */
+  openParam: 'noema_open',
 });
 
 export const LTI_MESSAGE_TYPES = [LTI.message.resourceLink, LTI.message.deepLinkingRequest] as const;
@@ -119,7 +121,12 @@ export const LAUNCH_RULES = [
   'deep_linking_settings',
   'registrar_gone',
   'too_many_members',
+  'role_not_in_class',
   'unavailable',
+  // a refusal before the launch is read (phase-5 review 2 S1-R2-02): too many logins of one platform this minute, a
+  // body larger than a launch can be
+  'busy',
+  'too_large',
 ] as const;
 export type LaunchRule = (typeof LAUNCH_RULES)[number];
 
@@ -145,10 +152,15 @@ export const LTI_RULES = [
   'registrar_gone',
   'platform_refused',
   'platform_unreachable',
+  'no_key',
+  // the class list a sync would apply now is not the one previewed (phase-5 review S1-20)
+  'plan_changed',
 ] as const;
 export type LtiRule = (typeof LTI_RULES)[number];
 
 export const LTI_LIMITS = Object.freeze({
+  /** a platform's health names at most this many classes with refused or waiting grades */
+  healthClasses: 5,
   /** a login's state (and the browser's cookie) lasts this long */
   stateMs: 600_000,
   /** a launch the app has not taken by then is over */
@@ -164,6 +176,14 @@ export const LTI_LIMITS = Object.freeze({
   jwksCacheMs: 600_000,
   jwksRetryMs: 30_000,
   maxIdTokenBytes: 64 * 1024,
+  /** the body of a form a stranger posts (the login, the launch, the deep-linking return): an id_token and its state */
+  maxFormBytes: 80 * 1024,
+  /**
+   * The logins of one platform a minute, per API process (phase-5 review 2 S1-R2-02): counted per registered platform,
+   * never per address (a campus is one address behind its NAT, and a lecture hall clicks the link at once), high enough
+   * for a hall of 1,500 within the minute; a login past it gets the localized launch page `busy` (429).
+   */
+  loginsPerPlatformMinute: 3000,
   maxUrl: 2000,
   maxDeployments: 50,
   maxPlatforms: 20,
@@ -175,10 +195,28 @@ export const LTI_LIMITS = Object.freeze({
   /** a score is tried this often before it fails for good; waits between tries (ms) */
   maxAttempts: 8,
   retryMs: [60_000, 300_000, 900_000, 3_600_000, 3_600_000 * 3, 3_600_000 * 6, 3_600_000 * 12],
+  /**
+   * The worker's sending (phase-5 review S1-12): a platform's scores are claimed this many at a time (a score takes up to
+   * four calls of 15 s, so a share ends well inside the 10 minutes after which a claim is taken again), sent this many
+   * at a time per platform, this many platforms at a time; a platform that does not answer stops its run (its other
+   * scores go back untried, due again in a minute). A platform that answers is claimed again, share after share, until
+   * the run has gone on scoreRunMs (phase-5 review 2 S1-R2-08: one share a minute held a university's one LMS to 600
+   * grades an hour); a share claimed by then still ends long before the next run's claim could take it again.
+   */
+  scoresPerPlatform: 10,
+  scoreConcurrency: 2,
+  platformConcurrency: 8,
+  scoreRunMs: 45_000,
   /** a token of the platform is used until this long before it ends */
   tokenMarginMs: 60_000,
   /** what a score is worth by default when the assignment has no points */
   defaultScoreMaximum: 100,
+  /** a course's class list: the syncs it remembers, how often the worker syncs it, and how soon a launch syncs it again */
+  maxRosterLog: 20,
+  rosterEveryMs: 86_400_000,
+  rosterAtLaunchMs: 3_600_000,
+  /** the health of a platform counts the people who launched in this long */
+  healthWindowMs: 7 * 86_400_000,
 });
 
 export const PLATFORM_STATUSES = ['active', 'disabled'] as const;
@@ -226,6 +264,22 @@ export interface LtiUser {
   readonly lastLaunchAt: number;
 }
 
+export const ROSTER_TRIGGERS = ['manual', 'auto', 'launch'] as const;
+export type RosterTrigger = (typeof ROSTER_TRIGGERS)[number];
+
+/** One sync of a course's class list (integ.lti_apply_members): what changed, or why it could not run. */
+export interface RosterSyncEntry {
+  readonly at: number;
+  readonly trigger: RosterTrigger;
+  readonly joined: number;
+  readonly left: number;
+  readonly same: number;
+  /** members of the course on the platform who have not launched yet (no person here) */
+  readonly waiting: number;
+  /** why it did not run (an LTI rule or an error code); null: it ran */
+  readonly error: string | null;
+}
+
 /** A platform's course (context) linked to a class, with its service endpoints as the last launch gave them. */
 export interface LtiContext {
   readonly tenantId: string;
@@ -238,8 +292,56 @@ export interface LtiContext {
   readonly lineItemsUrl: string | null;
   /** AGS scopes the platform grants in this context */
   readonly agsScopes: readonly string[];
+  /** the class list follows the platform's by itself (nightly, and at a launch) */
+  readonly rosterSync: boolean;
+  /** the last syncs of the class list, newest first (at most LTI_LIMITS.maxRosterLog) */
+  readonly rosterLog: readonly RosterSyncEntry[];
   readonly createdAt: number;
   readonly updatedAt: number;
+}
+
+/** What a launch or an office changes of a course's link; each field left out stays as it is (review S1-03). */
+/** What changes of a course's link: a field left out stays; a service given as null (or no scopes) is cleared (S1-R2-14). */
+export interface LtiContextPatch {
+  readonly classId?: string;
+  readonly membershipsUrl?: string | null;
+  readonly lineItemsUrl?: string | null;
+  readonly agsScopes?: readonly string[];
+  readonly rosterSync?: boolean;
+  readonly updatedAt: number;
+}
+
+/** How a platform is doing, from what Noema keeps (integ.list_lti_platforms). */
+export interface LtiPlatformHealth {
+  /** people who launched since the window's start, and the last launch */
+  readonly people: number;
+  readonly lastLaunchAt: number | null;
+  /** courses linked; of them, with a gradebook service and with a class-list service */
+  readonly courses: number;
+  readonly gradeCourses: number;
+  readonly rosterCourses: number;
+  /** courses whose class list follows the platform, and the last sync of any */
+  readonly rosterSyncing: number;
+  readonly lastRosterAt: number | null;
+  readonly lastRosterError: string | null;
+  /** deep-linking requests answered in the last day, gradebook columns */
+  readonly picks: number;
+  readonly lineItems: number;
+  /** the scores by status; the oldest waiting one (its creation), the last sent */
+  readonly pending: number;
+  readonly failed: number;
+  readonly sent: number;
+  readonly oldestPendingAt: number | null;
+  readonly lastSentAt: number | null;
+  /** the classes with refused or waiting grades, most refused first (at most LTI_LIMITS.healthClasses; review 2 S2-R2-16) */
+  readonly gradeClasses: readonly { readonly classId: string; readonly failed: number; readonly pending: number }[];
+}
+
+/** A course whose class list is due a sync by the worker, with the manager it acts as. */
+export interface DueRoster {
+  readonly tenantId: string;
+  readonly classId: string;
+  readonly registeredBy: string;
 }
 
 /** An assignment of a class tied to the platform's line item (LineItem). */
@@ -293,6 +395,11 @@ export interface LaunchFacts {
   } | null;
   /** where the platform asks to go back to (launch_presentation.return_url) */
   readonly returnUrl: string | null;
+  /**
+   * where the launch shows (our deep-linked item's custom.noema_open, else launch_presentation.document_target): a new tab
+   * (window) or inside the platform's page (iframe); null: the platform did not say. Absent in a launch kept before it.
+   */
+  readonly presentation?: 'window' | 'iframe' | null;
 }
 
 /** A verified launch the app takes once (integ.lti_launch). */
@@ -352,20 +459,28 @@ export interface ScoreWork {
 }
 
 /**
- * The role a launch's roles give in the class (LTI Core 1.3 §5.3.7, A.2): Instructor, TeachingAssistant (a sub-role of
- * Instructor), ContentDeveloper, Mentor and Administrator of the context teach; everything else — Learner, an unknown or
- * a missing role — learns. Short names ("Instructor") count as their context role. Nobody becomes a manager.
+ * The role a launch's roles give in the class (LTI Core 1.3 §5.3.7, A.2; phase-5 review S1-02), the least privileged
+ * reading when they conflict:
+ *  · Learner of the context (or any of its sub-roles) learns, whatever else the roles say;
+ *  · Instructor of the context and its sub-roles (TeachingAssistant among them, also as the short name) teach;
+ *  · Mentor (a parent, a guardian, an advisor: Canvas's Observer), ContentDeveloper and Administrator of the context have
+ *    no role in a class: null, and the launch is refused (`role_not_in_class`) — a guardian follows a child through the
+ *    tenant's own guardian relation, never as the class's staff;
+ *  · an unknown, an institution or a system role, or none at all, learns (the certification's valid launches).
+ * Short names ("Instructor") count as their context role. Nobody becomes a manager.
  */
-export function roleOfLti(roles: readonly string[]): 'teacher' | 'learner' {
-  const teach = new Set(['Instructor', 'TeachingAssistant', 'ContentDeveloper', 'Mentor', 'Administrator']);
+export function roleOfLti(roles: readonly string[]): 'teacher' | 'learner' | null {
+  const principals = new Set<string>();
   for (const raw of roles) {
     const r = raw.trim();
     const membership = /^http:\/\/purl\.imsglobal\.org\/vocab\/lis\/v2\/membership(?:\/(\w+))?#(\w+)$/.exec(r);
-    if (membership) {
-      if (teach.has(membership[1] ?? '') || teach.has(membership[2] ?? '')) return 'teacher';
-      continue;
-    }
-    if (teach.has(r)) return 'teacher';
+    // a sub-role counts as its principal role (membership/Instructor#TeachingAssistant is an Instructor)
+    if (membership) principals.add(membership[1] ?? membership[2] ?? '');
+    else if (/^\w+$/.test(r)) principals.add(r);
   }
+  if (principals.has('TeachingAssistant')) principals.add('Instructor');
+  if (principals.has('Learner')) return 'learner';
+  if (principals.has('Instructor')) return 'teacher';
+  if (principals.has('Mentor') || principals.has('ContentDeveloper') || principals.has('Administrator')) return null;
   return 'learner';
 }

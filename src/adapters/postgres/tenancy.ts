@@ -30,6 +30,7 @@ import { pgOfficeStore } from './office.ts';
 import { pgGradesStore, pgPortfolioStore } from './grades.ts';
 import { pgLtiStore } from './lti.ts';
 import { pgGraduationStore } from './graduation.ts';
+import { pgCredentialStore } from './credentials.ts';
 import { pgCaseLinkStore, pgProgrammeStore } from './programmes.ts';
 import { pgSchoolReportsStore } from './school-reports.ts';
 import { pgLrsStore } from './lrs.ts';
@@ -323,6 +324,7 @@ export const pgTenancyTx =
         lti: pgLtiStore(tx),
         programmes: pgProgrammeStore(tx),
         graduation: pgGraduationStore(tx),
+        credentials: pgCredentialStore(tx),
         caseLinks: pgCaseLinkStore(tx),
         schoolReports: pgSchoolReportsStore(tx),
         lrs: pgLrsStore(tx),

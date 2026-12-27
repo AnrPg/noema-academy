@@ -28,6 +28,8 @@
  *   instPick(label, items, current, pick)   the same row for a choice that is not a view (a filter, a way to pick)
  *   hiddenCell(t, why)    "Hidden" with a lock and ⓘ: a group under the minimum of 5 (only when the server hid it)
  *   problemText(i18n, e, prefixes, params)   a refusal in the words of its rule (the first family that has them)
+ *   keptView(page, keys, fallback) / keepView(page, key)   the view a person chose last for a page, kept on this
+ *                         device (docs/adr/103)
  */
 import { css, html, nothing, type CSSResult, type ReactiveController, type TemplateResult } from 'lit';
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
@@ -500,8 +502,14 @@ export const INST_CSS = css`
   }
   .ia-field {
     display: grid;
+    /* one column no wider than the field: a control's own least width (a file field's) never widens the page (review 1 S2-07) */
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     min-width: 0;
+  }
+  .ia-field input[type='file'] {
+    min-width: 0;
+    width: 100%;
   }
   .ia-field input,
   .ia-field select {
@@ -683,6 +691,14 @@ export const INST_CSS = css`
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  .ia-vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `;
 
 /** a member of the tenant for a picker: their id (the value) and name (iam.list_members) */
@@ -791,6 +807,64 @@ export const instTip = (t: (k: string) => string, text: string | TemplateResult)
     ><span class="ia-tipbox" role="note" hidden>${text}</span></span
   >`;
 };
+
+/**
+ * The browser's storage of this device (`local`) or of this tab (`session`), or null where it is switched off: a choice
+ * kept there lasts while the page is open.
+ */
+export function instStore(kind: 'local' | 'session'): Storage | null {
+  try {
+    const w = globalThis as { localStorage?: Storage; sessionStorage?: Storage };
+    return (kind === 'local' ? w.localStorage : w.sessionStorage) ?? null;
+  } catch {
+    return null; // storage switched off (a private window, a frame of another site): nothing is kept
+  }
+}
+
+const VIEW_KEY = 'noema-inst:view:';
+/** the view a person chose last for a page on this device (absent, unknown or no storage: `fallback`) */
+export function keptView(page: string, keys: readonly string[], fallback: string): string {
+  const v = instStore('local')?.getItem(VIEW_KEY + page) ?? '';
+  return keys.includes(v) ? v : fallback;
+}
+export function keepView(page: string, key: string): void {
+  const store = instStore('local');
+  if (!store) return;
+  try {
+    store.setItem(VIEW_KEY + page, key);
+  } catch (e) {
+    if (!(e instanceof DOMException)) throw e; // full: the choice lasts while the page is open
+  }
+}
+
+/**
+ * A screen of a page shown in views (docs/adr/103: the owner's chosen letter first, the others one press away): the view
+ * kept per page on this device and the switch. One base for the screens of prog, lms, grad, cred and qa (review 1 S2-19).
+ */
+export class InstViewsScreen extends InstScreen {
+  static override properties = { ...InstScreen.properties, view: { state: true } };
+  declare view: string;
+
+  constructor() {
+    super();
+    this.view = '';
+  }
+
+  /** the page's views: the one kept on this device (else the first), a switch to the others; `picked` hears a press */
+  views(page: string, views: readonly InstViewItem[], picked?: (key: string) => void): TemplateResult {
+    if (!this.view || !views.some(v => v.key === this.view))
+      this.view = keptView(
+        page,
+        views.map(v => v.key),
+        views[0]?.key ?? '',
+      );
+    return instPick(this.t('inst.views'), views, this.view, k => {
+      this.view = k;
+      keepView(page, k);
+      picked?.(k);
+    });
+  }
+}
 
 /** an entry of instMenu: an action (run) or a link (href); `cls` names it for tests */
 export interface InstMenuItem {

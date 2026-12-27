@@ -1608,7 +1608,10 @@ Output:
               "wellbeing.role",
               "sso.sign_in_held",
               "roster.attention",
-              "comm.announcement_missed"
+              "comm.announcement_missed",
+              "cred.issued",
+              "cred.revoked",
+              "integ.lti_platform"
             ]
           },
           "params": {
@@ -2148,6 +2151,36 @@ Output:
           "maxItems": 2
         },
         "comm.announcement_missed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "cred.issued": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "cred.revoked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "integ.lti_platform": {
           "type": "array",
           "items": {
             "enum": [
@@ -4576,6 +4609,36 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "cred.issued": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "cred.revoked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "integ.lti_platform": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -4845,6 +4908,36 @@ Output:
           "maxItems": 2
         },
         "comm.announcement_missed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "cred.issued": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "cred.revoked": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "integ.lti_platform": {
           "type": "array",
           "items": {
             "enum": [

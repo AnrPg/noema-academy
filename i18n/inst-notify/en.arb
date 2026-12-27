@@ -627,5 +627,29 @@
   "inst.notify.kind.comm.announcement_missed.name": "Scheduled announcements not sent in time",
   "@inst.notify.kind.comm.announcement_missed.name": {
     "description": "Name of the notification kind in the preferences: scheduled announcements not sent because they were too late"
+  },
+  "inst.notify.kind.cred.issued.title": "You have a new credential",
+  "@inst.notify.kind.cred.issued.title": {
+    "description": "A notification of kind cred.issued in the list: a certificate or a micro-credential was issued to the reader (C1-CRED, docs/adr/104). One short sentence."
+  },
+  "inst.notify.kind.cred.issued.name": "Certificates and credentials issued to you",
+  "@inst.notify.kind.cred.issued.name": {
+    "description": "The kind cred.issued as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.cred.revoked.title": "One of your credentials was revoked",
+  "@inst.notify.kind.cred.revoked.title": {
+    "description": "A notification of kind cred.revoked in the list: one of the reader's credentials was revoked by the institution (C1-CRED, docs/adr/105). One short sentence, calm."
+  },
+  "inst.notify.kind.cred.revoked.name": "Credentials of yours revoked",
+  "@inst.notify.kind.cred.revoked.name": {
+    "description": "The kind cred.revoked as a row of the settings."
+  },
+  "inst.notify.kind.integ.lti_platform.title": "A learning platform was connected or changed",
+  "@inst.notify.kind.integ.lti_platform.title": {
+    "description": "A notification of kind integ.lti_platform in the list: another owner of the institution registered or changed a learning platform (LMS) whose launches sign people in (phase-5 review S1-13). One short sentence, factual."
+  },
+  "inst.notify.kind.integ.lti_platform.name": "Learning platforms connected",
+  "@inst.notify.kind.integ.lti_platform.name": {
+    "description": "The kind integ.lti_platform as a row of the settings."
   }
 }

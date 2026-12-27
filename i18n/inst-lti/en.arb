@@ -8,6 +8,10 @@
   "@inst.lti.page.try_again": {
     "description": "Under the reason on a refused LTI launch page."
   },
+  "inst.lti.page.storage_title": "Opening Noema Academy…",
+  "@inst.lti.page.storage_title": {
+    "description": "The short line on the page that briefly shows while an LTI launch from a learning platform (an LMS) passes its sign-in step through the platform's own storage (src/features/integrations/application/lti/endpoints.ts)."
+  },
   "inst.lti.deeplink.title": "Sending your choice",
   "@inst.lti.deeplink.title": {
     "description": "The title of the page that sends a teacher’s choice of content back to the learning platform (LTI Deep Linking)."
@@ -128,8 +132,20 @@
   "@inst.lti.launch.too_many_members": {
     "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
   },
+  "inst.lti.launch.role_not_in_class": "Your role in this course (a parent, an observer, a content developer or an administrator) has no place in the class here. A parent or guardian follows their child in the family area.",
+  "@inst.lti.launch.role_not_in_class": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
   "inst.lti.launch.unavailable": "Noema Academy can’t take launches right now. Try again in a moment.",
   "@inst.lti.launch.unavailable": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.busy": "Many people are opening Noema Academy from this learning platform right now. Wait a minute, then open the link again.",
+  "@inst.lti.launch.busy": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.too_large": "The learning platform sent more than a launch can carry.",
+  "@inst.lti.launch.too_large": {
     "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
   },
   "inst.lti.problem.erasing": "This place is being erased: nothing can change now.",
@@ -211,5 +227,49 @@
   "inst.lti.problem.platform_unreachable": "The learning platform isn’t answering. Try again later.",
   "@inst.lti.problem.platform_unreachable": {
     "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.no_key": "The records’ key isn’t set on the server, so nobody can leave the class through the LMS yet. Ask the platform’s operator.",
+  "@inst.lti.problem.no_key": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.problem.plan_changed": "The LMS’s class list changed after your preview, so nothing was applied. Look at the new preview and apply again.",
+  "@inst.lti.problem.plan_changed": {
+    "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.door.title": "Opening from your learning platform",
+  "@inst.lti.door.title": {
+    "description": "#/lti: heading while a launch from an LMS signs in"
+  },
+  "inst.lti.door.signing": "Signing you in…",
+  "@inst.lti.door.signing": {
+    "description": "#/lti: while the session is adopted"
+  },
+  "inst.lti.door.failed": "This link from your learning platform didn’t work. Go back to the course and open it again.",
+  "@inst.lti.door.failed": {
+    "description": "#/lti: the launch could not sign in"
+  },
+  "inst.lti.from.line": "From {lms} · grades go back there",
+  "@inst.lti.from.line": {
+    "description": "A line above every screen of a tab Noema opened from a learning platform (e.g. Moodle). {lms} is the platform's name."
+  },
+  "inst.lti.from.back": "Back to {lms}",
+  "@inst.lti.from.back": {
+    "description": "The link at the end of the 'From {lms}' line that goes back to the learning platform's course."
+  },
+  "inst.lti.from.lineAny": "From your learning platform · grades go back there",
+  "@inst.lti.from.lineAny": {
+    "description": "The 'From {lms}' line above every screen of a tab Noema opened from a learning platform, when the platform's product is unknown."
+  },
+  "inst.lti.from.backAny": "Back to your learning platform",
+  "@inst.lti.from.backAny": {
+    "description": "The link back to the learning platform's course, when the platform's product is unknown."
+  },
+  "inst.lti.from.lineOnly": "From {lms}",
+  "@inst.lti.from.lineOnly": {
+    "description": "Line on a tab opened from a learning platform whose course takes no grades back (the platform's product name)"
+  },
+  "inst.lti.from.lineAnyOnly": "From your learning platform",
+  "@inst.lti.from.lineAnyOnly": {
+    "description": "Line on a tab opened from a learning platform of unknown kind whose course takes no grades back"
   }
 }

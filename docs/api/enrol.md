@@ -1488,7 +1488,7 @@ Example (admin): Offer Maria a place
 
 ## `enrol.define_course`
 
-Add a course to the institution's catalogue, or change one from the revision read: its code (once in the catalogue), title, ECTS credits (0.5 to 60, in halves) and the courses a learner must have completed first (never in a circle). A retired course takes no new sections or registrations. The office, or a role that manages enrolments in the unit that keeps it.
+Add a course to the institution's catalogue, or change one from the revision read: its code (once in the catalogue), title, ECTS credits (0.5 to 60, in halves) and the courses a learner must have completed first (never in a circle). Its kinds of work (lecture, lab, project, exam …; absent: unchanged). A retired course takes no new sections or registrations. The office, or a role that manages enrolments in the unit that keeps it.
 
 | | |
 |---|---|
@@ -1547,6 +1547,23 @@ Input:
       "type": "string",
       "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
     },
+    "components": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "lecture",
+          "tutorial",
+          "lab",
+          "seminar",
+          "project",
+          "fieldwork",
+          "coursework",
+          "exam",
+          "thesis"
+        ]
+      },
+      "maxItems": 9
+    },
     "status": {
       "enum": [
         "active",
@@ -1599,6 +1616,22 @@ Output:
       "type": "string",
       "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
     },
+    "components": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "lecture",
+          "tutorial",
+          "lab",
+          "seminar",
+          "project",
+          "fieldwork",
+          "coursework",
+          "exam",
+          "thesis"
+        ]
+      }
+    },
     "status": {
       "enum": [
         "active",
@@ -1624,6 +1657,7 @@ Output:
     "title",
     "ects",
     "prerequisites",
+    "components",
     "status",
     "revision"
   ],
@@ -1639,7 +1673,7 @@ Example (admin): Linear algebra, 6 ECTS, after Calculus I
 
 ## `enrol.define_programme`
 
-Define a programme of study, or change one from the revision read: its code, name, the ECTS it asks for in all (up to 720), the most a learner registers for in one term (default 30, up to 90) and its courses, each compulsory or elective, once. The office, or a role that manages enrolments in its unit.
+Define a programme of study, or change one from the revision read: its code, name, the ECTS it asks for in all (up to 720), the most a learner registers for in one term (default 30, up to 90) and its courses, each compulsory or elective, once, with the semester it is taken in and (an elective) its group; its elective groups with the credits each asks for (absent: unchanged). The office, or a role that manages enrolments in its unit.
 
 | | |
 |---|---|
@@ -1705,6 +1739,15 @@ Input:
               "compulsory",
               "elective"
             ]
+          },
+          "semester": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
           }
         },
         "required": [
@@ -1714,6 +1757,40 @@ Input:
         "additionalProperties": false
       },
       "maxItems": 500
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "minEcts": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 720
+          },
+          "maxEcts": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 720
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 40
     },
     "unitId": {
       "type": "string",
@@ -1782,11 +1859,53 @@ Output:
               "compulsory",
               "elective"
             ]
+          },
+          "semester": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
           }
         },
         "required": [
           "courseId",
           "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "minEcts": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 720
+          },
+          "maxEcts": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 720
+          }
+        },
+        "required": [
+          "key",
+          "name"
         ],
         "additionalProperties": false
       }
@@ -1810,6 +1929,7 @@ Output:
     "ects",
     "maxTermEcts",
     "courses",
+    "groups",
     "status",
     "revision"
   ],
@@ -1995,7 +2115,7 @@ Example (learner): Drop a course
 
 ## `enrol.enrol_in_section`
 
-Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it. A full section under the policy waitlist puts the learner on its waitlist (they are offered a seat that frees up). A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.
+Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it, and a seat others wait for is theirs, not a newcomer’s. A full section under the policy waitlist puts the learner on its waitlist, behind everyone waiting (they are offered a seat that frees up). One registration of a learner at a time. A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.
 
 | | |
 |---|---|
@@ -2955,7 +3075,7 @@ Example (learner): Where does this code lead?
 
 ## `enrol.get_programme_progress`
 
-A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.
+A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too. With the institution’s registration window in force (registrationWindow), so a learner’s pages open on the term it registers for.
 
 | | |
 |---|---|
@@ -3121,6 +3241,28 @@ Output:
     },
     "ectsEarned": {
       "type": "number"
+    },
+    "registrationWindow": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "closes": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dropUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "opens",
+        "closes"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3705,6 +3847,147 @@ Example (teacher): Maria’s record
 {"tenantId":"tn_abc123","personId":"p_maria"}
 ```
 
+## `enrol.get_registration_settings`
+
+The settings of registration kept for the institution, its programmes and sections (enrolment.window, enrolment.capacity_policy, enrolment.overbook_percent), each with its level, target and lock, and what holds for the institution as a whole. The office.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/get-registration-settings` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "enum": [
+              "enrolment.window",
+              "enrolment.capacity_policy",
+              "enrolment.overbook_percent"
+            ]
+          },
+          "level": {
+            "enum": [
+              "tenant",
+              "programme",
+              "section"
+            ]
+          },
+          "target": {
+            "type": "string"
+          },
+          "value": {
+            "description": "the value, as the setting’s own schema in the settings registry takes it (null: taken away)"
+          },
+          "lock": {
+            "type": "boolean"
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "key",
+          "level",
+          "target",
+          "value",
+          "lock",
+          "setAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "effective": {
+      "type": "object",
+      "properties": {
+        "window": {
+          "type": "object",
+          "properties": {
+            "opens": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "closes": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "dropUntil": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "opens",
+            "closes"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "enum": [
+            "hard",
+            "waitlist",
+            "overbook_percent"
+          ]
+        },
+        "overbookPercent": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "policy",
+        "overbookPercent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "settings",
+    "effective"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): When registration opens
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `enrol.graduate`
 
 Graduate a learner: the enrolment ends as completed, with a reason (resume a suspended one first).
@@ -4265,7 +4548,7 @@ Example (admin): Maria’s mother
 
 ## `enrol.list_applications`
 
-Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered.
+Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered. Also by kind (admission or registration) and by term (termId: the requests for that term’s sections only).
 
 | | |
 |---|---|
@@ -4305,6 +4588,17 @@ Input:
     },
     "mine": {
       "type": "boolean"
+    },
+    "kind": {
+      "enum": [
+        "admission",
+        "registration"
+      ]
+    },
+    "termId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
     }
   },
   "required": [
@@ -4597,6 +4891,22 @@ Output:
             "type": "string",
             "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
           },
+          "components": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "lecture",
+                "tutorial",
+                "lab",
+                "seminar",
+                "project",
+                "fieldwork",
+                "coursework",
+                "exam",
+                "thesis"
+              ]
+            }
+          },
           "status": {
             "enum": [
               "active",
@@ -4622,6 +4932,7 @@ Output:
           "title",
           "ects",
           "prerequisites",
+          "components",
           "status",
           "revision"
         ],
@@ -4849,11 +5160,53 @@ Output:
                     "compulsory",
                     "elective"
                   ]
+                },
+                "semester": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 24
+                },
+                "group": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
                 }
               },
               "required": [
                 "courseId",
                 "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "\\S"
+                },
+                "minEcts": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 720
+                },
+                "maxEcts": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 720
+                }
+              },
+              "required": [
+                "key",
+                "name"
               ],
               "additionalProperties": false
             }
@@ -4877,6 +5230,7 @@ Output:
           "ects",
           "maxTermEcts",
           "courses",
+          "groups",
           "status",
           "revision"
         ],
@@ -4895,6 +5249,356 @@ Example (admin): Our programmes
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `enrol.list_registrations`
+
+Who registered for the sections (of a term, or all) and who waits: per learner, the sections they are registered in and their ECTS for the term with their limit, and the sections they wait for (with their place in line). The office. A page of 100 learners at a time, by person id after the cursor (after; next while more), with each learner's problems (over the ECTS limit, waiting, two sections at the same time; with a term, also a programme's learner with no course in it), how many learners there are and how many have a problem; only those with a problem (problems), or only one section's people (classId), when asked.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/list-registrations` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "problems": {
+      "type": "boolean"
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "programmeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+            }
+          },
+          "ects": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "classId": {
+                  "type": "string",
+                  "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "courseId": {
+                  "type": "string",
+                  "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                },
+                "enrolmentId": {
+                  "type": "string",
+                  "pattern": "^en_[A-Za-z0-9_-]{6,64}$"
+                }
+              },
+              "required": [
+                "classId",
+                "courseId",
+                "enrolmentId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "classId": {
+                  "type": "string",
+                  "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "courseId": {
+                  "type": "string",
+                  "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                },
+                "applicationId": {
+                  "type": "string",
+                  "pattern": "^ap_[A-Za-z0-9_-]{6,64}$"
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "since": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                }
+              },
+              "required": [
+                "classId",
+                "courseId",
+                "applicationId",
+                "position",
+                "since"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "over",
+                "waiting",
+                "none",
+                "clash"
+              ]
+            }
+          }
+        },
+        "required": [
+          "personId",
+          "programmeIds",
+          "ects",
+          "limit",
+          "sections",
+          "waiting",
+          "problems"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "withProblems": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "learners",
+    "total",
+    "withProblems"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Registrations this term
+
+```json
+{"tenantId":"tn_abc123","termId":"tm_2027s"}
+```
+
+## `enrol.list_sections`
+
+The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free (a seat someone waits for is not free), and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/list-sections` |
+| MCP | `noema_enrol_list_sections` |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "courseId": {
+            "type": "string",
+            "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+          },
+          "termId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "starts": {
+                  "type": "string"
+                },
+                "ends": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "weekday",
+                "starts",
+                "ends"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "teacherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "places": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taken": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "free": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "policy": {
+            "enum": [
+              "hard",
+              "waitlist",
+              "overbook_percent"
+            ]
+          }
+        },
+        "required": [
+          "classId",
+          "courseId",
+          "title",
+          "slots",
+          "teacherIds",
+          "places",
+          "taken",
+          "free",
+          "policy"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "sections"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): This term’s sections
+
+```json
+{"tenantId":"tn_abc123","termId":"tm_2027s"}
 ```
 
 ## `enrol.offer_section`

@@ -156,5 +156,11 @@
   "inst.notify.kind.roster.attention.title": "{reason, select, failing {Les synchronisations d’une source de listes échouent} paused {Une source de listes s’est mise en pause après plusieurs échecs} manager_left {Une source de listes s’est arrêtée : le gestionnaire qui l’a connectée est parti} other {Une source de listes a besoin d’un gestionnaire}}",
   "inst.notify.kind.roster.attention.name": "Sources de listes qui ont besoin d’un gestionnaire",
   "inst.notify.kind.comm.announcement_missed.title": "Ton annonce programmée n’a pas été envoyée : son heure était passée. Vérifie-la et programme-la à nouveau.",
-  "inst.notify.kind.comm.announcement_missed.name": "Annonces programmées non envoyées à temps"
+  "inst.notify.kind.comm.announcement_missed.name": "Annonces programmées non envoyées à temps",
+  "inst.notify.kind.cred.issued.title": "Tu as une nouvelle attestation",
+  "inst.notify.kind.cred.issued.name": "Certificats et attestations délivrés pour toi",
+  "inst.notify.kind.cred.revoked.title": "Une de tes attestations a été révoquée",
+  "inst.notify.kind.cred.revoked.name": "Révocations de tes attestations",
+  "inst.notify.kind.integ.lti_platform.title": "Une plateforme d’apprentissage a été connectée ou modifiée",
+  "inst.notify.kind.integ.lti_platform.name": "Plateformes d’apprentissage connectées"
 }

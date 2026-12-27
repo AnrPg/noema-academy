@@ -1,0 +1,859 @@
+{
+  "@@locale": "en",
+  "inst.grad.nav.rules": "Graduation rules",
+  "@inst.grad.nav.rules": {
+    "description": "Organisation › Academic: nav label of the graduation rules page"
+  },
+  "inst.grad.nav.transcripts": "Transcripts",
+  "@inst.grad.nav.transcripts": {
+    "description": "Organisation › Academic: nav label of issuing transcripts of records"
+  },
+  "inst.grad.nav.audit": "Degree audit",
+  "@inst.grad.nav.audit": {
+    "description": "Student nav label under Grades: what is done and missing for the degree"
+  },
+  "inst.grad.nav.whatif": "What if",
+  "@inst.grad.nav.whatif": {
+    "description": "Student nav label under Grades: trying a change of programme or courses"
+  },
+  "inst.grad.nav.transcript": "My transcript",
+  "@inst.grad.nav.transcript": {
+    "description": "Student nav label under Grades: the student’s transcript of records"
+  },
+  "inst.grad.rules.title": "Graduation rules",
+  "@inst.grad.rules.title": {
+    "description": "Heading of the graduation rules page"
+  },
+  "inst.grad.transcripts.title": "Transcripts",
+  "@inst.grad.transcripts.title": {
+    "description": "Heading of the office’s page to preview and issue transcripts"
+  },
+  "inst.grad.audit.title": "Degree audit",
+  "@inst.grad.audit.title": {
+    "description": "Heading of the student’s degree audit"
+  },
+  "inst.grad.whatif.title": "What if",
+  "@inst.grad.whatif.title": {
+    "description": "Heading of the what-if page"
+  },
+  "inst.grad.transcript.title": "My transcript",
+  "@inst.grad.transcript.title": {
+    "description": "Heading of the student’s transcript page"
+  },
+  "inst.grad.ects": "{n} ECTS",
+  "@inst.grad.ects": {
+    "description": "A number of ECTS credits; n is already formatted"
+  },
+  "inst.grad.view.blocks": "Nested blocks",
+  "@inst.grad.view.blocks": {
+    "description": "View toggle: the rules as nested all-of / any-of blocks"
+  },
+  "inst.grad.view.table": "Table and versions",
+  "@inst.grad.view.table": {
+    "description": "View toggle: the rules as a table with the versions timeline"
+  },
+  "inst.grad.view.progress": "Progress per requirement",
+  "@inst.grad.view.progress": {
+    "description": "View toggle: a bar for each requirement of the degree"
+  },
+  "inst.grad.view.map": "Map of semesters",
+  "@inst.grad.view.map": {
+    "description": "View toggle: the degree’s semesters as a map"
+  },
+  "inst.grad.view.compare": "Change and compare",
+  "@inst.grad.view.compare": {
+    "description": "View toggle: try a change and compare now with after"
+  },
+  "inst.grad.view.scenarios": "Saved scenarios",
+  "@inst.grad.view.scenarios": {
+    "description": "View toggle: the what-if scenarios the student kept"
+  },
+  "inst.grad.view.sign": "Preview and sign",
+  "@inst.grad.view.sign": {
+    "description": "View toggle: one student’s transcript as it prints, then issue it signed"
+  },
+  "inst.grad.view.batch": "Batch for graduates",
+  "@inst.grad.view.batch": {
+    "description": "View toggle: all students of the programme, ready or not, issued at once"
+  },
+  "inst.grad.rules.programme": "Programme",
+  "@inst.grad.rules.programme": {
+    "description": "Label of the programme picker"
+  },
+  "inst.grad.rules.noProgrammes": "No programmes yet. Define one under Programmes first.",
+  "@inst.grad.rules.noProgrammes": {
+    "description": "Empty state: the university has no programme"
+  },
+  "inst.grad.rules.none": "This programme has no graduation rules yet.",
+  "@inst.grad.rules.none": {
+    "description": "Empty state: the programme has no rule"
+  },
+  "inst.grad.rules.start": "Start the rules",
+  "@inst.grad.rules.start": {
+    "description": "Button: create the programme’s rule (every compulsory course and its total ECTS, to edit)"
+  },
+  "inst.grad.rules.tip": "Each student keeps the rules of their intake year. A new version never changes older students’ results.",
+  "@inst.grad.rules.tip": {
+    "description": "Tooltip beside the version picker"
+  },
+  "inst.grad.rules.save": "Save draft",
+  "@inst.grad.rules.save": {
+    "description": "Button: save the draft of the rules"
+  },
+  "inst.grad.rules.published": "Published. Applies to students who start in {year}.",
+  "@inst.grad.rules.published": {
+    "description": "Toast after publishing a version; year is the intake year"
+  },
+  "inst.grad.rules.add": "Add…",
+  "@inst.grad.rules.add": {
+    "description": "First option of the add menu of a block"
+  },
+  "inst.grad.rules.addWhat": "Add a condition or a block",
+  "@inst.grad.rules.addWhat": {
+    "description": "Screen-reader label of the add menu"
+  },
+  "inst.grad.rules.conditions": "Conditions",
+  "@inst.grad.rules.conditions": {
+    "description": "Group of the add menu: single conditions"
+  },
+  "inst.grad.rules.blocks": "Blocks",
+  "@inst.grad.rules.blocks": {
+    "description": "Group of the add menu: blocks that hold conditions"
+  },
+  "inst.grad.rules.blockKind": "Kind of block",
+  "@inst.grad.rules.blockKind": {
+    "description": "Screen-reader label of a block’s kind picker"
+  },
+  "inst.grad.rules.howMany": "How many",
+  "@inst.grad.rules.howMany": {
+    "description": "Screen-reader label: how many of the block’s parts are needed"
+  },
+  "inst.grad.rules.emptyBlock": "Empty: add a condition.",
+  "@inst.grad.rules.emptyBlock": {
+    "description": "A block with nothing inside"
+  },
+  "inst.grad.rules.edit": "Edit: {what}",
+  "@inst.grad.rules.edit": {
+    "description": "Screen-reader label of a condition’s edit button"
+  },
+  "inst.grad.rules.remove": "Remove: {what}",
+  "@inst.grad.rules.remove": {
+    "description": "Screen-reader label of a remove button"
+  },
+  "inst.grad.publish.title": "Publish a version",
+  "@inst.grad.publish.title": {
+    "description": "Fold: publish the draft as a version for an intake year"
+  },
+  "inst.grad.publish.year": "For students who start in",
+  "@inst.grad.publish.year": {
+    "description": "Label: the intake year of the version"
+  },
+  "inst.grad.publish.note": "What changed (optional)",
+  "@inst.grad.publish.note": {
+    "description": "Label: a note kept with the version"
+  },
+  "inst.grad.publish.go": "Publish for {year}",
+  "@inst.grad.publish.go": {
+    "description": "Button: publish the version for the intake year"
+  },
+  "inst.grad.versions.which": "Version shown",
+  "@inst.grad.versions.which": {
+    "description": "Screen-reader label of the version picker"
+  },
+  "inst.grad.versions.draft": "Draft",
+  "@inst.grad.versions.draft": {
+    "description": "The draft of the rules (not published)"
+  },
+  "inst.grad.versions.intakePublished": "Intake {year} · published",
+  "@inst.grad.versions.intakePublished": {
+    "description": "A published version in the picker"
+  },
+  "inst.grad.versions.intake": "Intake {year}",
+  "@inst.grad.versions.intake": {
+    "description": "A version on the timeline"
+  },
+  "inst.grad.versions.frozen": "A published version never changes. Pick the draft to edit.",
+  "@inst.grad.versions.frozen": {
+    "description": "Shown under a published version"
+  },
+  "inst.grad.versions.title": "Versions",
+  "@inst.grad.versions.title": {
+    "description": "Heading of the versions timeline"
+  },
+  "inst.grad.versions.draftChanged": "Changed since the last version",
+  "@inst.grad.versions.draftChanged": {
+    "description": "The draft differs from the latest version"
+  },
+  "inst.grad.versions.draftSame": "Same as the last version",
+  "@inst.grad.versions.draftSame": {
+    "description": "The draft equals the latest version"
+  },
+  "inst.grad.versions.compareWith": "Compare with {year}",
+  "@inst.grad.versions.compareWith": {
+    "description": "Button: compare with the version of that intake year"
+  },
+  "inst.grad.versions.published": "Published {date}",
+  "@inst.grad.versions.published": {
+    "description": "When a version was published"
+  },
+  "inst.grad.versions.learners": "{n, plural, one {# student} other {# students}}",
+  "@inst.grad.versions.learners": {
+    "description": "Students bound to the version now"
+  },
+  "inst.grad.compare.title": "{what}: {n, plural, =0 {no change} one {# change} other {# changes}}",
+  "@inst.grad.compare.title": {
+    "description": "Heading of the compare of two versions"
+  },
+  "inst.grad.compare.none": "Nothing changed.",
+  "@inst.grad.compare.none": {
+    "description": "The compare found nothing"
+  },
+  "inst.grad.compare.added": "Added: {what}",
+  "@inst.grad.compare.added": {
+    "description": "A change: a requirement added"
+  },
+  "inst.grad.compare.removed": "Removed: {what}",
+  "@inst.grad.compare.removed": {
+    "description": "A change: a requirement removed"
+  },
+  "inst.grad.compare.moved": "Moved: {what}",
+  "@inst.grad.compare.moved": {
+    "description": "A change: a requirement moved"
+  },
+  "inst.grad.compare.changed": "{before} → {after}",
+  "@inst.grad.compare.changed": {
+    "description": "A change: a requirement before and after"
+  },
+  "inst.grad.table.requirement": "Requirement",
+  "@inst.grad.table.requirement": {
+    "description": "Column header"
+  },
+  "inst.grad.table.kind": "Kind",
+  "@inst.grad.table.kind": {
+    "description": "Column header"
+  },
+  "inst.grad.table.value": "Value",
+  "@inst.grad.table.value": {
+    "description": "Column header"
+  },
+  "inst.grad.table.parts": "{n, plural, one {# part} other {# parts}}",
+  "@inst.grad.table.parts": {
+    "description": "A block’s value: how many parts it holds"
+  },
+  "inst.grad.kind.all_of": "All of",
+  "@inst.grad.kind.all_of": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.any_of": "Any of",
+  "@inst.grad.kind.any_of": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.at_least": "At least n of",
+  "@inst.grad.kind.at_least": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.course_passed": "A course passed",
+  "@inst.grad.kind.course_passed": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.course_grade": "A course with a grade",
+  "@inst.grad.kind.course_grade": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.all_passed": "Every course of a set",
+  "@inst.grad.kind.all_passed": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.min_ects": "At least so many ECTS",
+  "@inst.grad.kind.min_ects": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.max_ects": "At most so many ECTS",
+  "@inst.grad.kind.max_ects": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.min_average": "An average grade",
+  "@inst.grad.kind.min_average": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.kind.in_programme": "Admitted to a programme",
+  "@inst.grad.kind.in_programme": {
+    "description": "The kind of a rule’s node (menu and table)"
+  },
+  "inst.grad.node.all_of": "All of these",
+  "@inst.grad.node.all_of": {
+    "description": "A block: every part is needed"
+  },
+  "inst.grad.node.any_of": "Any of these",
+  "@inst.grad.node.any_of": {
+    "description": "A block: one part is enough"
+  },
+  "inst.grad.node.at_least": "At least {n} of these",
+  "@inst.grad.node.at_least": {
+    "description": "A block: n of its parts are needed"
+  },
+  "inst.grad.node.course_passed": "{course} passed",
+  "@inst.grad.node.course_passed": {
+    "description": "A condition: a course passed"
+  },
+  "inst.grad.node.course_grade": "{course} with at least {min} ({scale})",
+  "@inst.grad.node.course_grade": {
+    "description": "A condition: a course with a minimum grade on a scale"
+  },
+  "inst.grad.node.all_passed": "Every course of {set} passed",
+  "@inst.grad.node.all_passed": {
+    "description": "A condition: every course of a set passed"
+  },
+  "inst.grad.node.min_ects": "At least {n} ECTS from {set}",
+  "@inst.grad.node.min_ects": {
+    "description": "A condition: at least n ECTS from a set"
+  },
+  "inst.grad.node.max_ects": "At most {n} ECTS from {set}",
+  "@inst.grad.node.max_ects": {
+    "description": "A condition: at most n ECTS from a set count"
+  },
+  "inst.grad.node.min_average": "An average of at least {min} ({scale}) in {set}",
+  "@inst.grad.node.min_average": {
+    "description": "A condition: a minimum average grade"
+  },
+  "inst.grad.node.in_programme": "Admitted to {programme}",
+  "@inst.grad.node.in_programme": {
+    "description": "A condition: admitted to another programme (a specialisation)"
+  },
+  "inst.grad.node.someCourse": "a course",
+  "@inst.grad.node.someCourse": {
+    "description": "A course the reader may not see"
+  },
+  "inst.grad.node.someProgramme": "a programme",
+  "@inst.grad.node.someProgramme": {
+    "description": "A programme the reader may not see"
+  },
+  "inst.grad.set.all": "every course",
+  "@inst.grad.set.all": {
+    "description": "A set of courses: all of them"
+  },
+  "inst.grad.set.compulsory": "the compulsory courses of {programme}",
+  "@inst.grad.set.compulsory": {
+    "description": "A set of courses"
+  },
+  "inst.grad.set.elective": "the electives of {programme}",
+  "@inst.grad.set.elective": {
+    "description": "A set of courses"
+  },
+  "inst.grad.set.programme": "the courses of {programme}",
+  "@inst.grad.set.programme": {
+    "description": "A set of courses"
+  },
+  "inst.grad.set.level": "courses of level {n}",
+  "@inst.grad.set.level": {
+    "description": "A set of courses: by the first digit of the code"
+  },
+  "inst.grad.set.prefix": "courses whose code starts with {list}",
+  "@inst.grad.set.prefix": {
+    "description": "A set of courses: by code prefix"
+  },
+  "inst.grad.set.unit": "a department’s courses",
+  "@inst.grad.set.unit": {
+    "description": "A set of courses: of one department"
+  },
+  "inst.grad.scale.gr10": "0–10",
+  "@inst.grad.scale.gr10": {
+    "description": "A grading scale"
+  },
+  "inst.grad.scale.gr20": "0–20",
+  "@inst.grad.scale.gr20": {
+    "description": "A grading scale"
+  },
+  "inst.grad.scale.percent": "percent",
+  "@inst.grad.scale.percent": {
+    "description": "A grading scale"
+  },
+  "inst.grad.scale.letter_af": "A–F",
+  "@inst.grad.scale.letter_af": {
+    "description": "A grading scale"
+  },
+  "inst.grad.scale.ects": "ECTS grades",
+  "@inst.grad.scale.ects": {
+    "description": "A grading scale"
+  },
+  "inst.grad.scale.own": "own scale",
+  "@inst.grad.scale.own": {
+    "description": "A grading scale"
+  },
+  "inst.grad.edit.course": "Course",
+  "@inst.grad.edit.course": {
+    "description": "Field label"
+  },
+  "inst.grad.edit.minGrade": "At least",
+  "@inst.grad.edit.minGrade": {
+    "description": "Field label: the minimum grade"
+  },
+  "inst.grad.edit.scale": "Scale",
+  "@inst.grad.edit.scale": {
+    "description": "Field label: the grading scale"
+  },
+  "inst.grad.edit.minEcts": "At least (ECTS)",
+  "@inst.grad.edit.minEcts": {
+    "description": "Field label"
+  },
+  "inst.grad.edit.maxEcts": "At most (ECTS)",
+  "@inst.grad.edit.maxEcts": {
+    "description": "Field label"
+  },
+  "inst.grad.edit.from": "From",
+  "@inst.grad.edit.from": {
+    "description": "Field label: which courses count"
+  },
+  "inst.grad.edit.level": "Level",
+  "@inst.grad.edit.level": {
+    "description": "Field label: the course level"
+  },
+  "inst.grad.edit.prefix": "Code starts with",
+  "@inst.grad.edit.prefix": {
+    "description": "Field label: code prefixes, separated by commas"
+  },
+  "inst.grad.edit.programme": "Programme",
+  "@inst.grad.edit.programme": {
+    "description": "Field label"
+  },
+  "inst.grad.edit.weighting": "Average",
+  "@inst.grad.edit.weighting": {
+    "description": "Field label: how the average is weighed"
+  },
+  "inst.grad.edit.weight.ects": "Weighted by ECTS",
+  "@inst.grad.edit.weight.ects": {
+    "description": "Average weighed by ECTS"
+  },
+  "inst.grad.edit.weight.plain": "Plain",
+  "@inst.grad.edit.weight.plain": {
+    "description": "A plain average"
+  },
+  "inst.grad.edit.label": "Name (optional)",
+  "@inst.grad.edit.label": {
+    "description": "Field label: the institution’s own name for the requirement"
+  },
+  "inst.grad.edit.done": "Done",
+  "@inst.grad.edit.done": {
+    "description": "Button: close the condition’s editor"
+  },
+  "inst.grad.edit.set.all": "Every course",
+  "@inst.grad.edit.set.all": {
+    "description": "Option: which courses a condition counts"
+  },
+  "inst.grad.edit.set.compulsory": "Compulsory courses",
+  "@inst.grad.edit.set.compulsory": {
+    "description": "Option: which courses a condition counts"
+  },
+  "inst.grad.edit.set.elective": "Electives",
+  "@inst.grad.edit.set.elective": {
+    "description": "Option: which courses a condition counts"
+  },
+  "inst.grad.edit.set.level": "A level",
+  "@inst.grad.edit.set.level": {
+    "description": "Option: which courses a condition counts"
+  },
+  "inst.grad.edit.set.prefix": "By code",
+  "@inst.grad.edit.set.prefix": {
+    "description": "Option: which courses a condition counts"
+  },
+  "inst.grad.audit.ring": "Degree {n}% done",
+  "@inst.grad.audit.ring": {
+    "description": "Screen-reader label of the progress ring"
+  },
+  "inst.grad.audit.met": "Every requirement met",
+  "@inst.grad.audit.met": {
+    "description": "The degree’s requirements are all met"
+  },
+  "inst.grad.audit.left": "{n} ECTS left",
+  "@inst.grad.audit.left": {
+    "description": "ECTS still missing; n is formatted"
+  },
+  "inst.grad.audit.intake": "Rules of intake {year}",
+  "@inst.grad.audit.intake": {
+    "description": "Which version of the rules applies"
+  },
+  "inst.grad.audit.intakeTip": "Checked against the rules of your intake year; later changes do not affect you.",
+  "@inst.grad.audit.intakeTip": {
+    "description": "Tooltip on the rules version"
+  },
+  "inst.grad.audit.done": "Done",
+  "@inst.grad.audit.done": {
+    "description": "A requirement that is met"
+  },
+  "inst.grad.audit.missingCount": "{n, plural, one {# thing still missing} other {# things still missing}}",
+  "@inst.grad.audit.missingCount": {
+    "description": "How many things are missing in all"
+  },
+  "inst.grad.audit.whatIf": "What if…",
+  "@inst.grad.audit.whatIf": {
+    "description": "Button: open what-if"
+  },
+  "inst.grad.audit.noProgramme": "You are not in a programme yet.",
+  "@inst.grad.audit.noProgramme": {
+    "description": "Empty state of the audit"
+  },
+  "inst.grad.audit.no_rule": "Your programme has no graduation rules yet.",
+  "@inst.grad.audit.no_rule": {
+    "description": "The programme has no rule"
+  },
+  "inst.grad.audit.no_version": "The rules for your intake year are not published yet.",
+  "@inst.grad.audit.no_version": {
+    "description": "No version for the learner’s intake year"
+  },
+  "inst.grad.have.requirements": "{have} of {need} requirements",
+  "@inst.grad.have.requirements": {
+    "description": "What a requirement has of what it needs"
+  },
+  "inst.grad.have.courses": "{have} of {need} courses",
+  "@inst.grad.have.courses": {
+    "description": "What a requirement has of what it needs"
+  },
+  "inst.grad.have.ects": "{have} of {need} ECTS",
+  "@inst.grad.have.ects": {
+    "description": "What a requirement has of what it needs"
+  },
+  "inst.grad.have.grade": "{have} of {need}",
+  "@inst.grad.have.grade": {
+    "description": "What a requirement has of what it needs"
+  },
+  "inst.grad.have.programme": "{have} of {need}",
+  "@inst.grad.have.programme": {
+    "description": "What a requirement has of what it needs"
+  },
+  "inst.grad.missing.course": "pass {course}",
+  "@inst.grad.missing.course": {
+    "description": "Missing: a course to pass"
+  },
+  "inst.grad.missing.grade": "{course} at {need} or more",
+  "@inst.grad.missing.grade": {
+    "description": "Missing: a grade to reach"
+  },
+  "inst.grad.missing.ects": "{n} ECTS more",
+  "@inst.grad.missing.ects": {
+    "description": "Missing: ECTS to earn"
+  },
+  "inst.grad.missing.over": "{n} ECTS over the limit",
+  "@inst.grad.missing.over": {
+    "description": "Missing: ECTS over a maximum"
+  },
+  "inst.grad.missing.average": "an average of {need}",
+  "@inst.grad.missing.average": {
+    "description": "Missing: an average to reach"
+  },
+  "inst.grad.missing.programme": "admission to {programme}",
+  "@inst.grad.missing.programme": {
+    "description": "Missing: a programme to be admitted to"
+  },
+  "inst.grad.missing.choose": "{n} of {of} options",
+  "@inst.grad.missing.choose": {
+    "description": "Missing: n more of several options"
+  },
+  "inst.grad.map.semester": "Semester {n}",
+  "@inst.grad.map.semester": {
+    "description": "A semester on the map"
+  },
+  "inst.grad.map.any": "Any semester",
+  "@inst.grad.map.any": {
+    "description": "Courses with no semester"
+  },
+  "inst.grad.map.elective": "elective",
+  "@inst.grad.map.elective": {
+    "description": "A course that is an elective"
+  },
+  "inst.grad.map.legend": "Ticked: passed. Highlighted: this semester. Amber: still to take.",
+  "@inst.grad.map.legend": {
+    "description": "Legend of the map"
+  },
+  "inst.grad.map.done": "passed",
+  "@inst.grad.map.done": {
+    "description": "Screen-reader state of a course on the map"
+  },
+  "inst.grad.map.now": "this semester",
+  "@inst.grad.map.now": {
+    "description": "Screen-reader state of a course on the map"
+  },
+  "inst.grad.map.open": "still to take",
+  "@inst.grad.map.open": {
+    "description": "Screen-reader state of a course on the map"
+  },
+  "inst.grad.whatif.lead": "Try a change before you make it. Nothing changes until you ask.",
+  "@inst.grad.whatif.lead": {
+    "description": "Lead of the what-if page"
+  },
+  "inst.grad.whatif.programme": "Programme",
+  "@inst.grad.whatif.programme": {
+    "description": "Field label: the programme to check against"
+  },
+  "inst.grad.whatif.mine": "yours",
+  "@inst.grad.whatif.mine": {
+    "description": "Marks the student’s own programme"
+  },
+  "inst.grad.whatif.also": "Also take (a specialisation)",
+  "@inst.grad.whatif.also": {
+    "description": "Field label: a second programme added"
+  },
+  "inst.grad.whatif.none": "None",
+  "@inst.grad.whatif.none": {
+    "description": "No second programme"
+  },
+  "inst.grad.whatif.planned": "Courses I would take",
+  "@inst.grad.whatif.planned": {
+    "description": "Legend of the planned courses"
+  },
+  "inst.grad.whatif.now": "Now",
+  "@inst.grad.whatif.now": {
+    "description": "Column: the audit now"
+  },
+  "inst.grad.whatif.after": "After the change",
+  "@inst.grad.whatif.after": {
+    "description": "Column: the audit after the change"
+  },
+  "inst.grad.whatif.progress": "{n}% done",
+  "@inst.grad.whatif.progress": {
+    "description": "Progress of the degree"
+  },
+  "inst.grad.whatif.noChange": "No requirement changes.",
+  "@inst.grad.whatif.noChange": {
+    "description": "The change moves no requirement"
+  },
+  "inst.grad.whatif.name": "Name of this scenario",
+  "@inst.grad.whatif.name": {
+    "description": "Field: a scenario’s name"
+  },
+  "inst.grad.whatif.keep": "Keep",
+  "@inst.grad.whatif.keep": {
+    "description": "Button: save the scenario"
+  },
+  "inst.grad.whatif.needName": "Give the scenario a name.",
+  "@inst.grad.whatif.needName": {
+    "description": "Error: a scenario needs a name"
+  },
+  "inst.grad.whatif.saved": "Kept: {name}",
+  "@inst.grad.whatif.saved": {
+    "description": "Toast after saving a scenario"
+  },
+  "inst.grad.whatif.asNow": "As now",
+  "@inst.grad.whatif.asNow": {
+    "description": "Card: the audit without changes"
+  },
+  "inst.grad.whatif.open": "Open",
+  "@inst.grad.whatif.open": {
+    "description": "Button: open the scenario in compare"
+  },
+  "inst.grad.whatif.delete": "Delete {name}",
+  "@inst.grad.whatif.delete": {
+    "description": "Screen-reader label: delete a scenario"
+  },
+  "inst.grad.whatif.noChanges": "No changes",
+  "@inst.grad.whatif.noChanges": {
+    "description": "A scenario with no change"
+  },
+  "inst.grad.whatif.noScenarios": "No scenarios kept yet.",
+  "@inst.grad.whatif.noScenarios": {
+    "description": "Empty state of scenarios"
+  },
+  "inst.grad.whatif.new": "New",
+  "@inst.grad.whatif.new": {
+    "description": "Button: a new scenario"
+  },
+  "inst.grad.tr.learner": "Student",
+  "@inst.grad.tr.learner": {
+    "description": "Field label: whose transcript"
+  },
+  "inst.grad.tr.language": "Language",
+  "@inst.grad.tr.language": {
+    "description": "Field label: the transcript’s language"
+  },
+  "inst.grad.tr.signer": "Signed with the institution’s key",
+  "@inst.grad.tr.signer": {
+    "description": "Who signs the transcript"
+  },
+  "inst.grad.tr.signerTip": "A digital signature (Ed25519) of the institution; the PDF carries the address where anyone checks it.",
+  "@inst.grad.tr.signerTip": {
+    "description": "Tooltip on the signer"
+  },
+  "inst.grad.tr.notReady": "not ready",
+  "@inst.grad.tr.notReady": {
+    "description": "A student whose requirements are not met"
+  },
+  "inst.grad.tr.notMet": "Requirements not met yet: {n} ECTS left.",
+  "@inst.grad.tr.notMet": {
+    "description": "Why the transcript cannot be issued yet"
+  },
+  "inst.grad.tr.issue": "Issue and sign",
+  "@inst.grad.tr.issue": {
+    "description": "Button: issue the signed transcript"
+  },
+  "inst.grad.tr.previewPdf": "Preview PDF",
+  "@inst.grad.tr.previewPdf": {
+    "description": "Button: download the PDF marked as a preview"
+  },
+  "inst.grad.tr.issued": "{n, plural, one {# transcript issued} other {# transcripts issued}}",
+  "@inst.grad.tr.issued": {
+    "description": "Toast after issuing"
+  },
+  "inst.grad.tr.skipped": "{n, plural, one {# student skipped: requirements not met} other {# students skipped: requirements not met}}",
+  "@inst.grad.tr.skipped": {
+    "description": "Some students were not issued"
+  },
+  "inst.grad.tr.issuedBefore": "Issued",
+  "@inst.grad.tr.issuedBefore": {
+    "description": "Heading: transcripts issued before"
+  },
+  "inst.grad.tr.pdf": "PDF",
+  "@inst.grad.tr.pdf": {
+    "description": "Button: download the signed PDF"
+  },
+  "inst.grad.tr.readyCount": "{n} of {of} ready",
+  "@inst.grad.tr.readyCount": {
+    "description": "How many students meet the rules"
+  },
+  "inst.grad.tr.pick": "Issue to {name}",
+  "@inst.grad.tr.pick": {
+    "description": "Screen-reader label of a student’s tick"
+  },
+  "inst.grad.tr.ready": "Ready",
+  "@inst.grad.tr.ready": {
+    "description": "A student who meets the rules"
+  },
+  "inst.grad.tr.missing": "Missing {n} ECTS",
+  "@inst.grad.tr.missing": {
+    "description": "A student short of ECTS"
+  },
+  "inst.grad.tr.last": "Last issued {date}",
+  "@inst.grad.tr.last": {
+    "description": "When the last transcript was issued"
+  },
+  "inst.grad.tr.issueN": "{n, plural, =0 {Issue signed} one {Issue # signed} other {Issue # signed}}",
+  "@inst.grad.tr.issueN": {
+    "description": "Button: issue the ticked transcripts"
+  },
+  "inst.grad.tr.noLearners": "No students in this programme.",
+  "@inst.grad.tr.noLearners": {
+    "description": "Empty state"
+  },
+  "inst.grad.doc.preview": "Preview",
+  "@inst.grad.doc.preview": {
+    "description": "Mark on a transcript that is not issued"
+  },
+  "inst.grad.mine.none": "No transcript yet.",
+  "@inst.grad.mine.none": {
+    "description": "Empty state of the student’s transcript"
+  },
+  "inst.grad.mine.pdf": "Download PDF",
+  "@inst.grad.mine.pdf": {
+    "description": "Button: the signed PDF"
+  },
+  "inst.grad.mine.share": "Share link",
+  "@inst.grad.mine.share": {
+    "description": "Button: copy the check link"
+  },
+  "inst.grad.mine.copied": "Link copied. Anyone can check it.",
+  "@inst.grad.mine.copied": {
+    "description": "Toast after copying"
+  },
+  "inst.grad.mine.copy": "Unofficial copy",
+  "@inst.grad.mine.copy": {
+    "description": "Button: the PDF marked as a preview"
+  },
+  "inst.grad.mine.copyTip": "The office issues the signed transcript.",
+  "@inst.grad.mine.copyTip": {
+    "description": "Tooltip: who issues the official one"
+  },
+  "inst.grad.mine.signed": "Signed on {date}",
+  "@inst.grad.mine.signed": {
+    "description": "When the latest transcript was issued"
+  },
+  "inst.grad.req.all_of": "All of these",
+  "@inst.grad.req.all_of": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.any_of": "One of these",
+  "@inst.grad.req.any_of": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.at_least": "Some of these",
+  "@inst.grad.req.at_least": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.course_passed": "A course to pass",
+  "@inst.grad.req.course_passed": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.course_grade": "A grade to reach",
+  "@inst.grad.req.course_grade": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.all_passed": "Courses to pass",
+  "@inst.grad.req.all_passed": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.min_ects": "ECTS to earn",
+  "@inst.grad.req.min_ects": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.max_ects": "ECTS limit",
+  "@inst.grad.req.max_ects": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.min_average": "Average grade",
+  "@inst.grad.req.min_average": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.req.in_programme": "Admission",
+  "@inst.grad.req.in_programme": {
+    "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.tr.revoked": "Revoked. The learner is told, and its check page says so.",
+  "@inst.grad.tr.revoked": {
+    "description": "Toast after the office revoked a transcript"
+  },
+  "inst.grad.tr.replaced": "Replaced",
+  "@inst.grad.tr.replaced": {
+    "description": "Pill of an issued transcript replaced by a later one"
+  },
+  "inst.grad.tr.replacedBy": "Replaced by the transcript of {date}.",
+  "@inst.grad.tr.replacedBy": {
+    "description": "Line under a replaced transcript: the date of the one that replaces it"
+  },
+  "inst.grad.tr.revokedWhy": "Revoked on {date}: {reason}.",
+  "@inst.grad.tr.revokedWhy": {
+    "description": "Line under a revoked transcript: when and why"
+  },
+  "inst.grad.tr.replacedByLabel": "Replaced by",
+  "@inst.grad.tr.replacedByLabel": {
+    "description": "Revoke form: which later transcript replaces this one"
+  },
+  "inst.grad.tr.replacedByNone": "None issued yet",
+  "@inst.grad.tr.replacedByNone": {
+    "description": "Revoke form: no later transcript chosen yet"
+  },
+  "inst.grad.tr.of": "The transcript of {date}",
+  "@inst.grad.tr.of": {
+    "description": "A transcript named by the day it was issued"
+  },
+  "inst.grad.tr.replaces": "Replaces the transcript of {date} (it’s revoked)",
+  "@inst.grad.tr.replaces": {
+    "description": "Checkbox when issuing for a learner who has a valid transcript: the new one replaces it (the old is revoked)"
+  },
+  "inst.grad.mine.revokedTitle": "No longer valid",
+  "@inst.grad.mine.revokedTitle": {
+    "description": "My transcript: heading of the transcripts that no longer hold"
+  },
+  "inst.grad.mine.of": "Transcript of {date}",
+  "@inst.grad.mine.of": {
+    "description": "My transcript: a transcript named by the day it was issued"
+  },
+  "inst.grad.mine.replacedBy": "Replaced by the one of {date}.",
+  "@inst.grad.mine.replacedBy": {
+    "description": "My transcript: a revoked transcript replaced by a later one"
+  },
+  "inst.grad.mine.revokedOn": "Revoked on {date}: {reason}.",
+  "@inst.grad.mine.revokedOn": {
+    "description": "My transcript: when and why a transcript was revoked"
+  },
+  "inst.grad.mine.lastRevoked": "Your transcript of {date} was revoked ({reason}). The office will issue a new one; until then you can download a preview.",
+  "@inst.grad.mine.lastRevoked": {
+    "description": "My transcript: the newest transcript was revoked and none replaces it yet"
+  }
+}

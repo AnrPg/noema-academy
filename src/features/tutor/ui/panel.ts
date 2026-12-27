@@ -314,7 +314,7 @@ export class NoemaTutorPanel extends TutorElement {
         const x = remove
           ? html`<button
               type="button"
-              class="ns-fx"
+              class="ns-filex"
               title=${this.t('engine.tutor.removeFile', { name: a.name })}
               aria-label=${this.t('engine.tutor.removeFile', { name: a.name })}
               @click=${() => {

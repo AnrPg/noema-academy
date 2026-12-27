@@ -20,6 +20,7 @@ import type {
   EvaluationAnswer,
   EvaluationComment,
   EvaluationForm,
+  ExportKind,
   ExportReceipt,
   ReportKind,
   ReportSnapshot,
@@ -81,6 +82,6 @@ export interface SchoolReportsStore {
   /* ── exports ── */
   addExport(r: ExportReceipt): Promise<void>;
   exportReceipt(tenantId: string, id: string): Promise<ExportReceipt | null>;
-  /** The receipts the person may read (theirs; a manager: all), newest first. */
-  exports(tenantId: string, limit: number): Promise<readonly ExportReceipt[]>;
+  /** The receipts the person may read (theirs; a manager: all), newest first; of one kind when given (U1-QA's history). */
+  exports(tenantId: string, limit: number, kind?: ExportKind): Promise<readonly ExportReceipt[]>;
 }

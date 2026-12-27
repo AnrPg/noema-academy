@@ -6,18 +6,21 @@
  * parameterised; a launch's facts travel as jsonb, AGS scopes as text[].
  */
 import { NoemaError } from '../../kernel/errors.ts';
-import type {
-  LaunchFacts,
-  LtiContext,
-  LtiLaunch,
-  LtiLineItem,
-  LtiPlatform,
-  LtiScore,
-  LtiUser,
-  PlatformStatus,
-  ScoreStatus,
+import {
+  LTI_LIMITS,
+  type LaunchFacts,
+  type LtiContext,
+  type LtiLaunch,
+  type LtiLineItem,
+  type LtiPlatform,
+  type LtiScore,
+  type LtiUser,
+  type PlatformStatus,
+  type RosterSyncEntry,
+  type RosterTrigger,
+  type ScoreStatus,
 } from '../../contracts/lti.ts';
-import type { LtiScoreQueue, LtiStore } from '../../ports/lti.ts';
+import type { LtiRosterDue, LtiScoreQueue, LtiStore } from '../../ports/lti.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 type Num = number | string;
@@ -87,10 +90,28 @@ interface ContextRow {
   memberships_url: string | null;
   line_items_url: string | null;
   ags_scopes: string[];
+  roster_sync: boolean;
+  roster_log: unknown;
   created_at: Num;
   updated_at: Num;
 }
-const CONTEXT = 'tenant_id, platform_id, context_id, class_id, memberships_url, line_items_url, ags_scopes, created_at, updated_at';
+const CONTEXT =
+  'tenant_id, platform_id, context_id, class_id, memberships_url, line_items_url, ags_scopes, roster_sync, roster_log, created_at, updated_at';
+interface LogRow {
+  at: Num;
+  trigger: RosterTrigger;
+  joined: number;
+  left: number;
+  same: number;
+  waiting: number;
+  error: string | null;
+}
+const logOf = (raw: unknown): readonly RosterSyncEntry[] =>
+  Object.freeze(
+    (json(raw) as LogRow[]).map(e =>
+      Object.freeze({ at: n(e.at), trigger: e.trigger, joined: e.joined, left: e.left, same: e.same, waiting: e.waiting, error: e.error }),
+    ),
+  );
 const contextOf = (r: ContextRow): LtiContext =>
   Object.freeze({
     tenantId: r.tenant_id,
@@ -100,6 +121,8 @@ const contextOf = (r: ContextRow): LtiContext =>
     membershipsUrl: r.memberships_url,
     lineItemsUrl: r.line_items_url,
     agsScopes: Object.freeze([...r.ags_scopes]),
+    rosterSync: r.roster_sync,
+    rosterLog: logOf(r.roster_log),
     createdAt: n(r.created_at),
     updatedAt: n(r.updated_at),
   });
@@ -283,6 +306,74 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
       const f = json(rows[0]?.f ?? null) as { platform: PlatformRow; deployments: string[] } | null;
       return f ? { platform: platformOf(f.platform), deploymentIds: Object.freeze([...f.deployments]) } : null;
     },
+    async health(tenantId, platformId, since, picksSince) {
+      // each count under the person's row rules, as a read of the table would be
+      const rows = await tx.query<{
+        people: Num;
+        last_launch_at: Num | null;
+        courses: Num;
+        grade_courses: Num;
+        roster_courses: Num;
+        roster_syncing: Num;
+        last_roster: unknown;
+        picks: Num;
+        line_items: Num;
+        pending: Num;
+        failed: Num;
+        sent: Num;
+        oldest_pending_at: Num | null;
+        last_sent_at: Num | null;
+        grade_classes: unknown;
+      }>(
+        `select
+           (select count(*) from inst.lti_users u where u.tenant_id = $1 and u.platform_id = $2 and u.last_launch_at >= $3) as people,
+           (select max(u.last_launch_at) from inst.lti_users u where u.tenant_id = $1 and u.platform_id = $2) as last_launch_at,
+           (select count(*) from inst.lti_contexts c where c.tenant_id = $1 and c.platform_id = $2) as courses,
+           (select count(*) from inst.lti_contexts c where c.tenant_id = $1 and c.platform_id = $2 and c.line_items_url is not null) as grade_courses,
+           (select count(*) from inst.lti_contexts c where c.tenant_id = $1 and c.platform_id = $2 and c.memberships_url is not null) as roster_courses,
+           (select count(*) from inst.lti_contexts c where c.tenant_id = $1 and c.platform_id = $2 and c.roster_sync) as roster_syncing,
+           (select c.roster_log -> 0 from inst.lti_contexts c where c.tenant_id = $1 and c.platform_id = $2 and jsonb_array_length(c.roster_log) > 0
+             order by (c.roster_log -> 0 ->> 'at')::bigint desc limit 1) as last_roster,
+           (select count(*) from inst.lti_launches l where l.tenant_id = $1 and l.platform_id = $2 and l.answered_at >= $4) as picks,
+           (select count(*) from inst.lti_line_items l where l.tenant_id = $1 and l.platform_id = $2) as line_items,
+           (select count(*) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status in ('pending', 'sending')) as pending,
+           (select count(*) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'failed') as failed,
+           (select count(*) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'sent') as sent,
+           (select min(s.created_at) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status in ('pending', 'sending')) as oldest_pending_at,
+           (select max(s.updated_at) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'sent') as last_sent_at,
+           (select coalesce(jsonb_agg(jsonb_build_object('classId', x.class_id, 'failed', x.failed, 'pending', x.pending)), '[]'::jsonb)
+              from (select s.class_id, count(*) filter (where s.status = 'failed') as failed,
+                           count(*) filter (where s.status in ('pending', 'sending')) as pending
+                      from inst.lti_scores s
+                     where s.tenant_id = $1 and s.platform_id = $2 and s.status in ('pending', 'sending', 'failed')
+                     group by s.class_id order by 2 desc, 3 desc, s.class_id limit $5) x) as grade_classes`,
+        [tenantId, platformId, since, picksSince, LTI_LIMITS.healthClasses],
+      );
+      const r = rows[0];
+      const last = r?.last_roster ? (json(r.last_roster) as LogRow) : null;
+      return {
+        people: n(r?.people ?? 0),
+        lastLaunchAt: nn(r?.last_launch_at ?? null),
+        courses: n(r?.courses ?? 0),
+        gradeCourses: n(r?.grade_courses ?? 0),
+        rosterCourses: n(r?.roster_courses ?? 0),
+        rosterSyncing: n(r?.roster_syncing ?? 0),
+        lastRosterAt: last ? n(last.at) : null,
+        lastRosterError: last?.error ?? null,
+        picks: n(r?.picks ?? 0),
+        lineItems: n(r?.line_items ?? 0),
+        pending: n(r?.pending ?? 0),
+        failed: n(r?.failed ?? 0),
+        sent: n(r?.sent ?? 0),
+        oldestPendingAt: nn(r?.oldest_pending_at ?? null),
+        lastSentAt: nn(r?.last_sent_at ?? null),
+        gradeClasses: ((json(r?.grade_classes ?? []) ?? []) as { classId: string; failed: Num; pending: Num }[]).map(x => ({
+          classId: x.classId,
+          failed: n(x.failed),
+          pending: n(x.pending),
+        })),
+      };
+    },
 
     async user(platformId, sub) {
       const rows = await tx.query<UserRow>(`select ${USER} from inst.lti_users where platform_id = $1 and sub = $2`, [platformId, sub]);
@@ -317,14 +408,66 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
       );
       return rows[0] ? contextOf(rows[0]) : null;
     },
-    async saveContext(c) {
+    async lockContext(platformId, contextId) {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('inst.lti_contexts:' || $1 || ':' || $2, 0))", [platformId, contextId]);
+    },
+    async linkContext(c) {
+      const made = await tx.query<ContextRow>(
+        `insert into inst.lti_contexts (${CONTEXT}) values ($1, $2, $3, $4, $5, $6, $7, $8, ($9::text)::jsonb, $10, $11)
+         on conflict (platform_id, context_id) do nothing returning ${CONTEXT}`,
+        [
+          c.tenantId,
+          c.platformId,
+          c.contextId,
+          c.classId,
+          c.membershipsUrl,
+          c.lineItemsUrl,
+          [...c.agsScopes],
+          c.rosterSync,
+          JSON.stringify(c.rosterLog.slice(0, LTI_LIMITS.maxRosterLog)),
+          c.createdAt,
+          c.updatedAt,
+        ],
+      );
+      if (made[0]) return contextOf(made[0]);
+      const had = await tx.query<ContextRow>(`select ${CONTEXT} from inst.lti_contexts where platform_id = $1 and context_id = $2`, [
+        c.platformId,
+        c.contextId,
+      ]);
+      if (!had[0] || had[0].tenant_id !== c.tenantId) throw new Error('lti_contexts: the course is linked elsewhere');
+      return contextOf(had[0]);
+    },
+    async updateContext(platformId, contextId, p) {
+      const rows = await tx.query<{ context_id: string }>(
+        `update inst.lti_contexts set class_id = coalesce($3, class_id),
+           memberships_url = case when $9 then $4 else memberships_url end,
+           line_items_url = case when $10 then $5 else line_items_url end, ags_scopes = coalesce($6::text[], ags_scopes),
+           roster_sync = coalesce($7, roster_sync), updated_at = $8
+          where platform_id = $1 and context_id = $2 returning context_id`,
+        [
+          platformId,
+          contextId,
+          p.classId ?? null,
+          p.membershipsUrl ?? null,
+          p.lineItemsUrl ?? null,
+          p.agsScopes ? [...p.agsScopes] : null,
+          p.rosterSync ?? null,
+          p.updatedAt,
+          p.membershipsUrl !== undefined,
+          p.lineItemsUrl !== undefined,
+        ],
+      );
+      return rows.length > 0;
+    },
+    async logRoster(platformId, contextId, entry, at) {
+      // the entry first, the oldest beyond the limit dropped, in one statement: a launch beside it loses nothing
       await tx.query(
-        `insert into inst.lti_contexts (${CONTEXT}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         on conflict (platform_id, context_id) do update set memberships_url = excluded.memberships_url,
-           line_items_url = excluded.line_items_url, ags_scopes = excluded.ags_scopes, class_id = excluded.class_id,
-           updated_at = excluded.updated_at
-          where inst.lti_contexts.tenant_id = excluded.tenant_id`,
-        [c.tenantId, c.platformId, c.contextId, c.classId, c.membershipsUrl, c.lineItemsUrl, [...c.agsScopes], c.createdAt, c.updatedAt],
+        `update inst.lti_contexts set updated_at = greatest(updated_at, $4),
+           roster_log = (select coalesce(jsonb_agg(e.value order by e.n), '[]'::jsonb)
+                           from jsonb_array_elements(($3::text)::jsonb || roster_log) with ordinality as e(value, n)
+                          where e.n <= $5)
+          where platform_id = $1 and context_id = $2`,
+        [platformId, contextId, JSON.stringify([entry]), at, LTI_LIMITS.maxRosterLog],
       );
     },
 
@@ -334,6 +477,14 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
         [tenantId, classId, assignmentId],
       );
       return rows[0] ? lineOf(rows[0]) : null;
+    },
+    async lineItemsOfClass(tenantId, classId) {
+      return (
+        await tx.query<LineRow>(`select ${LINE} from inst.lti_line_items where tenant_id = $1 and class_id = $2 order by created_at, id`, [
+          tenantId,
+          classId,
+        ])
+      ).map(lineOf);
     },
     async saveLineItem(l) {
       await tx.query(
@@ -385,9 +536,9 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
     },
     async saveLaunch(l, was) {
       const rows = await tx.query<{ id: string }>(
-        `update inst.lti_launches set person_id = $3, used_at = $4, class_id = $5, answered_at = $6
-          where tenant_id = $1 and id = $2 and used_at is not distinct from $7 and answered_at is not distinct from $8 returning id`,
-        [l.tenantId, l.id, l.personId, l.usedAt, l.classId, l.answeredAt, was.usedAt, was.answeredAt],
+        `update inst.lti_launches set used_at = $3, class_id = $4, answered_at = $5
+          where tenant_id = $1 and id = $2 and used_at is not distinct from $6 and answered_at is not distinct from $7 returning id`,
+        [l.tenantId, l.id, l.usedAt, l.classId, l.answeredAt, was.usedAt, was.answeredAt],
       );
       return rows.length === 1;
     },
@@ -425,16 +576,37 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
         )
       ).map(scoreOf);
     },
+    async scoresOfClass(tenantId, classId) {
+      return (
+        await tx.query<ScoreRow>(
+          `select ${SCORE} from inst.lti_scores where tenant_id = $1 and class_id = $2 order by created_at desc, id desc`,
+          [tenantId, classId],
+        )
+      ).map(scoreOf);
+    },
+  };
+}
+
+/** The worker's courses due a sync of their class list (inst.lti_roster_due). */
+export function pgLtiRosterDue(db: SqlClient): LtiRosterDue {
+  return {
+    async due(now, every, limit) {
+      const rows = await db.query<{ tenant_id: string; class_id: string; registered_by: string }>(
+        'select tenant_id, class_id, registered_by from inst.lti_roster_due($1, $2, $3)',
+        [now, every, limit],
+      );
+      return rows.map(r => ({ tenantId: r.tenant_id, classId: r.class_id, registeredBy: r.registered_by }));
+    },
   };
 }
 
 /** The worker's queue of scores (inst.lti_score_claim, inst.lti_score_finish). */
 export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
   return {
-    async claim(now, limit) {
+    async claim(now, limit, perPlatform, platformId = null) {
       const rows = await db.query<{
         w: { score: ScoreRow; platform: PlatformRow; line_item: LineRow; line_items_url: string | null };
-      }>('select w from inst.lti_score_claim($1, $2) as w', [now, limit]);
+      }>('select w from inst.lti_score_claim($1, $2, $3, $4) as w', [now, limit, perPlatform, platformId]);
       return rows
         .map(row => json(row.w) as typeof row.w)
         .map(w => ({
@@ -455,6 +627,10 @@ export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
         o.error,
         o.lineItemUrl,
       ]);
+      return rows[0]?.ok === true;
+    },
+    async release(id, attempt, at, retryAt) {
+      const rows = await db.query<{ ok: boolean }>('select inst.lti_score_release($1, $2, $3, $4) as ok', [id, attempt, at, retryAt]);
       return rows[0]?.ok === true;
     },
   };

@@ -1,8 +1,10 @@
 /**
  * GraduationStore over cloud/sql/institutions/064_graduation.sql (plan U1-GRAD, docs/adr/101, 102). It runs in the
- * tenancy transaction, which names the person; row-level security decides what that person reads and writes, and no
- * update or delete is granted on versions and transcripts. Statements are parameterised.
+ * tenancy transaction, which names the person; row-level security decides what that person reads and writes; no update
+ * or delete is granted on versions, and a transcript is updated only in its revocation's columns, once. Statements are
+ * parameterised.
  */
+import type { RevokeReason } from '../../contracts/credentials.ts';
 import type {
   GradRule,
   RuleNode,
@@ -105,9 +107,17 @@ interface TranscriptRow {
   pdf_digest: string;
   issued_by: string;
   issued_at: Ms;
+  status_list: number;
+  status_index: number;
+  revoked_at: Ms | null;
+  revoked_by: string | null;
+  revoke_reason: RevokeReason | null;
+  revoke_note: string;
+  superseded_by: string | null;
 }
 const TRANSCRIPT =
-  'id, tenant_id, person_id, programme_id, unit_id, snapshot, digest, sig_kid, sig_value, pdf_digest, issued_by, issued_at';
+  'id, tenant_id, person_id, programme_id, unit_id, snapshot, digest, sig_kid, sig_value, pdf_digest, issued_by, issued_at, ' +
+  'status_list, status_index, revoked_at, revoked_by, revoke_reason, revoke_note, superseded_by';
 const transcriptOf = (r: TranscriptRow): Transcript => ({
   id: r.id,
   tenantId: r.tenant_id,
@@ -120,6 +130,12 @@ const transcriptOf = (r: TranscriptRow): Transcript => ({
   pdfDigest: r.pdf_digest,
   issuedBy: r.issued_by,
   issuedAt: n(r.issued_at),
+  status: { list: r.status_list, index: r.status_index },
+  revoked:
+    r.revoked_at !== null && r.revoke_reason !== null
+      ? { at: n(r.revoked_at), by: r.revoked_by ?? '', reason: r.revoke_reason, note: r.revoke_note }
+      : null,
+  supersededBy: r.superseded_by,
 });
 
 export function pgGraduationStore(tx: SqlClient): GraduationStore {
@@ -214,8 +230,9 @@ export function pgGraduationStore(tx: SqlClient): GraduationStore {
     },
     async issue(t) {
       await tx.query(
-        `insert into inst.transcripts (id, tenant_id, person_id, programme_id, snapshot, digest, sig_alg, sig_kid, sig_value, pdf_digest, issued_by, issued_at)
-         values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12)`,
+        `insert into inst.transcripts (id, tenant_id, person_id, programme_id, snapshot, digest, sig_alg, sig_kid, sig_value, pdf_digest,
+                issued_by, issued_at, status_list, status_index)
+         values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
           t.id,
           t.tenantId,
@@ -229,16 +246,34 @@ export function pgGraduationStore(tx: SqlClient): GraduationStore {
           t.pdfDigest,
           t.issuedBy,
           t.issuedAt,
+          t.status.list,
+          t.status.index,
         ],
       );
+    },
+    async revokeTranscript(tenantId, id, r, supersededBy) {
+      const rows = await tx.query(
+        `update inst.transcripts set revoked_at = $3, revoked_by = $4, revoke_reason = $5, revoke_note = $6, superseded_by = $7
+          where tenant_id = $1 and id = $2 and revoked_at is null returning 1`,
+        [tenantId, id, r.at, r.by, r.reason, r.note, supersededBy],
+      );
+      return rows.length === 1;
     },
     async transcripts(tenantId, filter) {
       const rows = await tx.query<TranscriptRow>(
         `select ${TRANSCRIPT} from inst.transcripts
           where tenant_id = $1 and ($2::text is null or person_id = $2) and ($3::text[] is null or id = any ($3))
-            and ($4::text is null or programme_id = $4)
+            and ($4::text is null or programme_id = $4) and snapshot <> '{}'::jsonb
           order by issued_at desc, id desc limit 1000`,
         [tenantId, filter.personId ?? null, filter.ids ? [...filter.ids] : null, filter.programmeId ?? null],
+      );
+      return rows.map(transcriptOf);
+    },
+    async mineTranscripts() {
+      const rows = await tx.query<TranscriptRow>(
+        `select ${TRANSCRIPT} from inst.transcripts
+          where person_id = inst.current_person() and snapshot <> '{}'::jsonb
+          order by issued_at desc, id desc limit 1000`,
       );
       return rows.map(transcriptOf);
     },

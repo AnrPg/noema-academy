@@ -441,6 +441,97 @@ Example (learner): My portfolio to keep
 {"tenantId":"tn_abc123"}
 ```
 
+## `report.export_qa_pack`
+
+Export a programme’s quality-assurance pack: checked and audited now, made by the worker as the person who asked. The job’s result (jobs.get) is its receipt and its files — manifest.json (every other file with its size and sha-256, the gap check, the counts), data.json, fields.csv and gaps.csv — the same bytes for the same request on the same data; the receipt keeps the manifest’s sha-256 (the pack’s checksum), never the content; integ.get_export makes it again and says whether it came out the same. The institution’s managers (who read every source whole, so a pack is the same whoever of them makes it).
+
+| | |
+|---|---|
+| Kind | job |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/report/export-qa-pack` |
+| MCP | `noema_report_export_qa_pack` |
+| Scopes | `report:write` |
+| Emits | `QaPackExportRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "templateId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+    },
+    "programmeId": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+      },
+      "minItems": 1,
+      "maxItems": 12
+    },
+    "asOf": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "templateId",
+    "programmeId",
+    "termIds",
+    "asOf"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The pack for the panel
+
+```json
+{"tenantId":"tn_abc123","templateId":"hahe-programme@1","programmeId":"pg_phys0001","termIds":["cp_autumn26","cp_spring27"],"asOf":"2027-06-30"}
+```
+
 ## `report.get_class_insight`
 
 The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). Exercises the content-quality analysis voided for the class (a wrong key) count for nothing. For the class’s teachers and the tenant’s managers.
@@ -4711,6 +4802,401 @@ Example (learner): What I can answer
 {"tenantId":"tn_abc123"}
 ```
 
+## `report.list_qa_exports`
+
+The history of quality-assurance packs, newest first (of one programme when given): what each was made of (template, programme, terms, as-of day), how many fields, its checksum (the manifest’s sha-256), who and when. The institution’s managers.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/list-qa-exports` |
+| MCP | `noema_report_list_qa_exports` |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "programmeId": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "exports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "templateId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+          },
+          "programmeId": {
+            "type": "string",
+            "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+          },
+          "termIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+            }
+          },
+          "asOf": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "fields": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "checksum": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "requestedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "requestedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "templateId",
+          "programmeId",
+          "termIds",
+          "asOf",
+          "fields",
+          "checksum",
+          "requestedBy",
+          "requestedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "exports"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our packs
+
+```json
+{"tenantId":"tn_abc123","programmeId":"pg_phys0001"}
+```
+
+## `report.list_qa_templates`
+
+The quality-assurance templates the institution can export to — each a plugin (ESG 2015, the Greek HAHE’s for an undergraduate programme; a deployment may add more): the standard it follows, its sections in its own words, and every field with the measure it holds and where that comes from (its source), whether it is about learners (suppressed below five) and whether the standard requires it. With the sources available in the tenant (a source whose feature is switched off gives gaps).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/list-qa-templates` |
+| MCP | `noema_report_list_qa_templates` |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "standard": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "version": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "description": "words per locale (en always)"
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 12
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+                },
+                "title": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "description": "words per locale (en always)"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+                },
+                "section": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+                },
+                "measure": {
+                  "enum": [
+                    "ects_required",
+                    "max_term_ects",
+                    "courses_compulsory",
+                    "courses_elective",
+                    "ects_compulsory",
+                    "ects_elective",
+                    "learners_active",
+                    "learners_admitted",
+                    "learners_left",
+                    "sections_offered",
+                    "course_registrations",
+                    "course_completion_rate",
+                    "ects_earned_per_learner",
+                    "final_grades",
+                    "pass_rate",
+                    "grade_mean",
+                    "grade_distribution",
+                    "lessons_held",
+                    "attendance_rate",
+                    "teaching_staff",
+                    "learners_per_teacher",
+                    "evaluations_held",
+                    "evaluations_shown",
+                    "evaluation_answers",
+                    "evaluation_likert_mean",
+                    "graduates",
+                    "time_to_degree_months",
+                    "graduation_rule_published",
+                    "graduation_rule_versions",
+                    "manual"
+                  ]
+                },
+                "source": {
+                  "enum": [
+                    "programme.structure",
+                    "programme.cohort",
+                    "programme.registrations",
+                    "report.results",
+                    "report.attendance",
+                    "staff.teaching",
+                    "evaluation.results",
+                    "graduation.graduates",
+                    "graduation.rules",
+                    "manual"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "count",
+                    "bp",
+                    "ects",
+                    "months",
+                    "ratio_x100",
+                    "likert_x100",
+                    "flag",
+                    "bins",
+                    "text"
+                  ]
+                },
+                "learners": {
+                  "type": "boolean"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "section",
+                "measure",
+                "source",
+                "unit",
+                "learners",
+                "required"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "standard",
+          "title",
+          "locales",
+          "sections",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "enum": [
+              "programme.structure",
+              "programme.cohort",
+              "programme.registrations",
+              "report.results",
+              "report.attendance",
+              "staff.teaching",
+              "evaluation.results",
+              "graduation.graduates",
+              "graduation.rules",
+              "manual"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "available"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "minGroup": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "templates",
+    "sources",
+    "minGroup"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Which templates?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `report.moderate_evaluation_comment`
 
 Approve a free-text answer (the course’s teachers then read it with the results) or reject it (nobody else reads it). Once; a person, never a teacher of that course.
@@ -4959,6 +5445,476 @@ Example (admin): Open for two weeks
 
 ```json
 {"tenantId":"tn_abc123","formId":"evf_abc12345","classId":"cl_abc123","closesAt":"2027-02-15T18:00:00Z"}
+```
+
+## `report.preview_qa_pack`
+
+The pack a template gives for a programme, its terms and an as-of day, without keeping it: every field with its value, suppressed (about fewer than five learners: no number, marked min_group) or a gap (no_data, switched_off, manual), the gap check in the manifest and the checksum the export will have on the same data. Nothing after the as-of day counts; the as-of day may not be in the future. The institution’s managers (who read every source whole, so a pack is the same whoever of them makes it).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/preview-qa-pack` |
+| MCP | `noema_report_preview_qa_pack` |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "templateId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+    },
+    "programmeId": {
+      "type": "string",
+      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+      },
+      "minItems": 1,
+      "maxItems": 12
+    },
+    "asOf": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "templateId",
+    "programmeId",
+    "termIds",
+    "asOf"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "checksum": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "enum": [
+            "noema.qa-pack.v1"
+          ]
+        },
+        "template": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "standard": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "version": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 400
+                }
+              },
+              "required": [
+                "name",
+                "version",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "standard"
+          ],
+          "additionalProperties": false
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+            },
+            "programmeId": {
+              "type": "string",
+              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+            },
+            "programmeCode": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+            },
+            "unitId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+            },
+            "termIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+              }
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "asOf": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "until": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "timeZone": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "tenantId",
+            "programmeId",
+            "programmeCode",
+            "unitId",
+            "termIds",
+            "from",
+            "asOf",
+            "until",
+            "timeZone"
+          ],
+          "additionalProperties": false
+        },
+        "minGroup": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "fields": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ok": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "suppressed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gaps": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "fields",
+            "ok",
+            "suppressed",
+            "gaps"
+          ],
+          "additionalProperties": false
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+              },
+              "section": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+              },
+              "source": {
+                "enum": [
+                  "programme.structure",
+                  "programme.cohort",
+                  "programme.registrations",
+                  "report.results",
+                  "report.attendance",
+                  "staff.teaching",
+                  "evaluation.results",
+                  "graduation.graduates",
+                  "graduation.rules",
+                  "manual"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "reason": {
+                "enum": [
+                  "no_data",
+                  "switched_off",
+                  "manual",
+                  "min_group"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "section",
+              "source",
+              "required",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "mediaType": {
+                "enum": [
+                  "application/json",
+                  "text/csv"
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "name",
+              "mediaType",
+              "bytes",
+              "sha256"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "format",
+        "template",
+        "scope",
+        "minGroup",
+        "counts",
+        "gaps",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+          },
+          "measure": {
+            "enum": [
+              "ects_required",
+              "max_term_ects",
+              "courses_compulsory",
+              "courses_elective",
+              "ects_compulsory",
+              "ects_elective",
+              "learners_active",
+              "learners_admitted",
+              "learners_left",
+              "sections_offered",
+              "course_registrations",
+              "course_completion_rate",
+              "ects_earned_per_learner",
+              "final_grades",
+              "pass_rate",
+              "grade_mean",
+              "grade_distribution",
+              "lessons_held",
+              "attendance_rate",
+              "teaching_staff",
+              "learners_per_teacher",
+              "evaluations_held",
+              "evaluations_shown",
+              "evaluation_answers",
+              "evaluation_likert_mean",
+              "graduates",
+              "time_to_degree_months",
+              "graduation_rule_published",
+              "graduation_rule_versions",
+              "manual"
+            ]
+          },
+          "source": {
+            "enum": [
+              "programme.structure",
+              "programme.cohort",
+              "programme.registrations",
+              "report.results",
+              "report.attendance",
+              "staff.teaching",
+              "evaluation.results",
+              "graduation.graduates",
+              "graduation.rules",
+              "manual"
+            ]
+          },
+          "unit": {
+            "enum": [
+              "count",
+              "bp",
+              "ects",
+              "months",
+              "ratio_x100",
+              "likert_x100",
+              "flag",
+              "bins",
+              "text"
+            ]
+          },
+          "learners": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "suppressed",
+              "gap"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "no_data",
+              "switched_off",
+              "manual",
+              "min_group",
+              null
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null unless status ok; a flag is 1 or 0; null for a distribution (see bins)"
+          },
+          "bins": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            "description": "a distribution’s bins, small ones merged: null unless status ok and unit bins"
+          }
+        },
+        "required": [
+          "key",
+          "section",
+          "measure",
+          "source",
+          "unit",
+          "learners",
+          "required",
+          "status",
+          "reason",
+          "value",
+          "bins"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "checksum",
+    "manifest",
+    "fields"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Check the gaps first
+
+```json
+{"tenantId":"tn_abc123","templateId":"hahe-programme@1","programmeId":"pg_phys0001","termIds":["cp_autumn26","cp_spring27"],"asOf":"2027-06-30"}
 ```
 
 ## `report.refresh`

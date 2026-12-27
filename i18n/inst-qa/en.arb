@@ -1,0 +1,255 @@
+{
+  "@@locale": "en",
+  "inst.qa.problem.erasing": "Your data at this institution is being erased: nothing is written in your name now.",
+  "@inst.qa.problem.erasing": {
+    "description": "Refusal: the person’s data in the institution is being erased."
+  },
+  "inst.qa.problem.template_unknown": "There’s no such quality-assurance template.",
+  "@inst.qa.problem.template_unknown": {
+    "description": "Refusal: no such quality-assurance template."
+  },
+  "inst.qa.problem.programme_unknown": "There’s no such {programmeWord} here.",
+  "@inst.qa.problem.programme_unknown": {
+    "description": "Refusal: no such programme ({programmeWord}: the institution’s word for a programme)."
+  },
+  "inst.qa.problem.term_unknown": "There’s no such term in your institution’s calendar.",
+  "@inst.qa.problem.term_unknown": {
+    "description": "Refusal: a term is not in the institution’s calendar."
+  },
+  "inst.qa.problem.as_of_future": "The as-of day can’t be in the future: its data would still change.",
+  "@inst.qa.problem.as_of_future": {
+    "description": "Refusal: the as-of day is in the future."
+  },
+  "inst.qa.problem.as_of_before": "The as-of day comes before the first term starts ({from}).",
+  "@inst.qa.problem.as_of_before": {
+    "description": "Refusal: the as-of day is before the first term starts ({from}: that day)."
+  },
+  "inst.qa.problem.cohort_too_large": "This {programmeWord} has more admitted people than one pack can hold (the limit is {max}).",
+  "@inst.qa.problem.cohort_too_large": {
+    "description": "Refusal: the programme has too many admitted people for one pack ({max}: the most)."
+  },
+  "inst.qa.measure.ects_required": "ECTS credits required",
+  "@inst.qa.measure.ects_required": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.max_term_ects": "Most ECTS credits in one term",
+  "@inst.qa.measure.max_term_ects": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.courses_compulsory": "Compulsory courses",
+  "@inst.qa.measure.courses_compulsory": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.courses_elective": "Elective courses",
+  "@inst.qa.measure.courses_elective": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.ects_compulsory": "ECTS credits of the compulsory courses",
+  "@inst.qa.measure.ects_compulsory": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.ects_elective": "ECTS credits of the elective courses",
+  "@inst.qa.measure.ects_elective": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.learners_active": "Admitted as of the day",
+  "@inst.qa.measure.learners_active": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.learners_admitted": "Admitted in the period",
+  "@inst.qa.measure.learners_admitted": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.learners_left": "Left in the period (graduated or not)",
+  "@inst.qa.measure.learners_left": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.sections_offered": "Sections offered",
+  "@inst.qa.measure.sections_offered": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.course_registrations": "Course registrations",
+  "@inst.qa.measure.course_registrations": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.course_completion_rate": "Registrations completed, of those ended",
+  "@inst.qa.measure.course_completion_rate": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.ects_earned_per_learner": "ECTS credits earned per person registered",
+  "@inst.qa.measure.ects_earned_per_learner": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.final_grades": "Final grades",
+  "@inst.qa.measure.final_grades": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.pass_rate": "Share passing",
+  "@inst.qa.measure.pass_rate": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.grade_mean": "Mean final grade",
+  "@inst.qa.measure.grade_mean": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.grade_distribution": "Distribution of final grades",
+  "@inst.qa.measure.grade_distribution": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.lessons_held": "Lessons held",
+  "@inst.qa.measure.lessons_held": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.attendance_rate": "Attendance",
+  "@inst.qa.measure.attendance_rate": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.teaching_staff": "Teaching staff",
+  "@inst.qa.measure.teaching_staff": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.learners_per_teacher": "People registered per teacher",
+  "@inst.qa.measure.learners_per_teacher": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.evaluations_held": "Course evaluations held",
+  "@inst.qa.measure.evaluations_held": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.evaluations_shown": "Course evaluations with results",
+  "@inst.qa.measure.evaluations_shown": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.evaluation_answers": "Answers to the evaluations",
+  "@inst.qa.measure.evaluation_answers": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.evaluation_likert_mean": "Mean agreement (1–5)",
+  "@inst.qa.measure.evaluation_likert_mean": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.graduates": "Graduates",
+  "@inst.qa.measure.graduates": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.time_to_degree_months": "Median months to the degree",
+  "@inst.qa.measure.time_to_degree_months": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.graduation_rule_published": "Graduation rule published",
+  "@inst.qa.measure.graduation_rule_published": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.graduation_rule_versions": "Versions of the graduation rule",
+  "@inst.qa.measure.graduation_rule_versions": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.measure.manual": "Written by the institution",
+  "@inst.qa.measure.manual": {
+    "description": "A measure of a quality-assurance pack (QA_MEASURES)."
+  },
+  "inst.qa.source.programme_structure": "The programme as defined",
+  "@inst.qa.source.programme_structure": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.programme_cohort": "Admissions",
+  "@inst.qa.source.programme_cohort": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.programme_registrations": "Course registrations",
+  "@inst.qa.source.programme_registrations": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.report_results": "Gradebook results",
+  "@inst.qa.source.report_results": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.report_attendance": "Attendance",
+  "@inst.qa.source.report_attendance": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.staff_teaching": "Teaching staff, counted together",
+  "@inst.qa.source.staff_teaching": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.evaluation_results": "Anonymous course evaluations",
+  "@inst.qa.source.evaluation_results": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.graduation_graduates": "Transcripts issued",
+  "@inst.qa.source.graduation_graduates": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.graduation_rules": "Graduation rule",
+  "@inst.qa.source.graduation_rules": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.source.manual": "The institution itself",
+  "@inst.qa.source.manual": {
+    "description": "Where a measure comes from (QA_SOURCES, the dot written as an underscore)."
+  },
+  "inst.qa.status.ok": "Has a value",
+  "@inst.qa.status.ok": {
+    "description": "A field’s state in a pack (QA_FIELD_STATUSES)."
+  },
+  "inst.qa.status.suppressed": "Hidden: too few people",
+  "@inst.qa.status.suppressed": {
+    "description": "A field’s state in a pack (QA_FIELD_STATUSES)."
+  },
+  "inst.qa.status.gap": "No value",
+  "@inst.qa.status.gap": {
+    "description": "A field’s state in a pack (QA_FIELD_STATUSES)."
+  },
+  "inst.qa.reason.no_data": "Nothing recorded for this period",
+  "@inst.qa.reason.no_data": {
+    "description": "Why a field has no value (QA_REASONS)."
+  },
+  "inst.qa.reason.switched_off": "Its feature is switched off",
+  "@inst.qa.reason.switched_off": {
+    "description": "Why a field has no value (QA_REASONS)."
+  },
+  "inst.qa.reason.manual": "The institution writes it",
+  "@inst.qa.reason.manual": {
+    "description": "Why a field has no value (QA_REASONS)."
+  },
+  "inst.qa.reason.min_group": "Fewer than five people: hidden",
+  "@inst.qa.reason.min_group": {
+    "description": "Why a field has no value (QA_REASONS)."
+  },
+  "inst.qa.unit.count": "Number",
+  "@inst.qa.unit.count": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.bp": "Percent",
+  "@inst.qa.unit.bp": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.ects": "ECTS credits",
+  "@inst.qa.unit.ects": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.months": "Months",
+  "@inst.qa.unit.months": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.ratio_x100": "Ratio",
+  "@inst.qa.unit.ratio_x100": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.likert_x100": "Mean on 1–5",
+  "@inst.qa.unit.likert_x100": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.flag": "Yes or no",
+  "@inst.qa.unit.flag": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.bins": "Distribution",
+  "@inst.qa.unit.bins": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  },
+  "inst.qa.unit.text": "Text",
+  "@inst.qa.unit.text": {
+    "description": "What a measure’s value is (QA_UNITS)."
+  }
+}

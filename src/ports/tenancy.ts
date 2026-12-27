@@ -23,6 +23,7 @@ import type { CaseLinkStore } from './case-links.ts';
 import type { PortfolioStore } from './portfolio.ts';
 import type { LtiStore } from './lti.ts';
 import type { GraduationStore } from './graduation.ts';
+import type { CredentialStore } from './credentials.ts';
 import type { SchoolReportsStore } from './school-reports.ts';
 import type { LrsStore } from './lrs.ts';
 import type { WellbeingStore } from './wellbeing.ts';
@@ -210,6 +211,8 @@ export interface TenancyTx {
   readonly programmes: ProgrammeStore;
   /** graduation rules and their versions, what-if scenarios and transcripts (U1-GRAD, docs/adr/101, 102) */
   readonly graduation: GraduationStore;
+  /** micro-credentials, credentials issued (PDF, Open Badges 3.0, EDC), awards and wallet offers (C1-CRED, docs/adr/104, 105) */
+  readonly credentials: CredentialStore;
   /** the CASE identifiers of imported outcome frameworks (U1-PROG, docs/adr/094) */
   readonly caseLinks: CaseLinkStore;
   /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/095) */

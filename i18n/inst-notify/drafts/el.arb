@@ -156,5 +156,11 @@
   "inst.notify.kind.roster.attention.title": "{reason, select, failing {Οι συγχρονισμοί μιας πηγής μητρώου αποτυγχάνουν} paused {Μια πηγή μητρώου σταμάτησε μετά από αρκετές αποτυχίες} manager_left {Μια πηγή μητρώου σταμάτησε: ο διαχειριστής που τη σύνδεσε αποχώρησε} other {Μια πηγή μητρώου χρειάζεται έναν διαχειριστή}}",
   "inst.notify.kind.roster.attention.name": "Πηγές μητρώου που χρειάζονται διαχειριστή",
   "inst.notify.kind.comm.announcement_missed.title": "Η προγραμματισμένη ανακοίνωσή σου δεν στάλθηκε: η ώρα της είχε περάσει. Έλεγξέ την και προγραμμάτισέ την ξανά.",
-  "inst.notify.kind.comm.announcement_missed.name": "Προγραμματισμένες ανακοινώσεις που δεν στάλθηκαν εγκαίρως"
+  "inst.notify.kind.comm.announcement_missed.name": "Προγραμματισμένες ανακοινώσεις που δεν στάλθηκαν εγκαίρως",
+  "inst.notify.kind.cred.issued.title": "Έχεις ένα νέο πιστοποιητικό",
+  "inst.notify.kind.cred.issued.name": "Πιστοποιητικά που σου εκδίδονται",
+  "inst.notify.kind.cred.revoked.title": "Ένα από τα πιστοποιητικά σου ανακλήθηκε",
+  "inst.notify.kind.cred.revoked.name": "Ανακλήσεις πιστοποιητικών σου",
+  "inst.notify.kind.integ.lti_platform.title": "Μια πλατφόρμα μάθησης συνδέθηκε ή άλλαξε",
+  "inst.notify.kind.integ.lti_platform.name": "Συνδεδεμένες πλατφόρμες μάθησης"
 }

@@ -273,6 +273,7 @@ const SCREENS = [
         as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()),
       );
     };
+    // Organisation's sub-tabs come in groups (docs/adr/103): Setup's at #/inst/admin, People's at #/inst/admin/members
     // since phase 4 Organisation's sub-tabs come in two groups (Setup · People, spaces.ts): People's row holds the members
     // (phase-4 review S3-15: and a third, Settings, holds the settings and the webhooks)
     const nav = [

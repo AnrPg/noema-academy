@@ -16,7 +16,7 @@ if not BIN or not os.path.exists(os.path.join(BIN, 'initdb')):
     print('SKIPPED: no PostgreSQL server binaries'); sys.exit(0)
 as_pg = ['runuser', '-u', 'postgres', '--'] if os.geteuid() == 0 else []
 data = tempfile.mkdtemp(prefix='noema-rls-'); shutil.chown(data, 'postgres') if as_pg else None
-PORT = '54397'
+PORT = os.environ.get('NOEMA_RLS_PORT', '54397')   # another run on the same machine takes its own
 subprocess.run(as_pg + [f'{BIN}/initdb', '-D', data, '-A', 'trust', '-U', 'postgres'], check=True, capture_output=True)
 subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, '-o', f'-p {PORT} -k /tmp -c listen_addresses=127.0.0.1', '-l', os.path.join(data, 'log'), 'start', '-w'], check=True, capture_output=True)
 fails = 0
@@ -38,7 +38,7 @@ try:
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
-    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '049_calendar_feeds.sql', '050_workload.sql', '051_exams.sql', '052_office_hours.sql', '053_marking.sql', '054_exam_diagnosis.sql', '055_grades_reports.sql', '056_lti.sql', '057_programmes.sql', '058_school_reports.sql', '059_programme_learning.sql', '060_lrs_wellbeing.sql', '061_tdev_reflection.sql', '062_tdev_community.sql', '063_tdev_sim.sql', '064_graduation.sql', '068_programme_misconceptions.sql', '069_branding_logos.sql', '070_phase4_r2_features.sql', '090_policies.sql')
+    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '049_calendar_feeds.sql', '050_workload.sql', '051_exams.sql', '052_office_hours.sql', '053_marking.sql', '054_exam_diagnosis.sql', '055_grades_reports.sql', '056_lti.sql', '057_programmes.sql', '058_school_reports.sql', '059_programme_learning.sql', '060_lrs_wellbeing.sql', '061_tdev_reflection.sql', '062_tdev_community.sql', '063_tdev_sim.sql', '064_graduation.sql', '065_phase5_screens.sql', '066_credentials.sql', '067_qa_exports.sql', '068_programme_misconceptions.sql', '069_branding_logos.sql', '070_phase4_r2_features.sql', '090_policies.sql')
     for _ in range(2):
         for f in FILES: psql(sql(f))
     ok(True, '002_tenancy.sql to 070_phase4_r2_features.sql and the generated 090_policies.sql run, and run again (idempotent)')
@@ -61,7 +61,7 @@ try:
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_feeds', 'calendar_periods', 'calendars', 'case_links', 'child_credentials', 'child_sign_in_clients', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'course_sections', 'courses', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'evaluation_answers', 'evaluation_comments', 'evaluation_forms', 'evaluation_ledger', 'evaluations', 'exam_appeals', 'exam_diagnoses', 'exam_diagnosis_maps', 'exam_item_analyses', 'exam_item_flags', 'exam_item_versions', 'exam_items', 'exam_marking', 'exam_marks', 'exam_plans', 'exam_responses', 'exam_scores', 'exam_scripts', 'exam_sittings', 'exam_variants', 'exams', 'external_ids', 'feature_switches', 'file_garbage', 'grad_rule_versions', 'grad_rules', 'grade_entries', 'grade_rules', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'load_limits', 'load_overrides', 'lrs_configs', 'lrs_statements', 'lti_contexts', 'lti_deployments', 'lti_launches', 'lti_line_items', 'lti_platforms', 'lti_scores', 'lti_users', 'meetings', 'memberships', 'messaging_rules', 'normalisation_runs', 'normalised_marks', 'notification_deliveries', 'notifications', 'notify_prefs', 'office_bookings', 'office_hours', 'oral_checks', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'portfolio_comments', 'portfolio_pieces', 'programme_cells', 'programme_coverage', 'programme_failures', 'programme_members', 'programme_misconceptions', 'programme_runs', 'programmes', 'progress_reports', 'push_subscriptions', 'registration_settings', 'relations', 'report_exports', 'report_snapshots', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_salts', 'roster_sources', 'roster_suppressions', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'staff_profile_parts', 'staff_profiles', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_advisor_suggestions', 'tdev_badges', 'tdev_group_members', 'tdev_observations', 'tdev_practice_groups', 'tdev_progress', 'tdev_progress_heads', 'tdev_reflections', 'tdev_rehearsals', 'tdev_simulations', 'tdev_studies', 'tenants', 'timetables', 'transcripts', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'warning_reviews', 'webhook_deliveries', 'webhook_subscriptions', 'wellbeing_alerts', 'wellbeing_reviews', 'wellbeing_rules', 'what_if_scenarios'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_feeds', 'calendar_periods', 'calendars', 'case_links', 'child_credentials', 'child_sign_in_clients', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'course_sections', 'courses', 'credential_awards', 'credential_offers', 'credentials', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'evaluation_answers', 'evaluation_comments', 'evaluation_forms', 'evaluation_ledger', 'evaluations', 'exam_appeals', 'exam_diagnoses', 'exam_diagnosis_maps', 'exam_item_analyses', 'exam_item_flags', 'exam_item_versions', 'exam_items', 'exam_marking', 'exam_marks', 'exam_plans', 'exam_responses', 'exam_scores', 'exam_scripts', 'exam_sittings', 'exam_variants', 'exams', 'external_ids', 'feature_switches', 'file_garbage', 'grad_rule_versions', 'grad_rules', 'grade_entries', 'grade_rules', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'load_limits', 'load_overrides', 'lrs_configs', 'lrs_statements', 'lti_contexts', 'lti_deployments', 'lti_launches', 'lti_line_items', 'lti_platforms', 'lti_scores', 'lti_users', 'meetings', 'memberships', 'messaging_rules', 'micro_credentials', 'normalisation_runs', 'normalised_marks', 'notification_deliveries', 'notifications', 'notify_prefs', 'office_bookings', 'office_hours', 'oral_checks', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'portfolio_comments', 'portfolio_pieces', 'programme_cells', 'programme_coverage', 'programme_failures', 'programme_members', 'programme_misconceptions', 'programme_runs', 'programmes', 'progress_reports', 'push_subscriptions', 'registration_settings', 'relations', 'report_exports', 'report_snapshots', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_salts', 'roster_sources', 'roster_suppressions', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'staff_profile_parts', 'staff_profiles', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_advisor_suggestions', 'tdev_badges', 'tdev_group_members', 'tdev_observations', 'tdev_practice_groups', 'tdev_progress', 'tdev_progress_heads', 'tdev_reflections', 'tdev_rehearsals', 'tdev_simulations', 'tdev_studies', 'tenants', 'timetables', 'transcripts', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'warning_reviews', 'webhook_deliveries', 'webhook_subscriptions', 'wellbeing_alerts', 'wellbeing_reviews', 'wellbeing_rules', 'what_if_scenarios'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -1321,6 +1321,30 @@ try:
     ok(psql("select count(*) from inst.oral_checks", 'a') == ['0'] and psql("select count(*) from inst.load_overrides", 'a') == ['0'], 'the other tenant reads no oral check, no work published over a limit')
     psql("delete from inst.load_limits; delete from inst.unit_roles; delete from inst.org_unit_paths; delete from inst.org_units")
 
+    # credentials (066_credentials.sql, docs/adr/104, 105): a credential never changes but for its revocation, once; the
+    # app's role reaches no other column; nobody learns of a tenant's lists or offers but through the functions
+    psql("insert into inst.credentials (id, tenant_id, person_id, holder_name, kind, achievement, language, formats, status_list, status_index, valid_from, vc, jwt, kid, issued_by, issued_at) values ('cr_rlscred000000001', 'tn_b', 'tl', 'L', 'certificate', '{\"name\": \"C\"}', 'en', '{ob3}', 1, 4, 1, '{}', 'x', 'k1', 'b', 1)")
+    ok(psql("update inst.credentials set vc = '{\"forged\": true}' where id = 'cr_rlscred000000001' returning 1", 'b', expect_error=True), "the app's role cannot change a credential's document")
+    ok(psql("update inst.credentials set revoked_at = 2, revoked_by = 'b', revoke_reason = 'other' where id = 'cr_rlscred000000001' and revoked_at is null returning 1", 'b') == ['1'], 'the office revokes a credential')
+    ok(psql("update inst.credentials set revoked_at = 3, revoked_by = 'b', revoke_reason = 'misconduct' where id = 'cr_rlscred000000001' returning 1", 'b', expect_error=True), 'a revocation is never changed or undone')
+    ok(psql("select inst.cred_revoked('tn_b', 1)", 'zz') == ['{4}'] and psql("select coalesce(inst.cred_revoked('tn_b', 2)::text, 'null')", 'zz') == ['null'], 'a stranger reads the revoked places of a list, nothing else')
+    ok(psql("select inst.cred_public('cr_rlscred000000001') ->> 'revokeReason'", 'zz') == ['other'] and psql("select count(*) from inst.credentials", 'zz') == ['0'], 'a stranger checks a code but reads no credential')
+    ok(psql("insert into inst.credentials (id, tenant_id, person_id, holder_name, kind, achievement, language, formats, status_list, status_index, valid_from, vc, jwt, kid, issued_by, issued_at) values ('cr_rlscred000000002', 'tn_b', 'tl', 'L', 'certificate', '{}', 'en', '{ob3}', 1, 4, 1, '{}', 'x', 'k1', 'b', 1)", 'b', expect_error=True), 'a place in a status list is never given twice')
+    psql("delete from inst.credentials")
+    # review 2 S1-R2-12: an issue that holds a place to the end of its transaction (a sweep signing and printing a page)
+    # keeps no other issue of the institution waiting: another takes a place at once, never the same one
+    pre = "set role noema_app; select set_config('noema.person', 'b', false) \\g /dev/null\n"
+    held = subprocess.Popen(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    held.stdin.write(pre + "begin; select inst.cred_take_place('tn_b', 8); select pg_sleep(4); commit;\n"); held.stdin.flush()
+    import time; time.sleep(1)
+    t0 = time.time()
+    other = psql("set statement_timeout = 2000; select inst.cred_take_place('tn_b', 8)", 'b')
+    waited = time.time() - t0
+    first = held.communicate(timeout=30)[0].strip().splitlines()
+    ok(waited < 2 and other and first and json.loads(other[0]) != json.loads(first[0]), f'S1-R2-12: a second issue takes its place without waiting for the first ({waited:.2f} s), and another place')
+    ok(psql("select inst.cred_take_place('tn_b', 8)", 'zz', expect_error=True), 'only a member takes a place')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
@@ -1332,9 +1356,13 @@ try:
     ran = list(dict.fromkeys(re.findall(r'^\s*# Subtest: (.+?) contracts?: postgres$', r.stdout, re.M)))
     called = len(re.findall(r"^\s+\w+Contract\('postgres'", open(os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts'), encoding='utf-8').read(), re.M))
     ok(len(ran) >= called and 'LessonPlanStore' in ran and 'PedagogyPolicyStore and PredictionStore' in ran, f'S1-22: every contract the file calls ran ({len(ran)} of {called}: {", ".join(ran)})')
-    # U1-PROG (docs/adr/093): the gate over the bus, and eight learners at once for a section's last seat on PostgreSQL
+    # U1-PROG (docs/adr/093): the gate over the bus, and eight learners at once for a section's last seat on PostgreSQL. The
+    # gates' PostgreSQL races run here, in CI (image.yml's verify, the e2e shard): each gate says so (phase-5 review 2 S1-R2-13)
     r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/enrol_window.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
-    ok(r.returncode == 0 and 'postgres: eight learners at once for the last seat' not in r.stdout and 'skipped' not in r.stdout, 'U1-PROG: the last seat of a section goes to exactly one learner on PostgreSQL (tests/enrol_window.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and 'postgres race: ran' in r.stdout and re.search(r'^enrol_window: \d+ passed, 0 failed$', r.stdout, re.M), 'U1-PROG: the last seat of a section goes to exactly one learner on PostgreSQL (tests/enrol_window.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # phase-5 review S1-03, S1-23: a lecture hall's first launches into a new course at once, on PostgreSQL (tests/lti_conformance.js)
+    r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/lti_conformance.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+    ok(r.returncode == 0 and 'postgres race: ran' in r.stdout and re.search(r'^lti_conformance: \d+ passed, 0 failed$', r.stdout, re.M), 'U1-LTI: concurrent first launches make one class and enrol each learner once on PostgreSQL (tests/lti_conformance.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # phase-3 review S1-01: more calls that read the catalogue at a time than the pool has connections all finish
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/composition/pool.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
@@ -1368,7 +1396,7 @@ try:
     psql(sql('090_policies.sql'))
     ok(as_role('noema_app', "select inst.retention_sweep(1)", True) and as_role('noema_app', "select inst.retention_sweep_batch(1, 10, null)", True)
        and as_role('noema_worker', "select inst.retention_sweep_batch(1, 10, null) is not null") == ['t'], 'R2-S1-08: 090 always takes the worker’s functions back from the API’s role')
-    ok(as_role('noema_app', "select count(*) from inst.lti_score_claim(1, 1)", True) and as_role('noema_worker', "select count(*) from inst.lti_score_claim(1, 1)") == ['0'],
+    ok(as_role('noema_app', "select count(*) from inst.lti_score_claim(1, 1, 1, null)", True) and as_role('noema_worker', "select count(*) from inst.lti_score_claim(1, 1, 1, null)") == ['0'],
        'U1-LTI: the worker alone claims the scores due for learning platforms')
     # R2-S1-01: the platform's service founds a school for the person it names, and is never its member
     psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_svc001', 'school', 'S', 'GR', 3000, 'units', 'service:proj')", 'service:proj')
@@ -1444,69 +1472,116 @@ try:
     psql("insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values ('https://push.example/1', 'pa', 'B' || repeat('A', 86), repeat('a', 22), 1)")
     ok(psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pa') == ['true:true'] and psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pb') == ['true:false'], 'comm.get_push_state: the device pushes, for its own account only')
 
-    # ── the upgrade from the newest release (phase-3 review S1R3-01; docs/adr/014 §Migrations) ──
-    # The migrate Job runs every file on every deploy (docs/adr/014 §Migrations): a database built from the newest release
-    # tag's files, then every one of today's files in their order and 090 last, must have exactly the schema of a fresh
-    # build from today's files. A shallow CI checkout has no tags: the newest v* tag is asked of origin and fetched (depth 1). On a CI runner
-    # the check must run; elsewhere it skips itself when no tag can be had.
+    # ── the upgrades: from the newest release, and from main as it is now (phase-3 review S1R3-01; phase-5 review 2 S1-R2-01;
+    # docs/adr/014 §Migrations) ──
+    # The migrate Job runs every file on every deploy (docs/adr/014 §Migrations), and production runs the newest release while
+    # staging runs main: a database built from either one's files, holding rows, then every one of today's files in their
+    # order and 090 last, must have exactly the schema of a fresh build from today's files. Main's files catch a change made
+    # in place to a file main already ran (a column added inside a `create table if not exists`), which a release older
+    # than that file cannot. Main is: a pull request's base branch on GitHub (its checkout is the merge into it); else the
+    # merge base with origin/main; on main itself the commit before (its first parent, what staging had). A shallow CI
+    # checkout has neither: what is needed is fetched (depth 1). On a CI runner both checks must run; elsewhere one skips
+    # itself when its commit cannot be had.
     SQLDIR = 'cloud/sql/institutions'
-    ok(sorted(('001_platform.sql',) + FILES) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
+    ok(sorted(dict.fromkeys(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
+    ok(sorted(set(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
     def git(*a):
         r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True, timeout=120)
-        return r.stdout if r.returncode == 0 else None
+        return r.stdout.strip() if r.returncode == 0 else None
+    def have(rev):
+        return git('cat-file', '-e', f'{rev}^{{commit}}') is not None
     def version(tag): return tuple(int(x) for x in re.findall(r'\d+', tag))
     tags = [t for t in (git('tag', '--list', 'v*') or '').split() if re.fullmatch(r'v\d+\.\d+\.\d+', t)]
     remote = git('ls-remote', '--tags', '--refs', 'origin', 'v*') or ''
     tags += [m for m in re.findall(r'refs/tags/(v\d+\.\d+\.\d+)$', remote, re.M) if m not in tags]
     release = max(tags, key=version) if tags else None
-    if release and git('cat-file', '-e', f'{release}^{{commit}}') is None:
+    if release and not have(release):
         git('fetch', '--depth=1', '--no-tags', 'origin', f'refs/tags/{release}:refs/tags/{release}')
-    released = sorted((git('ls-tree', '--name-only', f'{release}:{SQLDIR}') or '').split()) if release else []
-    if not released:
-        ok(os.environ.get('CI') != 'true', f'S1R3-01: the upgrade check needs the newest release tag ({release or "none found"}); skipped')
-    else:
-        def build(db, files, read):
-            psql(f'create database {db}')
-            platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', read('001_platform.sql'))
-            psql(platform, db=db)
-            psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;", db=db)
-            for f in files: psql(read(f), db=db)
-        rest = lambda names: [f for f in sorted(names) if f not in ('001_platform.sql', '090_policies.sql')] + ['090_policies.sql']
-        build('noema_fresh', rest(('001_platform.sql',) + FILES), sql)
-        build('noema_upgraded', rest(released), lambda f: git('show', f'{release}:{SQLDIR}/{f}'))
+    def main_base():
+        base = os.environ.get('GITHUB_BASE_REF')
+        if base:
+            git('fetch', '--depth=1', '--no-tags', 'origin', f'refs/heads/{base}:refs/remotes/origin/{base}')
+            return git('rev-parse', '--verify', '-q', f'origin/{base}^{{commit}}')
+        head = git('rev-parse', 'HEAD')
+        if git('rev-parse', '--verify', '-q', 'origin/main^{commit}') is None:
+            git('fetch', '--depth=1', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main')
+        mb = git('merge-base', 'HEAD', 'origin/main')
+        if mb and mb != head: return mb
+        parent = re.search(r'^parent ([0-9a-f]{40})$', git('cat-file', '-p', 'HEAD') or '', re.M)
+        if not parent: return None
+        if not have(parent.group(1)): git('fetch', '--depth=1', '--no-tags', 'origin', parent.group(1))
+        return parent.group(1) if have(parent.group(1)) else None
+    main = main_base()
+    bases = []
+    for label, rev in ((f'the newest release {release or "(none found)"}', release), (f'main ({(main or "not found")[:12]})', main)):
+        files = sorted((git('ls-tree', '--name-only', f'{rev}:{SQLDIR}') or '').split()) if rev else []
+        if files: bases.append((label, rev, files))
+        else: ok(os.environ.get('CI') != 'true', f'S1R3-01, S1-R2-01: the upgrade check from {label} needs its commit; skipped')
+    def build(db, files, read):
+        psql(f'create database {db}')
+        platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', read('001_platform.sql'))
+        psql(platform, db=db)
+        psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;", db=db)
+        for f in files: psql(read(f), db=db)
+    rest = lambda names: [f for f in sorted(names) if f not in ('001_platform.sql', '090_policies.sql')] + ['090_policies.sql']
+    if bases: build('noema_fresh', rest(('001_platform.sql',) + FILES), sql)
+    # the schema of inst: every function's definition and rights, trigger, relation (kind, row-level security, rights),
+    # column (type, null, default, rights), index, constraint and policy
+    schema = """
+      with ns as (select 'inst'::regnamespace as oid),
+           rel as (select c.* from pg_class c, ns where c.relnamespace = ns.oid),
+           acl as (select a.x, string_agg(a.i::text, ',' order by a.i::text) as s from (select c.oid as x, unnest(c.relacl) as i from rel c) a group by a.x)
+      select 'function ' || p.oid::regprocedure::text || ' ' || md5(pg_get_functiondef(p.oid)) || ' '
+             || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(p.proacl) i), '-')
+        from pg_proc p, ns where p.pronamespace = ns.oid and p.prokind in ('f', 'p')
+      union all select 'trigger ' || t.tgrelid::regclass::text || ' ' || t.tgname || ' ' || pg_get_triggerdef(t.oid)
+        from pg_trigger t join rel c on c.oid = t.tgrelid where not t.tgisinternal
+      union all select 'relation ' || c.relname || ' ' || c.relkind::text || ' rls=' || c.relrowsecurity::text || '/' || c.relforcerowsecurity::text
+             || ' ' || coalesce((select s from acl where acl.x = c.oid), '-') from rel c where c.relkind in ('r', 'p', 'v', 'm', 'S')
+      union all select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text
+             || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '-') || ' ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(a.attacl) i), '-')
+        from rel c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+        left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum where c.relkind in ('r', 'p', 'v')
+      union all select 'index ' || pg_get_indexdef(i.indexrelid) from pg_index i join rel c on c.oid = i.indrelid
+      union all select 'constraint ' || o.conrelid::regclass::text || ' ' || o.conname || ' ' || pg_get_constraintdef(o.oid) || ' ' || o.convalidated::text
+        from pg_constraint o, ns where o.connamespace = ns.oid
+      union all select 'policy ' || tablename || ' ' || policyname || ' ' || permissive::text || ' ' || roles::text || ' ' || cmd::text || ' '
+             || coalesce(qual, '-') || ' ' || coalesce(with_check, '-') from pg_policies where schemaname = 'inst'
+      union all select 'schema ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(n.nspacl) i), '-') from pg_namespace n, ns where n.oid = ns.oid
+      order by 1"""
+    fresh = psql(schema, db='noema_fresh') if bases else []
+    for k, (label, rev, files) in enumerate(bases):
+        db = f'noema_upgraded{k}'
+        build(db, rest(files), lambda f, rev=rev: git('show', f'{rev}:{SQLDIR}/{f}'))
+        U = lambda q, who=None, err=False, db=db: psql(q, who, err, db=db)
+        # rows the old files' tables already hold, as a deployed database has: two transcripts issued before they had
+        # places in the status list (S1-R2-01: the upgrade gives each a place of its own)
+        # (only where the old files have transcripts without their places: a base that has them already, such as main, has
+        # nothing of the kind to upgrade)
+        seeded = U("select to_regclass('inst.transcripts') is not null and not exists (select 1 from information_schema.columns "
+                   "where table_schema = 'inst' and table_name = 'transcripts' and column_name = 'status_list')") == ['t']
+        if seeded:
+            U("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_old', 'university', 'O', 'GR', 100, 'single', 'ob')")
+            U("insert into inst.programmes (id, tenant_id, code, name, ects, max_term_ects, updated_by, updated_at) values ('pg_old001', 'tn_old', 'P', 'P', 240, 30, 'ob', 1)")
+            for i in (1, 2):
+                U(f"insert into inst.transcripts (id, tenant_id, person_id, programme_id, snapshot, digest, sig_alg, sig_kid, sig_value, pdf_digest, issued_by, issued_at) "
+                  f"values ('tr_old00{i}', 'tn_old', 'ol{i}', 'pg_old001', '{{}}', repeat('a', 64), 'EdDSA', 'k1', 'sig', repeat('b', 64), 'ob', {i})")
         newer = rest(FILES)
-        for f in newer: psql(sql(f), db='noema_upgraded')
-        # the schema of inst: every function's definition and rights, trigger, relation (kind, row-level security, rights),
-        # column (type, null, default, rights), index, constraint and policy
-        schema = """
-          with ns as (select 'inst'::regnamespace as oid),
-               rel as (select c.* from pg_class c, ns where c.relnamespace = ns.oid),
-               acl as (select a.x, string_agg(a.i::text, ',' order by a.i::text) as s from (select c.oid as x, unnest(c.relacl) as i from rel c) a group by a.x)
-          select 'function ' || p.oid::regprocedure::text || ' ' || md5(pg_get_functiondef(p.oid)) || ' '
-                 || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(p.proacl) i), '-')
-            from pg_proc p, ns where p.pronamespace = ns.oid and p.prokind in ('f', 'p')
-          union all select 'trigger ' || t.tgrelid::regclass::text || ' ' || t.tgname || ' ' || pg_get_triggerdef(t.oid)
-            from pg_trigger t join rel c on c.oid = t.tgrelid where not t.tgisinternal
-          union all select 'relation ' || c.relname || ' ' || c.relkind::text || ' rls=' || c.relrowsecurity::text || '/' || c.relforcerowsecurity::text
-                 || ' ' || coalesce((select s from acl where acl.x = c.oid), '-') from rel c where c.relkind in ('r', 'p', 'v', 'm', 'S')
-          union all select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text
-                 || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '-') || ' ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(a.attacl) i), '-')
-            from rel c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-            left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum where c.relkind in ('r', 'p', 'v')
-          union all select 'index ' || pg_get_indexdef(i.indexrelid) from pg_index i join rel c on c.oid = i.indrelid
-          union all select 'constraint ' || o.conrelid::regclass::text || ' ' || o.conname || ' ' || pg_get_constraintdef(o.oid) || ' ' || o.convalidated::text
-            from pg_constraint o, ns where o.connamespace = ns.oid
-          union all select 'policy ' || tablename || ' ' || policyname || ' ' || permissive::text || ' ' || roles::text || ' ' || cmd::text || ' '
-                 || coalesce(qual, '-') || ' ' || coalesce(with_check, '-') from pg_policies where schemaname = 'inst'
-          union all select 'schema ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(n.nspacl) i), '-') from pg_namespace n, ns where n.oid = ns.oid
-          order by 1"""
-        fresh, upgraded = psql(schema, db='noema_fresh'), psql(schema, db='noema_upgraded')
+        failed = None
+        for f in newer:
+            try: U(sql(f))
+            except RuntimeError as x: failed = f'{f}: ' + next((l for l in str(x).splitlines() if 'ERROR' in l), str(x)[-300:])[:300]; break
+        ok(failed is None, f'S1-R2-01: today’s files run on a database built from {label}' + (f'\n      {failed}' if failed else ''))
+        if failed: continue
+        upgraded = psql(schema, db=db)
         only_fresh = [l for l in fresh if l not in set(upgraded)]; only_up = [l for l in upgraded if l not in set(fresh)]
         ok(len(fresh) > 1000 and not only_fresh and not only_up,
-           f'S1R3-01: a database built from {release} ({len(released)} files), then all {len(newer)} of today’s files in order, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
+           f'S1R3-01, S1-R2-01: a database built from {label} ({len(files)} files), then all {len(newer)} of today’s files in order, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
            + ''.join(f'\n      only fresh:    {l[:220]}' for l in only_fresh[:30]) + ''.join(f'\n      only upgraded: {l[:220]}' for l in only_up[:30]))
+        if seeded:
+            places = U("select count(distinct (status_list, status_index)) || ':' || count(*) filter (where status_list = 1 and status_index between 0 and 131071 and revoked_at is null and revoke_note = '') from inst.transcripts where tenant_id = 'tn_old'")
+            ok(places == ['2:2'], f'S1-R2-01: the transcripts issued before the upgrade each have a place of their own in the status list, and are not revoked {places}')
         # and an erasure runs to its end on it (S1R3-01: v2.0.0's erase_step wrote to inst.tdev_switches, which 039 drops)
-        U = lambda q, who=None, err=False: psql(q, who, err, db='noema_upgraded')
         U("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_up', 'school', 'U', 'GR', 3000, 'units', 'ub')", 'ub')
         U("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_up', 'ub', '{owner,admin}')", 'ub')
         U("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_up', 'ut', '{teacher}')", 'ub')
@@ -1516,7 +1591,7 @@ try:
         except RuntimeError as x: receipts = {'enrolment': [], 'error': [str(x)]}
         ok(receipts.get('enrolment') and all(v and v[0] for v in receipts.values()) and U("select inst.erasure_finish('er_up', 6)", 'ut') == ['t']
            and U("select status from inst.erasure_requests where id = 'er_up'", 'ub') == ['done'] and 'feature_switches_set_by' in receipts['enrolment'][0],
-           f'S1R3-01: on the upgraded database a person’s erasure runs every step and finishes {receipts.get("error") or receipts.get("enrolment")}')
+           f'S1R3-01: on the database upgraded from {label} a person’s erasure runs every step and finishes {receipts.get("error") or receipts.get("enrolment")}')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

@@ -82,6 +82,7 @@
   "inst.reports.export.kind.report_sheet": "Bericht für eine Tabelle",
   "inst.reports.export.kind.oneroster_results": "Ergebnisse als OneRoster 1.2",
   "inst.reports.export.kind.xapi": "Lerndatensätze (xAPI)",
+  "inst.reports.export.kind.qa_pack": "Paket zur Qualitätssicherung",
   "inst.reports.export.same": "Identisch mit dem ersten Export",
   "inst.reports.export.changed": "Die Daten haben sich seit dem ersten Export geändert",
   "inst.reports.nav.school": "Berichte",

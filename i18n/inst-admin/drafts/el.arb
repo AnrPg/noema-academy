@@ -480,5 +480,7 @@
   "inst.admin.terms.term.client": "Πελάτης (ένας)",
   "inst.admin.terms.term.clients": "Πελάτες (πολλοί)",
   "inst.admin.terms.term.lesson": "Μάθημα (ένα)",
-  "inst.admin.terms.term.lessons": "Μαθήματα (πολλά)"
+  "inst.admin.terms.term.lessons": "Μαθήματα (πολλά)",
+  "inst.admin.retention.cat.wallet_offers": "Προσφορές πιστοποιητικών σε ψηφιακό πορτοφόλι (ημέρες)",
+  "inst.admin.retention.cat.lti_scores": "Βαθμοί που στάλθηκαν σε πλατφόρμες μάθησης (ημέρες)"
 }

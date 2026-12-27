@@ -172,6 +172,26 @@ export function gradebookContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(e, entry('ge_l00000001'), 'kept as recorded');
     });
 
+    test('a learner’s record: the learner, their guardian and the office, its staff included, read its grades (ADR 102)', async () => {
+      const run = await gradeSchool(make);
+      await run('o', tx =>
+        tx.tenancy.addMembership({ tenantId: TN, personId: 's', roles: ['staff'], status: 'active', createdAt: T0, updatedAt: T0 }),
+      );
+      await run('t', tx => tx.gradebook.setBook(book('cl_tclass1', 't')));
+      await run('t', tx => tx.gradebook.record(entry('ge_rec000002', { takenAt: T0 + 3000 })));
+      await run('t', tx => tx.gradebook.record(entry('ge_rec000001')));
+      const ids = (who: string, learner: string, classes: string[]) =>
+        run(who, tx => tx.gradebook.recordEntries(TN, learner, classes)).then(es => es.map(e => e.id));
+      for (const who of ['l', 'g', 'o', 's'])
+        assert.deepEqual(await ids(who, 'l', ['cl_tclass1']), ['ge_rec000001', 'ge_rec000002'], `${who} reads them, oldest first`);
+      assert.equal((await run('s', tx => tx.gradebook.entries('cl_tclass1', 'l'))).length, 0, 'the staff read no gradebook');
+      assert.deepEqual(await ids('s', 'l', ['cl_other001']), [], 'only the classes named');
+      assert.deepEqual(await ids('s', 'l', []), []);
+      for (const who of ['m', 'u', 'x']) assert.deepEqual(await ids(who, 'l', ['cl_tclass1']), [], `never ${who}`);
+      const [e] = await run('s', tx => tx.gradebook.recordEntries(TN, 'l', ['cl_tclass1']));
+      assert.deepEqual(e, entry('ge_rec000001'), 'kept as recorded');
+    });
+
     test('a correction replaces an entry of the same learner, class and category, once, with a reason', async () => {
       const run = await gradeSchool(make);
       await run('t', tx => tx.gradebook.setBook(book('cl_tclass1', 't')));

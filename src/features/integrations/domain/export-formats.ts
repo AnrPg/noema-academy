@@ -110,6 +110,8 @@ export interface OneRosterInput {
 export interface CsvFile {
   readonly name: string;
   readonly content: string;
+  /** a file of another type in the set (U1-QA's pack: its JSON files); default text/csv */
+  readonly mediaType?: 'text/csv' | 'application/json';
 }
 
 const isoDay = (t: number): string => new Date(t).toISOString().slice(0, 10);

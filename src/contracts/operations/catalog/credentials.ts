@@ -13,6 +13,19 @@ import type { OperationDescriptor } from '../descriptor.ts';
 import { PROGRAMME_ID } from '../../programmes.ts';
 import { SCALE_ID_PATTERN } from '../../gradebook.ts';
 import { GRAD_ID, GRAD_LIMITS as GL, TRANSCRIPT_LANGUAGES } from '../../graduation.ts';
+import {
+  ACHIEVEMENT_TYPES,
+  AWARD_MODES,
+  AWARD_STATES,
+  CREDENTIAL_FORMATS,
+  CREDENTIAL_KINDS,
+  CRED_ID,
+  CRED_LIMITS as CL,
+  MICRO_SOURCES,
+  OFFER_STATES,
+  REVOKE_REASONS,
+  WALLET_CONFIGURATIONS,
+} from '../../credentials.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const RULE_ID = str({ pattern: GRAD_ID.rule });
@@ -141,6 +154,13 @@ const issuedProps = {
   kid: str(),
   issuedAt: WHEN,
   issuedBy: PERSON,
+  revokedAt: WHEN,
+  revokeReason: oneOf([...REVOKE_REASONS]),
+  supersededBy: TRANSCRIPT_ID,
+  /** mine: whose it is, as the transcript says (docs/adr/102) */
+  tenantId: TENANT_ID,
+  institution: str(),
+  programmeName: str(),
 };
 const issuedView = obj(issuedProps, ['id', 'personId', 'programmeId', 'language', 'digest', 'pdfDigest', 'kid', 'issuedAt']);
 
@@ -350,7 +370,7 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'cred.preview_transcript',
     context: 'C9',
     summary:
-      'A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office.',
+      'A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, the person’s own (mine: every institution’s, also those left, for life; one of them with its PDF), or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office, its staff included (a preview of any learner’s, the batch).',
     audiences: ['learner', 'guardian', 'admin'],
     input: obj(
       {
@@ -362,8 +382,9 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
         scale: SCALE,
         pdf: bool(),
         batch: bool(),
+        mine: bool(),
       },
-      ['tenantId'],
+      [],
     ),
     output: obj(
       {
@@ -402,6 +423,7 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint', 'dependency.unavailable'],
     examples: [
       { title: 'My transcript', audience: 'learner', input: { tenantId: 'tn_abc123', pdf: true } },
+      { title: 'My transcripts, of every institution', audience: 'learner', input: { mine: true } },
       {
         title: 'Graduates of the BSc, ready or not',
         audience: 'admin',
@@ -413,7 +435,7 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'cred.issue_transcript',
     context: 'C9',
-    summary: `Issue signed transcripts of records for one learner or a batch (up to ${String(GL.maxBatch)}): each a snapshot of the record now in a language, signed with the institution's key (Ed25519) and printed as a PDF the same snapshot always gives byte for byte; with onlyMet, a learner whose audit is not met is skipped with the reason. The office, or a role that manages enrolments in the programme's unit.`,
+    summary: `Issue signed transcripts of records for one learner or a batch (up to ${String(GL.maxBatch)}): each a snapshot of the record now in a language, signed with the institution's key (Ed25519) and printed as a PDF the same snapshot always gives byte for byte; with onlyMet, a learner whose audit is not met is skipped with the reason. The office, its staff included (owner, admin, staff).`,
     audiences: ['admin'],
     input: obj(
       {
@@ -451,5 +473,580 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
       },
     ],
     runs: 'server',
+  }),
+  command({
+    name: 'cred.revoke_transcript',
+    context: 'C9',
+    summary: `Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within ${String(CL.revocationVisibleMs / 60_000)} minutes; the learner is told. The office's managers (owner, admin): its staff issue but do not revoke.`,
+    audiences: ['admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        transcriptId: TRANSCRIPT_ID,
+        reason: oneOf([...REVOKE_REASONS]),
+        note: str({ maxLength: CL.maxNote }),
+        supersededBy: TRANSCRIPT_ID,
+      },
+      ['tenantId', 'transcriptId', 'reason'],
+    ),
+    output: obj(
+      { transcriptId: TRANSCRIPT_ID, revokedAt: WHEN, reason: oneOf([...REVOKE_REASONS]), supersededBy: TRANSCRIPT_ID, visibleBy: WHEN },
+      ['transcriptId', 'revokedAt', 'reason', 'visibleBy'],
+    ),
+    errors: [...errors, 'auth.forbidden'],
+    emits: ['TranscriptRevoked'],
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    nextActions: ['cred.preview_transcript'],
+    examples: [
+      {
+        title: 'Replace Anna’s transcript after a grade was corrected',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', transcriptId: 'tr_abcdefgh', reason: 'replaced', supersededBy: 'tr_ijklmnop' },
+      },
+    ],
+    runs: 'server',
+  }),
+];
+
+/* ── C1-CRED: certificates, verifiable credentials, micro-credentials, wallets (docs/adr/104, 105) ─────────────────── */
+
+const MICRO_ID = str({ pattern: CRED_ID.micro });
+const CREDENTIAL_ID = str({ pattern: CRED_ID.credential });
+const AWARD_ID = str({ pattern: CRED_ID.award });
+const OFFER_ID = str({ pattern: CRED_ID.offer });
+const OUTCOME_ID = str({ minLength: 1, maxLength: 80 });
+/** a page's cursor over the tenant's learners (S1-10) */
+const AFTER = str({ pattern: '^\\d{1,16}~.{1,200}$' });
+const FORMATS = arr(oneOf([...CREDENTIAL_FORMATS]), { minItems: 1, maxItems: 3 });
+const credErrors = ['state.not_found', 'state.stale_revision', 'input.constraint', 'auth.forbidden'] as const;
+const APPROVE = { aiActHighRisk: false, humanOversight: 'approve' } as const;
+
+const criterion = obj(
+  {
+    kind: oneOf(['outcome', 'course']),
+    outcomeId: OUTCOME_ID,
+    min: oneOf(['mastered', 'developing']),
+    courseId: COURSE_ID,
+    minGrade: GRADE,
+    scale: SCALE,
+  },
+  ['kind'],
+);
+const source = obj(
+  {
+    kind: oneOf([...MICRO_SOURCES]),
+    courseId: COURSE_ID,
+    roadmapId: str({ minLength: 1, maxLength: 80 }),
+    subjects: arr(str({ minLength: 1, maxLength: 80 }), { maxItems: CL.maxSubjects }),
+  },
+  ['kind'],
+);
+const outcomeView = obj({ id: OUTCOME_ID, code: str(), text: str(), subject: str() }, ['id', 'text']);
+const microView = obj(
+  {
+    id: MICRO_ID,
+    tenantId: TENANT_ID,
+    unitId: str(),
+    name: str(),
+    description: str(),
+    source,
+    criteria: arr(criterion),
+    awardMode: oneOf([...AWARD_MODES]),
+    ects: num(),
+    eqfLevel: int({ minimum: 1, maximum: 8 }),
+    language: LANGUAGE,
+    formats: FORMATS,
+    status: oneOf(['active', 'retired']),
+    revision: int({ minimum: 1 }),
+    updatedAt: WHEN,
+    /** the outcomes its criteria name, with their words */
+    outcomes: arr(outcomeView),
+    /** how many were issued, and how many wait for review */
+    issued: int({ minimum: 0 }),
+    held: int({ minimum: 0 }),
+  },
+  ['id', 'tenantId', 'name', 'source', 'criteria', 'awardMode', 'language', 'formats', 'status', 'revision'],
+);
+const evidence = open(
+  'what a criterion found: {source: gradebook, classId, entries, mean, mastery} | {source: exam, examId, state} | {source: course, completed, grade, scale}',
+);
+const result = obj(
+  {
+    index: int({ minimum: 0 }),
+    criterion,
+    met: bool(),
+    state: oneOf(['mastered', 'developing', 'not_yet', 'no_evidence']),
+    evidence: arr(evidence),
+  },
+  ['index', 'criterion', 'met', 'state', 'evidence'],
+);
+const awardView = obj(
+  {
+    id: AWARD_ID,
+    microId: MICRO_ID,
+    personId: PERSON,
+    name: str(),
+    state: oneOf([...AWARD_STATES]),
+    by: oneOf(['person', 'auto']),
+    results: arr(result),
+    credentialId: CREDENTIAL_ID,
+    note: str(),
+    createdAt: WHEN,
+    decidedAt: WHEN,
+    decidedBy: PERSON,
+    revision: int({ minimum: 1 }),
+  },
+  ['id', 'microId', 'personId', 'state', 'by', 'results', 'createdAt', 'revision'],
+);
+const candidate = obj(
+  {
+    personId: PERSON,
+    name: str(),
+    met: bool(),
+    /** every criterion but one met */
+    nearly: bool(),
+    metCount: int({ minimum: 0 }),
+    results: arr(result),
+    /** the award they have (held, issued, declined), if any */
+    award: awardView,
+    /** not weighed: the caller does not read the learner's grades (a teacher of each of their classes, a manager) */
+    rule: oneOf(['grades_unreadable']),
+  },
+  ['personId', 'met', 'nearly', 'metCount', 'results'],
+);
+const achievementView = obj(
+  {
+    name: str(),
+    description: str(),
+    criteria: str(),
+    type: oneOf([...ACHIEVEMENT_TYPES]),
+    ects: num(),
+    eqfLevel: int(),
+    outcomes: arr(obj({ id: OUTCOME_ID, code: str(), text: str() }, ['id', 'text'])),
+    microId: MICRO_ID,
+    courseId: COURSE_ID,
+    programmeId: PROGRAMME,
+  },
+  ['name', 'type'],
+);
+const credentialView = obj(
+  {
+    id: CREDENTIAL_ID,
+    tenantId: TENANT_ID,
+    institution: str(),
+    personId: PERSON,
+    holderName: str(),
+    kind: oneOf([...CREDENTIAL_KINDS]),
+    achievement: achievementView,
+    language: LANGUAGE,
+    formats: FORMATS,
+    validFrom: WHEN,
+    validUntil: WHEN,
+    issuedAt: WHEN,
+    issuedBy: PERSON,
+    status: oneOf(['valid', 'revoked', 'expired']),
+    revoked: obj({ at: WHEN, reason: oneOf([...REVOKE_REASONS]), note: str() }, ['at', 'reason']),
+    /** where anyone checks it (the QR on the PDF) */
+    checkUrl: str(),
+    kid: str(),
+    /** the signed Open Badges 3.0 credential (Data Integrity, eddsa-jcs-2022) and the same as a VC-JWT */
+    vc: open('the OpenBadgeCredential (W3C VC 2.0) with its DataIntegrityProof'),
+    jwt: str(),
+    /** the European Learning Model mapping (unsigned) */
+    edc: open('the ELM 3 EuropeanDigitalCredential mapping'),
+    pdf: str({ description: 'the PDF, base64' }),
+    pdfDigest: str(),
+    /** checked again now: the signature, and the PDF made again has the digest kept */
+    signatureValid: bool(),
+    reproduced: bool(),
+  },
+  ['id', 'tenantId', 'personId', 'kind', 'achievement', 'language', 'formats', 'validFrom', 'issuedAt', 'status', 'checkUrl'],
+);
+const draftInput = {
+  courseId: COURSE_ID,
+  programmeId: PROGRAMME,
+  microId: MICRO_ID,
+  name: text(CL.maxName),
+  description: str({ maxLength: CL.maxDescription }),
+  criteria: str({ maxLength: CL.maxCriteriaText }),
+  ects: num({ minimum: 0.1, maximum: CL.maxEcts }),
+  eqfLevel: int({ minimum: 1, maximum: 8 }),
+  language: LANGUAGE,
+  validUntil: WHEN,
+};
+const issueInput = {
+  tenantId: TENANT_ID,
+  personIds: arr(PERSON, { minItems: 1, maxItems: CL.maxBatch }),
+  ...draftInput,
+};
+const issueOutput = obj(
+  {
+    credentials: arr(credentialView),
+    skipped: arr(obj({ personId: PERSON, rule: str(), results: arr(result) }, ['personId', 'rule'])),
+  },
+  ['credentials', 'skipped'],
+);
+const publicAnswer = obj(
+  {
+    /** the answer first: valid, revoked, expired, not found, or not genuine (a signature that does not hold) */
+    status: oneOf(['valid', 'revoked', 'expired', 'not_found', 'invalid']),
+    kind: oneOf(['credential', 'transcript']),
+    id: str(),
+    issuer: str(),
+    title: str(),
+    /** the holder's initials only; with `name` given, whether it matches */
+    holderInitials: str(),
+    nameMatches: bool(),
+    issuedOn: str(),
+    validUntil: str(),
+    revokedOn: str(),
+    revokeReason: oneOf([...REVOKE_REASONS]),
+    /** a revoked transcript: the code of the transcript that replaces it */
+    supersededBy: TRANSCRIPT_ID,
+    /** the signature checked again by the institution's published key */
+    signatureValid: bool(),
+    /** a file given: it is the credential the institution issued (not changed) */
+    matchesIssued: bool(),
+    checkedAt: WHEN,
+  },
+  ['status', 'checkedAt'],
+);
+
+export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
+  command({
+    name: 'cred.define_micro',
+    context: 'C10',
+    summary: `Define a micro-credential, or change one from the revision read: its criteria from learning outcomes (mastered, or at least developing), from a module (a course completed, with a minimum grade, and its outcomes) or from a Roadmap's subjects; up to ${String(CL.maxCriteria)} criteria; how it is awarded (manual; review: who meets them waits for a person; auto: issued once met); ECTS, EQF level, language and formats (the digital credential always; the PDF and the EDC mapping when named). Retire one to stop awarding it. The office, or a role that manages enrolments in its unit.`,
+    audiences: ['admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        microId: MICRO_ID,
+        revision: REVISION,
+        unitId: str({ minLength: 1, maxLength: 80 }),
+        name: text(CL.maxName),
+        description: str({ maxLength: CL.maxDescription }),
+        source,
+        criteria: arr(criterion, { maxItems: CL.maxCriteria }),
+        awardMode: oneOf([...AWARD_MODES]),
+        ects: num({ minimum: 0.1, maximum: CL.maxEcts }),
+        eqfLevel: int({ minimum: 1, maximum: 8 }),
+        language: LANGUAGE,
+        formats: FORMATS,
+        status: oneOf(['active', 'retired']),
+      },
+      ['tenantId', 'name', 'source', 'criteria', 'awardMode', 'language'],
+    ),
+    output: microView,
+    errors: [...credErrors],
+    emits: ['MicroCredentialDefined'],
+    expectedRevision: true,
+    nextActions: ['cred.list_micro', 'cred.award_micro'],
+    examples: [
+      {
+        title: 'Data analysis, from two outcomes, held for review',
+        audience: 'admin',
+        input: {
+          tenantId: 'tn_abc123',
+          name: 'Data analysis with Python',
+          source: { kind: 'outcomes' },
+          criteria: [
+            { kind: 'outcome', outcomeId: 'lo_stats1', min: 'mastered' },
+            { kind: 'outcome', outcomeId: 'lo_py2', min: 'developing' },
+          ],
+          awardMode: 'review',
+          ects: 2,
+          eqfLevel: 6,
+          language: 'en',
+          formats: ['ob3', 'pdf'],
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'cred.list_micro',
+    context: 'C10',
+    summary:
+      'The micro-credentials (with how many were issued and wait for review); one of them with, for the office, its candidates — who meets the criteria, who nearly does, each with the evidence per criterion — and its awards waiting for review; one learner’s evidence against it; or (suggest) the criteria a module or a Roadmap’s subjects would give, with their outcomes, to start a definition from. Every member reads the definitions; candidates and evidence: the office, a learner their own.',
+    audiences: ['admin', 'teacher', 'learner', 'guardian', 'agent'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        microId: MICRO_ID,
+        status: oneOf(['active', 'retired']),
+        candidates: bool(),
+        personId: PERSON,
+        suggest: source,
+        after: AFTER,
+      },
+      ['tenantId'],
+    ),
+    output: obj(
+      {
+        micros: arr(microView),
+        candidates: arr(candidate),
+        /** more learners after this page: ask again with after */
+        next: AFTER,
+        awards: arr(awardView),
+        evidence: candidate,
+        suggestion: obj({ criteria: arr(criterion), outcomes: arr(outcomeView) }, ['criteria', 'outcomes']),
+      },
+      ['micros'],
+    ),
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    examples: [
+      { title: 'Who meets "Data analysis"?', audience: 'admin', input: { tenantId: 'tn_abc123', microId: 'mc_data01', candidates: true } },
+      {
+        title: 'Criteria from the module CS101',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', suggest: { kind: 'course', courseId: 'co_cs101a' } },
+      },
+    ],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'cred.award_micro',
+    context: 'C10',
+    summary: `Award a micro-credential: to learners named (who meet every criterion, weighed now; up to ${String(CL.maxBatch)}), or by a sweep over its candidates (${String(CL.pageSize)} learners a call, then \`next\`; the worker also sweeps every automatic one daily and for a learner whose grades change) — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.`,
+    audiences: ['admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        microId: MICRO_ID,
+        action: oneOf(['award', 'sweep', 'confirm', 'decline']),
+        personIds: arr(PERSON, { minItems: 1, maxItems: CL.maxBatch }),
+        awardIds: arr(AWARD_ID, { minItems: 1, maxItems: CL.maxBatch }),
+        note: str({ maxLength: CL.maxNote }),
+        after: AFTER,
+      },
+      ['tenantId', 'microId', 'action'],
+    ),
+    output: obj(
+      {
+        awards: arr(awardView),
+        credentials: arr(credentialView),
+        skipped: arr(obj({ personId: PERSON, awardId: AWARD_ID, rule: str(), results: arr(result) }, ['rule'])),
+        /** a sweep with more learners after this page: sweep again with after */
+        next: AFTER,
+      },
+      ['awards', 'credentials', 'skipped'],
+    ),
+    errors: [...credErrors, 'dependency.unavailable'],
+    emits: ['CredentialIssued', 'MicroCredentialAwarded'],
+    risk: APPROVE,
+    nextActions: ['cred.list_micro', 'cred.verify_certificate'],
+    examples: [
+      {
+        title: 'Hold everyone who meets it for review',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', microId: 'mc_data01', action: 'sweep' },
+      },
+      {
+        title: 'Confirm two awards',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', microId: 'mc_data01', action: 'confirm', awardIds: ['aw_000001', 'aw_000002'] },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'cred.issue_certificate',
+    context: 'C10',
+    summary: `Issue certificates — the PDF with its QR code and the digital credential (Open Badges 3.0, signed; the EDC mapping when asked) together — to one learner or a batch (up to ${String(CL.maxBatch)}): for a course completed, a programme whose degree audit is met, a micro-credential met, or an achievement named with its criteria. Each gets its own code, its place in the institution's status list and a check address; a learner who does not qualify is skipped with the reason. Preview first with cred.verify_certificate (draft). The office, or a role that manages enrolments in the unit.`,
+    audiences: ['admin'],
+    input: obj({ ...issueInput, formats: FORMATS }, ['tenantId', 'personIds', 'language']),
+    output: issueOutput,
+    errors: [...credErrors, 'dependency.unavailable'],
+    emits: ['CredentialIssued'],
+    risk: APPROVE,
+    nextActions: ['cred.verify_certificate', 'cred.offer_to_wallet'],
+    examples: [
+      {
+        title: 'Certificates for CS101, in Greek',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', personIds: ['p_42', 'p_43'], courseId: 'co_cs101a', language: 'el' },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'cred.verify_certificate',
+    context: 'C10',
+    summary:
+      'A credential in full — its PDF made again (the same bytes as issued), its signed Open Badges credential and VC-JWT, its EDC mapping, its status, its signature checked again; a learner’s credentials (mine: every institution’s, also those left, for life); a tenant’s (the office: of a learner, of a micro-credential); or a draft certificate previewed (a PDF marked as a preview, nothing written). The holder, their guardian and the office.',
+    audiences: ['learner', 'guardian', 'admin', 'agent'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        credentialId: CREDENTIAL_ID,
+        personId: PERSON,
+        microId: MICRO_ID,
+        mine: bool(),
+        pdf: bool(),
+        draft: obj({ ...draftInput, personId: PERSON }, ['personId', 'language']),
+      },
+      [],
+    ),
+    output: obj(
+      {
+        credential: credentialView,
+        credentials: arr(credentialView),
+        preview: obj({ pdf: str(), holderName: str(), achievement: achievementView }, ['pdf']),
+      },
+      [],
+    ),
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden', 'dependency.unavailable'],
+    examples: [
+      { title: 'My credentials', audience: 'learner', input: { mine: true } },
+      {
+        title: 'One credential with its PDF',
+        audience: 'learner',
+        input: { tenantId: 'tn_abc123', credentialId: 'cr_abcdefghijklmnop', pdf: true },
+      },
+    ],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'cred.issue_vc',
+    context: 'C10',
+    summary: `Issue the digital credential only — Open Badges 3.0 as a W3C Verifiable Credential 2.0, with a Data Integrity proof (eddsa-jcs-2022) and as a VC-JWT, and the EDC mapping when asked — to one learner or a batch (up to ${String(CL.maxBatch)}), for what cred.issue_certificate issues for (no PDF). The office, or a role that manages enrolments in the unit.`,
+    audiences: ['admin'],
+    input: obj({ ...issueInput, edc: bool() }, ['tenantId', 'personIds', 'language']),
+    output: issueOutput,
+    errors: [...credErrors, 'dependency.unavailable'],
+    emits: ['CredentialIssued'],
+    risk: APPROVE,
+    nextActions: ['cred.offer_to_wallet', 'cred.verify_certificate'],
+    examples: [
+      {
+        title: 'A digital badge for a workshop',
+        audience: 'admin',
+        input: {
+          tenantId: 'tn_abc123',
+          personIds: ['p_42'],
+          name: 'Lab safety workshop',
+          criteria: 'Attended the four-hour workshop and passed its check.',
+          language: 'en',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'cred.offer_to_wallet',
+    context: 'C10',
+    summary: `Offer a credential to the holder's digital wallet over OpenID for Verifiable Credential Issuance 1.0 (pre-authorized code): the offer (openid-credential-offer://…, to show as a QR code) and a transaction code to type in the wallet, both good for ${String(CL.offerTtlMs / 60_000)} minutes; the wallet gets a copy bound to its key, in the format it asks (ldp_vc or jwt_vc_json). The holder, or the office for them.`,
+    audiences: ['learner', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        credentialId: CREDENTIAL_ID,
+        configurations: arr(oneOf([...WALLET_CONFIGURATIONS]), { minItems: 1, maxItems: 2 }),
+        txCode: bool(),
+      },
+      ['tenantId', 'credentialId'],
+    ),
+    output: obj(
+      {
+        offerId: OFFER_ID,
+        offerUri: str(),
+        credentialOffer: open('the Credential Offer object (OID4VCI 1.0 §4.1.1)'),
+        txCode: str({ description: 'the transaction code, shown once' }),
+        expiresAt: WHEN,
+      },
+      ['offerId', 'offerUri', 'credentialOffer', 'expiresAt'],
+    ),
+    errors: [...credErrors],
+    emits: ['CredentialOfferedToWallet'],
+    nextActions: ['cred.get_credential_offer'],
+    examples: [{ title: 'To my wallet', audience: 'learner', input: { tenantId: 'tn_abc123', credentialId: 'cr_abcdefghijklmnop' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'cred.get_credential_offer',
+    context: 'C10',
+    summary:
+      'Where a wallet offer stands — offered, taken by a wallet (token), or issued to it (and to which key) — or a credential’s offers, newest first. The holder and the office.',
+    audiences: ['learner', 'admin'],
+    input: obj({ tenantId: TENANT_ID, offerId: OFFER_ID, credentialId: CREDENTIAL_ID }, ['tenantId']),
+    output: obj(
+      {
+        offers: arr(
+          obj(
+            {
+              offerId: OFFER_ID,
+              credentialId: CREDENTIAL_ID,
+              state: oneOf([...OFFER_STATES]),
+              configurations: arr(oneOf([...WALLET_CONFIGURATIONS])),
+              createdAt: WHEN,
+              expiresAt: WHEN,
+              expired: bool(),
+              issuedAt: WHEN,
+              holder: str(),
+            },
+            ['offerId', 'credentialId', 'state', 'createdAt', 'expiresAt', 'expired'],
+          ),
+        ),
+      },
+      ['offers'],
+    ),
+    errors: ['state.not_found', 'auth.forbidden'],
+    examples: [{ title: 'Did my wallet take it?', audience: 'learner', input: { tenantId: 'tn_abc123', offerId: 'of_abcdefghijklmnop' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'cred.revoke',
+    context: 'C10',
+    summary: `Revoke a credential, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other) and a note: its bit is set in the institution's status list, so every copy — the PDF's check page, wallets, verifiers — shows it revoked within ${String(CL.revocationVisibleMs / 60_000)} minutes; the holder is told. The office, or a role that manages enrolments in the unit.`,
+    audiences: ['admin'],
+    input: obj(
+      { tenantId: TENANT_ID, credentialId: CREDENTIAL_ID, reason: oneOf([...REVOKE_REASONS]), note: str({ maxLength: CL.maxNote }) },
+      ['tenantId', 'credentialId', 'reason'],
+    ),
+    output: obj({ credentialId: CREDENTIAL_ID, revokedAt: WHEN, reason: oneOf([...REVOKE_REASONS]), visibleBy: WHEN }, [
+      'credentialId',
+      'revokedAt',
+      'reason',
+      'visibleBy',
+    ]),
+    errors: [...credErrors],
+    emits: ['CredentialRevoked'],
+    risk: APPROVE,
+    examples: [
+      {
+        title: 'Issued to the wrong learner',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', credentialId: 'cr_abcdefghijklmnop', reason: 'issued_in_error', note: 'Wrong person' },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'cred.public_verify',
+    context: 'C10',
+    anonymous: true,
+    summary:
+      'The public check of a certificate, credential or transcript, for anyone: by its code (the QR on the PDF), or by its file (the credential’s JSON or VC-JWT, or the PDF, base64). The answer first — valid, revoked (when and why), expired, not found, or not genuine — then the institution, what it is for and when, and only the holder’s initials (with `name`, whether a name given matches). The signature is checked again against the institution’s published key.',
+    audiences: ['public', 'learner', 'guardian', 'teacher', 'admin', 'agent'],
+    input: obj(
+      {
+        code: str({ minLength: 6, maxLength: 80 }),
+        credential: str({ minLength: 2, maxLength: CL.maxFileBytes }),
+        pdf: str({ minLength: 4, maxLength: Math.ceil((CL.maxFileBytes * 4) / 3) + 4 }),
+        name: str({ minLength: 1, maxLength: CL.maxName }),
+      },
+      [],
+    ),
+    output: publicAnswer,
+    errors: ['input.constraint'],
+    examples: [
+      { title: 'The QR on a certificate', audience: 'public', input: { code: 'cr_abcdefghijklmnop' } },
+      { title: 'Is it Anna’s?', audience: 'public', input: { code: 'cr_abcdefghijklmnop', name: 'Anna Papadopoulou' } },
+    ],
+    runs: 'server',
+    mcp: true,
   }),
 ];

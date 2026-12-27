@@ -6997,7 +6997,7 @@ Example (learner): What do we learn when?
 
 ## `plan.import_case_framework`
 
-Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. By a manager.
+Import a CASE 1.1 framework package (1EdTech Competencies and Academic Standards Exchange: its CFDocument, CFItems and CFAssociations, as the JSON binding gives them) as a framework of learning outcomes: each CFItem an outcome (its fullStatement, its humanCodingScheme as the code when it fits), the CASE identifiers kept, isChildOf as each item’s parent, and the associations that align two statements (exactMatchOf, isRelatedTo, isPeerOf, isPartOf, isTranslationOf, replacedBy) as outcome maps where both ends are outcomes here. The same package again changes nothing; other content under a version already kept is refused. dryRun: nothing is written; the answer says, item by item, what is new, changed or the same against the newest framework the same CASE document became, and what is gone (the screens’ preview, docs/adr/103). By a manager.
 
 | | |
 |---|---|
@@ -7024,6 +7024,9 @@ Input:
     "package": {
       "type": "object",
       "description": "a CASE 1.1 CFPackage"
+    },
+    "dryRun": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -7098,7 +7101,8 @@ Output:
     "status": {
       "enum": [
         "created",
-        "unchanged"
+        "unchanged",
+        "preview"
       ]
     },
     "outcomes": {
@@ -7112,10 +7116,123 @@ Output:
     "mapped": {
       "type": "integer",
       "minimum": 0
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "new",
+            "update",
+            "unchanged",
+            "version_taken"
+          ]
+        },
+        "previous": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "caseId": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "change": {
+                "enum": [
+                  "new",
+                  "changed",
+                  "same"
+                ]
+              },
+              "before": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "caseId",
+              "code",
+              "text",
+              "change"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gone": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "caseId": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "caseId",
+              "code",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "outcome",
+        "items",
+        "gone"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
-    "framework",
     "status",
     "outcomes",
     "associations"

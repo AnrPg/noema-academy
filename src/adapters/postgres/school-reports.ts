@@ -393,10 +393,11 @@ export function pgSchoolReportsStore(tx: SqlClient): SchoolReportsStore {
       const rows = await tx.query<ExportRow>(`select ${EXPORT} from inst.report_exports where tenant_id = $1 and id = $2`, [tenantId, id]);
       return rows[0] ? exportOf(rows[0]) : null;
     },
-    async exports(tenantId, limit) {
+    async exports(tenantId, limit, kind) {
       const rows = await tx.query<ExportRow>(
-        `select ${EXPORT} from inst.report_exports where tenant_id = $1 order by requested_at desc, id desc limit $2`,
-        [tenantId, limit],
+        `select ${EXPORT} from inst.report_exports where tenant_id = $1 and ($3::text is null or kind = $3)
+          order by requested_at desc, id desc limit $2`,
+        [tenantId, limit, kind ?? null],
       );
       return rows.map(exportOf);
     },

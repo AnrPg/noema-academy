@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 460 λειτουργίες API/MCP, 275 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 463 λειτουργίες API/MCP, 277 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1630,8 +1630,8 @@ flowchart TB
 - Προαπαιτεί: `U1-PROG`, `S1-GRD`.
 - Contexts: C10, C9. ADR: 010, 101, 102. Μοτίβα: Interpreter (δέντρο εκφράσεων), Specification.
 - Αρχεία: `src/features/credentials/domain/rules`, `src/features/credentials/application/rules`, `src/adapters/signer`, `src/adapters/pdf`.
-- Λειτουργίες (9): `cred.check_progress`, `cred.define_rule`, `cred.get_rule`, `cred.issue_transcript`, `cred.list_scenarios`, `cred.preview_transcript`, `cred.publish_rule_version`, `cred.save_scenario`, `cred.what_if`.
-- Γεγονότα (4): `CredentialRuleDefined`, `RuleVersionPublished`, `TranscriptIssued`, `WhatIfScenarioSaved`.
+- Λειτουργίες (10): `cred.check_progress`, `cred.define_rule`, `cred.get_rule`, `cred.issue_transcript`, `cred.list_scenarios`, `cred.preview_transcript`, `cred.publish_rule_version`, `cred.revoke_transcript`, `cred.save_scenario`, `cred.what_if`.
+- Γεγονότα (5): `CredentialRuleDefined`, `RuleVersionPublished`, `TranscriptIssued`, `TranscriptRevoked`, `WhatIfScenarioSaved`.
 - Παραδοτέα: GraduationRule ως δέντρο; AuditRun, WhatIf; Transcript.
 - Αποδοχή: Το ίδιο δέντρο δίνει ίδιο αποτέλεσμα σε κάθε έκδοση κανόνα.
 - Πύλη: tests/graduation_rules.js
@@ -1642,10 +1642,10 @@ flowchart TB
 
 - Φάση 5, πακέτο C1, ροή εργασίας `credentials`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `U1-GRAD`.
-- Contexts: C10. ADR: 021. Μοτίβα: Signer port, Status list.
-- Αρχεία: `src/features/credentials`.
+- Contexts: C10. ADR: 021, 104, 105. Μοτίβα: Signer port, Status list.
+- Αρχεία: `src/features/credentials/domain/vc`, `src/features/credentials/application/vc`, `src/ports/vc.ts`, `src/adapters/vc`.
 - Λειτουργίες (10): `cred.award_micro`, `cred.define_micro`, `cred.get_credential_offer`, `cred.issue_certificate`, `cred.issue_vc`, `cred.list_micro`, `cred.offer_to_wallet`, `cred.public_verify`, `cred.revoke`, `cred.verify_certificate`.
-- Γεγονότα (4): `CredentialIssued`, `CredentialOfferedToWallet`, `CredentialRevoked`, `MicroCredentialDefined`.
+- Γεγονότα (5): `CredentialIssued`, `CredentialOfferedToWallet`, `CredentialRevoked`, `MicroCredentialAwarded`, `MicroCredentialDefined`.
 - Παραδοτέα: PDF με QR; OB3, VC 2.0, EDC; Προσφορά σε wallet (OID4VCI 1.0); StatusList ανάκλησης.
 - Αποδοχή: Το credential επαληθεύεται από εξωτερικό verifier.
 - Πύλη: tests/vc_verify.js
@@ -1656,9 +1656,9 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `analytics`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `S1-REP`, `U1-GRAD`.
-- Contexts: C19. ADR: 010. Μοτίβα: Report.
-- Αρχεία: `src/features/analytics/qa`.
-- Λειτουργίες (2): `report.export_qa_pack`, `report.list_qa_templates`.
+- Contexts: C19. ADR: 010, 106. Μοτίβα: Report.
+- Αρχεία: `src/features/analytics/domain/qa`, `src/features/analytics/application/qa`, `src/plugins/qa`.
+- Λειτουργίες (4): `report.export_qa_pack`, `report.list_qa_exports`, `report.list_qa_templates`, `report.preview_qa_pack`.
 - Γεγονότα (1): `QaPackExportRequested`.
 - Παραδοτέα: QualityAssuranceExport.
 - Αποδοχή: Η εξαγωγή αναπαράγεται ίδια.

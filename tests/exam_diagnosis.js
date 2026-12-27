@@ -44,7 +44,7 @@ const ok = (cond, what) => {
   const { markingExtension } = await src('adapters/exam-results/marking.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { DIAGNOSIS_RULES } = await src('contracts/exam-diagnosis.ts');
   const { DEFAULT_DELIVERY } = await src('contracts/exams.ts');
 

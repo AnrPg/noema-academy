@@ -41,7 +41,7 @@ const ok = (cond, what) => {
   const { memoryFiles } = await src('adapters/storage/memory-files.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy, memoryGarbage } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { PERIOD_PALETTE, SCHOOL_RULES } = await src('contracts/school.ts');
   const { accentPasses } = await src('features/org/domain/branding.ts');
 

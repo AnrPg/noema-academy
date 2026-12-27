@@ -53,8 +53,20 @@ export const INST_AREAS = [
   'load',
   'exam',
   'reports',
+  // phase 5 (docs/adr/103): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
+  'prog',
+  'lms',
+  // phase 5, second part (docs/adr/103): graduation and transcripts (i18n/inst-grad), certificates and credentials
+  // (i18n/inst-credentials), quality assurance (i18n/inst-quality)
+  'grad',
+  'cred',
+  'qa',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
+/** The lazy pieces of screens that are not an area's own (InstScreenDef.piece). */
+export const INST_PIECES = ['prog-setup'] as const;
+/** What the frame loads for a screen: its area's piece, or its own (build/inst-<area or piece>.js). */
+export type InstScreenPiece = InstArea | (typeof INST_PIECES)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */
 export interface InstTenant {
@@ -142,6 +154,12 @@ export interface InstScreenDef {
    * build/inst-<area>.js (InstElements), which the frame loads the first time a screen of that area opens
    */
   readonly element?: CustomElementConstructor;
+  /**
+   * the lazy piece its element comes with when it is not its area's own: build/inst-<piece>.js, which leaves its elements
+   * at globalThis[INST_AREA_KEY + piece] — a screen set up once a term (the registration window, a CASE import) need not
+   * weigh on the area's everyday piece (phase-5 review 2 S2-R2-13)
+   */
+  readonly piece?: InstScreenPiece;
   /** the i18n key of its title (the crumb) */
   readonly title: string;
   /** who sees it: a person with any of these roles in the tenant (the server still checks every operation) */

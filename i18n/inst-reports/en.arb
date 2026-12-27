@@ -328,6 +328,10 @@
   "@inst.reports.export.kind.xapi": {
     "description": "Kind of export (to a learning record store)."
   },
+  "inst.reports.export.kind.qa_pack": "Quality-assurance pack",
+  "@inst.reports.export.kind.qa_pack": {
+    "description": "Kind of export (a programme's pack for an accreditation agency)."
+  },
   "inst.reports.export.same": "Identical to the first export",
   "@inst.reports.export.same": {
     "description": "An export made again came out identical."

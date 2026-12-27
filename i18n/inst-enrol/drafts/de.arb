@@ -220,5 +220,6 @@
   "inst.enrol.ui.change.follow.placeFreed": "Ein frei gewordener Platz geht an die erste Person auf der Warteliste.",
   "inst.enrol.ui.change.confirm": "Bestätigen",
   "inst.enrol.ui.change.done": "Erledigt: {change}.",
-  "inst.enrol.ui.change.noEnrolment": "Diese Person hat keine Einschreibung zum Ändern."
+  "inst.enrol.ui.change.noEnrolment": "Diese Person hat keine Einschreibung zum Ändern.",
+  "inst.enrol.problem.group_unknown": "In diesem {programmeWord} gibt es keine solche Wahlgruppe: Gib jeder Gruppe einen eigenen Schlüssel und einen Namen und nimm nur Wahlfächer in eine Gruppe auf."
 }

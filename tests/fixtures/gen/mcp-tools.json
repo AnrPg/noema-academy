@@ -6569,7 +6569,9 @@
                       "messages",
                       "attendance",
                       "live_answers",
-                      "office_bookings"
+                      "office_bookings",
+                      "wallet_offers",
+                      "lti_scores"
                     ]
                   },
                   "days": {
@@ -10408,6 +10410,1995 @@
     }
   },
   {
+    "name": "noema_cred_list_micro",
+    "title": "cred.list_micro",
+    "description": "The micro-credentials (with how many were issued and wait for review); one of them with, for the office, its candidates — who meets the criteria, who nearly does, each with the evidence per criterion — and its awards waiting for review; one learner’s evidence against it; or (suggest) the criteria a module or a Roadmap’s subjects would give, with their outcomes, to start a definition from. Every member reads the definitions; candidates and evidence: the office, a learner their own.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "microId": {
+          "type": "string",
+          "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "candidates": {
+          "type": "boolean"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "suggest": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "outcomes",
+                "course",
+                "roadmap"
+              ]
+            },
+            "courseId": {
+              "type": "string",
+              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+            },
+            "roadmapId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "subjects": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 20
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^\\d{1,16}~.{1,200}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "micros": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "unitId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "outcomes",
+                          "course",
+                          "roadmap"
+                        ]
+                      },
+                      "courseId": {
+                        "type": "string",
+                        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "roadmapId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "subjects": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "maxItems": 20
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "criteria": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "outcome",
+                            "course"
+                          ]
+                        },
+                        "outcomeId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "min": {
+                          "enum": [
+                            "mastered",
+                            "developing"
+                          ]
+                        },
+                        "courseId": {
+                          "type": "string",
+                          "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "minGrade": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "\\S"
+                        },
+                        "scale": {
+                          "type": "string",
+                          "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "awardMode": {
+                    "enum": [
+                      "manual",
+                      "review",
+                      "auto"
+                    ]
+                  },
+                  "ects": {
+                    "type": "number"
+                  },
+                  "eqfLevel": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "language": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "formats": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "pdf",
+                        "ob3",
+                        "edc"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 3
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "retired"
+                    ]
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "outcomes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "issued": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "held": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "tenantId",
+                  "name",
+                  "source",
+                  "criteria",
+                  "awardMode",
+                  "language",
+                  "formats",
+                  "status",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "candidates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "personId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "met": {
+                    "type": "boolean"
+                  },
+                  "nearly": {
+                    "type": "boolean"
+                  },
+                  "metCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "index": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "criterion": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "outcome",
+                                "course"
+                              ]
+                            },
+                            "outcomeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "min": {
+                              "enum": [
+                                "mastered",
+                                "developing"
+                              ]
+                            },
+                            "courseId": {
+                              "type": "string",
+                              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "minGrade": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "\\S"
+                            },
+                            "scale": {
+                              "type": "string",
+                              "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "met": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "enum": [
+                            "mastered",
+                            "developing",
+                            "not_yet",
+                            "no_evidence"
+                          ]
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "what a criterion found: {source: gradebook, classId, entries, mean, mastery} | {source: exam, examId, state} | {source: course, completed, grade, scale}"
+                          }
+                        }
+                      },
+                      "required": [
+                        "index",
+                        "criterion",
+                        "met",
+                        "state",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "award": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^aw_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "microId": {
+                        "type": "string",
+                        "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "personId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "enum": [
+                          "held",
+                          "issued",
+                          "declined"
+                        ]
+                      },
+                      "by": {
+                        "enum": [
+                          "person",
+                          "auto"
+                        ]
+                      },
+                      "results": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "criterion": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "enum": [
+                                    "outcome",
+                                    "course"
+                                  ]
+                                },
+                                "outcomeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "min": {
+                                  "enum": [
+                                    "mastered",
+                                    "developing"
+                                  ]
+                                },
+                                "courseId": {
+                                  "type": "string",
+                                  "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                                },
+                                "minGrade": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 40,
+                                  "pattern": "\\S"
+                                },
+                                "scale": {
+                                  "type": "string",
+                                  "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "met": {
+                              "type": "boolean"
+                            },
+                            "state": {
+                              "enum": [
+                                "mastered",
+                                "developing",
+                                "not_yet",
+                                "no_evidence"
+                              ]
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "description": "what a criterion found: {source: gradebook, classId, entries, mean, mastery} | {source: exam, examId, state} | {source: course, completed, grade, scale}"
+                              }
+                            }
+                          },
+                          "required": [
+                            "index",
+                            "criterion",
+                            "met",
+                            "state",
+                            "evidence"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "credentialId": {
+                        "type": "string",
+                        "pattern": "^cr_[A-Za-z0-9_-]{16,64}$"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                      },
+                      "decidedAt": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                      },
+                      "decidedBy": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "microId",
+                      "personId",
+                      "state",
+                      "by",
+                      "results",
+                      "createdAt",
+                      "revision"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "rule": {
+                    "enum": [
+                      "grades_unreadable"
+                    ]
+                  }
+                },
+                "required": [
+                  "personId",
+                  "met",
+                  "nearly",
+                  "metCount",
+                  "results"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "next": {
+              "type": "string",
+              "pattern": "^\\d{1,16}~.{1,200}$"
+            },
+            "awards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^aw_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "microId": {
+                    "type": "string",
+                    "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "personId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "held",
+                      "issued",
+                      "declined"
+                    ]
+                  },
+                  "by": {
+                    "enum": [
+                      "person",
+                      "auto"
+                    ]
+                  },
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "index": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "criterion": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "outcome",
+                                "course"
+                              ]
+                            },
+                            "outcomeId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "min": {
+                              "enum": [
+                                "mastered",
+                                "developing"
+                              ]
+                            },
+                            "courseId": {
+                              "type": "string",
+                              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "minGrade": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "\\S"
+                            },
+                            "scale": {
+                              "type": "string",
+                              "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "met": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "enum": [
+                            "mastered",
+                            "developing",
+                            "not_yet",
+                            "no_evidence"
+                          ]
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "what a criterion found: {source: gradebook, classId, entries, mean, mastery} | {source: exam, examId, state} | {source: course, completed, grade, scale}"
+                          }
+                        }
+                      },
+                      "required": [
+                        "index",
+                        "criterion",
+                        "met",
+                        "state",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "credentialId": {
+                    "type": "string",
+                    "pattern": "^cr_[A-Za-z0-9_-]{16,64}$"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "decidedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "decidedBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "microId",
+                  "personId",
+                  "state",
+                  "by",
+                  "results",
+                  "createdAt",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "evidence": {
+              "type": "object",
+              "properties": {
+                "personId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "name": {
+                  "type": "string"
+                },
+                "met": {
+                  "type": "boolean"
+                },
+                "nearly": {
+                  "type": "boolean"
+                },
+                "metCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "index": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "criterion": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "outcome",
+                              "course"
+                            ]
+                          },
+                          "outcomeId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "min": {
+                            "enum": [
+                              "mastered",
+                              "developing"
+                            ]
+                          },
+                          "courseId": {
+                            "type": "string",
+                            "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                          },
+                          "minGrade": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40,
+                            "pattern": "\\S"
+                          },
+                          "scale": {
+                            "type": "string",
+                            "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "met": {
+                        "type": "boolean"
+                      },
+                      "state": {
+                        "enum": [
+                          "mastered",
+                          "developing",
+                          "not_yet",
+                          "no_evidence"
+                        ]
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "description": "what a criterion found: {source: gradebook, classId, entries, mean, mastery} | {source: exam, examId, state} | {source: course, completed, grade, scale}"
+                        }
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "criterion",
+                      "met",
+                      "state",
+                      "evidence"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "award": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^aw_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "microId": {
+                      "type": "string",
+                      "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "personId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "held",
+                        "issued",
+                        "declined"
+                      ]
+                    },
+                    "by": {
+                      "enum": [
+                        "person",
+                        "auto"
+                      ]
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "index": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "criterion": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "outcome",
+                                  "course"
+                                ]
+                              },
+                              "outcomeId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "min": {
+                                "enum": [
+                                  "mastered",
+                                  "developing"
+                                ]
+                              },
+                              "courseId": {
+                                "type": "string",
+                                "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "minGrade": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "pattern": "\\S"
+                              },
+                              "scale": {
+                                "type": "string",
+                                "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "met": {
+                            "type": "boolean"
+                          },
+                          "state": {
+                            "enum": [
+                              "mastered",
+                              "developing",
+                              "not_yet",
+                              "no_evidence"
+                            ]
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "description": "what a criterion found: {source: gradebook, classId, entries, mean, mastery} | {source: exam, examId, state} | {source: course, completed, grade, scale}"
+                            }
+                          }
+                        },
+                        "required": [
+                          "index",
+                          "criterion",
+                          "met",
+                          "state",
+                          "evidence"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "credentialId": {
+                      "type": "string",
+                      "pattern": "^cr_[A-Za-z0-9_-]{16,64}$"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "decidedAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "decidedBy": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "microId",
+                    "personId",
+                    "state",
+                    "by",
+                    "results",
+                    "createdAt",
+                    "revision"
+                  ],
+                  "additionalProperties": false
+                },
+                "rule": {
+                  "enum": [
+                    "grades_unreadable"
+                  ]
+                }
+              },
+              "required": [
+                "personId",
+                "met",
+                "nearly",
+                "metCount",
+                "results"
+              ],
+              "additionalProperties": false
+            },
+            "suggestion": {
+              "type": "object",
+              "properties": {
+                "criteria": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "outcome",
+                          "course"
+                        ]
+                      },
+                      "outcomeId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "min": {
+                        "enum": [
+                          "mastered",
+                          "developing"
+                        ]
+                      },
+                      "courseId": {
+                        "type": "string",
+                        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "minGrade": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "\\S"
+                      },
+                      "scale": {
+                        "type": "string",
+                        "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "outcomes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "subject": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "criteria",
+                "outcomes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "micros"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_cred_public_verify",
+    "title": "cred.public_verify",
+    "description": "The public check of a certificate, credential or transcript, for anyone: by its code (the QR on the PDF), or by its file (the credential’s JSON or VC-JWT, or the PDF, base64). The answer first — valid, revoked (when and why), expired, not found, or not genuine — then the institution, what it is for and when, and only the holder’s initials (with `name`, whether a name given matches). The signature is checked again against the institution’s published key.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80
+        },
+        "credential": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 700000
+        },
+        "pdf": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 933338
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "valid",
+                "revoked",
+                "expired",
+                "not_found",
+                "invalid"
+              ]
+            },
+            "kind": {
+              "enum": [
+                "credential",
+                "transcript"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "issuer": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "holderInitials": {
+              "type": "string"
+            },
+            "nameMatches": {
+              "type": "boolean"
+            },
+            "issuedOn": {
+              "type": "string"
+            },
+            "validUntil": {
+              "type": "string"
+            },
+            "revokedOn": {
+              "type": "string"
+            },
+            "revokeReason": {
+              "enum": [
+                "issued_in_error",
+                "misconduct",
+                "replaced",
+                "withdrawn",
+                "other"
+              ]
+            },
+            "supersededBy": {
+              "type": "string",
+              "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+            },
+            "signatureValid": {
+              "type": "boolean"
+            },
+            "matchesIssued": {
+              "type": "boolean"
+            },
+            "checkedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "status",
+            "checkedAt"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_cred_verify_certificate",
+    "title": "cred.verify_certificate",
+    "description": "A credential in full — its PDF made again (the same bytes as issued), its signed Open Badges credential and VC-JWT, its EDC mapping, its status, its signature checked again; a learner’s credentials (mine: every institution’s, also those left, for life); a tenant’s (the office: of a learner, of a micro-credential); or a draft certificate previewed (a PDF marked as a preview, nothing written). The holder, their guardian and the office.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "credentialId": {
+          "type": "string",
+          "pattern": "^cr_[A-Za-z0-9_-]{16,64}$"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "microId": {
+          "type": "string",
+          "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+        },
+        "mine": {
+          "type": "boolean"
+        },
+        "pdf": {
+          "type": "boolean"
+        },
+        "draft": {
+          "type": "object",
+          "properties": {
+            "courseId": {
+              "type": "string",
+              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+            },
+            "programmeId": {
+              "type": "string",
+              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+            },
+            "microId": {
+              "type": "string",
+              "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "criteria": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "ects": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 720
+            },
+            "eqfLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "language": {
+              "enum": [
+                "en",
+                "el",
+                "ru",
+                "de",
+                "fr"
+              ]
+            },
+            "validUntil": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "personId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "personId",
+            "language"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "credential": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^cr_[A-Za-z0-9_-]{16,64}$"
+                },
+                "tenantId": {
+                  "type": "string",
+                  "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                },
+                "institution": {
+                  "type": "string"
+                },
+                "personId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "holderName": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "certificate",
+                    "micro"
+                  ]
+                },
+                "achievement": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "criteria": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "Certificate",
+                        "MicroCredential",
+                        "Course",
+                        "Degree",
+                        "Achievement"
+                      ]
+                    },
+                    "ects": {
+                      "type": "number"
+                    },
+                    "eqfLevel": {
+                      "type": "integer"
+                    },
+                    "outcomes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "microId": {
+                      "type": "string",
+                      "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "courseId": {
+                      "type": "string",
+                      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "programmeId": {
+                      "type": "string",
+                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                "language": {
+                  "enum": [
+                    "en",
+                    "el",
+                    "ru",
+                    "de",
+                    "fr"
+                  ]
+                },
+                "formats": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "pdf",
+                      "ob3",
+                      "edc"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 3
+                },
+                "validFrom": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "validUntil": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "issuedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "issuedBy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "status": {
+                  "enum": [
+                    "valid",
+                    "revoked",
+                    "expired"
+                  ]
+                },
+                "revoked": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "reason": {
+                      "enum": [
+                        "issued_in_error",
+                        "misconduct",
+                        "replaced",
+                        "withdrawn",
+                        "other"
+                      ]
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                "checkUrl": {
+                  "type": "string"
+                },
+                "kid": {
+                  "type": "string"
+                },
+                "vc": {
+                  "type": "object",
+                  "description": "the OpenBadgeCredential (W3C VC 2.0) with its DataIntegrityProof"
+                },
+                "jwt": {
+                  "type": "string"
+                },
+                "edc": {
+                  "type": "object",
+                  "description": "the ELM 3 EuropeanDigitalCredential mapping"
+                },
+                "pdf": {
+                  "type": "string",
+                  "description": "the PDF, base64"
+                },
+                "pdfDigest": {
+                  "type": "string"
+                },
+                "signatureValid": {
+                  "type": "boolean"
+                },
+                "reproduced": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "tenantId",
+                "personId",
+                "kind",
+                "achievement",
+                "language",
+                "formats",
+                "validFrom",
+                "issuedAt",
+                "status",
+                "checkUrl"
+              ],
+              "additionalProperties": false
+            },
+            "credentials": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^cr_[A-Za-z0-9_-]{16,64}$"
+                  },
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "institution": {
+                    "type": "string"
+                  },
+                  "personId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "holderName": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "certificate",
+                      "micro"
+                    ]
+                  },
+                  "achievement": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "criteria": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "Certificate",
+                          "MicroCredential",
+                          "Course",
+                          "Degree",
+                          "Achievement"
+                        ]
+                      },
+                      "ects": {
+                        "type": "number"
+                      },
+                      "eqfLevel": {
+                        "type": "integer"
+                      },
+                      "outcomes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "microId": {
+                        "type": "string",
+                        "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "courseId": {
+                        "type": "string",
+                        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "programmeId": {
+                        "type": "string",
+                        "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "language": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "formats": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "pdf",
+                        "ob3",
+                        "edc"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 3
+                  },
+                  "validFrom": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "validUntil": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "issuedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "issuedBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "status": {
+                    "enum": [
+                      "valid",
+                      "revoked",
+                      "expired"
+                    ]
+                  },
+                  "revoked": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                      },
+                      "reason": {
+                        "enum": [
+                          "issued_in_error",
+                          "misconduct",
+                          "replaced",
+                          "withdrawn",
+                          "other"
+                        ]
+                      },
+                      "note": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "checkUrl": {
+                    "type": "string"
+                  },
+                  "kid": {
+                    "type": "string"
+                  },
+                  "vc": {
+                    "type": "object",
+                    "description": "the OpenBadgeCredential (W3C VC 2.0) with its DataIntegrityProof"
+                  },
+                  "jwt": {
+                    "type": "string"
+                  },
+                  "edc": {
+                    "type": "object",
+                    "description": "the ELM 3 EuropeanDigitalCredential mapping"
+                  },
+                  "pdf": {
+                    "type": "string",
+                    "description": "the PDF, base64"
+                  },
+                  "pdfDigest": {
+                    "type": "string"
+                  },
+                  "signatureValid": {
+                    "type": "boolean"
+                  },
+                  "reproduced": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "tenantId",
+                  "personId",
+                  "kind",
+                  "achievement",
+                  "language",
+                  "formats",
+                  "validFrom",
+                  "issuedAt",
+                  "status",
+                  "checkUrl"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "preview": {
+              "type": "object",
+              "properties": {
+                "pdf": {
+                  "type": "string"
+                },
+                "holderName": {
+                  "type": "string"
+                },
+                "achievement": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "criteria": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "Certificate",
+                        "MicroCredential",
+                        "Course",
+                        "Degree",
+                        "Achievement"
+                      ]
+                    },
+                    "ects": {
+                      "type": "number"
+                    },
+                    "eqfLevel": {
+                      "type": "integer"
+                    },
+                    "outcomes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "microId": {
+                      "type": "string",
+                      "pattern": "^mc_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "courseId": {
+                      "type": "string",
+                      "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "programmeId": {
+                      "type": "string",
+                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "pdf"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_cred_what_if",
     "title": "cred.what_if",
     "description": "What if: the audit now and after a change tried — another programme or specialisation, courses planned (with a grade assumed or none), grades assumed — side by side, requirement by requirement. Writes nothing. A saved scenario is named by its id. Who may read the audit.",
@@ -11268,7 +13259,7 @@
   {
     "name": "noema_enrol_get_programme_progress",
     "title": "enrol.get_programme_progress",
-    "description": "A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.",
+    "description": "A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too. With the institution’s registration window in force (registrationWindow), so a learner’s pages open on the term it registers for.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -11424,6 +13415,28 @@
             },
             "ectsEarned": {
               "type": "number"
+            },
+            "registrationWindow": {
+              "type": "object",
+              "properties": {
+                "opens": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "closes": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "dropUntil": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "opens",
+                "closes"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -11565,6 +13578,22 @@
                     "type": "string",
                     "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
                   },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "lecture",
+                        "tutorial",
+                        "lab",
+                        "seminar",
+                        "project",
+                        "fieldwork",
+                        "coursework",
+                        "exam",
+                        "thesis"
+                      ]
+                    }
+                  },
                   "status": {
                     "enum": [
                       "active",
@@ -11590,6 +13619,7 @@
                   "title",
                   "ects",
                   "prerequisites",
+                  "components",
                   "status",
                   "revision"
                 ],
@@ -11741,11 +13771,53 @@
                             "compulsory",
                             "elective"
                           ]
+                        },
+                        "semester": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 24
+                        },
+                        "group": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
                         }
                       },
                       "required": [
                         "courseId",
                         "kind"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "\\S"
+                        },
+                        "minEcts": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 720
+                        },
+                        "maxEcts": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 720
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
                       ],
                       "additionalProperties": false
                     }
@@ -11769,6 +13841,7 @@
                   "ects",
                   "maxTermEcts",
                   "courses",
+                  "groups",
                   "status",
                   "revision"
                 ],
@@ -11778,6 +13851,208 @@
           },
           "required": [
             "programmes"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_enrol_list_sections",
+    "title": "enrol.list_sections",
+    "description": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free (a seat someone waits for is not free), and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "courseId": {
+          "type": "string",
+          "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "courseId": {
+                    "type": "string",
+                    "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "termId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weekday": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        },
+                        "starts": {
+                          "type": "string"
+                        },
+                        "ends": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekday",
+                        "starts",
+                        "ends"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "teacherIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "places": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "taken": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "free": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "policy": {
+                    "enum": [
+                      "hard",
+                      "waitlist",
+                      "overbook_percent"
+                    ]
+                  }
+                },
+                "required": [
+                  "classId",
+                  "courseId",
+                  "title",
+                  "slots",
+                  "teacherIds",
+                  "places",
+                  "taken",
+                  "free",
+                  "policy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "sections"
           ],
           "additionalProperties": false
         },
@@ -24002,7 +26277,9 @@
                       "programme_learning",
                       "lrs",
                       "wellbeing_alerts",
-                      "graduation"
+                      "graduation",
+                      "credentials",
+                      "qa_exports"
                     ]
                   },
                   "enabled": {
@@ -36625,6 +38902,1150 @@
     },
     "annotations": {
       "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_report_export_qa_pack",
+    "title": "report.export_qa_pack",
+    "description": "Export a programme’s quality-assurance pack: checked and audited now, made by the worker as the person who asked. The job’s result (jobs.get) is its receipt and its files — manifest.json (every other file with its size and sha-256, the gap check, the counts), data.json, fields.csv and gaps.csv — the same bytes for the same request on the same data; the receipt keeps the manifest’s sha-256 (the pack’s checksum), never the content; integ.get_export makes it again and says whether it came out the same. The institution’s managers (who read every source whole, so a pack is the same whoever of them makes it).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "templateId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+        },
+        "programmeId": {
+          "type": "string",
+          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "asOf": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "templateId",
+        "programmeId",
+        "termIds",
+        "asOf"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "enum": [
+                "queued",
+                "running",
+                "done",
+                "failed"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_report_list_qa_exports",
+    "title": "report.list_qa_exports",
+    "description": "The history of quality-assurance packs, newest first (of one programme when given): what each was made of (template, programme, terms, as-of day), how many fields, its checksum (the manifest’s sha-256), who and when. The institution’s managers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "programmeId": {
+          "type": "string",
+          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "exports": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "templateId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+                  },
+                  "programmeId": {
+                    "type": "string",
+                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "termIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "asOf": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "fields": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "checksum": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "requestedBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "requestedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "templateId",
+                  "programmeId",
+                  "termIds",
+                  "asOf",
+                  "fields",
+                  "checksum",
+                  "requestedBy",
+                  "requestedAt"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "exports"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_report_list_qa_templates",
+    "title": "report.list_qa_templates",
+    "description": "The quality-assurance templates the institution can export to — each a plugin (ESG 2015, the Greek HAHE’s for an undergraduate programme; a deployment may add more): the standard it follows, its sections in its own words, and every field with the measure it holds and where that comes from (its source), whether it is about learners (suppressed below five) and whether the standard requires it. With the sources available in the tenant (a source whose feature is switched off gives gaps).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "templates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+                  },
+                  "version": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "standard": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "version": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 400
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "version",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "title": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "description": "words per locale (en always)"
+                  },
+                  "locales": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 12
+                    }
+                  },
+                  "sections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+                        },
+                        "title": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "maxLength": 300
+                          },
+                          "description": "words per locale (en always)"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+                        },
+                        "section": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+                        },
+                        "measure": {
+                          "enum": [
+                            "ects_required",
+                            "max_term_ects",
+                            "courses_compulsory",
+                            "courses_elective",
+                            "ects_compulsory",
+                            "ects_elective",
+                            "learners_active",
+                            "learners_admitted",
+                            "learners_left",
+                            "sections_offered",
+                            "course_registrations",
+                            "course_completion_rate",
+                            "ects_earned_per_learner",
+                            "final_grades",
+                            "pass_rate",
+                            "grade_mean",
+                            "grade_distribution",
+                            "lessons_held",
+                            "attendance_rate",
+                            "teaching_staff",
+                            "learners_per_teacher",
+                            "evaluations_held",
+                            "evaluations_shown",
+                            "evaluation_answers",
+                            "evaluation_likert_mean",
+                            "graduates",
+                            "time_to_degree_months",
+                            "graduation_rule_published",
+                            "graduation_rule_versions",
+                            "manual"
+                          ]
+                        },
+                        "source": {
+                          "enum": [
+                            "programme.structure",
+                            "programme.cohort",
+                            "programme.registrations",
+                            "report.results",
+                            "report.attendance",
+                            "staff.teaching",
+                            "evaluation.results",
+                            "graduation.graduates",
+                            "graduation.rules",
+                            "manual"
+                          ]
+                        },
+                        "unit": {
+                          "enum": [
+                            "count",
+                            "bp",
+                            "ects",
+                            "months",
+                            "ratio_x100",
+                            "likert_x100",
+                            "flag",
+                            "bins",
+                            "text"
+                          ]
+                        },
+                        "learners": {
+                          "type": "boolean"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "section",
+                        "measure",
+                        "source",
+                        "unit",
+                        "learners",
+                        "required"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "standard",
+                  "title",
+                  "locales",
+                  "sections",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "programme.structure",
+                      "programme.cohort",
+                      "programme.registrations",
+                      "report.results",
+                      "report.attendance",
+                      "staff.teaching",
+                      "evaluation.results",
+                      "graduation.graduates",
+                      "graduation.rules",
+                      "manual"
+                    ]
+                  },
+                  "available": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "source",
+                  "available"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "minGroup": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "templates",
+            "sources",
+            "minGroup"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_report_preview_qa_pack",
+    "title": "report.preview_qa_pack",
+    "description": "The pack a template gives for a programme, its terms and an as-of day, without keeping it: every field with its value, suppressed (about fewer than five learners: no number, marked min_group) or a gap (no_data, switched_off, manual), the gap check in the manifest and the checksum the export will have on the same data. Nothing after the as-of day counts; the as-of day may not be in the future. The institution’s managers (who read every source whole, so a pack is the same whoever of them makes it).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "templateId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+        },
+        "programmeId": {
+          "type": "string",
+          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+        },
+        "termIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "asOf": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "templateId",
+        "programmeId",
+        "termIds",
+        "asOf"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "checksum": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "manifest": {
+              "type": "object",
+              "properties": {
+                "format": {
+                  "enum": [
+                    "noema.qa-pack.v1"
+                  ]
+                },
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}@[1-9][0-9]{0,3}$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "maxLength": 20
+                    },
+                    "standard": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "version": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 400
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "version",
+                        "url"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version",
+                    "standard"
+                  ],
+                  "additionalProperties": false
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "programmeId": {
+                      "type": "string",
+                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "programmeCode": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,31}$"
+                    },
+                    "unitId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "termIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+                      }
+                    },
+                    "from": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "asOf": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "until": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "programmeId",
+                    "programmeCode",
+                    "unitId",
+                    "termIds",
+                    "from",
+                    "asOf",
+                    "until",
+                    "timeZone"
+                  ],
+                  "additionalProperties": false
+                },
+                "minGroup": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ok": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "suppressed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "gaps": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "fields",
+                    "ok",
+                    "suppressed",
+                    "gaps"
+                  ],
+                  "additionalProperties": false
+                },
+                "gaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+                      },
+                      "section": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+                      },
+                      "source": {
+                        "enum": [
+                          "programme.structure",
+                          "programme.cohort",
+                          "programme.registrations",
+                          "report.results",
+                          "report.attendance",
+                          "staff.teaching",
+                          "evaluation.results",
+                          "graduation.graduates",
+                          "graduation.rules",
+                          "manual"
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "enum": [
+                          "no_data",
+                          "switched_off",
+                          "manual",
+                          "min_group"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "section",
+                      "source",
+                      "required",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "mediaType": {
+                        "enum": [
+                          "application/json",
+                          "text/csv"
+                        ]
+                      },
+                      "bytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "mediaType",
+                      "bytes",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "format",
+                "template",
+                "scope",
+                "minGroup",
+                "counts",
+                "gaps",
+                "files"
+              ],
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+                  },
+                  "section": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$"
+                  },
+                  "measure": {
+                    "enum": [
+                      "ects_required",
+                      "max_term_ects",
+                      "courses_compulsory",
+                      "courses_elective",
+                      "ects_compulsory",
+                      "ects_elective",
+                      "learners_active",
+                      "learners_admitted",
+                      "learners_left",
+                      "sections_offered",
+                      "course_registrations",
+                      "course_completion_rate",
+                      "ects_earned_per_learner",
+                      "final_grades",
+                      "pass_rate",
+                      "grade_mean",
+                      "grade_distribution",
+                      "lessons_held",
+                      "attendance_rate",
+                      "teaching_staff",
+                      "learners_per_teacher",
+                      "evaluations_held",
+                      "evaluations_shown",
+                      "evaluation_answers",
+                      "evaluation_likert_mean",
+                      "graduates",
+                      "time_to_degree_months",
+                      "graduation_rule_published",
+                      "graduation_rule_versions",
+                      "manual"
+                    ]
+                  },
+                  "source": {
+                    "enum": [
+                      "programme.structure",
+                      "programme.cohort",
+                      "programme.registrations",
+                      "report.results",
+                      "report.attendance",
+                      "staff.teaching",
+                      "evaluation.results",
+                      "graduation.graduates",
+                      "graduation.rules",
+                      "manual"
+                    ]
+                  },
+                  "unit": {
+                    "enum": [
+                      "count",
+                      "bp",
+                      "ects",
+                      "months",
+                      "ratio_x100",
+                      "likert_x100",
+                      "flag",
+                      "bins",
+                      "text"
+                    ]
+                  },
+                  "learners": {
+                    "type": "boolean"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "suppressed",
+                      "gap"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "no_data",
+                      "switched_off",
+                      "manual",
+                      "min_group",
+                      null
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "null unless status ok; a flag is 1 or 0; null for a distribution (see bins)"
+                  },
+                  "bins": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "to": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "a distribution’s bins, small ones merged: null unless status ok and unit bins"
+                  }
+                },
+                "required": [
+                  "key",
+                  "section",
+                  "measure",
+                  "source",
+                  "unit",
+                  "learners",
+                  "required",
+                  "status",
+                  "reason",
+                  "value",
+                  "bins"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "checksum",
+            "manifest",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false

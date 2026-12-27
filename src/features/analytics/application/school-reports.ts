@@ -60,7 +60,7 @@ import { iso, mayInUnit, reportKit, reportScope, safeId, type ReportKit, type Re
 
 /** The enrolments of each class now (one read per class, shared by its learners and its teachers). */
 type Members = ReadonlyMap<string, readonly Enrolment[]>;
-const membersOf = async (tx: TenancyTx, classIds: readonly string[]): Promise<Members> =>
+export const membersOf = async (tx: TenancyTx, classIds: readonly string[]): Promise<Members> =>
   new Map(await Promise.all(classIds.map(async c => [c, await tx.classroom.members(c)] as const)));
 
 /** the learners of a class now */
@@ -163,6 +163,22 @@ async function teachersIn(
   for (const c of classIds) for (const e of members.get(c) ?? []) if (e.role === 'teacher') add(c, e.personId);
   for (const s of staff) if (s.role === 'coteacher') add(s.classId, s.personId);
   return out;
+}
+
+/** The teachers of a class: its maker, its teachers' enrolments and its co-teachers (as inst.person_in_class). */
+export async function teachersOf(tx: TenancyTx, tenantId: string, classId: string): Promise<string[]> {
+  const [space, members, staff] = await Promise.all([
+    tx.classroom.space(classId),
+    tx.classroom.members(classId),
+    tx.school.classStaff(tenantId, classId),
+  ]);
+  return [
+    ...new Set([
+      ...(space ? [space.createdBy] : []),
+      ...members.filter(e => e.role === 'teacher').map(e => e.personId),
+      ...staff.filter(s => s.role === 'coteacher').map(s => s.personId),
+    ]),
+  ].sort();
 }
 
 /** The staff's fact sheet over a scope (only `only`, when given). */

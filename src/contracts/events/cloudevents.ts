@@ -35,6 +35,18 @@ const BY_NAME = new Map(EVENT_CATALOG.map(e => [e.name, e]));
 export const EVENT_NAMES: ReadonlySet<string> = new Set(BY_NAME.keys());
 export const eventEntry = (name: string): EventCatalogEntry | null => BY_NAME.get(name) ?? null;
 
+/**
+ * The CloudEvent type and source of a catalogue event by its name ("TranscriptIssued" → noema.grade.TranscriptIssued.v1,
+ * /noema/grade): a producer takes them from the catalogue rather than spelling them, so a consumer, a projection or a
+ * webhook subscription that matches the name always matches the event (phase-5 review 2 S1-R2-07). An unknown name is a
+ * programming error.
+ */
+export function catalogEvent(name: string): { readonly type: string; readonly source: string } {
+  const e = BY_NAME.get(name);
+  if (!e) throw new Error(`event ${name} is not in src/contracts/events/catalog.json`);
+  return { type: e.type, source: `/noema/${e.type.split('.')[1] ?? ''}` };
+}
+
 export interface CloudEvent<D = unknown> {
   readonly specversion: '1.0';
   readonly id: string;

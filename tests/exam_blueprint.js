@@ -45,7 +45,7 @@ const ok = (cond, what) => {
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { EXAM_RULES } = await src('contracts/exams.ts');
 
   let now = Date.UTC(2027, 0, 11, 9);

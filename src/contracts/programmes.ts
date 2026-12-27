@@ -39,7 +39,29 @@ export const PROGRAMME_LIMITS = Object.freeze({
   maxProgrammeCourses: 500,
   maxCourses: 5000,
   maxOverbookPercent: 100,
+  /** a programme's semesters (a doctorate's twelve years at most) and elective groups */
+  maxSemester: 24,
+  maxGroups: 40,
+  /** the learners in one page of the office's registrations (enrol.list_registrations; review 2 S2-R2-18) */
+  registrationsPage: 100,
 });
+
+/** What the office looks at in a learner's registrations (enrol.list_registrations): over the term's ECTS limit, waiting
+ * for a place, in a programme with no course this term, two sections at the same time. */
+export const REGISTRATION_PROBLEMS = ['over', 'waiting', 'none', 'clash'] as const;
+export type RegistrationProblem = (typeof REGISTRATION_PROBLEMS)[number];
+
+/** two weekly timetables meet at the same time (weekday 1–7, "HH:MM" times) */
+export function slotsClash(
+  a: readonly { readonly weekday: number; readonly starts: string; readonly ends: string }[],
+  b: readonly { readonly weekday: number; readonly starts: string; readonly ends: string }[],
+): boolean {
+  const m = (t: string): number => {
+    const [h, mm] = t.split(':').map(Number);
+    return (h ?? 0) * 60 + (mm ?? 0);
+  };
+  return a.some(x => b.some(y => x.weekday === y.weekday && m(x.starts) < m(y.ends) && m(y.starts) < m(x.ends)));
+}
 
 /** ECTS in halves: 0.5, 1, 1.5 … (a whole number of half credits) */
 export const isEcts = (n: unknown, min: number, max: number): n is number =>
@@ -47,6 +69,13 @@ export const isEcts = (n: unknown, min: number, max: number): n is number =>
 
 export const COURSE_STATUSES = ['active', 'retired'] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
+
+/**
+ * The kinds of work a course has (its teaching and assessment components, docs/adr/103): what a catalogue can be filtered
+ * by ("has a lab", "no final exam") and what a student sees before registering.
+ */
+export const COURSE_COMPONENTS = ['lecture', 'tutorial', 'lab', 'seminar', 'project', 'fieldwork', 'coursework', 'exam', 'thesis'] as const;
+export type CourseComponent = (typeof COURSE_COMPONENTS)[number];
 
 export interface Course {
   readonly id: string;
@@ -58,6 +87,8 @@ export interface Course {
   readonly prerequisites: readonly string[];
   /** the unit (a department, a faculty) that keeps it; null: the institution's */
   readonly unitId: string | null;
+  /** its kinds of work (lecture, lab, project, exam …), each once, in the catalogue's order */
+  readonly components: readonly CourseComponent[];
   /** a retired course takes no new sections and no registrations; what was earned stays */
   readonly status: CourseStatus;
   readonly updatedBy: string;
@@ -71,7 +102,22 @@ export type ProgrammeCourseKind = (typeof PROGRAMME_COURSE_KINDS)[number];
 export interface ProgrammeCourse {
   readonly courseId: string;
   readonly kind: ProgrammeCourseKind;
+  /** the semester of the programme it is taken in (1 the first; absent: any) */
+  readonly semester?: number;
+  /** the elective group it belongs to (a key of Programme.groups; electives only) */
+  readonly group?: string;
 }
+
+/** An elective group of a programme ("Electives A: at least 12 ECTS"): its key, its name and the credits it asks for. */
+export interface ElectiveGroup {
+  readonly key: string;
+  readonly name: string;
+  /** the credits a learner takes from it at least (absent: none asked) */
+  readonly minEcts?: number;
+  /** … and at most */
+  readonly maxEcts?: number;
+}
+export const GROUP_KEY_PATTERN = '^[a-z0-9][a-z0-9_-]{0,31}$';
 
 export interface Programme {
   readonly id: string;
@@ -84,6 +130,8 @@ export interface Programme {
   /** the most credits a learner of it registers for in one term */
   readonly maxTermEcts: number;
   readonly courses: readonly ProgrammeCourse[];
+  /** its elective groups, each key once */
+  readonly groups: readonly ElectiveGroup[];
   readonly status: CourseStatus;
   readonly updatedBy: string;
   readonly updatedAt: number;
@@ -111,6 +159,18 @@ export interface CourseSection {
   readonly offeredBy: string;
   readonly offeredAt: number;
   readonly revision: number;
+}
+
+/**
+ * What a member of the tenant reads of a section to choose it (docs/adr/103): the class's title, its weekly slots and the
+ * people who teach it. Read through a security-definer function (inst.section_offerings): a learner who is not in the
+ * class yet reads only this of it.
+ */
+export interface SectionOffering {
+  readonly classId: string;
+  readonly title: string;
+  readonly slots: readonly { readonly weekday: number; readonly starts: string; readonly ends: string }[];
+  readonly teacherIds: readonly string[];
 }
 
 /* ── the settings of registration (docs/adr/016, the contracts catalogue §3: Β7) ─────────────────────────────────────── */
@@ -218,6 +278,7 @@ export const CATALOGUE_RULES = [
   'course_twice',
   'term_unknown',
   'setting_invalid',
+  'group_unknown',
 ] as const;
 export type CatalogueRule = (typeof CATALOGUE_RULES)[number];
 

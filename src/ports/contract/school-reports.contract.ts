@@ -255,6 +255,16 @@ export function schoolReportsContract(name: string, make: TenancyFactory): void 
         (await run('t', tx => tx.schoolReports.exports(TN, 10))).map(r => r.id),
         ['xp_exp00001'],
       );
+      // of one kind (U1-QA's history of quality-assurance packs)
+      await run('o', tx => tx.schoolReports.addExport({ ...receipt('xp_exp00003', 'o'), kind: 'qa_pack', requestedAt: T0 + 2 }));
+      assert.deepEqual(
+        (await run('o', tx => tx.schoolReports.exports(TN, 10, 'qa_pack'))).map(r => r.id),
+        ['xp_exp00003'],
+      );
+      assert.deepEqual(
+        (await run('o', tx => tx.schoolReports.exports(TN, 10, 'report_csv'))).map(r => r.id),
+        ['xp_exp00002', 'xp_exp00001'],
+      );
       assert.equal(await run('u', tx => tx.schoolReports.exportReceipt(TN, 'xp_exp00001')), null);
       assert.equal((await run('o', tx => tx.schoolReports.exportReceipt(TN, 'xp_exp00001')))?.params['report'], 'attendance');
     });

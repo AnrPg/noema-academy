@@ -243,7 +243,8 @@ export const evaluationClosed = (e: Pick<Evaluation, 'status' | 'closesAt'>, now
  * What an export is: a report as CSV or as rows ready for a spreadsheet (XLSX), a class's results as OneRoster 1.2 CSV;
  * `xapi` is kept for S1-LRS (statements to a learning record store, docs/adr/095 "Extension points").
  */
-export const EXPORT_KINDS = ['report_csv', 'report_sheet', 'oneroster_results', 'xapi'] as const;
+/** `qa_pack`: U1-QA's quality-assurance pack (docs/adr/106), its check extended by 067_qa_exports.sql */
+export const EXPORT_KINDS = ['report_csv', 'report_sheet', 'oneroster_results', 'xapi', 'qa_pack'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
 /** The receipt of an export: what was asked and what came out (its rows and hash), never its content. */

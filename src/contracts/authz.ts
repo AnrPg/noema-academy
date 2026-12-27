@@ -286,6 +286,19 @@ const registrarOrUnit: RowRule = {
 /** S1-LRS: a counsellor or a wellbeing alert reviewer whose role reaches the learner in `learner_id` (docs/adr/097) */
 const wellbeingReviewer: RowRule = { wellbeingFor: { tenant: 'tenant_id', person: 'learner_id', action: 'wellbeing.review' } };
 
+/**
+ * Who reads a learner's grades for their record (a transcript, a degree audit: inst.record_grades, GradebookStore
+ * .recordEntries): the learner, their guardian and the office, its staff included (TRANSCRIPT_OFFICE, ADR 102): the
+ * office issues transcripts though its staff read no gradebook (grade_entries' own rule).
+ */
+export const RECORD_GRADE_READERS: RowRule = {
+  any: [
+    { self: 'learner_id' },
+    { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+    { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'staff'] } },
+  ],
+};
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
@@ -847,6 +860,11 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // a wellbeing role given or ended (phase-4 review S1-01): whoever gave or ended it tells the counsellors (or
             // the owners); it names the role, the person and the unit only
             { all: [{ is: { column: 'kind', value: 'wellbeing.role' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // credentials (docs/adr/104, 105): the office tells a holder of a credential issued to them, or revoked
+            { all: [{ is: { column: 'kind', value: 'cred.issued' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            { all: [{ is: { column: 'kind', value: 'cred.revoked' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // a learning platform registered or changed (phase-5 review S1-13): an owner tells the other owners
+            { all: [{ is: { column: 'kind', value: 'integ.lti_platform' } }, { member: { tenant: 'tenant_id', roles: ['owner'] } }] },
           ],
         },
       ],
@@ -2532,11 +2550,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'lti_platforms',
     // the staff read a platform (its addresses, never a secret): a class's teachers read its course's roster through it
     select: { member: { tenant: 'tenant_id', roles: STAFF } },
-    insert: { all: [manager('tenant_id'), { self: 'registered_by' }] },
-    update: manager('tenant_id'),
-    updateCheck: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+    // an owner alone registers or changes one: its launches sign people in (phase-5 review S1-13)
+    insert: { all: [{ member: { tenant: 'tenant_id', roles: ['owner'] } }, { self: 'registered_by' }] },
+    update: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+    updateCheck: { all: [{ member: { tenant: 'tenant_id', roles: ['owner'] } }, { self: 'registered_by' }] },
   },
-  { table: 'lti_deployments', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'lti_deployments',
+    select: manager('tenant_id'),
+    insert: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+    delete: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+  },
   {
     table: 'lti_users',
     // a person their own; a teacher of a class the learner is in now (their grades go to the platform under it)
@@ -2562,6 +2586,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { any: [manager('tenant_id'), classTeacher] },
     update: { any: [manager('tenant_id'), classTeacher] },
   },
+  // a launch: its person reads it and marks it answered; only a manager (the platform's registrar) takes it — its facts
+  // never change and the person sets only answered_at (056's column grants and trigger, phase-5 review S1-18)
   {
     table: 'lti_launches',
     select: { any: [manager('tenant_id'), { self: 'person_id' }] },
@@ -2691,13 +2717,55 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
   },
   // an issued transcript: the learner, their guardians, the office or whoever may manage enrolments in the programme's
-  // unit read it; the same staff issue it; never changed or deleted
+  // unit read it; the same staff issue it and revoke it (only the revocation's columns are granted, once: 064's
+  // trigger); never deleted (phase-5 review S1-09)
   {
     table: 'transcripts',
     select: {
       any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
     },
     insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'revoked_by' }, registrarOrUnit] },
+  },
+  // ── certificates, verifiable credentials and micro-credentials (C1-CRED, docs/adr/104, 105) ─────────────────────────
+  // a micro-credential's definition: every member reads it (what can be earned); the office, or whoever may manage
+  // enrolments in its unit, defines and changes it
+  {
+    table: 'micro_credentials',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'updated_by' }, registrarOrUnit] },
+  },
+  // an issued credential: its holder (also after leaving the institution: no membership asked), their guardians, the
+  // office or whoever may manage enrolments in the issuing unit; issued and revoked by the same staff
+  {
+    table: 'credentials',
+    select: {
+      any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
+    },
+    insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'revoked_by' }, registrarOrUnit] },
+  },
+  // an award of a micro-credential (held, issued, declined) with the evidence weighed: the learner, their guardians and
+  // the staff who award it
+  {
+    table: 'credential_awards',
+    select: {
+      any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
+    },
+    insert: { all: [{ self: 'created_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'decided_by' }, registrarOrUnit] },
+  },
+  // a wallet offer: made by the holder for themselves or by the office for them; read by the same; redeemed only through
+  // the token and credential endpoints (066's functions)
+  {
+    table: 'credential_offers',
+    select: { any: [{ self: 'person_id' }, registrar('tenant_id')] },
+    insert: { all: [{ self: 'created_by' }, { any: [{ self: 'person_id' }, registrar('tenant_id')] }] },
   },
   // the CASE identifiers of an imported outcome framework (docs/adr/094): read by every member, written by a manager
   // with the framework's import
@@ -2913,6 +2981,12 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'office_remind',
   'lti_score_claim',
   'lti_score_finish',
+  'lti_score_release',
+  // a linked course's class list that follows the platform (docs/adr/103)
+  'lti_roster_due',
+  // the automatic sweep of micro-credentials (docs/adr/104, phase-5 review S1-05)
+  'cred_sweep_claim',
+  'cred_sweep_micros',
   // a school's learning record store: the send queue (docs/adr/097)
   'lrs_enqueue',
   'lrs_claim',

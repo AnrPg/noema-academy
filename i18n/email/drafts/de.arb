@@ -66,5 +66,11 @@
   "email.notify.wellbeing.contact.subject": "Eine Einladung zum Gespräch",
   "email.notify.wellbeing.contact.body": "Die Schulberatung möchte mit dir sprechen. Öffne die App, um zu sehen, wer.",
   "email.notify.wellbeing.role.subject": "{event, select, given {Eine Rolle für Wohlbefinden wurde vergeben} ended {Eine Rolle für Wohlbefinden wurde beendet} other {Eine Rolle für Wohlbefinden hat sich geändert}}",
-  "email.notify.wellbeing.role.body": "{event, select, given {Jemand an der Schule hat eine Rolle erhalten, die Hinweise zum Wohlbefinden liest. Öffne die App, um zu sehen, wer sie wem gegeben hat.} ended {An der Schule wurde eine Rolle beendet, die Hinweise zum Wohlbefinden liest. Öffne die App, um zu sehen, wessen.} other {An der Schule hat sich eine Rolle geändert, die Hinweise zum Wohlbefinden liest. Öffne die App, um sie zu sehen.}}"
+  "email.notify.wellbeing.role.body": "{event, select, given {Jemand an der Schule hat eine Rolle erhalten, die Hinweise zum Wohlbefinden liest. Öffne die App, um zu sehen, wer sie wem gegeben hat.} ended {An der Schule wurde eine Rolle beendet, die Hinweise zum Wohlbefinden liest. Öffne die App, um zu sehen, wessen.} other {An der Schule hat sich eine Rolle geändert, die Hinweise zum Wohlbefinden liest. Öffne die App, um sie zu sehen.}}",
+  "email.notify.cred.issued.subject": "Ein neuer Nachweis für dich",
+  "email.notify.cred.issued.body": "Deine Einrichtung hat dir einen Nachweis ausgestellt. Öffne die App, um ihn anzusehen, herunterzuladen oder in deine digitale Wallet zu legen.",
+  "email.notify.cred.revoked.subject": "Ein Nachweis von dir wurde widerrufen",
+  "email.notify.cred.revoked.body": "Deine Einrichtung hat einen deiner Nachweise widerrufen. Öffne die App, um zu sehen, welchen und warum, und frag im Sekretariat, wenn du Fragen hast.",
+  "email.notify.integ.lti_platform.subject": "Eine Lernplattform wurde mit Ihrer Einrichtung verbunden",
+  "email.notify.integ.lti_platform.body": "Eine andere Inhaberin oder ein anderer Inhaber Ihrer Einrichtung hat eine Lernplattform (LMS) registriert oder geändert. Wer Noema von dort öffnet, wird angemeldet. Prüfen Sie daher in der App, ob Sie diese Plattform kennen; falls nicht, deaktivieren Sie sie."
 }

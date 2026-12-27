@@ -43,6 +43,11 @@ export interface LoginRequest {
   readonly messageHint: string | null;
   readonly clientId: string | null;
   readonly deploymentId: string | null;
+  /**
+   * LTI's client-side OIDC login (1EdTech "LTI OIDC Login with LTI Client Side postMessages"): the frame of the platform
+   * that keeps data for the tool when the browser blocks the tool's cookie in the platform's iframe (null: none offered)
+   */
+  readonly storageTarget: string | null;
 }
 
 /** The login's parameters (GET query or POST form): iss, login_hint and target_link_uri are required. */
@@ -62,6 +67,7 @@ export function loginRequest(p: URLSearchParams): LoginRequest | null {
     messageHint: opt('lti_message_hint', 4096),
     clientId: opt('client_id', 255),
     deploymentId: opt('lti_deployment_id', 255),
+    storageTarget: /^[A-Za-z0-9_-]{1,64}$/.test(p.get('lti_storage_target') ?? '') ? p.get('lti_storage_target') : null,
   };
 }
 
@@ -119,6 +125,9 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
   if (!idOk(deploymentId) || !c.deploymentIds.includes(deploymentId)) return no('deployment');
   const roles = k[C.roles];
   if (!Array.isArray(roles) || !roles.every(r => typeof r === 'string')) return no('roles');
+  // a guardian, a content developer or an administrator of the course is no one in the class (review S1-02)
+  const role = roleOfLti(roles);
+  if (role === null) return no('role_not_in_class');
   const sub = k['sub'];
   if (!idOk(sub)) return no('user');
   const link = k[C.resourceLink];
@@ -160,7 +169,7 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
       messageType,
       deploymentId,
       sub,
-      role: roleOfLti(roles),
+      role,
       roles: roles.slice(0, 50),
       name,
       email,
@@ -182,8 +191,20 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
           : null,
       deepLinking,
       returnUrl: isObj(presentation) ? httpsUrl(presentation['return_url']) : null,
+      presentation: presentationOf(
+        isObj(custom) ? custom[LTI.openParam] : undefined,
+        isObj(presentation) ? presentation['document_target'] : undefined,
+      ),
     },
   };
+}
+
+/** where a launch shows: our item's custom.noema_open (window), else the platform's document_target */
+function presentationOf(open: unknown, target: unknown): 'window' | 'iframe' | null {
+  if (open === 'window') return 'window';
+  if (target === 'window' || target === 'popup') return 'window';
+  if (target === 'iframe' || target === 'frame') return 'iframe';
+  return null;
 }
 
 /* ── the login's state ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -197,8 +218,10 @@ export interface StateClaims {
   readonly nonce: string;
   /** SHA-256 of the browser's cookie value */
   readonly binding: string;
-  /** the cookie's name suffix */
+  /** the cookie's name suffix (and the key in the platform's storage) */
   readonly cookie: string;
+  /** the platform's storage frame the binding was also put in (client-side login; null: the cookie only) */
+  readonly storage: string | null;
   readonly expiresAt: number;
 }
 
@@ -210,6 +233,7 @@ export const stateClaims = (s: StateClaims, now: number): Record<string, unknown
   n: s.nonce,
   b: s.binding,
   c: s.cookie,
+  ...(s.storage ? { st: s.storage } : {}),
   iat: Math.floor(now / 1000),
   exp: Math.floor(s.expiresAt / 1000),
 });
@@ -231,5 +255,5 @@ export function readState(claims: Claims | null, now: number): Checked<StateClai
   )
     return no('state');
   if (exp * 1000 < now) return no('state_expired');
-  return { ok: true, value: { platformId, issuer, clientId, nonce, binding, cookie, expiresAt: exp * 1000 } };
+  return { ok: true, value: { platformId, issuer, clientId, nonce, binding, cookie, storage: t('st'), expiresAt: exp * 1000 } };
 }

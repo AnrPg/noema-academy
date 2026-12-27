@@ -955,3 +955,25 @@ body.ns-on .srcdeck {
   background: var(--acc);
   box-shadow: 0 0 0 2px var(--paper);
 }
+
+/* ---------- a page for anyone (registerPage's `open`: the public check of a credential, docs/adr/103) ----------
+   The app's name alone above the page: no tabs, no buttons of the top bar, no tutor, no landscape (review 1 S2-01). */
+.ns-openname {
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 1.05rem;
+  padding-inline-start: var(--space-2);
+}
+body.ns-open :is(.ns-tabs, .ns-railme, .ns-railreport, .ns-brand, .ns-fab, .ns-land),
+body.ns-open .ns-top > :not(.ns-openname) {
+  display: none;
+}
+@media (min-width: 760px) {
+  body.ns-open .ns-top {
+    margin-inline-start: 0;
+  }
+  body.ns-open.ns-on main#ns-main {
+    max-width: 760px;
+    padding-inline: var(--space-6);
+  }
+}

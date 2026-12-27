@@ -82,6 +82,7 @@
   "inst.reports.export.kind.report_sheet": "Отчёт для таблицы",
   "inst.reports.export.kind.oneroster_results": "Результаты в OneRoster 1.2",
   "inst.reports.export.kind.xapi": "Учебные записи (xAPI)",
+  "inst.reports.export.kind.qa_pack": "Пакет для оценки качества",
   "inst.reports.export.same": "Совпадает с первой выгрузкой",
   "inst.reports.export.changed": "Данные изменились после первой выгрузки",
   "inst.reports.nav.school": "Отчёты",

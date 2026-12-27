@@ -82,6 +82,7 @@
   "inst.reports.export.kind.report_sheet": "Rapport pour un tableur",
   "inst.reports.export.kind.oneroster_results": "Résultats en OneRoster 1.2",
   "inst.reports.export.kind.xapi": "Traces d’apprentissage (xAPI)",
+  "inst.reports.export.kind.qa_pack": "Dossier d’assurance qualité",
   "inst.reports.export.same": "Identique au premier export",
   "inst.reports.export.changed": "Les données ont changé depuis le premier export",
   "inst.reports.nav.school": "Rapports",

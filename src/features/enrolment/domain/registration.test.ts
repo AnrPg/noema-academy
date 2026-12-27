@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Course, CourseSection } from '../../../contracts/programmes.ts';
+import { slotsClash, type Course, type CourseSection } from '../../../contracts/programmes.ts';
 import { capacityOf, cleanWindow, dropProblem, eligibility, type RegistrationFacts } from './registration.ts';
 import { checkPrerequisites, checkProgramme, courseEctsProblem } from './catalogue.ts';
 
@@ -13,6 +13,7 @@ const course = (id: string, code: string, over: Partial<Course> = {}): Course =>
   ects: 6,
   prerequisites: [],
   unitId: null,
+  components: [],
   status: 'active',
   updatedBy: 's',
   updatedAt: 0,
@@ -44,7 +45,7 @@ const base = (over: Partial<RegistrationFacts> = {}): RegistrationFacts => {
     completed: new Set(['co_1']),
     running: [],
     termLimit: 30,
-    seats: { places: 10, taken: 3 },
+    seats: { places: 10, taken: 3, waiting: 0 },
     policy: 'waitlist',
     overbookPercent: 10,
     waiting: false,
@@ -86,7 +87,7 @@ test('prerequisites, completion, twice, retired, not a section, the ECTS of a te
 });
 
 test('the seats: the waitlist, a hard limit, overbooking by a share of the places', () => {
-  const full = { places: 10, taken: 10 };
+  const full = { places: 10, taken: 10, waiting: 0 };
   assert.equal(eligibility(base({ seats: full })).outcome, 'waitlist');
   assert.deepEqual(rules(base({ seats: full, policy: 'hard' })), ['section_full']);
   assert.equal(eligibility(base({ seats: full, policy: 'overbook_percent' })).outcome, 'enrol');
@@ -94,6 +95,12 @@ test('the seats: the waitlist, a hard limit, overbooking by a share of the place
   assert.equal(capacityOf(10, 'overbook_percent', 500), 20, 'at most double');
   assert.equal(capacityOf(10, 'hard', 50), 10);
   assert.deepEqual(rules(base({ seats: full, window: null })), ['window_unset'], 'a refusal for a rule comes before the seats');
+  // phase-5 review S1-08: a seat freed while others wait is theirs, in line: a newcomer waits behind them
+  const freed = { places: 10, taken: 9, waiting: 1 };
+  assert.equal(eligibility(base({ seats: freed })).outcome, 'waitlist');
+  assert.equal(eligibility(base({ seats: freed })).free, 0);
+  assert.deepEqual(rules(base({ seats: freed, policy: 'hard' })), ['section_full']);
+  assert.equal(eligibility(base({ seats: { places: 10, taken: 8, waiting: 1 } })).outcome, 'enrol', 'a seat nobody waits for is free');
 });
 
 test('dropping: until dropUntil (else the close), and only a running registration', () => {
@@ -142,4 +149,17 @@ test('the catalogue: ECTS in halves, prerequisites known and without a circle, a
   assert.equal(!twice.ok && twice.rule, 'course_twice');
   assert.equal(checkProgramme({ ects: 180, maxTermEcts: 120, courses: [] }, cat).ok, false);
   assert.equal(checkProgramme({ ects: 180, maxTermEcts: 30, courses: [{ courseId: 'co_2', kind: 'compulsory' }] }, cat).ok, true);
+});
+
+test('two weekly timetables clash only on one weekday at overlapping times (review 2 S2-R2-18)', () => {
+  const mon9 = [{ weekday: 1, starts: '09:00', ends: '10:30' }];
+  assert.equal(slotsClash(mon9, [{ weekday: 1, starts: '10:00', ends: '11:00' }]), true);
+  assert.equal(slotsClash(mon9, [{ weekday: 1, starts: '10:30', ends: '12:00' }]), false, 'one ends as the other starts');
+  assert.equal(slotsClash(mon9, [{ weekday: 2, starts: '09:00', ends: '10:30' }]), false, 'another day');
+  assert.equal(
+    slotsClash([{ weekday: 3, starts: '9:00', ends: '10:00' }], [{ weekday: 3, starts: '09:30', ends: '11:00' }]),
+    true,
+    'an hour without its zero',
+  );
+  assert.equal(slotsClash([], mon9), false);
 });

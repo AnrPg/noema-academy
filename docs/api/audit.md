@@ -391,7 +391,9 @@ Output:
               "messages",
               "attendance",
               "live_answers",
-              "office_bookings"
+              "office_bookings",
+              "wallet_offers",
+              "lti_scores"
             ]
           },
           "days": {
@@ -964,7 +966,9 @@ Input:
         "messages",
         "attendance",
         "live_answers",
-        "office_bookings"
+        "office_bookings",
+        "wallet_offers",
+        "lti_scores"
       ]
     },
     "days": {
@@ -1010,7 +1014,9 @@ Output:
         "messages",
         "attendance",
         "live_answers",
-        "office_bookings"
+        "office_bookings",
+        "wallet_offers",
+        "lti_scores"
       ]
     },
     "days": {

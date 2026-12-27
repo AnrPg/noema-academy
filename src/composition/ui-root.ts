@@ -693,6 +693,16 @@ export function createApp(win: Window = window): App {
     el.ctx = shell.ctx();
     el.data = {
       model: progressModel,
+      // the person's credentials, for life (docs/adr/103): with the institutions area on and a cloud session
+      ...(instOn && cloudOf()?.session()
+        ? {
+            credentials: {
+              href: '#/credentials',
+              label: i18nRt()?.t('inst.creds.wallet.pageTitle') ?? '',
+              sub: i18nRt()?.t('inst.creds.wallet.linkSub') ?? '',
+            },
+          }
+        : {}),
       learning: learningProgressData(
         learnerUi(kind => {
           void subjects().then(subs => {
@@ -1036,17 +1046,32 @@ export function createApp(win: Window = window): App {
       // the first time: what do you want to learn, and who comes with you
       const cfg = W().NOEMA_CONFIG ?? {};
       if (cfg['onboarding'] === false || settings()['onboarded'] || !acc()) return;
-      const onb = document.createElement('noema-onboarding');
-      onb.ctx = shell.ctx();
-      onb.data = settingsData();
-      onb.addEventListener('noema-onboarded', () => {
-        shell.layer.replaceChildren();
-        shell.route();
-        setTimeout(() => react.big('hello'), 400);
-      });
-      shell.layer.replaceChildren(onb);
+      // a page for anyone (the public check a QR code leads to) shows its answer, and a space of an institution (a launch
+      // from a learning platform) its own page: the questions about My learning wait until the person goes there (review 1 S2-01)
+      if (!shell.asksFirstRun(location.hash)) {
+        const later = (): void => {
+          if (!shell.asksFirstRun(location.hash)) return;
+          removeEventListener('hashchange', later);
+          if (!settings()['onboarded']) firstRun();
+        };
+        addEventListener('hashchange', later);
+        return;
+      }
+      firstRun();
     },
   });
+  /** the first time: what do you want to learn, and who comes with you */
+  function firstRun(): void {
+    const onb = document.createElement('noema-onboarding');
+    onb.ctx = shell.ctx();
+    onb.data = settingsData();
+    onb.addEventListener('noema-onboarded', () => {
+      shell.layer.replaceChildren();
+      shell.route();
+      setTimeout(() => react.big('hello'), 400);
+    });
+    shell.layer.replaceChildren(onb);
+  }
 
   /* ---------------- the start ---------------- */
   const uiServices = (): UiServices => ({
@@ -1146,8 +1171,12 @@ export function createApp(win: Window = window): App {
       (wanted ? (await subjects(true)).find(s => s.id === wanted) : undefined) ??
       null;
     const ask = (settings()['askSubjectOnStart'] as boolean | undefined) ?? !!N.config['askSubjectOnStart'];
+    // a page for anyone (the public check a QR code leads to) or a space of an institution opens in the frame as it is:
+    // no subject picker in front of it, whatever the config says (review 1 S2-01)
+    const quiet = !meta && !shell.asksFirstRun(location.hash);
     // the frame opens on Today and needs no subject; the picker at start stays for whoever asked for it (Me › Profile)
-    const picked = (!meta && !SHELL()) || (ask && !cur.skipPicker && !url.get('subject')) ? ((await N.pickSubject?.(a.id)) ?? null) : null;
+    const picked =
+      !quiet && ((!meta && !SHELL()) || (ask && !cur.skipPicker && !url.get('subject'))) ? ((await N.pickSubject?.(a.id)) ?? null) : null;
     meta = picked ?? meta;
     // a language course (docs/LANGUAGES.md §8) always opens inside the frame, at #/lang/<course>
     const course = meta?.kind === 'language' ? meta : null;
@@ -1157,7 +1186,7 @@ export function createApp(win: Window = window): App {
     }
     // a subject's pages and a language course are the frame's whatever the config says (shell: false keeps the classic
     // screens only for a start with no subject)
-    if (SHELL() || meta) {
+    if (SHELL() || meta || quiet) {
       // a subject chosen at the start (or any subject with shell: false, which has no Today) opens on its home, not on Today
       if (meta && !course && (picked || !SHELL()) && /^#?\/?$/.test(location.hash))
         history.replaceState(history.state, '', location.pathname + location.search + '#/subject');

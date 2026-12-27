@@ -135,9 +135,10 @@ export function handleDashboardOperations(bus: OperationBus, d: DashboardDeps): 
         }),
       );
 
-      // own: the classes the person learns in
+      // own: the classes the person learns in now, and those they have grades or work in (a class left or finished
+      // with nothing of theirs is no longer theirs to read: review 1 S2-17, a university's past sections)
       const mine = (await tx.enrolment.myEnrolments(input.tenantId))
-        .filter(e => e.personId === person && e.role === 'learner' && e.classId !== null)
+        .filter(e => e.personId === person && e.role === 'learner' && e.classId !== null && (e.until === null || e.until > now))
         .map(e => e.classId as string);
       const myFacts = await tx.pending.work({
         tenantId: input.tenantId,

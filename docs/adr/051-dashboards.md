@@ -12,7 +12,8 @@ comes from, that a guardian see only what they may, and that no number stand on 
 ## Decision
 
 - **One operation, a part per role** (`report.get_dashboard`, like the board): `own` (each class the person learns
-  in), `wards` (each learner they are the guardian of), `teaching` (each class they teach; every class for a manager)
+  in now, and each with their grades or work: a class left or finished with nothing of theirs is no longer theirs to
+  read, phase 5 review 1 S2-17), `wards` (each learner they are the guardian of), `teaching` (each class they teach; every class for a manager)
   and `tenant` (a manager's, when no class is asked). A part appears only for the ways the person stands in the tenant.
 - **Tiles that name their source** (src/features/analytics/domain/dashboard.ts): each tile carries the operation and
   input that show the records behind its number (`grade.get_gradebook`, `report.get_outcome_progress`,

@@ -185,11 +185,14 @@ export const ENTRIES = [
     budgetKB: 96,
   }, // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
   { name: 'account', in: 'src/composition/account-piece.ts', kind: 'lazy', shared: 'ui', out: 'account.js', budgetKB: 64 }, // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account, from engine/src/70_account.js) on build/ui.js's Lit; loaded the first time one opens (NoemaCore.accountUi)
-  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 116 }, // (116: 112.4 KB built with phase 4's review round 2 (S3-R2-11 the phone's list of a section's pages, S3-R2-12 a screen the role can't open, S3-R2-09/10 the institution's words in every message, S3-R2-14 the head of a week's day); 112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 116 }, // (116: 112.4 KB built with phase 4's review round 2 (S3-R2-11 the phone's list of a section's pages, S3-R2-12 a screen the role can't open, S3-R2-09/10 the institution's words in every message, S3-R2-14 the head of a week's day); 112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 106: review 1 of phase 5's screens — the line of the learning platform a tab came from (S2-12), the learner's Grades and Organisation's academic pages in groups and a teacher's catalogue under Teaching (S2-16), the base of the screens shown in views (S2-19), 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
   // (reports, UI-4: the school's reports, learning across the school, course evaluations, exports and the LRS, wellbeing alerts)
+  // (prog, lms: phase 5's programmes and registration, and the learning platforms, docs/adr/103; grad, cred, qa: its
+  // graduation and transcripts, certificates and credentials with the public check and My learning's credentials, and
+  // quality assurance)
   ...[
     'tutor',
     'class',
@@ -207,6 +210,11 @@ export const ENTRIES = [
     'load',
     'exam',
     'reports',
+    'prog',
+    'lms',
+    'grad',
+    'cred',
+    'qa',
   ].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
@@ -243,7 +251,9 @@ export const ENTRIES = [
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; training,
     // 176 (166 KB built): UI-6's screens (docs/adr/098–100): the training home in three groups, the advisor's week,
     // reflecting on a lesson, insights, progress & reviews, badges, a virtual class and its debrief, the practicum,
-    // difficult conversations, observations and practice groups; every other area 64
+    // difficult conversations, observations and practice groups; cred, 80: phase 5's seven screens of credentials with the
+    // public check and My learning's credentials, and the QR encoder the PDF prints with (src/features/credentials/domain/vc/
+    // qr.ts) for the check and wallet QR codes on screen (docs/adr/103); every other area 64
     budgetKB:
       area === 'teach'
         ? 104
@@ -259,8 +269,22 @@ export const ENTRIES = [
                   ? 96
                   : area === 'training'
                     ? 176
-                    : 64,
+                    : area === 'cred'
+                      ? 80
+                      : 64,
   })),
+  // a piece of screens that are not their area's everyday ones (InstScreenDef.piece, src/ui/screens/inst/registry.ts
+  // INST_PIECES): prog-setup, the registration window and the CASE 1.1 import, set up once a term — out of build/inst-prog.js,
+  // which was at 98 % of its budget (phase-5 review 2 S2-R2-13); 48, with room under it as every area's
+  {
+    name: 'inst-prog-setup',
+    in: 'src/composition/inst-prog-setup-piece.ts',
+    kind: 'lazy',
+    shared: 'inst',
+    templates: 'collapse',
+    out: 'inst-prog-setup.js',
+    budgetKB: 48,
+  },
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 744 }, // the runtimes' checks and code for the node suites (744: the screens of a program on the learner's computer, docs/adr/084 "The screens", 733.4 KB built; 704: blender@1 and wireshark@1 in the tool catalogue with their probes' shapes, docs/adr/072 "Phase 5", 693.6 KB built; 688: desktop@1's screen and Settings › Advanced, docs/TOOL_TASKS.md §20, 684.3 KB built; 672: terminal@1's screen, ADR 072 "Phase 4b", 660.2 KB built; 656: code@1's server languages, ADR 072 "The screens", 645.6 KB built; 636, review 2 U10 of tool tasks: 629.3 KB built with round 2's screens — the stale result, the kept menu, the masked field's fallback, the published refusal — plus about 6 KB of room; 640: tool-task@1's review round 1 — the kept last result, the parts not read, the key refused, LocalStack's help, the focus and the one live region; 624: tool-task@1's screens and its course and result modules, ADR 057 "The screens"; 600: code@1's sandbox, grading, Python harness with its tracer and the SQL info, ADR 052 / 056)

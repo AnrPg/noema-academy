@@ -44,7 +44,7 @@ const ok = (cond, what) => {
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy, memoryOfficeReminders } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { OFFICE_RULES, SLOT_STATES, DAY_CLOSURES, PROFILE_LEVELS, PROFILE_PARTS } = await src('contracts/office.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 

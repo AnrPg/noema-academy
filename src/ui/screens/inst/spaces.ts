@@ -76,28 +76,37 @@ export interface SectionDef {
    */
   readonly tabs?: Readonly<Record<string, { readonly icon: IconName; readonly short?: string }>>;
   /**
-   * its sub-tabs in groups (phase 4, the mockup's Organisation: Setup · People): a picker of the group, then the group's
-   * sub-tabs only; a sub-tab no group names belongs to the first group
+   * its sub-tabs in groups (phase 4, the mockup's Organisation: Setup · People; phase 5 adds Academic, docs/adr/103, the
+   * owner's choice "Inside Organisation"): a picker of the group, then the group's sub-tabs only; a sub-tab joins the
+   * first group naming its id or its area, else the first group
    */
   readonly groups?: readonly SubGroup[];
+  /**
+   * screens this section holds for a person with none of `unless`'s roles, before their own section (review 1 S2-16: a
+   * teacher's course catalogue sits under Teaching, not in an Organisation that would hold it alone)
+   */
+  readonly lent?: { readonly ids: readonly string[]; readonly unless: readonly Role[] };
 }
 
-/** a group of a section's sub-tabs: its name (an i18n key) and its screens by id */
+/** a group of a section's sub-tabs: its name (an i18n key), its screens by id and by area */
 export interface SubGroup {
   readonly key: string;
   readonly label: string;
   readonly ids: readonly string[];
+  readonly areas?: readonly InstArea[];
 }
 
-/** the group a sub-tab belongs to (the first when no group names it) */
-export const groupOf = (groups: readonly SubGroup[], id: string): SubGroup | undefined => groups.find(g => g.ids.includes(id)) ?? groups[0];
+/** the group a sub-tab belongs to: the first naming its id, else its area, else the first group */
+export const groupOf = (groups: readonly SubGroup[], screen: Pick<InstScreenDef, 'id' | 'area'>): SubGroup | undefined =>
+  groups.find(g => g.ids.includes(screen.id)) ?? groups.find(g => g.areas?.includes(screen.area)) ?? groups[0];
 
 const today = (label = 'inst.space.sec.today'): SectionDef => ({
   key: 'today',
   icon: 'sun',
   label: { key: label },
   areas: ['home'],
-  ids: ['admin.me'],
+  // a launch from a learning platform opens here, whoever the person is (docs/adr/103)
+  ids: ['admin.me', 'lms.launch'],
   subs: ['home.overview', 'admin.me'],
 });
 const teaching: SectionDef = {
@@ -109,6 +118,7 @@ const teaching: SectionDef = {
   // opens from the Teaching page's tile (no sub-tab: the row of four stays whole on a phone)
   ids: ['course.library'],
   subs: ['teach.home', 'teach.plans', 'catalog.home', 'training.home'],
+  lent: { ids: ['prog.catalogue'], unless: ['owner', 'admin', 'staff'] },
   tabs: {
     'teach.home': { icon: 'today' },
     'teach.plans': { icon: 'edit', short: 'inst.space.tab.plans' },
@@ -145,7 +155,14 @@ const WORK_TABS: SectionDef['tabs'] = {
   'load.units': { icon: 'level', short: 'inst.space.tab.years' },
   'load.oral': { icon: 'chat', short: 'inst.space.tab.oral' },
 };
-const classes: SectionDef = { key: 'classes', icon: 'school', label: { term: 'classes' }, areas: ['class'] };
+const classes: SectionDef = {
+  key: 'classes',
+  icon: 'school',
+  label: { term: 'classes' },
+  areas: ['class'],
+  // a class's list from its learning platform (docs/adr/103)
+  ids: ['lms.classlist'],
+};
 const lessons: SectionDef = {
   key: 'lessons',
   icon: 'book',
@@ -169,7 +186,10 @@ const timetable: SectionDef = { key: 'timetable', icon: 'clock', label: { key: '
  */
 const reports: SectionDef = { key: 'reports', icon: 'star', label: { key: 'inst.space.sec.reports' }, areas: ['reports'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
-/** phase 4 (UI-4): the school's setup and its people, in the mockup's two groups of the Organisation section */
+/** phase 4 (UI-4): the school's setup and its people, in the mockup's two groups of the Organisation section; phase 5
+ * (docs/adr/103): the learning platforms join Setup, and the academic pages make two groups (review 1 S2-16: one
+ * Academic group held 12 sub-tabs): programmes and registration; graduation and credentials; quality assurance (the
+ * accreditation office's exports, a block of their own as in the mockups — review 2 S2-R2-14) */
 const ORG_SETUP = ['admin.setup', 'school.tree', 'school.calendar', 'school.brand', 'school.rooms', 'school.signin'];
 const ORG_PEOPLE = ['admin.members', 'enrol.apps', 'enrol.learners', 'school.roster'];
 /** phase-4 review S3-15: the settings and the webhooks in a group of their own, so Setup is the mockup's six */
@@ -179,14 +199,26 @@ const org: SectionDef = {
   icon: 'gear',
   label: { key: 'inst.space.sec.org' },
   ids: ORG_IDS,
-  areas: ['admin', 'school', 'enrol'],
+  areas: ['admin', 'school', 'enrol', 'prog', 'lms', 'grad', 'cred', 'qa'],
   // no list of sub-tabs: they come in the order of the nav, so "Get started" still leaves it once the setup is done
   groups: [
-    { key: 'setup', label: 'inst.space.group.setup', ids: ORG_SETUP },
+    { key: 'setup', label: 'inst.space.group.setup', ids: ORG_SETUP, areas: ['lms'] },
     { key: 'people', label: 'inst.space.group.people', ids: ORG_PEOPLE },
     { key: 'settings', label: 'inst.space.group.settings', ids: ORG_SETTINGS },
+    { key: 'programmes', label: 'inst.space.group.programmes', ids: [], areas: ['prog'] },
+    { key: 'graduation', label: 'inst.space.group.graduation', ids: [], areas: ['grad', 'cred'] },
+    { key: 'quality', label: 'inst.space.group.quality', ids: [], areas: ['qa'] },
   ],
 };
+/** a learner's registration and catalogue, their degree audit, what-if, transcript and a credential's page sit under
+ * Grades (docs/adr/103, the owner's choice "All under Grades"; their list of credentials is in My learning), in three
+ * groups of sub-tabs (review 1 S2-16: eight sub-tabs wrapped to four rows on a phone): grades, registration, my degree */
+const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.mine', 'prog.programme', 'cred.mine'];
+const LEARNER_GROUPS: readonly SubGroup[] = [
+  { key: 'marks', label: 'inst.space.group.marks', ids: [], areas: ['grades'] },
+  { key: 'registration', label: 'inst.space.group.registration', ids: ['prog.catalogue', 'prog.register'] },
+  { key: 'degree', label: 'inst.space.group.degree', ids: ['prog.mine', 'prog.programme', 'cred.mine'], areas: ['grad'] },
+];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
 /** the sections of each kind of space, in the frame's order (docs/adr/073 §Sections) */
@@ -232,14 +264,20 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     grades,
     teaching,
     messages,
-    { key: 'practice', icon: 'gear', label: { key: 'inst.space.sec.practice' }, ids: [...ORG_IDS, ...COMPLIANCE_IDS], areas: ['admin'] },
+    {
+      key: 'practice',
+      icon: 'gear',
+      label: { key: 'inst.space.sec.practice' },
+      ids: [...ORG_IDS, ...COMPLIANCE_IDS],
+      areas: ['admin', 'lms'],
+    },
   ],
   school: [
     today(),
     // a learner's week and calendar feed sit beside their classes (phase 4, docs/adr/080, 085)
-    { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable', 'reports.answer'] },
+    { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable', 'reports.answer', 'lms.classlist'] },
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign', 'load'], ids: ['exam.mine'], tabs: WORK_TABS },
-    grades,
+    { ...grades, ids: LEARNER_PROG_IDS, areas: ['grades', 'prog', 'grad'], groups: LEARNER_GROUPS },
     lessons,
     messages,
   ],
@@ -247,19 +285,29 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
   family: [
     { ...today('inst.space.sec.children'), ids: ['admin.me', 'course.timetable'] },
     lessons,
-    grades,
+    { ...grades, ids: ['cred.mine'] },
     { ...classes, icon: 'school' },
     messages,
   ],
 };
 
-/** the section of a kind of space that a screen belongs to (its own, else its parent's, else Today) */
-export function sectionOf(reg: Pick<InstRegistry, 'get'>, kind: SpaceKind, screen: InstScreenDef | undefined): SectionDef {
+/**
+ * the section of a kind of space that a screen belongs to (its own, else its parent's, else Today); with the person's
+ * roles, a section that lends a screen to people without some roles holds it first (SectionDef.lent)
+ */
+export function sectionOf(
+  reg: Pick<InstRegistry, 'get'>,
+  kind: SpaceKind,
+  screen: InstScreenDef | undefined,
+  roles?: readonly Role[],
+): SectionDef {
   const list = SECTIONS[kind];
   const seen = new Set<string>();
   for (let s = screen; s && !seen.has(s.id); s = s.parent ? reg.get(s.parent) : undefined) {
     seen.add(s.id);
     const id = s.id;
+    const lent = roles && list.find(x => x.lent?.ids.includes(id) && !roles.some(r => x.lent?.unless.includes(r)));
+    if (lent) return lent;
     const byId = list.find(x => x.ids?.includes(id));
     if (byId) return byId;
     const area = s.area;
@@ -291,10 +339,13 @@ export function spaceSections(
   if (!kind) return [];
   const out: SpaceSection[] = [];
   for (const def of SECTIONS[kind]) {
-    const mine = entries.filter(e => sectionOf(reg, kind, e) === def);
+    const mine = entries.filter(e => sectionOf(reg, kind, e, tenant.roles) === def);
     const named = (def.subs ?? [])
       .map(id => reg.get(id))
-      .filter((s): s is InstScreenDef => !!s && opens(s, tenant) && sectionOf(reg, kind, s) === def && (!s.shows || entries.includes(s)));
+      .filter(
+        (s): s is InstScreenDef =>
+          !!s && opens(s, tenant) && sectionOf(reg, kind, s, tenant.roles) === def && (!s.shows || entries.includes(s)),
+      );
     // a section's own list first, then its nav entries it does not name, each once
     const subs = def.subs ? [...named, ...mine.filter(e => !named.includes(e))] : mine;
     const first = subs[0];

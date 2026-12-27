@@ -480,5 +480,7 @@
   "inst.admin.terms.term.client": "Клиент (один)",
   "inst.admin.terms.term.clients": "Клиенты (много)",
   "inst.admin.terms.term.lesson": "Урок (один)",
-  "inst.admin.terms.term.lessons": "Уроки (много)"
+  "inst.admin.terms.term.lessons": "Уроки (много)",
+  "inst.admin.retention.cat.wallet_offers": "Предложения документов в цифровой кошелёк (дни)",
+  "inst.admin.retention.cat.lti_scores": "Оценки, отправленные в учебные платформы (дни)"
 }

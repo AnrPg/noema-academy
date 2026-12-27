@@ -1,12 +1,15 @@
 /**
  * #/inst/grades/class/:classId — a class's gradebook for its teachers and the managers (docs/adr/045): grade.get_gradebook
  * as a table (per-learner cards on a narrow screen), each category's mean and the final grade in the class's scale as the
- * server works them out; the way to record a grade, set up categories and the scale, lock a period, see outcomes.
+ * server works them out; the way to record a grade, set up categories and the scale, lock a period, see outcomes. A class
+ * linked to a learning platform has a column per piece of work it sends grades to, each cell with its mark (docs/adr/103,
+ * LtiMarks), after the final grade.
  */
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instEmpty, InstLoad, instMenu, instTip } from '../../../ui/screens/inst/kit.ts';
+import { LtiMarks, ltiStatus } from '../../integrations/ui/inst-lms-marks.ts';
 import type { WarningAction, WarningDecision } from '../../../contracts/grades.ts';
 import { bookAndTitles, gradeError, GradesScreen, linkBtn } from './inst-common.ts';
 import { classWarnings, warningCell, warningPanel, type ClassWarnings } from './inst-warn.ts';
@@ -55,6 +58,9 @@ export class GradesBook extends GradesScreen {
     }
   }
 
+  #lti = new InstLoad(this, ctx => ltiStatus(ctx, ctx.params['classId'] ?? ''));
+  #marks = new LtiMarks(this);
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
@@ -92,6 +98,7 @@ export class GradesBook extends GradesScreen {
         const warn = this.#warn.value ?? null;
         const opened = warn?.get(this.#open);
         const h = { t: (k: string, x?: MessageParams) => this.t(k, x), who: (id: string) => this.who(id) };
+        const lti = this.#lti.value ?? null;
         return html`${head}
           <div class="ia-actions gr-links">
             ${link('grades.record', 'plus', 'inst.grades.record.title')} ${link('grades.setup', 'settings', 'inst.grades.setup.short')}
@@ -121,6 +128,7 @@ export class GradesBook extends GradesScreen {
                           <th scope="col">${this.g('book.learner')}</th>
                           ${cats.map(k => html`<th scope="col">${k.name}</th>`)}
                           <th scope="col">${this.g('book.final')}</th>
+                          ${lti ? this.#marks.columns(lti).map(li => this.#marks.head(lti, li)) : nothing}
                           ${
                             warn
                               ? html`<th scope="col" class="gr-wcol">
@@ -147,6 +155,15 @@ export class GradesBook extends GradesScreen {
                                 <b>${l.finalLabel ?? '—'}</b>
                                 ${this.passPill(l.passes)}
                               </td>
+                              ${
+                                lti
+                                  ? this.#marks.columns(lti).map(li =>
+                                      this.#marks.cell(c, lti, li, l.learnerId, classId, () => {
+                                        void this.#lti.reload();
+                                      }),
+                                    )
+                                  : nothing
+                              }
                               ${
                                 warn
                                   ? html`<td data-label=${this.g('warn.column')} class="gr-wcell">
@@ -176,6 +193,15 @@ export class GradesBook extends GradesScreen {
                       : nothing
                   }`
               : html`<p class="ia-muted">${this.g('book.noLearners')}</p>`
+          }
+          ${
+            this.#lti.state.kind === 'error'
+              ? this.#marks.unread(() => {
+                  void this.#lti.reload();
+                })
+              : this.#marks.section(c, lti, classId, () => {
+                  void this.#lti.reload();
+                })
           }`;
       })}
     </section>`;

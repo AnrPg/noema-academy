@@ -188,5 +188,18 @@
   "inst.space.tab.library": "Βιβλιοθήκη",
   "inst.space.sec.workShort": "Εργασίες",
   "inst.space.group.page": "Σελίδα της ενότητας",
-  "inst.state.refused": "Αυτή η σελίδα δεν είναι ανοιχτή για τον ρόλο σου εδώ."
+  "inst.state.refused": "Αυτή η σελίδα δεν είναι ανοιχτή για τον ρόλο σου εδώ.",
+  "inst.space.group.label": "Ομάδα",
+  "inst.area.prog": "Προγράμματα και εγγραφές",
+  "inst.area.lms": "Πλατφόρμες μάθησης",
+  "inst.area.grad": "Αποφοίτηση και αναλυτικές βαθμολογίες",
+  "inst.area.cred": "Πιστοποιητικά και διαπιστευτήρια",
+  "inst.area.qa": "Διασφάλιση ποιότητας",
+  "inst.space.group.programmes": "Προγράμματα & εγγραφές",
+  "inst.space.group.graduation": "Αποφοίτηση & πιστοποιητικά",
+  "inst.space.group.marks": "Βαθμοί",
+  "inst.space.group.registration": "Εγγραφή",
+  "inst.space.group.degree": "Το πτυχίο μου",
+  "inst.views": "Προβολές",
+  "inst.space.group.quality": "Διασφάλιση ποιότητας"
 }

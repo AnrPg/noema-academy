@@ -156,5 +156,11 @@
   "inst.notify.kind.roster.attention.title": "{reason, select, failing {Die Abgleiche einer Listenquelle schlagen fehl} paused {Eine Listenquelle wurde nach mehreren Fehlschlägen angehalten} manager_left {Eine Listenquelle wurde gestoppt: Die verwaltende Person, die sie verbunden hat, ist nicht mehr da} other {Eine Listenquelle braucht eine verwaltende Person}}",
   "inst.notify.kind.roster.attention.name": "Listenquellen, die eine verwaltende Person brauchen",
   "inst.notify.kind.comm.announcement_missed.title": "Deine geplante Mitteilung wurde nicht gesendet: Ihr Zeitpunkt war vorbei. Prüfe sie und plane sie erneut.",
-  "inst.notify.kind.comm.announcement_missed.name": "Geplante Mitteilungen, die nicht rechtzeitig gesendet wurden"
+  "inst.notify.kind.comm.announcement_missed.name": "Geplante Mitteilungen, die nicht rechtzeitig gesendet wurden",
+  "inst.notify.kind.cred.issued.title": "Du hast einen neuen Nachweis",
+  "inst.notify.kind.cred.issued.name": "Zertifikate und Nachweise für dich",
+  "inst.notify.kind.cred.revoked.title": "Einer deiner Nachweise wurde widerrufen",
+  "inst.notify.kind.cred.revoked.name": "Widerrufene Nachweise",
+  "inst.notify.kind.integ.lti_platform.title": "Eine Lernplattform wurde verbunden oder geändert",
+  "inst.notify.kind.integ.lti_platform.name": "Verbundene Lernplattformen"
 }

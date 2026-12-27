@@ -49,7 +49,7 @@ const ok = (cond, what) => {
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryFiles } = await src('adapters/storage/memory-files.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { WORKLOAD_RULES, WORKLOAD_LIMITS, LOAD_MEASURES, ORAL_CHECK_STATES, ORAL_OUTCOMES } = await src('contracts/workload.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 

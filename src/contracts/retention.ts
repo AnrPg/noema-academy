@@ -184,6 +184,22 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'An office-hours booking, with its note and the reason it was cancelled, is kept, from its end, while it may be looked back on (GDPR art. 5(1)(e)).',
   },
+  {
+    id: 'wallet_offers',
+    defaultDays: 30,
+    minDays: 1,
+    maxDays: 365,
+    basis:
+      'An offer of a credential to a wallet, with the wallet’s key, is kept, counted from its redemption or else its end, only while a failed transfer may be looked into; the credential itself stays (GDPR art. 5(1)(c), 5(1)(e)).',
+  },
+  {
+    id: 'lti_scores',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis:
+      'A grade sent to a learning platform, and what the platform answered, is kept, counted from when it was sent or failed, while a teacher may check it arrived; the grade itself stays in the gradebook (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);
@@ -364,6 +380,10 @@ export const EXPORT_PARTS = [
   // C10 graduation (U1-GRAD, docs/adr/101, 102): the person's what-if scenarios and the transcripts issued to them
   'what_if_scenarios',
   'transcripts',
+  // C10 credentials (C1-CRED, docs/adr/104): the credentials issued to the person (each as its signed OpenBadgeCredential)
+  // and the awards of micro-credentials weighed for them, with the evidence
+  'credentials',
+  'credential_awards',
   // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
   // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',

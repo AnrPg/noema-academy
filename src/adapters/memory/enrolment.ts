@@ -189,6 +189,7 @@ type Life = Pick<
   | 'intakes'
   | 'intakeTaken'
   | 'lockIntakes'
+  | 'intakeSeats'
   | 'submitApplication'
   | 'application'
   | 'applications'
@@ -252,6 +253,27 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
   const holds = (tenant: string): boolean => f.holds(tenant);
   const fresh = (e: Enrolment): Enrolment => withUnit(db, e);
 
+  /** inst.intake_taken: running learner enrolments in the intake's class or unit, and offers still open at `now` */
+  const takenOf = (tenantId: string, intakeId: string, now: number): number => {
+    const i = db.t.intakes.get(intakeId);
+    if (!holds(tenantId) || !i || i.tenantId !== tenantId) return 0;
+    const unit = classUnit(db, tenantId, i.classId, i.unitId);
+    const below = new Set(i.classId === null && unit ? descendantsOf(db, tenantId, unit).map(s => s.unitId) : []);
+    const enrolled = db.t.enrolments.filter(
+      e =>
+        e.tenantId === tenantId &&
+        running(e) &&
+        (i.classId !== null ? e.classId === i.classId : below.has(classUnit(db, tenantId, e.classId, e.unitId) ?? '')),
+    ).length;
+    const offered = [...db.t.applications.values()].filter(
+      a =>
+        a.tenantId === tenantId &&
+        a.intakeId === intakeId &&
+        a.status === 'offered' &&
+        (a.offerExpiresAt === null || a.offerExpiresAt > now),
+    ).length;
+    return enrolled + offered;
+  };
   return {
     enrolmentsOf(tenantId, personId) {
       return Promise.resolve(
@@ -334,10 +356,10 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
           : null,
       );
     },
-    intakes(tenantId) {
+    intakes(tenantId, ids) {
       return Promise.resolve(
         [...db.t.intakes.values()]
-          .filter(i => i.tenantId === tenantId && rowAllowed(P.intake.select, intakeRow(i), f))
+          .filter(i => i.tenantId === tenantId && (!ids || ids.includes(i.id)) && rowAllowed(P.intake.select, intakeRow(i), f))
           .map(i => ({ ...i, unitId: classUnit(db, tenantId, i.classId, i.unitId) }))
           .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
       );
@@ -346,25 +368,25 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
     lockIntakes() {
       return Promise.resolve();
     },
+    intakeSeats(tenantId, intakeIds, now) {
+      return Promise.resolve(
+        [...new Set(intakeIds)].sort().map(intakeId => ({
+          intakeId,
+          taken: takenOf(tenantId, intakeId, now),
+          waiting: holds(tenantId)
+            ? [...db.t.applications.values()].filter(
+                a =>
+                  a.tenantId === tenantId &&
+                  a.intakeId === intakeId &&
+                  a.kind === 'registration' &&
+                  (a.status === 'waitlisted' || a.status === 'submitted'),
+              ).length
+            : 0,
+        })),
+      );
+    },
     intakeTaken(tenantId, intakeId, now) {
-      const i = db.t.intakes.get(intakeId);
-      if (!holds(tenantId) || !i || i.tenantId !== tenantId) return Promise.resolve(0);
-      const unit = classUnit(db, tenantId, i.classId, i.unitId);
-      const below = new Set(i.classId === null && unit ? descendantsOf(db, tenantId, unit).map(s => s.unitId) : []);
-      const enrolled = db.t.enrolments.filter(
-        e =>
-          e.tenantId === tenantId &&
-          running(e) &&
-          (i.classId !== null ? e.classId === i.classId : below.has(classUnit(db, tenantId, e.classId, e.unitId) ?? '')),
-      ).length;
-      const offered = [...db.t.applications.values()].filter(
-        a =>
-          a.tenantId === tenantId &&
-          a.intakeId === intakeId &&
-          a.status === 'offered' &&
-          (a.offerExpiresAt === null || a.offerExpiresAt > now),
-      ).length;
-      return Promise.resolve(enrolled + offered);
+      return Promise.resolve(takenOf(tenantId, intakeId, now));
     },
     submitApplication(a) {
       // inst.submit_application (security definer): anyone signed in, to an open intake of an active tenant
@@ -400,6 +422,7 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
               a.tenantId === tenantId &&
               rowAllowed(P.app.select, appRow(a), f) &&
               (!filter.intakeId || a.intakeId === filter.intakeId) &&
+              (!filter.intakeIds || filter.intakeIds.includes(a.intakeId)) &&
               (!filter.status || a.status === filter.status) &&
               (!filter.mine || a.applicantId === person),
           )

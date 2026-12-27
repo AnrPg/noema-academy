@@ -1,0 +1,351 @@
+{
+  "@@locale": "en",
+  "inst.quality.nav.run": "QA exports",
+  "@inst.quality.nav.run": {
+    "description": "Organisation › Academic: nav label of running quality-assurance exports"
+  },
+  "inst.quality.nav.templates": "QA templates",
+  "@inst.quality.nav.templates": {
+    "description": "Organisation › Academic: nav label of the quality-assurance templates"
+  },
+  "inst.quality.run.title": "Quality-assurance export",
+  "@inst.quality.run.title": {
+    "description": "Heading and screen name: run a programme’s quality-assurance export"
+  },
+  "inst.quality.templates.title": "Quality-assurance templates",
+  "@inst.quality.templates.title": {
+    "description": "Heading and screen name: the catalogue of quality-assurance templates"
+  },
+  "inst.quality.run.templates": "Templates",
+  "@inst.quality.run.templates": {
+    "description": "Link from the export page to the templates"
+  },
+  "inst.quality.view.steps": "Steps with a gap check",
+  "@inst.quality.view.steps": {
+    "description": "View toggle (export: steps with a gap check)"
+  },
+  "inst.quality.view.preview": "Run with a preview",
+  "@inst.quality.view.preview": {
+    "description": "View toggle (export: every figure before exporting)"
+  },
+  "inst.quality.view.history": "History",
+  "@inst.quality.view.history": {
+    "description": "View toggle (export: every export with its checksum)"
+  },
+  "inst.quality.missing.programme": "There’s no active programme to report on yet.",
+  "@inst.quality.missing.programme": {
+    "description": "Export: no programme exists"
+  },
+  "inst.quality.missing.programmeLink": "Set up a programme",
+  "@inst.quality.missing.programmeLink": {
+    "description": "Export: link to the programmes"
+  },
+  "inst.quality.missing.terms": "Your calendar has no terms yet: a pack covers whole terms.",
+  "@inst.quality.missing.terms": {
+    "description": "Export: the calendar has no terms"
+  },
+  "inst.quality.missing.termsLink": "Add terms to the calendar",
+  "@inst.quality.missing.termsLink": {
+    "description": "Export: link to the calendar"
+  },
+  "inst.quality.choose.template": "Template",
+  "@inst.quality.choose.template": {
+    "description": "Export form: the template"
+  },
+  "inst.quality.choose.programme": "Programme",
+  "@inst.quality.choose.programme": {
+    "description": "Export form: the programme"
+  },
+  "inst.quality.choose.terms": "Terms",
+  "@inst.quality.choose.terms": {
+    "description": "Export form: the terms covered"
+  },
+  "inst.quality.choose.asOf": "As of",
+  "@inst.quality.choose.asOf": {
+    "description": "Export form: the day the figures are taken on"
+  },
+  "inst.quality.choose.asOfTip": "Nothing recorded after this day counts, so the same choice always gives the same pack. It can’t be in the future.",
+  "@inst.quality.choose.asOfTip": {
+    "description": "Export form: what the as-of day means"
+  },
+  "inst.quality.choose.pickTerm": "Pick at least one term.",
+  "@inst.quality.choose.pickTerm": {
+    "description": "Export form: no term ticked"
+  },
+  "inst.quality.step.label": "Steps of the export",
+  "@inst.quality.step.label": {
+    "description": "Screen-reader name of the row of steps"
+  },
+  "inst.quality.step.n": "{n}. {name}",
+  "@inst.quality.step.n": {
+    "description": "One step: its number and name"
+  },
+  "inst.quality.step.choose": "Choose",
+  "@inst.quality.step.choose": {
+    "description": "Step 1: choose what to export"
+  },
+  "inst.quality.step.check": "Check gaps",
+  "@inst.quality.step.check": {
+    "description": "Step 2: check the gaps"
+  },
+  "inst.quality.step.export": "Export",
+  "@inst.quality.step.export": {
+    "description": "Step 3: export"
+  },
+  "inst.quality.step.back": "Back",
+  "@inst.quality.step.back": {
+    "description": "Button: back to the choice"
+  },
+  "inst.quality.check.run": "Check gaps",
+  "@inst.quality.check.run": {
+    "description": "Button: read the pack and its gaps"
+  },
+  "inst.quality.count.ok": "{n, plural, one {# has a value} other {# have a value}}",
+  "@inst.quality.count.ok": {
+    "description": "How many fields have a value"
+  },
+  "inst.quality.count.suppressed": "{n, plural, one {# hidden} other {# hidden}}",
+  "@inst.quality.count.suppressed": {
+    "description": "How many fields are hidden (too few people)"
+  },
+  "inst.quality.count.gaps": "{n, plural, one {# gap} other {# gaps}}",
+  "@inst.quality.count.gaps": {
+    "description": "How many fields have no value"
+  },
+  "inst.quality.count.fields": "{n, plural, one {# field} other {# fields}}",
+  "@inst.quality.count.fields": {
+    "description": "How many fields a template or a pack has"
+  },
+  "inst.quality.check.required": "{n, plural, one {# required field has no value. You can still export: it goes into gaps.csv.} other {# required fields have no value. You can still export: they go into gaps.csv.}}",
+  "@inst.quality.check.required": {
+    "description": "Gap check: required fields with no value"
+  },
+  "inst.quality.check.optionalOnly": "Only optional fields have no value.",
+  "@inst.quality.check.optionalOnly": {
+    "description": "Gap check: every gap is optional"
+  },
+  "inst.quality.check.gapsTip": "A gap is a figure the app can’t give: nothing recorded yet, its feature switched off, or one the institution writes itself. A figure about fewer than {n, plural, one {# person} other {# people}} is hidden, never sent.",
+  "@inst.quality.check.gapsTip": {
+    "description": "Gap check: what a gap is; n is the minimum group"
+  },
+  "inst.quality.check.none": "No gaps: every field has a value.",
+  "@inst.quality.check.none": {
+    "description": "Gap check: nothing missing"
+  },
+  "inst.quality.gap.required": "Required",
+  "@inst.quality.gap.required": {
+    "description": "A field the standard requires"
+  },
+  "inst.quality.gap.optional": "Optional",
+  "@inst.quality.gap.optional": {
+    "description": "A field the standard doesn’t require"
+  },
+  "inst.quality.gap.fix": "Fix it",
+  "@inst.quality.gap.fix": {
+    "description": "Link to the screen where a gap’s data is kept"
+  },
+  "inst.quality.export.run": "Export",
+  "@inst.quality.export.run": {
+    "description": "Button: export the pack"
+  },
+  "inst.quality.export.anyway": "Export with gaps",
+  "@inst.quality.export.anyway": {
+    "description": "Button: export although required fields have no value"
+  },
+  "inst.quality.export.none": "Nothing exported yet.",
+  "@inst.quality.export.none": {
+    "description": "Export step before any export"
+  },
+  "inst.quality.export.queued": "Waiting to start…",
+  "@inst.quality.export.queued": {
+    "description": "Export job: queued"
+  },
+  "inst.quality.export.running": "Making the pack…",
+  "@inst.quality.export.running": {
+    "description": "Export job: running"
+  },
+  "inst.quality.export.failed": "The export didn’t finish.",
+  "@inst.quality.export.failed": {
+    "description": "Export job: failed"
+  },
+  "inst.quality.export.retry": "Try again",
+  "@inst.quality.export.retry": {
+    "description": "Button after a failed export"
+  },
+  "inst.quality.export.done": "Exported. The pack is kept in the history.",
+  "@inst.quality.export.done": {
+    "description": "Export finished"
+  },
+  "inst.quality.export.checksum": "Checksum",
+  "@inst.quality.export.checksum": {
+    "description": "The pack’s checksum (SHA-256)"
+  },
+  "inst.quality.export.checksumTip": "The SHA-256 of manifest.json, which lists every other file’s own. The same choice on the same data always gives the same checksum, so anyone can tell the pack hasn’t changed.",
+  "@inst.quality.export.checksumTip": {
+    "description": "What the checksum proves"
+  },
+  "inst.quality.export.another": "New export",
+  "@inst.quality.export.another": {
+    "description": "Button: start another export"
+  },
+  "inst.quality.export.files": "Files of the pack",
+  "@inst.quality.export.files": {
+    "description": "Screen-reader name of the list of files"
+  },
+  "inst.quality.export.save": "Save {name}",
+  "@inst.quality.export.save": {
+    "description": "Button: save one file of the pack"
+  },
+  "inst.quality.field.name": "Field",
+  "@inst.quality.field.name": {
+    "description": "Preview table: the field"
+  },
+  "inst.quality.field.value": "Value",
+  "@inst.quality.field.value": {
+    "description": "Preview table: the value"
+  },
+  "inst.quality.field.state": "State",
+  "@inst.quality.field.state": {
+    "description": "Preview table: has a value, hidden or a gap"
+  },
+  "inst.quality.preview.checksum": "The export will have the checksum",
+  "@inst.quality.preview.checksum": {
+    "description": "Preview: the checksum the export will have"
+  },
+  "inst.quality.history.recent": "Recent exports",
+  "@inst.quality.history.recent": {
+    "description": "Preview view: heading of the last exports"
+  },
+  "inst.quality.history.lead": "Every export, with the checksum that proves it.",
+  "@inst.quality.history.lead": {
+    "description": "History: lead"
+  },
+  "inst.quality.history.tip": "Only the checksum is kept, never the figures. Make it again rebuilds the pack from the same choice and tells you whether the bytes came out the same.",
+  "@inst.quality.history.tip": {
+    "description": "History: what is kept and what making again does"
+  },
+  "inst.quality.history.none": "No exports yet.",
+  "@inst.quality.history.none": {
+    "description": "History: empty"
+  },
+  "inst.quality.history.when": "When",
+  "@inst.quality.history.when": {
+    "description": "History table: when it was exported"
+  },
+  "inst.quality.history.what": "Pack",
+  "@inst.quality.history.what": {
+    "description": "History table: template, programme, terms"
+  },
+  "inst.quality.history.actions": "Actions",
+  "@inst.quality.history.actions": {
+    "description": "History table: screen-reader name of the actions column"
+  },
+  "inst.quality.history.asOf": "as of {day}",
+  "@inst.quality.history.asOf": {
+    "description": "History: the as-of day"
+  },
+  "inst.quality.history.same": "Same bytes",
+  "@inst.quality.history.same": {
+    "description": "History: made again, identical"
+  },
+  "inst.quality.history.changed": "Changed since",
+  "@inst.quality.history.changed": {
+    "description": "History: made again, different (data changed before the as-of day)"
+  },
+  "inst.quality.history.remake": "Make it again",
+  "@inst.quality.history.remake": {
+    "description": "Button: rebuild an export and compare"
+  },
+  "inst.quality.history.again": "Run with this",
+  "@inst.quality.history.again": {
+    "description": "Button: start a new export with the same choice"
+  },
+  "inst.quality.templates.run": "Run an export",
+  "@inst.quality.templates.run": {
+    "description": "Link from the templates to the export"
+  },
+  "inst.quality.templates.lead": "Each template is a plugin for one standard: it says which figures a pack holds.",
+  "@inst.quality.templates.lead": {
+    "description": "Templates: lead"
+  },
+  "inst.quality.templates.tip": "Templates come with the app and are versioned: an export names the version it used, so a pack made again comes out the same. There’s nothing to install.",
+  "@inst.quality.templates.tip": {
+    "description": "Templates: built in and versioned"
+  },
+  "inst.quality.templates.find": "Find a template",
+  "@inst.quality.templates.find": {
+    "description": "Templates: search field"
+  },
+  "inst.quality.templates.builtIn": "Built in",
+  "@inst.quality.templates.builtIn": {
+    "description": "Templates: chip, comes with the app"
+  },
+  "inst.quality.templates.sections": "{n, plural, one {# section} other {# sections}}",
+  "@inst.quality.templates.sections": {
+    "description": "How many sections a template has"
+  },
+  "inst.quality.templates.ready": "Figures from the app: {n} of {total}",
+  "@inst.quality.templates.ready": {
+    "description": "Templates: how many figures come from the app today"
+  },
+  "inst.quality.templates.noMatch": "No template matches.",
+  "@inst.quality.templates.noMatch": {
+    "description": "Templates: search found nothing"
+  },
+  "inst.quality.templates.use": "Export with it",
+  "@inst.quality.templates.use": {
+    "description": "Button: run an export with this template"
+  },
+  "inst.quality.templates.version": "Version {version}",
+  "@inst.quality.templates.version": {
+    "description": "Templates: the template’s version"
+  },
+  "inst.quality.templates.standard": "The standard: {name} {version}",
+  "@inst.quality.templates.standard": {
+    "description": "Templates: link to the standard"
+  },
+  "inst.quality.templates.available": "From the app",
+  "@inst.quality.templates.available": {
+    "description": "Templates: the field’s source is on"
+  },
+  "inst.quality.templates.learners": "Counts people",
+  "@inst.quality.templates.learners": {
+    "description": "Templates: the field counts learners"
+  },
+  "inst.quality.templates.learnersTip": "About fewer than {n, plural, one {# person} other {# people}}, this figure is hidden and never sent.",
+  "@inst.quality.templates.learnersTip": {
+    "description": "Templates: the minimum group"
+  },
+  "inst.quality.manualField": "Written by you: {name}",
+  "@inst.quality.manualField": {
+    "description": "A field the institution writes itself; name is the field’s key"
+  },
+  "inst.quality.ects": "{n} ECTS",
+  "@inst.quality.ects": {
+    "description": "A number of ECTS credits; n is already formatted"
+  },
+  "inst.quality.months": "{n, plural, one {# month} other {# months}}",
+  "@inst.quality.months": {
+    "description": "A number of months"
+  },
+  "inst.quality.likert": "{n} of 5",
+  "@inst.quality.likert": {
+    "description": "A mean on a 1–5 scale; n is already formatted"
+  },
+  "inst.quality.yes": "Yes",
+  "@inst.quality.yes": {
+    "description": "A yes-or-no figure: yes"
+  },
+  "inst.quality.no": "No",
+  "@inst.quality.no": {
+    "description": "A yes-or-no figure: no"
+  },
+  "inst.quality.bin": "{from}–{to}: {n}",
+  "@inst.quality.bin": {
+    "description": "One bin of a distribution"
+  },
+  "inst.quality.checksumFull": "Checksum {sum}",
+  "@inst.quality.checksumFull": {
+    "description": "Screen-reader name of a short checksum"
+  }
+}

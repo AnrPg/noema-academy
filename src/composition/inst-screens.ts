@@ -19,6 +19,11 @@ import { COMM_SCREENS } from '../features/communication/ui/inst-comm.ts';
 import { LOAD_SCREENS } from '../features/assignments/ui/inst-load.ts';
 import { EXAM_SCREENS } from '../features/assessment/ui/inst.ts';
 import { REPORTS_SCREENS } from '../features/analytics/ui/inst.ts';
+import { PROG_SCREENS } from '../features/enrolment/ui/prog-inst.ts';
+import { LMS_SCREENS } from '../features/integrations/ui/inst.ts';
+import { GRAD_SCREENS } from '../features/credentials/ui/grad-inst.ts';
+import { CRED_SCREENS } from '../features/credentials/ui/cred-inst.ts';
+import { QA_SCREENS } from '../features/analytics/ui/qa-inst.ts';
 
 export const INST_MODULES = [
   HOME_SCREENS,
@@ -38,6 +43,11 @@ export const INST_MODULES = [
   LOAD_SCREENS,
   EXAM_SCREENS,
   REPORTS_SCREENS,
+  PROG_SCREENS,
+  LMS_SCREENS,
+  GRAD_SCREENS,
+  CRED_SCREENS,
+  QA_SCREENS,
 ] as const;
 
 export const instScreens = (): InstRegistry => instRegistry(INST_MODULES);

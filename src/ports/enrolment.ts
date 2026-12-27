@@ -85,8 +85,8 @@ export interface EnrolmentStore {
   /** Keep an intake: a new one (`expected` 0) or a change of one at revision `expected` (false: stale or not allowed). */
   saveIntake(i: Intake, expected: number): Promise<boolean>;
   intake(tenantId: string, id: string): Promise<Intake | null>;
-  /** The tenant's intakes: every one for a member; the open ones for anyone signed in. */
-  intakes(tenantId: string): Promise<readonly Intake[]>;
+  /** The tenant's intakes (those named, or all): every one for a member; the open ones for anyone signed in. */
+  intakes(tenantId: string, ids?: readonly string[]): Promise<readonly Intake[]>;
   /**
    * The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`. A
    * count alone takes no lock (review S2-R2-07: the office's list of intakes waits behind no offer); a path that offers
@@ -99,13 +99,29 @@ export interface EnrolmentStore {
    * offers made at once never take the same last place, and two that lock several never wait for each other in a circle.
    */
   lockIntakes(tenantId: string, intakeIds: readonly string[]): Promise<void>;
+  /**
+   * The seats of each of these intakes in one read (phase-5 review S1-10): the places taken, as intakeTaken, and how many
+   * learners wait in its registration line (applications of kind registration waitlisted or submitted; S1-08), which any
+   * active member may know (a learner reads none of the others' applications); by intake id, an unknown one 0 and 0.
+   */
+  intakeSeats(
+    tenantId: string,
+    intakeIds: readonly string[],
+    now: number,
+  ): Promise<readonly { readonly intakeId: string; readonly taken: number; readonly waiting: number }[]>;
   /** Apply as the person (who need not be a member): 'closed' when the intake does not take applications. */
   submitApplication(a: Application): Promise<'ok' | 'closed'>;
   application(tenantId: string, id: string): Promise<Application | null>;
   /** The applications the asker may see, oldest first. */
   applications(
     tenantId: string,
-    filter: { readonly intakeId?: string; readonly status?: ApplicationStatus; readonly mine?: boolean },
+    filter: {
+      readonly intakeId?: string;
+      /** of any of these intakes (phase-5 review S1-10: a page of sections in one read) */
+      readonly intakeIds?: readonly string[];
+      readonly status?: ApplicationStatus;
+      readonly mine?: boolean;
+    },
   ): Promise<readonly Application[]>;
   saveApplication(a: Application, expected: number): Promise<boolean>;
 

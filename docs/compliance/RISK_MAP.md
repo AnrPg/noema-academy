@@ -74,6 +74,8 @@ tasks here in the same way before it closes.
 | U1-LTI | no AI system | yes | medium | P33, P10 |
 | U1-PROG | no AI system | yes | low | P37, P20 |
 | U1-GRAD | no AI system | yes | medium | P38, P37, P10 |
+| C1-CRED | no AI system | yes | medium | P39, P38, P37, P10 |
+| U1-QA | no AI system | yes | low | P34, P37, P10 |
 | S1-REP | no AI system | yes | medium | P34 |
 | LX-INST | no AI system | yes | medium | P35 |
 | S1-LRS | high-risk | yes | high | P36 |
@@ -575,9 +577,11 @@ tasks here in the same way before it closes.
 - **Risk:** medium. A forged or replayed launch signing someone in, or making them a manager; a platform naming someone
   else's address to take over their account; grades leaving to the wrong course or person. Every launch's signature,
   issuer, audience, deployment, nonce and time are checked, a nonce is used once, the state is bound to the browser; an
-  address is trusted only on a domain the school proved, otherwise the account is the platform's own; nobody becomes a
+  address is trusted only on a domain the school proved, otherwise the account is the platform's own; even there it
+  never stands for an account with a password or another sign-in (phase-5 review S1-13); nobody becomes a
   manager through LTI; scores leave only when a teacher asks, only for learners linked to that course's platform.
-- **Oversight:** a manager registers each platform and its deployments and can switch LTI off; teachers decide what is
+- **Oversight:** an owner registers each platform and its deployments (the other owners are notified) and a manager can
+  switch LTI off; teachers decide what is
   deep-linked and when grades are sent; every change and refusal is in the audit log.
 
 ### U1-PROG
@@ -609,6 +613,35 @@ tasks here in the same way before it closes.
   gradebook.
 - **Oversight:** the office writes and publishes the rules (a version is frozen once published); a manager issues
   transcripts and sees, before issuing, who met the rule and who did not; every change and refusal is in the audit log.
+
+### C1-CRED
+
+- **AI Act:** no AI system. Certificates, micro-credentials, wallet offers, revocation and the public check (ADR 104, 105;
+  codes Η4–Η7) follow criteria the institution wrote (learning outcomes, courses, grades) checked by fixed rules; a
+  micro-credential set to be awarded automatically issues only when every criterion is met, and nothing is predicted,
+  ranked or inferred by a model.
+- **Personal data:** yes. The credentials issued to a learner, their awards and the evidence read for them (P10, P31,
+  P37), their wallet offers (P39); a stranger who checks sees the holder's initials only.
+- **Risk:** medium. A credential speaks for a learner to third parties: a forged, wrongly issued or wrongly revoked one
+  matters. Credentials are signed and checkable by anyone with the institution's public key; a revocation is final,
+  carries a reason and is seen within five minutes; the public answer gives minimal data.
+- **Oversight:** the office defines micro-credentials and chooses how they are awarded (by a person, after a person's
+  review, or automatically); a person issues certificates and revokes; agents need approval to award, issue or revoke;
+  every change and refusal is in the audit log.
+
+### U1-QA
+
+- **AI Act:** no AI system. A programme's quality-assurance pack (ADR 106; code Κ4) fills a template's fields (ESG 2015,
+  HAHE's, or a plugin a deployment adds) with counts, shares and means worked out by fixed rules from the school's reports,
+  programmes, registrations, grades and graduation; nothing is generated, predicted, ranked or inferred by a model.
+- **Personal data:** yes, read but not kept. The pack aggregates learners' programmes and registrations (P37), grades (P10)
+  and the school's reports and evaluations (P34) and keeps only numbers past the minimum group of five; its receipt names
+  who made it, as S1-REP's export receipts do (P34).
+- **Risk:** low. A learner recognised in a small cohort, or a teacher ranked through a field. Fields about fewer than five
+  learners are suppressed and marked; teachers appear only as a count, never ranked; only managers make a pack, so the same
+  request gives the same bytes, and the manifest's checksums prove it.
+- **Oversight:** a manager previews the pack and its gap check (fields with no data, switched off or to fill by hand) before
+  making it; every pack and refusal is in the audit log.
 
 ### S1-REP
 

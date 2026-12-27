@@ -44,7 +44,7 @@ const ok = (cond, what) => {
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { ringSigner, ephemeralSigningKeys } = await src('adapters/signer/ed25519.ts');
   const { pdfPrinter } = await src('adapters/pdf/pdf.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { GRAD_RULES, TRANSCRIPT_WORDS } = await src('contracts/graduation.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 
@@ -69,7 +69,14 @@ const ok = (cond, what) => {
   handleSchoolOperations(bus, { ...deps, random, dns: fixedDns() });
   const signer = ringSigner(await ephemeralSigningKeys());
   const words = { en: JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/inst-cred/en.arb'), 'utf8')) };
-  handleGraduationOperations(bus, { ...deps, signer, printer: pdfPrinter(), words, checkBase: 'https://noema.test/#/check/' });
+  handleGraduationOperations(bus, {
+    ...deps,
+    signer,
+    printer: pdfPrinter(),
+    words,
+    checkBase: 'https://noema.test/#/check/',
+    apiBase: 'https://api.noema.test',
+  });
 
   const who = id => ({ principal: { id, kind: 'person', scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
@@ -503,8 +510,22 @@ const ok = (cond, what) => {
     'a learner issues none',
   );
   ok(
-    code(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 's')) === 'auth.forbidden',
-    'nor the staff',
+    code(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 't')) === 'auth.forbidden',
+    'nor a teacher',
+  );
+  // the office's staff (the owner's pending decision; ADR 102 "The office's staff issue")
+  const spv = data(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, personId: 'l' }, 's'))?.transcript;
+  ok(
+    spv?.preview === true && JSON.stringify(spv.snapshot) === JSON.stringify(pv.transcript.snapshot),
+    'the office’s staff preview l’s transcript: the same record, its grades read (inst.record_grades)',
+  );
+  ok(
+    code(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, personId: 'l' }, 't')) === 'auth.forbidden',
+    'a teacher previews no learner’s',
+  );
+  ok(
+    data(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, batch: true }, 's'))?.batch?.length === 3,
+    'the staff get the office’s batch list',
   );
   const onlyMet = data(
     await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l', 'm'], language: 'en', onlyMet: true }, 'o'),
@@ -515,9 +536,19 @@ const ok = (cond, what) => {
   );
   const iss = data(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 'o'));
   const t1 = iss?.transcripts?.[0];
+  const t1kept = (await store.transact('o', tx => tx.graduation.transcripts(tenantId, { ids: [t1?.id ?? ''] })))[0];
   ok(
-    t1?.id && t1.kid && t1.pdf && t1.digest === pv.transcript.digest,
-    'a manager issues l’s transcript, signed; its snapshot is the preview’s (TranscriptIssued)',
+    t1?.id &&
+      t1.kid &&
+      t1.pdf &&
+      JSON.stringify({ ...t1kept?.snapshot, status: null }) === JSON.stringify(pv.transcript.snapshot) &&
+      t1.digest !== pv.transcript.digest,
+    'a manager issues l’s transcript, signed; its snapshot is the preview’s with its status entry (TranscriptIssued)',
+  );
+  ok(
+    t1kept?.snapshot.status?.statusListCredential === `https://api.noema.test/cred/v1/status/${tenantId}/${t1kept.status.list}` &&
+      t1kept.snapshot.status.statusListIndex === t1kept.status.index,
+    'S1-09: the signed snapshot names its place in the institution’s status list',
   );
   const again = data(await run('cred.preview_transcript', { tenantId, transcriptId: t1.id, pdf: true }, 'o'))?.transcript;
   ok(
@@ -555,17 +586,88 @@ const ok = (cond, what) => {
   ok(!(await signer.verify(tenantId, new TextEncoder().encode(signingInput(kept.digest)), forged)), 'a changed signature does not verify');
   // no key: refused, nothing written
   const bus2 = createOperationBus({ registry, clock: { now: clock }, newId: () => `op${++n}` });
-  handleGraduationOperations(bus2, { ...deps, signer: null, printer: pdfPrinter(), words, checkBase: 'x/' });
+  handleGraduationOperations(bus2, {
+    ...deps,
+    signer: null,
+    printer: pdfPrinter(),
+    words,
+    checkBase: 'x/',
+    apiBase: 'https://api.noema.test',
+  });
   const nokey = await bus2.call('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, who('o'));
   ok(
     !nokey.ok && nokey.error.code === 'dependency.unavailable' && nokey.error.params.rule === 'no_signing_key',
     'no signing key: dependency.unavailable (no_signing_key)',
   );
 
+  /* 8b · revocation (review 1, S1-09) */
+  const t2 = data(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 'o'))
+    ?.transcripts?.[0];
+  const t2kept = (await store.transact('o', tx => tx.graduation.transcripts(tenantId, { ids: [t2?.id ?? ''] })))[0];
+  ok(
+    t2kept && `${t2kept.status.list}:${t2kept.status.index}` !== `${t1kept.status.list}:${t1kept.status.index}`,
+    'S1-09: each transcript its own place',
+  );
+  const rv = { tenantId, transcriptId: t1.id, reason: 'replaced', supersededBy: t2?.id, note: 'a grade corrected' };
+  ok(code(await run('cred.revoke_transcript', rv, 'l')) === 'auth.forbidden', 'S1-09: a learner revokes none');
+  ok(code(await run('cred.revoke_transcript', rv, 's')) === 'auth.forbidden', 'S1-09: nor the staff');
+  ok(
+    why(await run('cred.revoke_transcript', { ...rv, supersededBy: 'tr_nosuchone' }, 'o')) === 'supersede_unknown',
+    'S1-09: the replacement must be a transcript of the learner',
+  );
+  const revoked = data(await run('cred.revoke_transcript', rv, 'o'));
+  ok(revoked?.transcriptId === t1.id && revoked.supersededBy === t2?.id && revoked.visibleBy, 'S1-09: the office revokes it, replaced');
+  ok(why(await run('cred.revoke_transcript', rv, 'o')) === 'already_revoked', 'S1-09: once');
+  ok(
+    why(await run('cred.revoke_transcript', { tenantId, transcriptId: t2.id, reason: 'replaced', supersededBy: t1.id }, 'o')) ===
+      'supersede_unknown',
+    'S1-09: a revoked transcript replaces nothing',
+  );
+  const facts = await store.transact('nobody', tx => tx.credentials.publicFacts(t1.id));
+  const bits = await store.transact('nobody', tx => tx.credentials.revokedIndexes(tenantId, t1kept.status.list));
+  ok(
+    facts?.revokedAt === now && facts.revokeReason === 'replaced' && facts.supersededBy === t2.id && bits?.includes(t1kept.status.index),
+    'S1-09: its check page answers revoked and replaced; its bit is set in the status list',
+  );
+  const listed = data(await run('cred.preview_transcript', { tenantId, personId: 'l' }, 'g'))?.issued ?? [];
+  ok(
+    listed.find(t => t.id === t1.id)?.revokeReason === 'replaced' && !listed.find(t => t.id === t2.id)?.revokedAt,
+    'S1-09: the list shows which is revoked',
+  );
+  // docs/adr/102: the learner's own transcripts for life, in My credentials (no institution named, none needed)
+  const mineT = data(await run('cred.preview_transcript', { mine: true }, 'l'))?.issued ?? [];
+  ok(
+    mineT.length === 2 &&
+      mineT.every(t => t.tenantId === tenantId && t.institution && t.programmeName) &&
+      mineT.find(t => t.id === t1.id)?.revokedAt &&
+      !mineT.find(t => t.id === t2.id)?.revokedAt,
+    'ADR 102: mine lists my transcripts, each with its institution and programme, the revoked one marked',
+  );
+  ok((data(await run('cred.preview_transcript', { mine: true }, 'g'))?.issued ?? []).length === 0, 'ADR 102: mine is mine alone (a guardian has none)');
+  const myPdf = data(await run('cred.preview_transcript', { mine: true, transcriptId: t2.id, pdf: true }, 'l'))?.transcript;
+  ok(myPdf?.pdf && myPdf.reproduced === true && myPdf.signatureValid === true && myPdf.preview === false, 'ADR 102: mine, one with its signed PDF');
+  ok(
+    code(await run('cred.preview_transcript', { mine: true, transcriptId: t2.id }, 'm')) === 'state.not_found',
+    'ADR 102: another learner gets none of mine',
+  );
+  const told = await store.transact('l', tx => tx.notify.mine(null, 50, false));
+  ok(
+    (told ?? []).some(x => x.kind === 'cred.revoked' && x.params?.transcriptId === t1.id),
+    'S1-09: the learner is told',
+  );
+
+  const st = data(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 's'))
+    ?.transcripts?.[0];
+  const stkept = (await store.transact('s', tx => tx.graduation.transcripts(tenantId, { ids: [st?.id ?? ''] })))[0];
+  ok(
+    st?.pdf && stkept?.issuedBy === 's' && stkept.snapshot.totals.average === '7.6',
+    'the office’s staff issue l’s transcript, signed, with its grades',
+  );
+
   /* 9 · events, words */
   const ops = FEATURE_OPERATIONS.graduation.filter(op => commands.has(op));
   ok(
-    ops.length === 4 && ops.every(op => emitted.get(op) > 0),
+    ops.length === 5 && ops.every(op => emitted.get(op) > 0),
     'every command emitted an event: ' + ops.filter(op => !(emitted.get(op) > 0)).join(', '),
   );
   for (const loc of ['en', 'el', 'ru', 'de', 'fr']) {
@@ -574,6 +676,20 @@ const ok = (cond, what) => {
       k => typeof cat[k] !== 'string',
     );
     ok(!absent.length, `${loc}: every refusal and every word of a transcript has its words (${absent.join(', ')})`);
+  }
+
+  // every event the gate's commands wrote is a catalogue type in a valid CloudEvents envelope, so its consumers and
+  // webhooks match it (phase-5 review 2 S1-R2-07)
+  {
+    const { EVENT_CATALOG, checkEnvelope } = await src('contracts/events/cloudevents.ts');
+    const known = new Set(EVENT_CATALOG.map(e => e.type));
+    const events = outbox.rows().map(r => r.event);
+    const bad = events.filter(e => !known.has(e.type) || checkEnvelope(e).length);
+    ok(
+      events.length > 0 && !bad.length,
+      `S1-R2-07: every event in the outbox (${events.length}) is a catalogue type in a valid envelope` +
+        (bad.length ? `: ${[...new Set(bad.map(e => `${e.type} ${e.source} [${checkEnvelope(e).join(',')}]`))].join('; ')}` : ''),
+    );
   }
 
   console.log(`graduation_rules: ${passes} passed, ${fails} failed`);

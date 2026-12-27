@@ -188,5 +188,18 @@
   "inst.space.tab.library": "Bibliothèque",
   "inst.space.sec.workShort": "Travaux",
   "inst.space.group.page": "Page de la rubrique",
-  "inst.state.refused": "Cette page n’est pas ouverte à ton rôle ici."
+  "inst.state.refused": "Cette page n’est pas ouverte à ton rôle ici.",
+  "inst.space.group.label": "Groupe",
+  "inst.area.prog": "Programmes et inscriptions",
+  "inst.area.lms": "Plateformes d’apprentissage",
+  "inst.area.grad": "Diplôme et relevés de notes",
+  "inst.area.cred": "Certificats et attestations",
+  "inst.area.qa": "Assurance qualité",
+  "inst.space.group.programmes": "Programmes et inscriptions",
+  "inst.space.group.graduation": "Diplômes et certifications",
+  "inst.space.group.marks": "Notes",
+  "inst.space.group.registration": "Inscription",
+  "inst.space.group.degree": "Mon diplôme",
+  "inst.views": "Vues",
+  "inst.space.group.quality": "Assurance qualité"
 }

@@ -1923,5 +1923,13 @@
   "inst.admin.terms.term.lessons": "Lessons (many)",
   "@inst.admin.terms.term.lessons": {
     "description": "Row label on Edit Ontology terms: the app's general word for \"lessons\", whose own word the institution may write."
+  },
+  "inst.admin.retention.cat.wallet_offers": "Offers of credentials to a digital wallet (days)",
+  "@inst.admin.retention.cat.wallet_offers": {
+    "description": "A kind of record kept for a number of days (a field label): the offers of a credential to the holder's digital wallet (OID4VCI), with the wallet's key, counted from when the wallet took the offer or, if it never did, from when the offer expired."
+  },
+  "inst.admin.retention.cat.lti_scores": "Grades sent to learning platforms (days)",
+  "@inst.admin.retention.cat.lti_scores": {
+    "description": "A kind of record kept for a number of days (a field label): the grades sent back to a learning platform (LTI AGS) once they were sent or failed for good, counted from their last change."
   }
 }

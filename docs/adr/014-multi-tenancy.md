@@ -55,4 +55,11 @@ Supabase in a Hetzner Kubernetes cluster.
   090 last, must have exactly the schema of a fresh build: every function's definition and rights, trigger, relation
   with its row-level security and rights, column, index, constraint and policy. An erasure then runs to its end on the
   upgraded database. On a CI runner the check cannot skip.
+- **A change to a table a deployed file made goes in with `alter table … add column if not exists`, never inside its
+  `create table if not exists`** (phase-5 review 2 S1-R2-01): the create is skipped where the table exists, so a column
+  added there never reaches staging or production, and the next statement that names it stops the Job. A `not null`
+  column is added nullable, its existing rows are filled (in the file that has what the filling needs), then it is made
+  `not null`; a constraint is added by name when missing. The upgrade check therefore also starts from **main** as it
+  is now, the database staging has (on GitHub a pull request's base branch; else the merge base with `origin/main`; on
+  main itself the commit before), with rows in the tables the new columns change, and checks the rows are filled.
 - `.github/workflows/ci.yml` runs on a change to `cloud/sql/**`, so a migration alone gets the gate before it is merged.

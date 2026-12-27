@@ -15,6 +15,8 @@ export interface DeepLinkItem {
   /** `class` or `assignment:<id>` (custom.noema_target of the launches it makes) */
   readonly target: string;
   readonly lineItem: { readonly label: string; readonly scoreMaximum: number; readonly resourceId: string } | null;
+  /** the teacher asked it to open in a new tab (Deep Linking 2.0 §3.1 window; custom.noema_open) */
+  readonly newTab?: boolean;
 }
 
 /** An ltiResourceLink content item (Deep Linking 2.0 §3.1). */
@@ -23,7 +25,8 @@ export function contentItem(i: DeepLinkItem, launchUrl: string): Record<string, 
     type: 'ltiResourceLink',
     title: i.title,
     url: launchUrl,
-    custom: { [LTI.targetParam]: i.target },
+    custom: { [LTI.targetParam]: i.target, ...(i.newTab ? { [LTI.openParam]: 'window' } : {}) },
+    ...(i.newTab ? { window: { targetName: 'noema' } } : {}),
     ...(i.lineItem
       ? { lineItem: { scoreMaximum: i.lineItem.scoreMaximum, label: i.lineItem.label, resourceId: i.lineItem.resourceId, tag: 'noema' } }
       : {}),

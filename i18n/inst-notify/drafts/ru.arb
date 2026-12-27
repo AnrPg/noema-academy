@@ -156,5 +156,11 @@
   "inst.notify.kind.roster.attention.title": "{reason, select, failing {Синхронизация источника списков не удаётся} paused {Источник списков приостановлен после нескольких неудач} manager_left {Источник списков остановлен: подключивший его администратор ушёл} other {Источнику списков нужен администратор}}",
   "inst.notify.kind.roster.attention.name": "Источники списков, которым нужен администратор",
   "inst.notify.kind.comm.announcement_missed.title": "Твоё запланированное объявление не отправлено: его время прошло. Проверь его и запланируй снова.",
-  "inst.notify.kind.comm.announcement_missed.name": "Запланированные объявления, не отправленные вовремя"
+  "inst.notify.kind.comm.announcement_missed.name": "Запланированные объявления, не отправленные вовремя",
+  "inst.notify.kind.cred.issued.title": "У тебя новый документ об обучении",
+  "inst.notify.kind.cred.issued.name": "Выданные тебе сертификаты и документы",
+  "inst.notify.kind.cred.revoked.title": "Один из твоих документов отозван",
+  "inst.notify.kind.cred.revoked.name": "Отзыв твоих документов",
+  "inst.notify.kind.integ.lti_platform.title": "Учебная платформа подключена или изменена",
+  "inst.notify.kind.integ.lti_platform.name": "Подключённые учебные платформы"
 }
