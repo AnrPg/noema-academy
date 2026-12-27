@@ -267,5 +267,7 @@
   "inst.course.att.excuseDo": "Speichern",
   "inst.course.att.excused": "{n, plural, =0 {Gespeichert; keine Fehlzeiten an diesen Tagen.} one {Eine Fehlzeit entschuldigt.} other {# Fehlzeiten entschuldigt.}}",
   "inst.course.att.mine": "Meine Anwesenheit: {title}",
-  "inst.course.att.counts": "Von {lessons}: anwesend {present}, zu spät {late}, abwesend {absent}, entschuldigt {excused}"
+  "inst.course.att.counts": "Von {lessons}: anwesend {present}, zu spät {late}, abwesend {absent}, entschuldigt {excused}",
+  "inst.course.lib.lookingFor": "Material zu „{q}“",
+  "inst.course.lib.showAll": "Ganze Bibliothek zeigen"
 }

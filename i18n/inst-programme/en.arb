@@ -60,7 +60,7 @@
   "@inst.programme.gap.not_taught": {
     "description": "A gap: no class of the unit teaches the outcome (syllabus or lesson plan)"
   },
-  "inst.programme.gap.not_assessed": "Never assessed",
+  "inst.programme.gap.not_assessed": "No work or exam set on it",
   "@inst.programme.gap.not_assessed": {
     "description": "A gap: no class of the unit sets work on the outcome or examines it"
   },
@@ -107,5 +107,81 @@
   "inst.programme.never_ranked": "Counts of groups of 5 or more learners, never one learner; no teacher is ranked or compared.",
   "@inst.programme.never_ranked": {
     "description": "A note under every view: no teacher is ranked, no learner is named"
+  },
+  "inst.programme.view.misconceptions": "Misconceptions",
+  "@inst.programme.view.misconceptions": {
+    "description": "The School-wide learning tab: misconceptions that persist across classes (mockup B). One word."
+  },
+  "inst.programme.view.policies": "Policies",
+  "@inst.programme.view.policies": {
+    "description": "The School-wide learning tab: the pedagogy policies in force and how mastery changed meanwhile (mockup C). One word."
+  },
+  "inst.programme.view.table": "Table",
+  "@inst.programme.view.table": {
+    "description": "How the goal coverage is shown: as a table (the default)."
+  },
+  "inst.programme.view.show": "Show as",
+  "@inst.programme.view.show": {
+    "description": "The label of the row that switches the coverage between a table, a heat map and the trend over the term."
+  },
+  "inst.programme.mis.title": "Misconceptions that persist",
+  "@inst.programme.mis.title": {
+    "description": "Heading of the misconceptions tab."
+  },
+  "inst.programme.mis.lead": "The wrong ideas behind the answers learners picked in exams (from approved diagnoses), the most widespread first.",
+  "@inst.programme.mis.lead": {
+    "description": "Lead text of the misconceptions tab."
+  },
+  "inst.programme.mis.where": "In {n} of {of} {classesWord}",
+  "@inst.programme.mis.where": {
+    "description": "Where a misconception was seen: in how many of the unit’s classes with a diagnosis. {classesWord}: the institution’s own word for classes, lowercase."
+  },
+  "inst.programme.mis.still": "{share} still after teaching",
+  "@inst.programme.mis.still": {
+    "description": "The share of learners who showed a misconception and whose latest exam diagnosis still shows it. {share}: a percentage."
+  },
+  "inst.programme.mis.stillTip": "{still} of the {seen} learners who showed it still show it in their latest exam.",
+  "@inst.programme.mis.stillTip": {
+    "description": "The tip beside the share still after teaching."
+  },
+  "inst.programme.mis.activities": "See suggested activities",
+  "@inst.programme.mis.activities": {
+    "description": "A link from a misconception to the school library’s material for it."
+  },
+  "inst.programme.mis.none": "No misconception has been tagged in an approved exam diagnosis this term yet.",
+  "@inst.programme.mis.none": {
+    "description": "Empty state of the misconceptions tab."
+  },
+  "inst.programme.pol.title": "Policies that worked",
+  "@inst.programme.pol.title": {
+    "description": "Heading of the policies tab (the owner’s wording from the mockup)."
+  },
+  "inst.programme.pol.lead": "The pedagogy policy in force each week and how many learners mastered the outcomes at the start and end of its stretch. It’s a change while the policy was in force, not proof that it caused it.",
+  "@inst.programme.pol.lead": {
+    "description": "Lead text of the policies tab: honest about cause."
+  },
+  "inst.programme.pol.change": "Mastered {from} → {to} over {weeks, plural, one {# week} other {# weeks}}",
+  "@inst.programme.pol.change": {
+    "description": "How the share of learners who mastered the outcomes changed while a policy was in force. {from}, {to}: percentages."
+  },
+  "inst.programme.pol.points": "{change, plural, one {{sign}# point} other {{sign}# points}}",
+  "@inst.programme.pol.points": {
+    "description": "The change in percentage points, with its sign ({sign}: + or −; {change}: the size)."
+  },
+  "inst.programme.pol.since": "From {when}",
+  "@inst.programme.pol.since": {
+    "description": "When a policy’s stretch began. {when}: a date."
+  },
+  "inst.programme.pol.defaults": "The catalogue’s defaults",
+  "@inst.programme.pol.defaults": {
+    "description": "The policy in force when the school has published none."
+  },
+  "inst.programme.pol.none": "No week of this term has figures yet.",
+  "@inst.programme.pol.none": {
+    "description": "Empty state of the policies tab."
+  },
+  "inst.programme.source": "From exam diagnoses ({exams} learners) and practice answers ({practice} learners).",
+  "@inst.programme.source": {
+    "description": "Where a share mastered comes from (S3-24): learners counted from approved exam diagnoses and from the answers learners share in practice."
   }
 }

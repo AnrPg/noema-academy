@@ -267,5 +267,7 @@
   "inst.course.att.excuseDo": "Αποθήκευση",
   "inst.course.att.excused": "{n, plural, =0 {Αποθηκεύτηκε· καμία απουσία εκείνες τις μέρες.} one {Μία απουσία δικαιολογήθηκε.} other {# απουσίες δικαιολογήθηκαν.}}",
   "inst.course.att.mine": "Οι παρουσίες μου: {title}",
-  "inst.course.att.counts": "Από {lessons}: παρών {present}, αργοπορία {late}, απών {absent}, δικαιολογημένα {excused}"
+  "inst.course.att.counts": "Από {lessons}: παρών {present}, αργοπορία {late}, απών {absent}, δικαιολογημένα {excused}",
+  "inst.course.lib.lookingFor": "Υλικό για «{q}»",
+  "inst.course.lib.showAll": "Δείξε όλη τη βιβλιοθήκη"
 }

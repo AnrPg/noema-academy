@@ -267,5 +267,7 @@
   "inst.course.att.excuseDo": "Сохранить",
   "inst.course.att.excused": "{n, plural, =0 {Сохранено; пропусков в эти дни нет.} one {# пропуск по уважительной причине.} few {# пропуска по уважительной причине.} many {# пропусков по уважительной причине.} other {# пропуска по уважительной причине.}}",
   "inst.course.att.mine": "Моя посещаемость: {title}",
-  "inst.course.att.counts": "Из {lessons}: был(а) {present}, опоздания {late}, пропуски {absent}, по уважительной {excused}"
+  "inst.course.att.counts": "Из {lessons}: был(а) {present}, опоздания {late}, пропуски {absent}, по уважительной {excused}",
+  "inst.course.lib.lookingFor": "Материалы по запросу «{q}»",
+  "inst.course.lib.showAll": "Показать всю библиотеку"
 }

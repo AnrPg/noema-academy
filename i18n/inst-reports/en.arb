@@ -92,7 +92,7 @@
   "@inst.reports.kind.workload": {
     "description": "Tab: the staff’s workload (a fact sheet, never a ranking)."
   },
-  "inst.reports.kind.programme_learning": "Learning by outcome",
+  "inst.reports.kind.programme_learning": "Outcomes (table)",
   "@inst.reports.kind.programme_learning": {
     "description": "Tab: the school’s learning aggregates (coverage of learning outcomes and where learners stand), units only, never a class or a teacher alone."
   },
@@ -424,7 +424,7 @@
   "@inst.reports.school.dataFrom": {
     "description": "When the figures were worked out."
   },
-  "inst.reports.school.openLearning": "Open Learning",
+  "inst.reports.school.openLearning": "See all of Learning",
   "@inst.reports.school.openLearning": {
     "description": "Link to the learning page."
   },

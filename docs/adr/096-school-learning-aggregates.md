@@ -143,3 +143,24 @@ A cell is held back â€” it keeps only its reason, and every week of it with it â
 - Not covered: syllabus steps that are not subjects of mapped items, assignments from the item bank (their items carry
   outcomes in S1-ASM's bank, not in outcome maps) and the misconceptions of a programme across classes (LX-EXAM keeps them per
   exam): left for later, the views say nothing about them rather than guess.
+
+## Addendum (phase 4 review, S3-04): misconceptions and policies
+
+The owner chose the School-wide learning views B "Misconceptions that persist" and C's third tab "Policies that worked"
+beside the coverage table (A, still the default). `report.get_programme_learning` 1.1.0 adds two views; nothing earlier
+changes.
+
+- `view: 'misconceptions'`: the worker reads the misconception codes of the window's approved exam diagnoses (LX-EXAM: the
+  codes staff tagged the chosen distractors with) through `inst.programme_misconception_codes` (migration
+  `065_programme_misconceptions.sql`, a separate function so that 059 stays re-runnable) and saves, per unit and code, the
+  unit's classes where it was seen of those with a diagnosis, the learners who showed it and those whose latest diagnosis
+  still shows it (at most 50 codes a unit), in the table `inst.programme_misconceptions` under row-level security (read as
+  the other programme tables, written only by the worker). Every code goes through the same suppression as a cell: under 5
+  learners, one teacher's classes alone, or a small group given away by subtraction, and it is held back with its reason.
+  The codes are the bank's own identifiers; the screen turns them into words and links to the course library's
+  activities for them.
+- `view: 'policies'`: the pedagogy policies in force week by week (ADR 064's runtime: the last published before the week
+  ends, else `catalogue-defaults`) and the unit's share mastered over every outcome together at the first and last week of
+  each stretch, read from the trend cells the run already keeps. It is a change while a policy was in force, never a cause,
+  and the screen says so; it is never per class or teacher and never ranked.
+- A class unit gets only the coverage view (`class_unit`), as before for the heat map and trend.

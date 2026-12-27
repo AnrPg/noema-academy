@@ -25,9 +25,12 @@ type Dlg = { readonly kind: 'add' } | { readonly kind: 'version' | 'back' | 'use
 export class CourseLibrary extends CourseScreen {
   #data = new InstLoad(this, async ctx => {
     const tenantId = ctx.tenant.id;
+    // ?q=: what to look for (a misconception's "See suggested activities" in School-wide learning, S3-04)
+    const q = ctx.query['q']?.trim();
+    const find = q ? { q } : {};
     const [pub, mine, queue] = await Promise.all([
-      ctx.ops.librarySearch({ tenantId, limit: 100 }),
-      ctx.ops.librarySearch({ tenantId, mine: true, limit: 100 }),
+      ctx.ops.librarySearch({ tenantId, limit: 100, ...find }),
+      ctx.ops.librarySearch({ tenantId, mine: true, limit: 100, ...find }),
       ctx.ops.libraryListReviews({ tenantId }).catch(() => ({ reviews: [] })),
     ]);
     const own = await Promise.all(
@@ -343,6 +346,16 @@ export class CourseLibrary extends CourseScreen {
     );
   }
 
+  /** what ?q= looks for, with the way back to the whole library */
+  #looking(c: InstContext): TemplateResult | typeof nothing {
+    const q = c.query['q']?.trim();
+    if (!q) return nothing;
+    return html`<p class="ia-row co-looking" data-q=${q}>
+      <span>${this.t('inst.course.lib.lookingFor', { q })}</span>
+      <a href=${c.href('course.library')}>${this.t('inst.course.lib.showAll')}</a>
+    </p>`;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
@@ -391,7 +404,7 @@ export class CourseLibrary extends CourseScreen {
             : nothing
         }
       </div>
-      ${list} ${this.#dialog()}
+      ${this.#looking(c)} ${list} ${this.#dialog()}
     </section>`;
   }
 }

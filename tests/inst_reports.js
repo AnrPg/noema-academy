@@ -72,6 +72,9 @@ const SIZES = [
     [P.owner, '#/inst/reports/learning', 'noema-inst-reports-learning table', 'learning', true],
     [P.owner, '#/inst/reports/learning?view=heatmap', 'noema-inst-reports-learning .p4-heat', 'learning-heatmap', false],
     [P.owner, '#/inst/reports/learning?view=trend', 'noema-inst-reports-learning #rp-oc', 'learning-trend', false],
+    // S3-04: the owner's B and C — misconceptions that persist and the policies tab (the seed tags two codes, publishes a policy)
+    [P.owner, '#/inst/reports/learning?view=misconceptions', 'noema-inst-reports-learning .rp-mis-item[data-code="bigger_denominator_bigger"] a[href*="course/library?q="]', 'learning-misconceptions', true],
+    [P.owner, '#/inst/reports/learning?view=policies', 'noema-inst-reports-learning .rp-pol-item[data-policy="retrieval-starters@1.0.0"] .ia-pill', 'learning-policies', true],
     [P.owner, '#/inst/reports/evaluations', `noema-inst-reports-evaluations a[href*="${demo.closedEvaluationId}"]`, 'evaluations', true],
     [P.owner, `#/inst/reports/evaluations/${demo.closedEvaluationId}`, 'noema-inst-reports-evaluation .rp-eval', 'evaluation-results', true],
     [P.owner, `#/inst/reports/evaluations/${demo.closedEvaluationId}?view=comments`, 'noema-inst-reports-evaluation .rp-eval', 'evaluation-comments', false],
