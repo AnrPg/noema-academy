@@ -413,6 +413,58 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       );
     });
 
+    test('roster: the sweep discards a preview past its week, and drops old runs and removed entries (phase-4 review S1-08)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      const D = 86_400_000;
+      const one: PlannedChange[] = [{ kind: 'person', action: 'add', externalId: 's1', internalId: null, label: 'S' }];
+      await run_('o', tx => tx.roster.saveRun(run('rrun_swp0001', T0 - 10 * D), one));
+      await run_('o', tx =>
+        tx.roster.saveRun(
+          run('rrun_swp0002', T0 - 100 * D, { status: 'applied', roster: null, appliedBy: 'o', appliedAt: T0 - 100 * D }),
+          one,
+        ),
+      );
+      await run_('o', tx =>
+        tx.roster.saveRun(
+          run('rrun_swp0003', T0 - 10 * D, { status: 'applied', roster: null, appliedBy: 'o', appliedAt: T0 - 10 * D }),
+          one,
+        ),
+      );
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 'sr', 'k', { state: 'removed', updatedAt: T0 - 100 * D }),
+          entry('person', 'sn', 'l', { state: 'removed', updatedAt: T0 - 10 * D }),
+          entry('person', suppressedKey('sx'), '', {
+            state: 'suppressed',
+            personId: null,
+            values: {},
+            label: '',
+            created: false,
+            updatedAt: T0 - 100 * D,
+          }),
+          entry('person', 'sa', 't', { updatedAt: T0 - 100 * D }),
+        ]),
+      );
+      const swept = await run_('service:retention', tx => tx.retention.sweep(T0));
+      assert.equal(swept['roster_runs'], 3, JSON.stringify(swept));
+      const left = await run_('o', tx => tx.roster.runs(TN, 'rsrc_csv0001', 10));
+      assert.deepEqual(
+        left.map(r => [r.id, r.status, r.roster === null]).sort(),
+        [
+          ['rrun_swp0001', 'discarded', true],
+          ['rrun_swp0003', 'applied', true],
+        ],
+        'a preview past its week keeps no roster; an applied run past the period goes',
+      );
+      assert.deepEqual(await run_('o', tx => tx.roster.changes(TN, 'rrun_swp0002', 0, 10)), [], 'with its changes');
+      assert.deepEqual(
+        (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId).sort(),
+        ['sa', 'sn', suppressedKey('sx')].sort(),
+        'a removed entry past the period goes; a suppressed one and the active ones stay',
+      );
+    });
+
     test('roster: a unit of work holding a source makes another that holds it wait until it ends (phase-4 review S1-05)', async () => {
       const run_ = await school();
       await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));

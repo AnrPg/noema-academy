@@ -72,6 +72,7 @@ import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts'
 import { calendarFor, copyCalendarTables, emptyCalendarTables, type CalendarTables } from './calendar.ts';
 import { copyRosterTables, emptyRosterTables, memoryRosterDueOver, rosterFor, suppressPerson, type RosterTables } from './roster.ts';
 import type { RosterDue } from '../../ports/roster.ts';
+import { ROSTER_LIMITS } from '../../contracts/roster.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
@@ -2333,6 +2334,51 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
       out['wellbeing_alerts'] = sweepWellbeing(db.t, (tenantId, at) => old(tenantId, 'wellbeing_alerts', at));
       out['lrs_statements'] = sweepLrs(db.t, (tenantId, at) => old(tenantId, 'lrs_statements', at));
+      // phase 4's personal data (phase-4 review S1-08), as inst.retention_sweep_batch (031)
+      const dropFrom = <V extends { readonly tenantId: string }>(m: Map<string, V>, gone: (v: V) => boolean): number => {
+        let k = 0;
+        for (const [id, v] of m)
+          if (gone(v)) {
+            m.delete(id);
+            k++;
+          }
+        return k;
+      };
+      out['applications'] = dropFrom(
+        db.t.applications,
+        a => (a.status === 'declined' || a.status === 'lapsed') && old(a.tenantId, 'applications', a.decidedAt ?? a.updatedAt),
+      );
+      let runs = 0;
+      for (const [id, r] of db.t.rosterRuns)
+        if ((r.status === 'previewed' || r.status === 'held') && r.createdAt < now - ROSTER_LIMITS.previewMs) {
+          db.t.rosterRuns.set(id, { ...r, status: 'discarded', roster: null });
+          runs++;
+        } else if (r.status !== 'previewed' && r.status !== 'held' && old(r.tenantId, 'roster_runs', r.createdAt)) {
+          db.t.rosterRuns.delete(id);
+          db.t.rosterChanges.delete(id);
+          runs++;
+        }
+      out['roster_runs'] = runs + dropFrom(db.t.externalIds, e => e.state === 'removed' && old(e.tenantId, 'roster_runs', e.updatedAt));
+      let msgs: number;
+      [db.t.conversationMessages, msgs] = count(db.t.conversationMessages, x => old(x.tenantId, 'messages', x.createdAt));
+      const gone = new Set(
+        [...db.t.announcements.values()].filter(a => a.status !== 'scheduled' && old(a.tenantId, 'messages', a.updatedAt)).map(a => a.id),
+      );
+      for (const id of gone) db.t.announcements.delete(id);
+      db.t.announcementRecipients = db.t.announcementRecipients.filter(x => !gone.has(x.announcementId));
+      out['messages'] = msgs + gone.size;
+      let marks: number;
+      let excuses: number;
+      [db.t.attendanceRecords, marks] = count(db.t.attendanceRecords, x => old(x.tenantId, 'attendance', x.lessonAt));
+      [db.t.absenceExcuses, excuses] = count(db.t.absenceExcuses, x => old(x.tenantId, 'attendance', x.to));
+      out['attendance'] = marks + excuses;
+      [db.t.liveAnswers, out['live_answers']] = count(db.t.liveAnswers, x => old(x.tenantId, 'live_answers', x.answeredAt));
+      out['office_bookings'] = dropFrom(db.t.officeBookings, b => old(b.tenantId, 'office_bookings', b.endsAt));
+      // a child's card whose membership ended 30 days ago or is gone
+      [db.t.childCredentials, out['ended_cards']] = count(db.t.childCredentials, x => {
+        const m = db.t.members.get(key(x.tenantId, x.personId));
+        return !m || (m.status === 'ended' && m.updatedAt < now - 30 * DAY_MS);
+      });
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]

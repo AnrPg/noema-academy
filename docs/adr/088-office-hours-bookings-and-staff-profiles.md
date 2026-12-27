@@ -89,6 +89,8 @@
 - Erasure and export: a person's office hours, the bookings they are in as staff member or attendee and their profile go;
   who booked or cancelled is anonymised elsewhere. Their office hours, bookings and profile settings are parts of their
   export (the published parts are a copy of the settings). Record of processing P28.
+- **Retention** (phase-4 review S1-08). A booking goes, from its end, after the retention category `office_bookings`
+  (default 365 days, 30 to 1825).
 
 ## Consequences
 

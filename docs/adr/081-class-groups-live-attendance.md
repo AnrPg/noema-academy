@@ -112,6 +112,9 @@
 - Storage: migration `047_lessons.sql`, policies generated into 090 from `TABLE_POLICIES`; `LessonStore`
   (src/ports/lessons.ts) with memory and Postgres adapters and its contract; gate `tests/live_session.js` (30 devices keep
   one shared state).
+- **Retention** (phase-4 review S1-08). Attendance marks (from their lesson) and absence excuses (from their last day)
+  go after the retention category `attendance` (default 1825 days, 365 to 18250: schools often must keep the register
+  for years); a learner's answers in a live lesson go after the category `live_answers` (default 365 days, 30 to 1825).
 
 ## Consequences
 

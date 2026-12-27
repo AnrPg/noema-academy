@@ -139,6 +139,9 @@ final, released only by a person, open to appeal, and the items that misbehave m
   `AppealResolved` (+ `GradeRecorded`), `ItemAnalysisComputed`, `ItemFlagReviewed`.
 - **The same switch `exams`** (default on; codes ΣΤ1–ΣΤ8): marking is part of a school's exams, so one switch hides the
   whole of it; off, every one of these operations is refused with `switched_off` and the data stays.
+- **Retention** (phase-4 review S1-08). Responses, scripts, scores and appeals have no period of their own: they are a
+  part of the learner's assessment record, kept with the exam as long as the school must show it (as grades are), and go
+  with the person's erasure.
 
 ## Consequences
 

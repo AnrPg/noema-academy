@@ -120,6 +120,11 @@ these, which accommodations change what is measured: the flag S1-ASM shows and a
   opens what it sealed, so a key is rotated by putting a new one first. A server with a database and no keys answers the
   operations that seal or open with `dependency.unavailable` (`no_key`); one without a database (tests, a demo) uses a key
   of its process.
+- **Rotation** (phase-4 review S1-18). `tools/reseal_records.mjs`, run as the database's owner, counts the values each
+  key id seals in every sealed column (`SEALED_COLUMNS` of `src/adapters/postgres/record-reseal.ts`, which
+  `tests/erasure_columns.py` keeps whole) and, with `--apply`, seals every value another key sealed again with the
+  ring's first key, each with the context it was sealed for, in short transactions and only where the value is still
+  the one read. An old key leaves the ring once its count is 0, so a leaked key stops being useful.
 - Events carry ids only (no names, reasons, kinds of need).
 
 ### The switch, erasure and export
@@ -147,6 +152,9 @@ these, which accommodations change what is measured: the flag S1-ASM shows and a
 - Events: IntakeSet (new), ApplicationSubmitted, ApplicationDecided, WaitlistPromoted, EnrolmentSuspended,
   EnrolmentChanged (resume, change of section), EnrolmentWithdrawn, StudentGraduated, EnrolmentTransferred,
   EnrolmentArchived, StudentRecordUpdated (with the part: an exam listens for `accommodations`), GuardianLinked.
+- **Retention** (phase-4 review S1-08). An application declined or lapsed, with the family's sealed details, goes one
+  admission cycle after the decision: the retention category `applications` (default 365 days, 90 to 1825, counted from
+  the decision). An application that led to an enrolment stays with the learner's record.
 
 ## Consequences
 

@@ -1285,6 +1285,9 @@ try:
     # phase-3 review S1-01: more calls that read the catalogue at a time than the pool has connections all finish
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/composition/pool.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # phase-4 review S1-18: the records' key ring is rotated: every value an old key sealed is sealed again with the first
+    r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/record-reseal.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+    ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M) and 'skipped' not in r.stdout, 'S1-18: the records\u2019 key ring is rotated on PostgreSQL (src/adapters/postgres/record-reseal.test.ts)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # S2-25: once the cluster has noema_worker, the worker-only functions are its own; the API's role cannot call them
     psql("create role noema_worker login")
     # the files that follow 027 run again in their order (a later file redefines what an earlier one made), then 090
@@ -1357,6 +1360,16 @@ try:
     psql("insert into inst.security_events (tenant_id, actor_id, action, hour_ms) values ('tn_race01', 'x', 'a', 0)")
     swept = json.loads(''.join(as_role('noema_worker', "select inst.retention_sweep_batch(9999999999999, 1000, array['security_events'])")))
     ok(swept.get('security_events', 0) >= 1 and psql("select count(*) from inst.security_events where tenant_id = 'tn_race01'") == ['0'], f'R2-S1-06: the outsiders’ refusals are swept after 90 days {swept}')
+    # phase-4 review S1-08: phase 4's personal data has its periods; an announcement sent long ago goes, a scheduled one stays
+    an = "insert into inst.announcements (id, tenant_id, scope, audience, title, body, status, send_at, published_at, created_by, created_at, updated_by, updated_at) values ('{id}', 'tn_race01', 'school', array['staff'], 'T', 'B', '{st}', 1, {pub}, 'x', 1, 'x', 1)"
+    psql(an.format(id='an_swept01', st='published', pub='1')); psql(an.format(id='an_kept001', st='scheduled', pub='null'))
+    new_cats = ['applications', 'roster_runs', 'messages', 'attendance', 'live_answers', 'office_bookings', 'ended_cards']
+    swept = json.loads(''.join(as_role('noema_worker', "select inst.retention_sweep_batch(9999999999999, 1000, array[" + ', '.join(f"'{c}'" for c in new_cats) + "])")))
+    ok(sorted(swept) == sorted(new_cats) and swept['messages'] >= 1 and psql("select string_agg(id, ',') from inst.announcements where tenant_id = 'tn_race01'") == ['an_kept001'],
+       f'S1-08: each of phase 4\u2019s categories is swept, by its own key; what still waits stays {swept}')
+    legacy = json.loads(''.join(psql("select inst.retention_sweep(1, 10)")))
+    ok(all(c in legacy for c in new_cats), 'S1-08: … and by 006\u2019s sweep as well')
+    psql("delete from inst.announcements where tenant_id = 'tn_race01'")
     # comm.get_push_state: whether a device's endpoint pushes, and for whom
     psql("insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values ('https://push.example/1', 'pa', 'B' || repeat('A', 86), repeat('a', 22), 1)")
     ok(psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pa') == ['true:true'] and psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pb') == ['true:false'], 'comm.get_push_state: the device pushes, for its own account only')

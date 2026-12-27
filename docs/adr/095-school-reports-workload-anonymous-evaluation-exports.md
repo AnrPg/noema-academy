@@ -129,6 +129,9 @@
 - Erasure and export: a person's lines in the ledger go; their name as who refreshed, wrote, opened, closed, reviewed or
   exported something is anonymised, and they leave the teachers of an evaluation; the answers and approved texts hold no
   name and stay. Their ledger lines and export receipts are part of their export. Record of processing P34.
+- **Retention** (phase-4 review S1-08). An evaluation's free-text comments hold no person and stay with their evaluation
+  as the school's record of it. A report export's row holds ids and counts only (who exported which report) and is kept
+  for accountability (GDPR art. 5(2)), as the audit log is.
 
 ## Consequences
 

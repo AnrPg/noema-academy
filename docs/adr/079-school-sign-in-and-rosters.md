@@ -137,6 +137,10 @@ again: a school exports its roster every night, and the same file must change no
   tenant are discarded (they hold a whole roster); what they made stays, anonymised. Their cards (without the code or the
   secret) and what the sources said about them are part of their export. A source that still lists an erased person
   brings them back as new at its next import: the school removes them at the source.
+- **Retention** (phase-4 review S1-08). A preview past its week (`ROSTER_LIMITS.previewMs`) is discarded and keeps no
+  roster; a run that no longer waits goes with its changes, and a map entry the source removed goes, after the retention
+  category `roster_runs` (default 90 days, 30 to 365); a suppressed entry stays, since it holds nothing but a hash. A
+  child's sign-in card goes 30 days after its membership ended.
 
 ## Consequences
 

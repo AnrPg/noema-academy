@@ -109,6 +109,9 @@
   by them go; the conversations they were in, the announcements they made and the school's rules they set stay,
   anonymised (a minor's mark on a conversation is cleared). Their conversations, messages, received announcements and
   guardian rules are parts of their export.
+- **Retention** (phase-4 review S1-08). A conversation's messages (from their sending) and an announcement that was
+  sent, cancelled or failed (from its last change, with its recipients) go after the retention category `messages`
+  (default 730 days, 180 to 3650); a scheduled announcement stays.
 
 ## Consequences
 
