@@ -588,10 +588,10 @@ export function pgLtiRosterDue(db: SqlClient): LtiRosterDue {
 /** The worker's queue of scores (inst.lti_score_claim, inst.lti_score_finish). */
 export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
   return {
-    async claim(now, limit, perPlatform) {
+    async claim(now, limit, perPlatform, platformId = null) {
       const rows = await db.query<{
         w: { score: ScoreRow; platform: PlatformRow; line_item: LineRow; line_items_url: string | null };
-      }>('select w from inst.lti_score_claim($1, $2, $3) as w', [now, limit, perPlatform]);
+      }>('select w from inst.lti_score_claim($1, $2, $3, $4) as w', [now, limit, perPlatform, platformId]);
       return rows
         .map(row => json(row.w) as typeof row.w)
         .map(w => ({

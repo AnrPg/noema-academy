@@ -194,14 +194,17 @@ export const LTI_LIMITS = Object.freeze({
   maxAttempts: 8,
   retryMs: [60_000, 300_000, 900_000, 3_600_000, 3_600_000 * 3, 3_600_000 * 6, 3_600_000 * 12],
   /**
-   * The worker's sending (phase-5 review S1-12): at most this many scores of one platform per run (a score takes up to
-   * four calls of 15 s, so a platform's share ends well inside the 10 minutes after which a claim is taken again), sent
-   * this many at a time per platform, this many platforms at a time; a platform that does not answer stops its run
-   * (its other scores go back untried, due again in a minute).
+   * The worker's sending (phase-5 review S1-12): a platform's scores are claimed this many at a time (a score takes up to
+   * four calls of 15 s, so a share ends well inside the 10 minutes after which a claim is taken again), sent this many
+   * at a time per platform, this many platforms at a time; a platform that does not answer stops its run (its other
+   * scores go back untried, due again in a minute). A platform that answers is claimed again, share after share, until
+   * the run has gone on scoreRunMs (phase-5 review 2 S1-R2-08: one share a minute held a university's one LMS to 600
+   * grades an hour); a share claimed by then still ends long before the next run's claim could take it again.
    */
   scoresPerPlatform: 10,
   scoreConcurrency: 2,
   platformConcurrency: 8,
+  scoreRunMs: 45_000,
   /** a token of the platform is used until this long before it ends */
   tokenMarginMs: 60_000,
   /** what a score is worth by default when the assignment has no points */

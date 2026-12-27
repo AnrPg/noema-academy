@@ -132,9 +132,10 @@ export interface LtiScoreQueue {
   /**
    * Claim up to `limit` scores that are due (pending and due, or claimed by a stopped worker 10 minutes ago), of active
    * platforms of tenants whose switch `lti` is on, oldest first, at most `perPlatform` of one platform (S1-12: one
-   * platform's backlog does not fill a run); each try's number goes up by one.
+   * platform's backlog does not fill a claim); with `platformId`, only that platform's (S1-R2-08: a platform that answers
+   * is claimed again within the run); each try's number goes up by one.
    */
-  claim(now: number, limit: number, perPlatform: number): Promise<readonly ScoreWork[]>;
+  claim(now: number, limit: number, perPlatform: number, platformId?: string | null): Promise<readonly ScoreWork[]>;
   /** What became of a claimed try; false when the claim is no longer this try's. */
   finish(id: string, attempt: number, o: ScoreOutcome): Promise<boolean>;
   /**

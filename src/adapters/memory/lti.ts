@@ -374,13 +374,14 @@ export function memoryLtiRosterDue(db: Db): LtiRosterDue {
 /** The worker's queue of scores over the memory tenancy's tables (inst.lti_score_claim, inst.lti_score_finish). */
 export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
   return {
-    claim(now, limit, perPlatform) {
+    claim(now, limit, perPlatform, platformId = null) {
       const per = new Map<string, number>();
       const due = [...db.t.ltiScores.values()]
         .filter(s => {
           const p = db.t.ltiPlatforms.get(s.platformId);
           return (
             p?.status === 'active' &&
+            (platformId === null || s.platformId === platformId) &&
             ltiOn(db, s.tenantId) &&
             ((s.status === 'pending' && s.nextAt <= now) || (s.status === 'sending' && s.updatedAt <= now - 600_000))
           );

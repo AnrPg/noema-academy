@@ -1241,7 +1241,7 @@ try:
     psql(sql('090_policies.sql'))
     ok(as_role('noema_app', "select inst.retention_sweep(1)", True) and as_role('noema_app', "select inst.retention_sweep_batch(1, 10, null)", True)
        and as_role('noema_worker', "select inst.retention_sweep_batch(1, 10, null) is not null") == ['t'], 'R2-S1-08: 090 always takes the worker’s functions back from the API’s role')
-    ok(as_role('noema_app', "select count(*) from inst.lti_score_claim(1, 1, 1)", True) and as_role('noema_worker', "select count(*) from inst.lti_score_claim(1, 1, 1)") == ['0'],
+    ok(as_role('noema_app', "select count(*) from inst.lti_score_claim(1, 1, 1, null)", True) and as_role('noema_worker', "select count(*) from inst.lti_score_claim(1, 1, 1, null)") == ['0'],
        'U1-LTI: the worker alone claims the scores due for learning platforms')
     # R2-S1-01: the platform's service founds a school for the person it names, and is never its member
     psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_svc001', 'school', 'S', 'GR', 3000, 'units', 'service:proj')", 'service:proj')

@@ -311,8 +311,10 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         (await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl,
         'https://lms.example/lineitems/9',
       );
-      // at most one of a platform per run (S1-12): the oldest due first
-      const one = await q.claim(T0 + 60_000, 10, 1);
+      // only the platform named (S1-R2-08: a platform that answers is claimed again within the run)
+      assert.deepEqual(await q.claim(T0 + 60_000, 10, 10, 'lp_other0001'), [], 'only the platform named');
+      // at most one of a platform per claim (S1-12): the oldest due first
+      const one = await q.claim(T0 + 60_000, 10, 1, 'lp_moodle01');
       assert.deepEqual(
         one.map(w => [w.score.id, w.score.attempts]),
         [['lsc_score002', 1]],

@@ -168,6 +168,12 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   share apart (2 at a time, 8 platforms at a time), and a platform that does not answer opens its breaker for the run:
   its scores not tried yet go back untried (`inst.lti_score_release`: pending again a minute later, the try not
   counted, so a stalled platform does not use up a score's 8 tries).
+- A platform that answers is not held to one share a run (phase-5 review 2 S1-R2-08: one share of 10 a minute held a
+  university's one LMS to 600 grades an hour, and a release to 1,500 students took 2.5 hours to reach its gradebook):
+  after each share it is claimed again (`inst.lti_score_claim(…, p_platform)`, that platform's only), share after
+  share, until none is due or the run has gone on 45 s (`LTI_LIMITS.scoreRunMs`); a share claimed by then ends long
+  before the 10 minutes after which a claim is taken again. The breaker, the per-platform concurrency and the bounded
+  first claim stay.
 
 ### Storage and rules
 

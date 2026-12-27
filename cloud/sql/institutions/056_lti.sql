@@ -189,9 +189,11 @@ $$;
 
 -- the worker: the scores that are due (or claimed 10 minutes ago by a worker that stopped), of active platforms of
 -- tenants whose switch is on, oldest first, each claimed for one more try, with what sending it needs
--- (phase-5 review S1-12) at most p_per of one platform per run, so one platform's backlog does not fill it
+-- (phase-5 review S1-12) at most p_per of one platform per claim, so one platform's backlog does not fill it; p_platform
+-- (phase-5 review 2 S1-R2-08): only that platform's, so a platform that answers is claimed again within the run
 drop function if exists inst.lti_score_claim(bigint, integer);
-create or replace function inst.lti_score_claim(p_now bigint, p_limit integer, p_per integer) returns setof jsonb
+drop function if exists inst.lti_score_claim(bigint, integer, integer);
+create or replace function inst.lti_score_claim(p_now bigint, p_limit integer, p_per integer, p_platform text) returns setof jsonb
   language plpgsql volatile security definer set search_path = inst, pg_temp as $$
 declare
   s inst.lti_scores;
@@ -204,6 +206,7 @@ begin
            from inst.lti_scores y
            join inst.lti_platforms p on p.id = y.platform_id and p.status = 'active'
           where ((y.status = 'pending' and y.next_at <= p_now) or (y.status = 'sending' and y.updated_at <= p_now - 600000))
+            and (p_platform is null or y.platform_id = p_platform)
             and inst.lti_on(y.tenant_id)) d
         where d.k <= greatest(0, p_per))
        and ((x.status = 'pending' and x.next_at <= p_now) or (x.status = 'sending' and x.updated_at <= p_now - 600000))
@@ -256,7 +259,7 @@ alter table inst.lti_contexts enable row level security;
 alter table inst.lti_line_items enable row level security;
 alter table inst.lti_launches enable row level security;
 alter table inst.lti_scores enable row level security;
-revoke all on function inst.lti_on(text), inst.lti_platform_find(text, text), inst.lti_issuer_taken(text, text, text), inst.lti_score_claim(bigint, integer, integer),
+revoke all on function inst.lti_on(text), inst.lti_platform_find(text, text), inst.lti_issuer_taken(text, text, text), inst.lti_score_claim(bigint, integer, integer, text),
   inst.lti_score_finish(text, integer, text, bigint, bigint, integer, text, text), inst.lti_score_release(text, integer, bigint, bigint) from public;
 
 do $$ begin
@@ -276,8 +279,8 @@ end $$;
 -- the worker's functions belong to noema_worker when it exists (028's rule, WORKER_FUNCTIONS), else to the shared noema_app
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_worker') then
-    execute 'grant execute on function inst.lti_score_claim(bigint, integer, integer), inst.lti_score_finish(text, integer, text, bigint, bigint, integer, text, text), inst.lti_score_release(text, integer, bigint, bigint) to noema_worker';
+    execute 'grant execute on function inst.lti_score_claim(bigint, integer, integer, text), inst.lti_score_finish(text, integer, text, bigint, bigint, integer, text, text), inst.lti_score_release(text, integer, bigint, bigint) to noema_worker';
   elsif exists (select 1 from pg_roles where rolname = 'noema_app') then
-    execute 'grant execute on function inst.lti_score_claim(bigint, integer, integer), inst.lti_score_finish(text, integer, text, bigint, bigint, integer, text, text), inst.lti_score_release(text, integer, bigint, bigint) to noema_app';
+    execute 'grant execute on function inst.lti_score_claim(bigint, integer, integer, text), inst.lti_score_finish(text, integer, text, bigint, bigint, integer, text, text), inst.lti_score_release(text, integer, bigint, bigint) to noema_app';
   end if;
 end $$;
