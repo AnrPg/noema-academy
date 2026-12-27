@@ -805,6 +805,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         status: dryRun ? 'preview' : 'applied',
         joined: p.joined.map(x => ({ ...x })),
         left: p.left.map(x => ({ ...x })),
+        kept: p.kept.map(x => ({ ...x })),
         same: p.same,
         waiting: p.waiting,
         complete: p.complete,

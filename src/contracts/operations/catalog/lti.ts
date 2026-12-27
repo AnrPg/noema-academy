@@ -416,7 +416,7 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'integ.lti_apply_members',
     context: 'C20',
     summary:
-      'Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.',
+      'Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves; kept names those in both who stay. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.',
     audiences: [...STAFF],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, dryRun: bool(), expectedPlan: PLAN_DIGEST }, ['tenantId', 'classId']),
     output: obj(
@@ -426,12 +426,13 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
         status: oneOf(['preview', 'applied']),
         joined: arr(person2),
         left: arr(person2),
+        kept: arr(person2),
         same: count,
         waiting: count,
         complete: bool(),
         planDigest: PLAN_DIGEST,
       },
-      ['tenantId', 'classId', 'status', 'joined', 'left', 'same', 'waiting', 'complete', 'planDigest'],
+      ['tenantId', 'classId', 'status', 'joined', 'left', 'kept', 'same', 'waiting', 'complete', 'planDigest'],
     ),
     errors: ['state.not_found', 'input.constraint', 'dependency.unavailable'],
     emits: ['LtiRosterSynced'],

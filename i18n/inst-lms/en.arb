@@ -892,10 +892,6 @@
   "@inst.lms.roster.sourceTip.left": {
     "description": "Tooltip of the 'left {lms}' group of the class list."
   },
-  "inst.lms.roster.syncNow": "Sync now",
-  "@inst.lms.roster.syncNow": {
-    "description": "Button at the top of the class list's 'People with their source' view: apply the learning platform's list now."
-  },
   "inst.lms.roster.syncNowTip": "Takes the course’s list from {lms} now: new people join, people who left {lms} leave.",
   "@inst.lms.roster.syncNowTip": {
     "description": "Tooltip of 'Sync now' on the class list."
@@ -907,5 +903,29 @@
   "inst.lms.takeOver": "Take over",
   "@inst.lms.takeOver": {
     "description": "Button on a platform card whose connector can no longer manage: an owner saves it again to take it over"
+  },
+  "inst.lms.roster.changed": "The list in {lms} changed since you looked, so nothing was applied. Here’s the new comparison: check it and apply again.",
+  "@inst.lms.roster.changed": {
+    "description": "Shown when the LMS list changed between the preview and Apply: nothing was applied, the new comparison is shown"
+  },
+  "inst.lms.roster.syncNowPlan": "Apply {lms}’s list: {joined, plural, one {# joins} other {# join}}, {left, plural, one {# leaves} other {# leave}}",
+  "@inst.lms.roster.syncNowPlan": {
+    "description": "People view button: apply the LMS list now, naming what changes"
+  },
+  "inst.lms.roster.syncNone": "Same as {lms}: nothing to apply",
+  "@inst.lms.roster.syncNone": {
+    "description": "People view button (disabled) when the class already matches the LMS list"
+  },
+  "inst.lms.roster.source.join": "{n, plural, one {# joins from {lms}} other {# join from {lms}}}",
+  "@inst.lms.roster.source.join": {
+    "description": "People view group: on the LMS course, opened Noema once, not in the class yet (join at the next sync)"
+  },
+  "inst.lms.roster.sourceTip.join": "On the course in {lms} and already opened Noema from it, not in this class yet. They join at the next sync.",
+  "@inst.lms.roster.sourceTip.join": {
+    "description": "Tooltip of the joining group"
+  },
+  "inst.lms.roster.source.class": "{n, plural, one {# in the class} other {# in the class}}",
+  "@inst.lms.roster.source.class": {
+    "description": "People view group when the LMS list could not be read: everyone in the class"
   }
 }

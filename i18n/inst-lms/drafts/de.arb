@@ -223,8 +223,13 @@
   "inst.lms.roster.source.left": "{n, plural, one {# hat {lms} verlassen} other {# haben {lms} verlassen}}",
   "inst.lms.roster.sourceTip.here": "In Noema hinzugefügt, nicht auf der Kursliste in {lms}. Beim Abgleich bleiben diese Personen.",
   "inst.lms.roster.sourceTip.left": "Kamen aus {lms} und stehen nicht mehr in dessen Kurs. Beim nächsten Abgleich verlassen diese Personen die Klasse.",
-  "inst.lms.roster.syncNow": "Jetzt abgleichen",
   "inst.lms.roster.syncNowTip": "Übernimmt jetzt die Kursliste aus {lms}: Neue kommen dazu, wer {lms} verlassen hat, geht.",
   "inst.lms.ownerOnly": "Nur ein Inhaber verbindet oder ändert eine Plattform, denn über ihre Starts melden sich Leute an.",
-  "inst.lms.takeOver": "Übernehmen"
+  "inst.lms.takeOver": "Übernehmen",
+  "inst.lms.roster.changed": "Die Liste in {lms} hat sich geändert, seit du nachgesehen hast, also wurde nichts übernommen. Hier ist der neue Vergleich: prüf ihn und übernimm ihn erneut.",
+  "inst.lms.roster.syncNowPlan": "Liste von {lms} übernehmen: {joined, plural, one {# kommt dazu} other {# kommen dazu}}, {left, plural, one {# geht} other {# gehen}}",
+  "inst.lms.roster.syncNone": "Wie in {lms}: nichts zu übernehmen",
+  "inst.lms.roster.source.join": "{n, plural, one {# kommt aus {lms} dazu} other {# kommen aus {lms} dazu}}",
+  "inst.lms.roster.sourceTip.join": "Im Kurs in {lms} und haben Noema schon von dort geöffnet, aber noch nicht in dieser Klasse. Sie kommen beim nächsten Abgleich dazu.",
+  "inst.lms.roster.source.class": "{n, plural, one {# in der Klasse} other {# in der Klasse}}"
 }

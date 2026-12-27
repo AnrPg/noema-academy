@@ -223,8 +223,13 @@
   "inst.lms.roster.source.left": "{n, plural, one {# έφυγε από το {lms}} other {# έφυγαν από το {lms}}}",
   "inst.lms.roster.sourceTip.here": "Προστέθηκαν στο Noema, δεν είναι στη λίστα του μαθήματος στο {lms}. Μένουν όταν συγχρονίζεται η λίστα.",
   "inst.lms.roster.sourceTip.left": "Ήρθαν από το {lms} και δεν είναι πια στο μάθημά του. Φεύγουν από την τάξη στον επόμενο συγχρονισμό.",
-  "inst.lms.roster.syncNow": "Συγχρονισμός τώρα",
   "inst.lms.roster.syncNowTip": "Παίρνει τώρα τη λίστα του μαθήματος από το {lms}: όσοι ήρθαν μπαίνουν, όσοι έφυγαν από το {lms} βγαίνουν.",
   "inst.lms.ownerOnly": "Μόνο ένας ιδιοκτήτης συνδέει ή αλλάζει πλατφόρμα, γιατί οι εκκινήσεις της συνδέουν ανθρώπους στο Noema.",
-  "inst.lms.takeOver": "Ανάλαβέ την"
+  "inst.lms.takeOver": "Ανάλαβέ την",
+  "inst.lms.roster.changed": "Η λίστα στο {lms} άλλαξε από τότε που την είδες, οπότε δεν εφαρμόστηκε τίποτα. Δες τη νέα σύγκριση και εφάρμοσέ τη ξανά.",
+  "inst.lms.roster.syncNowPlan": "Εφάρμοσε τη λίστα του {lms}: {joined, plural, one {# μπαίνει} other {# μπαίνουν}}, {left, plural, one {# φεύγει} other {# φεύγουν}}",
+  "inst.lms.roster.syncNone": "Ίδια με το {lms}: τίποτα να εφαρμοστεί",
+  "inst.lms.roster.source.join": "{n, plural, one {# μπαίνει από το {lms}} other {# μπαίνουν από το {lms}}}",
+  "inst.lms.roster.sourceTip.join": "Είναι στο μάθημα στο {lms} και έχουν ήδη ανοίξει το Noema από εκεί, αλλά όχι ακόμη σε αυτή την τάξη. Μπαίνουν στον επόμενο συγχρονισμό.",
+  "inst.lms.roster.source.class": "{n, plural, one {# στην τάξη} other {# στην τάξη}}"
 }

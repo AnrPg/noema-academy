@@ -154,8 +154,32 @@ const SHOTS = process.env.SHOTS || '';
       );
       ok(!!(await page.$(`${cl} .lm-sync-now`)), 'Sync now at the top of people');
       await fits(page, 'the class list, people before a sync', 'lms-classlist-people-before');
+      ok(
+        /Apply Moodle’s list: 2 join, 1 leaves/.test(await text(page, `${cl} .lm-sync-now`)),
+        'Sync now names what it applies (review 2 S2-R2-02): 2 join, 1 leaves',
+      );
+      ok((await page.$$(`${cl} .lm-src-join li`)).length === 2, 'people: the two who join from Moodle');
       await page.click(`${cl} [data-view="compare"]`);
       await page.waitForSelector(`${cl} .lm-apply`, { timeout: 10000 });
+      // review 2 S2-R2-02 / S1-R2-03: the course's list moves between the preview and Apply → nothing applied, the new plan shown
+      const gone = fake.lms.members.find(m => m.status === 'Inactive');
+      gone.status = 'Active';
+      await page.click(`${cl} .lm-apply`);
+      ok(
+        await until(page, s => /changed since you looked/.test(document.querySelector(s)?.textContent || ''), `${cl} .ia-err`),
+        'Apply after the list moved: “changed since you looked”, nothing applied',
+      );
+      ok(
+        await until(page, s => !document.querySelector(s + ' .lm-left') && !!document.querySelector(s + ' .lm-joined'), cl),
+        'the new comparison: nobody leaves now',
+      );
+      ok(
+        (await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId })).members.some(m => m.personId === P.learners[3]),
+        'the server applied nothing',
+      );
+      gone.status = 'Inactive';
+      await page.click(`${cl} .lm-apply`);
+      ok(await until(page, s => !!document.querySelector(s + ' .lm-left'), cl), 'moved back: the leave shown again, not applied');
       await page.click(`${cl} .lm-apply`);
       ok(await until(page, s => /Everyone matches/.test(document.querySelector(s)?.textContent || ''), cl), 'Apply: everyone matches now');
       const space = await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId });
@@ -187,8 +211,10 @@ const SHOTS = process.env.SHOTS || '';
         !!(await page.$(`${cl} .lm-src-here`)) && !(await page.$(`${cl} .lm-src-left`)) && !!(await page.$(`${cl} .lm-src-lms`)),
         'after the sync: added here stay, no one left; on the platform not yet in Noema',
       );
-      await page.click(`${cl} .lm-sync-now`);
-      ok(await until(page, () => /0 joined, 0 left/.test(document.body.textContent || '')), 'Sync now: the list applied (nothing new)');
+      ok(
+        (await page.$eval(`${cl} .lm-sync-now`, b => b.disabled)) && /nothing to apply/.test(await text(page, `${cl} .lm-sync-now`)),
+        'Sync now: nothing to apply, so it is not offered',
+      );
       await fits(page, 'the class list, people', 'lms-classlist-people');
       ok(
         (await go(page, '#/inst', 'noema-inst-home')) && (await go(page, `#/inst/lms/class/${demo.classId}`, `${cl} .lm-src-both`)),
