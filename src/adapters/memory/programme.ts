@@ -32,18 +32,22 @@ export interface ProgrammeLearningTables {
   programmeRuns: Map<string, ProgrammeRun>;
   programmeCoverage: CoverageRow[];
   programmeCells: ResultCell[];
+  /** the worker's record of failed runs (inst.programme_failures): when, and how many in a row */
+  programmeFailures: Map<string, { readonly failedAt: number; readonly failures: number }>;
 }
 
 export const emptyProgrammeLearningTables = (): ProgrammeLearningTables => ({
   programmeRuns: new Map(),
   programmeCoverage: [],
   programmeCells: [],
+  programmeFailures: new Map(),
 });
 /** A copy of the tables (a unit of work's rollback point). */
 export const copyProgrammeLearningTables = (t: ProgrammeLearningTables): ProgrammeLearningTables => ({
   programmeRuns: new Map(t.programmeRuns),
   programmeCoverage: [...t.programmeCoverage],
   programmeCells: [...t.programmeCells],
+  programmeFailures: new Map(t.programmeFailures),
 });
 
 /** what the worker reads, as the memory tenancy keeps it */
@@ -132,11 +136,14 @@ export function programmeWorkOver(
       const tenants = [
         ...new Set([...db.t.orgUnits.values()].filter(u => u.parentId === null && u.status === 'active').map(u => u.tenantId)),
       ];
+      const after = (x: { r: ProgrammeRun | undefined; f: { failedAt: number } | undefined }): number =>
+        Math.max(x.r?.computedAt ?? -1, x.f?.failedAt ?? -1);
       const due = tenants
         .filter(t => !off(t, 'school') && !off(t, 'programme_learning'))
-        .map(t => ({ t, r: db.t.programmeRuns.get(t) }))
+        .map(t => ({ t, r: db.t.programmeRuns.get(t), f: db.t.programmeFailures.get(t) }))
+        .filter(({ f }) => !f || f.failedAt <= now - minGapMs)
         .filter(({ r }) => !r || r.computedAt <= now - everyMs || (r.requestedAt !== null && r.computedAt <= now - minGapMs))
-        .sort((a, b) => (a.r?.computedAt ?? -1) - (b.r?.computedAt ?? -1) || cmp(a.t, b.t));
+        .sort((a, b) => after(a) - after(b) || cmp(a.t, b.t));
       return Promise.resolve(due.slice(0, Math.max(1, limit)).map(x => x.t));
     },
     sources(tenantId, maxOutcomes) {
@@ -265,8 +272,13 @@ export function programmeWorkOver(
         db.t.programmeRuns.set(run.tenantId, { ...run, requestedAt: asked !== null && asked > startedAt ? asked : null });
         db.t.programmeCoverage = [...db.t.programmeCoverage.filter(c => c.tenantId !== run.tenantId), ...coverage];
         db.t.programmeCells = [...db.t.programmeCells.filter(c => c.tenantId !== run.tenantId), ...cells];
+        db.t.programmeFailures.delete(run.tenantId);
         if (events.length) await append(events);
       });
+    },
+    failed(tenantId, now) {
+      db.t.programmeFailures.set(tenantId, { failedAt: now, failures: (db.t.programmeFailures.get(tenantId)?.failures ?? 0) + 1 });
+      return Promise.resolve();
     },
   };
 }

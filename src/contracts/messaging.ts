@@ -47,6 +47,11 @@ export const COMM_LIMITS = Object.freeze({
   maxRecipients: 20_000,
 });
 
+/** The worker's waits before trying a scheduled announcement again after a passing error, and the tries in all before it
+ *  is marked failed (phase-4 review S1-13). */
+export const ANNOUNCE_RETRY_MS: readonly number[] = Object.freeze([60_000, 300_000, 900_000, 3_600_000]);
+export const ANNOUNCE_MAX_ATTEMPTS = ANNOUNCE_RETRY_MS.length + 1;
+
 export interface Announcement {
   readonly id: string;
   readonly tenantId: string;

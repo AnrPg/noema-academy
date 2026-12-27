@@ -90,6 +90,11 @@ again: a school exports its roster every night, and the same file must change no
   `integ.sync_oneroster` does the same with OneRoster CSV files uploaded. A source that does not answer keeps its last
   error; `integ.get_sync_status` shows each source, its last run, what waits and the next sync; `integ.get_import_report`
   a run's changes a page at a time.
+- **A source that keeps failing does not hold up the others** (phase-4 review S1-03). `inst.roster_due` takes only the
+  sources whose tenant has the switch `sso` on, whose connecting manager is still an active owner or admin and which no
+  erasure is running on, the longest waiting first. Every failed sync is recorded by `inst.roster_failed` (callable only by
+  the worker): its time and error, and one more failure in a row (`failures`); after `ROSTER_LIMITS.maxSyncFailures` (5)
+  in a row the source pauses until a person syncs or connects it again, and a sync that succeeds sets the count back to 0.
 
 ### Everywhere
 

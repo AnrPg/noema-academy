@@ -75,8 +75,16 @@ export interface DueSource {
 }
 
 export interface RosterDue {
-  /** The active sources whose next sync is due (a schedule, last sync before now − every), oldest first. */
+  /**
+   * The active sources whose next sync is due (a schedule, last sync before now − every), oldest first: only those of a
+   * tenant whose switch `sso` is on and whose manager (connectedBy) is still an active manager, not being erased.
+   */
   due(now: number, limit: number): Promise<readonly DueSource[]>;
+  /**
+   * A scheduled sync failed: the source's last sync is now with this reason, one more failure in a row; at
+   * ROSTER_LIMITS.maxSyncFailures it is paused (phase-4 review S1-03).
+   */
+  failed(tenantId: string, sourceId: string, now: number, error: string): Promise<void>;
 }
 
 export interface ConnectorInput {

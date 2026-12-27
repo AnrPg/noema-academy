@@ -70,7 +70,8 @@ import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './schoo
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
 import { calendarFor, copyCalendarTables, emptyCalendarTables, type CalendarTables } from './calendar.ts';
-import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
+import { copyRosterTables, emptyRosterTables, memoryRosterDueOver, rosterFor, type RosterTables } from './roster.ts';
+import type { RosterDue } from '../../ports/roster.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
@@ -3417,7 +3418,9 @@ export const memoryProgrammeWork = (tenancy: MemoryTenancy, worker = 'service:wo
 export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =>
   memoryOfficeRemindersOver(tenancy.db, (staffId, ns) => tenancy.transact(staffId, tx => tx.notify.tell(ns)));
 
-/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
 /** the worker's LRS send queue over the memory tenancy's tables (inst.lrs_enqueue, lrs_claim, lrs_finish) */
 export const memoryLrsQueue = (tenancy: MemoryTenancy): LrsQueue => memoryLrsQueueOver(tenancy.db);
+/** The worker's roster sources due a sync over a memory tenancy (inst.roster_due, inst.roster_failed, docs/adr/079). */
+export const memoryRosterDue = (tenancy: MemoryTenancy): RosterDue => memoryRosterDueOver(tenancy.db);
+/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
 export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

@@ -4,6 +4,7 @@
  * of work). The ExternalIdMap is upserted by its key; a run's changes are replaced as a whole, in plan order.
  */
 import type { Enrolment } from '../../contracts/enrolment.ts';
+import { ROSTER_LIMITS } from '../../contracts/roster.ts';
 import type {
   ExternalIdEntry,
   MapKind,
@@ -42,9 +43,10 @@ interface SourceRow {
   last_run_id: string | null;
   last_error: string | null;
   revision: Num;
+  failures: Num;
 }
 const SOURCE =
-  'id, tenant_id, kind, name, settings, secret_sealed, parent_unit_id, every_hours, auto_apply, status, connected_by, created_at, updated_at, last_sync_at, last_run_id, last_error, revision';
+  'id, tenant_id, kind, name, settings, secret_sealed, parent_unit_id, every_hours, auto_apply, status, connected_by, created_at, updated_at, last_sync_at, last_run_id, last_error, revision, failures';
 const sourceOf = (r: SourceRow): RosterSource =>
   Object.freeze({
     id: r.id,
@@ -64,6 +66,7 @@ const sourceOf = (r: SourceRow): RosterSource =>
     lastRunId: r.last_run_id,
     lastError: r.last_error,
     revision: Number(r.revision),
+    failures: Number(r.failures),
   });
 
 interface RunRow {
@@ -173,19 +176,20 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         s.lastRunId,
         s.lastError,
         s.revision,
+        s.failures,
       ];
       const rows =
         expected === 0
           ? await tx.query<{ id: string }>(
               `insert into inst.roster_sources (${SOURCE})
-               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
                on conflict (id) do nothing returning id`,
               values,
             )
           : await tx.query<{ id: string }>(
               `update inst.roster_sources set kind = $3, name = $4, settings = ($5::text)::jsonb, secret_sealed = $6, parent_unit_id = $7,
                       every_hours = $8, auto_apply = $9, status = $10, connected_by = $11, updated_at = $13, last_sync_at = $14,
-                      last_run_id = $15, last_error = $16, revision = $17
+                      last_run_id = $15, last_error = $16, revision = $17, failures = $18
                 where id = $1 and tenant_id = $2 and revision = $12 returning id`,
               [...values.slice(0, 11), expected, ...values.slice(12)],
             );
@@ -357,6 +361,9 @@ export function pgRosterDue(sql: SqlClient): RosterDue {
         [now, limit],
       );
       return rows.map(r => ({ tenantId: r.tenant_id, sourceId: r.source_id, connectedBy: r.connected_by }));
+    },
+    async failed(tenantId, sourceId, now, error) {
+      await sql.query('select inst.roster_failed($1, $2, $3, $4, $5)', [tenantId, sourceId, now, error, ROSTER_LIMITS.maxSyncFailures]);
     },
   };
 }

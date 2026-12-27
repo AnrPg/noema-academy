@@ -13,7 +13,10 @@ import type { Enrolment, EnrolmentChange } from '../../contracts/enrolment.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import { withUnit } from './enrolment.ts';
-import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
+import { ROSTER_LIMITS, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
+import type { FeatureSwitch } from '../../contracts/features.ts';
+import type { ErasureRequest } from '../../contracts/retention.ts';
+import { featureKey } from './features.ts';
 import type { RosterDue, RosterStore } from '../../ports/roster.ts';
 
 export interface RosterTables {
@@ -187,17 +190,55 @@ export function rosterFor(
   };
 }
 
-/** The worker's due sources over the memory tables (inst.roster_due). */
-export function memoryRosterDue(db: { t: RosterTables }): RosterDue {
+/** What the worker's question reads besides the roster tables (the memory tenancy's). */
+export interface RosterDueWorld extends RosterTables {
+  members: Map<string, Membership>;
+  featureSwitches: Map<string, FeatureSwitch>;
+  platformSettings: Map<string, unknown>;
+  erasures: Map<string, ErasureRequest>;
+}
+
+/** The worker's due sources over the memory tables (inst.roster_due, inst.roster_failed). */
+export function memoryRosterDueOver(db: { t: RosterDueWorld }): RosterDue {
+  /** a sync could serve it: the switch sso on, its manager still an active manager, not being erased */
+  const servable = (s: RosterSource): boolean => {
+    const m = db.t.members.get(`${s.tenantId}|${s.connectedBy}`);
+    return (
+      db.t.platformSettings.get('sso.enabled') !== false &&
+      db.t.featureSwitches.get(featureKey(s.tenantId, 'sso'))?.enabled !== false &&
+      m?.status === 'active' &&
+      m.roles.some(r => r === 'owner' || r === 'admin') &&
+      ![...db.t.erasures.values()].some(
+        x => x.tenantId === s.tenantId && x.subjectId === s.connectedBy && (x.status === 'requested' || x.status === 'running'),
+      )
+    );
+  };
   return {
     due(now, limit) {
       return Promise.resolve(
         [...db.t.rosterSources.values()]
           .filter(s => s.status === 'active' && s.everyHours !== null && (s.lastSyncAt ?? 0) + s.everyHours * 3600_000 <= now)
-          .sort((a, b) => (a.lastSyncAt ?? 0) - (b.lastSyncAt ?? 0))
-          .slice(0, limit)
+          .filter(servable)
+          .sort((a, b) => (a.lastSyncAt ?? 0) - (b.lastSyncAt ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          .slice(0, Math.max(1, Math.min(limit, 100)))
           .map(s => ({ tenantId: s.tenantId, sourceId: s.id, connectedBy: s.connectedBy })),
       );
+    },
+    failed(tenantId, sourceId, now, error) {
+      const s = db.t.rosterSources.get(sourceId);
+      if (s && s.tenantId === tenantId) {
+        const failures = s.failures + 1;
+        db.t.rosterSources.set(sourceId, {
+          ...s,
+          lastSyncAt: now,
+          lastError: error.slice(0, 80),
+          failures,
+          status: failures >= ROSTER_LIMITS.maxSyncFailures ? 'paused' : s.status,
+          updatedAt: now,
+          revision: s.revision + 1,
+        });
+      }
+      return Promise.resolve();
     },
   };
 }

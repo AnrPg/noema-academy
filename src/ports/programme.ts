@@ -27,9 +27,12 @@ export interface ProgrammeWork {
   /**
    * Tenants with a school structure whose switches `school` and `programme_learning` are not off (the tenant's, then the
    * platform's), with no run, a run older than `everyMs`, or a refresh asked for at least `minGapMs` after their run;
-   * the oldest first.
+   * the oldest first. A tenant whose last run failed waits `minGapMs` after the failure and goes after the others
+   * (phase-4 review S1-03).
    */
   due(now: number, everyMs: number, minGapMs: number, limit: number): Promise<readonly string[]>;
+  /** A tenant's run failed: when, one more in a row (cleared by the next run that is saved). */
+  failed(tenantId: string, now: number): Promise<void>;
   /** A tenant's structure: units, teachers, outcomes (at most `maxOutcomes` + 1), maps, plans, assignments, exams, syllabi, terms. */
   sources(tenantId: string, maxOutcomes: number): Promise<ProgrammeSources>;
   /** The evidence of a window: shared raw answers on mapped items, and approved diagnoses, the newest within the limits. */

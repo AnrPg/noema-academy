@@ -27,6 +27,9 @@ create table if not exists inst.announcements (
   updated_by   text not null,
   updated_at   bigint not null,
   revision     integer not null default 1 check (revision >= 1),
+  -- the worker's tries of a scheduled one that met a passing error (phase-4 review S1-13), and when it tries again
+  attempts     smallint not null default 0 check (attempts >= 0),
+  retry_at     bigint,
   check (scope <> 'unit' or unit_id is not null),
   check ((scope = 'class') = (class_id is not null)),
   check ((status = 'published') = (published_at is not null))
@@ -302,16 +305,22 @@ end $$;
 revoke all on function inst.comm_audience(text, text, text, text, text[], integer) from public;
 
 -- ── the worker's: scheduled announcements that are due, across tenants (never inside a person's unit of work) ─────────
+-- (phase-4 review S1-03, S1-13): only of a tenant whose switch `comm` is on — one that is off keeps its announcements
+-- waiting without holding up anyone else's — and, after a passing error, not before its next try
+-- (its answer gained the number of tries: dropped first, as a function's result type cannot be replaced)
+drop function if exists inst.comm_due_announcements(bigint, integer);
 create or replace function inst.comm_due_announcements(p_now bigint, p_limit integer)
-  returns table (tenant_id text, id text, created_by text)
+  returns table (tenant_id text, id text, created_by text, attempts integer)
   language plpgsql stable security definer set search_path = pg_catalog, inst as $$
 begin
   if inst.current_person() is not null then
     raise exception 'the worker''s function, not a person''s' using errcode = '42501';
   end if;
-  return query select a.tenant_id, a.id, a.created_by from inst.announcements a
-                where a.status = 'scheduled' and a.send_at <= p_now
-                order by a.send_at, a.id limit greatest(1, p_limit);
+  return query select a.tenant_id, a.id, a.created_by, a.attempts::integer from inst.announcements a
+                where a.status = 'scheduled' and coalesce(a.retry_at, a.send_at) <= p_now
+                  and coalesce((select s.value <> 'false'::jsonb from inst.platform_settings s where s.key = 'comm.enabled'), true)
+                  and coalesce((select f.enabled from inst.feature_switches f where f.tenant_id = a.tenant_id and f.feature = 'comm'), true)
+                order by coalesce(a.retry_at, a.send_at), a.id limit greatest(1, least(p_limit, 500));
 end $$;
 revoke all on function inst.comm_due_announcements(bigint, integer) from public;
 
@@ -326,6 +335,18 @@ begin
    where tenant_id = p_tenant and id = p_id and status = 'scheduled';
 end $$;
 revoke all on function inst.comm_announcement_failed(text, text, bigint) from public;
+
+-- a passing error (a dropped connection, a serialisation failure): it stays scheduled and is tried again at p_retry
+create or replace function inst.comm_announcement_retry(p_tenant text, p_id text, p_at bigint, p_retry bigint) returns void
+  language plpgsql volatile security definer set search_path = pg_catalog, inst as $$
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  update inst.announcements set attempts = attempts + 1, retry_at = p_retry, updated_at = p_at
+   where tenant_id = p_tenant and id = p_id and status = 'scheduled';
+end $$;
+revoke all on function inst.comm_announcement_retry(text, text, bigint, bigint) from public;
 
 -- ── the lists other files check, extended with what this one adds (whatever another migration added stays) ────────────
 -- the quoted values of a check constraint: each 'value' of an ARRAY[...] list, or each element of an '{a,b}' array
@@ -381,6 +402,6 @@ do $$ begin
     execute 'grant select, insert on inst.announcement_recipients, inst.conversation_messages to noema_app';
     execute 'revoke delete, truncate on inst.announcements, inst.announcement_recipients, inst.conversations, inst.conversation_messages, inst.conversation_reads, inst.messaging_rules, inst.guardian_messaging_rules from noema_app';
     execute 'grant execute on function inst.person_in_conversation(text, text, boolean), inst.person_announced_to(text, text), inst.person_sends_announcement(text, text), inst.comm_pair_facts(text, text, date), inst.comm_audience(text, text, text, text, text[], integer) to noema_app';
-    execute 'grant execute on function inst.comm_due_announcements(bigint, integer), inst.comm_announcement_failed(text, text, bigint) to noema_app';
+    execute 'grant execute on function inst.comm_due_announcements(bigint, integer), inst.comm_announcement_failed(text, text, bigint), inst.comm_announcement_retry(text, text, bigint, bigint) to noema_app';
   end if;
 end $$;

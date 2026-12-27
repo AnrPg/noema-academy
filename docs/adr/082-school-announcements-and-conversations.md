@@ -42,6 +42,12 @@
   are found across tenants by `inst.comm_due_announcements`, callable only outside a person's unit of work): in the author's
   unit of work, so row-level security and their right to announce there hold as they are then. An author who left the
   tenant or lost the right: the announcement goes to nobody, marked `failed`. While the switch `comm` is off it waits.
+- **A sending that fails is tried again, and does not hold up the others** (phase-4 review S1-03, S1-13).
+  `inst.comm_due_announcements` takes at most 500 at a time, only from tenants whose switch `comm` is on, by when each is
+  next due (`retry_at`, else `send_at`). An error while sending sets the next try (`inst.comm_announcement_retry`: after 1,
+  5, 15 and 60 minutes, `ANNOUNCE_RETRY_MS`) and counts it (`attempts`); after `ANNOUNCE_MAX_ATTEMPTS` (5) the announcement
+  is marked `failed`. An announcement is counted as sent only once its unit of work is committed; one its author may no
+  longer send is refused (`forbidden`) without an error, and marked `failed`.
 - **Who reads it**: whoever made it, the managers, whoever may announce in its unit, its class's teachers, and the people it
   reached (`inst.person_announced_to`). Recipients are written only by whoever may send that announcement
   (`inst.person_sends_announcement`), so nobody adds themselves to one.

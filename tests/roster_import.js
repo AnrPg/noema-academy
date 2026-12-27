@@ -44,7 +44,7 @@ const ok = (cond, what) => {
   const { scimEndpoint } = await src('features/integrations/application/roster-scim.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
-  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { memoryTenancy, memoryRosterDue } = await src('adapters/memory/tenancy.ts');
   const { memoryAuthAdmin } = await src('adapters/memory/auth-admin.ts');
   const { aesSecretBox } = await src('adapters/crypto/secret-box.ts');
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
@@ -259,9 +259,35 @@ const ok = (cond, what) => {
   ok(data(await run('integ.get_sync_status', { tenantId }, 'o')).sources.find(s => s.id === restSrc.id).lastError, 'its last error is shown');
   sis.down = false;
   now += 7 * 3_600_000;
-  const due = { due: async (at, limit) => (await store.transact('o', tx => tx.roster.sources(tenantId))).filter(s => s.everyHours && (s.lastSyncAt ?? 0) + s.everyHours * 3_600_000 <= at).slice(0, limit).map(s => ({ tenantId: s.tenantId, sourceId: s.id, connectedBy: s.connectedBy })) };
+  const due = memoryRosterDue(store);
   const before = calls.length;
   ok((await syncDue(rosters, due, now)) === 1 && calls.length > before, 'the schedule syncs a source that is due');
+
+  /* 5b · the worker's queue never starves on a source that fails every time (phase-4 review S1-03) */
+  const sourceOf = async id => (await store.transact('o', tx => tx.roster.source(tenantId, id)));
+  const bad = data(
+    await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'Old SIS', baseUrl: 'https://old.example.edu', tokenUrl: 'https://old.example.edu/oauth/token', clientId: 'noema', secret: 'x-secret', everyHours: 1, autoApply: true }, 'o'),
+  );
+  now += 7 * 3_600_000;
+  const logged = [];
+  ok((await due.due(now, 1)).map(x => x.sourceId).join() === bad.id, 'the failing source is the oldest: first in the queue');
+  ok((await syncDue(rosters, due, now, 1, (x, e) => logged.push(`${x.sourceId}:${e}`))) === 0, 'it fails');
+  const bad1 = await sourceOf(bad.id);
+  ok(bad1.failures === 1 && bad1.lastError && bad1.lastSyncAt === now && logged.length === 1, `its failure is kept and logged (${logged.join()})`);
+  ok((await syncDue(rosters, due, now, 1)) === 1, 'the next pass, with room for one source only, syncs the healthy one: nothing starves');
+  for (let i = 0; i < 4; i++) {
+    now += 3_600_000;
+    await syncDue(rosters, due, now, 20);
+  }
+  const bad5 = await sourceOf(bad.id);
+  ok(bad5.failures === 5 && bad5.status === 'paused', `five failures in a row pause it (${bad5.failures}, ${bad5.status})`);
+  ok(!(await due.due(now + 24 * 3_600_000, 100)).some(x => x.sourceId === bad.id), 'a paused source is never due');
+  const resumed = data(await run('integ.connect_roster_source', { tenantId, sourceId: bad.id, revision: bad5.revision, kind: 'oneroster_rest', name: 'Old SIS', status: 'active' }, 'o'));
+  ok(resumed && (await sourceOf(bad.id)).failures === 0 && resumed.status === 'active', 'a manager resumes it: the count starts again');
+  await run('org.set_feature', { tenantId, feature: 'sso', enabled: false }, 'o');
+  ok((await due.due(now + 24 * 3_600_000, 100)).length === 0, 'the switch sso off: none of the tenant’s sources is due (they hold up no one)');
+  await run('org.set_feature', { tenantId, feature: 'sso', enabled: true }, 'o');
+  ok((await due.due(now + 24 * 3_600_000, 100)).length === 2, 'on again: both are due');
 
   /* 6 · single sign-on */
   ok(why(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['gmail.com'] }, 'o')) === 'domain_public', 'a public mail service is nobody’s domain');

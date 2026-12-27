@@ -57,6 +57,8 @@ export const ROSTER_LIMITS = Object.freeze({
   /** a source keeps in sync every 1 to 168 hours */
   minEveryHours: 1,
   maxEveryHours: 168,
+  /** scheduled syncs that may fail in a row before the worker pauses the source (phase-4 review S1-03) */
+  maxSyncFailures: 5,
 });
 
 /** The domain of the address a person without one gets (a young child): `.invalid` never receives mail (RFC 2606). */
@@ -223,6 +225,9 @@ export interface RosterSource {
   /** the last sync's failure (a code), null when it went through */
   readonly lastError: string | null;
   readonly revision: number;
+  /** scheduled syncs that failed in a row (0 after one that went through, or a manager's change); at
+   *  ROSTER_LIMITS.maxSyncFailures the worker pauses the source (phase-4 review S1-03) */
+  readonly failures: number;
 }
 
 /** The refusals by a rule of the roster (error params.rule; words: i18n/inst-sso, inst.sso.problem.<rule>). */

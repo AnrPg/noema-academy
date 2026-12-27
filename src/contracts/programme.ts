@@ -58,6 +58,8 @@ export const PROGRAMME_LIMITS = Object.freeze({
   refreshEveryMs: 24 * 3_600_000,
   /** … or when a refresh is asked for, but never twice within an hour */
   minGapMs: 3_600_000,
+  /** one pass of the worker takes batches of tenants for at most this long (it runs every 15 minutes; S1-03) */
+  passMs: 10 * 60_000,
   /** a run older than this is shown as stale */
   staleMs: 72 * 3_600_000,
   /** a page of outcomes */

@@ -349,6 +349,7 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
             lastRunId: null,
             lastError: null,
             revision: 1,
+            failures: 0,
           };
           await tx.roster.saveSource(s, 0);
         }

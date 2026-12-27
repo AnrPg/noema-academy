@@ -409,11 +409,14 @@ export function pgMessagingStore(tx: SqlClient): MessagingStore {
 export function pgDueAnnouncements(sql: SqlClient): DueAnnouncements {
   return {
     async due(now, limit) {
-      const rows = await sql.query<{ tenant_id: string; id: string; created_by: string }>(
-        'select tenant_id, id, created_by from inst.comm_due_announcements($1, $2)',
+      const rows = await sql.query<{ tenant_id: string; id: string; created_by: string; attempts: number | string }>(
+        'select tenant_id, id, created_by, attempts from inst.comm_due_announcements($1, $2)',
         [now, limit],
       );
-      return rows.map(r => ({ tenantId: r.tenant_id, id: r.id, createdBy: r.created_by }));
+      return rows.map(r => ({ tenantId: r.tenant_id, id: r.id, createdBy: r.created_by, attempts: Number(r.attempts) }));
+    },
+    async retry(tenantId, id, at, retryAt) {
+      await sql.query('select inst.comm_announcement_retry($1, $2, $3, $4)', [tenantId, id, at, retryAt]);
     },
     async failed(tenantId, id, at) {
       await sql.query('select inst.comm_announcement_failed($1, $2, $3)', [tenantId, id, at]);

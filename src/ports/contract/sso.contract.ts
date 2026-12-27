@@ -84,6 +84,7 @@ const source = (id: string, over: Partial<RosterSource> = {}): RosterSource => (
   lastRunId: null,
   lastError: null,
   revision: 1,
+  failures: 0,
   ...over,
 });
 const counts = { add: 1, update: 0, remove: 0, restore: 0, unchanged: 0, problems: 0 };

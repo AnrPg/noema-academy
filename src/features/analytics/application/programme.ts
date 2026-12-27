@@ -41,25 +41,40 @@ export interface ProgrammeRefreshDeps {
   readonly work: ProgrammeWork;
   readonly now: () => number;
   readonly newId: () => string;
-  /** tenants per pass (default 5) */
+  /** tenants asked for at a time (default 5) */
   readonly limit?: number;
+  /** how long one pass may go on taking batches (default PROGRAMME_LIMITS.passMs) */
+  readonly passMs?: number;
 }
 
-/** One pass: the tenants due a run worked out again; how many. A tenant that fails is reported after the others. */
-export async function refreshProgrammeLearning(d: ProgrammeRefreshDeps): Promise<{ readonly tenants: number }> {
-  const due = await d.work.due(d.now(), L.refreshEveryMs, L.minGapMs, d.limit ?? 5);
+/**
+ * One pass: the tenants due a run worked out again, a batch at a time for as long as the pass may go on, so the pass keeps
+ * up with however many schools there are (phase-4 review S1-03); how many. A tenant that fails is stamped (ProgrammeWork.failed:
+ * it waits and goes after the others, so it never holds up the rest) and reported after the others.
+ */
+export async function refreshProgrammeLearning(d: ProgrammeRefreshDeps): Promise<{ readonly tenants: number; readonly failed: number }> {
+  const start = d.now();
+  const tried = new Set<string>();
   let done = 0;
+  let failed = 0;
   let failure: Error | null = null;
-  for (const tenantId of due) {
-    try {
-      await refreshTenant(d, tenantId);
-      done++;
-    } catch (e) {
-      failure ??= e instanceof Error ? e : new Error(String(e));
+  while (d.now() - start < (d.passMs ?? L.passMs)) {
+    const due = (await d.work.due(d.now(), L.refreshEveryMs, L.minGapMs, d.limit ?? 5)).filter(t => !tried.has(t));
+    if (!due.length) break;
+    for (const tenantId of due) {
+      tried.add(tenantId);
+      try {
+        await refreshTenant(d, tenantId);
+        done++;
+      } catch (e) {
+        failed++;
+        failure ??= e instanceof Error ? e : new Error(String(e));
+        await d.work.failed(tenantId, d.now());
+      }
     }
   }
   if (failure !== null) throw failure;
-  return { tenants: done };
+  return { tenants: done, failed };
 }
 
 async function refreshTenant(d: ProgrammeRefreshDeps, tenantId: string): Promise<void> {

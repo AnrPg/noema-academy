@@ -354,6 +354,7 @@ export function rosterService(d: RosterDeps): RosterService {
         lastRunId: run.id,
         lastSyncAt: now,
         lastError: null,
+        failures: 0,
         updatedAt: now,
         revision: source.revision + 1,
       };
@@ -572,7 +573,8 @@ export function rosterService(d: RosterDeps): RosterService {
     const { source, secret } = opened.value;
     const read = await d.connector.read(source, { ...input, secret });
     if (!read.ok) {
-      // the failure is kept on the source (so the schedule waits its turn), then answered
+      // the source's failure is kept on it, so a manager sees it, then answered (the worker's pass also counts it in a
+      // row: syncDue, RosterDue.failed)
       const code = String(read.error.params['rule'] ?? read.error.code).slice(0, 80);
       await d.transact(c.person, async tx => {
         const s = await tx.roster.source(tenantId, sourceId);
@@ -597,7 +599,7 @@ export function rosterService(d: RosterDeps): RosterService {
           const s = await tx.roster.source(tenantId, sourceId);
           if (s)
             await tx.roster.saveSource(
-              { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 },
+              { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, failures: 0, updatedAt: now, revision: s.revision + 1 },
               s.revision,
             );
           return ok({ run: done, events: await emit(tx, runEvent(c, eventType, done)) });
@@ -611,7 +613,7 @@ export function rosterService(d: RosterDeps): RosterService {
       const s = await tx.roster.source(tenantId, sourceId);
       if (s)
         await tx.roster.saveSource(
-          { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 },
+          { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, failures: 0, updatedAt: now, revision: s.revision + 1 },
           s.revision,
         );
       return ok({ run, events: await emit(tx, runEvent(c, eventType, run)) });
@@ -621,12 +623,33 @@ export function rosterService(d: RosterDeps): RosterService {
   return { previewRoster, applyRun, syncSource };
 }
 
-/** The worker's pass: every source due a sync, as its manager; how many synced. A failure is kept on its source. */
-export async function syncDue(service: RosterService, due: RosterDue, now: number, limit = 20): Promise<number> {
+/** What went wrong with a source's sync, as the worker logs it (codes and ids only). */
+export type SyncFailureLog = (s: DueSource, error: string) => void;
+
+/**
+ * The worker's pass: every source due a sync, as its manager; how many synced. Any failure — the connector, a refusal (the
+ * switch, the manager's rights, a paused source, no DPA, no secret), the plan, the apply, a thrown error — is kept on its
+ * source by the worker (RosterDue.failed: its time, so it waits its turn; its reason; one more in a row, and at
+ * ROSTER_LIMITS.maxSyncFailures it is paused) and logged, so a source that fails every time never keeps the others
+ * waiting (phase-4 review S1-03).
+ */
+export async function syncDue(
+  service: RosterService,
+  due: RosterDue,
+  now: number,
+  limit = 20,
+  log: SyncFailureLog = () => undefined,
+): Promise<number> {
   let n = 0;
   for (const s of await due.due(now, limit)) {
-    const r = await syncOne(service, s).catch(() => null);
-    if (r?.ok) n++;
+    const r = await syncOne(service, s).catch((e: unknown) => err(NoemaError.from(e)));
+    if (r.ok) {
+      n++;
+      continue;
+    }
+    const code = String(r.error.params['rule'] ?? r.error.params['reason'] ?? r.error.code).slice(0, 80);
+    log(s, code);
+    await due.failed(s.tenantId, s.sourceId, now, code);
   }
   return n;
 }
@@ -764,6 +787,8 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
         lastRunId: was?.lastRunId ?? null,
         lastError: was?.lastError ?? null,
         revision: (was?.revision ?? 0) + 1,
+        // a manager's change starts the count of failed syncs again (a paused source is resumed here)
+        failures: 0,
       };
       if (!(await tx.roster.saveSource(next, was?.revision ?? 0))) return err(stale(was?.revision ?? 0));
       await audited(tx, ctx, now, input.tenantId, op, next.id, [next.kind]);

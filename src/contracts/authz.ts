@@ -2889,6 +2889,7 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   // a school's scheduled announcements (docs/adr/082)
   'comm_due_announcements',
   'comm_announcement_failed',
+  'comm_announcement_retry',
   // reminders of office hours (docs/adr/088)
   'office_remind',
   'lti_score_claim',
@@ -2897,6 +2898,9 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'lrs_enqueue',
   'lrs_claim',
   'lrs_finish',
+  // a school's roster sources due a sync, and a sync that failed (docs/adr/079, phase-4 review S1-03)
+  'roster_due',
+  'roster_failed',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */

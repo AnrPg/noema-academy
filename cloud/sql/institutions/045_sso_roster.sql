@@ -103,6 +103,9 @@ create table if not exists inst.roster_sources (
   last_run_id    text,
   last_error     text check (last_error is null or char_length(last_error) <= 80),
   revision       integer not null default 1 check (revision >= 1),
+  -- scheduled syncs that failed in a row (phase-4 review S1-03): reset by one that goes through or by a manager's change;
+  -- at ROSTER_LIMITS.maxSyncFailures the worker pauses the source (inst.roster_failed)
+  failures       integer not null default 0 check (failures >= 0),
   unique (tenant_id, id)
 );
 
@@ -305,7 +308,9 @@ begin
 end $$;
 
 -- the worker: the active sources whose next sync is due, and the manager whose rights it uses (never in a person's
--- unit of work: 011's inst.webhook_worker_only)
+-- unit of work: 011's inst.webhook_worker_only). Only those a sync could serve (phase-4 review S1-03): the tenant's switch
+-- `sso` on, the manager who connected it still an active manager and not being erased — the others would fail every
+-- time and, oldest first, keep every other tenant's sources waiting
 create or replace function inst.roster_due(p_now bigint, p_limit integer)
   returns table (tenant_id text, source_id text, connected_by text)
   language plpgsql stable security definer set search_path = pg_catalog, inst as $$
@@ -315,8 +320,28 @@ begin
     select s.tenant_id, s.id, s.connected_by from inst.roster_sources s
      where s.status = 'active' and s.every_hours is not null
        and coalesce(s.last_sync_at, 0) + s.every_hours::bigint * 3600000 <= p_now
-     order by coalesce(s.last_sync_at, 0)
+       and inst.sso_on(s.tenant_id)
+       and exists (select 1 from inst.memberships m
+                    where m.tenant_id = s.tenant_id and m.person_id = s.connected_by and m.status = 'active'
+                      and m.roles && array['owner', 'admin']::text[])
+       and not exists (select 1 from inst.erasure_requests x
+                        where x.tenant_id = s.tenant_id and x.subject_id = s.connected_by and x.status in ('requested', 'running'))
+     order by coalesce(s.last_sync_at, 0), s.id
      limit greatest(1, least(p_limit, 100));
+end $$;
+
+-- the worker: a scheduled sync failed (any reason: the connector, the plan, the apply, a refusal). Its time is kept, so
+-- the source waits its turn again, with the reason; p_max failures in a row pause it, and a manager sees why
+create or replace function inst.roster_failed(p_tenant text, p_source text, p_now bigint, p_error text, p_max integer)
+  returns void
+  language plpgsql volatile security definer set search_path = pg_catalog, inst as $$
+begin
+  perform inst.webhook_worker_only();
+  update inst.roster_sources
+     set last_sync_at = p_now, last_error = left(p_error, 80), failures = failures + 1,
+         status = case when failures + 1 >= p_max then 'paused' else status end,
+         updated_at = p_now, revision = revision + 1
+   where tenant_id = p_tenant and id = p_source;
 end $$;
 
 -- the names the sources give a class's current learners, for their cards: a teacher of the class or a manager (the map
@@ -335,7 +360,7 @@ $$;
 
 revoke all on function inst.sso_on(text), inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
   inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint),
-  inst.roster_due(bigint, integer) from public;
+  inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer) from public;
 
 alter table inst.sso_connections enable row level security;
 alter table inst.sso_domains enable row level security;
@@ -361,8 +386,8 @@ end $$;
 -- the worker's question belongs to noema_worker when it exists (028's rule), else to the shared noema_app
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_worker') then
-    execute 'grant execute on function inst.roster_due(bigint, integer) to noema_worker';
+    execute 'grant execute on function inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer) to noema_worker';
   elsif exists (select 1 from pg_roles where rolname = 'noema_app') then
-    execute 'grant execute on function inst.roster_due(bigint, integer) to noema_app';
+    execute 'grant execute on function inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer) to noema_app';
   end if;
 end $$;
