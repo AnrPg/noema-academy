@@ -118,12 +118,51 @@
   above); the ledger by the learner alone; comments by whoever runs evaluations there; triggers keep answers and comments
   no more than the ledger's lines and only while the evaluation is open, and an evaluation's questions and course from
   changing.
+- What those triggers count (phase-4 review S1-07): the learners who answered, kept on the evaluation (`answered`, one more
+  with each line of the ledger) and never taken back, not the ledger's lines, which an erasure deletes while the erased
+  learner's anonymous answer stays; counting the ledger, such an answer refused every later learner of the class.
+- The ledger's lines, the answers and the texts are written only by a learner of the class (the rule `learnsIn`,
+  inst.person_learns_in; phase-4 review S1-16), as the API asks: never by its teachers.
 - Every refusal has its rule (`REPORTS_RULES`; words `inst.reports.problem.<rule>` in i18n/inst-reports, with the tabs,
   columns, levels, question kinds, Likert points, states and export kinds, in the school's words `{classWord}` and
   `{unitWord}`).
 - Erasure and export: a person's lines in the ledger go; their name as who refreshed, wrote, opened, closed, reviewed or
   exported something is anonymised, and they leave the teachers of an evaluation; the answers and approved texts hold no
   name and stay. Their ledger lines and export receipts are part of their export. Record of processing P34.
+- **Retention** (phase-4 review S1-08). An evaluation's free-text comments hold no person and stay with their evaluation
+  as the school's record of it. A report export's row holds ids and counts only (who exported which report) and is kept
+  for accountability (GDPR art. 5(2)), as the audit log is.
+
+### Review round 1 (S2-04, S2-05)
+
+- **Complementary suppression at every level (S2-04).** A complement hidden beside a small cell could be rebuilt from its
+  own children when they were shown, and the small cell with it. The rows are a tree whose parents pool their children,
+  so each parent gives an equation (parent = Σ children): `suppression` (src/features/analytics/domain/k-anon.ts) hides one
+  more shown member of any equation that holds exactly one hidden member — a child before its parent, a row with no
+  children before a unit, the smallest, then by key — until every equation holds none or at least two. Each unknown then
+  sits in at most two equations and the equations joined by unknowns form a forest in which every part holds an unknown
+  of a single equation, so no combination of the equations isolates a hidden row. The unit test checks it by Gaussian
+  elimination on the review's three-level case and on 300 seeded random trees. A row's learner count stays shown: it is
+  the size of the group, not a result, and every equation's hidden members keep their numbers out of reach.
+- **Teachers are never ranked (S2-05).** A school class is normally one teacher's, so a table of class means and pass rates
+  compares teachers. In the kinds about what learners achieve (`results`, `attendance`), a row whose classes are all
+  taught by one person — a class, or a unit of one teacher's classes — shows no learners' numbers, as LX-INST's programme
+  reports do (`one_teacher`); the complements above apply to these rows too. The homework load and the exam calendar say
+  what the school asks of learners, not what they achieve, and keep their class rows. Each hidden row says why
+  (`hidden`: `few_learners`, `one_teacher`, `differencing`).
+
+### Review round 2 (S2-R2-02, S2-R2-04, S2-R2-10)
+
+- **One suppression for every scope (S2-R2-02).** The rows a learner report hides are worked out once, over the widest
+  part of the school the caller may read whose classes stay within the limit (`over`: the school for a manager, else the
+  highest unit the caller heads), and every narrower scope the caller asks for reuses that set: a row hidden in the
+  larger report is hidden in the smaller one too, so a small cell cannot be recovered by asking at two scopes and
+  subtracting. The table says which tree it was worked over (`over`), and a saved snapshot is served only to a caller
+  whose tree is the same. A caller who reads two disjoint trees cannot join them, since neither reaches the other.
+- **A group is counted in learners (S2-R2-04).** The minimum of 5 counts distinct learners, never grades: a results row
+  counts each graded learner once, and the bins of a distribution are merged until each holds 5 learners.
+- **Staff per class are read in one query (S2-R2-10).** `SchoolStore.classStaffIn` reads the teachers of many classes at
+  once; the members of the classes are read in parallel.
 
 ## Consequences
 

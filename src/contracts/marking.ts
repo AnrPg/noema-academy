@@ -366,5 +366,6 @@ export const MARKING_RULES = [
   'one_view',
   'flag_unknown',
   'erasing',
+  'blind_marking',
 ] as const;
 export type MarkingRule = (typeof MARKING_RULES)[number];

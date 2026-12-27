@@ -1,6 +1,7 @@
 /**
  * The public profile of a member of the staff on the operation bus (plan S1-OFF, docs/adr/088): tutor.publish_profile
- * and tutor.get_public_profile, in the caller's unit of work (through a profile's link, as nobody).
+ * and tutor.get_public_profile, in the caller's unit of work (through a profile's link, as nobody). Asked for one's own
+ * profile, tutor.get_public_profile also answers `own`: every part's level and value, the link and the revision.
  *
  *  · A part is shown only to the audience its person chose (../domain/profile.ts): off, the school (staff and learners),
  *    the families too, or anyone with the link. Everything starts off except the name and the role, which the school sees.
@@ -234,7 +235,17 @@ export function handleProfileOperations(bus: OperationBus, d: ProfileDeps): void
         const rows = await tx.office.profileParts(tenantId, personId);
         const profile = await view(tx, rows, audience);
         if (!Object.keys(profile).length) return err(notFound());
-        return ok({ data: { tenantId, personId, audience, profile } });
+        // one's own: also every part's level and value, the link and the revision a change names (the profile's screen, UI-4)
+        const mine = personId === me ? await tx.office.profile(tenantId) : null;
+        const own = mine
+          ? {
+              levels: Object.fromEntries(PROFILE_PARTS.map(x => [x, mine.levels[x]])),
+              values: mine.values,
+              ...(mine.token !== null ? { link: mine.token } : {}),
+              revision: mine.revision,
+            }
+          : undefined;
+        return ok({ data: { tenantId, personId, audience, profile, ...(own ? { own } : {}) } });
       });
     },
   );

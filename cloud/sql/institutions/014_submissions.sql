@@ -196,7 +196,9 @@ revoke all on function inst.submission_reopen() from public;
 drop trigger if exists submission_reopen on inst.submission_versions;
 create trigger submission_reopen after insert on inst.submission_versions for each row execute function inst.submission_reopen();
 
--- the worker: files to remove, and done
+-- the worker: files to remove, and done. A file waits until its time (`at`: an uploaded logo, until a day after its
+-- upload's link ended); a logo a tenant's branding shows (042, 069) is struck off the list instead of removed (phase-4
+-- review S1-R2-10)
 create or replace function inst.take_file_garbage(p_limit integer)
 returns table (id bigint, bucket text, path text)
 language plpgsql security definer set search_path = pg_catalog, inst as $$
@@ -204,7 +206,13 @@ begin
   if inst.current_person() is not null then
     raise exception 'the worker''s function, not a person''s' using errcode = '42501';
   end if;
-  return query select g.id, g.bucket, g.path from inst.file_garbage g order by g.id limit greatest(1, p_limit);
+  if to_regclass('inst.branding') is not null then
+    execute 'delete from inst.file_garbage g where g.bucket = ''branding''
+               and exists (select 1 from inst.branding b where b.logo = ''vault:branding/'' || g.path)';
+  end if;
+  return query select g.id, g.bucket, g.path from inst.file_garbage g
+                where g.at <= (extract(epoch from clock_timestamp()) * 1000)::bigint
+                order by g.id limit greatest(1, p_limit);
 end $$;
 create or replace function inst.file_garbage_done(p_ids bigint[]) returns integer
 language plpgsql security definer set search_path = pg_catalog, inst as $$

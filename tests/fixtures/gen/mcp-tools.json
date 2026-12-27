@@ -1166,7 +1166,7 @@
   {
     "name": "noema_assess_check_blueprint",
     "title": "assess.check_blueprint",
-    "description": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.",
+    "description": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff. Every variant is drawn to one marks plan: each cell’s share of it (`points`: how many places take items of each points value) and the `total` every variant carries.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1272,6 +1272,37 @@
                   "short": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "unfilled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "places no variant can fill: the families it could use are needed by other cells"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "points": {
+                          "type": "number"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "families": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "points",
+                        "count",
+                        "families"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "the cell’s share of the marks every variant carries: how many places take items of each points value"
                   }
                 },
                 "required": [
@@ -1281,7 +1312,9 @@
                   "available",
                   "families",
                   "needed",
-                  "short"
+                  "short",
+                  "unfilled",
+                  "points"
                 ],
                 "additionalProperties": false
               }
@@ -1291,6 +1324,11 @@
             },
             "distinct": {
               "type": "boolean"
+            },
+            "total": {
+              "type": "number",
+              "minimum": 0,
+              "description": "the marks every variant carries (absent while the bank cannot fill the blueprint)"
             },
             "variants": {
               "type": "integer",
@@ -4293,6 +4331,11 @@
               "type": "integer",
               "minimum": 0
             },
+            "pointsSpread": {
+              "type": "number",
+              "minimum": 0,
+              "description": "how far apart the variants’ total points are (0: all carry the same marks)"
+            },
             "tolerance": {
               "type": "integer",
               "minimum": 0
@@ -4313,6 +4356,7 @@
             "generation",
             "variants",
             "spread",
+            "pointsSpread",
             "tolerance",
             "cellsMatch",
             "comparable",
@@ -4920,7 +4964,7 @@
   {
     "name": "noema_assess_preview_variant",
     "title": "assess.preview_variant",
-    "description": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only.",
+    "description": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only. While a blind marking of the exam is open, its markers read no link between a learner and a variant: no paper by learner (blind_marking), no learners of a variant.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6520,6 +6564,12 @@
                       "oral_checks",
                       "wellbeing_alerts",
                       "lrs_statements",
+                      "applications",
+                      "roster_runs",
+                      "messages",
+                      "attendance",
+                      "live_answers",
+                      "office_bookings",
                       "wallet_offers",
                       "lti_scores"
                     ]
@@ -18170,7 +18220,7 @@
   {
     "name": "noema_iam_reset_child_credential",
     "title": "iam.reset_child_credential",
-    "description": "A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.",
+    "description": "A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. Or `unlock`: the same codes, the card’s lock and every device’s count of wrong codes on it lifted, the version unchanged. Either way the class’s sign-in page resumes if it was paused. A teacher of the class or a manager.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -18191,7 +18241,8 @@
           "enum": [
             "picture",
             "qr",
-            "both"
+            "both",
+            "unlock"
           ]
         }
       },
@@ -19571,6 +19622,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "held": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "unchanged": {
                   "type": "integer",
                   "minimum": 0
@@ -19585,6 +19640,7 @@
                 "update",
                 "remove",
                 "restore",
+                "held",
                 "unchanged",
                 "problems"
               ],
@@ -19645,7 +19701,8 @@
                       "add",
                       "update",
                       "remove",
-                      "restore"
+                      "restore",
+                      "held"
                     ]
                   },
                   "externalId": {
@@ -19939,12 +19996,27 @@
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             },
+            "lastTriedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
             "nextSyncAt": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             },
             "lastError": {
               "type": "string"
+            },
+            "pausedBy": {
+              "type": "string",
+              "enum": [
+                "manager",
+                "failures"
+              ]
+            },
+            "failures": {
+              "type": "integer",
+              "minimum": 0
             },
             "lastRun": {
               "type": "object",
@@ -20000,6 +20072,10 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "held": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "unchanged": {
                       "type": "integer",
                       "minimum": 0
@@ -20014,6 +20090,7 @@
                     "update",
                     "remove",
                     "restore",
+                    "held",
                     "unchanged",
                     "problems"
                   ],
@@ -20074,7 +20151,8 @@
                           "add",
                           "update",
                           "remove",
-                          "restore"
+                          "restore",
+                          "held"
                         ]
                       },
                       "externalId": {
@@ -20192,6 +20270,10 @@
                         "type": "integer",
                         "minimum": 0
                       },
+                      "held": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
                       "unchanged": {
                         "type": "integer",
                         "minimum": 0
@@ -20206,6 +20288,7 @@
                       "update",
                       "remove",
                       "restore",
+                      "held",
                       "unchanged",
                       "problems"
                     ],
@@ -20266,7 +20349,8 @@
                             "add",
                             "update",
                             "remove",
-                            "restore"
+                            "restore",
+                            "held"
                           ]
                         },
                         "externalId": {
@@ -20506,6 +20590,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "held": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "unchanged": {
                   "type": "integer",
                   "minimum": 0
@@ -20520,6 +20608,7 @@
                 "update",
                 "remove",
                 "restore",
+                "held",
                 "unchanged",
                 "problems"
               ],
@@ -20580,7 +20669,8 @@
                       "add",
                       "update",
                       "remove",
-                      "restore"
+                      "restore",
+                      "held"
                     ]
                   },
                   "externalId": {
@@ -20808,12 +20898,27 @@
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                   },
+                  "lastTriedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
                   "nextSyncAt": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                   },
                   "lastError": {
                     "type": "string"
+                  },
+                  "pausedBy": {
+                    "type": "string",
+                    "enum": [
+                      "manager",
+                      "failures"
+                    ]
+                  },
+                  "failures": {
+                    "type": "integer",
+                    "minimum": 0
                   },
                   "lastRun": {
                     "type": "object",
@@ -20869,6 +20974,10 @@
                             "type": "integer",
                             "minimum": 0
                           },
+                          "held": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
                           "unchanged": {
                             "type": "integer",
                             "minimum": 0
@@ -20883,6 +20992,7 @@
                           "update",
                           "remove",
                           "restore",
+                          "held",
                           "unchanged",
                           "problems"
                         ],
@@ -20943,7 +21053,8 @@
                                 "add",
                                 "update",
                                 "remove",
-                                "restore"
+                                "restore",
+                                "held"
                               ]
                             },
                             "externalId": {
@@ -21061,6 +21172,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -21075,6 +21190,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -21135,7 +21251,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -21386,6 +21503,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "held": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "unchanged": {
                   "type": "integer",
                   "minimum": 0
@@ -21400,6 +21521,7 @@
                 "update",
                 "remove",
                 "restore",
+                "held",
                 "unchanged",
                 "problems"
               ],
@@ -21460,7 +21582,8 @@
                       "add",
                       "update",
                       "remove",
-                      "restore"
+                      "restore",
+                      "held"
                     ]
                   },
                   "externalId": {
@@ -21587,6 +21710,130 @@
     }
   },
   {
+    "name": "noema_integ_readmit_roster_person",
+    "title": "integ.readmit_roster_person",
+    "description": "Readmit a person the school took out (their data erased, or their membership ended by hand), whom a source still lists: their add shows as held in the import report, never carried out by itself. Give the source and the external id the report shows; the next import, sync or SCIM push of that source adds them like anyone new. readmitted false: the source holds no one by that id. An owner or admin.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+        },
+        "externalId": {
+          "type": "string",
+          "pattern": "^[^\\s\\u0000-\\u001f|]{1,200}$"
+        }
+      },
+      "required": [
+        "tenantId",
+        "sourceId",
+        "externalId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+            },
+            "sourceId": {
+              "type": "string",
+              "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+            },
+            "readmitted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "tenantId",
+            "sourceId",
+            "readmitted"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_integ_sync_oneroster",
     "title": "integ.sync_oneroster",
     "description": "Sync a OneRoster 1.2 source: over REST it is read now; as CSV the files of the SIS’s export are given here. Then as integ.sync_roster: applied by itself when the source allows it and the plan does not remove too much, else a run that waits for a person. An owner or admin.",
@@ -21681,6 +21928,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "held": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "unchanged": {
                   "type": "integer",
                   "minimum": 0
@@ -21695,6 +21946,7 @@
                 "update",
                 "remove",
                 "restore",
+                "held",
                 "unchanged",
                 "problems"
               ],
@@ -21755,7 +22007,8 @@
                       "add",
                       "update",
                       "remove",
-                      "restore"
+                      "restore",
+                      "held"
                     ]
                   },
                   "externalId": {
@@ -21968,6 +22221,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "held": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "unchanged": {
                   "type": "integer",
                   "minimum": 0
@@ -21982,6 +22239,7 @@
                 "update",
                 "remove",
                 "restore",
+                "held",
                 "unchanged",
                 "problems"
               ],
@@ -22042,7 +22300,8 @@
                       "add",
                       "update",
                       "remove",
-                      "restore"
+                      "restore",
+                      "held"
                     ]
                   },
                   "externalId": {
@@ -23539,7 +23798,7 @@
   {
     "name": "noema_library_search",
     "title": "library.search",
-    "description": "The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library.",
+    "description": "The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library. With misconception (a code the exams’ diagnosis maps tag wrong options with): the published lesson plans that teach the outcomes of the items so tagged, in the exams whose map the caller may read, one page, no cursor.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -23578,6 +23837,10 @@
         },
         "archived": {
           "type": "boolean"
+        },
+        "misconception": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
         },
         "cursor": {
           "type": "string",
@@ -35945,6 +36208,18 @@
         "toTermId": {
           "type": "string",
           "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "plans",
+              "roadmaps",
+              "assignments"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 3
         }
       },
       "required": [
@@ -35953,7 +36228,7 @@
         "toTermId"
       ],
       "additionalProperties": false,
-      "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one)."
+      "description": "The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one). parts: only these parts of the course (its plans, its Roadmaps, its assignments with their rubrics); all of them when absent."
     },
     "outputSchema": {
       "type": "object",
@@ -37915,6 +38190,9 @@
             "logo": {
               "type": "string"
             },
+            "logoUrl": {
+              "type": "string"
+            },
             "accent": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
@@ -38313,6 +38591,9 @@
             "logo": {
               "type": "string"
             },
+            "logoUrl": {
+              "type": "string"
+            },
             "accent": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
@@ -38485,6 +38766,9 @@
               "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
             },
             "logo": {
+              "type": "string"
+            },
+            "logoUrl": {
               "type": "string"
             },
             "accent": {

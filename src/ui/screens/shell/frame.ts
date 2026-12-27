@@ -26,6 +26,8 @@ export interface FrameTab {
   readonly icon: string;
   readonly text?: boolean;
   readonly label: string;
+  /** a shorter name shown in the narrow foot bar (phase-4 review S3-15); `label` stays the accessible name */
+  readonly short?: string;
   readonly title: string;
   /** waiting there (people) */
   readonly badge?: number;
@@ -223,6 +225,16 @@ export class NoemaShellFrame extends ShellElement {
     return t.text ? html`<span class="ns-tx">${t.icon}</span>` : this.icon(t.icon);
   }
 
+  /** a tab's name; a long one has a short form for the narrow foot bar (phase-4 review S3-15) */
+  #lb(t: FrameTab): TemplateResult {
+    // a name with a word of 13 letters or more (el "Θησαυροφυλάκιο") is set a little smaller in the rail, so the word
+    // stays whole in its 96 px (phase-4 review round 2 S3-R2-02)
+    const lb = /[^\s\u00ad-]{13,}/u.test(t.label) ? 'lb lb-long' : 'lb';
+    return t.short && t.short !== t.label
+      ? html`<span class=${lb}><span class="lb-full">${t.label}</span><span class="lb-short" aria-hidden="true">${t.short}</span></span>`
+      : html`<span class=${lb}>${t.label}</span>`;
+  }
+
   #tab(t: FrameTab, i: number): TemplateResult {
     const people = t.key === 'people';
     const n = t.badge ?? 0;
@@ -241,7 +253,7 @@ export class NoemaShellFrame extends ShellElement {
       data-href=${t.href}
       @click=${() => this.emit('shell-go', t.href)}
     >
-      <span class="i2">${this.#tabIcon(t)}</span><span class="lb">${t.label}</span>${
+      <span class="i2">${this.#tabIcon(t)}</span>${this.#lb(t)}${
         people
           ? html`<span class="bellbadge" style=${n ? '' : 'display:none'}>${n || ''}</span>`
           : n
@@ -362,7 +374,7 @@ export class NoemaShellFrame extends ShellElement {
                 }}
               >
                 <span class="i2">${moreOn ? this.#tabIcon(moreOn) : this.icon('dots')}</span
-                ><span class="lb">${moreOn ? moreOn.label : this.L('moreTabs')}</span>${
+                >${moreOn ? this.#lb(moreOn) : html`<span class="lb">${this.L('moreTabs')}</span>`}${
                   m.tabs.slice(PHONE_TABS - 1).some(t => (t.badge ?? 0) > 0) ? html`<i class="ns-dot" aria-hidden="true"></i>` : nothing
                 }
               </button>`

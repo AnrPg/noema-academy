@@ -106,6 +106,11 @@ export interface ReportRow {
   readonly cells: Readonly<Record<string, number | string | null>>;
   /** the cells left out: too few learners (or beside one that was) */
   readonly suppressed: readonly string[];
+  /**
+   * why they are left out: fewer learners than the minimum group, one teacher's classes alone (their results would
+   * compare that teacher), or a complement that keeps a hidden row from being worked out by differencing
+   */
+  readonly hidden?: 'few_learners' | 'one_teacher' | 'differencing';
   /** a distribution of the row (results: final grades), small bins merged */
   readonly distribution?: readonly Bin[];
 }
@@ -118,6 +123,11 @@ export interface ReportTable {
   readonly from: string;
   readonly to: string;
   readonly minGroup: number;
+  /**
+   * The top of the tree whose rows the suppression was worked out over (review S2-R2-02): a unit, or null for the whole
+   * school. Reports about learners only; a kept table answers a reader whose widest tree is the same.
+   */
+  readonly over?: string | null;
   readonly columns: readonly ReportColumn[];
   readonly rows: readonly ReportRow[];
 }

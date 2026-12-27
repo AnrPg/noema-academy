@@ -54,9 +54,18 @@ export const SCHOOL_LIMITS = Object.freeze({
   maxWindowMs: 31 * 24 * 3600_000,
   maxDomain: 253,
   maxLogoRef: 500,
+  /** a logo uploaded as a picture (platform.upload_logo, phase-4 review S3-19) */
+  maxLogoBytes: 512_000,
+  /** uploads of a logo a tenant may have waiting at a time, each a day after its link ends (phase-4 review S1-R2-10) */
+  logoUploadsPerDay: 20,
   /** the contrast the accent keeps with white text on it and with the white page (WCAG 2.1 AA, normal text) */
   minContrast: 4.5,
 });
+
+/** the pictures a logo may be uploaded as (platform.upload_logo) */
+export const LOGO_MIMES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+/** the file store's bucket of uploaded logos; a logo there is the ref `vault:branding/<path>` */
+export const LOGO_BUCKET = 'branding';
 
 export interface OrgUnit {
   readonly id: string;
@@ -266,6 +275,8 @@ export const SCHOOL_RULES = [
   'role_name_taken',
   // a tenant's own role may not allow the wellbeing actions: only the counsellor and the wellbeing alert reviewer (docs/adr/097)
   'wellbeing_roles',
+  // nobody gives themselves a wellbeing role (phase-4 review S1-01)
+  'wellbeing_self',
   'period_dates',
   'period_too_long',
   'period_colour',
@@ -277,6 +288,7 @@ export const SCHOOL_RULES = [
   'not_a_term',
   'contrast',
   'logo',
+  'too_many_uploads',
   'domain',
   'domain_taken',
   'no_domain',

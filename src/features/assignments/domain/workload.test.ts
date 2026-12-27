@@ -5,6 +5,7 @@ import { conflicts, effectiveOf, estimateOk, limitsProblem, loadByLearner, lowes
 
 const L = (o: Partial<typeof NO_LIMITS>) => ({ ...NO_LIMITS, ...o });
 const TZ = 'Europe/Athens';
+const CAL = { timeZone: TZ, weekStart: 1 } as const;
 // Monday 11 January 2027, 18:00 in Athens
 const MON = Date.UTC(2027, 0, 11, 16);
 const H = 3_600_000;
@@ -68,13 +69,17 @@ test('what holds in a unit: the lowest on it and above, with where it comes from
   assert.deepEqual(e.from, { minutesPerDay: { unitId: 'ou_class', scope: 'unit' }, testsPerWeek: { unitId: 'ou_year', scope: 'school' } });
 });
 
-test('load: by the learner’s due day in the tenant’s zone, a week Monday to Sunday', () => {
-  assert.equal(weekOf('2027-01-17'), '2027-01-11');
-  assert.equal(weekOf('2027-01-11'), '2027-01-11');
+test('load: by the learner’s due day in the tenant’s zone, a week from the tenant’s first day (S2-21)', () => {
+  assert.equal(weekOf('2027-01-17', 1), '2027-01-11');
+  assert.equal(weekOf('2027-01-11', 1), '2027-01-11');
+  // a tenant whose week starts on Sunday: Sunday the 17th starts a week, Saturday the 16th ends the one before
+  assert.equal(weekOf('2027-01-17', 7), '2027-01-17');
+  assert.equal(weekOf('2027-01-16', 7), '2027-01-10');
+  assert.equal(weekOf('2027-01-11', 7), '2027-01-10');
   // 23:30 UTC on Sunday is already Monday in Athens
   const load = loadByLearner(
     [entry('l', MON, 30), entry('l', MON + H, null, 'test'), entry('l', Date.UTC(2027, 0, 10, 23, 30), 20), entry('m', MON, 50)],
-    TZ,
+    CAL,
   );
   const day = load.get('l')?.days.get('2027-01-11');
   assert.deepEqual([day?.minutes, day?.tests, day?.unestimated], [50, 1, 1]);
@@ -82,25 +87,45 @@ test('load: by the learner’s due day in the tenant’s zone, a week Monday to 
   assert.deepEqual(overOf({ minutes: 50, tests: 1 }, { minutes: 50, tests: 1 }, L({ minutesPerDay: 40, testsPerWeek: 1 })), [
     'minutesPerDay',
   ]);
+  // Sunday's work (the 17th, 18:00 in Athens) is in the next week for a tenant whose week starts on Sunday, not in Monday's
+  const SUN = MON + 6 * 24 * H;
+  const monday = loadByLearner([entry('l', MON, 30), entry('l', SUN, 40)], CAL).get('l');
+  const sunday = loadByLearner([entry('l', MON, 30), entry('l', SUN, 40)], { timeZone: TZ, weekStart: 7 }).get('l');
+  assert.deepEqual([...(monday?.weeks.keys() ?? [])], ['2027-01-11']);
+  assert.equal(monday?.weeks.get('2027-01-11')?.minutes, 70);
+  assert.deepEqual([...(sunday?.weeks.keys() ?? [])], ['2027-01-10', '2027-01-17']);
+  assert.deepEqual([sunday?.weeks.get('2027-01-10')?.minutes, sunday?.weeks.get('2027-01-17')?.minutes], [30, 40]);
+  const weekly = L({ minutesPerWeek: 70 });
+  const add = { minutes: 25, kind: 'homework' as const };
+  const sundayLearner = [{ learnerId: 'l', dueAt: SUN + H, limits: weekly }];
+  assert.equal(conflicts(add, sundayLearner, loadByLearner([entry('l', MON, 30), entry('l', SUN, 40)], CAL), CAL).length, 1);
+  assert.equal(
+    conflicts(add, sundayLearner, loadByLearner([entry('l', MON, 30), entry('l', SUN, 40)], { timeZone: TZ, weekStart: 7 }), {
+      timeZone: TZ,
+      weekStart: 7,
+    }).length,
+    0,
+    'on a Sunday-first calendar Sunday’s 40 + 25 stay within the new week’s 70',
+  );
 });
 
 test('a check: only what the new work adds to is a conflict, per learner, day and week', () => {
-  const load = loadByLearner([entry('l', MON, 60), entry('l', MON + 24 * H, 0, 'test'), entry('m', MON, 10)], TZ);
+  const load = loadByLearner([entry('l', MON, 60), entry('l', MON + 24 * H, 0, 'test'), entry('m', MON, 10)], CAL);
   const lim = L({ minutesPerDay: 90, minutesPerWeek: 300, testsPerWeek: 1 });
   const learners = [
     { learnerId: 'l', dueAt: MON + H, limits: lim },
     { learnerId: 'm', dueAt: MON + H, limits: lim },
   ];
   assert.deepEqual(
-    conflicts({ minutes: 40, kind: 'homework' }, learners, load, TZ).map(c => [c.learnerId, c.day, c.measure, c.value, c.limit]),
+    conflicts({ minutes: 40, kind: 'homework' }, learners, load, CAL).map(c => [c.learnerId, c.day, c.measure, c.value, c.limit]),
     [['l', '2027-01-11', 'minutesPerDay', 100, 90]],
   );
   // a test with no minutes: only the tests of the week, never the minutes l was already near
   assert.deepEqual(
-    conflicts({ minutes: null, kind: 'test' }, learners, load, TZ).map(c => [c.learnerId, c.measure, c.value]),
+    conflicts({ minutes: null, kind: 'test' }, learners, load, CAL).map(c => [c.learnerId, c.measure, c.value]),
     [['l', 'testsPerWeek', 2]],
   );
-  assert.deepEqual(conflicts({ minutes: 20, kind: 'homework' }, learners, load, TZ), []);
+  assert.deepEqual(conflicts({ minutes: 20, kind: 'homework' }, learners, load, CAL), []);
 });
 
 test('an oral check: flagged → scheduled (moved) → done, or cancelled while open', () => {

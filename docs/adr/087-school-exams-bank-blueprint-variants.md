@@ -126,6 +126,42 @@ oral check of some learners stand in for it.
   values, the comparability flag, and `released` in the application (results reach learners only when a person releases
   them). Teachers are never ranked by their learners' results: no operation here compares teachers.
 
+### Review round 1 (S2-01, S2-08, S2-09, S2-18)
+
+- **A draw is a matching, not a greedy fill (S2-01).** Two cells can share isomorph families, and a greedy fill can spend a
+  shared family on the cell that did not need it. Each draw is now a maximum bipartite matching of the cells' places to the
+  bank's families, by augmenting paths (`matchCells`, src/features/assessment/domain/blueprint.ts), in the order the seed
+  shuffles, so the same seed gives the same paper and each seed its own. A maximum matching fills the grid whenever any
+  filling exists, so a variant is drawn for every learner whenever the bank can fill the blueprint. `assess.check_blueprint`
+  runs the same matching: `complete` is true exactly when generation can succeed, and each cell's `unfilled` counts the
+  places no matching can fill; `bank_short` names those cells with that count.
+- **Equal total marks (S2-09).** Items of one cell may carry different points. Of the seeded draws the one with the bank's
+  usual total (per cell its count × the points most of its candidates carry) wins first, then the one nearest the bank's
+  difficulty; the comparability report adds `pointsSpread`, and generation is refused (`points_unequal`) when the variants
+  would carry different totals, since raw scores are then not comparable.
+- **Blind markers read no learner–variant link (S2-08).** Per-learner variants make each paper close to unique, so while a
+  blind marking is open and the identities are not revealed, the exam's markers get no preview by learner
+  (`blind_marking`), no learners of a variant in the report or the preview, and no variant on the sittings of
+  `assess.get`. The staff who do not mark the exam keep these views.
+- **Rest breaks follow the hours sat (S2-18).** A rest break is given for every hour begun of the extended time: 50 % extra
+  on a 120-minute exam is 180 minutes, three hours begun, three breaks.
+
+### Review round 2 (S2-R2-01, S2-R2-03)
+
+- **Variants carry equal totals by construction (S2-R2-03).** Before drawing, `marksPlan` (domain/blueprint.ts) fixes for
+  each cell of the grid how many of its items carry each number of points, the same for every variant: per cell it takes
+  the split of its count over the bank's point values that leaves the most ways to draw (the most families of items on
+  each value), and keeps it only if the whole grid can be filled with it (a bipartite matching of the cells' slots to the
+  families). When no such split fits, it reads one off a filling of the grid, and it is null only when the grid cannot be
+  filled at all. Every variant is then drawn to that plan (`matchShares`), so a bank of mixed 1-, 2- and 3-point items
+  gives papers of one total; `check_blueprint` reports the planned `total` and each cell's `points`, and a paper is
+  distinct only if a spare family exists within the plan. `points_unequal` stays as a guard and fires only if a bank
+  changed between the plan and the draw.
+- **No staff reads the link while marking is blind (S2-R2-01).** The rule of S2-08 now holds for every member of staff,
+  not only the exam's markers: while a blind marking is open and the names are not revealed, nobody gets a preview by
+  learner, the learners of a variant, or a variant on the sittings of `assess.get`; this replaces the sentence that the
+  staff who do not mark keep these views, since a colleague's read joined to the markers' screen undid the blinding.
+
 ## Consequences
 
 - Migration `051_exams.sql` (seven tables under row-level security, erasure in `006_retention.sql`, export of sittings and
@@ -134,3 +170,9 @@ oral check of some learners stand in for it.
   `assess.apply_accommodations`), `enrol.set_accommodation`; the gate `tests/exam_blueprint.js`.
 - Compliance: RISK_MAP (no AI system, risk high, Annex III point 3 context), DPIA §6, record P27.
 - Screens come with UI-4.
+
+### Screens of review round 2 (integration)
+
+- The blueprint screen shows under each cell its share of the marks plan (how many places take items of each points
+  value) and, under the grid, the `total` every variant carries; `points` is a required field of each cell of
+  `assess.check_blueprint`.

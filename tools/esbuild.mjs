@@ -145,7 +145,7 @@ export const ENTRIES = [
     out: 'roadmap-services.js',
     budgetKB: 80,
   }, // 📥 importing a map, 📚 From your sources and 👥 the owner's and the invitations' side of sharing (src/features/roadmaps/application import.ts, source-plan.ts, share-owner.ts and their domain), off the start path since review L-2 of P3: loaded the first time one is used (NoemaCore.roadmaps.import / .sourcePlan / .share, src/composition/roadmap-services-door.ts)
-  { name: 'learner', in: 'src/composition/learner-piece.ts', kind: 'lazy', shared: 'app', out: 'learner.js', budgetKB: 240 }, // (240: phase-3 review S1-14 — the bus carries only the learning loop's descriptors, learn.* and agents.* (src/contracts/operations/learner-registry.ts), not the whole registry: 212 KB built, 418 before; 418: the three phase-3 additions together, 413.4 KB built — the lesson plans' operations in the registry — plan.create_lesson_plan … plan.list_templates, pedagogy.suggest_from_class_data, with the outcomes, phases and pedagogy they carry, ADR 060; teacher development's eleven operations in the registry — rehearsals, simulations, replay, diagnoses, the profile, suggestions and the switch, ADR 062, 063; pedagogy at run time and teacher predictions in the registry — pedagogy.list_bindings, get_coverage, save_binding, publish_policy, preview_plan, explain_decision, plan.record_class_prediction, plan.list_class_predictions, ADR 064; 372: the phase-2 review round 2's operations and fields in the registry — iam.revoke_grant, comm.get_push_state, a notification's subject and link, iam.list_members q, paged relations, a tenant's named owner, the GrantRevoked event, R2-S1-01/04/11/14; 368: the operation learn.check_tool_task in the registry, a tool task checked in the learner's own account, with the assertion schema it carries, ADR 057; 360: the phase 2 review's operations and fields in the registry — tutor.list_my_clients, tutor.get_availability, tutor.list_bookings, pedagogy.list_my_corrections, an import's decisions, an excused learner, a ward's class titles; ADR 042, 046, 055; the IAM operations of members, roles, relations and names, audit.resume_erasure and export v2 in the registry, phase-2 review S1-04, S1-12, S1-13; 352: the learner's local day in the streak freeze, kernel/day.ts, P4 2026-12-24; 344: the pedagogy catalogue's five operations in the registry, ADR 055) the learning loop and the learning helpers' operations (learn.*, agents.*: the learner model, diagnosis, the session's next step, progress): loaded the first time Today or Progress asks (NoemaCore.learner, src/composition/learner-door.ts); 336 since the class picture's operations joined the registry it carries (2026-12-23, ADR 047), with room for the other phase-2 analytics   // the activity author (#/author): its forms, checks and files; loaded on the first visit (src/composition/shell/author-page.ts)
+  { name: 'learner', in: 'src/composition/learner-piece.ts', kind: 'lazy', shared: 'app', out: 'learner.js', budgetKB: 272 }, // (272: phase-4 review 2 S1-R2-01 — every event marked for webhooks declares its whole data in src/contracts/events/catalog.json, which the bus carries (33 KB more of it), 260.1 KB built; 240: phase-3 review S1-14 — the bus carries only the learning loop's descriptors, learn.* and agents.* (src/contracts/operations/learner-registry.ts), not the whole registry: 212 KB built, 418 before; 418: the three phase-3 additions together, 413.4 KB built — the lesson plans' operations in the registry — plan.create_lesson_plan … plan.list_templates, pedagogy.suggest_from_class_data, with the outcomes, phases and pedagogy they carry, ADR 060; teacher development's eleven operations in the registry — rehearsals, simulations, replay, diagnoses, the profile, suggestions and the switch, ADR 062, 063; pedagogy at run time and teacher predictions in the registry — pedagogy.list_bindings, get_coverage, save_binding, publish_policy, preview_plan, explain_decision, plan.record_class_prediction, plan.list_class_predictions, ADR 064; 372: the phase-2 review round 2's operations and fields in the registry — iam.revoke_grant, comm.get_push_state, a notification's subject and link, iam.list_members q, paged relations, a tenant's named owner, the GrantRevoked event, R2-S1-01/04/11/14; 368: the operation learn.check_tool_task in the registry, a tool task checked in the learner's own account, with the assertion schema it carries, ADR 057; 360: the phase 2 review's operations and fields in the registry — tutor.list_my_clients, tutor.get_availability, tutor.list_bookings, pedagogy.list_my_corrections, an import's decisions, an excused learner, a ward's class titles; ADR 042, 046, 055; the IAM operations of members, roles, relations and names, audit.resume_erasure and export v2 in the registry, phase-2 review S1-04, S1-12, S1-13; 352: the learner's local day in the streak freeze, kernel/day.ts, P4 2026-12-24; 344: the pedagogy catalogue's five operations in the registry, ADR 055) the learning loop and the learning helpers' operations (learn.*, agents.*: the learner model, diagnosis, the session's next step, progress): loaded the first time Today or Progress asks (NoemaCore.learner, src/composition/learner-door.ts); 336 since the class picture's operations joined the registry it carries (2026-12-23, ADR 047), with room for the other phase-2 analytics   // the activity author (#/author): its forms, checks and files; loaded on the first visit (src/composition/shell/author-page.ts)
   { name: 'pwa', in: 'src/composition/pwa.ts', kind: 'page', out: 'pwa.js', budgetKB: 16 },
   { name: 'worker', in: 'src/composition/worker.ts', kind: 'worker', out: 'worker.js', budgetKB: 600 },
   { name: 'sw', in: 'src/composition/sw.ts', kind: 'sw', out: 'sw.js', budgetKB: 24 },
@@ -185,10 +185,11 @@ export const ENTRIES = [
     budgetKB: 96,
   }, // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
   { name: 'account', in: 'src/composition/account-piece.ts', kind: 'lazy', shared: 'ui', out: 'account.js', budgetKB: 64 }, // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account, from engine/src/70_account.js) on build/ui.js's Lit; loaded the first time one opens (NoemaCore.accountUi)
-  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 106 }, // (106: review 1 of phase 5's screens — the line of the learning platform a tab came from (S2-12), the learner's Grades and Organisation's academic pages in groups and a teacher's catalogue under Teaching (S2-16), the base of the screens shown in views (S2-19), 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 124 }, // (124: 121.4 KB built when phase 4's screens met phase 5's (UI-5: the areas prog, lms, grad, cred and qa, their lists of screens, the Organisation's academic groups and the learner's Grades in groups) in one merge; 116: 112.4 KB built with phase 4's review round 2 (S3-R2-11 the phone's list of a section's pages, S3-R2-12 a screen the role can't open, S3-R2-09/10 the institution's words in every message, S3-R2-14 the head of a week's day); 112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 106: review 1 of phase 5's screens — the line of the learning platform a tab came from (S2-12), the learner's Grades and Organisation's academic pages in groups and a teacher's catalogue under Teaching (S2-16), the base of the screens shown in views (S2-19), 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
+  // (reports, UI-4: the school's reports, learning across the school, course evaluations, exports and the LRS, wellbeing alerts)
   // (prog, lms: phase 5's programmes and registration, and the learning platforms, docs/adr/103; grad, cred, qa: its
   // graduation and transcripts, certificates and credentials with the public check and My learning's credentials, and
   // quality assurance)
@@ -204,6 +205,11 @@ export const ENTRIES = [
     'training',
     'school',
     'enrol',
+    'course',
+    'comm',
+    'load',
+    'exam',
+    'reports',
     'prog',
     'lms',
     'grad',
@@ -223,8 +229,26 @@ export const ENTRIES = [
     // opened together when a teacher plans (UI-3); 86.5 KB built since the phase-3 review round 1 (S3-01 the publish
     // question and the review first, S3-02 unsaved phases kept, S3-03 exercises by name and their picker, S3-07 Take all,
     // S3-10 the template's preview, S3-15 minutes checked; 76.9 before, budget 80); admin, 72: Edit Ontology terms, the
-    // institution's own words (docs/adr/073); school, 88: phase 4's six setup screens (UI-4: structure with its tree and
+    // institution's own words (docs/adr/073); school, 92: 88.9 KB built with phase 4's review round 2 (S3-R2-01 the
+    // calendar's table that stacks, S3-R2-04 a failed shared read not kept, S3-R2-07 the team's address); 88 before: phase 4's six setup screens (UI-4: structure with its tree and
     // roles, the calendar's table and month/week preview, branding's three steps, rooms with the week, the free-room search
+    // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; every
+    // other area 64
+    // course, 96: phase 4's courses and timetable (UI-4, docs/adr/078, 080, 081, 085) — the library with its approvals,
+    // copying a course with its checklist, the dated syllabus and its edit overlay, the timetable's three views and the
+    // calendar feed, groups with their overlay, the live lesson's control, learner and projector views, attendance with its
+    // check-in QR (a QR encoder of its own) and its summary; 83.8 KB built;
+    // comm, 64: phase 4's announcements, conversations, office hours with their
+    // week grid and the public profile (docs/adr/082, 088); load, 64: the homework load's week, meters and heat map and the
+    // oral checks with a hand-in's writing history (docs/adr/086), on comm's screen kit; every other area 64
+    // exam, 96: phase 4's exams (src/features/assessment/ui, UI-4: the exams of a term
+    // as a list and as days, the blueprint's grid, variants, accommodations, the rubric sheet, blind marking, appeals, item
+    // analysis and the diagnosis after the score is final, with the learner's and family's pages), each screen in two or
+    // three views; every other area 64
+    // grades, 92: 88.3 KB built when phase 4's gradebook met phase 5's marks sent to a learning platform (docs/adr/103) in
+    // one merge; 84: phase 4's "Grades & reports" — the gradebook's early warnings and
+    // their digest, progress reports (list, one by one, the family's view), normalisation with its undo and the portfolio,
+    // 78 KB built; every other area 64
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; training,
     // 176 (166 KB built): UI-6's screens (docs/adr/098–100): the training home in three groups, the advisor's week,
     // reflecting on a lesson, insights, progress & reviews, badges, a virtual class and its debrief, the practicum,
@@ -232,7 +256,23 @@ export const ENTRIES = [
     // public check and My learning's credentials, and the QR encoder the PDF prints with (src/features/credentials/domain/vc/
     // qr.ts) for the check and wallet QR codes on screen (docs/adr/103); every other area 64
     budgetKB:
-      area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'training' ? 176 : area === 'cred' ? 80 : 64,
+      area === 'teach'
+        ? 104
+        : area === 'grades'
+          ? 92
+          : area === 'course'
+            ? 96
+            : area === 'admin'
+              ? 72
+              : area === 'school'
+                ? 92
+                : area === 'exam'
+                  ? 96
+                  : area === 'training'
+                    ? 176
+                    : area === 'cred'
+                      ? 80
+                      : 64,
   })),
   // a piece of screens that are not their area's everyday ones (InstScreenDef.piece, src/ui/screens/inst/registry.ts
   // INST_PIECES): prog-setup, the registration window and the CASE 1.1 import, set up once a term — out of build/inst-prog.js,

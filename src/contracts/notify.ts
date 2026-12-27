@@ -31,6 +31,19 @@ export const NOTIFY_KINDS = [
   // no note: only who would like to talk, and about whom)
   'wellbeing.escalated',
   'wellbeing.contact',
+  // a wellbeing role (counsellor, wellbeing alert reviewer) given or ended, told to the school's counsellors, or its owners
+  // when it has none (phase-4 review S1-01); params { event: WELLBEING_ROLE_EVENTS, role, personId, unitId, by,
+  // opens: the screen the reader opens — roles (a manager), alerts (a counsellor, the holder of one given), none }
+  'wellbeing.role',
+  // children's sign-in held for everyone (phase-4 review S1-R2-03): a child's card locked or the class's page paused, told
+  // to the class's teachers; params { event: SIGN_IN_HELD_EVENTS, classId, personId (the card's child), until }
+  'sso.sign_in_held',
+  // a roster source that needs a manager (phase-4 review S1-R2-04): its scheduled syncs started failing, failures in a row
+  // paused it, or the manager it syncs as left; told to the tenant's managers; params { sourceId, reason: ROSTER_ATTENTION }
+  'roster.attention',
+  // a scheduled announcement not sent because it came due too late (the switch `comm` was off meanwhile; phase-4 review
+  // S1-R2-14), told to its author; params { announcementId, sendAt }
+  'comm.announcement_missed',
   // credentials (C1-CRED, docs/adr/104, 105): a credential issued to the reader, and one of theirs revoked (with its reason)
   'cred.issued',
   'cred.revoked',
@@ -42,6 +55,12 @@ export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** What happened to a peer observation, the `event` of a notification of kind tdev.observation (its words choose by it). */
 export const OBSERVATION_EVENTS = ['requested', 'submitted', 'declined'] as const;
 export type ObservationEvent = (typeof OBSERVATION_EVENTS)[number];
+/** What happened to a wellbeing role, the `event` of a notification of kind wellbeing.role. */
+export const WELLBEING_ROLE_EVENTS = ['given', 'ended'] as const;
+export type WellbeingRoleEvent = (typeof WELLBEING_ROLE_EVENTS)[number];
+/** What held a class's sign-in, the `event` of a notification of kind sso.sign_in_held. */
+export const SIGN_IN_HELD_EVENTS = ['card_locked', 'page_paused'] as const;
+export type SignInHeldEvent = (typeof SIGN_IN_HELD_EVENTS)[number];
 export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
 
 /** Channels besides the app itself, which always gets every notification. */
@@ -69,6 +88,10 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'tdev.observation': ['email'],
   'wellbeing.escalated': ['email'],
   'wellbeing.contact': ['email'],
+  'wellbeing.role': ['email'],
+  'sso.sign_in_held': [],
+  'roster.attention': ['email'],
+  'comm.announcement_missed': ['email'],
   'cred.issued': ['email'],
   'cred.revoked': ['email'],
   'integ.lti_platform': ['email'],

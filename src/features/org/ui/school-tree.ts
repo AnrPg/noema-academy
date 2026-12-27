@@ -380,7 +380,7 @@ export class SchoolTree extends SchoolScreen {
         <div class="ia-head">
           <span class="ia-row"
             ><h1 tabindex="-1">${u.unit.name}</h1>
-            ${pill(this.#kindWord(u.unit.kind))}${instTip(this.t.bind(this), this.t('inst.school.tree.tip'))}</span
+            ${pill(this.#kindWord(u.unit.kind))}${instTip(this.t.bind(this), this.t('inst.school.tree.tip', this.words4))}</span
           >
           ${
             u.unit.parentId

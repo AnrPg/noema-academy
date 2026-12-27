@@ -242,8 +242,12 @@
   "inst.admin.retention.cat.oral_checks": "Устные проверки работ (дни)",
   "inst.admin.retention.cat.wellbeing_alerts": "Сигналы о благополучии (дни)",
   "inst.admin.retention.cat.lrs_statements": "Журнал отправок в хранилище учебных записей (дни)",
-  "inst.admin.retention.cat.wallet_offers": "Предложения документов в цифровой кошелёк (дни)",
-  "inst.admin.retention.cat.lti_scores": "Оценки, отправленные в учебные платформы (дни)",
+  "inst.admin.retention.cat.applications": "Отклонённые или истёкшие заявления (дни)",
+  "inst.admin.retention.cat.roster_runs": "Импорты списков и удалённые записи (дни)",
+  "inst.admin.retention.cat.messages": "Сообщения и объявления (дни)",
+  "inst.admin.retention.cat.attendance": "Отметки посещаемости и оправдания (дни)",
+  "inst.admin.retention.cat.live_answers": "Ответы на живых уроках (дни)",
+  "inst.admin.retention.cat.office_bookings": "Записи на приёмные часы (дни)",
   "inst.admin.members.people": "Люди",
   "inst.admin.members.peopleTip": "Меняй роль участника или удаляй его. Последний владелец остаётся: сначала передай организацию.",
   "inst.admin.members.roleOf": "Роль: {name}",
@@ -430,6 +434,9 @@
   "inst.admin.oversight.changes.review": "Действие выполнено; ученики не увидят результат, пока ты его не одобришь.",
   "inst.admin.oversight.op.agents.plan_session": "Спланировать учебное занятие",
   "inst.admin.oversight.op.assign.draft_from_lesson": "Черновик задания по уроку",
+  "inst.admin.oversight.op.comm.announce": "Отправить объявление",
+  "inst.admin.oversight.op.comm.schedule_announcement": "Запланировать объявление",
+  "inst.admin.oversight.op.comm.send_message": "Отправить сообщение",
   "inst.admin.oversight.op.iam.add_relation": "Связать двух людей",
   "inst.admin.oversight.op.iam.remove_member": "Удалить участника",
   "inst.admin.oversight.op.iam.remove_relation": "Удалить связь между двумя людьми",
@@ -473,5 +480,7 @@
   "inst.admin.terms.term.client": "Клиент (один)",
   "inst.admin.terms.term.clients": "Клиенты (много)",
   "inst.admin.terms.term.lesson": "Урок (один)",
-  "inst.admin.terms.term.lessons": "Уроки (много)"
+  "inst.admin.terms.term.lessons": "Уроки (много)",
+  "inst.admin.retention.cat.wallet_offers": "Предложения документов в цифровой кошелёк (дни)",
+  "inst.admin.retention.cat.lti_scores": "Оценки, отправленные в учебные платформы (дни)"
 }

@@ -224,6 +224,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'integ.connect_roster_source',
     'integ.preview_roster_import',
     'integ.apply_roster_import',
+    'integ.readmit_roster_person',
     'integ.get_import_report',
     'integ.get_sync_status',
     'integ.sync_roster',

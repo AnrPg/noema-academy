@@ -14,6 +14,7 @@ import type { JsonSchema, OperationDescriptor } from '../descriptor.ts';
 import { CLASS_ID_PATTERN } from '../../classroom.ts';
 import { PERIOD_ID_PATTERN, UNIT_ID_PATTERN } from '../../school.ts';
 import { ROSTER_SOURCE_ID_PATTERN } from '../../roster.ts';
+import { HIDDEN_REASONS } from '../../programme.ts';
 import {
   CELL_UNITS,
   EVAL_COMMENT_ID_PATTERN,
@@ -57,6 +58,10 @@ const reportTable = obj(
     from: DAY,
     to: DAY,
     minGroup: int({ minimum: 1 }),
+    over: {
+      ...nullable(UNIT_ID),
+      description: 'the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it',
+    },
     columns: arr(obj({ key: str({ maxLength: 40 }), unit: oneOf(CELL_UNITS), learners: bool() }, ['key', 'unit', 'learners'])),
     rows: arr(
       obj(
@@ -69,6 +74,7 @@ const reportTable = obj(
           // a cell: an integer, a day (YYYY-MM-DD) or null (suppressed: fewer than five learners, or none to count)
           cells: { type: 'object', additionalProperties: { description: 'an integer, a day (YYYY-MM-DD) or null' } },
           suppressed: arr(str({ maxLength: 40 })),
+          hidden: oneOf([...HIDDEN_REASONS]),
           distribution: arr(bin),
         },
         ['level', 'id', 'parentId', 'label', 'learners', 'cells', 'suppressed'],
@@ -163,7 +169,7 @@ export const SCHOOL_REPORT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.get_institution_report',
     context: 'C19',
     summary:
-      'A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.',
+      'A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. Complements are suppressed at every level of the tree, so no hidden cell can be worked out by differencing; in results and attendance a row of one teacher’s classes alone (a class, as a rule) shows no learners’ numbers, so no teacher is compared by their learners’ results (hidden: few_learners, one_teacher, differencing). The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.',
     audiences: [...MANAGERS],
     input: obj({ ...scopeInput, kind: oneOf(LEARNER_REPORT_KINDS), fresh: bool() }, ['tenantId', 'kind', 'termId']),
     output: reportOut,

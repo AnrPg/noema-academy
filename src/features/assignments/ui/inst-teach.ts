@@ -9,8 +9,8 @@
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
-import type { AssignFormGroupsOutput } from '../../../contracts/generated/ops-sdk.ts';
+import { InstLoad, instWord, personName } from '../../../ui/screens/inst/kit.ts';
+import type { AssignCheckWorkloadOutput, AssignFormGroupsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { AsgScreen, localIn, maybe, toIso, type Assignment, type Rubric } from './inst-kit.ts';
 
 type Policy = Assignment['latePolicy'];
@@ -154,7 +154,7 @@ export class AssignClasses extends AsgScreen {
             ? html`<div class="ia-actions">
                 <select
                   class="asg-filter"
-                  aria-label=${this.t('inst.assign.classes.class')}
+                  aria-label=${instWord(this.i18n, c, 'class')}
                   @change=${(e: Event) => {
                     const v = (e.target as HTMLSelectElement).value;
                     c.go(c.href('assign.classes', {}, v ? { class: v } : {}));
@@ -317,6 +317,12 @@ export class AssignItem extends AsgScreen {
   #anon = true;
   #reviews: number | null = null;
   #tab = 'details';
+  /** the load warning shown after Publish (null: none) */
+  #over: { check: AssignCheckWorkloadOutput; others: ReadonlyMap<string, { title: string; minutes?: number; kind: string }[]> } | null =
+    null;
+  #estimate = '';
+  #kind: 'homework' | 'test' = 'homework';
+  #editEstimate = false;
   #data = new InstLoad(this, async (ctx): Promise<Item> => {
     const id = ctx.params['assignmentId'] ?? '',
       classId = ctx.params['classId'] ?? '';
@@ -354,11 +360,201 @@ export class AssignItem extends AsgScreen {
     return { tenantId: this.ctx?.tenant.id ?? '', assignmentId: this.ctx?.params['assignmentId'] ?? '' };
   }
 
-  async #publish(): Promise<void> {
+  /**
+   * Publish (the owner's choice A of the homework load, docs/adr/086): the load is checked first; over a limit, the
+   * warning shows which days and what else is due then, with Publish anyway (acknowledged, recorded) or a shorter
+   * estimate; otherwise it is published at once.
+   */
+  async #publish(anyway = false): Promise<void> {
     const c = this.ctx;
     if (!c) return;
-    const r = await this.act('publish', key => c.ops.assignPublish(this.#input(), { idempotencyKey: key }), 'inst.assign.item.published');
-    if (r) void this.#data.reload();
+    if (!anyway) {
+      const check = await this.act('publish', () => c.ops.assignCheckWorkload(this.#input()));
+      if (!check) return;
+      if (check.overLimit || check.needsAcknowledgement) return this.#warn(check);
+    }
+    const r = await this.act(
+      'publish',
+      key => c.ops.assignPublish({ ...this.#input(), ...(anyway ? { acknowledgeOverLimit: true } : {}) }, { idempotencyKey: key }),
+      anyway ? 'inst.assign.load.publishedAnyway' : 'inst.assign.item.published',
+      { anyway },
+    );
+    if (r) {
+      this.#over = null;
+      void this.#data.reload();
+    } else if (!anyway) {
+      // refused over a limit that came after the check: check again and warn
+      const again = await this.act('publish', () => c.ops.assignCheckWorkload(this.#input()));
+      if (again?.overLimit) void this.#warn(again);
+    }
+  }
+
+  /** the warning: the days over a limit and the other work due then (from the class's load calendar) */
+  async #warn(check: AssignCheckWorkloadOutput): Promise<void> {
+    const c = this.ctx;
+    if (!c) return;
+    const days = [...check.days].sort();
+    const first = days[0];
+    let others = new Map<string, { title: string; minutes?: number; kind: string }[]>();
+    if (first) {
+      const span = Math.min(42, Math.max(1, (Date.parse(days[days.length - 1] ?? first) - Date.parse(first)) / 86_400_000 + 1));
+      const load = await c.ops
+        .assignGetClassLoad({ tenantId: c.tenant.id, classId: c.params['classId'] ?? '', from: first, days: span })
+        .catch(() => null);
+      const id = c.params['assignmentId'];
+      others = new Map(
+        days.map(day => {
+          const seen = new Map<string, { title: string; minutes?: number; kind: string }>();
+          for (const l of load?.learners ?? [])
+            for (const d of l.days)
+              if (d.day === day)
+                for (const i of d.items)
+                  if (i.assignmentId !== id)
+                    seen.set(i.assignmentId ?? i.classId + i.kind + String(i.minutes), {
+                      title: i.title ?? this.t('inst.assign.load.otherWork', { classWord: instWord(this.i18n, this.ctx, 'class', true) }),
+                      kind: i.kind,
+                      ...(i.minutes ? { minutes: i.minutes } : {}),
+                    });
+          return [day, [...seen.values()]] as const;
+        }),
+      );
+    }
+    this.#over = { check, others };
+    this.#estimate = check.estimatedMinutes ? String(check.estimatedMinutes) : '';
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>('.asg-loadwarn')?.focus());
+  }
+
+  async #saveEstimate(recheck: boolean): Promise<void> {
+    const c = this.ctx;
+    if (!c) return;
+    const n = Math.round(Number(this.#estimate));
+    const minutes = this.#estimate.trim() && n > 0 ? n : null;
+    const r = await this.act(
+      'estimate',
+      key => c.ops.assignSetEstimate({ ...this.#input(), estimatedMinutes: minutes, workKind: this.#kind }, { idempotencyKey: key }),
+      'inst.assign.saved',
+      { minutes, kind: this.#kind },
+    );
+    if (!r) return;
+    if (recheck) {
+      this.#over = null;
+      await this.#publish();
+    } else void this.#data.reload();
+  }
+
+  #warning(): TemplateResult | typeof nothing {
+    const o = this.#over;
+    if (!o) return nothing;
+    const k = o.check;
+    const day = (d: string): string =>
+      this.i18n.format.date(d + 'T12:00:00Z', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const min = (n: number): string => this.t('inst.assign.load.min', { n });
+    return html`<div class="ia-card asg-loadwarn" role="alert" tabindex="-1">
+      <p><b>${icon('alert')} ${this.t('inst.assign.load.warning', { learners: k.learnersOver, days: k.days.length })}</b></p>
+      <p class="ia-muted">
+        ${this.i18n.format.list(
+          k.measures.map(m => this.t('inst.assign.load.measure.' + m)),
+          { type: 'unit' },
+        )}
+      </p>
+      <ul class="asg-loaddays">
+        ${[...k.days].sort().map(d => {
+          const worst = k.conflicts.filter(x => x.day === d).sort((a, b) => b.value - b.limit - (a.value - a.limit))[0];
+          const others = o.others.get(d) ?? [];
+          return html`<li>
+            <b>${day(d)}</b
+            >${worst && worst.measure.startsWith('minutes') ? html` · ${this.t('inst.assign.load.wouldBe', { n: worst.value, limit: worst.limit })}` : nothing}
+            ${
+              others.length
+                ? html`<ul>
+                    ${others.map(x => html`<li>${x.title} · ${this.t('inst.assign.load.kind.' + x.kind)} · ${x.minutes ? min(x.minutes) : this.t('inst.assign.load.noEstimate')}</li>`)}
+                    <li>
+                      ${this.t('inst.assign.load.thisOne')} ·
+                      ${k.estimatedMinutes ? min(k.estimatedMinutes) : this.t('inst.assign.load.noEstimate')}
+                    </li>
+                  </ul>`
+                : nothing
+            }
+          </li>`;
+        })}
+      </ul>
+      ${this.field(
+        'asg-shorter',
+        this.t('inst.assign.load.shorten'),
+        html`<input
+          id="asg-shorter"
+          type="number"
+          min="1"
+          max="1440"
+          .value=${this.#estimate}
+          @input=${(e: Event) => {
+            this.#estimate = (e.target as HTMLInputElement).value;
+          }}
+        />`,
+      )}
+      ${this.errOf('estimate')}
+      <div class="ia-actions">
+        ${this.btn('estimate', this.t('inst.assign.load.saveShorter'), () => void this.#saveEstimate(true), { icon: 'check' })}
+        ${this.btn('publish', this.t('inst.assign.load.publishAnyway'), () => void this.#publish(true), { icon: 'send', main: true })}
+        ${this.btn(
+          'back',
+          this.t('inst.assign.load.notNow'),
+          () => {
+            this.#over = null;
+            this.requestUpdate();
+          },
+          { icon: 'close' },
+        )}
+      </div>
+      <p class="ia-muted">${this.t('inst.assign.load.recorded')}</p>
+    </div>`;
+  }
+
+  /** the expected time and the kind of work (what the homework load counts), in the Details tab */
+  #estimateField(a: Assignment): TemplateResult {
+    const now = a.estimatedMinutes ? this.t('inst.assign.load.min', { n: a.estimatedMinutes }) : this.t('inst.assign.load.noEstimate');
+    if (!this.#editEstimate)
+      return html`<p class="ia-row">
+        <span class="ia-muted"
+          >${this.t('inst.assign.load.expected')}: ${now} · ${this.t('inst.assign.load.kind.' + (a.workKind ?? 'homework'))}</span
+        >
+        ${this.btn(
+          'estimate',
+          this.t('inst.assign.load.change'),
+          () => {
+            this.#editEstimate = true;
+            this.#estimate = a.estimatedMinutes ? String(a.estimatedMinutes) : '';
+            this.#kind = a.workKind ?? 'homework';
+          },
+          { icon: 'edit' },
+        )}
+      </p>`;
+    return html`<div class="asg-stack asg-estimate">
+      ${this.field(
+        'asg-est',
+        this.t('inst.assign.load.expected'),
+        html`<input
+          id="asg-est"
+          type="number"
+          min="1"
+          max="1440"
+          .value=${this.#estimate}
+          @input=${(e: Event) => (this.#estimate = (e.target as HTMLInputElement).value)}
+        />`,
+      )}
+      ${this.field(
+        'asg-kind',
+        this.t('inst.assign.load.kindLabel'),
+        html`<select id="asg-kind" @change=${(e: Event) => (this.#kind = (e.target as HTMLSelectElement).value as 'homework' | 'test')}>
+          ${(['homework', 'test'] as const).map(x => html`<option value=${x} ?selected=${x === this.#kind}>${this.t('inst.assign.load.kind.' + x)}</option>`)}
+        </select>`,
+      )}
+      ${this.errOf('estimate')}
+      <div class="ia-actions">
+        ${this.btn('estimate', this.t('inst.assign.save'), () => void this.#saveEstimate(false).then(() => (this.#editEstimate = false)), { icon: 'check', main: true })}
+      </div>
+    </div>`;
   }
 
   async #saveRubric(): Promise<void> {
@@ -702,7 +898,7 @@ export class AssignItem extends AsgScreen {
             </div>
             ${draft ? this.btn('publish', this.t(ai ? 'inst.assign.ai.approve' : 'inst.assign.item.publish'), () => void this.#publish(), { icon: 'send', main: true }) : nothing}
           </div>
-          ${this.errOf('publish')}
+          ${this.errOf('publish')} ${this.#warning()}
           ${
             ai
               ? html`<div class="ia-card asg-aicard" role="note">
@@ -724,7 +920,7 @@ export class AssignItem extends AsgScreen {
               <p>${this.t('inst.assign.due', { when: this.when(a.dueAt) })}</p>
               ${a.points ? html`<p class="ia-muted">${this.t('inst.assign.points', { n: a.points })}</p>` : nothing}
               <p class="ia-muted">${this.t('inst.assign.item.items', { n: a.source.items.length })}</p>
-              ${a.instructions ? html`<p class="asg-quote">${a.instructions}</p>` : nothing}
+              ${a.instructions ? html`<p class="asg-quote">${a.instructions}</p>` : nothing} ${this.#estimateField(a)}
             </div>
             <div slot="rubric">${this.#rubric(rubric)}</div>
             <div slot="rules" class="asg-stack">${this.#late(c)}${this.#groupsCard(c)}${this.#peer(c, draft)}</div>

@@ -87,8 +87,18 @@ export interface EnrolmentStore {
   intake(tenantId: string, id: string): Promise<Intake | null>;
   /** The tenant's intakes (those named, or all): every one for a member; the open ones for anyone signed in. */
   intakes(tenantId: string, ids?: readonly string[]): Promise<readonly Intake[]>;
-  /** The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`. */
+  /**
+   * The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`. A
+   * count alone takes no lock (review S2-R2-07: the office's list of intakes waits behind no offer); a path that offers
+   * or takes a place locks the intake first (`lockIntakes`).
+   */
   intakeTaken(tenantId: string, intakeId: string, now: number): Promise<number>;
+  /**
+   * Lock intakes until the unit of work ends, in the order of their ids whatever order they are given in (review S2-06,
+   * S2-R2-07): a second unit of work that locks one of them waits, and then counts the offers the first made, so two
+   * offers made at once never take the same last place, and two that lock several never wait for each other in a circle.
+   */
+  lockIntakes(tenantId: string, intakeIds: readonly string[]): Promise<void>;
   /**
    * The seats of each of these intakes in one read (phase-5 review S1-10): the places taken, as intakeTaken, and how many
    * learners wait in its registration line (applications of kind registration waitlisted or submitted; S1-08), which any

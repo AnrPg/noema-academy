@@ -260,6 +260,14 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 9)), true);
       assert.equal(await run('t', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 10)), false, 'removed once');
       assert.equal((await run('t', tx => tx.lessons.videoLinks(CL, true))).length, 2);
+      // one link by its id, which names no tenant (phase-4 review S1-15): the class's members read it; an outsider and the
+      // owner of another tenant find nothing (row-level security is the fence)
+      assert.equal((await run('l01', tx => tx.lessons.videoLink('vl_dated001')))?.startsAt, T0 + 3_600_000);
+      assert.equal(await run('x', tx => tx.lessons.videoLink('vl_dated001')), null, 'an outsider');
+      const other = sampleTenant('tn_other01', 'q');
+      await run('q', tx => tx.tenancy.createTenant(other.tenant, other.owner));
+      assert.equal(await run('q', tx => tx.lessons.videoLink('vl_dated001')), null, 'another tenant');
+      assert.equal(await run('t', tx => tx.lessons.videoLink('vl_nothere1')), null);
     });
 
     test('a live session: 30 devices share one state whose version every change moves on', async () => {
@@ -283,6 +291,15 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
         false,
         'joined once',
       );
+      // who joined (S1-15): the class reads it, oldest first; an outsider and another tenant's owner read nothing
+      assert.deepEqual(
+        (await run('t', tx => tx.lessons.participants('lv_live0001'))).map(p => p.learnerId),
+        LEARNERS.slice(0, MAX_LIVE_DEVICES),
+      );
+      assert.deepEqual(await run('x', tx => tx.lessons.participants('lv_live0001')), [], 'an outsider');
+      const other = sampleTenant('tn_other01', 'q');
+      await run('q', tx => tx.tenancy.createTenant(other.tenant, other.owner));
+      assert.deepEqual(await run('q', tx => tx.lessons.participants('lv_live0001')), [], 'another tenant');
       const last = LEARNERS[MAX_LIVE_DEVICES] ?? '';
       await assert.rejects(
         run(last, tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: last, joinedAt: T0 })),
@@ -373,7 +390,9 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
     test('attendance: the teacher marks; a learner checks in over an absence while it is open; a guardian reads and excuses', async () => {
       const run = await school();
       const L1 = T0 + 3_600_000;
-      await run('t', tx => tx.lessons.openLesson(lesson('al_first001', L1, L1 + 600_000)));
+      // the check-in stays open far ahead: the database also holds a check-in to its own clock (S1-R2-05)
+      const OPEN_UNTIL = Date.UTC(2100, 0, 1);
+      await run('t', tx => tx.lessons.openLesson(lesson('al_first001', L1, OPEN_UNTIL)));
       await assert.rejects(
         run('t', tx => tx.lessons.openLesson(lesson('al_again001', L1))),
         'one lesson a class and start',
@@ -416,7 +435,7 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       );
       await run('l01', tx => tx.lessons.mark(mark('l01', 'present', 'l01', 'qr')));
       await assert.rejects(
-        run('l05', tx => tx.lessons.mark(mark('l05', 'present', 'l05', 'qr', L1 + 700_000))),
+        run('l05', tx => tx.lessons.mark(mark('l05', 'present', 'l05', 'qr', OPEN_UNTIL + 1))),
         'the check-in has closed',
       );
       const rs = await run('t', tx => tx.lessons.records(CL, L1, L1 + 1, null));
@@ -478,6 +497,17 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
         (await run('l01', tx => tx.lessons.lessons(CL, 0, L1 + 1))).map(x => x.id),
         ['al_first001'],
       );
+      if (name === 'postgres') {
+        // the database's floor (S1-R2-05): a learner who writes the row themselves with a time inside a check-in that closed
+        // by the server's clock is refused (the memory adapter keeps the API's clock, which the API never back-dates)
+        const PAST = Date.UTC(2020, 0, 6, 8);
+        await run('t', tx => tx.lessons.openLesson(lesson('al_past0001', PAST, PAST + 600_000)));
+        await run('t', tx => tx.lessons.mark({ ...mark('l06', 'absent'), lessonId: 'al_past0001' }));
+        await assert.rejects(
+          run('l06', tx => tx.lessons.mark({ ...mark('l06', 'present', 'l06', 'qr', PAST + 60_000), lessonId: 'al_past0001' })),
+          'a back-dated check-in after the window closed',
+        );
+      }
     });
   });
 }

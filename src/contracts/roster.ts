@@ -13,6 +13,11 @@
  *    applies that run only if the plan is still the same (its digest), so a person always saw what changes before it does.
  *    A source that keeps in sync applies by itself, unless its plan removes more than SYNC_HOLD allows: then it waits for
  *    a person as a preview.
+ *  · A person the school took out (their data erased, or their membership ended by hand) goes on the tenant's
+ *    suppression list: keyed hashes (HMAC-SHA-256 under the tenant's own salt) of each address and each source's id that
+ *    named them, and nothing else. No source brings them back by itself, one connected later included: their add is a
+ *    held change in the report until a manager readmits them (integ.readmit_roster_person; phase-4 reviews S1-06,
+ *    S1-R2-06). A key no source met for ROSTER_LIMITS.suppressionDays goes.
  */
 
 export const ROSTER_KINDS = ['csv', 'oneroster_csv', 'oneroster_rest', 'google_classroom', 'ms_sds', 'scim'] as const;
@@ -57,7 +62,19 @@ export const ROSTER_LIMITS = Object.freeze({
   /** a source keeps in sync every 1 to 168 hours */
   minEveryHours: 1,
   maxEveryHours: 168,
+  /** scheduled syncs that may fail in a row before the worker pauses the source (phase-4 review S1-03) */
+  maxSyncFailures: 5,
+  /**
+   * a person on the suppression list stays on it this many days after a source last listed them (045's
+   * inst.roster_held; phase-4 review S1-R2-06)
+   */
+  suppressionDays: 180,
 });
+
+/** A key of the tenant's suppression list (045's inst.roster_hmac): an address, lower-case and trimmed, or a source's id. */
+export type SuppressionKind = 'e' | 's';
+export const suppressionValue = (kind: SuppressionKind, value: string, sourceId = ''): string =>
+  kind === 'e' ? value.trim().toLowerCase() : `${sourceId}|${value}`;
 
 /** The domain of the address a person without one gets (a young child): `.invalid` never receives mail (RFC 2606). */
 export const NO_MAIL_DOMAIN = 'no-mail.noema.invalid';
@@ -134,7 +151,9 @@ export interface ExternalIdEntry {
   readonly updatedAt: number;
 }
 
-export const CHANGE_ACTIONS = ['add', 'update', 'remove', 'restore'] as const;
+/** held: an add of a person the school took out (on the suppression list), and of their enrolments and guardians; it is never
+ *  carried out, until a manager readmits the person (phase-4 review S1-06) */
+export const CHANGE_ACTIONS = ['add', 'update', 'remove', 'restore', 'held'] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 
 /** One change a plan makes. */
@@ -154,6 +173,8 @@ export interface PlanCounts {
   readonly update: number;
   readonly remove: number;
   readonly restore: number;
+  /** held changes (S1-06) */
+  readonly held: number;
   readonly unchanged: number;
   readonly problems: number;
 }
@@ -223,7 +244,24 @@ export interface RosterSource {
   /** the last sync's failure (a code), null when it went through */
   readonly lastError: string | null;
   readonly revision: number;
+  /** scheduled syncs that failed in a row (0 after one that went through, or a manager's change); each doubles the wait
+   *  before the next try (rosterWaitMs), and at ROSTER_LIMITS.maxSyncFailures the worker pauses the source (phase-4 review
+   *  S1-03, S1-R2-04) */
+  readonly failures: number;
+  /** the last try, whether it went through or not (lastSyncAt: the last that went through; S1-R2-04) */
+  readonly lastTriedAt: number | null;
+  /** who paused it: a manager, or the worker after maxSyncFailures failures in a row (null while active; S1-R2-04) */
+  readonly pausedBy: 'manager' | 'failures' | null;
 }
+
+/** How long a scheduled source waits after its last try: its period, doubled for each failure in a row, at most a day
+ *  (never less than its period; inst.roster_wait_ms; phase-4 review S1-R2-04). */
+export const rosterWaitMs = (everyHours: number, failures: number): number =>
+  Math.max(everyHours * 3_600_000, Math.min(everyHours * 3_600_000 * 2 ** Math.min(failures, 10), 86_400_000));
+
+/** What a source's managers are told it needs (notification roster.attention; S1-R2-04). */
+export const ROSTER_ATTENTION = ['failing', 'paused', 'manager_left'] as const;
+export type RosterAttention = (typeof ROSTER_ATTENTION)[number];
 
 /** The refusals by a rule of the roster (error params.rule; words: i18n/inst-sso, inst.sso.problem.<rule>). */
 export const ROSTER_RULES = [

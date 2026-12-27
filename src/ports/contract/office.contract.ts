@@ -347,5 +347,36 @@ export function officeContract(name: string, make: OfficeFactory): void {
         [],
       );
     });
+
+    test('reminders: never to someone who left or whose erasure is under way (phase-4 review S1-23)', async () => {
+      const { run, reminders } = await school();
+      await run('g', tx => tx.office.book(booking('ob_lllllll1', 't', 'l', 'g', T0 + 2 * H, { minorId: 'l' })));
+      await run('a', tx => tx.office.book(booking('ob_aaaaaa1', 't', 'a', 'a', T0 + 3 * H)));
+      await run('o', tx => tx.tenancy.endMembership(TN, 'g', T0 + 10));
+      assert.equal(
+        await run('a', tx =>
+          tx.retention.requestErasure({
+            id: 'er_office01',
+            tenantId: TN,
+            subjectId: 'a',
+            requestedBy: 'a',
+            status: 'requested',
+            createdAt: T0 + 10,
+            finishedAt: null,
+          }),
+        ),
+        true,
+      );
+      assert.equal(await reminders.remind(T0 + 20, 24 * H, 100), 2);
+      const got = async (who: string): Promise<unknown[]> =>
+        (await run(who, tx => tx.notify.mine(null, 10, false)))
+          .filter(n => n.kind === 'office.reminder')
+          .map(n => n.params['bookingId'])
+          .sort();
+      assert.deepEqual(await got('t'), ['ob_aaaaaa1', 'ob_lllllll1'], 'the staff member, still a member');
+      assert.deepEqual(await got('l'), ['ob_lllllll1']);
+      assert.deepEqual(await got('a'), [], 'whose erasure is under way');
+      assert.deepEqual(await got('g'), [], 'who left');
+    });
   });
 }

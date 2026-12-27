@@ -245,8 +245,13 @@ export function messagingContract(name: string, make: MessagingFactory): void {
       const { run, due } = await school();
       await run('t', tx => tx.messaging.addAnnouncement(ann('an_due00001', 't', { sendAt: T0 + 1000 })));
       await run('t', tx => tx.messaging.addAnnouncement(ann('an_later001', 't', { sendAt: T0 + 9_000_000 })));
-      assert.deepEqual(await due.due(T0 + 5000, 10), [{ tenantId: TN, id: 'an_due00001', createdBy: 't' }]);
-      await due.failed(TN, 'an_due00001', T0 + 6000);
+      assert.deepEqual(await due.due(T0 + 5000, 10), [{ tenantId: TN, id: 'an_due00001', createdBy: 't', attempts: 0 }]);
+      // a passing error: tried again from retryAt, one attempt more (phase-4 review S1-03)
+      await due.retry(TN, 'an_due00001', T0 + 5000, T0 + 65_000);
+      assert.deepEqual(await due.due(T0 + 6000, 10), [], 'not before its next try');
+      assert.deepEqual(await due.due(T0 + 65_000, 10), [{ tenantId: TN, id: 'an_due00001', createdBy: 't', attempts: 1 }]);
+      assert.equal((await run('t', tx => tx.messaging.announcement(TN, 'an_due00001')))?.status, 'scheduled');
+      await due.failed(TN, 'an_due00001', T0 + 66_000);
       assert.equal((await run('t', tx => tx.messaging.announcement(TN, 'an_due00001')))?.status, 'failed');
       assert.deepEqual(await due.due(T0 + 5000, 10), []);
     });
@@ -312,6 +317,14 @@ export function messagingContract(name: string, make: MessagingFactory): void {
       assert.equal(await run('g', tx => tx.messaging.conversation(TN, 'cn_tl000001')), null);
       assert.deepEqual(await run('g', tx => tx.messaging.messages(TN, 'cn_tl000001', { limit: 10 })), []);
       assert.deepEqual((await run('t', tx => tx.messaging.pairFacts(TN, 'l', TODAY))).guardians[0]?.sees, false);
+      if (name === 'memory') {
+        // the sweep (S1-R2-08): past the period from its last message, the conversation goes with its messages and reads
+        // (on PostgreSQL the sweep never runs ahead of the database's clock: tests/rls_isolation.py checks it there)
+        const swept = await run('service:retention', tx => tx.retention.sweep(T0 + 30 + 731 * 86_400_000));
+        assert.ok((swept['messages'] ?? 0) >= 3, JSON.stringify(swept));
+        assert.equal(await run('t', tx => tx.messaging.conversation(TN, 'cn_tl000001')), null);
+        assert.equal((await run('t', tx => tx.messaging.readMarks(TN, ['cn_tl000001']))).get('cn_tl000001'), undefined);
+      }
     });
 
     test('the rules: a manager sets the school’s, every member reads them; a guardian sets theirs for their own ward only', async () => {

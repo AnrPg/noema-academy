@@ -21,6 +21,7 @@ import type { TokenVerifier } from '../ports/auth.ts';
 import { createApi } from './api.ts';
 import { otlpHeaders } from './settings.ts';
 import { PERSON_SCOPES } from '../contracts/scopes.ts';
+import { CLIENT_PEER_HEADER } from '../interfaces/client-address.ts';
 import { drainMs, nodeHandler, UNREAD_GRACE } from './api-node.ts';
 import { BULK_BODY_OPERATIONS, bodyLimit, bodyLimitsOf, carriesBulk, DEFAULT_BODY_LIMITS } from '../interfaces/body.ts';
 import type { OperationDescriptor } from '../contracts/operations/descriptor.ts';
@@ -307,6 +308,32 @@ test('HTTP: a deprecated operation carries Deprecation, Sunset and its successor
   assert.equal(r.headers.get('link'), '</v1/ops/search>; rel="successor-version"');
 });
 
+test('HTTP: a handler is told the address the call came from (phase-4 review S1-19), never through its input', async () => {
+  const base = defaultRegistry();
+  const probe = query({
+    name: 'ops.probe_client',
+    context: 'C22',
+    summary: 'The caller.',
+    audiences: ['learner'],
+    scope: 'ops:read',
+    input: { type: 'object', properties: {} },
+    output: { type: 'object', properties: {} },
+    examples: [{ title: 'x', audience: 'learner', input: {} }],
+    runs: 'server',
+  });
+  const registry = createOperationRegistry();
+  for (const d of [...base.list(), probe]) assert.ok(registry.register(d).ok, d.name);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  const seen: (string | undefined)[] = [];
+  bus.handle('ops.probe_client', (_input, ctx) => {
+    seen.push(ctx.client);
+    return Promise.resolve(ok({ data: {} }));
+  });
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer: memoryTracer(() => NOW) });
+  assert.equal((await a.fetch(get('/v1/ops/probe-client', {}, { [CLIENT_PEER_HEADER]: '203.0.113.5' }))).status, 200);
+  assert.deepEqual(seen, ['203.0.113.5']);
+});
+
 test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, calls, errors', async () => {
   const { a } = api();
   const d = (await body(await a.fetch(rpc('server/discover', {}))))['result'] as Json;
@@ -406,6 +433,7 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
       'noema_integ_get_import_report',
       'noema_integ_get_sync_status',
       'noema_integ_preview_roster_import',
+      'noema_integ_readmit_roster_person',
       'noema_integ_sync_oneroster',
       'noema_integ_sync_roster',
       'noema_library_get_item',
@@ -1037,4 +1065,47 @@ test("phase 6 review 2 C12: a production server without a shared key for learn.t
   assert.ok(!tracer.batches.flatMap(b => b.logs).some(l => l.name === 'noema.api.tool_nonce'));
   assert.ok(createApi({ NOEMA_ENVIRONMENT: 'development' }, { verifier, tracer, now: () => NOW }));
   assert.ok(createApi({}, { verifier, tracer, now: () => NOW }));
+});
+
+test('phase-4 review S1-10, S1-12: SCIM and the calendar feeds are traced; SCIM takes no change while draining; production makes no feed address without NOEMA_CALENDAR_KEY', async () => {
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi({}, { verifier, tracer, now: () => NOW });
+  const feed = `${BASE}/calendar/v1/${'A'.repeat(43)}.ics`;
+  assert.equal((await a.fetch(new Request(`${BASE}/scim/v2/Users`))).status, 401);
+  assert.equal((await a.fetch(new Request(feed))).status, 404, 'development: a key of the process, an unknown address');
+  a.drain();
+  const drained = await a.fetch(
+    new Request(`${BASE}/scim/v2/Users`, { method: 'POST', headers: { authorization: 'Bearer nscim_x' }, body: '{}' }),
+  );
+  assert.equal(drained.status, 503);
+  assert.equal(drained.headers.get('retry-after'), '5');
+  assert.equal((await a.fetch(new Request(feed))).status, 404, 'a feed is still read while draining');
+  await tracer.flush();
+  const spans = tracer.batches.flatMap(b => b.spans);
+  assert.deepEqual(
+    spans.map(s => `${s.name}:${String(s.attributes['http.status_code'])}`),
+    ['scim GET:401', 'calendar GET:404', 'scim POST:503', 'calendar GET:404'],
+  );
+  const prod = createApi({ NOEMA_ENVIRONMENT: 'production' }, { verifier, tracer, now: () => NOW });
+  assert.equal((await prod.fetch(new Request(feed))).status, 503, 'production without a calendar key answers no feed');
+});
+
+test('phase-4 review S1-R2-02: NOEMA_PROXY_HOPS unset — an error at start in production, and the first forwarded request says so once', async () => {
+  const errs = async (env: Record<string, string>, requests: Request[]): Promise<string[]> => {
+    const tracer = memoryTracer(() => NOW);
+    const a = createApi(env, { verifier, tracer, now: () => NOW });
+    for (const r of requests) await a.fetch(r);
+    await tracer.flush();
+    return tracer.batches
+      .flatMap(b => b.logs)
+      .filter(l => l.name === 'noema.api.proxy_hops' && l.level === 'error')
+      .map(l => String(l.attributes['error.type']));
+  };
+  const feed = (): Request =>
+    new Request(`${BASE}/calendar/v1/${'A'.repeat(43)}.ics`, { headers: { 'x-forwarded-for': '203.0.113.7', 'x-noema-peer': '10.0.0.5' } });
+  assert.deepEqual(await errs({ NOEMA_ENVIRONMENT: 'production' }, []), ['proxy_hops_unset']);
+  assert.deepEqual(await errs({ NOEMA_ENVIRONMENT: 'production', NOEMA_PROXY_HOPS: 'two' }, []), ['proxy_hops_invalid']);
+  assert.deepEqual(await errs({ NOEMA_ENVIRONMENT: 'production', NOEMA_PROXY_HOPS: '1' }, [feed()]), []);
+  assert.deepEqual(await errs({}, [feed(), feed()]), ['proxy_hops_unset_behind_proxy'], 'once');
+  assert.deepEqual(await errs({}, [new Request(`${BASE}/calendar/v1/${'A'.repeat(43)}.ics`)]), [], 'not forwarded: nothing to say');
 });

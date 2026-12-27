@@ -42,6 +42,12 @@
   are found across tenants by `inst.comm_due_announcements`, callable only outside a person's unit of work): in the author's
   unit of work, so row-level security and their right to announce there hold as they are then. An author who left the
   tenant or lost the right: the announcement goes to nobody, marked `failed`. While the switch `comm` is off it waits.
+- **A sending that fails is tried again, and does not hold up the others** (phase-4 review S1-03, S1-13).
+  `inst.comm_due_announcements` takes at most 500 at a time, only from tenants whose switch `comm` is on, by when each is
+  next due (`retry_at`, else `send_at`). An error while sending sets the next try (`inst.comm_announcement_retry`: after 1,
+  5, 15 and 60 minutes, `ANNOUNCE_RETRY_MS`) and counts it (`attempts`); after `ANNOUNCE_MAX_ATTEMPTS` (5) the announcement
+  is marked `failed`. An announcement is counted as sent only once its unit of work is committed; one its author may no
+  longer send is refused (`forbidden`) without an error, and marked `failed`.
 - **Who reads it**: whoever made it, the managers, whoever may announce in its unit, its class's teachers, and the people it
   reached (`inst.person_announced_to`). Recipients are written only by whoever may send that announcement
   (`inst.person_sends_announcement`), so nobody adds themselves to one.
@@ -103,6 +109,30 @@
   by them go; the conversations they were in, the announcements they made and the school's rules they set stay,
   anonymised (a minor's mark on a conversation is cleared). Their conversations, messages, received announcements and
   guardian rules are parts of their export.
+- **Retention** (phase-4 review S1-08). A conversation's messages (from their sending) and an announcement that was
+  sent, cancelled or failed (from its last change, with its recipients) go after the retention category `messages`
+  (default 730 days, 180 to 3650); a scheduled announcement stays.
+
+### Review round 1 (S2-07)
+
+- **An agent writes to nobody without a person's approval.** `comm.send_message`, `comm.announce` and
+  `comm.schedule_announcement` carry `risk: { humanOversight: 'approve' }`: the server's existing oversight guard
+  (docs/adr/024) holds an agent's or a service's call in the oversight queue until a person approves that very call
+  (operation and input), and the next identical call then runs once. MCP stays closed for them; the guard also covers an
+  agent that reaches them over HTTP with its OAuth token. A person calling them is the human in the loop and is not
+  queued. This keeps the owner's rule that nothing an AI writes reaches a learner, a family or anyone else without a
+  person's approval; cancelling a scheduled announcement needs no approval (it sends nothing).
+
+### Review round 2 (S2-R2-05)
+
+- **The approver reads what would be sent (S2-R2-05).** An operation with `humanOversight: 'approve'` may name the input
+  fields its approver must read (`approverReads`); for messages these are the recipients and the text
+  (`comm.send_message`: to, conversation, class, body; `comm.announce` and `comm.schedule_announcement`: scope, unit, class,
+  audience, title, body). The oversight item keeps a copy of those fields (`copy`), shown to whoever may decide it, and
+  the copy is cleared as soon as the item is decided or its requester is erased, so it lives no longer than the pending
+  approval. The person the agent acted for (the requester) may approve or reject such an item themselves (`decider:
+  'requester'`), since a teacher who reads their agent's message is the human in the loop; a manager still may. Other
+  approvals stay a manager's (docs/adr/024).
 
 ## Consequences
 
@@ -111,3 +141,30 @@
   it unless they chose not to.
 - A conversation is readable by the server and its readers (as docs/SOCIAL.md decided for the learners' own), never
   end-to-end.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- **A conversation does not outlive its messages (review S1-R2-08).** The sweep deleted messages one by one and kept the
+  conversation itself (its two parties, the minor and the class) and its reads for ever: a record of who wrote with whom.
+  Now a conversation whose last message is older than the retention category `messages` goes, with its reads and
+  messages. Inside a conversation still in use the period stays a **rolling window**: each message goes when it is older
+  than the period, so a long conversation loses its first messages while its later ones stay; this is intended, as the
+  period is the time a message is kept, not a thread.
+- The sweep of phase 4's categories (applications, roster runs and removed map entries, messages, announcements and
+  conversations, attendance and excuses, live answers, office-hours bookings) finds its rows through an index on the
+  column it compares, below the shortest period any tenant set (`inst.retention_floor`), and joins each row's tenant's
+  period once (a join of `retention_policies`) instead of asking for it per row: a batch no longer scans the whole table.
+- **A change at the moment of sending is no failure (review S1-R2-11).** When a person changed or moved a scheduled
+  announcement while the worker sent it (the revision moved on), the worker marked it failed for good. Now its unit of
+  work rolls back (nothing of the send is kept), no try is counted, and it is due again as it now is; `failed` is kept
+  for an author who may no longer send it and for passing errors past the last try.
+- **An announcement held too long is not sent with its old words (review S1-R2-14).** While the switch `comm` is off a
+  scheduled announcement waits; switched on months later, all of them went at once. Now one the worker finds due more
+  than `ANNOUNCE_LATE_MS` (a day) after its time is marked failed (audited with the reason `late`) and its author is told
+  (notification `comm.announcement_missed`, by e-mail too by default), to check it and schedule it again.
+
+### Screens of review round 2 (integration)
+
+- The notifications `comm.announcement` and `comm.announcement_missed` open the announcements screen with the
+  announcement named (`#/inst/comm/announce?ann=…`), which marks it and scrolls to it; the screen has no page of its own
+  per announcement.

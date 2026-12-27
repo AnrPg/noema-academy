@@ -17,6 +17,8 @@ const key = (itemId: string, version: number): string => `${itemId}|${String(ver
 export function examFinalResults(marking: MarkingExtension | null): FinalResultsSource {
   return {
     finalisation: (tx, tenantId, examId) => (marking ? marking.finalisation(tx, tenantId, examId) : Promise.resolve(null)),
+    regradedAfter: (tx, tenantId, examId, learnerId, since) =>
+      marking ? marking.regradedAfter(tx, tenantId, examId, learnerId, since) : Promise.resolve(false),
     async results(tx, tenantId, examId) {
       const exam = await tx.exams.exam(tenantId, examId);
       if (!exam) return [];

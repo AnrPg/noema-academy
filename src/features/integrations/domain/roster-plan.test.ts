@@ -62,7 +62,7 @@ describe('plan', () => {
   test('first import adds; the same roster after it is applied plans nothing, with the same digest each time', () => {
     const r = clean(roster());
     const first = plan(r, []);
-    assert.deepEqual(first.counts, { add: 5, update: 0, remove: 0, restore: 0, unchanged: 0, problems: 0 });
+    assert.deepEqual(first.counts, { add: 5, update: 0, remove: 0, restore: 0, held: 0, unchanged: 0, problems: 0 });
     assert.deepEqual(
       first.changes.map(c => c.kind),
       ['class', 'person', 'person', 'enrolment', 'enrolment'],
@@ -107,6 +107,42 @@ describe('plan', () => {
     assert.equal(holdReason(plan(one, map), map), null, 'one of twenty goes by itself');
     const half = clean({ ...many, people: many.people.slice(10) });
     assert.equal(holdReason(plan(half, map), map), 'removes_too_much');
+  });
+});
+
+describe('a person the school took out (phase-4 reviews S1-06, S1-R2-06)', () => {
+  test('a person on the suppression list is held, with their enrolments and guardian links; nothing else', () => {
+    const r = clean(
+      roster({
+        people: [
+          ...roster().people,
+          { externalId: 'G1', role: 'guardian', givenName: 'Maria', familyName: 'Kara', email: 'maria@home.example.org', grade: null },
+        ],
+        guardians: [{ guardianExternalId: 'G1', learnerExternalId: 'L1' }],
+      }),
+    );
+    // as the erasure leaves it: the person's entries gone, the rest applied; the list holds L1
+    const kept = applied(r).filter(e => e.personId !== 'in-L1' && !e.externalId.includes('L1'));
+    const p = plan(r, kept, new Set(['L1']));
+    assert.deepEqual(
+      p.changes.map(c => [c.kind, c.action, c.externalId]),
+      [
+        ['person', 'held', 'L1'],
+        ['enrolment', 'held', 'C1|L1'],
+        ['guardian', 'held', 'G1|L1'],
+      ],
+    );
+    assert.equal(p.counts.held, 3);
+    assert.equal(p.counts.add, 0);
+    assert.equal(p.counts.remove, 0);
+    assert.equal(holdReason(p, kept), null);
+    // readmitted (off the list): an add like anyone new
+    assert.deepEqual(
+      plan(r, kept).changes.map(c => c.action),
+      ['add', 'add', 'add'],
+    );
+    // a person the source still maps is never held: the list speaks only of people the source has no entry for
+    assert.equal(plan(r, applied(r), new Set(['L1'])).counts.held, 0);
   });
 });
 

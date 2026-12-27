@@ -15,6 +15,30 @@ create or replace function inst.unit_builtin_allows(p_role text, p_action text) 
 $$;
 revoke all on function inst.unit_builtin_allows(text, text) from public;
 
+-- a notification gets its deliveries from the person's own choices, which the one who tells them cannot read (security
+-- definer); before a person chooses, e-mail for the kinds of DEFAULT_CHANNELS (src/contracts/notify.ts) that name it
+create or replace function inst.notification_plan() returns trigger
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+declare
+  p inst.notify_prefs%rowtype;
+  chans jsonb;
+  c text;
+begin
+  select * into p from inst.notify_prefs where person_id = new.person_id;
+  chans := coalesce(p.channels -> new.kind,
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'wellbeing.role', 'roster.attention', 'comm.announcement_missed', 'cred.issued', 'cred.revoked', 'integ.lti_platform') then '["email"]'::jsonb else '[]'::jsonb end);
+  for c in select jsonb_array_elements_text(chans) loop
+    if c in ('email', 'push') then
+      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
+      values (new.id, c, new.person_id,
+              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))
+      on conflict do nothing;
+    end if;
+  end loop;
+  return new;
+end $$;
+revoke all on function inst.notification_plan() from public;
+
 -- tenants
 alter table inst.tenants enable row level security;
 drop policy if exists tenants_read on inst.tenants;
@@ -111,7 +135,7 @@ drop policy if exists oversight_items_remove on inst.oversight_items;
 drop policy if exists oversight_items_own on inst.oversight_items;
 create policy oversight_items_read on inst.oversight_items for select using ((requested_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy oversight_items_create on inst.oversight_items for insert with check (requested_by = inst.current_person() and inst.person_holds(tenant_id) and status = 'pending' and decided_by is null and decided_at is null);
-create policy oversight_items_change on inst.oversight_items for update using (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending') with check (inst.person_holds(tenant_id, array['owner', 'admin']) and (status = 'approved' or status = 'rejected') and decided_by = inst.current_person());
+create policy oversight_items_change on inst.oversight_items for update using ((inst.person_holds(tenant_id, array['owner', 'admin']) or (requested_by = inst.current_person() and decider = 'requester')) and status = 'pending') with check ((inst.person_holds(tenant_id, array['owner', 'admin']) or (requested_by = inst.current_person() and decider = 'requester')) and (status = 'approved' or status = 'rejected') and decided_by = inst.current_person());
 
 -- consents
 alter table inst.consents enable row level security;
@@ -363,7 +387,7 @@ drop policy if exists notifications_change on inst.notifications;
 drop policy if exists notifications_remove on inst.notifications;
 drop policy if exists notifications_own on inst.notifications;
 create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
-create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.issued' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.revoked' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'integ.lti_platform' and inst.person_holds(tenant_id, array['owner']))));
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.role' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.issued' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.revoked' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'integ.lti_platform' and inst.person_holds(tenant_id, array['owner']))));
 create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
 
 -- notification_deliveries
@@ -669,6 +693,16 @@ drop policy if exists programme_cells_remove on inst.programme_cells;
 drop policy if exists programme_cells_own on inst.programme_cells;
 create policy programme_cells_read on inst.programme_cells for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'learning.overview'));
 create policy programme_cells_create on inst.programme_cells for insert with check (false);
+
+-- programme_misconceptions
+alter table inst.programme_misconceptions enable row level security;
+drop policy if exists programme_misconceptions_read on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_create on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_change on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_remove on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_own on inst.programme_misconceptions;
+create policy programme_misconceptions_read on inst.programme_misconceptions for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'learning.overview'));
+create policy programme_misconceptions_create on inst.programme_misconceptions for insert with check (false);
 
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;
@@ -1042,8 +1076,8 @@ drop policy if exists attendance_records_change on inst.attendance_records;
 drop policy if exists attendance_records_remove on inst.attendance_records;
 drop policy if exists attendance_records_own on inst.attendance_records;
 create policy attendance_records_read on inst.attendance_records for select using ((learner_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id));
-create policy attendance_records_create on inst.attendance_records for insert with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_in_class(tenant_id, class_id, false)));
-create policy attendance_records_change on inst.attendance_records for update using ((inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) or (learner_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false))) with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_in_class(tenant_id, class_id, false)));
+create policy attendance_records_create on inst.attendance_records for insert with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_learns_in(tenant_id, class_id)));
+create policy attendance_records_change on inst.attendance_records for update using ((inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) or (learner_id = inst.current_person() and inst.person_learns_in(tenant_id, class_id))) with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_learns_in(tenant_id, class_id)));
 
 -- absence_excuses
 alter table inst.absence_excuses enable row level security;
@@ -1956,7 +1990,7 @@ drop policy if exists evaluation_ledger_change on inst.evaluation_ledger;
 drop policy if exists evaluation_ledger_remove on inst.evaluation_ledger;
 drop policy if exists evaluation_ledger_own on inst.evaluation_ledger;
 create policy evaluation_ledger_read on inst.evaluation_ledger for select using (person_id = inst.current_person());
-create policy evaluation_ledger_create on inst.evaluation_ledger for insert with check (person_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_ledger_create on inst.evaluation_ledger for insert with check (person_id = inst.current_person() and inst.person_learns_in(tenant_id, class_id));
 
 -- evaluation_answers
 alter table inst.evaluation_answers enable row level security;
@@ -1966,7 +2000,7 @@ drop policy if exists evaluation_answers_change on inst.evaluation_answers;
 drop policy if exists evaluation_answers_remove on inst.evaluation_answers;
 drop policy if exists evaluation_answers_own on inst.evaluation_answers;
 create policy evaluation_answers_read on inst.evaluation_answers for select using (false);
-create policy evaluation_answers_create on inst.evaluation_answers for insert with check (inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_answers_create on inst.evaluation_answers for insert with check (inst.person_learns_in(tenant_id, class_id));
 
 -- evaluation_comments
 alter table inst.evaluation_comments enable row level security;
@@ -1976,7 +2010,7 @@ drop policy if exists evaluation_comments_change on inst.evaluation_comments;
 drop policy if exists evaluation_comments_remove on inst.evaluation_comments;
 drop policy if exists evaluation_comments_own on inst.evaluation_comments;
 create policy evaluation_comments_read on inst.evaluation_comments for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'));
-create policy evaluation_comments_create on inst.evaluation_comments for insert with check (status = 'pending' and inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_comments_create on inst.evaluation_comments for insert with check (status = 'pending' and inst.person_learns_in(tenant_id, class_id));
 create policy evaluation_comments_change on inst.evaluation_comments for update using (status = 'pending' and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (reviewed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
 
 -- report_exports
@@ -2058,7 +2092,7 @@ begin
     execute 'grant noema_app to noema_worker';
     for f in
       select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lti_score_claim', 'lti_score_finish', 'lti_score_release', 'lti_roster_due', 'cred_sweep_claim', 'cred_sweep_micros', 'lrs_enqueue', 'lrs_claim', 'lrs_finish'])
+       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'comm_announcement_retry', 'office_remind', 'lti_score_claim', 'lti_score_finish', 'lti_score_release', 'lti_roster_due', 'cred_sweep_claim', 'cred_sweep_micros', 'lrs_enqueue', 'lrs_claim', 'lrs_finish', 'roster_due', 'roster_failed'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);

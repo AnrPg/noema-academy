@@ -59,17 +59,37 @@ export interface CalendarDeps {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
   readonly newId: () => string;
-  /** HMAC-SHA-256 of a message under the server's calendar key (NOEMA_CALENDAR_KEY), base64url */
-  readonly sign: (message: string) => Promise<string>;
+  /**
+   * HMAC-SHA-256 of a message under the server's calendar key (NOEMA_CALENDAR_KEY), base64url; null when production has
+   * no key (phase-4 review S1-12): no address is made or answered, since one made by a key of this process alone would
+   * break on another replica and at the next start
+   */
+  readonly sign: ((message: string) => Promise<string>) | null;
   /** where the feeds are served: `<the API's public address>/calendar/v1` */
   readonly feedBase: string;
   /** the feed's words: locale → key → message (the reviewed catalogues of i18n/inst-calendar) */
   readonly words: Catalogs;
   /** kinds other features add beyond the built-in ones (BUILT_IN_SOURCES) */
   readonly sources?: readonly CalendarSource[];
-  /** fetches per feed (default: none) */
+  /** fetches per feed, counted once the address is a feed's (default: none) */
   readonly limiter?: RateLimiter;
+  /** fetches per client address, counted before any address is looked up (S1-11; default: none) */
+  readonly clientLimiter?: RateLimiter;
+  /** addresses that are no feed, per client: a client past it is refused before any look-up (S1-R2-02; default: none) */
+  readonly missLimiter?: RateLimiter;
+  /** addresses that are no feed, from everyone (key `all`): once spent, a client that missed in this window is refused before
+   *  any look-up, while a client that never missed (a calendar app with good addresses) still gets its feeds — the fallback
+   *  cannot lock everyone out (S1-R2-02; default: none) */
+  readonly allMisses?: RateLimiter;
+  /** the client's address of a request (the API's view of it: src/interfaces/client-address.ts) */
+  readonly clientOf?: (req: Request) => string;
 }
+
+/** the server keeps no calendar key (production without NOEMA_CALENDAR_KEY: S1-12) */
+const noCalendarKey = (): NoemaError =>
+  new NoemaError('dependency.unavailable', 'the server keeps no calendar key: ask the operator', {
+    params: { reason: 'calendar_key_unset' },
+  });
 
 /** One thing in a person's calendar. */
 export interface FeedItem extends IcsEvent {
@@ -509,7 +529,10 @@ export function handleCalendarOperations(bus: OperationBus, d: CalendarDeps): vo
     return ok(true);
   };
 
-  const tokenOf = (f: CalendarFeed): Promise<string> => d.sign(feedTokenMessage(f));
+  const tokenOf = (f: CalendarFeed): Promise<string> => {
+    if (!d.sign) throw noCalendarKey();
+    return d.sign(feedTokenMessage(f));
+  };
   const urlOf = (token: string): string => `${d.feedBase.replace(/\/+$/, '')}/${token}.ics`;
   /** where the feed stands, and its address while it works */
   const view = async (tenantId: string, f: CalendarFeed | null) => {
@@ -627,14 +650,34 @@ export function calendarFeedEndpoint(d: CalendarDeps): (req: Request) => Promise
     const m = new RegExp(`^${CALENDAR_FEED_PREFIX}/([^/]+)\\.ics$`).exec(path);
     const token = m?.[1] ?? '';
     if (!new RegExp(CALENDAR_TOKEN_PATTERN).test(token)) return plain(404);
+    if (!d.sign) return plain(503, { 'retry-after': '3600' });
+    // the client first, before any address is looked up: one client trying addresses reaches the database only so often
+    const client = d.clientOf ? d.clientOf(req) : 'unknown';
+    if (d.clientLimiter) {
+      const r = await d.clientLimiter.take(client);
+      if (!r.allowed) return plain(429, { 'retry-after': String(Math.max(1, r.resetSec)) });
+    }
+    // a client that tried addresses that are none: refused on its own budget, or once everyone's misses are spent (S1-R2-02)
+    if (d.missLimiter) {
+      const mine = await d.missLimiter.take(client, 0);
+      const missed = mine.remaining < d.missLimiter.policy.limit;
+      const all = missed && d.allMisses ? await d.allMisses.take('all', 0) : null;
+      if (mine.remaining <= 0 || (all && all.remaining <= 0))
+        return plain(429, { 'retry-after': String(Math.max(1, Math.min(mine.resetSec, all?.resetSec ?? mine.resetSec))) });
+    }
     const hash = sha256Hex(token);
+    const now = d.now();
+    const f = await d.transact(NOBODY, tx => tx.calendar.use(hash, now, L.readMarkEveryMs));
+    if (!f || !sameText(await d.sign(feedTokenMessage(f)), token)) {
+      await d.missLimiter?.take(client);
+      await d.allMisses?.take('all');
+      return plain(404);
+    }
+    // then the feed, once the address is one (an address that is none takes no counter)
     if (d.limiter) {
       const r = await d.limiter.take(hash);
       if (!r.allowed) return plain(429, { 'retry-after': String(Math.max(1, r.resetSec)) });
     }
-    const now = d.now();
-    const f = await d.transact(NOBODY, tx => tx.calendar.use(hash, now, L.readMarkEveryMs));
-    if (!f || !sameText(await d.sign(feedTokenMessage(f)), token)) return plain(404);
     const { ics } = await d.transact(f.personId, tx => feedOf(tx, f, now, d.words, sources));
     // the ETag leaves DTSTAMP out (the time of writing): the same calendar is the same tag
     const etag = `"${sha256Hex(ics.replace(/\r\nDTSTAMP:[0-9TZ]+/g, '')).slice(0, 32)}"`;

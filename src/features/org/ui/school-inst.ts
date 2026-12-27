@@ -20,7 +20,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.tree.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.tree', icon: 'list', order: 60 },
+    nav: { label: 'inst.school.nav.tree', icon: 'list', order: 93 },
   },
   {
     id: 'school.calendar',
@@ -30,7 +30,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.cal.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.calendar', icon: 'today', order: 61 },
+    nav: { label: 'inst.school.nav.calendar', icon: 'today', order: 94 },
   },
   {
     id: 'school.brand',
@@ -40,7 +40,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.brand.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.brand', icon: 'star', order: 62 },
+    nav: { label: 'inst.school.nav.brand', icon: 'star', order: 95 },
   },
   {
     id: 'school.rooms',
@@ -50,7 +50,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.rooms.title',
     roles: ['owner', 'admin', 'staff'],
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.rooms', icon: 'map', order: 63 },
+    nav: { label: 'inst.school.nav.rooms', icon: 'map', order: 96 },
   },
   {
     id: 'school.signin',
@@ -58,9 +58,12 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     path: 'school/sign-in',
     tag: 'noema-inst-school-signin',
     title: 'inst.sso.ui.title',
-    roles: MANAGERS,
+    // a teacher opens the children's cards of their classes (a card locked or a page paused tells them: sso.sign_in_held)
+    roles: [...MANAGERS, 'teacher'],
+    // its nav entry stays the managers' (a teacher comes by the notification's link to the cards)
+    shows: ctx => Promise.resolve(ctx.can('owner', 'admin')),
     kinds: KINDS,
-    nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 64 },
+    nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 97 },
   },
   {
     id: 'school.roster',

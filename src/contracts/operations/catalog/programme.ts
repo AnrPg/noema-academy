@@ -11,6 +11,7 @@ import type { OperationDescriptor } from '../descriptor.ts';
 import { FRAMEWORK_ID_PATTERN, OUTCOME_CODE_PATTERN, OUTCOME_ID_PATTERN } from '../../planning.ts';
 import { UNIT_ID_PATTERN, UNIT_KINDS } from '../../school.ts';
 import { GAP_KINDS, HIDDEN_REASONS, PROGRAMME_LIMITS as L, PROGRAMME_VIEWS } from '../../programme.ts';
+import { MISCONCEPTION_PATTERN } from '../../exam-diagnosis.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const UNIT_ID = str({ pattern: UNIT_ID_PATTERN });
@@ -70,8 +71,10 @@ export const PROGRAMME_LEARNING_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'report.get_programme_learning',
     context: 'C19',
+    // 1.1.0: the views misconceptions and policies (phase-4 review S3-04)
+    version: '1.1.0',
     summary:
-      'The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.',
+      'The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. view misconceptions: the codes staff tagged the distractors chosen with (approved exam diagnoses of the window), the unit’s classes where each was seen of those diagnosed, the learners who showed it and those whose latest diagnosis still shows it, the most widely seen first. view policies: the pedagogy policies in force week by week (the last published, else catalogue-defaults) and the unit’s share mastered (every outcome together) at the first and last week of each one’s stretch — a change while it was in force, not a cause. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview. Of a misconception, the learners who still show it are counted only when none or at least 5 do (else stillFew). A policy’s stretch is measured from the end of the week before it (the window’s opening for the first) to the end of its last week, the last week ending with the window.',
     audiences: ['admin'],
     input: obj(
       {
@@ -140,6 +143,36 @@ export const PROGRAMME_LEARNING_OPERATIONS: readonly OperationDescriptor[] = [
             'weeks',
           ]),
         ),
+        misconceptions: arr(
+          obj(
+            {
+              code: str({ pattern: MISCONCEPTION_PATTERN }),
+              classes: COUNT,
+              ofClasses: COUNT,
+              counted: COUNT,
+              seen: COUNT,
+              still: COUNT,
+              stillShare: BP,
+              stillFew: { type: 'boolean', description: 'fewer than five still show it: no count is given (review S2-R2-09)' },
+              hidden: str({ enum: [...HIDDEN_REASONS] }),
+            },
+            ['code'],
+          ),
+        ),
+        policies: arr(
+          obj(
+            {
+              policy: str({ minLength: 1, maxLength: 200 }),
+              from: DAY,
+              weeks: int({ minimum: 1 }),
+              startBp: BP,
+              endBp: BP,
+              change: int({ minimum: -10_000, maximum: 10_000 }),
+              hidden: str({ enum: [...HIDDEN_REASONS] }),
+            },
+            ['policy', 'from', 'weeks'],
+          ),
+        ),
         next: OUTCOME_ID,
       },
       ['view', 'unit', 'pending'],
@@ -152,6 +185,12 @@ export const PROGRAMME_LEARNING_OPERATIONS: readonly OperationDescriptor[] = [
         title: 'One outcome over the term',
         audience: 'admin',
         input: { tenantId: 'tn_abc123', unitId: 'ou_maths01', view: 'trend', outcomeId: 'lo_fracs001' },
+      },
+      { title: 'The misconceptions that persist', audience: 'admin', input: { tenantId: 'tn_abc123', view: 'misconceptions' } },
+      {
+        title: 'The policies in force and the change while each was',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', view: 'policies' },
       },
     ],
     runs: 'server',

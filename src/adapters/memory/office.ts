@@ -7,6 +7,7 @@
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
+import type { ErasureRequest } from '../../contracts/retention.ts';
 import type { GuardianRules, PairFacts } from '../../contracts/messaging.ts';
 import type { RelationTuple } from '../../ports/access.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
@@ -256,11 +257,11 @@ export function officeFor(db: { t: World }, f: RowFacts): OfficeStore {
 }
 
 /**
- * The worker's reminders, as inst.office_remind (052): the attendee, whoever booked and the staff member are told, the
- * staff member as the teller (`tell` runs a unit of work as that person), once per booking.
+ * The worker's reminders, as inst.office_remind (052): the attendee, whoever booked and the staff member are told (those
+ * still active members and not being erased), the staff member as the teller (`tell` runs a unit of work as that person), once per booking.
  */
 export function memoryOfficeRemindersOver(
-  db: { t: World },
+  db: { t: World & { erasures: ReadonlyMap<string, ErasureRequest> } },
   tell: (staffId: string, n: readonly Notification[]) => Promise<void>,
 ): OfficeReminders {
   return {
@@ -278,7 +279,14 @@ export function memoryOfficeRemindersOver(
         .sort((a, b) => a.startsAt - b.startsAt)
         .slice(0, Math.max(1, limit));
       for (const b of due) {
-        const to = [...new Set([b.attendeeId, b.bookedBy, b.staffId])];
+        // only people still active members, not being erased (phase-4 review S1-23)
+        const to = [...new Set([b.attendeeId, b.bookedBy, b.staffId])].filter(
+          p =>
+            active(t, b.tenantId, p) !== null &&
+            ![...t.erasures.values()].some(
+              x => x.tenantId === b.tenantId && x.subjectId === p && (x.status === 'requested' || x.status === 'running'),
+            ),
+        );
         await tell(
           b.staffId,
           to.map(personId => ({

@@ -20,6 +20,11 @@ const item = obj(
     requestedBy: str(),
     createdAt: str(),
     resultRef: str(),
+    input: {
+      type: 'object',
+      description: 'what its approver reads of the call while it waits (whom an agent’s message goes to, and its text)',
+    },
+    requesterDecides: bool({ description: 'the person the agent acted for may decide it too' }),
   },
   ['id', 'kind', 'operation', 'requestedBy', 'createdAt'],
 );
@@ -96,7 +101,7 @@ export const AUDIT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'audit.list_oversight',
     context: 'C21',
     summary:
-      'The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own.',
+      'The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own. An agent’s message, announcement or scheduled announcement shows what its approver approves: whom it goes to, and its text (input), kept only until it is decided.',
     audiences: ['admin', 'teacher'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: obj({ items: arr(item) }, ['items']),
@@ -109,8 +114,8 @@ export const AUDIT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'audit.decide_oversight',
     context: 'C21',
     summary:
-      'Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited.',
-    audiences: ['admin'],
+      'Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited. The person an agent acted for may also decide that agent’s message, announcement or scheduled announcement (requesterDecides), having read it.',
+    audiences: ['admin', 'teacher'],
     input: obj({ tenantId: TENANT_ID, itemId: ITEM_ID, decision: oneOf(['approved', 'rejected']) }, ['tenantId', 'itemId', 'decision']),
     output: obj({ itemId: ITEM_ID, decision: oneOf(['approved', 'rejected']) }, ['itemId', 'decision']),
     errors: ['state.not_found'],

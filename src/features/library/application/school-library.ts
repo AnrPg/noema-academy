@@ -33,6 +33,7 @@ import {
   type CopySource,
   type CourseBody,
   type CourseCopy,
+  type CopyPart,
   type LibraryContent,
   type LibraryItem,
   type LibraryRule,
@@ -608,6 +609,37 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
     });
   });
 
+  /**
+   * The published lesson plans for a misconception (phase-4 review round 2 S3-R2-06): the outcomes of the exam items whose
+   * wrong options the diagnosis maps the person may read tag with it (docs/adr/090), and the plans that teach them — the
+   * maps assess.get_diagnosis suggests next work from, read the other way. Bounded: the latest exams, a page of plans.
+   */
+  const plansFor = async (tx: TenancyTx, tenantId: string, code: string, limit: number): Promise<Record<string, unknown>[]> => {
+    const exams = [...(await tx.exams.exams(tenantId, {}))].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, LIBRARY_LIMITS.maxSearch);
+    const refs = new Map<string, { itemId: string; version: number }>();
+    for (const e of exams)
+      for (const t of (await tx.examDiagnosis.map(tenantId, e.id))?.distractors ?? [])
+        if (t.misconception === code) refs.set(`${t.itemId}@${String(t.version)}`, { itemId: t.itemId, version: t.version });
+    if (!refs.size) return [];
+    const outcomes = new Set((await tx.exams.itemVersions(tenantId, [...refs.values()])).flatMap(v => v.content.outcomes));
+    if (!outcomes.size) return [];
+    const plans = await tx.library.items(tenantId, {
+      kind: 'lesson_plan',
+      published: true,
+      archived: false,
+      limit: LIBRARY_LIMITS.maxSearch,
+    });
+    const names = new Map((await tx.school.units(tenantId, { archived: true })).map(u => [u.id, u.name]));
+    const out: Record<string, unknown>[] = [];
+    for (const it of plans) {
+      if (out.length >= limit || it.publishedVersion === null) continue;
+      const v = await tx.library.version(tenantId, it.id, it.publishedVersion);
+      if (v?.content.kind === 'lesson_plan' && v.content.plan.outcomes.some(o => outcomes.has(o)))
+        out.push(itemView(it, it.unitId !== null && names.has(it.unitId) ? { unitName: names.get(it.unitId) } : {}));
+    }
+    return out;
+  };
+
   bus.handle(
     'library.search',
     async (
@@ -620,6 +652,7 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
         subject?: string;
         mine?: boolean;
         archived?: boolean;
+        misconception?: string;
         cursor?: string;
         limit?: number;
       },
@@ -628,6 +661,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       d.transact(ctx.principal.id, async tx => {
         const g = await gate(tx, ctx, 'library.search', input.tenantId, false);
         if (!g.ok) return g;
+        if (input.misconception !== undefined)
+          return ok({ data: { items: await plansFor(tx, input.tenantId, input.misconception, input.limit ?? 50) } });
         let from: string | null = null;
         let reach: (string | null)[] | undefined;
         if (input.classId !== undefined) {
@@ -780,6 +815,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
     version?: number;
     toClassId: string;
     toTermId: string;
+    /** only these parts of the course (the copy's checklist); absent: all of them */
+    parts?: readonly CopyPart[];
   }
   interface CopyPlan {
     readonly source: CopySource;
@@ -824,6 +861,15 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       if (v.value.status !== 'published' || v.value.content.kind !== 'course') return refuse(tx, ctx, tenantId, op, i.id, 'not_published');
       course = v.value.content.course;
       source = { kind: 'library', itemId: i.id, version: n };
+    }
+    if (input.parts) {
+      const bring = new Set(input.parts);
+      course = {
+        ...course,
+        plans: bring.has('plans') ? course.plans : [],
+        roadmaps: bring.has('roadmaps') ? course.roadmaps : [],
+        assignments: bring.has('assignments') ? course.assignments : [],
+      };
     }
     if (course.plans.length && !(await featureOn(tx, tenantId, 'plan'))) return refuse(tx, ctx, tenantId, op, null, 'plan_switched_off');
     const cal = await calendarOf(tx, g.tenant, input.toClassId);

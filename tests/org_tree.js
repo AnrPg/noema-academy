@@ -38,8 +38,9 @@ const ok = (cond, what) => {
   const { handleUnitRoleOperations } = await src('features/identity/application/unit-roles.ts');
   const { handleSchoolOperations, calendarDay } = await src('features/org/application/school.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
+  const { memoryFiles } = await src('adapters/storage/memory-files.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
-  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { memoryTenancy, memoryGarbage } = await src('adapters/memory/tenancy.ts');
   const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { PERIOD_PALETTE, SCHOOL_RULES } = await src('contracts/school.ts');
   const { accentPasses } = await src('features/org/domain/branding.ts');
@@ -54,6 +55,7 @@ const ok = (cond, what) => {
   const deps = { transact: store.transact, now: clock, newId };
   const random = k => require('crypto').randomBytes(k);
   const dns = fixedDns();
+  const files = memoryFiles();
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleDpaOperations(bus, deps);
@@ -64,7 +66,7 @@ const ok = (cond, what) => {
   handleAccessOperations(bus, deps);
   handleMemberOperations(bus, deps);
   handleUnitRoleOperations(bus, deps);
-  handleSchoolOperations(bus, { ...deps, random, dns });
+  handleSchoolOperations(bus, { ...deps, random, dns, files });
 
   const who = (id, kind = 'teacher') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
@@ -244,6 +246,34 @@ const ok = (cond, what) => {
   const verified = await run('platform.verify_domain', { tenantId }, 'o');
   ok(code(verified) === 'ok' && verified.value.data.domainStatus === 'verified', 'the record is there: verified (DomainVerified)');
   ok((await run('platform.get_branding', { tenantId }, 'l')).value.data.accent === '#1a4f8b', 'every member reads the branding');
+  // phase-4 review S3-19: a logo uploaded as a picture, beside an https address
+  ok(code(await run('platform.upload_logo', { tenantId, mime: 'image/png', size: 40_000 }, 't')) === 'auth.forbidden', 'a teacher uploads no logo');
+  ok(code(await run('platform.upload_logo', { tenantId, mime: 'image/gif', size: 40_000 }, 'o')) === 'input.invalid' && code(await run('platform.upload_logo', { tenantId, mime: 'image/png', size: 600_000 }, 'o')) === 'input.invalid', 'a logo is a PNG, JPEG or WebP picture of at most 512 KB');
+  const up = await run('platform.upload_logo', { tenantId, mime: 'image/png', size: 40_000 }, 'o');
+  const logo = up.value?.data.logo;
+  ok(code(up) === 'ok' && logo.startsWith(`vault:branding/${tenantId}/`) && up.value.data.upload.bucket === 'branding' && up.value.data.upload.token, 'the owner gets a signed upload and the logo it will be (LogoUploadStarted)');
+  const rev = (await run('platform.get_branding', { tenantId }, 'o')).value.data.revision;
+  ok(why(await run('platform.set_branding', { tenantId, revision: rev, logo }, 'o')) === 'logo', 'a logo that has not arrived is refused');
+  ok(why(await run('platform.set_branding', { tenantId, revision: rev, logo: `vault:branding/${tenantId}/../x.png` }, 'o')) === 'logo', 'a path out of the tenant’s own logos is refused');
+  ok(files.put(up.value.data.upload.token, 40_000, 'image/png', now), 'the device sends the picture with its token');
+  ok(code(await run('platform.set_branding', { tenantId, revision: rev, logo }, 'o')) === 'ok', 'then the logo is saved');
+  const seen = (await run('platform.get_branding', { tenantId }, 'l')).value.data;
+  ok(seen.logo === logo && seen.logoUrl?.startsWith(`memory://branding/${tenantId}/`), 'every member reads it with a link to show it');
+  // S1-R2-10: a logo replaced goes to the worker; the one shown never; uploads waiting are counted and capped
+  const up2 = await run('platform.upload_logo', { tenantId, mime: 'image/webp', size: 30_000 }, 'o');
+  files.put(up2.value.data.upload.token, 30_000, 'image/webp', now);
+  const rev2 = (await run('platform.get_branding', { tenantId }, 'o')).value.data.revision;
+  ok(code(await run('platform.set_branding', { tenantId, revision: rev2, logo: up2.value.data.logo }, 'o')) === 'ok', 'S1-R2-10: a new logo replaces the first');
+  const due = await memoryGarbage(store).take(100);
+  ok(due.some(g => g.bucket === 'branding' && `vault:branding/${g.path}` === logo) && !due.some(g => `vault:branding/${g.path}` === up2.value.data.logo),
+    'S1-R2-10: the replaced logo waits for the worker to remove it; the one shown is never removed');
+  await memoryGarbage(store).done(due.map(g => g.id));
+  let refusedAt = 0;
+  for (let i = 0; i < 25 && !refusedAt; i++) {
+    const r = await run('platform.upload_logo', { tenantId, mime: 'image/png', size: 1_000 }, 'o');
+    if (code(r) !== 'ok') refusedAt = why(r) === 'too_many_uploads' ? i + 1 : -1;
+  }
+  ok(refusedAt > 0 && refusedAt <= 20, `S1-R2-10: uploads that wait are capped (refused at the ${refusedAt}th more)`);
 
   /* 5 · rooms and reservations */
   const roomA = await run('org.add_resource', { tenantId, kind: 'room', name: 'Room 12', capacity: 28, place: { campus: 'Main', building: 'A', floor: '1', plan: 'vault:plans/a1.svg', x: 0.25, y: 0.6 } }, 'o');
@@ -289,7 +319,7 @@ const ok = (cond, what) => {
   ok((await run('org.get_tree', { tenantId }, 't')).value?.data.units.length === 7 && (await explain(u2b.id)).allow, 'on again: every unit and role is there');
 
   /* every command of the school emits its event, of the type the catalogue names */
-  const ops = ['org.create_unit', 'org.move_unit', 'org.archive_unit', 'iam.define_role', 'iam.assign_role', 'iam.revoke_role', 'org.define_calendar', 'org.open_term', 'org.close_term', 'platform.set_branding', 'platform.verify_domain', 'org.add_resource', 'org.reserve_resource', 'org.cancel_reservation', 'class.add_coteacher', 'class.add_assistant'];
+  const ops = ['org.create_unit', 'org.move_unit', 'org.archive_unit', 'iam.define_role', 'iam.assign_role', 'iam.revoke_role', 'org.define_calendar', 'org.open_term', 'org.close_term', 'platform.set_branding', 'platform.upload_logo', 'platform.verify_domain', 'org.add_resource', 'org.reserve_resource', 'org.cancel_reservation', 'class.add_coteacher', 'class.add_assistant'];
   ok(ops.every(op => emitted.get(op) > 0), 'every command emitted an event: ' + ops.filter(op => !emitted.get(op)).join(', '));
   const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/contracts/events/catalog.json'), 'utf8')).events;
   const types = new Set((await all()).map(e => e.type));

@@ -423,7 +423,7 @@ begin
     -- sign-in and rosters (045_sso_roster.sql): the person's sign-in cards, what the sources said about them (the map's
     -- entries, and the planned changes about them or their enrolments and guardians) go, and every open preview of the
     -- tenant is discarded (it holds a whole roster); the connections, tokens, pages, sources and runs they made stay for
-    -- the tenant, anonymised. A source that still lists the person brings them back as new at its next import.
+    -- the tenant, anonymised. A source that still lists the person holds them until a manager readmits them.
     if to_regclass('inst.external_ids') is not null then
       execute 'delete from inst.child_credentials where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('child_credentials', n);
@@ -432,8 +432,10 @@ begin
                     and x.external_id in (split_part(c.external_id, ''|'', 1), split_part(c.external_id, ''|'', 2))))'
         using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('roster_changes', n);
-      execute 'delete from inst.external_ids where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
-      get diagnostics n = row_count; e := e || jsonb_build_object('external_ids', n);
+      -- the tenant's suppression list keeps only keyed hashes of the person's ids and addresses, so that every source
+      -- holds them instead of bringing them back (045's inst.roster_suppress_rows; phase-4 reviews S1-06, S1-R2-06)
+      execute 'select inst.roster_suppress_rows($1, $2, $3)' into n using r.tenant_id, r.subject_id, p_at;
+      e := e || jsonb_build_object('external_ids', n);
       execute 'update inst.roster_runs set status = ''discarded'', roster = null where tenant_id = $1 and status in (''previewed'', ''held'')' using r.tenant_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('roster_runs_open', n);
       execute 'update inst.child_credentials set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;
@@ -1037,6 +1039,7 @@ create or replace function inst.retention_sweep(p_now bigint, p_limit integer de
 declare
   out jsonb := '{}';
   n   bigint;
+  m   bigint;
 begin
   -- never later than the database's own clock: a caller's clock running ahead cannot shorten a period
   p_now := least(p_now, (extract(epoch from clock_timestamp()) * 1000)::bigint);
@@ -1198,6 +1201,121 @@ begin
               limit $2)'
       using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('tutor_ledger', n);
+  end if;
+  -- phase 4's personal data (phase-4 review S1-08), as inst.retention_sweep_batch (031), dynamic: the tables come later
+  -- applications (043) declined or lapsed, one admission cycle after the decision
+  if to_regclass('inst.applications') is not null then
+    execute 'delete from inst.applications d where d.ctid in (
+      select x.ctid from inst.applications x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''applications''
+       where x.status in (''declined'', ''lapsed'')
+         and coalesce(x.decided_at, x.updated_at) < $3 and coalesce(x.decided_at, x.updated_at) < $1 - 86400000::bigint * coalesce(p.days, 365)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'applications', 365);
+    get diagnostics n = row_count; out := out || jsonb_build_object('applications', n);
+  end if;
+  -- rosters (045): a preview past its week keeps no roster (discarded); a run no longer waiting goes with its changes, and
+  -- an entry of the map the source removed goes, once old enough (a person back is added again: the same account)
+  if to_regclass('inst.roster_runs') is not null then
+    execute 'update inst.roster_runs d set status = ''discarded'', roster = null where d.ctid in (
+      select x.ctid from inst.roster_runs x
+       where x.status in (''previewed'', ''held'') and x.created_at < $1 - 604800000::bigint limit $2)' using p_now, p_limit;
+    get diagnostics n = row_count; m := n;
+    execute 'delete from inst.roster_runs d where d.ctid in (
+      select x.ctid from inst.roster_runs x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''roster_runs''
+       where x.status in (''applied'', ''discarded'', ''failed'')
+         and x.created_at < $3 and x.created_at < $1 - 86400000::bigint * coalesce(p.days, 90)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'roster_runs', 90);
+    get diagnostics n = row_count; m := m + n;
+    execute 'delete from inst.external_ids d where d.ctid in (
+      select x.ctid from inst.external_ids x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''roster_runs''
+       where x.state = ''removed''
+         and x.updated_at < $3 and x.updated_at < $1 - 86400000::bigint * coalesce(p.days, 90)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'roster_runs', 90);
+    get diagnostics n = row_count; out := out || jsonb_build_object('roster_runs', m + n);
+  end if;
+  -- messages (048): a conversation's messages from their sending (a rolling window: ADR 082); an announcement sent,
+  -- cancelled or failed (with its recipients) from its last change; a conversation from its last message
+  if to_regclass('inst.conversation_messages') is not null then
+    execute 'delete from inst.conversation_messages d where d.ctid in (
+      select x.ctid from inst.conversation_messages x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''messages''
+       where x.created_at < $3 and x.created_at < $1 - 86400000::bigint * coalesce(p.days, 730)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'messages', 730);
+    get diagnostics n = row_count; m := n;
+    execute 'delete from inst.announcements d where d.ctid in (
+      select x.ctid from inst.announcements x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''messages''
+       where x.status in (''published'', ''cancelled'', ''failed'')
+         and x.updated_at < $3 and x.updated_at < $1 - 86400000::bigint * coalesce(p.days, 730)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'messages', 730);
+    get diagnostics n = row_count; m := m + n;
+    -- a conversation whose last message is past the period goes, with its reads (phase-4 review S1-R2-08): no record of
+    -- who wrote with whom outlives what they wrote
+    execute 'delete from inst.conversations d where d.ctid in (
+      select x.ctid from inst.conversations x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''messages''
+       where x.last_message_at < $3 and x.last_message_at < $1 - 86400000::bigint * coalesce(p.days, 730)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'messages', 730);
+    get diagnostics n = row_count; out := out || jsonb_build_object('messages', m + n);
+  end if;
+  -- attendance (047): marks from their lesson, excuses from their last day
+  if to_regclass('inst.attendance_records') is not null then
+    execute 'delete from inst.attendance_records d where d.ctid in (
+      select x.ctid from inst.attendance_records x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''attendance''
+       where x.lesson_at < $3 and x.lesson_at < $1 - 86400000::bigint * coalesce(p.days, 1825)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'attendance', 1825);
+    get diagnostics n = row_count; m := n;
+    execute 'delete from inst.absence_excuses d where d.ctid in (
+      select x.ctid from inst.absence_excuses x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''attendance''
+       where x.to_at < $3 and x.to_at < $1 - 86400000::bigint * coalesce(p.days, 1825)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'attendance', 1825);
+    get diagnostics n = row_count; out := out || jsonb_build_object('attendance', m + n);
+  end if;
+  -- a live session's answers (047), from their answering
+  if to_regclass('inst.live_answers') is not null then
+    execute 'delete from inst.live_answers d where d.ctid in (
+      select x.ctid from inst.live_answers x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''live_answers''
+       where x.answered_at < $3 and x.answered_at < $1 - 86400000::bigint * coalesce(p.days, 365)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'live_answers', 365);
+    get diagnostics n = row_count; out := out || jsonb_build_object('live_answers', n);
+  end if;
+  -- office-hours bookings (052), from their end
+  if to_regclass('inst.office_bookings') is not null then
+    execute 'delete from inst.office_bookings d where d.ctid in (
+      select x.ctid from inst.office_bookings x
+         left join inst.retention_policies p on p.tenant_id = x.tenant_id and p.category = ''office_bookings''
+       where x.ends_at < $3 and x.ends_at < $1 - 86400000::bigint * coalesce(p.days, 365)
+       limit $2)' using p_now, p_limit, inst.retention_floor(p_now, 'office_bookings', 365);
+    get diagnostics n = row_count; out := out || jsonb_build_object('office_bookings', n);
+  end if;
+  -- a child's sign-in card (045) whose membership ended 30 days ago or is gone: it signs nobody in any more
+  if to_regclass('inst.child_credentials') is not null then
+    execute 'delete from inst.child_credentials d where d.ctid in (
+      select x.ctid from inst.child_credentials x
+       where not exists (select 1 from inst.memberships m
+                          where m.tenant_id = x.tenant_id and m.person_id = x.person_id
+                            and (m.status <> ''ended'' or m.updated_at >= to_timestamp(($1 - 30::bigint * 86400000) / 1000.0)))
+       limit $2)' using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('ended_cards', n);
+  end if;
+  -- one client's count of wrong tries on a child's sign-in (045, phase-4 review S1-19), once its window and its pause are over
+  if to_regclass('inst.child_sign_in_clients') is not null then
+    execute 'delete from inst.child_sign_in_clients d where d.ctid in (
+      select x.ctid from inst.child_sign_in_clients x
+       where greatest(x.window_start + 600000, coalesce(x.paused_until, 0)) < $1
+       limit $2)' using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('sign_in_clients', n);
+  end if;
+  -- the tenant's roster suppression list (045): a key no source met for its lifetime (phase-4 review S1-R2-06)
+  if to_regclass('inst.roster_suppressions') is not null then
+    execute 'delete from inst.roster_suppressions d where d.ctid in (
+      select x.ctid from inst.roster_suppressions x where x.expires_at <= $1 limit $2)' using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('roster_suppressions', n);
   end if;
   return out;
 end $$;

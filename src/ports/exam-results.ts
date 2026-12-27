@@ -32,6 +32,11 @@ export interface MarkingExtension {
   finalisation(tx: TenancyTx, tenantId: string, examId: string): Promise<Finalisation | null>;
   /** The final responses of the exam's written items (every learner the person may read). */
   written(tx: TenancyTx, tenantId: string, examId: string): Promise<readonly WrittenResponse[]>;
+  /**
+   * Whether an upheld appeal changed this learner's marks after `since` (a regrade); readable by the learner and their
+   * guardians, who cannot read the exam's finalisation (review S2-11).
+   */
+  regradedAfter(tx: TenancyTx, tenantId: string, examId: string, learnerId: string, since: number): Promise<boolean>;
 }
 
 /** What the diagnosis reads. */
@@ -40,4 +45,6 @@ export interface FinalResultsSource {
   finalisation(tx: TenancyTx, tenantId: string, examId: string): Promise<Finalisation | null>;
   /** Each learner's final results the person may read, by learner. */
   results(tx: TenancyTx, tenantId: string, examId: string): Promise<readonly FinalSitting[]>;
+  /** Whether a regrade changed this learner's marks after `since` (MarkingExtension.regradedAfter; none without one). */
+  regradedAfter(tx: TenancyTx, tenantId: string, examId: string, learnerId: string, since: number): Promise<boolean>;
 }

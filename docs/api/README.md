@@ -16,7 +16,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [grade](grade.md) | 19 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 32 |
-| [integ](integ.md) | 30 |
+| [integ](integ.md) | 31 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 29 |
 | [Content library](library.md) | 13 |
@@ -24,7 +24,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Organisations](org.md) | 23 |
 | [pedagogy](pedagogy.md) | 14 |
 | [plan](plan.md) | 35 |
-| [Platform](platform.md) | 8 |
+| [Platform](platform.md) | 9 |
 | [report](report.md) | 28 |
 | [tdev](tdev.md) | 23 |
 | [tutor](tutor.md) | 21 |

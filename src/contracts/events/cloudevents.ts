@@ -24,6 +24,9 @@ export interface EventCatalogEntry {
   readonly process: boolean;
   readonly codes: readonly string[];
   readonly privacy: PrivacyClass;
+  /** may leave the tenant by webhook: set by a reviewer on an ids-only event that is about nobody's learning, needs or
+   *  wellbeing (absent: never; phase-4 review S1-02, src/contracts/webhooks.ts) */
+  readonly webhook?: true;
   readonly schema: { readonly [k: string]: unknown };
 }
 

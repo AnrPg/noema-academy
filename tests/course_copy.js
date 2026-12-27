@@ -270,6 +270,9 @@ const ok = (cond, what) => {
   ok(moved['Final project'].to === '2027-12-17' && moved['Final project'].adjusted === 'after_term', 'Final project: day 133 is past autumn’s end, and its last days are Christmas → its last school day, Friday 17 Dec');
   ok(pre.plans.length === 2 && pre.roadmaps[0].attached === false && pre.rubrics === 1, 'two plans as drafts, the Roadmap to attach, one rubric');
   ok(pre.learners === 0 && NEVER_COPIED.every(x => pre.never.includes(x)), 'it names what never copies: everything about learners (learners: 0)');
+  const some = (await run('plan.preview_copy', { ...copyIn, parts: ['roadmaps', 'assignments'] }, 't')).value.data;
+  ok(some.plans.length === 0 && some.roadmaps.length === 1 && some.assignments.length === 3 && some.learners === 0, 'parts: the checklist leaves the plans out of the preview (phase 4 screens)');
+  ok(code(await run('plan.preview_copy', { ...copyIn, parts: [] }, 't')) !== 'ok', 'parts: at least one when named');
   const before9b = await store.transact('t', async tx => ({ members: (await tx.classroom.members(c9b)).length, assignments: (await tx.assign.forClass(c9b)).length }));
   const copied = await run('plan.copy_course_to_term', copyIn, 't');
   ok(code(copied) === 'ok' && copied.value.data.plans.length === 2 && copied.value.data.assignments.length === 3 && copied.value.data.roadmaps.join() === 'cmechanics' && copied.value.data.rubrics === 1, 't copies the course into 9B for autumn (CourseCopied)');

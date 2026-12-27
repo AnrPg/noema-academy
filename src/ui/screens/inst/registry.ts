@@ -28,6 +28,12 @@ import type { IconName } from '../../kit/icons.ts';
  * Phase 4 (UI-4): "school" (a school's setup: structure and roles, calendar, branding, rooms, sign-in, import; i18n
  * inst-school and inst-sso) and "enrol" (applications, the student record, changing an enrolment; i18n inst-enrol) sit in
  * the staff workspace's Organisation section (spaces.ts).
+ * Phase 4's "course" (courses and timetable:
+ * the school library, a course copied to a new term, a class's syllabus, groups, live lessons and attendance, the timetable
+ * and the calendar feed; docs/adr/078, 080, 081, 085; i18n/inst-course) has its screens in the sections of the spaces.
+ * Phase 4's "comm" (announcements,
+ * conversations, office hours, public profiles; i18n/inst-comm) and "load" (the homework load and oral checks; words in
+ * i18n/inst-assign) are areas of their own, each with its piece.
  */
 export const INST_AREAS = [
   'home',
@@ -42,6 +48,11 @@ export const INST_AREAS = [
   'training',
   'school',
   'enrol',
+  'course',
+  'comm',
+  'load',
+  'exam',
+  'reports',
   // phase 5 (docs/adr/103): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
   'prog',
   'lms',
@@ -98,6 +109,8 @@ export interface InstContext {
   readonly query: Query;
   /** the i18n key of the screen's name (its registry `title`): the heading of its failed or not-found state (S3R3-08) */
   readonly title?: string;
+  /** the id of the screen open (its registry `id`): the kit's instViews goes to it with ?view= */
+  readonly screen?: string;
   /** true when the person has one of these roles in the tenant */
   can(...roles: readonly Role[]): boolean;
   /** the address of a screen of the registry, e.g. href('tutor.client', { clientId }) */
@@ -113,6 +126,13 @@ export interface InstContext {
   switchTo(tenantId: string): void;
   /** reads the person's memberships again (after joining), then chooses `tenantId` when given */
   refresh(tenantId?: string): Promise<void>;
+  /**
+   * a term's word in this tenant as a name ("Homerooms"): the institution's own word (Edit Ontology terms, org.get_settings),
+   * else its kind's, else the general one (docs/adr/073 §Words). The area reads the own words once and redraws the screen
+   * when they arrive or change (S3-02, S3-22); a screen's words come through the kit's instWord / instWords. Absent in a
+   * test's hand-made context: the kind's words.
+   */
+  term?(term: string): string;
 }
 
 /** The elements of an area's screens, by tag (src/features/<feature>/ui/inst-elements.ts), handed over by its lazy piece. */
@@ -171,6 +191,12 @@ export interface InstScreenDef {
    * tenant (NO_TENANT, roles [])
    */
   readonly open?: true;
+  /**
+   * asked once per person and tenant when its roles alone do not say who may use it (a unit's role, e.g. the school
+   * counsellor's wellbeing alerts, docs/adr/097): its nav entry is shown only once this answers true (a failed ask: false).
+   * The server still checks every operation; the screen opened by its address shows the server's refusal.
+   */
+  readonly shows?: (ctx: InstContext) => Promise<boolean>;
 }
 
 /** The tenant of a context for an `open` screen when the person belongs to none yet. */

@@ -41,4 +41,10 @@ export interface WellbeingStore {
    * classes they are in now (answered only to a counsellor whose role reaches the learner), sorted.
    */
   contacts(tenantId: string, learnerId: string, who: 'learner' | 'guardians' | 'teachers'): Promise<readonly string[]>;
+  /**
+   * Who is told when a wellbeing role of `personId` is given or ended in the unit (phase-4 review S1-01): the tenant's other
+   * counsellors (active members holding the role in any unit), else its owners and admins (phase-4 review S1-R2-07; but
+   * that person); answered only to whom may give or end roles in the unit, sorted.
+   */
+  roleWatchers(tenantId: string, unitId: string, personId: string): Promise<readonly string[]>;
 }

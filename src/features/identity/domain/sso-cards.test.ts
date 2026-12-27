@@ -1,7 +1,7 @@
 /* Children's cards and the checks of a sign-in connection (plan S1-SSO, docs/adr/079). */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { CHILD_LIMITS, CLASS_CODE_PATTERN, PICTURES, afterClassFailure, afterWrongCode, cardRef } from '../../../contracts/sso.ts';
+import { CHILD_LIMITS, CLASS_CODE_PATTERN, PICTURES, afterClassFailure, cardLock, cardRef } from '../../../contracts/sso.ts';
 import { cardNameOf, cleanCardName, newClassCode, newPictures, newQrSecret, pictureNames, picturesOf } from './sso-cards.ts';
 import { oidcChecks, passed, samlChecks, ssoDomain } from './sso-checks.ts';
 
@@ -32,16 +32,16 @@ describe('cards', () => {
     assert.notEqual(cardRef('p', 1), cardRef('p', 2));
   });
 
-  test('five wrong codes lock a card, longer each time; thirty wrong tries in the window pause the page', () => {
-    let s = { failures: 0, lockedUntil: null as number | null };
-    for (let i = 0; i < CHILD_LIMITS.failuresBeforeLock - 1; i++) s = afterWrongCode(s.failures, 0);
-    assert.equal(s.lockedUntil, null);
-    s = afterWrongCode(s.failures, 0);
-    assert.equal(s.lockedUntil, CHILD_LIMITS.lockMs);
+  test('a card locks for 15 minutes, twice as long each lock in a row; the page pauses only on many clients’ tries (S1-R2-03)', () => {
+    assert.deepEqual(cardLock(0, 0), { failures: 1, lockedUntil: CHILD_LIMITS.lockMs });
+    assert.deepEqual(cardLock(1, 0), { failures: 2, lockedUntil: 2 * CHILD_LIMITS.lockMs });
+    assert.equal(cardLock(30, 0).lockedUntil, CHILD_LIMITS.maxLockMs, 'at most a day');
     let c = { failures: 0, windowStart: 0, pausedUntil: null as number | null };
-    for (let i = 0; i < CHILD_LIMITS.classFailures; i++) c = afterClassFailure(c, 1);
-    assert.ok(c.pausedUntil !== null);
-    assert.equal(afterClassFailure({ failures: 29, windowStart: 0 }, CHILD_LIMITS.classWindowMs).failures, 1, 'a new window');
+    for (let i = 0; i < CHILD_LIMITS.classFailures; i++) c = afterClassFailure(c, 1, 1);
+    assert.equal(c.pausedUntil, null, 'one client never pauses the page');
+    c = afterClassFailure(c, CHILD_LIMITS.pageClients, 2);
+    assert.ok(c.pausedUntil !== null, 'many tries from many clients do');
+    assert.equal(afterClassFailure({ failures: 29, windowStart: 0 }, 9, CHILD_LIMITS.classWindowMs).failures, 1, 'a new window');
   });
 });
 

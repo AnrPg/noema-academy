@@ -48,6 +48,18 @@ export const CALENDAR_LIMITS = Object.freeze({
   readMarkEveryMs: 3_600_000,
   /** fetches of one feed in an hour; past it 429 */
   fetchesPerHour: 120,
+  /**
+   * fetches from one client address in an hour, before any address is looked up (phase-4 review S1-11); generous, since a
+   * calendar service (Google's, Microsoft's) fetches everyone's feeds from few addresses
+   */
+  fetchesPerClientHour: 3600,
+  /** addresses that are no feed, from one client in an hour: past it the client is refused before any look-up (a calendar
+   *  app with good addresses never misses; phase-4 review S1-R2-02) */
+  missesPerClientHour: 60,
+  /** addresses that are no feed, from everyone in an hour: past it only the clients that missed are refused (S1-R2-02) */
+  missesPerHour: 2000,
+  /** the most counters a limiter of the feeds keeps (the least recently used go first: S1-11) */
+  limiterKeys: 50_000,
 });
 
 /** A person's feed in a tenant. */

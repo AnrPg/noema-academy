@@ -29,7 +29,7 @@ const ERROR_CODE = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 export const ALLOWED: Readonly<Record<string, Check>> = Object.freeze({
   'noema.operation': str(OPERATION),
   'noema.kind': oneOf('query', 'command', 'job'),
-  'noema.transport': oneOf('http', 'mcp', 'worker', 'cli'),
+  'noema.transport': oneOf('http', 'mcp', 'worker', 'cli', 'scim', 'calendar'),
   'noema.principal.kind': oneOf('learner', 'guardian', 'teacher', 'admin', 'agent', 'service'),
   'noema.outcome': v => v === 'ok' || str(ERROR_CODE)(v),
   'noema.events': count,

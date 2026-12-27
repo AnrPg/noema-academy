@@ -135,6 +135,55 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'The record of what was sent to the school’s learning record store is kept while it may be sent again or looked into (GDPR art. 5(1)(e)).',
   },
+  // phase 4's personal data (phase-4 review S1-08)
+  {
+    id: 'applications',
+    defaultDays: 365,
+    minDays: 90,
+    maxDays: 1825,
+    basis:
+      'An application declined or lapsed, with the family’s details, is kept for one admission cycle after the decision, while it may be questioned or applied for again (GDPR art. 5(1)(e)).',
+  },
+  {
+    id: 'roster_runs',
+    defaultDays: 90,
+    minDays: 30,
+    maxDays: 365,
+    basis:
+      'A roster import’s run and its changes, and what a source said about a person it removed, are kept while the import may be looked into; a preview keeps the roster only for the week it may be applied (GDPR art. 5(1)(c), 5(1)(e)).',
+  },
+  {
+    id: 'messages',
+    defaultDays: 730,
+    minDays: 180,
+    maxDays: 3650,
+    basis:
+      'Messages of a conversation and the school’s announcements are kept, from their sending, for about two school years, while they may be read back or a complaint about them looked into (GDPR art. 5(1)(e)).',
+  },
+  {
+    id: 'attendance',
+    defaultDays: 1825,
+    minDays: 365,
+    maxDays: 18250,
+    basis:
+      'Attendance marks and excuses are kept, from the lesson or the excuse’s last day, as long as a school must show them; schools often must keep the register for years (GDPR art. 5(1)(e), 6(1)(c); the tenant sets its period within the law of its country).',
+  },
+  {
+    id: 'live_answers',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis:
+      'A learner’s answers in a live lesson are kept, from their answering, for the school year they help to teach (GDPR art. 5(1)(e)).',
+  },
+  {
+    id: 'office_bookings',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis:
+      'An office-hours booking, with its note and the reason it was cancelled, is kept, from its end, while it may be looked back on (GDPR art. 5(1)(e)).',
+  },
   {
     id: 'wallet_offers',
     defaultDays: 30,

@@ -27,6 +27,7 @@ import {
   NO_MAIL_DOMAIN,
   REMOTE_ROSTER_KINDS,
   ROSTER_LIMITS,
+  rosterWaitMs,
   type ExternalIdEntry,
   type PlannedChange,
   type Roster,
@@ -40,13 +41,13 @@ import {
 import type { SsoRule } from '../../../contracts/sso.ts';
 import { recordContext, ROSTER_END_REASON } from '../../../contracts/enrolment.ts';
 import type { FieldCipher } from '../../../ports/field-cipher.ts';
-import type { ConnectorInput, DueSource, RosterConnector, RosterDue } from '../../../ports/roster.ts';
+import type { ConnectorInput, DueSource, MapWant, RosterConnector, RosterDue } from '../../../ports/roster.ts';
 import type { AuthAdmin, SecretBox } from '../../../ports/sso.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited, check } from '../../identity/application/access.ts';
 import { featureOn, switchedOff } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, type Record_ } from '../domain/roster-plan.ts';
+import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, tooMany, type Record_ } from '../domain/roster-plan.ts';
 
 export interface RosterDeps {
   readonly transact: TenancyUnitOfWork;
@@ -157,10 +158,14 @@ export const sourceView = (s: RosterSource, runs: readonly RosterRun[] = []): Re
     ...(s.everyHours !== null ? { everyHours: s.everyHours } : {}),
     autoApply: s.autoApply,
     ...(s.lastSyncAt !== null ? { lastSyncAt: iso(s.lastSyncAt) } : {}),
-    ...(s.everyHours !== null && s.status === 'active'
-      ? { nextSyncAt: iso((s.lastSyncAt ?? s.createdAt) + s.everyHours * 3_600_000) }
+    // the last try apart from the last sync that went through, and the next try after the failures' wait (S1-R2-04)
+    ...(s.lastTriedAt !== null ? { lastTriedAt: iso(s.lastTriedAt) } : {}),
+    ...(s.everyHours !== null && s.status === 'active' && s.lastError !== 'manager_left'
+      ? { nextSyncAt: iso(Math.max(s.lastSyncAt ?? s.createdAt, s.lastTriedAt ?? 0) + rosterWaitMs(s.everyHours, s.failures)) }
       : {}),
     ...(s.lastError !== null ? { lastError: s.lastError } : {}),
+    ...(s.status === 'paused' ? { pausedBy: s.pausedBy ?? 'manager' } : {}),
+    failures: s.failures,
     ...(last ? { lastRun: runView(last) } : {}),
     waiting: waiting.map(r => runView(r)),
     revision: s.revision,
@@ -174,6 +179,19 @@ interface PersonInput {
   readonly name: string;
   readonly role: Role;
 }
+
+/** the roster after a change a client pushes, or why the client is refused */
+export type Pushed<F> = { readonly roster: Roster } | { readonly refused: F };
+/** a pushed change: refused, or applied (`run` null: nothing changed) with the map after it */
+export type Applied<F> =
+  | { readonly refused: F }
+  | {
+      readonly run: RosterRun | null;
+      readonly map: readonly ExternalIdEntry[];
+      readonly events: string[];
+      /** the people of the roster the tenant's suppression list holds (S1-R2-06), by external id */
+      readonly held: readonly string[];
+    };
 
 export interface RosterService {
   /** A roster read now, planned against the map and kept as a run (`status`: previewed, or held for a sync). */
@@ -193,6 +211,19 @@ export interface RosterService {
     digest: string,
     event: string,
   ): Promise<Result<{ run: RosterRun; events: string[] }>>;
+  /**
+   * A change a client pushes (SCIM): `make` gives the roster after it from the map in force, or why the client is refused;
+   * planned and applied at once, the source held meanwhile. `run` null: nothing changed. `map` is the map after it.
+   */
+  applyNow<F>(
+    c: Caller,
+    tenantId: string,
+    sourceId: string,
+    make: (map: readonly ExternalIdEntry[]) => Pushed<F>,
+    event: string,
+    /** the entries the change names: `make` gets only the part of the map they touch (RosterStore.mapSlice), not all of it */
+    want?: MapWant,
+  ): Promise<Result<Applied<F>>>;
   /** Read a source, plan, and apply it when it may (a sync); `event` names what the sync emits. */
   syncSource(
     c: Caller,
@@ -250,10 +281,21 @@ export function rosterService(d: RosterDeps): RosterService {
     return ok(allowed.value.tenant as Tenant);
   };
 
-  /** the plan of a roster now, against the source's map */
+  /** the people of a roster the tenant's suppression list holds (S1-06, S1-R2-06), by their external id */
+  const onListOf = async (tx: TenancyTx, tenantId: string, sourceId: string, roster: Roster, now: number) =>
+    new Set(
+      await tx.roster.held(
+        tenantId,
+        sourceId,
+        roster.people.map(p => ({ externalId: p.externalId, email: p.email ?? null })),
+        now,
+      ),
+    );
+
+  /** the plan of a roster now, against the source's map and the tenant's suppression list */
   const planNow = async (tx: TenancyTx, tenantId: string, sourceId: string, roster: Roster) => {
     const map = await tx.roster.map(tenantId, sourceId);
-    return { map, plan: plan(roster, map) };
+    return { map, plan: plan(roster, map, await onListOf(tx, tenantId, sourceId, roster, d.now())) };
   };
 
   const previewRoster: RosterService['previewRoster'] = async (c, tenantId, source, raw, trigger, eventType) => {
@@ -333,36 +375,183 @@ export function rosterService(d: RosterDeps): RosterService {
     } catch (e) {
       return err(NoemaError.from(e));
     }
-    // 3. the plan again, the same, then every change and the map in one unit of work
-    return d.transact(c.person, async tx => {
+    // 3. the plan again, the same, then every change and the map in one unit of work (a refusal half-way, or a source that
+    //    moved on meanwhile, is thrown: nothing of the change is kept; phase-4 review S1-05)
+    return rolledBack(() =>
+      d.transact(c.person, async tx => {
+        const g = await gate(tx, c, op, tenantId, true);
+        if (!g.ok) return g;
+        const run = await tx.roster.run(tenantId, runId);
+        if (!run?.roster || (run.status !== 'previewed' && run.status !== 'held')) return err(rosterRule('run_closed'));
+        const source = await tx.roster.source(tenantId, run.sourceId);
+        if (!source) return err(notFound('roster_source', run.sourceId));
+        const { map, plan: p } = await planNow(tx, tenantId, source.id, run.roster);
+        if (p.digest !== digest) return err(rosterRule('plan_changed'));
+        const now = d.now();
+        const entries = await carryOut(tx, c, g.value, source, run.roster, p.changes, map, accounts, now);
+        if (!entries.ok) throw entries.error;
+        await tx.roster.saveEntries(entries.value);
+        const done: RosterRun = { ...run, status: 'applied', roster: null, appliedBy: c.person, appliedAt: now };
+        await tx.roster.saveRun(done);
+        await sourceApplied(tx, source, run.id, now);
+        await audited(tx, auditOf(c), now, tenantId, op, run.id, [run.trigger]);
+        const events = await emit(tx, runEvent(c, eventType, done));
+        return ok({ run: done, events });
+      }),
+    );
+  };
+
+  /** the source after a run applied: its last run and sync now, no error; thrown when it moved on meanwhile (S1-05) */
+  const sourceApplied = async (tx: TenancyTx, source: RosterSource, runId: string, now: number): Promise<void> => {
+    const next: RosterSource = {
+      ...source,
+      lastRunId: runId,
+      lastSyncAt: now,
+      lastTriedAt: now,
+      lastError: null,
+      failures: 0,
+      updatedAt: now,
+      revision: source.revision + 1,
+    };
+    if (!(await tx.roster.saveSource(next, source.revision))) throw stale(source.revision);
+  };
+
+  /**
+   * A change a client pushes (SCIM), planned and applied at once (phase-4 review S1-05, S1-09). `make` is the roster after
+   * the change, from the map in force: it runs twice, first to know the accounts the change needs (made outside any unit
+   * of work), then in the unit of work that applies it, holding the source (RosterStore.lockSource) on the map the last
+   * change left, so changes that arrive together go one after the other and none undoes another. The run keeps the
+   * changes, not the roster (nobody applies it later), and only the entries a change touched are written. A change that
+   * changes nothing leaves no run. With `want` (what the change names) `make` gets, and the plan covers, only the part of
+   * the map the change can touch (RosterStore.mapSlice), so a request's work grows with what it changes, not with the
+   * roster (phase-4 review S1-R2-12); the whole map's size still keeps ROSTER_LIMITS. `map` after it is that part.
+   */
+  async function applyNow<F>(
+    c: Caller,
+    tenantId: string,
+    sourceId: string,
+    make: (map: readonly ExternalIdEntry[]) => Pushed<F>,
+    eventType: string,
+    want?: MapWant,
+  ): Promise<Result<Applied<F>>> {
+    const op = 'integ.apply_roster_import';
+    type Made =
+      | {
+          readonly roster: Roster;
+          readonly people: PersonInput[];
+          readonly map: readonly ExternalIdEntry[];
+          readonly onList: ReadonlySet<string>;
+        }
+      | { readonly refused: F };
+    const planOf = async (tx: TenancyTx, source: RosterSource): Promise<Result<Made>> => {
+      const map = want ? await tx.roster.mapSlice(tenantId, source.id, want) : await tx.roster.map(tenantId, source.id);
+      const r = make(map);
+      if ('refused' in r) return ok({ refused: r.refused });
+      const roster = clean(r.roster);
+      if (want ? await tooLargeAfter(tx, source.id, map, roster) : tooLarge(roster))
+        return err(rosterRule('too_large', { max: ROSTER_LIMITS.maxPeople }));
+      const byId = new Map(roster.people.map(x => [x.externalId, x]));
+      const onList = await onListOf(tx, tenantId, source.id, roster, d.now());
+      const people = plan(roster, map, onList)
+        .changes.filter(x => x.kind === 'person' && (x.action === 'add' || x.action === 'restore'))
+        .map(x => byId.get(x.externalId))
+        .filter((x): x is NonNullable<typeof x> => x !== undefined)
+        .map(x => ({
+          externalId: x.externalId,
+          email: x.email ?? noMailAddress(tenantId, source.id, x.externalId),
+          name: personLabel(x),
+          role: x.role,
+        }));
+      return ok({ roster, people, map, onList });
+    };
+    /** whether the whole map is past the limits after a change planned on a part of it: the map's size, less that part's, plus the change's */
+    const tooLargeAfter = async (tx: TenancyTx, id: string, part: readonly ExternalIdEntry[], roster: Roster): Promise<boolean> => {
+      const live = (k: ExternalIdEntry['kind']): number => part.filter(e => e.kind === k && e.state === 'active').length;
+      const grow = {
+        people: roster.people.length - live('person'),
+        classes: roster.classes.length - live('class'),
+        enrolments: roster.enrolments.length - live('enrolment'),
+      };
+      if (grow.people <= 0 && grow.classes <= 0 && grow.enrolments <= 0) return tooLarge(roster);
+      const size = await tx.roster.mapSize(tenantId, id);
+      return tooMany({
+        people: size.people + grow.people,
+        classes: size.classes + grow.classes,
+        enrolments: size.enrolments + grow.enrolments,
+      });
+    };
+    const sourceOk = async (tx: TenancyTx): Promise<Result<{ tenant: Tenant; source: RosterSource }>> => {
       const g = await gate(tx, c, op, tenantId, true);
       if (!g.ok) return g;
-      const run = await tx.roster.run(tenantId, runId);
-      if (!run?.roster || (run.status !== 'previewed' && run.status !== 'held')) return err(rosterRule('run_closed'));
-      const source = await tx.roster.source(tenantId, run.sourceId);
-      if (!source) return err(notFound('roster_source', run.sourceId));
-      const { map, plan: p } = await planNow(tx, tenantId, source.id, run.roster);
-      if (p.digest !== digest) return err(rosterRule('plan_changed'));
-      const now = d.now();
-      const entries = await carryOut(tx, c, g.value, source, run.roster, p.changes, map, accounts, now);
-      if (!entries.ok) return entries;
-      await tx.roster.saveEntries(entries.value);
-      const done: RosterRun = { ...run, status: 'applied', roster: null, appliedBy: c.person, appliedAt: now };
-      await tx.roster.saveRun(done);
-      const nextSource: RosterSource = {
-        ...source,
-        lastRunId: run.id,
-        lastSyncAt: now,
-        lastError: null,
-        updatedAt: now,
-        revision: source.revision + 1,
-      };
-      await tx.roster.saveSource(nextSource, source.revision);
-      await audited(tx, auditOf(c), now, tenantId, op, run.id, [run.trigger]);
-      const events = await emit(tx, runEvent(c, eventType, done));
-      return ok({ run: done, events });
+      if (!(await tx.consent.dpa(tenantId))) return err(rosterRule('no_dpa'));
+      const source = await tx.roster.source(tenantId, sourceId);
+      if (!source) return err(notFound('roster_source', sourceId));
+      if (source.status !== 'active') return err(rosterRule('source_paused'));
+      return ok({ tenant: g.value, source });
+    };
+    // 1. what the change needs: the accounts of the people it adds or brings back
+    const first = await d.transact(c.person, async tx => {
+      const s = await sourceOk(tx);
+      if (!s.ok) return s;
+      return planOf(tx, s.value.source);
     });
-  };
+    if (!first.ok) return first;
+    if ('refused' in first.value) return ok({ refused: first.value.refused });
+    const accounts = new Map<string, string>();
+    try {
+      for (const p of first.value.people)
+        accounts.set(p.externalId, (await d.auth.ensureAccount({ email: p.email, name: p.name })).personId);
+    } catch (e) {
+      return err(NoemaError.from(e));
+    }
+    // 2. the change, on the map in force, holding the source
+    return rolledBack(() =>
+      d.transact(c.person, async (tx): Promise<Result<Applied<F>>> => {
+        await tx.roster.lockSource(tenantId, sourceId);
+        const s = await sourceOk(tx);
+        if (!s.ok) return s;
+        const { tenant, source } = s.value;
+        const now = d.now();
+        const again = await planOf(tx, source);
+        if (!again.ok) return again;
+        if ('refused' in again.value) return ok({ refused: again.value.refused });
+        const { roster, people, map, onList } = again.value;
+        // a person another change brought meanwhile has no account made for it: the client asks again (S1-05)
+        if (people.some(p => !accounts.has(p.externalId))) throw rosterRule('plan_changed');
+        const p = plan(roster, map, onList);
+        if (!p.changes.length) return ok({ run: null, map, events: [], held: [...onList] });
+        if (!d.cipher && endsEnrolments(p.changes)) throw noKey();
+        if (people.length && (await tx.tenancy.countMembers(tenantId)) + people.length > tenant.maxMembers)
+          throw rosterRule('too_many_members', { max: tenant.maxMembers });
+        const run: RosterRun = {
+          id: safeId('rrun_', d.newId()),
+          tenantId,
+          sourceId,
+          trigger: 'scim',
+          status: 'applied',
+          roster: null,
+          digest: p.digest,
+          counts: p.counts,
+          problems: roster.problems,
+          heldFor: null,
+          createdBy: c.person,
+          createdAt: now,
+          appliedBy: c.person,
+          appliedAt: now,
+        };
+        await tx.roster.saveRun(run, p.changes);
+        const entries = await carryOut(tx, c, tenant, source, roster, p.changes, map, accounts, now);
+        if (!entries.ok) throw entries.error;
+        await tx.roster.saveEntries(entries.value);
+        await sourceApplied(tx, source, run.id, now);
+        await audited(tx, auditOf(c), now, tenantId, op, run.id, ['scim']);
+        const events = await emit(tx, runEvent(c, eventType, run));
+        const touched = new Map(entries.value.map(e => [mapKey(e.kind, e.externalId), e]));
+        const after = [...map.filter(e => !touched.has(mapKey(e.kind, e.externalId))), ...touched.values()];
+        return ok({ run, map: after, events, held: [...onList] });
+      }),
+    );
+  }
 
   /** every change of the plan, in its order; the map's new entries */
   async function carryOut(
@@ -398,6 +587,8 @@ export function rosterService(d: RosterDeps): RosterService {
       return e && e.state === 'active' ? e.internalId : null;
     };
     for (const ch of changes) {
+      // a held change waits for a manager to readmit the person (S1-06): nothing of it is carried out
+      if (ch.action === 'held') continue;
       const was = entries.get(mapKey(ch.kind, ch.externalId));
       const rec = records.get(mapKey(ch.kind, ch.externalId));
       const keep = (state: 'active' | 'removed', internalId: string, personId: string | null, created: boolean): void => {
@@ -572,13 +763,14 @@ export function rosterService(d: RosterDeps): RosterService {
     const { source, secret } = opened.value;
     const read = await d.connector.read(source, { ...input, secret });
     if (!read.ok) {
-      // the failure is kept on the source (so the schedule waits its turn), then answered
+      // the source's failure is kept on it, so a manager sees it, then answered (the worker's pass also counts it in a
+      // row: syncDue, RosterDue.failed)
       const code = String(read.error.params['rule'] ?? read.error.code).slice(0, 80);
       await d.transact(c.person, async tx => {
         const s = await tx.roster.source(tenantId, sourceId);
         if (s)
           await tx.roster.saveSource(
-            { ...s, lastSyncAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
+            { ...s, lastTriedAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
             s.revision,
           );
       });
@@ -597,7 +789,16 @@ export function rosterService(d: RosterDeps): RosterService {
           const s = await tx.roster.source(tenantId, sourceId);
           if (s)
             await tx.roster.saveSource(
-              { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 },
+              {
+                ...s,
+                lastRunId: run.id,
+                lastSyncAt: now,
+                lastTriedAt: now,
+                lastError: null,
+                failures: 0,
+                updatedAt: now,
+                revision: s.revision + 1,
+              },
               s.revision,
             );
           return ok({ run: done, events: await emit(tx, runEvent(c, eventType, done)) });
@@ -611,22 +812,62 @@ export function rosterService(d: RosterDeps): RosterService {
       const s = await tx.roster.source(tenantId, sourceId);
       if (s)
         await tx.roster.saveSource(
-          { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, updatedAt: now, revision: s.revision + 1 },
+          {
+            ...s,
+            lastRunId: run.id,
+            lastSyncAt: now,
+            lastTriedAt: now,
+            lastError: null,
+            failures: 0,
+            updatedAt: now,
+            revision: s.revision + 1,
+          },
           s.revision,
         );
       return ok({ run, events: await emit(tx, runEvent(c, eventType, run)) });
     });
   };
 
-  return { previewRoster, applyRun, syncSource };
+  return { previewRoster, applyRun, applyNow, syncSource };
 }
 
-/** The worker's pass: every source due a sync, as its manager; how many synced. A failure is kept on its source. */
-export async function syncDue(service: RosterService, due: RosterDue, now: number, limit = 20): Promise<number> {
+/** a unit of work that throws a NoemaError to roll back, answered as that error */
+async function rolledBack<T>(work: () => Promise<Result<T>>): Promise<Result<T>> {
+  try {
+    return await work();
+  } catch (e) {
+    if (e instanceof NoemaError) return err(e);
+    throw e;
+  }
+}
+
+/** What went wrong with a source's sync, as the worker logs it (codes and ids only). */
+export type SyncFailureLog = (s: DueSource, error: string) => void;
+
+/**
+ * The worker's pass: every source due a sync, as its manager; how many synced. Any failure — the connector, a refusal (the
+ * switch, the manager's rights, a paused source, no DPA, no secret), the plan, the apply, a thrown error — is kept on its
+ * source by the worker (RosterDue.failed: its time, so it waits its turn; its reason; one more in a row, and at
+ * ROSTER_LIMITS.maxSyncFailures it is paused) and logged, so a source that fails every time never keeps the others
+ * waiting (phase-4 review S1-03).
+ */
+export async function syncDue(
+  service: RosterService,
+  due: RosterDue,
+  now: number,
+  limit = 20,
+  log: SyncFailureLog = () => undefined,
+): Promise<number> {
   let n = 0;
   for (const s of await due.due(now, limit)) {
-    const r = await syncOne(service, s).catch(() => null);
-    if (r?.ok) n++;
+    const r = await syncOne(service, s).catch((e: unknown) => err(NoemaError.from(e)));
+    if (r.ok) {
+      n++;
+      continue;
+    }
+    const code = String(r.error.params['rule'] ?? r.error.params['reason'] ?? r.error.code).slice(0, 80);
+    log(s, code);
+    await due.failed(s.tenantId, s.sourceId, now, code);
   }
   return n;
 }
@@ -682,6 +923,25 @@ function settingsOf(i: ConnectInput, was: SourceSettings | null): Result<SourceS
       return ok({ kind: 'ms_sds', directoryTenant, clientId });
     }
   }
+}
+
+const originOf = (url: string): string | null => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Whether new settings would send the source's secret to another party: OneRoster's base or token address on another
+ * origin, or Microsoft's directory (the token is asked of it) changed (phase-4 review S1-04).
+ */
+export function secretGoesElsewhere(was: SourceSettings, next: SourceSettings): boolean {
+  if (was.kind === 'oneroster_rest' && next.kind === 'oneroster_rest')
+    return originOf(was.baseUrl) !== originOf(next.baseUrl) || originOf(was.tokenUrl) !== originOf(next.tokenUrl);
+  if (was.kind === 'ms_sds' && next.kind === 'ms_sds') return was.directoryTenant.toLowerCase() !== next.directoryTenant.toLowerCase();
+  return false;
 }
 
 /** A Google service account's key: JSON with client_email, private_key and subject (the admin it acts for). */
@@ -741,6 +1001,8 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
         if (!d.secrets) return err(rosterRule('secret_unsealable'));
         secretSealed = await d.secrets.seal(input.secret);
       }
+      // the secret goes where the settings say: a source sent elsewhere gets it only given again (phase-4 review S1-04)
+      if (was && input.secret === undefined && secretGoesElsewhere(was.settings, settings.value)) secretSealed = null;
       if (remote && !secretSealed) return err(rosterRule('secret_missing'));
       if (input.parentUnitId !== undefined) {
         const u = g.value.structure === 'units' ? await tx.school.unit(input.tenantId, input.parentUnitId) : null;
@@ -762,8 +1024,19 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
         updatedAt: now,
         lastSyncAt: was?.lastSyncAt ?? null,
         lastRunId: was?.lastRunId ?? null,
-        lastError: was?.lastError ?? null,
+        // the manager who changes it is its manager now: a source left by its manager works again (S1-R2-04)
+        lastError: was?.lastError === 'manager_left' ? null : (was?.lastError ?? null),
         revision: (was?.revision ?? 0) + 1,
+        // a manager's change starts the count of failed syncs again (a paused source is resumed here)
+        failures: 0,
+        lastTriedAt: was?.lastTriedAt ?? null,
+        // who paused it: this manager when they pause it now, else as it was (S1-R2-04)
+        pausedBy:
+          (input.status ?? was?.status ?? 'active') === 'active'
+            ? null
+            : input.status === 'paused'
+              ? 'manager'
+              : (was?.pausedBy ?? 'manager'),
       };
       if (!(await tx.roster.saveSource(next, was?.revision ?? 0))) return err(stale(was?.revision ?? 0));
       await audited(tx, ctx, now, input.tenantId, op, next.id, [next.kind]);
@@ -825,6 +1098,35 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
 
   bus.handle('integ.apply_roster_import', async (input: { tenantId: string; runId: string; digest: string }, ctx) =>
     as(await service.applyRun(caller(ctx), input.tenantId, input.runId, input.digest, 'noema.integ.RosterImported.v1')),
+  );
+
+  // a person the school took out, whom a source still lists, comes back once a manager says so (phase-4 review S1-06)
+  bus.handle('integ.readmit_roster_person', async (input: { tenantId: string; sourceId: string; externalId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const op = 'integ.readmit_roster_person';
+      const g = await gateRead(tx, ctx, op, input.tenantId);
+      if (!g.ok) return g;
+      if (!(await tx.classroom.writable(input.tenantId))) return err(rosterRule('erasing'));
+      if (!(await tx.roster.source(input.tenantId, input.sourceId))) return err(notFound('roster_source', input.sourceId));
+      const now = d.now();
+      const data = { tenantId: input.tenantId, sourceId: input.sourceId, readmitted: false };
+      if (!(await tx.roster.readmit(input.tenantId, input.sourceId, input.externalId))) return ok({ data, noop: true });
+      await audited(tx, ctx, now, input.tenantId, op, input.sourceId);
+      const e: CloudEvent = {
+        specversion: '1.0',
+        id: d.newId(),
+        source: '/noema/integ',
+        type: 'noema.integ.RosterPersonReadmitted.v1',
+        subject: input.sourceId,
+        time: iso(now),
+        datacontenttype: 'application/json',
+        tenantid: input.tenantId,
+        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+        data: { tenantId: input.tenantId, sourceId: input.sourceId },
+      };
+      await tx.outbox.append([e]);
+      return ok({ data: { ...data, readmitted: true }, events: [e.id] });
+    }),
   );
 
   bus.handle('integ.get_import_report', async (input: { tenantId: string; runId: string; offset?: number; limit?: number }, ctx) =>

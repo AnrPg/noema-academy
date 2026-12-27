@@ -68,3 +68,20 @@ able to tell our messages from forgeries, and to ask for what it missed.
 
 - A subscription stops as `failing` only after five days and at least `WEBHOOK_FAILING_TRIES` (10) tries in a row that
   failed; a success resets both (review R2-S1-15).
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- Every event marked `webhook: true` was reviewed one by one against what its emitters put in `data` (review S1-R2-01).
+  An event about a named learner's own adjustments (`ExtensionGranted`, `AssignmentVariantSet`), a minor and their family
+  (`GuardianConsentRequested`, `GuardianLinked`, `RelationAdded`, `RelationRemoved`), a person's own rights request or
+  portfolio export (`LearningExportRequested`, `PortfolioExportRequested`), a learner opening a tool (`LtiLaunched`), an
+  appeal's outcome (`AppealResolved`, `AppealUnderReview`), a transcript (`TranscriptIssued`) or a report about one
+  learner (`ProgressReport*`, `ReportTextDrafted`, the tutor's `ReportPreviewed` and `ReportSent`) is closed
+  (`WEBHOOK_NEVER`). An event nothing emits yet is no longer marked: a reviewer marks it when it has its fields.
+- A marked event declares the whole of its data in its catalogue schema (`additionalProperties: false`). Only those fields
+  leave (`webhookEvent` cuts the rest off before the delivery is made), and the memory outbox refuses an event that carries
+  another field, so every unit test and gate checks the emitters against the declared list.
+- The roster leaves on purpose: the enrolment events, `ProgrammeAdmitted`, `StudentGraduated`, `InvitationAccepted`,
+  `MembershipChanged` and the role events name the person (`personId`), because they are the facts a student information
+  system keeps. Staff named in their own work and a tutor's client in the tutor's own books may also be named. Every field
+  that names a person is listed with its reason in `WEBHOOK_PERSON_FIELDS`; any other keeps the event closed.

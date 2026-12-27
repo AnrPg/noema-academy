@@ -37,6 +37,7 @@ curl localhost:8787/healthz
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
 | `NOEMA_RECORD_KEYS` | `id:base64,…`, keys of 32 bytes each: the secret the API seals a student record's details, accommodations, individual plan and guardians' contacts and a family's application with (AES-256-GCM, docs/adr/077); the first key seals, every key opens, so a new key goes first and an old one stays until nothing is sealed with it; the database never sees it; unset with a database: those parts are refused as "not available" |
 | `NOEMA_RECORD_KEYS` (noema-worker) | the same key ring, given to the worker too: a roster sync that ends an enrolment keeps its line of history with the reason sealed by it (docs/adr/077, 079); without it such a sync is refused (`no_key`) |
+| `NOEMA_RESEAL_DATABASE_URL` (tools/reseal_records.mjs) | `postgres://…` the database as its owner, for the rotation of `NOEMA_RECORD_KEYS` only (phase-4 review S1-18): `node --experimental-strip-types tools/reseal_records.mjs` prints how many values each key id seals and what would be sealed again; with `--apply` it seals every value another key sealed again with the ring's first key (a value changed meanwhile is left to that change); once an old key's count is 0 it leaves the ring of the API and the worker; exit 1 while a value no key of the ring opens is left |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
 | `NOEMA_PERSON_CLIENTS` | comma-separated OAuth client ids of the app's own clients: a token that names any other client is an agent's (docs/adr/024); empty, every token that names a client is an agent's |
 | `NOEMA_AUDIT_ANCHORED_SINCE` | the time (ISO 8601, e.g. `2026-12-24T00:00:00Z`) since when every audit entry must be anchored; `audit.verify_chain` reports a later entry without an anchor (docs/adr/023) |
@@ -46,8 +47,11 @@ curl localhost:8787/healthz
 | `NOEMA_AUTH_URL` | Supabase Auth's address for its admin API (`http://supabase-auth:9999` in the cluster, or `https://<supabase>/auth/v1`): accounts for the people a roster brings, children's sessions, SAML providers (docs/adr/079); unset: a development server keeps them in memory |
 | `NOEMA_AUTH_SERVICE_KEY` | the `service_role` key Supabase Auth's admin API takes (a secret; noema-api and noema-worker alone hold it) |
 | `NOEMA_SECRETS_KEY` | 32 bytes in base64: seals an OIDC client secret and a roster source's secret (AES-GCM); unset, no such secret is kept and those connections are refused (`secret_unsealable`) |
+| `NOEMA_SECRETS_KEY` as a key ring | `id:base64,…` (phase-4 review S1-R2-09), as `NOEMA_RECORD_KEYS`: the first key seals, every key opens, so a new key goes first and the old one stays until nothing is sealed with it. One key alone (plain base64, as before) is the key `v1`, and the values it sealed open with the key named `v1` in a ring: to rotate, set `new:…,v1:<the old key>` on noema-api and noema-worker, run `tools/reseal_records.mjs` with `NOEMA_SECRETS_KEY` (it seals again roster sources' secrets, OIDC client secrets, LRS credentials and pseudonym keys; a pseudonym key keeps its value, so the learners' pseudonyms stay), and take `v1` out once its count is 0. Malformed: no secret is kept, as unset |
 | `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
 | `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/085); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
+| `NOEMA_CALENDAR_KEY` in production | required for the calendar feeds (phase-4 review S1-12): a production API (`NOEMA_ENVIRONMENT` or `NODE_ENV` production) without it makes no key of its own, makes and shows no feed address (`dependency.unavailable`, reason `calendar_key_unset`), answers every feed 503 and logs `calendar_key_unset_feeds_off` as an error. Set the same key on every replica |
+| `NOEMA_PROXY_HOPS` | how many trusted proxies (load balancers that each append the address they saw to `X-Forwarded-For`) stand in front of noema-api: 0 to 10, default 0 (the socket's peer is the client). The client's address limits the calendar feeds per client, before any address is looked up (phase-4 review S1-11); set it to the number of proxies, never more, or a client could choose its own address |
 | `NOEMA_CALENDAR_I18N_DIR` | where the reviewed words of the calendar feeds are (default `i18n/inst-calendar` beside `src/`, as in the image) |
 | `NOEMA_LTI_KEYS` | the LTI tool's private keys (a secret, on noema-api and noema-worker): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits, made by `node tools/lti-key.mjs [kid]` (docs/adr/092). The first signs (the login's state, deep-linking responses, client assertions); every one is published at `/lti/v1/jwks`. Rotation: add the new key second, wait a day, move it first, drop the old one later. Unset: a production API takes no LTI launch (`lti_keys_unset`), a development one makes a key for the process (`lti_keys_ephemeral`), the worker sends no score |
 | `NOEMA_SITE_URL` | the app's address on noema-api (default `https://noema-academy.com`): an LTI launch goes on there signed in (`/#/lti?…`) |
@@ -74,6 +78,23 @@ with a key of its own process. This replaces "refuses to start" above.
 (`publisher` and `subject`), or an institution's (`tenantId`), is refused: `input.constraint`, rule `tool.published`, reason
 `no-source`, not retryable (docs/TOOL_TASKS.md §18). Only a learner's own local pack is graded with the device's list, marked
 `assertionsFrom: "device"`. The server logs a warning at start (`noema.api.tool_tasks`) when it checks tool tasks without it.
+
+**`NOEMA_PROXY_HOPS` behind the ingress (phase-4 review S1-R2-02).** The documented deployment sits behind ingress-nginx,
+so the socket's peer is the ingress, never the client: with 0 every client would be one, and the per-client limits (the
+calendar feeds, a child's sign-in) would count the whole platform as one client. Set `NOEMA_PROXY_HOPS=1` behind
+ingress-nginx alone. ingress-nginx then writes the address it saw as the last entry of `X-Forwarded-For`; keep its default
+`use-forwarded-headers: "false"` so it never passes on what a client wrote, and give its Service
+`externalTrafficPolicy: Local` (or `use-proxy-protocol: "true"` with a load balancer that sends the PROXY protocol) so the
+address it sees is the client's and not a node's. With a trusted load balancer in front of the ingress that appends to
+`X-Forwarded-For`, set `use-forwarded-headers: "true"`, `compute-full-forwarded-for: "true"` and `proxy-real-ip-cidr` to
+that load balancer's range, and `NOEMA_PROXY_HOPS=2`. When the variable is unset (or not a number from 0 to 10) a
+production API logs `noema.api.proxy_hops` at level error at start (`proxy_hops_unset`, `proxy_hops_invalid`), and any API
+logs it once (`proxy_hops_unset_behind_proxy`) at the first request that came through a proxy; it then takes the entry the
+nearest proxy appended as the client (one hop), never the proxy itself. This replaces "default 0" above. The limits count an
+IPv6 client by its /64, since a device picks any address inside its network. The calendar feeds also count addresses that
+are no feed: a client past `missesPerClientHour` (60) is refused before any look-up, and once everyone's misses in the hour
+(`missesPerHour`, 2000) are spent, only the clients that missed are refused, so a calendar app with good addresses keeps
+its feeds.
 
 **Request headers.** The Node server takes 32 KB of request headers in all (`maxHeaderSize`, Node's default is 16 KB): a tool
 check carries the learner's key in `Noema-Tool-Credential`, up to 14 503 characters with every field at its largest, beside the

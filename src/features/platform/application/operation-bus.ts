@@ -40,6 +40,11 @@ export interface CallContext {
    * with a receipt, and the handler that reads it (learn.check_tool_task) uses it for one observation and drops it.
    */
   readonly toolCredential?: ToolCredential;
+  /**
+   * The address the call came from (HTTP: the client's address behind the trusted proxies), for the handlers that count a
+   * caller's failures on their own (iam.child_sign_in: phase-4 review S1-19); never part of the input, never kept as is.
+   */
+  readonly client?: string;
 }
 export interface HandlerOutput<T = unknown> {
   readonly data: T;

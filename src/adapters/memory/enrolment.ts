@@ -188,6 +188,7 @@ type Life = Pick<
   | 'intake'
   | 'intakes'
   | 'intakeTaken'
+  | 'lockIntakes'
   | 'intakeSeats'
   | 'submitApplication'
   | 'application'
@@ -362,6 +363,10 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
           .map(i => ({ ...i, unitId: classUnit(db, tenantId, i.classId, i.unitId) }))
           .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
       );
+    },
+    // a memory unit of work runs alone: nothing to wait for
+    lockIntakes() {
+      return Promise.resolve();
     },
     intakeSeats(tenantId, intakeIds, now) {
       return Promise.resolve(

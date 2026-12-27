@@ -65,6 +65,8 @@
   "email.notify.wellbeing.escalated.body": "Une alerte de bien-être t’a été transmise pour examen. Ouvre l’application pour la voir.",
   "email.notify.wellbeing.contact.subject": "Une invitation à parler",
   "email.notify.wellbeing.contact.body": "Un conseiller de l’école aimerait te parler. Ouvre l’application pour voir qui.",
+  "email.notify.wellbeing.role.subject": "{event, select, given {Un rôle de bien-être a été attribué} ended {Un rôle de bien-être a pris fin} other {Un rôle de bien-être a changé}}",
+  "email.notify.wellbeing.role.body": "{event, select, given {Quelqu’un à l’école a reçu un rôle qui lit les alertes de bien-être. Ouvre l’application pour voir qui l’a donné, et à qui.} ended {Un rôle qui lit les alertes de bien-être a pris fin à l’école. Ouvre l’application pour voir lequel.} other {Un rôle qui lit les alertes de bien-être a changé à l’école. Ouvre l’application pour le voir.}}",
   "email.notify.cred.issued.subject": "Une nouvelle attestation pour toi",
   "email.notify.cred.issued.body": "Ton établissement t’a délivré une attestation. Ouvre l’application pour la voir, la télécharger ou l’ajouter à ton portefeuille numérique.",
   "email.notify.cred.revoked.subject": "Une de tes attestations a été révoquée",

@@ -98,6 +98,12 @@ export interface SchoolStore {
   branding(tenantId: string): Promise<Branding | null>;
   /** Save at revision `expected` (0: none yet); false: moved on or not allowed. */
   saveBranding(b: Branding, expected: number): Promise<boolean>;
+  /**
+   * An uploaded logo's file goes on the file garbage for a day after its upload's link ends (`until`), removed then unless
+   * the branding shows it (phase-4 review S1-R2-10). A manager; false: not one, or the tenant has
+   * SCHOOL_LIMITS.logoUploadsPerDay uploads waiting already.
+   */
+  logoUploaded(tenantId: string, path: string, until: number): Promise<boolean>;
   /** Whether another tenant has verified this domain (inst.domain_taken: the answer only, never which tenant). */
   domainTaken(tenantId: string, domain: string): Promise<boolean>;
 
@@ -119,4 +125,6 @@ export interface SchoolStore {
   /** Add a co-teacher or an assistant; `added` false: they were there already (`staff` is the place they hold). */
   addClassStaff(s: ClassStaff): Promise<{ readonly added: boolean; readonly staff: ClassStaff }>;
   classStaff(tenantId: string, classId: string): Promise<readonly ClassStaff[]>;
+  /** The staff of several classes in one read (the school's reports, review S2-R2-10), by class, then as `classStaff`. */
+  classStaffIn(tenantId: string, classIds: readonly string[]): Promise<readonly ClassStaff[]>;
 }

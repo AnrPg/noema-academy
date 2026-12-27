@@ -6,7 +6,7 @@ import { contrast } from './school-brand.ts';
 import { childrenOf, countBelow } from './school-tree.ts';
 import { byPlace } from './school-rooms.ts';
 import { ssoInput } from './school-signin.ts';
-import { changeCount, changesOf } from './school-roster.ts';
+import { attentionOf, changeCount, changesOf } from './school-roster.ts';
 
 test('days: weekdays, weeks from any first day, months of rows, a month later', () => {
   assert.equal(weekday('2027-02-01'), 1);
@@ -131,4 +131,14 @@ test('an import’s changes per filter, and how many Apply makes', () => {
   assert.equal(changesOf(run, 'remove').length, 1);
   assert.equal(changesOf(run, 'problem').length, 0);
   assert.equal(changeCount({ counts: { add: 2, update: 1, remove: 1, restore: 1, unchanged: 9 } } as never), 5);
+});
+
+test('what a roster source needs from a manager: its manager left, a pause (by failures or a manager), failing syncs', () => {
+  const s = { status: 'active' as const, failures: 0 };
+  assert.equal(attentionOf(s), null);
+  assert.equal(attentionOf({ ...s, lastError: 'manager_left' }), 'manager_left');
+  assert.equal(attentionOf({ ...s, status: 'paused', pausedBy: 'failures', failures: 5, lastError: 'unreachable' }), 'paused_failures');
+  assert.equal(attentionOf({ ...s, status: 'paused', pausedBy: 'manager' }), 'paused');
+  assert.equal(attentionOf({ ...s, failures: 2, lastError: 'unreachable' }), 'failing');
+  assert.equal(attentionOf({ ...s, lastError: 'unreachable' }), 'failing');
 });

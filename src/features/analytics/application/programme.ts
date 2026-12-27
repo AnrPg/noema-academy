@@ -5,7 +5,9 @@
  *    day, or within the hour of a refresh being asked for: the window (the term), the coverage of every outcome and the
  *    results of every unit above the classes, worked out by src/features/analytics/domain/programme.ts and kept with its
  *    event ProgrammeLearningRefreshed (counts only) in one transaction. One tenant's failure does not stop the others.
- *  · report.get_programme_learning: the goal coverage table (A, default), the heat map (B) and the trend (C) of a unit,
+ *  · report.get_programme_learning: the goal coverage table (A, default), the heat map and the trend of a unit, and (the
+ *    owner's B and C, phase-4 review S3-04) the misconceptions that persist and the pedagogy policies in force with the
+ *    change of the unit's mastery while each was,
  *    for the tenant's managers and whoever's role in the unit or above it allows learning.overview (authorize(), audited
  *    when refused); behind the switches `school` and `programme_learning`. Read straight from the stored rows: no filter
  *    reaches the evidence, so no question can isolate a learner; outcomes in the school's order, units by name, never by a
@@ -17,6 +19,7 @@ import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { LearningOutcome } from '../../../contracts/planning.ts';
 import {
+  PROGRAMME_K as K,
   PROGRAMME_LIMITS as L,
   type CoverageRow,
   type ProgrammeRule,
@@ -30,8 +33,17 @@ import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { check } from '../../identity/application/access.ts';
 import { featureOn, switchedOff } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { addDays, dayAt, isTimeZone } from '../../planning/domain/schedule/time.ts';
-import { bp, gapsOf, programmeCoverage, programmeResults, programmeWindow, withinLimit } from '../domain/programme.ts';
+import { addDays, dayAt, instantOf, isTimeZone } from '../../planning/domain/schedule/time.ts';
+import {
+  bp,
+  gapsOf,
+  policyStretches,
+  programmeCoverage,
+  programmeMisconceptions,
+  programmeResults,
+  programmeWindow,
+  withinLimit,
+} from '../domain/programme.ts';
 
 const iso = (t: number): string => new Date(t).toISOString();
 
@@ -41,25 +53,40 @@ export interface ProgrammeRefreshDeps {
   readonly work: ProgrammeWork;
   readonly now: () => number;
   readonly newId: () => string;
-  /** tenants per pass (default 5) */
+  /** tenants asked for at a time (default 5) */
   readonly limit?: number;
+  /** how long one pass may go on taking batches (default PROGRAMME_LIMITS.passMs) */
+  readonly passMs?: number;
 }
 
-/** One pass: the tenants due a run worked out again; how many. A tenant that fails is reported after the others. */
-export async function refreshProgrammeLearning(d: ProgrammeRefreshDeps): Promise<{ readonly tenants: number }> {
-  const due = await d.work.due(d.now(), L.refreshEveryMs, L.minGapMs, d.limit ?? 5);
+/**
+ * One pass: the tenants due a run worked out again, a batch at a time for as long as the pass may go on, so the pass keeps
+ * up with however many schools there are (phase-4 review S1-03); how many. A tenant that fails is stamped (ProgrammeWork.failed:
+ * it waits and goes after the others, so it never holds up the rest) and reported after the others.
+ */
+export async function refreshProgrammeLearning(d: ProgrammeRefreshDeps): Promise<{ readonly tenants: number; readonly failed: number }> {
+  const start = d.now();
+  const tried = new Set<string>();
   let done = 0;
+  let failed = 0;
   let failure: Error | null = null;
-  for (const tenantId of due) {
-    try {
-      await refreshTenant(d, tenantId);
-      done++;
-    } catch (e) {
-      failure ??= e instanceof Error ? e : new Error(String(e));
+  while (d.now() - start < (d.passMs ?? L.passMs)) {
+    const due = (await d.work.due(d.now(), L.refreshEveryMs, L.minGapMs, d.limit ?? 5)).filter(t => !tried.has(t));
+    if (!due.length) break;
+    for (const tenantId of due) {
+      tried.add(tenantId);
+      try {
+        await refreshTenant(d, tenantId);
+        done++;
+      } catch (e) {
+        failed++;
+        failure ??= e instanceof Error ? e : new Error(String(e));
+        await d.work.failed(tenantId, d.now());
+      }
     }
   }
   if (failure !== null) throw failure;
-  return { tenants: done };
+  return { tenants: done, failed };
 }
 
 async function refreshTenant(d: ProgrammeRefreshDeps, tenantId: string): Promise<void> {
@@ -73,6 +100,7 @@ async function refreshTenant(d: ProgrammeRefreshDeps, tenantId: string): Promise
   const coverage = programmeCoverage({ ...s, timeZone }, ids);
   const res = programmeResults({ ...s, timeZone }, ev, w, ids);
   const kept = withinLimit(coverage, res.cells, w.weeks, L.maxCells);
+  const misconceptions = programmeMisconceptions({ ...s, timeZone }, ev, w);
   const now = d.now();
   const run: ProgrammeRun = {
     tenantId,
@@ -110,7 +138,7 @@ async function refreshTenant(d: ProgrammeRefreshDeps, tenantId: string): Promise
       cut: run.cut,
     },
   };
-  await d.work.save(run, coverage, kept.cells, [event], startedAt);
+  await d.work.save(run, coverage, kept.cells, misconceptions, [event], startedAt);
 }
 
 /** The hook of S1-REP's `report.refresh`: ask for the tenant's next run now (false: the person may not). */
@@ -243,7 +271,7 @@ export function handleProgrammeLearningOperations(bus: OperationBus, d: Programm
           'framework_unknown',
           programmeRule('framework_unknown', 'There’s no such framework of outcomes in your school.'),
         );
-      if (view !== 'trend' && input.outcomeId === undefined) {
+      if ((view === 'coverage' || view === 'heatmap') && input.outcomeId === undefined) {
         let after;
         if (input.after !== undefined) {
           const [o] = await tx.plans.outcomesById(tenantId, [input.after]);
@@ -354,6 +382,65 @@ export function handleProgrammeLearningOperations(bus: OperationBus, d: Programm
           }
         return ok({
           data: { ...head, run: runView, pending: false, units: rows.map(unitView), columns: page.map(outcomeView), cells: out, ...more },
+        });
+      }
+
+      if (view === 'misconceptions') {
+        // the unit's rows, the most widely seen first; held back ones keep only their reason
+        const rows = await tx.programme.misconceptions(tenantId, [unit.id]);
+        return ok({
+          data: {
+            ...head,
+            run: runView,
+            pending: false,
+            misconceptions: rows.map(m =>
+              m.hidden !== null
+                ? { code: m.code, hidden: m.hidden }
+                : {
+                    code: m.code,
+                    classes: m.classes,
+                    ofClasses: m.ofClasses,
+                    counted: m.counted,
+                    seen: m.seen,
+                    // how many still show it is a number about learners too: shown when none or at least K do, else
+                    // only that they are fewer than K (review S2-R2-09)
+                    ...(m.still === 0 || m.still >= K ? { still: m.still, stillShare: bp(m.still, m.seen) } : { stillFew: true }),
+                  },
+            ),
+          },
+        });
+      }
+
+      if (view === 'policies') {
+        // the policies in force week by week (ADR 064) and the unit's mastery over each stretch: every outcome together
+        const [policies, cells] = await Promise.all([tx.policy.policies(tenantId), tx.programme.cells(tenantId, [unit.id], [''], null)]);
+        // each week's end, the last clamped to the window's end as the run's window was (programmeWindow; review S2-R2-12):
+        // a policy published after the window is never in force in it
+        const last = Math.min(instantOf(addDays(run.to, 1), '00:00', run.timeZone), run.computedAt);
+        const ends = Array.from({ length: run.weeks }, (_, i) =>
+          Math.min(instantOf(addDays(run.from, 7 * (i + 1)), '00:00', run.timeZone), last),
+        );
+        const stretches = policyStretches(
+          policies.map(p => ({ id: p.id, publishedAt: p.publishedAt })),
+          ends,
+          cells,
+        );
+        return ok({
+          data: {
+            ...head,
+            run: runView,
+            pending: false,
+            policies: stretches.map(x => ({
+              policy: x.policy,
+              from: addDays(run.from, 7 * (x.fromWeek - 1)),
+              weeks: x.toWeek - x.fromWeek + 1,
+              ...(x.hidden !== null
+                ? { hidden: x.hidden }
+                : x.startBp !== null && x.endBp !== null
+                  ? { startBp: x.startBp, endBp: x.endBp, change: x.endBp - x.startBp }
+                  : {}),
+            })),
+          },
         });
       }
 

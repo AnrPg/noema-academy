@@ -329,8 +329,11 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
   const catalogue = async (tx: TenancyTx, tenantId: string): Promise<Map<string, Course>> =>
     new Map((await tx.programmes.courses(tenantId)).map(c => [c.id, c]));
 
-  /** The facts of a registration: the section, its course, the learner's record, the settings, the seats. */
-  const facts = async (tx: TenancyTx, tenantId: string, classId: string, personId: string) => {
+  /**
+   * The facts of a registration: the section, its course, the learner's record, the settings, the seats. With `lock`, the
+   * section's intake is locked before its seats are counted (a registration takes a seat: S2-06, S2-R2-07).
+   */
+  const facts = async (tx: TenancyTx, tenantId: string, classId: string, personId: string, lock = false) => {
     const now = d.now();
     // only what eligibility reads (phase-5 review S1-10): the section, its course and its prerequisites, the learner's
     // running sections — never the whole catalogue at the registration peak
@@ -370,6 +373,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       : 'waitlist';
     const pct = registrationSetting('enrolment.overbook_percent', rows, scope);
     const intake = section ? await tx.enrolment.intake(tenantId, section.intakeId) : null;
+    if (section && lock) await tx.enrolment.lockIntakes(tenantId, [section.intakeId]);
     const [seats] = section ? await tx.enrolment.intakeSeats(tenantId, [section.intakeId], now) : [];
     const taken = seats?.taken ?? 0;
     // the learner's own registration applications of this section (a learner reads their own, the office every one)
@@ -787,7 +791,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       if (!who.ok) return who;
       // one registration of this learner at a time, before their courses are read (S1-21)
       await tx.programmes.lockRegistrations(input.tenantId, who.value);
-      const f = await facts(tx, input.tenantId, input.classId, who.value);
+      const f = await facts(tx, input.tenantId, input.classId, who.value, true);
       const e = eligibility(f.facts);
       if (e.outcome === 'refuse') return refuse(tx, ctx, input.tenantId, op, input.classId, registrationRefused(e.reasons));
       const course = f.course as Course;

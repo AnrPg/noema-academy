@@ -99,16 +99,29 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     const p = shell(DEMO.owner, demo.school.id);
     p.move('#/inst/admin/settings');
     await until(() => p.space()?.tab === 'inst:org');
-    assert.deepEqual(keys(p.space()), ['today', 'classes', 'work', 'grades', 'teaching', 'messages', 'org', 'compliance']);
+    assert.deepEqual(keys(p.space()), [
+      'today',
+      'classes',
+      'work',
+      'grades',
+      'teaching',
+      'messages',
+      'timetable',
+      'org',
+      'reports',
+      'compliance',
+    ]);
     assert.equal(p.space()?.kind, 'work');
     assert.equal(p.space()?.name, 'Demo School');
     const sub = await until(() => p.host().querySelector('nav.ia-sub'));
     assert.equal(sub.querySelector('a[aria-current="page"]')?.getAttribute('href'), '#/inst/admin/settings');
-    // a deep screen keeps its section current; a section of one screen shows no row
+    // a deep screen keeps its section current; Messages holds Notifications and, since phase 4, the screens of "comm"
+    // (docs/adr/082, 088), so it shows them as a row with Notifications current
     p.move('#/inst/notify');
     await until(() => p.space()?.tab === 'inst:messages');
-    await new Promise(r => setTimeout(r, 50));
-    assert.equal(p.host().querySelector('nav.ia-sub'), null);
+    const row = await until(() => p.host().querySelector('nav.ia-sub a[aria-current="page"]'));
+    assert.equal(row.getAttribute('href'), '#/inst/notify');
+    assert.ok(p.host().querySelector('nav.ia-sub a[href="#/inst/comm/messages"]'));
   });
 
   test('review 1 S2-04: the frame’s tab of a nested screen is its section, never Today, also when the area says nothing new', async () => {
@@ -167,8 +180,9 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     try {
       const subs = (h: Element): string[] => [...h.querySelectorAll('nav a')].map(a => a.textContent.trim());
       const a = shell(DEMO.owner, d.school.id);
-      a.move('#/inst/admin/settings');
-      await until(() => subs(a.host()).some(x => /Settings/.test(x)));
+      // (phase-4 review S3-15: Settings has a group of its own; Get started sits in Setup, with the structure)
+      a.move('#/inst/school/structure');
+      await until(() => subs(a.host()).some(x => /Structure/.test(x)));
       await new Promise(r => setTimeout(r, 50));
       assert.ok(
         subs(a.host()).some(x => /Get started/.test(x)),
@@ -177,8 +191,8 @@ describe('the frame (phase-2 review S3, round 2)', () => {
       const now = await f.client(DEMO.owner).orgGetSettings({ tenantId: d.school.id });
       await f.client(DEMO.owner).orgUpdateSettings({ tenantId: d.school.id, revision: now.revision, lessonMinutes: 45 });
       const b = shell(DEMO.owner, d.school.id);
-      b.move('#/inst/admin/settings');
-      await until(() => subs(b.host()).some(x => /Settings/.test(x)) && !subs(b.host()).some(x => /Get started/.test(x)));
+      b.move('#/inst/school/structure');
+      await until(() => subs(b.host()).some(x => /Structure/.test(x)) && !subs(b.host()).some(x => /Get started/.test(x)));
       b.move('#/inst/admin');
       await until(() => subs(b.host()).some(x => /Get started/.test(x)));
     } finally {

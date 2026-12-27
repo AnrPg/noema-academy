@@ -10,13 +10,21 @@ import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
-import { defineInst, type InstAreaDeps, type InstScreenPiece, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
+import {
+  defineInst,
+  instWords,
+  type InstAreaDeps,
+  type InstScreenPiece,
+  type InstElements,
+  type NoemaInstArea,
+} from '../ui/screens/inst/index.ts';
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
 import { sectionOf, spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
+import { undouble } from '../ui/screens/inst/words.ts';
 import { CRED_CHECK_TAG, CRED_WALLET_TAG } from '../features/credentials/ui/cred-inst.ts';
 import { originOf } from '../features/integrations/ui/lti-origin.ts';
 
@@ -80,7 +88,14 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       tabs: sections.map(x => {
         const label =
           'term' in x.def.label ? termWord(services.i18n, x.def.label.term, t.kind, services.i18n.locale()) : T(x.def.label.key);
-        return { key: 'inst:' + x.def.key, href: registry.href(x.first.id), icon: x.def.icon, label, title: label };
+        return {
+          key: 'inst:' + x.def.key,
+          href: registry.href(x.first.id),
+          icon: x.def.icon,
+          label,
+          ...(x.def.short ? { short: T(x.def.short) } : {}),
+          title: label,
+        };
       }),
     };
   };
@@ -160,7 +175,11 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       area.origin = originOf(win, hash);
       area.hash = hash;
       host.replaceChildren(area);
-      const T = (k: string): string => services.i18n.t(k);
+      // the crumbs name a screen in the institution's own words ("Load across a Homeroom": round 2 S3-R2-09)
+      const here = area;
+      const tenant = here.tenant;
+      const named = instWords(services.i18n, tenant ? { tenant, term: (w: string) => here.term(w, tenant) } : null);
+      const T = (k: string): string => undouble(services.i18n.t(k, named));
       const m = registry.match(hash);
       // the space's name leads the top bar (the switcher, docs/adr/073): the crumbs start at the screen's section
       const crumbs: { label: string; href?: string }[] = [{ label: T('inst.space.sec.today'), href: '#/inst' }];
@@ -175,7 +194,6 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       else crumbs[0] = { label: T('inst.space.sec.today') };
       // the frame's tab is the section the area resolves for this screen (docs/adr/073: its own, else its parent's), never
       // a guess from the addresses of the sections' first screens (review 1 S2-04); unknown until the memberships are read
-      const tenant = area.tenant;
       const kind = tenant ? spaceKindOf(tenant) : null;
       const tab = tenant && kind ? 'inst:' + sectionOf(registry, kind, m?.screen, tenant.roles).key : undefined;
       return {

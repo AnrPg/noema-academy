@@ -121,6 +121,8 @@ const guardianRules = obj({ wardId: PERSON, staffContact: oneOf([...GUARDIAN_CON
 ]);
 
 const errors = ['state.not_found', 'input.constraint'] as const;
+/** what the person who approves an agent's announcement reads of it (review S2-R2-05): whom it goes to, and its text */
+const ANNOUNCEMENT_READ = ['scope', 'unitId', 'classId', 'audience', 'title', 'body'] as const;
 const target = {
   tenantId: TENANT_ID,
   scope,
@@ -137,13 +139,14 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'comm.announce',
     context: 'C11',
     summary:
-      'Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours).',
+      'Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours). An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.',
     audiences: [...STAFF],
     input: obj(target, ['tenantId', 'scope', 'audience', 'title', 'body']),
     output: announcement,
     errors: [...errors],
     emits: ['AnnouncementPublished'],
     idempotent: false,
+    risk: { aiActHighRisk: false, humanOversight: 'approve', approverReads: ANNOUNCEMENT_READ },
     examples: [
       {
         title: 'The school closes early on Friday',
@@ -164,13 +167,14 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'comm.schedule_announcement',
     context: 'C11',
     summary:
-      'Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled.',
+      'Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled. An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.',
     audiences: [...STAFF],
     input: obj({ ...target, announcementId: ANNOUNCEMENT_ID, revision: REVISION, sendAt: WHEN }, ['tenantId', 'sendAt']),
     output: announcement,
     errors: [...errors, 'state.stale_revision'],
     emits: ['AnnouncementScheduled'],
     idempotent: false,
+    risk: { aiActHighRisk: false, humanOversight: 'approve', approverReads: [...ANNOUNCEMENT_READ, 'announcementId', 'sendAt'] },
     expectedRevision: true,
     examples: [
       {
@@ -241,7 +245,7 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'comm.send_message',
     context: 'C11',
     summary:
-      'Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day.',
+      'Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day. An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.',
     audiences: [...EVERYONE],
     input: obj({ tenantId: TENANT_ID, conversationId: CONVERSATION_ID, to: PERSON, classId: CLASS_ID, body: text(L.maxBody) }, [
       'tenantId',
@@ -251,6 +255,7 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors],
     emits: ['MessageSent'],
     idempotent: false,
+    risk: { aiActHighRisk: false, humanOversight: 'approve', approverReads: ['to', 'conversationId', 'classId', 'body'] },
     examples: [
       {
         title: 'A question to the maths teacher',

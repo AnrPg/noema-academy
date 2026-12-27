@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `comm.announce`
 
-Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours).
+Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours). An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.
 
 | | |
 |---|---|
@@ -1605,6 +1605,10 @@ Output:
               "tdev.observation",
               "wellbeing.escalated",
               "wellbeing.contact",
+              "wellbeing.role",
+              "sso.sign_in_held",
+              "roster.attention",
+              "comm.announcement_missed",
               "cred.issued",
               "cred.revoked",
               "integ.lti_platform"
@@ -2107,6 +2111,46 @@ Output:
           "maxItems": 2
         },
         "wellbeing.contact": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.role": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "sso.sign_in_held": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "roster.attention": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement_missed": {
           "type": "array",
           "items": {
             "enum": [
@@ -3666,7 +3710,7 @@ Example (learner): Half an hour later
 
 ## `comm.schedule_announcement`
 
-Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled.
+Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled. An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.
 
 | | |
 |---|---|
@@ -3868,7 +3912,7 @@ Example (teacher): A reminder to 2B’s families on Monday morning
 
 ## `comm.send_message`
 
-Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day.
+Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day. An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.
 
 | | |
 |---|---|
@@ -4526,6 +4570,46 @@ Input:
           },
           "maxItems": 2
         },
+        "wellbeing.role": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "sso.sign_in_held": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "roster.attention": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement_missed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
         "cred.issued": {
           "type": "array",
           "items": {
@@ -4784,6 +4868,46 @@ Output:
           "maxItems": 2
         },
         "wellbeing.contact": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.role": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "sso.sign_in_held": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "roster.attention": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement_missed": {
           "type": "array",
           "items": {
             "enum": [

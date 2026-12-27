@@ -11,6 +11,7 @@ import type { Membership, Tenant } from '../../contracts/tenancy.ts';
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import {
+  LOGO_BUCKET,
   SCHOOL_LIMITS,
   type Branding,
   type CalendarPeriod,
@@ -25,6 +26,8 @@ import {
 } from '../../contracts/school.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import type { ResourceQuery, SchoolStore, UnitStep } from '../../ports/school.ts';
+
+const LOGO_VAULT = `vault:${LOGO_BUCKET}/`;
 
 export interface SchoolTables {
   tenants: Map<string, Tenant>;
@@ -42,6 +45,9 @@ export interface SchoolTables {
   resources: Map<string, Resource>;
   reservations: Map<string, Reservation>;
   classStaff: ClassStaff[];
+  /** the file garbage (014's inst.file_garbage, the memory submissions' table) */
+  garbage: { id: number; bucket: string; path: string; at: number }[];
+  garbageSeq: number;
 }
 
 export const emptySchoolTables = () => ({
@@ -290,6 +296,8 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
       const m = db.t.members.get(`${r.tenantId}|${r.personId}`);
       if (!m || m.status !== 'active') throw rule('role_not_member');
       if (r.role.startsWith('rl_') && db.t.customRoles.get(r.role)?.tenantId !== r.tenantId) throw rule('role_unknown');
+      // nobody gives themselves a wellbeing role (inst.unit_role_not_self_wellbeing, phase-4 review S1-01)
+      if ((r.role === 'counsellor' || r.role === 'wellbeing_reviewer') && r.personId === r.grantedBy) throw rule('wellbeing_self');
       const live = db.t.unitRoles.find(
         x => x.tenantId === r.tenantId && x.unitId === r.unitId && x.personId === r.personId && x.role === r.role && x.revokedAt === null,
       );
@@ -401,7 +409,23 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
         [...db.t.branding.values()].some(x => x.tenantId !== b.tenantId && x.domain === b.domain && x.domainStatus === 'verified')
       )
         throw new NoemaError('input.constraint', 'it exists already', { params: { rule: 'unique' } });
+      // a logo the branding stops showing waits for the worker (069's inst.branding_logo_gone, S1-R2-10)
+      if (was?.logo?.startsWith(LOGO_VAULT) && was.logo !== b.logo)
+        db.t.garbage.push({ id: ++db.t.garbageSeq, bucket: LOGO_BUCKET, path: was.logo.slice(LOGO_VAULT.length), at: Date.now() });
       db.t.branding.set(b.tenantId, Object.freeze({ ...b }));
+      return Promise.resolve(true);
+    },
+    logoUploaded(tenantId, path, until) {
+      if (
+        !f.holds(tenantId, ['owner', 'admin']) ||
+        !path.startsWith(`${tenantId}/`) ||
+        !/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(png|jpg|webp)$/.test(path)
+      )
+        return Promise.resolve(false);
+      const now = Date.now();
+      const waiting = db.t.garbage.filter(g => g.bucket === LOGO_BUCKET && g.path.startsWith(`${tenantId}/`) && g.at > now).length;
+      if (waiting >= SCHOOL_LIMITS.logoUploadsPerDay) return Promise.resolve(false);
+      db.t.garbage.push({ id: ++db.t.garbageSeq, bucket: LOGO_BUCKET, path, at: until + 86_400_000 });
       return Promise.resolve(true);
     },
     domainTaken(tenantId, domain) {
@@ -485,6 +509,14 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
         db.t.classStaff
           .filter(s => s.tenantId === tenantId && s.classId === classId && rowAllowed(P.staff.select, staffRow(s), f))
           .sort((a, b) => a.addedAt - b.addedAt || a.personId.localeCompare(b.personId)),
+      );
+    },
+    classStaffIn(tenantId, classIds) {
+      const want = new Set(classIds);
+      return Promise.resolve(
+        db.t.classStaff
+          .filter(s => s.tenantId === tenantId && want.has(s.classId) && rowAllowed(P.staff.select, staffRow(s), f))
+          .sort((a, b) => a.classId.localeCompare(b.classId) || a.addedAt - b.addedAt || a.personId.localeCompare(b.personId)),
       );
     },
   };

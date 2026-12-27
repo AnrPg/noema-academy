@@ -242,8 +242,12 @@
   "inst.admin.retention.cat.oral_checks": "Courts échanges sur les travaux (jours)",
   "inst.admin.retention.cat.wellbeing_alerts": "Alertes de bien-être (jours)",
   "inst.admin.retention.cat.lrs_statements": "Journal des envois vers l'entrepôt d'apprentissage (jours)",
-  "inst.admin.retention.cat.wallet_offers": "Offres d’attestations vers un portefeuille numérique (jours)",
-  "inst.admin.retention.cat.lti_scores": "Notes envoyées aux plateformes d’apprentissage (jours)",
+  "inst.admin.retention.cat.applications": "Candidatures refusées ou caduques (jours)",
+  "inst.admin.retention.cat.roster_runs": "Imports de listes et entrées retirées (jours)",
+  "inst.admin.retention.cat.messages": "Messages et annonces (jours)",
+  "inst.admin.retention.cat.attendance": "Présences et justificatifs d’absence (jours)",
+  "inst.admin.retention.cat.live_answers": "Réponses en cours en direct (jours)",
+  "inst.admin.retention.cat.office_bookings": "Réservations de permanences (jours)",
   "inst.admin.members.people": "Personnes",
   "inst.admin.members.peopleTip": "Change le rôle d’un membre ou retire-le. Le dernier propriétaire reste : transmets d’abord l’établissement.",
   "inst.admin.members.roleOf": "Rôle de {name}",
@@ -430,6 +434,9 @@
   "inst.admin.oversight.changes.review": "L’action a été exécutée ; son résultat reste caché aux élèves jusqu’à ce que tu l’approuves.",
   "inst.admin.oversight.op.agents.plan_session": "Planifier une séance d’étude",
   "inst.admin.oversight.op.assign.draft_from_lesson": "Préparer un devoir à partir d’une leçon",
+  "inst.admin.oversight.op.comm.announce": "Envoyer une annonce",
+  "inst.admin.oversight.op.comm.schedule_announcement": "Programmer une annonce",
+  "inst.admin.oversight.op.comm.send_message": "Envoyer un message",
   "inst.admin.oversight.op.iam.add_relation": "Relier deux personnes",
   "inst.admin.oversight.op.iam.remove_member": "Retirer un membre",
   "inst.admin.oversight.op.iam.remove_relation": "Supprimer le lien entre deux personnes",
@@ -473,5 +480,7 @@
   "inst.admin.terms.term.client": "Client (un)",
   "inst.admin.terms.term.clients": "Clients (plusieurs)",
   "inst.admin.terms.term.lesson": "Cours (un)",
-  "inst.admin.terms.term.lessons": "Cours (plusieurs)"
+  "inst.admin.terms.term.lessons": "Cours (plusieurs)",
+  "inst.admin.retention.cat.wallet_offers": "Offres d’attestations vers un portefeuille numérique (jours)",
+  "inst.admin.retention.cat.lti_scores": "Notes envoyées aux plateformes d’apprentissage (jours)"
 }

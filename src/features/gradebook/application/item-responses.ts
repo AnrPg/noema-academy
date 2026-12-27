@@ -10,6 +10,7 @@
  */
 import type { ItemResponse } from '../../../contracts/grades.ts';
 import type { ItemResponseSource } from '../../../ports/item-responses.ts';
+import type { TenancyTx } from '../../../ports/tenancy.ts';
 
 export const examSheetResponses: ItemResponseSource = {
   async responses(tx, tenantId, examId) {
@@ -29,7 +30,17 @@ export const examSheetResponses: ItemResponseSource = {
     }
     return out;
   },
+  entries: resultEntries,
 };
+
+/**
+ * The gradebook entries an exam's results wrote: S1-MARK's release records one per script (and an upheld appeal one more,
+ * replacing it), and the script keeps their ids — for an oral or practical exam too, whose results come from its sheets.
+ */
+export async function resultEntries(tx: TenancyTx, tenantId: string, examId: string): Promise<ReadonlySet<string> | null> {
+  if (!(await tx.exams.exam(tenantId, examId))) return null;
+  return new Set((await tx.marking.scripts(tenantId, examId)).flatMap(s => s.entries));
+}
 
 /** Several sources as one: the responses of each that knows the exam (null when none does). */
 export const combinedResponses = (...sources: readonly ItemResponseSource[]): ItemResponseSource => ({
@@ -41,6 +52,17 @@ export const combinedResponses = (...sources: readonly ItemResponseSource[]): It
       if (rs === null) continue;
       any = true;
       out.push(...rs);
+    }
+    return any ? out : null;
+  },
+  async entries(tx, tenantId, examId) {
+    let any = false;
+    const out = new Set<string>();
+    for (const s of sources) {
+      const es = await s.entries(tx, tenantId, examId);
+      if (es === null) continue;
+      any = true;
+      for (const e of es) out.add(e);
     }
     return any ? out : null;
   },

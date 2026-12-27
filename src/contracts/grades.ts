@@ -55,6 +55,8 @@ export const GRADES_LIMITS = Object.freeze({
   maxOutcomes: 20,
   /** item responses one IRT run reads */
   maxResponses: 200_000,
+  /** fewer calibrated items than this: an IRT run warns small_sample (review S2-13) */
+  fewIrtItems: 10,
 });
 
 /* ── the school's grade rules ────────────────────────────────────────────────────────────────────────────────────── */
@@ -283,11 +285,16 @@ export interface IrtItemStat {
 
 /** What a run worked out, for whoever reads it: the group's statistics, IRT's estimation and its warnings. */
 export interface RunSummary {
+  /** n, mean, sd: every grade in the scope, raw */
   readonly n: number;
   readonly mean: number;
   readonly sd: number;
+  /** adjustedN, adjustedMean, adjustedSd: the grades the method adjusted (IRT leaves learners it did not measure raw) */
+  readonly adjustedN: number;
   readonly adjustedMean: number;
   readonly adjustedSd: number;
+  /** how many adjusted grades were held at 0 or full marks (z and T scores with a wide spread; warning `clipped`) */
+  readonly clipped: number;
   readonly irt?: {
     readonly model: IrtModel;
     readonly iterations: number;
@@ -403,6 +410,8 @@ export const GRADES_RULES = [
   'irt_no_convergence',
   'irt_dichotomous',
   'run_reverted',
+  'irt_exam_scope',
+  'reason_missing',
   // the portfolio
   'piece_ref',
   'piece_hidden',

@@ -300,6 +300,31 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 
 `tests/inst_grades.js` is this area's gate.
 
+#### Phase 4 screens: Grades & reports (docs/adr/091, 095, 096, 097)
+Grades (staff, in the Grades section):
+
+| Screen | What it does |
+|---|---|
+| **Gradebook** (`grades/class/:classId`) | A Warning column (B): a suggestion per learner opens its reasons, and the teacher acts, marks it seen or not a concern; ⋮ opens Progress reports, Normalise and Warnings |
+| **Warnings** (`grades/warnings`) | The digest (C): suggestions per class, no names, never ranked |
+| **Progress reports** (`grades/class/:classId/reports`) | Class list with each report's state (B, default); One at a time (A) and What the family sees (C) as views; write, approve, publish the approved |
+| **Normalise** (`grades/class/:classId/normalise`) | A category, a method (T, z, percentile, curves, IRT), Preview raw beside adjusted, Apply, and Undo with a reason in the history |
+| **Portfolio** (`grades/portfolio/:learnerId`) | The timeline (B) with filters by kind and starred (A), a By goal view; the staff comment on a piece |
+
+The learner: **My portfolio** (`grades/portfolio`, Grades section) adds, stars and shares pieces (only me, the school, my family), and exports them; **Evaluations** (`reports/evaluate/:evaluationId?`, Classes section) answers a course evaluation anonymously. The family: **a sent report** (`grades/report/:reportId`, opened from its notification) and the learner's portfolio pieces shared with them.
+
+The Reports section (staff; sub-tabs in this order):
+
+| Screen | What it does |
+|---|---|
+| **Reports** (`reports`) | Tabs of the school's reports (B): attendance, results, homework load, exam calendar, staff workload, learning by outcome; a unit and a term; ⋮ Refresh and Export CSV; groups under five hidden |
+| **Learning** (`reports/learning`) | Goal coverage (A, default), Heat map (B) and Over the term (C); only for whom the school lets read it |
+| **Evaluations** (`reports/evaluations`) | The evaluations with their answers count (results only once closed and five or more), Open an evaluation and the questionnaire; one evaluation's Results, Comments and As the learner sees it (`reports/evaluations/:evaluationId`); Review comments (`reports/evaluations/review`) |
+| **Exports** (`reports/exports`) | Two cards (A): a new export and the learning record store; Past exports and Set up the LRS as views |
+| **Wellbeing** (`wellbeing`) | Review cards (A) for the school counsellor and the wellbeing alert reviewers only: acknowledge, note, hand to the counsellor, invite to a talk, dismiss; one alert at `wellbeing/alert/:alertId` |
+
+Early warnings and wellbeing alerts are never shown to a learner or a family. `tests/inst_reports.js` is the gate of these screens; `tests/inst_grades.js` checks the warnings column.
+
 ### Teaching (`#/inst/teaching…`, docs/adr/054 §Phase 3, 060, 061, 064; owner, admin, teacher)
 The workspace's **Teaching** section (docs/adr/073): its sub-tabs are Overview (the Teaching page), Lesson plans, Pedagogy
 catalogue and Training; every screen below keeps the section selected and its sub-tabs on top.
@@ -366,6 +391,84 @@ beside them: **Setup** (Get started, Settings, Webhooks, Structure, Calendar, Br
 | **Change enrolment** (`enrol/learner/:personId/change`) | Three steps (C): what changes, its reason and details, what follows; then the record again |
 
 `tests/inst_school.js` checks every one of these screens and views at 320 px, 390×844 and 1280×800 (no sideways scroll, axe), their main actions over the fake server and the words in five languages.
+
+### Phase 4 screens: courses and timetable (`#/inst/course…` and a class's own, docs/adr/078, 080, 081, 085)
+| Screen | Where | What it does |
+|---|---|---|
+| **School library** (`course/library`) | the Teaching page's tile, in the Teaching section (owner, admin, teacher, staff) | A list with each item's status (draft, waiting, sent back with its note, approved, published) and filters; Approve and Send back for whoever decides, Publish, Send for approval for its maker; ⋮ Use in a class, New version, Archive; Add (a lesson plan, an assignment, a Roadmap or a class's whole course) in an overlay |
+| **Copy to a new term** (`class/:classId/copy`) | the class page's ⋮ | A checklist: into which class and term, the dates moved from which term, the parts to bring (plans, Roadmaps, assignments with their rubrics, each with its count) and what is never copied (locked); the due dates that move, each in ⓘ; Copy, then a link to the class |
+| **Syllabus** (`class/:classId/syllabus`) | the class page's links | The steps by date, each with open, opens (day and time) or not open yet; ✎ an overlay for the step's date and when it opens (or open now) for the teacher; ⋮ spread over the term from today, attach a Roadmap |
+| **Timetable** (`course/timetable`) | the workspace's Timetable section; Classes in the school's learner space; Calendar in the tutor's; Children in the Family space | Week (a grid; days stacked on a phone) and Day, by toggle; for owners and admins also the class timetable (the default): a class's weekly meetings in a table (day, start, end, room, teacher) with from and until; the calendar link card (connect, copy, open in my calendar; ⋮ make a new link, disconnect) — a guardian sees only the card |
+| **Groups** (`class/:classId/groups`) | the class page's links (the teacher) | Two tabs: the groups now (each with ✎: an overlay with its name and two columns, in the group and not in it) and Make groups for me (how and the size, Propose with each group's reason, Shuffle again, Use these) |
+| **Live lesson** (`class/:classId/live`) | the class page's links | The teacher's control view (join code, who joined, the question with answers as bars or who answered, Show answers, Close, Next question, End; the start form with a video link), the learner's view (Join, the options or an answer, my answer, the bars once shown) |
+| **Board** (`class/:classId/live/board`) | the live lesson's chip | The projector view: the QR and the join code, the question, the answers as bars once shown |
+| **Attendance** (`class/:classId/attendance`) | the class page's links | Roll call (a tap list: present, late, absent; Save), Check-in QR (a QR and its code for 10 minutes, who has not checked in with Present), Week (learners by lessons with the rate; Record an excuse in an overlay); a learner sees their own totals and the check-in when it is open |
+| **Check in** (`class/:classId/checkin`) | the QR, or the learner's attendance | The code (filled in from the QR) and I'm here |
+
+`tests/inst_course.js` checks each of these screens and the views they toggle at 320, 390 and 1280 px (no sideways scroll, axe), their main actions over noema-api in memory and the words in five languages.
+
+### Phase 4 screens: communication and homework load (`#/inst/comm…`, `#/inst/load…`, docs/adr/082, 086, 088)
+Communication sits in the **Messages** section, the homework load in **Work & exams** (docs/adr/073); a learner and a
+family find theirs in their own spaces. The owner's choices (phase-4 mockups, CHOICES.md) are the default view; the
+other options are views of the same screen (`?view=b`, `?view=c`).
+| Screen | What it does |
+|---|---|
+| **Announcements** (`comm/announce`) | A: write, choose who (school, a unit, a class; learners, families, staff), send now or at a time, listed below; B: a list with filters and New folded; C: a feed of cards, each with whom it reached; ⋮ edits, cancels or sends again. Learners and families read theirs |
+| **Conversations** (`comm/messages`) | A: one list; B: learners, families and staff apart. A new message shows its rule (who else reads it) before the first word |
+| **A conversation** (`comm/messages/:conversationId`) | The rule on top, the messages oldest first, older pages, an answer, or why it is read-only |
+| **Office hours** (`comm/office`) | B: a week grid. Staff: their slots and bookings, the editor of windows, notice and horizon; learners and families: choose a teacher, press a free slot to book (a guardian for their child), press their own to cancel |
+| **Public profile** (`comm/profile`, staff) | A: the preview with a switch per part for each audience, share by link (⋮ a new link); B: the form, then the preview |
+| **A teacher's profile** (`comm/staff/:personId`) and **the link page** (`comm/p/:token`) | The parts shown to that reader |
+| **Homework load** (`load`) | B: the class's week, a day over a limit marked; C: one learner's meters per day; a class or a learner to choose |
+| **Heat map** (`load/units`) | A unit's classes by day, counts only; a class under 5 learners is hidden; for whoever oversees the unit |
+| **Oral checks** (`load/oral`) | C: a card per check: schedule the talk, notes and the judgement with its reason only after it; B: the open ones in a list |
+| **A writing history** (`load/history/:submissionId`) | The facts of how a hand-in came together; Ask for a talk |
+| **My load** (`load/mine`, learner) | My meters, what is due and my talks |
+
+Publishing an assignment over a homework limit warns inside its publish flow (A): the days, the class's other work,
+a shorter estimate, Publish anyway (recorded) or Not now; the Details tab keeps the expected minutes and the kind.
+`tests/inst_comm.js` is the gate of these screens, `tests/inst_assign.js` of the warning.
+
+### Phase 4 screens: Exams (`#/inst/exams…`, docs/adr/087, 089, 090)
+In the workspace's **Work** section (the mockups' "Work & exams", beside Assignments) for owners, admins and teachers; a learner's own exams in
+**My work**, and their released results in **Grades** (a guardian's too, for their ward). Each screen opens on the
+owner's chosen view; the other views are links in one row (`?view=`).
+| Screen | Views |
+|---|---|
+| **Exams** (`exams`) | A list with kind and date (kind chips, New exam) · Days of the exam period with clashes |
+| **Exam** (`exams/:examId`) | Its pages and its day and start |
+| **Blueprint** (`…/blueprint`) | The grid of outcomes × levels, needed / in the bank, gaps marked; an item added for a gap |
+| **Variants** (`…/variants`) | Two side by side · The proof (delivery, make again, report) · A learner's paper |
+| **Accommodations** (`…/accommodations`) | Learners with theirs (apply or not a pending one) · By kind · As the learner sees them |
+| **Oral or practical sheet** (`…/sheet`) | The rubric table · One criterion at a time with a timer |
+| **Marking** (`…/marking`) | A queue by question (names hidden) · Two markers' disagreements · Lock, reveal, release |
+| **Appeals** (`exams/appeals`, `exams/appeals/:appealId`) | A list by status · Decide · Its history |
+| **Item analysis** (`…/analysis`) | A table with flags · Cards to accept or dismiss · The choices' shares |
+| **Diagnosis** (`…/diagnosis`) | A report in two columns · Step by step · As in progress; a draft until approved |
+| **My exams** (`exams/mine`), **Exam results** (`exams/results`, `exams/:examId/result/:learnerId`) | The learner's exams with what applies to them; a result, the request for a second look, the approved diagnosis only |
+
+`tests/inst_exam.js` is this area's gate; `src/composition/inst-exam-seed.ts` its demo.
+
+### Phase 4 review round 1: what the screens keep (added 2026-12-27)
+- **One kit for every area.** `src/ui/screens/inst/kit.ts` holds the screens' shared parts (InstScreen, InstLoad, the
+  views row `instViews`, the ⋮ menu `instMenu`, the tip `instTip`, `instCrumb`) and speaks in the institution's own words
+  (`instWord`: "class" or "group", "learner" or "student"…). An area adds only what is its own.
+- **The section lit is the screen's.** The area tells the frame the section of the open screen (`data-space`,
+  `data-section` on `noema-inst-area`); a section's long name has a short one for the 320 px foot bar ("Work & exams" →
+  "Work"), the full name stays the accessible one.
+- **The crumb names the thing.** A screen of an exam names the exam in the crumbs (`instCrumb`), not "Exam".
+- **School-wide learning** (Grades & reports, `reports/learning`): Coverage (the table of outcomes, default) · Misconceptions
+  that persist (cards: what learners still mistake, in how many groups and terms, a link to the library on it) · Policies
+  that worked (cards: a teaching policy and how far the groups that used it moved); the heat map and the trend stay as
+  "Show as" of the coverage. Groups under 5 learners are left out and no teacher is ranked (docs/adr/096).
+- **Wellbeing cards**: one main action (acknowledge, or contact the family, which opens its form); note, escalate and dismiss
+  in ⋮; the note box opens when asked.
+- **The school's logo**: a URL or an upload (`platform.upload_logo`, the `branding` bucket; docs/adr/076).
+- **Staff reach the school library** from Teaching (Library tab).
+- **The gates check** (`tests/inst_harness.js`): at every width nothing scrolls sideways, no select's words are clipped,
+  no word breaks although it fits, no control is cut, the screen's section is lit (`fits`, `probe`); a keyboard path in each
+  area (Tab reaches the screen, Enter opens ⋮ or a tip, Escape gives the focus back: `keyboardPath`); screenshots once the
+  animations settle and without leftover toasts (`shot`).
 
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |

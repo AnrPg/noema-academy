@@ -103,6 +103,10 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "held": {
+          "type": "integer",
+          "minimum": 0
+        },
         "unchanged": {
           "type": "integer",
           "minimum": 0
@@ -117,6 +121,7 @@ Output:
         "update",
         "remove",
         "restore",
+        "held",
         "unchanged",
         "problems"
       ],
@@ -177,7 +182,8 @@ Output:
               "add",
               "update",
               "remove",
-              "restore"
+              "restore",
+              "held"
             ]
           },
           "externalId": {
@@ -779,12 +785,27 @@ Output:
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "lastTriedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
     "nextSyncAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
     "lastError": {
       "type": "string"
+    },
+    "pausedBy": {
+      "type": "string",
+      "enum": [
+        "manager",
+        "failures"
+      ]
+    },
+    "failures": {
+      "type": "integer",
+      "minimum": 0
     },
     "lastRun": {
       "type": "object",
@@ -840,6 +861,10 @@ Output:
               "type": "integer",
               "minimum": 0
             },
+            "held": {
+              "type": "integer",
+              "minimum": 0
+            },
             "unchanged": {
               "type": "integer",
               "minimum": 0
@@ -854,6 +879,7 @@ Output:
             "update",
             "remove",
             "restore",
+            "held",
             "unchanged",
             "problems"
           ],
@@ -914,7 +940,8 @@ Output:
                   "add",
                   "update",
                   "remove",
-                  "restore"
+                  "restore",
+                  "held"
                 ]
               },
               "externalId": {
@@ -1032,6 +1059,10 @@ Output:
                 "type": "integer",
                 "minimum": 0
               },
+              "held": {
+                "type": "integer",
+                "minimum": 0
+              },
               "unchanged": {
                 "type": "integer",
                 "minimum": 0
@@ -1046,6 +1077,7 @@ Output:
               "update",
               "remove",
               "restore",
+              "held",
               "unchanged",
               "problems"
             ],
@@ -1106,7 +1138,8 @@ Output:
                     "add",
                     "update",
                     "remove",
-                    "restore"
+                    "restore",
+                    "held"
                   ]
                 },
                 "externalId": {
@@ -2176,6 +2209,10 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "held": {
+          "type": "integer",
+          "minimum": 0
+        },
         "unchanged": {
           "type": "integer",
           "minimum": 0
@@ -2190,6 +2227,7 @@ Output:
         "update",
         "remove",
         "restore",
+        "held",
         "unchanged",
         "problems"
       ],
@@ -2250,7 +2288,8 @@ Output:
               "add",
               "update",
               "remove",
-              "restore"
+              "restore",
+              "held"
             ]
           },
           "externalId": {
@@ -2623,12 +2662,27 @@ Output:
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "lastTriedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
           "nextSyncAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
           "lastError": {
             "type": "string"
+          },
+          "pausedBy": {
+            "type": "string",
+            "enum": [
+              "manager",
+              "failures"
+            ]
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0
           },
           "lastRun": {
             "type": "object",
@@ -2684,6 +2738,10 @@ Output:
                     "type": "integer",
                     "minimum": 0
                   },
+                  "held": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
                   "unchanged": {
                     "type": "integer",
                     "minimum": 0
@@ -2698,6 +2756,7 @@ Output:
                   "update",
                   "remove",
                   "restore",
+                  "held",
                   "unchanged",
                   "problems"
                 ],
@@ -2758,7 +2817,8 @@ Output:
                         "add",
                         "update",
                         "remove",
-                        "restore"
+                        "restore",
+                        "held"
                       ]
                     },
                     "externalId": {
@@ -2876,6 +2936,10 @@ Output:
                       "type": "integer",
                       "minimum": 0
                     },
+                    "held": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "unchanged": {
                       "type": "integer",
                       "minimum": 0
@@ -2890,6 +2954,7 @@ Output:
                     "update",
                     "remove",
                     "restore",
+                    "held",
                     "unchanged",
                     "problems"
                   ],
@@ -2950,7 +3015,8 @@ Output:
                           "add",
                           "update",
                           "remove",
-                          "restore"
+                          "restore",
+                          "held"
                         ]
                       },
                       "externalId": {
@@ -4680,6 +4746,10 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "held": {
+          "type": "integer",
+          "minimum": 0
+        },
         "unchanged": {
           "type": "integer",
           "minimum": 0
@@ -4694,6 +4764,7 @@ Output:
         "update",
         "remove",
         "restore",
+        "held",
         "unchanged",
         "problems"
       ],
@@ -4754,7 +4825,8 @@ Output:
               "add",
               "update",
               "remove",
-              "restore"
+              "restore",
+              "held"
             ]
           },
           "externalId": {
@@ -4822,6 +4894,83 @@ Example (admin): This year’s list from the office
 
 ```json
 {"tenantId":"tn_abc123","sourceId":"rsrc_abc123","csv":"id,role,given_name,family_name,email,class_id,class\ns1,learner,Lena,K,,c1,1A\nt1,teacher,Maria,P,maria@lyceum.edu.gr,c1,1A"}
+```
+
+## `integ.readmit_roster_person`
+
+Readmit a person the school took out (their data erased, or their membership ended by hand), whom a source still lists: their add shows as held in the import report, never carried out by itself. Give the source and the external id the report shows; the next import, sync or SCIM push of that source adds them like anyone new. readmitted false: the source holds no one by that id. An owner or admin.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/readmit-roster-person` |
+| MCP | `noema_integ_readmit_roster_person` |
+| Scopes | `integ:write` |
+| Emits | `RosterPersonReadmitted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "sourceId": {
+      "type": "string",
+      "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "externalId": {
+      "type": "string",
+      "pattern": "^[^\\s\\u0000-\\u001f|]{1,200}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "sourceId",
+    "externalId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "sourceId": {
+      "type": "string",
+      "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "readmitted": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "sourceId",
+    "readmitted"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): She is back at the school
+
+```json
+{"tenantId":"tn_abc123","sourceId":"rsrc_abc123","externalId":"s-1042"}
 ```
 
 ## `integ.register_lti_platform`
@@ -5494,6 +5643,10 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "held": {
+          "type": "integer",
+          "minimum": 0
+        },
         "unchanged": {
           "type": "integer",
           "minimum": 0
@@ -5508,6 +5661,7 @@ Output:
         "update",
         "remove",
         "restore",
+        "held",
         "unchanged",
         "problems"
       ],
@@ -5568,7 +5722,8 @@ Output:
               "add",
               "update",
               "remove",
-              "restore"
+              "restore",
+              "held"
             ]
           },
           "externalId": {
@@ -5734,6 +5889,10 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "held": {
+          "type": "integer",
+          "minimum": 0
+        },
         "unchanged": {
           "type": "integer",
           "minimum": 0
@@ -5748,6 +5907,7 @@ Output:
         "update",
         "remove",
         "restore",
+        "held",
         "unchanged",
         "problems"
       ],
@@ -5808,7 +5968,8 @@ Output:
               "add",
               "update",
               "remove",
-              "restore"
+              "restore",
+              "held"
             ]
           },
           "externalId": {

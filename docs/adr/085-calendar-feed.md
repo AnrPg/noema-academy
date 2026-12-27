@@ -25,6 +25,9 @@
   keeps the address.
 - Without NOEMA_CALENDAR_KEY the API makes a key for the process and says so in its log (`calendar_key_unset`): the
   addresses then work until it restarts.
+- A production API without NOEMA_CALENDAR_KEY (phase-4 review S1-12) makes no key: it makes and shows no address
+  (`dependency.unavailable`, reason `calendar_key_unset`), its feeds answer 503, and its log says `calendar_key_unset_feeds_off`
+  as an error. An address made by one replica's own key would answer 404 on another and stop at every deploy.
 
 ### The feed: a transport of its own
 
@@ -37,6 +40,12 @@
   own rules decide what is in it. Nothing is cached on the server.
 - **One answer for every failure**: an unknown, reset, disconnected, re-keyed address, a person who left, a switch that is
   off: 404, the same body. 405 for another method, 429 past 120 fetches an hour of one address.
+- **Limits that cost a guess nothing** (phase-4 review S1-11): before any address is looked up, a client address
+  (src/interfaces/client-address.ts: the socket's peer, or the address the outermost of NOEMA_PROXY_HOPS trusted proxies
+  saw) is held to 3600 fetches an hour (`CALENDAR_LIMITS.fetchesPerClientHour`, generous since a calendar service fetches
+  many feeds from few addresses); the 120 an hour of one address are counted only once the address is a feed's. Each
+  limiter keeps at most 50 000 counters, the least recently used going first. While the API drains, the feeds are still
+  read; each fetch is a server span of the transport `calendar` (S1-10).
 - The answer is `text/calendar; charset=utf-8`, `Cache-Control: private, no-cache`, `Referrer-Policy: no-referrer`,
   `X-Robots-Tag: noindex, nofollow`, with an ETag that leaves DTSTAMP out, so If-None-Match gives 304 while nothing
   changed.
@@ -97,9 +106,30 @@ From 35 days back to 400 ahead, at most 5000 events:
 - Erasure removes a person's feeds (006's erase step); a feed is not part of the export (a hash, a version and the kinds:
   nothing about the person, who reads it with integ.get_feed_url).
 
+### Review round 1 (S2-16)
+
+- **An independent check of the feed.** The gate validated the feed only with `icsProblems`, which lives beside the
+  writer, so a misunderstanding both shared would pass. `tests/lib_rfc5545.js` is a strict checker written from RFC 5545's
+  grammar alone (no iCalendar library is in the dependencies, and the app adds none for a test): CRLF and 75-octet lines,
+  folds that never cut a UTF-8 character, content-line and parameter syntax, BEGIN/END pairs, PRODID and VERSION:2.0,
+  each VEVENT's required and at-most-once properties, DATE and DATE-TIME values (VALUE=DATE, real days, TZID with its
+  VTIMEZONE), DTEND after DTSTART, TEXT escapes, the enumerated values and unique UIDs. `tests/ics_feed.js` runs every
+  feed through both, and shows the checker catching seven broken variants of a real feed.
+
 ## Consequences
 
 - A person's calendar app follows their school day without the app knowing which calendar app it is.
 - Whoever holds the address reads that person's calendar until it is reset: the screens say to keep it like a password.
 - A feed can never show more than its person may read now: a lost enrolment, a guardian link ended or a switch turned
   off changes the next fetch.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- The client a limit counts is never the proxy in front of the API (review S1-R2-02). `NOEMA_PROXY_HOPS` says how many
+  trusted proxies there are; when it is unset and a request came through a proxy, the API takes the entry the nearest proxy
+  appended (one hop, the documented ingress) and logs `proxy_hops_unset_behind_proxy` once, and a production API logs
+  `proxy_hops_unset` at start. Starting is not refused, as with the shared nonce key (docs/API_SERVER.md): the image sets
+  production on staging too. An IPv6 client is counted by its /64.
+- Beside the fetches per client, the feeds count addresses that are no feed, per client and from everyone. A client past its
+  own misses is refused before any look-up; once everyone's misses are spent, only clients that missed are refused. A
+  calendar app whose addresses are good never misses, so no client can lock the feeds for everyone.

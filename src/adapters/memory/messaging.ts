@@ -25,6 +25,8 @@ import {
 } from '../../contracts/messaging.ts';
 import type { Audience, DueAnnouncement, DueAnnouncements, MessagingStore } from '../../ports/messaging.ts';
 import { descendantsOf } from './school.ts';
+import type { FeatureSwitch } from '../../contracts/features.ts';
+import { featureKey } from './features.ts';
 
 export interface Recipient {
   readonly tenantId: string;
@@ -49,6 +51,8 @@ export interface MessagingTables {
   messagingRules: Map<string, MessagingRules>;
   /** key: tenant \u0000 guardian \u0000 ward */
   guardianRules: Map<string, GuardianRules>;
+  /** the worker's tries of a scheduled announcement after a passing error (inst.announcements attempts, retry_at) */
+  announcementRetries: Map<string, { readonly attempts: number; readonly retryAt: number }>;
 }
 
 /** What the answers read besides the messaging tables (the memory tenancy's). */
@@ -71,6 +75,7 @@ export const emptyMessagingTables = (): MessagingTables => ({
   conversationReads: new Map(),
   messagingRules: new Map(),
   guardianRules: new Map(),
+  announcementRetries: new Map(),
 });
 
 export const copyMessagingTables = (t: MessagingTables): MessagingTables => ({
@@ -81,6 +86,7 @@ export const copyMessagingTables = (t: MessagingTables): MessagingTables => ({
   conversationReads: new Map(t.conversationReads),
   messagingRules: new Map(t.messagingRules),
   guardianRules: new Map(t.guardianRules),
+  announcementRetries: new Map(t.announcementRetries),
 });
 
 const STAFF = ['owner', 'admin', 'staff', 'teacher'];
@@ -447,16 +453,38 @@ export function messagingFor(db: { t: World }, f: RowFacts): MessagingStore {
 }
 
 /** The worker's due announcements over the memory tenancy's tables (inst.comm_due_announcements, inst.comm_announcement_failed). */
-export function memoryDueAnnouncementsOver(db: { t: MessagingTables }): DueAnnouncements {
+/** What the worker's queue reads besides the messaging tables: the switches (inst.comm_due_announcements). */
+export interface DueAnnouncementsWorld extends MessagingTables {
+  featureSwitches: Map<string, FeatureSwitch>;
+  platformSettings: Map<string, unknown>;
+}
+
+export function memoryDueAnnouncementsOver(db: { t: DueAnnouncementsWorld }): DueAnnouncements {
+  const at = (a: Announcement): number => db.t.announcementRetries.get(a.id)?.retryAt ?? a.sendAt;
+  const commOn = (tenant: string): boolean =>
+    db.t.platformSettings.get('comm.enabled') !== false && db.t.featureSwitches.get(featureKey(tenant, 'comm'))?.enabled !== false;
   return {
     due(now, limit) {
       return Promise.resolve(
         [...db.t.announcements.values()]
-          .filter(a => a.status === 'scheduled' && a.sendAt <= now)
-          .sort((a, b) => a.sendAt - b.sendAt || a.id.localeCompare(b.id))
-          .slice(0, Math.max(1, limit))
-          .map((a): DueAnnouncement => ({ tenantId: a.tenantId, id: a.id, createdBy: a.createdBy })),
+          .filter(a => a.status === 'scheduled' && at(a) <= now && commOn(a.tenantId))
+          .sort((a, b) => at(a) - at(b) || a.id.localeCompare(b.id))
+          .slice(0, Math.max(1, Math.min(limit, 500)))
+          .map((a): DueAnnouncement => ({
+            tenantId: a.tenantId,
+            id: a.id,
+            createdBy: a.createdBy,
+            attempts: db.t.announcementRetries.get(a.id)?.attempts ?? 0,
+          })),
       );
+    },
+    retry(tenantId, id, when, retryAt) {
+      const a = db.t.announcements.get(id);
+      if (a && a.tenantId === tenantId && a.status === 'scheduled') {
+        db.t.announcementRetries.set(id, { attempts: (db.t.announcementRetries.get(id)?.attempts ?? 0) + 1, retryAt });
+        db.t.announcements.set(id, { ...a, updatedAt: when });
+      }
+      return Promise.resolve();
     },
     failed(tenantId, id, at) {
       const a = db.t.announcements.get(id);

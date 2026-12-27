@@ -139,6 +139,28 @@ final, released only by a person, open to appeal, and the items that misbehave m
   `AppealResolved` (+ `GradeRecorded`), `ItemAnalysisComputed`, `ItemFlagReviewed`.
 - **The same switch `exams`** (default on; codes ΣΤ1–ΣΤ8): marking is part of a school's exams, so one switch hides the
   whole of it; off, every one of these operations is refused with `switched_off` and the data stays.
+- **Retention** (phase-4 review S1-08). Responses, scripts, scores and appeals have no period of their own: they are a
+  part of the learner's assessment record, kept with the exam as long as the school must show it (as grades are), and go
+  with the person's erasure.
+
+### Review round 1 (S2-03, S2-12)
+
+- **The second mark is blind for the staff too (S2-03).** A second marker who is also on the exam's staff (a colleague of the
+  department double-marking) is the usual case in a school. While a response is due for the caller — unmarked and given to
+  them, or a sampled answer waiting for their second mark — the queue hides the points that stand and every score from them,
+  staff or not. Once their own mark is in, the staff see all marks again; a member of staff who does not mark that answer
+  sees them throughout.
+- **IRT reads an item's kind from its version (S2-12).** `markedResponses` decides right-or-wrong from the item version's
+  kind (or another learner's response to the item), not from whether this learner's response row exists, so an unanswered
+  choice item scores 0 on the same 0/1 scale and no longer turns the item polytomous or refuses 2PL.
+
+### Review round 2 (S2-R2-01)
+
+- **Results keep the codes apart from the learners while marking is blind (S2-R2-01).** `assess.get_results` for staff,
+  while the exam's blind marking is open and the names are not revealed, shows neither the learners nor the anonymous codes
+  of the scripts, and a request for one learner's result is refused (`blind_marking`). Every staff read of scripts and
+  codes was checked for a path from a code to a learner; the exam's own views follow docs/adr/087 (review round 2). The
+  learner still reads their own result once released, and staff read everything once the names are revealed.
 
 ## Consequences
 
@@ -158,3 +180,9 @@ final, released only by a person, open to appeal, and the items that misbehave m
   an accommodation that changes what is measured shows through the sitting's comparability. An exam piece of a learner's
   portfolio shows the released result (total and max) where the reader may read the script.
 - Screens come with UI-4.
+
+### Screens of review round 2 (integration)
+
+- Once the marks are locked, the marking screen reads the results; while the names are hidden they carry no codes and no
+  learners, and the screen says how many scripts are marked and that the names stay hidden until they are revealed,
+  instead of listing rows that name nobody.

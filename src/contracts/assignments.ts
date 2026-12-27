@@ -28,6 +28,45 @@ export const MAX_RECIPIENTS = 500;
 export const MAX_EXTRA_DAYS = 60;
 export const MAX_POINTS = 1000;
 export const DAY_MS = 86_400_000;
+
+const wallFormat = new Map<string, Intl.DateTimeFormat>();
+/** The zone's wall clock at an instant, read as if it were UTC (ms; the instant's own milliseconds kept). */
+function wallAt(at: number, timeZone: string): number {
+  let f = wallFormat.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    wallFormat.set(timeZone, f);
+  }
+  const p = Object.fromEntries(f.formatToParts(new Date(at)).map(x => [x.type, Number(x.value)]));
+  const ms = ((at % 1000) + 1000) % 1000;
+  return Date.UTC(p['year'] ?? 1970, (p['month'] ?? 1) - 1, p['day'] ?? 1, p['hour'] ?? 0, p['minute'] ?? 0, p['second'] ?? 0) + ms;
+}
+
+/**
+ * The instant `days` calendar days after `at` at the same wall-clock time in the zone (the tenant's), as a variant's
+ * extra days move a due time (S2-21): across a daylight-saving change the time of day stays, the hours between do not.
+ * A wall time the clock passes twice is its first passing; one the clock skips is read with the offset before the jump
+ * (as instantOf of the planning domain and inst.local_days of 013_assignments.sql).
+ */
+export function laterOnCalendar(at: number, days: number, timeZone: string): number {
+  if (days === 0) return at;
+  const wall = wallAt(at, timeZone) + days * DAY_MS;
+  const offset = (t: number): number => wallAt(t, timeZone) - t;
+  const fits = [...new Set([offset(wall - DAY_MS), offset(wall), offset(wall + DAY_MS)])]
+    .map(o => wall - o)
+    .filter(t => wallAt(t, timeZone) === wall)
+    .sort((a, b) => a - b);
+  return fits[0] ?? wall - offset(wall - DAY_MS);
+}
 /** the longest a piece of work may be estimated to take, in minutes (S1-ASG) */
 export const MAX_ESTIMATE_MINUTES = 600;
 

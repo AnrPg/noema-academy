@@ -62,6 +62,8 @@ export interface SectionDef {
   readonly icon: string;
   /** its name: an i18n key, or a term (docs/adr/073 §Words) */
   readonly label: { readonly key: string } | { readonly term: Term };
+  /** a shorter name for the narrow foot bar, an i18n key (phase-4 review S3-15: "Work & exams" → "Work") */
+  readonly short?: string;
   /** the screens it holds: by id … */
   readonly ids?: readonly string[];
   /** … and by area */
@@ -112,6 +114,9 @@ const teaching: SectionDef = {
   icon: 'edit',
   label: { key: 'inst.space.sec.teaching' },
   areas: ['teach', 'catalog', 'training'],
+  // phase 4: the school library (docs/adr/078), shared material and its approvals, is the Teaching section's own; it
+  // opens from the Teaching page's tile (no sub-tab: the row of four stays whole on a phone)
+  ids: ['course.library'],
   subs: ['teach.home', 'teach.plans', 'catalog.home', 'training.home'],
   lent: { ids: ['prog.catalogue'], unless: ['owner', 'admin', 'staff'] },
   tabs: {
@@ -119,6 +124,8 @@ const teaching: SectionDef = {
     'teach.plans': { icon: 'edit', short: 'inst.space.tab.plans' },
     'catalog.home': { icon: 'book', short: 'inst.space.tab.catalog' },
     'training.home': { icon: 'target', short: 'inst.space.tab.training' },
+    // phase-4 review S3-21: a sub-tab only for staff who do not teach (they have no Teaching page and its tile)
+    'course.library': { icon: 'book', short: 'inst.space.tab.library' },
   },
 };
 const messages: SectionDef = {
@@ -126,6 +133,27 @@ const messages: SectionDef = {
   icon: 'bell',
   label: { key: 'inst.space.sec.messages' },
   ids: ['notify.inbox', 'notify.settings'],
+  // phase 4: announcements, conversations, office hours, the public profile (docs/adr/082, 088)
+  areas: ['comm'],
+  // phase-4 review S3-15: one row of icons on a phone, as Teaching's
+  tabs: {
+    'notify.inbox': { icon: 'bell', short: 'inst.space.tab.inbox' },
+    'comm.messages': { icon: 'chat', short: 'inst.space.tab.chats' },
+    'comm.announce': { icon: 'flag', short: 'inst.space.tab.news' },
+    'comm.office': { icon: 'today', short: 'inst.space.tab.hours' },
+    'comm.profile': { icon: 'user', short: 'inst.space.tab.profile' },
+  },
+};
+/** phase-4 review S3-15, S3-17: "Work & exams" (the mockup's name), one row of icons on a phone */
+const WORK_TABS: SectionDef['tabs'] = {
+  'assign.classes': { icon: 'doc', short: 'inst.space.tab.tasks' },
+  'assign.mine': { icon: 'doc', short: 'inst.space.tab.tasks' },
+  'exam.list': { icon: 'target', short: 'inst.space.tab.exams' },
+  'exam.mine': { icon: 'target', short: 'inst.space.tab.exams' },
+  'load.week': { icon: 'progress', short: 'inst.space.tab.load' },
+  'load.mine': { icon: 'progress', short: 'inst.space.tab.load' },
+  'load.units': { icon: 'level', short: 'inst.space.tab.years' },
+  'load.oral': { icon: 'chat', short: 'inst.space.tab.oral' },
 };
 const classes: SectionDef = {
   key: 'classes',
@@ -141,14 +169,31 @@ const lessons: SectionDef = {
   label: { term: 'lessons' },
   ids: ['tutor.mine', 'tutor.lessons', 'tutor.lessonReport'],
 };
-const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
+// an exam's released results and the learner's diagnosis are a learner's or a family's grades (phase 4, docs/adr/089, 090)
+const grades: SectionDef = {
+  key: 'grades',
+  icon: 'report',
+  label: { key: 'inst.space.sec.grades' },
+  areas: ['grades'],
+  ids: ['exam.results', 'exam.result'],
+};
+/** phase 4: each person's week of lessons and their calendar feed (docs/adr/080, 085), in its own section of a workspace */
+const timetable: SectionDef = { key: 'timetable', icon: 'clock', label: { key: 'inst.space.sec.timetable' }, ids: ['course.timetable'] };
+/**
+ * the school's reports (UI-4, docs/adr/095, 096, 097): the reports' tabs, learning across the school, the course
+ * evaluations, the exports and the learning record store, and the counsellor's wellbeing alerts (its entry only for the
+ * two wellbeing roles: InstScreenDef.shows); its sub-tabs in the order of their nav entries
+ */
+const reports: SectionDef = { key: 'reports', icon: 'star', label: { key: 'inst.space.sec.reports' }, areas: ['reports'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
 /** phase 4 (UI-4): the school's setup and its people, in the mockup's two groups of the Organisation section; phase 5
  * (docs/adr/103): the learning platforms join Setup, and the academic pages make two groups (review 1 S2-16: one
  * Academic group held 12 sub-tabs): programmes and registration; graduation and credentials; quality assurance (the
  * accreditation office's exports, a block of their own as in the mockups — review 2 S2-R2-14) */
-const ORG_SETUP = ['admin.setup', 'admin.settings', 'school.tree', 'school.calendar', 'school.brand', 'school.rooms', 'school.signin'];
+const ORG_SETUP = ['admin.setup', 'school.tree', 'school.calendar', 'school.brand', 'school.rooms', 'school.signin'];
 const ORG_PEOPLE = ['admin.members', 'enrol.apps', 'enrol.learners', 'school.roster'];
+/** phase-4 review S3-15: the settings and the webhooks in a group of their own, so Setup is the mockup's six */
+const ORG_SETTINGS = ['admin.settings', 'notify.hooks'];
 const org: SectionDef = {
   key: 'org',
   icon: 'gear',
@@ -159,6 +204,7 @@ const org: SectionDef = {
   groups: [
     { key: 'setup', label: 'inst.space.group.setup', ids: ORG_SETUP, areas: ['lms'] },
     { key: 'people', label: 'inst.space.group.people', ids: ORG_PEOPLE },
+    { key: 'settings', label: 'inst.space.group.settings', ids: ORG_SETTINGS },
     { key: 'programmes', label: 'inst.space.group.programmes', ids: [], areas: ['prog'] },
     { key: 'graduation', label: 'inst.space.group.graduation', ids: [], areas: ['grad', 'cred'] },
     { key: 'quality', label: 'inst.space.group.quality', ids: [], areas: ['qa'] },
@@ -181,19 +227,40 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     classes,
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
+    {
+      key: 'work',
+      icon: 'doc',
+      label: { key: 'inst.space.sec.work' },
+      short: 'inst.space.sec.workShort',
+      areas: ['assign', 'load', 'exam'],
+      tabs: WORK_TABS,
+    },
     grades,
     teaching,
     messages,
+    timetable,
     org,
+    reports,
     { key: 'compliance', icon: 'lock', label: { key: 'inst.space.sec.compliance' }, ids: COMPLIANCE_IDS },
   ],
   tutor: [
     today(),
-    { key: 'calendar', icon: 'clock', label: { key: 'inst.space.sec.calendar' }, ids: ['tutor.calendar', 'tutor.hours'] },
+    {
+      key: 'calendar',
+      icon: 'clock',
+      label: { key: 'inst.space.sec.calendar' },
+      ids: ['tutor.calendar', 'tutor.hours', 'course.timetable'],
+    },
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
     classes,
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
+    {
+      key: 'work',
+      icon: 'doc',
+      label: { key: 'inst.space.sec.work' },
+      short: 'inst.space.sec.workShort',
+      areas: ['assign', 'load', 'exam'],
+      tabs: WORK_TABS,
+    },
     grades,
     teaching,
     messages,
@@ -207,13 +274,21 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
   ],
   school: [
     today(),
-    { ...classes, ids: ['class.sharing', 'class.contract', 'lms.classlist'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
+    // a learner's week and calendar feed sit beside their classes (phase 4, docs/adr/080, 085)
+    { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable', 'reports.answer', 'lms.classlist'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign', 'load'], ids: ['exam.mine'], tabs: WORK_TABS },
     { ...grades, ids: LEARNER_PROG_IDS, areas: ['grades', 'prog', 'grad'], groups: LEARNER_GROUPS },
     lessons,
     messages,
   ],
-  family: [today('inst.space.sec.children'), lessons, { ...grades, ids: ['cred.mine'] }, { ...classes, icon: 'school' }, messages],
+  // a guardian's calendar feed (their children's lessons and due dates, docs/adr/085) sits under Children
+  family: [
+    { ...today('inst.space.sec.children'), ids: ['admin.me', 'course.timetable'] },
+    lessons,
+    { ...grades, ids: ['cred.mine'] },
+    { ...classes, icon: 'school' },
+    messages,
+  ],
 };
 
 /**
@@ -267,7 +342,10 @@ export function spaceSections(
     const mine = entries.filter(e => sectionOf(reg, kind, e, tenant.roles) === def);
     const named = (def.subs ?? [])
       .map(id => reg.get(id))
-      .filter((s): s is InstScreenDef => !!s && opens(s, tenant) && sectionOf(reg, kind, s, tenant.roles) === def);
+      .filter(
+        (s): s is InstScreenDef =>
+          !!s && opens(s, tenant) && sectionOf(reg, kind, s, tenant.roles) === def && (!s.shows || entries.includes(s)),
+      );
     // a section's own list first, then its nav entries it does not name, each once
     const subs = def.subs ? [...named, ...mine.filter(e => !named.includes(e))] : mine;
     const first = subs[0];

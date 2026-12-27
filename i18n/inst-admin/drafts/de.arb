@@ -242,8 +242,12 @@
   "inst.admin.retention.cat.oral_checks": "Kurze Gespräche über Arbeiten (Tage)",
   "inst.admin.retention.cat.wellbeing_alerts": "Wohlbefindens-Hinweise (Tage)",
   "inst.admin.retention.cat.lrs_statements": "Protokoll der Sendungen an den Lerndatenspeicher (Tage)",
-  "inst.admin.retention.cat.wallet_offers": "Angebote von Nachweisen an eine digitale Wallet (Tage)",
-  "inst.admin.retention.cat.lti_scores": "An Lernplattformen gesendete Noten (Tage)",
+  "inst.admin.retention.cat.applications": "Abgelehnte oder verfallene Anmeldungen (Tage)",
+  "inst.admin.retention.cat.roster_runs": "Klassenlisten-Importe und entfernte Einträge (Tage)",
+  "inst.admin.retention.cat.messages": "Nachrichten und Mitteilungen (Tage)",
+  "inst.admin.retention.cat.attendance": "Anwesenheit und Entschuldigungen (Tage)",
+  "inst.admin.retention.cat.live_answers": "Antworten im Live-Unterricht (Tage)",
+  "inst.admin.retention.cat.office_bookings": "Sprechstundenbuchungen (Tage)",
   "inst.admin.members.people": "Personen",
   "inst.admin.members.peopleTip": "Ändere die Rolle eines Mitglieds oder entferne es. Der letzte Inhaber bleibt: Übergib die Einrichtung zuerst.",
   "inst.admin.members.roleOf": "Rolle von {name}",
@@ -430,6 +434,9 @@
   "inst.admin.oversight.changes.review": "Es ist gelaufen; das Ergebnis bleibt für Lernende verborgen, bis du es freigibst.",
   "inst.admin.oversight.op.agents.plan_session": "Eine Lerneinheit planen",
   "inst.admin.oversight.op.assign.draft_from_lesson": "Eine Aufgabe aus einer Lektion entwerfen",
+  "inst.admin.oversight.op.comm.announce": "Eine Ankündigung senden",
+  "inst.admin.oversight.op.comm.schedule_announcement": "Eine Ankündigung planen",
+  "inst.admin.oversight.op.comm.send_message": "Eine Nachricht senden",
   "inst.admin.oversight.op.iam.add_relation": "Zwei Personen verknüpfen",
   "inst.admin.oversight.op.iam.remove_member": "Ein Mitglied entfernen",
   "inst.admin.oversight.op.iam.remove_relation": "Die Verknüpfung zweier Personen entfernen",
@@ -473,5 +480,7 @@
   "inst.admin.terms.term.client": "Kunde (einer)",
   "inst.admin.terms.term.clients": "Kunden (mehrere)",
   "inst.admin.terms.term.lesson": "Stunde (eine)",
-  "inst.admin.terms.term.lessons": "Stunden (mehrere)"
+  "inst.admin.terms.term.lessons": "Stunden (mehrere)",
+  "inst.admin.retention.cat.wallet_offers": "Angebote von Nachweisen an eine digitale Wallet (Tage)",
+  "inst.admin.retention.cat.lti_scores": "An Lernplattformen gesendete Noten (Tage)"
 }

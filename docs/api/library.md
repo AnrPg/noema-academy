@@ -2416,13 +2416,13 @@ Example (teacher): The improved plan
 
 ## `library.search`
 
-The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library.
+The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library. With misconception (a code the exams’ diagnosis maps tag wrong options with): the published lesson plans that teach the outcomes of the items so tagged, in the exams whose map the caller may read, one page, no cursor.
 
 | | |
 |---|---|
 | Kind | query |
 | Context | C6 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `GET /v1/library/search` |
 | MCP | `noema_library_search` |
 | Scopes | `library:read` |
@@ -2471,6 +2471,10 @@ Input:
     },
     "archived": {
       "type": "boolean"
+    },
+    "misconception": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
     },
     "cursor": {
       "type": "string",

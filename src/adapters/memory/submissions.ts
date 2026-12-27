@@ -248,10 +248,19 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
 }
 
 /** The worker's side of the garbage (refused inside a person's unit of work, as the SQL functions). */
-export function memoryFileGarbage(db: { t: SubmissionTables }): FileGarbage {
+export function memoryFileGarbage(db: { t: SubmissionTables & { branding?: Map<string, { readonly logo: string | null }> } }): FileGarbage {
   return {
     take(limit) {
-      return Promise.resolve(db.t.garbage.slice(0, Math.max(1, limit)).map(g => ({ id: g.id, path: g.path })));
+      // as inst.take_file_garbage: a logo a branding shows is struck off; a file waits until its time
+      const shown = new Set([...(db.t.branding?.values() ?? [])].map(b => b.logo));
+      db.t.garbage = db.t.garbage.filter(g => g.bucket !== 'branding' || !shown.has(`vault:branding/${g.path}`));
+      const now = Date.now();
+      return Promise.resolve(
+        db.t.garbage
+          .filter(g => g.bucket !== 'branding' || g.at <= now)
+          .slice(0, Math.max(1, limit))
+          .map(g => ({ id: g.id, bucket: g.bucket, path: g.path })),
+      );
     },
     done(ids) {
       db.t.garbage = db.t.garbage.filter(g => !ids.includes(g.id));

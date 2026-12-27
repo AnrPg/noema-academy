@@ -47,7 +47,7 @@ import type { JobHandler } from '../../../platform/application/jobs.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { keepExport, receiptView, type Regenerate } from '../../../integrations/application/exports.ts';
 import { iso, isManager, reportKit, safeId, type ReportKit, type ReportsDeps } from '../report-access.ts';
-import { classFacts, teachersOf } from '../school-reports.ts';
+import { classFacts, membersOf, teachersOf } from '../school-reports.ts';
 import {
   attendanceMeasures,
   cohortMeasures,
@@ -269,11 +269,16 @@ async function measuresOf(tx: TenancyTx, r: Resolved, off: ReadonlySet<QaSource>
         weeks: 1,
         timeZone: r.timeZone,
       };
+      // the classes' enrolments, read once for both kinds of facts (S2-R2-10)
+      const members = await membersOf(
+        tx,
+        classes.map(c => c.id),
+      );
       if (need.has('report.results'))
-        for (const f of (await classFacts(tx, tenantId, 'results', scope)).values())
+        for (const f of (await classFacts(tx, tenantId, 'results', scope, members)).values())
           for (const x of f.finals) if (x.final !== null) finals.push({ learnerId: x.learnerId, final: x.final, passes: x.passes });
       if (need.has('report.attendance'))
-        for (const f of (await classFacts(tx, tenantId, 'attendance', scope)).values()) {
+        for (const f of (await classFacts(tx, tenantId, 'attendance', scope, members)).values()) {
           lessons += f.lessons;
           marks.push(...f.marks);
         }

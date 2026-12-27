@@ -57,6 +57,8 @@ create index if not exists office_bookings_staff on inst.office_bookings (tenant
 create index if not exists office_bookings_attendee on inst.office_bookings (tenant_id, attendee_id, starts_at);
 create index if not exists office_bookings_booker on inst.office_bookings (tenant_id, booked_by, starts_at);
 create index if not exists office_bookings_due on inst.office_bookings (starts_at) where status = 'confirmed' and reminded_at is null;
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists office_bookings_ends on inst.office_bookings (ends_at);
 do $$ begin
   -- a person is never in two confirmed bookings at once
   if not exists (select 1 from pg_constraint where conname = 'office_bookings_attendee_free') then
@@ -249,7 +251,13 @@ begin
               and not exists (select 1 from inst.feature_switches f where f.tenant_id = k.tenant_id and f.feature = 'office' and not f.enabled)
             order by k.starts_at limit greatest(1, p_limit)
               for update of k skip locked loop
-    foreach who in array array(select distinct x from unnest(array[b.attendee_id, b.booked_by, b.staff_id]) as x) loop
+    -- only people still active members of the tenant and not being erased (phase-4 review S1-23)
+    foreach who in array array(select distinct x from unnest(array[b.attendee_id, b.booked_by, b.staff_id]) as x
+                                where exists (select 1 from inst.memberships m
+                                               where m.tenant_id = b.tenant_id and m.person_id = x and m.status = 'active')
+                                  and not exists (select 1 from inst.erasure_requests r
+                                                   where r.tenant_id = b.tenant_id and r.subject_id = x
+                                                     and r.status in ('requested', 'running'))) loop
       insert into inst.notifications (id, person_id, tenant_id, kind, params, source, created_by, created_at)
       values ('nt_or_' || md5(b.id || ':' || who), who, b.tenant_id, 'office.reminder',
               jsonb_build_object('bookingId', b.id), b.id, b.staff_id, p_now)
@@ -281,29 +289,8 @@ begin
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
 end $$;
 
--- a notification gets its deliveries from the person's own choices (010_notify.sql), now with the kinds of this file:
--- before a person chooses, e-mail for a booking, a cancelling and a reminder too (DEFAULT_CHANNELS in src/contracts/notify.ts)
-create or replace function inst.notification_plan() returns trigger
-language plpgsql security definer set search_path = pg_catalog, inst as $$
-declare
-  p inst.notify_prefs%rowtype;
-  chans jsonb;
-  c text;
-begin
-  select * into p from inst.notify_prefs where person_id = new.person_id;
-  chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder') then '["email"]'::jsonb else '[]'::jsonb end);
-  for c in select jsonb_array_elements_text(chans) loop
-    if c in ('email', 'push') then
-      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
-      values (new.id, c, new.person_id,
-              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))
-      on conflict do nothing;
-    end if;
-  end loop;
-  return new;
-end $$;
-revoke all on function inst.notification_plan() from public;
+-- before a person chooses, the kinds of this file are e-mailed too: inst.notification_plan() is generated into
+-- 090_policies.sql from DEFAULT_CHANNELS (src/contracts/notify.ts; phase-4 review S1-22)
 
 alter table inst.office_hours enable row level security;
 alter table inst.office_bookings enable row level security;

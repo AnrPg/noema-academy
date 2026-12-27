@@ -32,6 +32,12 @@ const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)
 const STAFF = ['teacher'] as const;
 const HIGH_RISK = { aiActHighRisk: true, humanOversight: 'none' } as const;
 const REVIEWED = { aiActHighRisk: true, humanOversight: 'review' } as const;
+/**
+ * a scan an agent may run: high-risk, and overseen by the alert's own review — every alert it raises is a draft marked as
+ * an agent's until a counsellor or wellbeing alert reviewer reviews it. It queues no item in the managers' oversight queue,
+ * since the managers are exactly whom ADR 097 keeps out of wellbeing data (phase-4 review S1-14)
+ */
+const SCANNED = { aiActHighRisk: true, humanOversight: 'none' } as const;
 const changes = ['state.not_found', 'state.stale_revision', 'input.constraint'] as const;
 
 const count = (min = 1) => ({ type: ['integer', 'null'], minimum: min, maximum: L.maxCount });
@@ -138,7 +144,7 @@ export const WELLBEING_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['input.constraint'],
     emits: ['WellbeingScanned'],
     idempotent: false,
-    risk: REVIEWED,
+    risk: SCANNED,
     examples: [{ title: 'This week’s scan', audience: 'agent', input: { tenantId: 'tn_abc123' } }],
     nextActions: ['agents.list_wellbeing_alerts'],
     mcp: true,

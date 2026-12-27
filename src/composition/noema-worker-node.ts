@@ -340,7 +340,17 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   if (microSweep) worker.subscribe(CRED_SWEEP_SUBSCRIBER, microSweepConsumer(microSweep));
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // S1-SSO: the roster sources due a sync, every quarter of an hour (each keeps its own every N hours)
-    { id: 'noema.worker.rosters', every: 900_000, run: () => (rosters ? syncDue(rosters, rosterDue, Date.now()) : Promise.resolve()) },
+    // A source that fails is kept failed with its reason and logged, and paused after a few failures in a row (S1-03)
+    {
+      id: 'noema.worker.rosters',
+      every: 900_000,
+      run: () =>
+        rosters
+          ? syncDue(rosters, rosterDue, Date.now(), 20, (s, error) => {
+              tracer.log('warn', 'worker.rosters', { 'error.type': error, 'noema.tenant': s.tenantId, 'noema.roster.source': s.sourceId });
+            })
+          : Promise.resolve(),
+    },
     // U1-LTI: the scores due for learning platforms, every minute (each tried again later when the platform does not answer)
     { id: 'noema.worker.lti_scores', every: 60_000, run: () => (ltiScores ? deliverLtiScores(ltiScores, 100) : Promise.resolve()) },
     // the class lists of linked courses that follow their platform, checked every quarter of an hour (each once a day)

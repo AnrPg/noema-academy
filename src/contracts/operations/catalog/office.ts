@@ -367,14 +367,24 @@ export const OFFICE_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C12',
     anonymous: true,
     summary:
-      'A member of the staff’s public profile: in the school (tenantId and personId), the parts you may see; through its link (token), before anyone is signed in, its public parts. For your own, `as` previews what an audience sees (school, families, public).',
+      'A member of the staff’s public profile: in the school (tenantId and personId), the parts you may see; through its link (token), before anyone is signed in, its public parts. For your own, `as` previews what an audience sees (school, families, public). Your own also comes with `own`: every part’s level and value, the link and the revision a change names.',
     audiences: ['public', ...EVERYONE],
     input: obj({ tenantId: TENANT_ID, personId: PERSON, token: TOKEN, as: oneOf([...PROFILE_AUDIENCES]) }, []),
-    output: obj({ tenantId: TENANT_ID, personId: PERSON, audience: oneOf([...PROFILE_AUDIENCES]), profile: profileView }, [
-      'personId',
-      'audience',
-      'profile',
-    ]),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        personId: PERSON,
+        audience: oneOf([...PROFILE_AUDIENCES]),
+        profile: profileView,
+        /** one's own profile: what tutor.publish_profile answers, without its previews */
+        own: obj({ levels, values: open('Every part’s value as you set it (also those that are off).'), link: TOKEN, revision: REVISION }, [
+          'levels',
+          'values',
+          'revision',
+        ]),
+      },
+      ['personId', 'audience', 'profile'],
+    ),
     errors: ['state.not_found'],
     examples: [
       { title: 'The maths teacher', audience: 'guardian', input: { tenantId: 'tn_abc123', personId: 'p_teacher1' } },

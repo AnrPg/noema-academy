@@ -96,6 +96,15 @@ a child must not reach the child or the family before a person has read it.
 - The tenant's switch `exam_diagnosis` (default on, code Ξ30), and `exams` with it: off, every one of these operations is
   refused with `switched_off`; the data stays.
 
+### Review round 1 (S2-11)
+
+- **A family never reads a report from before their regrade.** The staff's view marks a diagnosis of an older round
+  `stale`, but a learner and their guardians cannot read the exam's finalisation (the marking setup is the staff's). The
+  MarkingExtension (and FinalResultsSource) gain `regradedAfter(learner, since)`: whether one of the learner's own appeals
+  was upheld after the moment the report was made from, read through the appeals row-level security lets the family see.
+  While that holds, `assess.get_diagnosis` answers the family `not_found`, as before an approval; once a person diagnoses
+  again and approves the new report, they read it.
+
 ## Consequences
 
 - Migration `054_exam_diagnosis.sql` (two tables under row-level security, erasure in `006_retention.sql`, export of the

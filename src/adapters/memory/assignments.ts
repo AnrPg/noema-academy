@@ -4,13 +4,20 @@
  * An agent's draft (018_ai_draft.sql) is approved by the person who publishes it. Groups (016_groups.sql): replaced only before work started, a learner in one group. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { DAY_MS, draftRefOfAssignment, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
+import {
+  draftRefOfAssignment,
+  laterOnCalendar,
+  type Assignment,
+  type AssignmentVariant,
+  type Extension,
+} from '../../contracts/assignments.ts';
 import type { Group } from '../../contracts/groups.ts';
 import type { OversightItem } from '../../contracts/audit.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import type { AssignmentStore } from '../../ports/assignments.ts';
+import { tenantZone, type OrgTables } from './org.ts';
 
-export interface AssignmentTables {
+export interface AssignmentTables extends Pick<OrgTables, 'tenants' | 'orgSettings'> {
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
   extensions: Extension[];
@@ -138,7 +145,12 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
       const inBound = (a: Assignment) =>
         since === null ||
         a.dueAt >= since ||
-        db.t.variants.some(v => v.assignmentId === a.id && v.learnerId === learnerId && a.dueAt + v.extraDays * DAY_MS >= since) ||
+        db.t.variants.some(
+          v =>
+            v.assignmentId === a.id &&
+            v.learnerId === learnerId &&
+            laterOnCalendar(a.dueAt, v.extraDays, tenantZone(db.t, a.tenantId)) >= since,
+        ) ||
         db.t.extensions.some(x => x.assignmentId === a.id && x.learnerId === learnerId && x.dueAt >= since) ||
         [...db.t.submissions.values()].some(
           s =>

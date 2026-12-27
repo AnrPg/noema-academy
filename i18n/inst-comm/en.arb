@@ -411,5 +411,609 @@
   "inst.comm.office.part.classes": "Teaching this term",
   "@inst.comm.office.part.classes": {
     "description": "A part of a staff profile: what the person teaches this term (taken when published)"
+  },
+  "inst.comm.views": "Views",
+  "@inst.comm.views": {
+    "description": "Accessible name of the row of buttons that switch a screen between its views."
+  },
+  "inst.comm.cancel": "Cancel",
+  "@inst.comm.cancel": {
+    "description": "Button: close a form without saving."
+  },
+  "inst.comm.more": "Show more",
+  "@inst.comm.more": {
+    "description": "Button: load the next page of a list."
+  },
+  "inst.comm.ann.nav": "Announcements",
+  "@inst.comm.ann.nav": {
+    "description": "Nav entry and sub-tab of the Messages section: announcements of the school."
+  },
+  "inst.comm.ann.navSub": "Notices to the school, a {unitWord}, a {classWord} or the families",
+  "@inst.comm.ann.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.comm.ann.title": "Announcements",
+  "@inst.comm.ann.title": {
+    "description": "Title of the announcements screen."
+  },
+  "inst.comm.ann.view.a": "Write",
+  "@inst.comm.ann.view.a": {
+    "description": "View button: the form first, the list below it (default)."
+  },
+  "inst.comm.ann.view.b": "List",
+  "@inst.comm.ann.view.b": {
+    "description": "View button: the list with a filter first, the form folded."
+  },
+  "inst.comm.ann.view.c": "Feed",
+  "@inst.comm.ann.view.c": {
+    "description": "View button: announcements as a feed of cards."
+  },
+  "inst.comm.ann.titleField": "Title",
+  "@inst.comm.ann.titleField": {
+    "description": "Field label: the announcement’s title."
+  },
+  "inst.comm.ann.body": "Text",
+  "@inst.comm.ann.body": {
+    "description": "Field label: the announcement’s text."
+  },
+  "inst.comm.ann.to": "Where",
+  "@inst.comm.ann.to": {
+    "description": "Field label: the school, a unit or a class the announcement goes to."
+  },
+  "inst.comm.ann.who": "Who gets it",
+  "@inst.comm.ann.who": {
+    "description": "Legend of the checkboxes staff, learners, guardians."
+  },
+  "inst.comm.ann.when": "When",
+  "@inst.comm.ann.when": {
+    "description": "Field label: send now or later."
+  },
+  "inst.comm.ann.now": "Now",
+  "@inst.comm.ann.now": {
+    "description": "Option: send the announcement now."
+  },
+  "inst.comm.ann.later": "At a set time",
+  "@inst.comm.ann.later": {
+    "description": "Option: schedule the announcement."
+  },
+  "inst.comm.ann.at": "Date and time",
+  "@inst.comm.ann.at": {
+    "description": "Field label: when a scheduled announcement goes (the device’s time)."
+  },
+  "inst.comm.ann.send": "Send",
+  "@inst.comm.ann.send": {
+    "description": "Button: send the announcement now."
+  },
+  "inst.comm.ann.schedule": "Schedule",
+  "@inst.comm.ann.schedule": {
+    "description": "Button: schedule the announcement."
+  },
+  "inst.comm.ann.save": "Save changes",
+  "@inst.comm.ann.save": {
+    "description": "Button: save the changes of a scheduled announcement."
+  },
+  "inst.comm.ann.editing": "Changing a scheduled announcement",
+  "@inst.comm.ann.editing": {
+    "description": "Pill above the form while a scheduled announcement is edited."
+  },
+  "inst.comm.ann.incomplete": "Write a title and a text, and choose who gets it.",
+  "@inst.comm.ann.incomplete": {
+    "description": "Error under the form when something is missing."
+  },
+  "inst.comm.ann.tooSoon": "Choose a time at least a minute from now.",
+  "@inst.comm.ann.tooSoon": {
+    "description": "Error: the scheduled time is too soon or missing."
+  },
+  "inst.comm.ann.sent": "{n, plural, one {Sent to # person} other {Sent to # people}}",
+  "@inst.comm.ann.sent": {
+    "description": "Toast after an announcement was sent; n: how many it reached."
+  },
+  "inst.comm.ann.scheduled": "Scheduled for {when}",
+  "@inst.comm.ann.scheduled": {
+    "description": "Toast after an announcement was scheduled."
+  },
+  "inst.comm.ann.cancelled": "Cancelled",
+  "@inst.comm.ann.cancelled": {
+    "description": "Toast after a scheduled announcement was cancelled."
+  },
+  "inst.comm.ann.list": "Sent and scheduled",
+  "@inst.comm.ann.list": {
+    "description": "Heading of the list under the form."
+  },
+  "inst.comm.ann.none": "No announcements yet.",
+  "@inst.comm.ann.none": {
+    "description": "Empty list of announcements (staff)."
+  },
+  "inst.comm.ann.noneReceived": "Nothing from the school yet.",
+  "@inst.comm.ann.noneReceived": {
+    "description": "Empty list of announcements (learner, guardian)."
+  },
+  "inst.comm.ann.goes": "Goes {when}",
+  "@inst.comm.ann.goes": {
+    "description": "When a scheduled announcement will be sent."
+  },
+  "inst.comm.ann.new": "New",
+  "@inst.comm.ann.new": {
+    "description": "Button: unfold the form for a new announcement."
+  },
+  "inst.comm.ann.newLong": "New announcement",
+  "@inst.comm.ann.newLong": {
+    "description": "Button under the feed: unfold the form."
+  },
+  "inst.comm.ann.filter": "Show",
+  "@inst.comm.ann.filter": {
+    "description": "Accessible name of the filter buttons."
+  },
+  "inst.comm.ann.f.all": "All",
+  "@inst.comm.ann.f.all": {
+    "description": "Filter: every announcement."
+  },
+  "inst.comm.ann.f.published": "Sent",
+  "@inst.comm.ann.f.published": {
+    "description": "Filter: sent announcements."
+  },
+  "inst.comm.ann.f.scheduled": "Scheduled",
+  "@inst.comm.ann.f.scheduled": {
+    "description": "Filter: scheduled announcements."
+  },
+  "inst.comm.ann.f.cancelled": "Cancelled",
+  "@inst.comm.ann.f.cancelled": {
+    "description": "Filter: cancelled announcements."
+  },
+  "inst.comm.ann.actions": "Actions for “{title}”",
+  "@inst.comm.ann.actions": {
+    "description": "Accessible name of an announcement’s ⋮ menu."
+  },
+  "inst.comm.ann.edit": "Change",
+  "@inst.comm.ann.edit": {
+    "description": "Menu entry: change a scheduled announcement."
+  },
+  "inst.comm.ann.cancel": "Cancel it",
+  "@inst.comm.ann.cancel": {
+    "description": "Menu entry: cancel a scheduled announcement."
+  },
+  "inst.comm.ann.again": "Send again",
+  "@inst.comm.ann.again": {
+    "description": "Menu entry: fill the form with this announcement to send it again."
+  },
+  "inst.comm.ann.reached": "{n, plural, one {Reached # person} other {Reached # people}}",
+  "@inst.comm.ann.reached": {
+    "description": "How many people an announcement was sent to."
+  },
+  "inst.comm.ann.reachedTip": "Each person was told in the app, and by e-mail or push as they chose. The app does not count who read it.",
+  "@inst.comm.ann.reachedTip": {
+    "description": "ⓘ beside the number of people reached."
+  },
+  "inst.comm.conv.nav": "Conversations",
+  "@inst.comm.conv.nav": {
+    "description": "Nav entry and sub-tab: conversations with people of the school."
+  },
+  "inst.comm.conv.navSub": "Write to staff, learners and families",
+  "@inst.comm.conv.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.comm.conv.title": "Conversations",
+  "@inst.comm.conv.title": {
+    "description": "Title of the conversations screen."
+  },
+  "inst.comm.conv.one": "Conversation",
+  "@inst.comm.conv.one": {
+    "description": "Title (crumb) of one conversation."
+  },
+  "inst.comm.conv.view.a": "All",
+  "@inst.comm.conv.view.a": {
+    "description": "View button: one list of conversations (default)."
+  },
+  "inst.comm.conv.view.b": "By people",
+  "@inst.comm.conv.view.b": {
+    "description": "View button: conversations grouped by learners, guardians, staff."
+  },
+  "inst.comm.conv.group.learners": "Learners",
+  "@inst.comm.conv.group.learners": {
+    "description": "Group heading: conversations with learners."
+  },
+  "inst.comm.conv.group.guardians": "Guardians",
+  "@inst.comm.conv.group.guardians": {
+    "description": "Group heading: conversations with guardians."
+  },
+  "inst.comm.conv.group.staff": "Staff",
+  "@inst.comm.conv.group.staff": {
+    "description": "Group heading: conversations with staff."
+  },
+  "inst.comm.conv.group.other": "Others",
+  "@inst.comm.conv.group.other": {
+    "description": "Group heading: other conversations."
+  },
+  "inst.comm.conv.new": "New message",
+  "@inst.comm.conv.new": {
+    "description": "Button and heading: start a conversation."
+  },
+  "inst.comm.conv.to": "To",
+  "@inst.comm.conv.to": {
+    "description": "Field label: the person to write to."
+  },
+  "inst.comm.conv.nobody": "There is nobody you can write to here yet.",
+  "@inst.comm.conv.nobody": {
+    "description": "The person has no one to pick."
+  },
+  "inst.comm.conv.openExisting": "Open your conversation",
+  "@inst.comm.conv.openExisting": {
+    "description": "Link: a conversation with this person exists already."
+  },
+  "inst.comm.conv.message": "Message",
+  "@inst.comm.conv.message": {
+    "description": "Field label: the text of a message."
+  },
+  "inst.comm.conv.send": "Send",
+  "@inst.comm.conv.send": {
+    "description": "Button: send the message."
+  },
+  "inst.comm.conv.sent": "Sent",
+  "@inst.comm.conv.sent": {
+    "description": "Toast after the first message of a conversation."
+  },
+  "inst.comm.conv.none": "No conversations yet.",
+  "@inst.comm.conv.none": {
+    "description": "Empty list of conversations."
+  },
+  "inst.comm.conv.unread": "{n, plural, one {# new} other {# new}}",
+  "@inst.comm.conv.unread": {
+    "description": "Pill: unread messages in a conversation."
+  },
+  "inst.comm.conv.forWard": "About {name}",
+  "@inst.comm.conv.forWard": {
+    "description": "A guardian reads their ward’s conversation: whose it is."
+  },
+  "inst.comm.conv.observers": "{n, plural, one {{names} can also read this conversation.} other {{names} can also read this conversation.}}",
+  "@inst.comm.conv.observers": {
+    "description": "Rule on top: who else reads the conversation (the learner’s guardians); names joined by commas."
+  },
+  "inst.comm.conv.older": "Older messages",
+  "@inst.comm.conv.older": {
+    "description": "Button: load older messages."
+  },
+  "inst.comm.conv.messages": "Messages",
+  "@inst.comm.conv.messages": {
+    "description": "Accessible name of the list of messages."
+  },
+  "inst.comm.conv.empty": "No messages yet.",
+  "@inst.comm.conv.empty": {
+    "description": "A conversation without messages."
+  },
+  "inst.comm.conv.readOnly": "You can read this conversation but not write in it.",
+  "@inst.comm.conv.readOnly": {
+    "description": "Instead of the answer box when the person may not write."
+  },
+  "inst.comm.office.nav": "Office hours",
+  "@inst.comm.office.nav": {
+    "description": "Nav entry and sub-tab: office hours and their bookings."
+  },
+  "inst.comm.office.navSub": "Short meetings with a teacher, booked in a week grid",
+  "@inst.comm.office.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.comm.office.title": "Office hours",
+  "@inst.comm.office.title": {
+    "description": "Title of the office hours screen."
+  },
+  "inst.comm.office.prev": "Previous week",
+  "@inst.comm.office.prev": {
+    "description": "Button: the week before."
+  },
+  "inst.comm.office.next": "Next week",
+  "@inst.comm.office.next": {
+    "description": "Button: the week after."
+  },
+  "inst.comm.office.weekOf": "Week of {date}",
+  "@inst.comm.office.weekOf": {
+    "description": "The week shown in the grid; date: its Monday."
+  },
+  "inst.comm.office.grid": "Days of the week",
+  "@inst.comm.office.grid": {
+    "description": "Accessible name of the week grid."
+  },
+  "inst.comm.office.noneOwn": "You have not published office hours yet.",
+  "@inst.comm.office.noneOwn": {
+    "description": "Staff: no office hours."
+  },
+  "inst.comm.office.noneTheirs": "This person has no office hours yet.",
+  "@inst.comm.office.noneTheirs": {
+    "description": "Learner or guardian: the chosen staff member has none."
+  },
+  "inst.comm.office.whose": "With whom",
+  "@inst.comm.office.whose": {
+    "description": "Field label: the member of staff whose office hours are shown."
+  },
+  "inst.comm.office.nobody": "There is no teacher to book here yet: once a teacher writes to you or you to them, they appear here.",
+  "@inst.comm.office.nobody": {
+    "description": "Learner or guardian: nobody to pick."
+  },
+  "inst.comm.office.about": "About {name}",
+  "@inst.comm.office.about": {
+    "description": "Link: the staff member’s profile."
+  },
+  "inst.comm.office.with": "with {name}",
+  "@inst.comm.office.with": {
+    "description": "A booking or slot: with which member of staff."
+  },
+  "inst.comm.office.inRoom": "in {room}",
+  "@inst.comm.office.inRoom": {
+    "description": "Where the meeting is: a room."
+  },
+  "inst.comm.office.byVideo": "by video call",
+  "@inst.comm.office.byVideo": {
+    "description": "Where the meeting is: a video call."
+  },
+  "inst.comm.office.for": "For",
+  "@inst.comm.office.for": {
+    "description": "Field label: which child a guardian books for."
+  },
+  "inst.comm.office.forOne": "for {name}",
+  "@inst.comm.office.forOne": {
+    "description": "Whom a booking is for."
+  },
+  "inst.comm.office.note": "What about? (optional)",
+  "@inst.comm.office.note": {
+    "description": "Field label: a short note with the booking."
+  },
+  "inst.comm.office.book": "Book",
+  "@inst.comm.office.book": {
+    "description": "Button: book the chosen slot."
+  },
+  "inst.comm.office.booked": "Booked: {when}",
+  "@inst.comm.office.booked": {
+    "description": "Toast after booking."
+  },
+  "inst.comm.office.cancelMine": "Cancel the booking",
+  "@inst.comm.office.cancelMine": {
+    "description": "Button and menu entry: cancel a booking."
+  },
+  "inst.comm.office.cancelled": "Cancelled. The other side is told.",
+  "@inst.comm.office.cancelled": {
+    "description": "Toast after a booking was cancelled."
+  },
+  "inst.comm.office.myBookings": "My bookings",
+  "@inst.comm.office.myBookings": {
+    "description": "Heading: the person’s bookings."
+  },
+  "inst.comm.office.weekBookings": "Bookings this week",
+  "@inst.comm.office.weekBookings": {
+    "description": "Heading (staff): the bookings of the week shown."
+  },
+  "inst.comm.office.noBookings": "No bookings.",
+  "@inst.comm.office.noBookings": {
+    "description": "Empty list of bookings."
+  },
+  "inst.comm.office.actions": "Booking actions",
+  "@inst.comm.office.actions": {
+    "description": "Accessible name of a booking’s ⋮ menu."
+  },
+  "inst.comm.office.edit": "Edit my hours",
+  "@inst.comm.office.edit": {
+    "description": "Button and heading: change the weekly office hours."
+  },
+  "inst.comm.office.window": "Time window {n}",
+  "@inst.comm.office.window": {
+    "description": "Legend of one weekly window in the editor."
+  },
+  "inst.comm.office.day": "Day",
+  "@inst.comm.office.day": {
+    "description": "Field label: weekday of a window."
+  },
+  "inst.comm.office.from": "From",
+  "@inst.comm.office.from": {
+    "description": "Field label: start time of a window."
+  },
+  "inst.comm.office.to": "To",
+  "@inst.comm.office.to": {
+    "description": "Field label: end time of a window."
+  },
+  "inst.comm.office.length": "Minutes per slot",
+  "@inst.comm.office.length": {
+    "description": "Field label: length of one slot."
+  },
+  "inst.comm.office.places": "People per slot",
+  "@inst.comm.office.places": {
+    "description": "Field label: how many people a slot holds."
+  },
+  "inst.comm.office.place": "Where",
+  "@inst.comm.office.place": {
+    "description": "Field label: a room or a video call."
+  },
+  "inst.comm.office.video": "Video call",
+  "@inst.comm.office.video": {
+    "description": "Option: the meeting is a video call."
+  },
+  "inst.comm.office.room": "Room",
+  "@inst.comm.office.room": {
+    "description": "Option and field label: a room of the school."
+  },
+  "inst.comm.office.pickRoom": "Choose a room",
+  "@inst.comm.office.pickRoom": {
+    "description": "First option of the room list."
+  },
+  "inst.comm.office.url": "Link of the call",
+  "@inst.comm.office.url": {
+    "description": "Field label: the address of the video call."
+  },
+  "inst.comm.office.slots": "{n, plural, =0 {No slot fits} one {# slot} other {# slots}}",
+  "@inst.comm.office.slots": {
+    "description": "How many slots a window makes."
+  },
+  "inst.comm.office.remove": "Remove",
+  "@inst.comm.office.remove": {
+    "description": "Button: remove a window."
+  },
+  "inst.comm.office.removeN": "Remove time window {n}",
+  "@inst.comm.office.removeN": {
+    "description": "Accessible name of the remove button."
+  },
+  "inst.comm.office.addWindow": "Add a time window",
+  "@inst.comm.office.addWindow": {
+    "description": "Button: add a weekly window."
+  },
+  "inst.comm.office.notice": "Notice (hours)",
+  "@inst.comm.office.notice": {
+    "description": "Field label: the least notice for a booking."
+  },
+  "inst.comm.office.horizon": "Bookable ahead (days)",
+  "@inst.comm.office.horizon": {
+    "description": "Field label: how far ahead people may book."
+  },
+  "inst.comm.office.calendarNote": "No slots on holidays, days without school or outside the terms: the school’s calendar decides.",
+  "@inst.comm.office.calendarNote": {
+    "description": "Note in the editor."
+  },
+  "inst.comm.office.publish": "Publish my hours",
+  "@inst.comm.office.publish": {
+    "description": "Button: publish the office hours."
+  },
+  "inst.comm.office.published": "{n, plural, =0 {Published} one {Published. # booking no longer fits and was cancelled; its people are told.} other {Published. # bookings no longer fit and were cancelled; their people are told.}}",
+  "@inst.comm.office.published": {
+    "description": "Toast after publishing; n: bookings withdrawn."
+  },
+  "inst.comm.office.bad.empty": "A time window holds no slot: check its times and the minutes per slot.",
+  "@inst.comm.office.bad.empty": {
+    "description": "Editor error."
+  },
+  "inst.comm.office.bad.url": "Give the video call’s link (https://…).",
+  "@inst.comm.office.bad.url": {
+    "description": "Editor error."
+  },
+  "inst.comm.office.bad.room": "Choose a room.",
+  "@inst.comm.office.bad.room": {
+    "description": "Editor error."
+  },
+  "inst.comm.profile.nav": "Public profile",
+  "@inst.comm.profile.nav": {
+    "description": "Nav entry and sub-tab (staff): their public profile."
+  },
+  "inst.comm.profile.navSub": "What others see of you, part by part",
+  "@inst.comm.profile.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.comm.profile.title": "Public profile",
+  "@inst.comm.profile.title": {
+    "description": "Title of the profile screen."
+  },
+  "inst.comm.profile.pageTitle": "Profile",
+  "@inst.comm.profile.pageTitle": {
+    "description": "Title of a staff member’s profile page."
+  },
+  "inst.comm.profile.view.a": "Preview",
+  "@inst.comm.profile.view.a": {
+    "description": "View button: the page with a switch per part (default)."
+  },
+  "inst.comm.profile.view.b": "Edit",
+  "@inst.comm.profile.view.b": {
+    "description": "View button: the form of every part, then its preview."
+  },
+  "inst.comm.profile.seenBy": "Seen by",
+  "@inst.comm.profile.seenBy": {
+    "description": "Accessible name of the audience buttons."
+  },
+  "inst.comm.profile.as.school": "The school",
+  "@inst.comm.profile.as.school": {
+    "description": "Audience: staff and learners."
+  },
+  "inst.comm.profile.as.families": "Families too",
+  "@inst.comm.profile.as.families": {
+    "description": "Audience: the school and the families."
+  },
+  "inst.comm.profile.as.public": "Anyone with the link",
+  "@inst.comm.profile.as.public": {
+    "description": "Audience: the public link."
+  },
+  "inst.comm.profile.parts": "Parts of the profile",
+  "@inst.comm.profile.parts": {
+    "description": "Accessible name of the list of parts."
+  },
+  "inst.comm.profile.show": "Show {part} to {who}",
+  "@inst.comm.profile.show": {
+    "description": "Accessible name of a part’s switch."
+  },
+  "inst.comm.profile.notSet": "Not filled in",
+  "@inst.comm.profile.notSet": {
+    "description": "A part without a value."
+  },
+  "inst.comm.profile.hoursShown": "Your published office hours",
+  "@inst.comm.profile.hoursShown": {
+    "description": "Value of the office hours part."
+  },
+  "inst.comm.profile.contactShown": "A message through the app",
+  "@inst.comm.profile.contactShown": {
+    "description": "Value of the contact part."
+  },
+  "inst.comm.profile.share": "Share by link",
+  "@inst.comm.profile.share": {
+    "description": "Accessible name of the switch that shares the page by its link."
+  },
+  "inst.comm.profile.shared": "Shared by link",
+  "@inst.comm.profile.shared": {
+    "description": "State beside the switch: on."
+  },
+  "inst.comm.profile.notShared": "Not shared",
+  "@inst.comm.profile.notShared": {
+    "description": "State beside the switch: off."
+  },
+  "inst.comm.profile.sharedOn": "Your page is shared by its link.",
+  "@inst.comm.profile.sharedOn": {
+    "description": "Toast after sharing."
+  },
+  "inst.comm.profile.sharedOff": "Your page is no longer shared by link.",
+  "@inst.comm.profile.sharedOff": {
+    "description": "Toast after unsharing."
+  },
+  "inst.comm.profile.linkIs": "Its link:",
+  "@inst.comm.profile.linkIs": {
+    "description": "Before the public link."
+  },
+  "inst.comm.profile.actions": "Profile actions",
+  "@inst.comm.profile.actions": {
+    "description": "Accessible name of the ⋮ menu."
+  },
+  "inst.comm.profile.newLink": "Make a new link",
+  "@inst.comm.profile.newLink": {
+    "description": "Menu entry: replace the public link."
+  },
+  "inst.comm.profile.linkReset": "New link made: the old one shows nothing now.",
+  "@inst.comm.profile.linkReset": {
+    "description": "Toast after a new link."
+  },
+  "inst.comm.profile.headline": "Headline",
+  "@inst.comm.profile.headline": {
+    "description": "Field label: the role’s title (e.g. Physics, years 9–12)."
+  },
+  "inst.comm.profile.commas": "Separate them with commas.",
+  "@inst.comm.profile.commas": {
+    "description": "Hint under a list field."
+  },
+  "inst.comm.profile.lines": "One per line.",
+  "@inst.comm.profile.lines": {
+    "description": "Hint under the qualifications."
+  },
+  "inst.comm.profile.langHint": "Language codes, e.g. el, en, fr.",
+  "@inst.comm.profile.langHint": {
+    "description": "Hint under the languages."
+  },
+  "inst.comm.profile.privateNote": "Everything stays hidden until you switch it on in the preview; your e-mail and phone only if you choose.",
+  "@inst.comm.profile.privateNote": {
+    "description": "Note under the form."
+  },
+  "inst.comm.profile.saveAndPreview": "Save and preview",
+  "@inst.comm.profile.saveAndPreview": {
+    "description": "Button: save the form, then show the preview."
+  },
+  "inst.comm.profile.saved": "Saved",
+  "@inst.comm.profile.saved": {
+    "description": "Toast after saving the profile."
+  },
+  "inst.comm.profile.edit": "Edit",
+  "@inst.comm.profile.edit": {
+    "description": "Button: back to the form."
+  },
+  "inst.comm.profile.nothing": "There is nothing to show here.",
+  "@inst.comm.profile.nothing": {
+    "description": "A profile that does not exist or shows nothing to the reader."
   }
 }

@@ -230,7 +230,7 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
           where a.tenant_id = $1 and a.status = 'published' and (a.learners is null or $2 = any (a.learners))
             and ($3::bigint is null or a.due_at >= $3
                  or exists (select 1 from inst.assignment_variants v
-                             where v.assignment_id = a.id and v.learner_id = $2 and a.due_at + v.extra_days::bigint * 86400000 >= $3)
+                             where v.assignment_id = a.id and v.learner_id = $2 and inst.local_days(a.due_at, v.extra_days, inst.tenant_zone(a.tenant_id)) >= $3)
                  or exists (select 1 from inst.assignment_extensions x
                              where x.assignment_id = a.id and x.learner_id = $2 and x.due_at >= $3)
                  or exists (select 1 from inst.submissions s

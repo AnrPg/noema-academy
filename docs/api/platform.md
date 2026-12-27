@@ -125,6 +125,9 @@ Output:
     "logo": {
       "type": "string"
     },
+    "logoUrl": {
+      "type": "string"
+    },
     "accent": {
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$"
@@ -526,6 +529,9 @@ Output:
     "logo": {
       "type": "string"
     },
+    "logoUrl": {
+      "type": "string"
+    },
     "accent": {
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$"
@@ -902,6 +908,115 @@ Example (learner): A learner picks a 25-minute session
 {"key":"learning.session.default_minutes","level":"person","value":25}
 ```
 
+## `platform.upload_logo`
+
+Get a signed, resumable (TUS) upload for the tenant’s logo, a PNG, JPEG or WebP picture of at most 512 KB, to send straight to the file store within two hours (chunks of chunkSize bytes to endpoint, the token in the x-signature header); then save the logo it names with platform.set_branding, which checks that the picture arrived. An owner or admin.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C22 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/platform/upload-logo` |
+| MCP | — |
+| Scopes | `platform:write` |
+| Emits | `LogoUploadStarted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "mime": {
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 512000
+    }
+  },
+  "required": [
+    "tenantId",
+    "mime",
+    "size"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "logo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(https://|vault:)\\S+$"
+    },
+    "upload": {
+      "type": "object",
+      "properties": {
+        "endpoint": {
+          "type": "string"
+        },
+        "bucket": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "chunkSize": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "endpoint",
+        "bucket",
+        "path",
+        "token",
+        "expiresAt",
+        "chunkSize"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "logo",
+    "upload"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our logo as a picture
+
+```json
+{"tenantId":"tn_abc123","mime":"image/png","size":48000}
+```
+
 ## `platform.verify_domain`
 
 Check the tenant’s own domain: when its TXT record (_noema-verify.<domain>) says the token platform.get_branding shows, the domain is verified and serves this tenant; otherwise it stays pending (rule domain_unverified). A domain another tenant verified is refused. An owner or admin.
@@ -947,6 +1062,9 @@ Output:
       "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
     },
     "logo": {
+      "type": "string"
+    },
+    "logoUrl": {
       "type": "string"
     },
     "accent": {

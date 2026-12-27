@@ -409,6 +409,13 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       );
       return rows.map(intakeOf);
     },
+    async lockIntakes(tenantId, intakeIds) {
+      // each intake's lock, held to the end of the transaction (S2-06): whoever counts the places to offer one counts after
+      // the last offer made of them has committed, so two offers never share an intake's last place; in the ids' order
+      // (S2-R2-07), so two transactions that lock several never deadlock
+      for (const id of [...new Set(intakeIds)].sort())
+        await tx.query("select pg_advisory_xact_lock(hashtextextended('inst.intake:' || $1 || ':' || $2, 0))", [tenantId, id]);
+    },
     async intakeSeats(tenantId, intakeIds, now) {
       if (!intakeIds.length) return [];
       const rows = await tx.query<{ id: string; n: number | string; w: number | string }>(

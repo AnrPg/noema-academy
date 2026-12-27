@@ -41,9 +41,13 @@ export interface SignInPage {
   readonly cards: readonly PageCard[];
 }
 
-export type ChildSignInAttempt =
+export type ChildSignInAttempt = (
   | { readonly code: string; readonly card: string; readonly pictures: readonly number[] }
-  | { readonly code: string; readonly qrSecret: string };
+  | { readonly code: string; readonly qrSecret: string }
+) & {
+  /** a hash of the address the try comes from (clientKey): its own wrong tries are counted (phase-4 review S1-19) */
+  readonly client: string;
+};
 
 export interface SsoStore {
   /* ── connections ─────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -78,6 +82,12 @@ export interface SsoStore {
   signInPage(code: string, now: number): Promise<SignInPage | null>;
   /** A child signs in with a picture code or a QR card: checked, counted and locked in one step (anyone may ask). */
   childSignIn(a: ChildSignInAttempt, now: number): Promise<ChildSignInOutcome>;
+  /**
+   * A teacher of the class or a manager lets the children in again (phase-4 review S1-19): the card's wrong codes and
+   * lock and every client's count on it are cleared, and the class's page resumes for every client. False: no such
+   * active card; refused unless allowed.
+   */
+  unlockChildCredential(tenantId: string, classId: string, personId: string, now: number): Promise<boolean>;
 }
 
 /** A session of Supabase Auth, as its token endpoint gives it. */

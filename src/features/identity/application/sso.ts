@@ -29,6 +29,7 @@ import {
   PICTURES,
   SSO_LIMITS,
   childSignInPath,
+  signInClientKey,
   type ChildCredential,
   type ChildCredentialKind,
   type ScimToken,
@@ -271,7 +272,10 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
           const issuer = input.oidc?.issuer ?? w?.issuer;
           const clientId = input.oidc?.clientId ?? w?.clientId;
           if (!issuer || !clientId) return refuse(tx, ctx, input.tenantId, op, null, 'metadata_missing');
-          settings = { kind: 'oidc', issuer: issuer.replace(/\/+$/, ''), clientId, secretSealed: sealed ?? w?.secretSealed ?? null };
+          const next = issuer.replace(/\/+$/, '');
+          // a kept client secret is the old issuer's: a new issuer gets it only given again (phase-4 review S1-04)
+          const kept = w !== null && w.issuer === next ? w.secretSealed : null;
+          settings = { kind: 'oidc', issuer: next, clientId, secretSealed: sealed ?? kept };
           break;
         }
       }
@@ -349,6 +353,9 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
             lastRunId: null,
             lastError: null,
             revision: 1,
+            failures: 0,
+            lastTriedAt: null,
+            pausedBy: null,
           };
           await tx.roster.saveSource(s, 0);
         }
@@ -669,7 +676,7 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
 
   bus.handle(
     'iam.reset_child_credential',
-    async (input: { tenantId: string; classId: string; personId: string; what?: ChildCredentialKind | 'both' }, ctx) => {
+    async (input: { tenantId: string; classId: string; personId: string; what?: ChildCredentialKind | 'both' | 'unlock' }, ctx) => {
       const person = ctx.principal.id;
       return d.transact(person, async tx => {
         const op = 'iam.reset_child_credential';
@@ -681,17 +688,23 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
         if (!was) return err(notFound('child_credential', input.personId));
         const what = input.what ?? 'both';
         const now = d.now();
-        const next: ChildCredential = {
-          ...was,
-          pictures: what === 'qr' ? was.pictures : newPictures(d.random, was.pictures.length),
-          qrSecret: what === 'picture' ? was.qrSecret : newQrSecret(d.random),
-          version: was.version + 1,
-          issuedBy: person,
-          issuedAt: now,
-          failures: 0,
-          lockedUntil: null,
-        };
-        await tx.sso.saveChildCredential(next);
+        // a lighter action than a new code (phase-4 review S1-19): the same card, its lock and every client's count on it
+        // cleared, and the class's page resumed
+        const next: ChildCredential =
+          what === 'unlock'
+            ? { ...was, failures: 0, lockedUntil: null }
+            : {
+                ...was,
+                pictures: what === 'qr' ? was.pictures : newPictures(d.random, was.pictures.length),
+                qrSecret: what === 'picture' ? was.qrSecret : newQrSecret(d.random),
+                version: was.version + 1,
+                issuedBy: person,
+                issuedAt: now,
+                failures: 0,
+                lockedUntil: null,
+              };
+        if (what !== 'unlock') await tx.sso.saveChildCredential(next);
+        await tx.sso.unlockChildCredential(input.tenantId, input.classId, input.personId, now);
         const page = await tx.sso.classSignIn(input.tenantId, input.classId);
         await audited(tx, ctx, now, input.tenantId, op, input.personId, [what]);
         const events = await emit(
@@ -725,7 +738,7 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
 
   bus.handle('iam.child_sign_in', async (input: { code: string; card?: string; pictures?: string[]; qr?: string }, ctx) => {
     const now = d.now();
-    let attempt: Parameters<TenancyTx['sso']['childSignIn']>[0];
+    let attempt: { code: string; card: string; pictures: readonly number[] } | { code: string; qrSecret: string };
     if (input.qr !== undefined && fromBase64(input.qr.replace(/-/g, '+').replace(/_/g, '/') + '==') !== null)
       attempt = { code: input.code, qrSecret: input.qr };
     else if (input.card !== undefined && input.pictures !== undefined) {
@@ -734,7 +747,7 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
       attempt = { code: input.code, card: input.card, pictures };
     } else return err(ssoRule('wrong_code'));
     const r = await d.transact(NOBODY, async tx => {
-      const out = await tx.sso.childSignIn(attempt, now);
+      const out = await tx.sso.childSignIn({ ...attempt, client: signInClientKey(ctx.client ?? '') }, now);
       if (out.status !== 'ok') return { out, events: [] as string[] };
       const events = await emit(
         tx,

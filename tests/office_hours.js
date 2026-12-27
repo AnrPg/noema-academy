@@ -180,6 +180,14 @@ const ok = (cond, what) => {
   ok(far?.days.find(x => x.date === '2027-03-01')?.slots.every(s => s.state === 'horizon'), 'beyond the horizon, slots show but are not bookable');
   ok(code(await call('comm.find_slots', { tenantId, staffId: 'u', date: '2027-01-13' }, 'a')) === 'state.not_found', 'no office hours: nothing to find');
 
+  // review S2-17: the school's timetable gives t a lesson of 2B on Monday 25th at 15:40–16:30 Athens time: that slot is busy
+  await store.transact('t', tx =>
+    tx.schedule.addMeeting({ id: 'mt_s217test1', tenantId, classId: c2b, slotId: 'ts_s217test1', day: '2027-01-25', startsAt: Date.UTC(2027, 0, 25, 13, 40), endsAt: Date.UTC(2027, 0, 25, 14, 30), teacherId: 't', resourceId: null, reservationId: null, status: 'active', cancelledBy: null, cancelledAt: null }),
+  );
+  const taught = data(await call('comm.find_slots', { tenantId, staffId: 't', date: '2027-01-25' }, 'a'))?.days.find(x => x.date === '2027-01-25');
+  ok(taught?.slots.map(x => x.state).join() === 'open,open,full', 'the slot during t’s timetabled lesson is not offered (full): office hours respect the timetable');
+  refused(await run('comm.book_slot', { tenantId, staffId: 't', startsAt: '2027-01-25T13:40:00.000Z', endsAt: '2027-01-25T14:00:00.000Z' }, 'a'), 'full', '… nor booked');
+
   /* 3 · booking: for oneself or a ward, the calendar, capacity, no double booking, the rules for minors */
   const book = (asker, input) => run('comm.book_slot', { tenantId, staffId: 't', ...input }, asker);
   const slot = (h, m, len = 20) => ({ startsAt: new Date(Date.UTC(2027, 0, 11, h, m)).toISOString(), endsAt: new Date(Date.UTC(2027, 0, 11, h, m + len)).toISOString() });
@@ -259,6 +267,10 @@ const ok = (cond, what) => {
   ok(gView?.audience === 'families' && gView.profile.bio === 'Maths is a game.' && gView.profile.contact === true && !('subjects' in gView.profile) && !('email' in gView.profile), 'the families see what is for the families: no subjects (school only), never an e-mail address unless switched on');
   ok(data(await call('tutor.get_public_profile', { tenantId, personId: 't' }, 'l'))?.profile.subjects?.[0] === 'Mathematics', 'a learner sees the school’s parts');
   ok(code(await call('tutor.get_public_profile', { tenantId, personId: 't', as: 'public' }, 'l')) === 'input.invalid', 'a preview is of one’s own profile');
+  // one's own (UI-4, the profile's screen): every part's level and value, the link and the revision; nobody else gets it
+  const ownView = data(await call('tutor.get_public_profile', { tenantId, personId: 't', as: 'public' }, 't'));
+  ok(ownView?.own?.revision === 2 && ownView.own.levels.bio === 'families' && ownView.own.levels.email === 'off' && ownView.own.values.bio === 'Maths is a game.' && ownView.own.link === data(second).link, 'one’s own profile answers its levels, values, link and revision');
+  ok(!('own' in (gView ?? {})), 'another reader gets no `own`');
   const anon = await call('tutor.get_public_profile', { token: data(second).link }, 'anonymous');
   ok(code(anon) === 'ok' && Object.keys(anon.value.data.profile).sort().join() === 'name,officeHours' && anon.value.data.profile.officeHours.windows[0].place === 'video' && !JSON.stringify(anon.value.data).includes('meet.example.org'), 'anyone with the link sees the public parts: the name and office hours (the kind of place, never the link)');
   ok(code(await call('tutor.get_public_profile', { token: 'pp_nothingnothing00000' }, 'anonymous')) === 'state.not_found', 'an unknown link shows nothing');

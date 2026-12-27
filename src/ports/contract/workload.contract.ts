@@ -277,6 +277,43 @@ export function workloadContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('l', tx => tx.workload.loadOf(TN, ['l'], T0 + 4 * DAY, T0 + 5 * DAY)), [], '[from, to)');
     });
 
+    test('a variant’s extra days keep the time of day on the tenant’s calendar, across a daylight-saving change (S2-21)', async () => {
+      const run = await school();
+      // due Friday 26 March 2027 at 18:00 in Athens (the tenant's country's zone); the clocks go forward on the 28th
+      const fri = Date.UTC(2027, 2, 26, 16);
+      await run('t', async tx => {
+        await tx.assign.create(assignment('as_wdst0001', C1, 't', fri));
+        await tx.assign.publish('as_wdst0001', T0 + 2);
+        await tx.assign.setVariant({
+          tenantId: TN,
+          classId: C1,
+          assignmentId: 'as_wdst0001',
+          learnerId: 'l',
+          items: null,
+          extraDays: 3,
+          setBy: 't',
+          setAt: T0 + 3,
+        });
+      });
+      const load = await run('l', tx => tx.workload.loadOf(TN, ['l'], fri, fri + 10 * DAY));
+      assert.deepEqual(
+        load.map(e => [e.assignmentId, new Date(e.dueAt).toISOString()]),
+        [['as_wdst0001', '2027-03-29T15:00:00.000Z']],
+        'Monday at 18:00 summer time, not 19:00',
+      );
+      const mine = await run('l', tx => tx.assign.publishedFor(TN, 'l', { since: Date.UTC(2027, 2, 29, 14, 30) }));
+      assert.deepEqual(
+        mine.map(a => a.id),
+        ['as_wdst0001'],
+        'still due after 16:30 UTC on the 29th',
+      );
+      assert.deepEqual(
+        await run('l', tx => tx.assign.publishedFor(TN, 'l', { since: Date.UTC(2027, 2, 29, 15, 30) })),
+        [],
+        'and no longer after 18:30',
+      );
+    });
+
     test('work published over a limit is recorded once, read by the class’s teachers and the managers', async () => {
       const run = await school();
       await run('t', async tx => {

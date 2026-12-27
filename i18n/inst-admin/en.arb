@@ -968,13 +968,29 @@
   "@inst.admin.retention.cat.lrs_statements": {
     "description": "A kind of record kept for a number of days (a field label): the log of the learning statements sent to the school's learning record store (LRS, xAPI), counted from when a statement was made."
   },
-  "inst.admin.retention.cat.wallet_offers": "Offers of credentials to a digital wallet (days)",
-  "@inst.admin.retention.cat.wallet_offers": {
-    "description": "A kind of record kept for a number of days (a field label): the offers of a credential to the holder's digital wallet (OID4VCI), with the wallet's key, counted from when the wallet took the offer or, if it never did, from when the offer expired."
+  "inst.admin.retention.cat.applications": "Declined or lapsed applications (days)",
+  "@inst.admin.retention.cat.applications": {
+    "description": "A kind of record kept for a number of days (a field label): applications declined or lapsed, counted from the decision."
   },
-  "inst.admin.retention.cat.lti_scores": "Grades sent to learning platforms (days)",
-  "@inst.admin.retention.cat.lti_scores": {
-    "description": "A kind of record kept for a number of days (a field label): the grades sent back to a learning platform (LTI AGS) once they were sent or failed for good, counted from their last change."
+  "inst.admin.retention.cat.roster_runs": "Roster imports and removed roster entries (days)",
+  "@inst.admin.retention.cat.roster_runs": {
+    "description": "A kind of record kept for a number of days (a field label): runs of a roster import with their changes, and what a source said about people it removed."
+  },
+  "inst.admin.retention.cat.messages": "Messages and announcements (days)",
+  "@inst.admin.retention.cat.messages": {
+    "description": "A kind of record kept for a number of days (a field label): messages of conversations and the school's announcements, counted from their sending."
+  },
+  "inst.admin.retention.cat.attendance": "Attendance marks and excuses (days)",
+  "@inst.admin.retention.cat.attendance": {
+    "description": "A kind of record kept for a number of days (a field label): attendance marks and absence excuses, counted from the lesson."
+  },
+  "inst.admin.retention.cat.live_answers": "Answers in live lessons (days)",
+  "@inst.admin.retention.cat.live_answers": {
+    "description": "A kind of record kept for a number of days (a field label): learners' answers to questions in a live lesson."
+  },
+  "inst.admin.retention.cat.office_bookings": "Office-hours bookings (days)",
+  "@inst.admin.retention.cat.office_bookings": {
+    "description": "A kind of record kept for a number of days (a field label): bookings of office hours, counted from their end."
   },
   "inst.admin.members.people": "People",
   "@inst.admin.members.people": {
@@ -1720,6 +1736,18 @@
   "@inst.admin.oversight.op.assign.draft_from_lesson": {
     "description": "What an assistant asks, in words: draft an assignment from a lesson."
   },
+  "inst.admin.oversight.op.comm.announce": "Send an announcement",
+  "@inst.admin.oversight.op.comm.announce": {
+    "description": "What an assistant asks, in words: send an announcement now (it waits for a person's approval)."
+  },
+  "inst.admin.oversight.op.comm.schedule_announcement": "Schedule an announcement",
+  "@inst.admin.oversight.op.comm.schedule_announcement": {
+    "description": "What an assistant asks, in words: schedule an announcement for later (it waits for a person's approval)."
+  },
+  "inst.admin.oversight.op.comm.send_message": "Send a message",
+  "@inst.admin.oversight.op.comm.send_message": {
+    "description": "What an assistant asks, in words: send a message in a conversation (it waits for a person's approval)."
+  },
   "inst.admin.oversight.op.iam.add_relation": "Link two people",
   "@inst.admin.oversight.op.iam.add_relation": {
     "description": "What an assistant asks, in words: link two people (teacher of, guardian of)."
@@ -1895,5 +1923,13 @@
   "inst.admin.terms.term.lessons": "Lessons (many)",
   "@inst.admin.terms.term.lessons": {
     "description": "Row label on Edit Ontology terms: the app's general word for \"lessons\", whose own word the institution may write."
+  },
+  "inst.admin.retention.cat.wallet_offers": "Offers of credentials to a digital wallet (days)",
+  "@inst.admin.retention.cat.wallet_offers": {
+    "description": "A kind of record kept for a number of days (a field label): the offers of a credential to the holder's digital wallet (OID4VCI), with the wallet's key, counted from when the wallet took the offer or, if it never did, from when the offer expired."
+  },
+  "inst.admin.retention.cat.lti_scores": "Grades sent to learning platforms (days)",
+  "@inst.admin.retention.cat.lti_scores": {
+    "description": "A kind of record kept for a number of days (a field label): the grades sent back to a learning platform (LTI AGS) once they were sent or failed for good, counted from their last change."
   }
 }

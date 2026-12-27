@@ -14,6 +14,7 @@ import { CLASS_ID_PATTERN } from '../../classroom.ts';
 import { LESSON_PLAN_ID_PATTERN } from '../../planning.ts';
 import { DAY_PATTERN, PERIOD_ID_PATTERN, UNIT_ID_PATTERN } from '../../school.ts';
 import {
+  COPY_PARTS,
   COURSE_COPY_ID_PATTERN,
   DUE_ADJUSTMENTS,
   LIBRARY_ITEM_ID_PATTERN,
@@ -22,6 +23,7 @@ import {
   NEVER_COPIED,
   VERSION_STATUSES,
 } from '../../school-library.ts';
+import { MISCONCEPTION_PATTERN } from '../../exam-diagnosis.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const UNIT_ID = str({ pattern: UNIT_ID_PATTERN });
@@ -114,11 +116,12 @@ const copyInput = obj(
     version: VERSION,
     toClassId: CLASS_ID,
     toTermId: TERM_ID,
+    parts: arr(oneOf([...COPY_PARTS]), { minItems: 1, maxItems: COPY_PARTS.length }),
   },
   ['tenantId', 'toClassId', 'toTermId'],
   {
     description:
-      'The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one).',
+      'The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one). parts: only these parts of the course (its plans, its Roadmaps, its assignments with their rubrics); all of them when absent.',
   },
 );
 const movedDue = obj({ title: str(), from: DAY, to: DAY, dueAt: WHEN, adjusted: oneOf([...DUE_ADJUSTMENTS]) }, ['title', 'to', 'dueAt']);
@@ -291,8 +294,10 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'library.search',
     context: 'C6',
+    // 1.1.0: misconception (phase-4 review round 2 S3-R2-06: "See suggested activities" in School-wide learning)
+    version: '1.1.0',
     summary:
-      'The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library.',
+      'The library’s published items the caller may use, newest change first, a page at a time: with a unit (or a class), those shared there and in every unit above it and the whole institution’s (inherited: shared above); with words, those whose title or summary holds them; by kind and subject. mine: the caller’s own items, published or not. For the institution’s staff; learners and guardians never see the library. With misconception (a code the exams’ diagnosis maps tag wrong options with): the published lesson plans that teach the outcomes of the items so tagged, in the exams whose map the caller may read, one page, no cursor.',
     audiences: [...READERS],
     input: obj(
       {
@@ -304,6 +309,7 @@ export const SCHOOL_LIBRARY_OPERATIONS: readonly OperationDescriptor[] = [
         subject: SUBJECT,
         mine: bool(),
         archived: bool(),
+        misconception: str({ pattern: MISCONCEPTION_PATTERN }),
         cursor: str({ minLength: 1, maxLength: 300 }),
         limit: int({ minimum: 1, maximum: L.maxSearch }),
       },

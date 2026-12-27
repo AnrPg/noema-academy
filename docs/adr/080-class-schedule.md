@@ -90,6 +90,14 @@ cross a change of summer time.
   i18n/inst-plan (`inst.plan.schedule.problem.<rule>`, five languages; a class is the tenant's own word `{classWord}`,
   ADR 073).
 
+### Review round 1 (S2-20)
+
+- **A held-back step is withheld by the learner's app alone, for now.** The server holds no step content, so there is
+  nothing for it to withhold: `plan.get_syllabus` marks the step closed and the app does not open it, and a client that
+  ignores `open: false` reaches only what it already has. When step content moves to the server, the operation that
+  serves it refuses a step whose release has not opened for a learner (as `heldBackRoadmaps` does for a whole Roadmap),
+  and tests/release_schedule.js gains that case in the same change.
+
 ## Consequences
 
 - No job runs at the opening time; a learner's app that asks a millisecond early sees the content closed, at the instant

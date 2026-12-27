@@ -5,7 +5,8 @@
  *  · A run adjusts the standing grade entries of one assessment — one category of one or more classes, of one assignment
  *    or dated in a span — one entry per learner, at least MIN_GROUP learners. The method is a Strategy
  *    (src/features/gradebook/domain/normalise.ts): z or T score, percentile, a curve, or IRT over the item responses of
- *    an exam (src/features/gradebook/domain/irt.ts, read through the ItemResponseSource port).
+ *    an exam (src/features/gradebook/domain/irt.ts, read through the ItemResponseSource port). IRT adjusts only grades
+ *    the exam's results wrote (the port's `entries`): a scope with any other grade is refused (irt_exam_scope).
  *  · Preview first: the same numbers, nothing kept. Applying keeps the run and each adjusted value apart from the entry:
  *    the raw grade never changes. At most one run in force adjusts an entry; reverting a run (with a reason) puts every
  *    entry back to its raw grade, and the run stays in the history.
@@ -171,6 +172,22 @@ export function handleNormalisationOperations(bus: OperationBus, d: Normalisatio
     if (input.method === 'irt') {
       const responses = await d.itemResponses.responses(tx, t, params.examId as string);
       if (responses === null) return err(notFound('exam', params.examId));
+      // IRT adjusts only the grades the exam's own results wrote (S2-02): every entry in scope is one of them
+      const linked = (await d.itemResponses.entries(tx, t, params.examId as string)) ?? new Set<string>();
+      const foreign = marks.filter(m => !linked.has(m.entryId)).map(m => m.entryId);
+      if (foreign.length)
+        return k.refuse(
+          tx,
+          ctx,
+          t,
+          op,
+          null,
+          'irt_exam_scope',
+          'These grades are not that exam’s results: IRT adjusts only the exam’s own grades.',
+          {
+            entries: foreign.slice(0, 50),
+          },
+        );
       if (responses.length > GL.maxResponses) return k.refuse(tx, ctx, t, op, null, 'params', 'Too many responses for one run.');
       if (!responses.length) return k.refuse(tx, ctx, t, op, null, 'irt_no_responses', 'The exam has no item responses yet.');
       const model = params.model as IrtModel;
@@ -189,7 +206,8 @@ export function handleNormalisationOperations(bus: OperationBus, d: Normalisatio
           min: MIN_GROUP,
         });
       adjusted = by.adjusted;
-      if (res.persons.size < (model === '2pl' ? 100 : 30)) warnings.push('small_sample');
+      // few learners, or few items (a short exam's estimates are rough even after the bias correction, S2-13)
+      if (res.persons.size < (model === '2pl' ? 100 : 30) || res.items.length < GL.fewIrtItems) warnings.push('small_sample');
       if (res.items.some(x => x.infit !== undefined && (x.infit < 0.5 || x.infit > 1.5))) warnings.push('item_misfit');
       if (by.skipped.length) warnings.push('skipped');
       irt = {
@@ -214,12 +232,16 @@ export function handleNormalisationOperations(bus: OperationBus, d: Normalisatio
       adjusted = a;
     }
     const adj = statsOf(adjusted.map(m => m.adjusted));
+    const clipped = adjusted.filter(m => m.clipped).length;
+    if (clipped) warnings.push('clipped');
     const summary: RunSummary = {
       n: marks.length,
       mean: round(raw.mean),
       sd: round(raw.sd),
+      adjustedN: adjusted.length,
       adjustedMean: round(adj.mean),
       adjustedSd: round(adj.sd),
+      clipped,
       ...(irt ? { irt } : {}),
       warnings,
     };
@@ -359,7 +381,9 @@ export function handleNormalisationOperations(bus: OperationBus, d: Normalisatio
       if ('error' in who) return err(who.error);
       if ('refused' in who) return who.refused;
       if (run.status !== 'active') return k.refuse(tx, ctx, input.tenantId, op, run.id, 'run_reverted', 'That run was reverted already.');
+      // the undo record is part of the high-risk audit trail: it says why (S2-14)
       const reason = (input.reason ?? '').trim();
+      if (!reason) return k.refuse(tx, ctx, input.tenantId, op, run.id, 'reason_missing', 'Say why this adjustment is undone.');
       if (!(await tx.grades.revertRun(input.tenantId, run.id, person, now, reason)))
         return k.refuse(tx, ctx, input.tenantId, op, run.id, 'run_reverted', 'That run was reverted already.');
       await audited(tx, ctx, now, input.tenantId, op, run.id, [run.method]);

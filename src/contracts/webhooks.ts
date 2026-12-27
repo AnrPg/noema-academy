@@ -6,6 +6,11 @@
  *
  *  · Only events that carry ids only and are not about a learner's learning can leave (WEBHOOK_EVENTS): what a tenant
  *    sees of a learner's learning goes through a share contract (ADR 024), never through a webhook.
+ *  · Default-deny (phase-4 review S1-02): an event leaves only when a reviewer marked its catalogue entry `webhook: true`;
+ *    a new event never does until then. The contexts and kinds below are never marked (webhooks.test.ts checks it).
+ *  · A marked event declares every field of its data in its catalogue schema (`additionalProperties: false`); only those
+ *    fields leave (webhookEvent), the memory outbox refuses an event that carries another, and a field that names a person
+ *    is allowed only where WEBHOOK_PERSON_FIELDS says why (phase-4 review S1-R2-01).
  *  · The body is Standard Webhooks' `{ type, timestamp, data }`, with the CloudEvent as data; `webhook-id` is the event's
  *    id, so a replay is recognisable as the same message.
  */
@@ -14,12 +19,14 @@ import { EVENT_CATALOG } from './events/cloudevents.ts';
 export const WEBHOOK_ID_PATTERN = '^wh_[A-Za-z0-9_-]{6,64}$';
 export const WEBHOOK_DELIVERY_ID_PATTERN = '^wd_[A-Za-z0-9_-]{6,80}$';
 /** contexts of a learner's learning (C13 learning log, C14 evidence, C15 the learner's model), of a person's rights
- *  (C21: consent records, erasure and export requests, which name the person exercising them), and of a teacher's own
- *  practice (C18 teacher development: rehearsals, runs, diagnoses, theirs alone, docs/adr/062, 063): never by webhook;
- *  a manager would learn when, how often and how far a named teacher practised (phase-3 review S1-04) */
-const CLOSED_CONTEXTS = new Set(['C13', 'C14', 'C15', 'C18', 'C21']);
-/** a person's own business */
-const PERSONAL = new Set([
+ *  (C21: consent records, erasure and export requests, which name the person exercising them), of a teacher's own
+ *  practice (C18 teacher development: rehearsals, runs, diagnoses, theirs alone, docs/adr/062, 063: a manager would learn
+ *  when, how often and how far a named teacher practised, phase-3 review S1-04) and of the agents (C16: wellbeing alerts
+ *  and their history, early warnings, proposals; docs/adr/091, 097, phase-4 review S1-02): never by webhook */
+export const WEBHOOK_CLOSED_CONTEXTS: ReadonlySet<string> = new Set(['C13', 'C14', 'C15', 'C16', 'C18', 'C21']);
+/** events of open contexts that never leave: a person's own business, and what names a learner or a child with their needs,
+ *  their presence, their answers or their marks (phase-4 review S1-02) */
+export const WEBHOOK_NEVER: ReadonlySet<string> = new Set([
   'NotificationPreferencesSet',
   'NotificationsRead',
   'NotificationDispatched',
@@ -27,10 +34,90 @@ const PERSONAL = new Set([
   'PushUnsubscribed',
   // a teacher's prediction for their class is theirs alone (docs/adr/064); the class names its teachers (S1-04)
   'ClassPredictionRecorded',
+  // the learners an exam's accommodations apply to (special needs, GDPR art. 9); an excused absence (often medical)
+  'AccommodationApplied',
+  'AbsenceExcused',
+  // a child's sign-in and their picture cards
+  'ChildSignedIn',
+  'ChildCredentialsIssued',
+  'ChildCredentialReset',
+  // a learner's appeal, their answers, marks and diagnosis, their oral, their anonymous evaluation
+  'AppealFiled',
+  'LiveAnswerSubmitted',
+  'CriterionMarked',
+  'OralStarted',
+  'ExamDiagnosisApproved',
+  'EvaluationSubmitted',
+  // who read a conversation, who booked an office hour, a learner's record changed, a learner's own what-if
+  'ConversationRead',
+  'SlotBooked',
+  'StudentRecordUpdated',
+  'WhatIfScenarioSaved',
+  // a named learner's own adjustments: an extension, their own version, an excusal (special needs or medical, as
+  // AccommodationApplied) (phase-4 review S1-R2-01)
+  'AssignmentVariantSet',
+  'ExtensionGranted',
+  // a minor and their family: a guardian asked for consent, a guardian linked, a relation (guardian_of, teacher_of) that
+  // names the learner (S1-R2-01)
+  'GuardianConsentRequested',
+  'GuardianLinked',
+  'RelationAdded',
+  'RelationRemoved',
+  // a person's own rights request and a learner's own portfolio export, as C21's (S1-R2-01)
+  'LearningExportRequested',
+  'PortfolioExportRequested',
+  // a named learner opening a tool, the outcome of a learner's appeal, a learner's transcript (S1-R2-01)
+  'LtiLaunched',
+  'AppealResolved',
+  'AppealUnderReview',
+  'TranscriptIssued',
+  // a report about one learner's learning, to the family or the client (C9, C12; S1-R2-01)
+  'ProgressReportCreated',
+  'ProgressReportUpdated',
+  'ReportTextDrafted',
+  'ProgressReportReviewed',
+  'ProgressReportPublished',
+  'ReportPreviewed',
+  'ReportSent',
 ]);
-/** The names of the events a webhook may subscribe to. */
+/** The fields of a marked event's data that name a person, and why each may leave (phase-4 review S1-R2-01, docs/adr/034):
+ *  `roster` — the school's own roster, the facts a student information system keeps (who is enrolled where, admitted,
+ *  graduated, a member, a role); `staff` — a member of staff named in their own work; `client` — a tutor's client in their
+ *  own books. Any other field that names a person keeps the event closed (webhooks.test.ts checks every marked schema). */
+export const WEBHOOK_PERSON_FIELDS: Readonly<Record<string, { readonly field: string; readonly why: 'roster' | 'staff' | 'client' }>> =
+  Object.freeze({
+    EnrolmentActivated: { field: 'personId', why: 'roster' },
+    EnrolmentArchived: { field: 'personId', why: 'roster' },
+    EnrolmentChanged: { field: 'personId', why: 'roster' },
+    EnrolmentDropped: { field: 'personId', why: 'roster' },
+    EnrolmentSuspended: { field: 'personId', why: 'roster' },
+    EnrolmentTransferred: { field: 'personId', why: 'roster' },
+    EnrolmentWithdrawn: { field: 'personId', why: 'roster' },
+    StudentGraduated: { field: 'personId', why: 'roster' },
+    ProgrammeAdmitted: { field: 'personId', why: 'roster' },
+    InvitationAccepted: { field: 'personId', why: 'roster' },
+    MembershipChanged: { field: 'personId', why: 'roster' },
+    RoleAssigned: { field: 'personId', why: 'roster' },
+    RoleRevoked: { field: 'personId', why: 'roster' },
+    AssistantAdded: { field: 'personId', why: 'staff' },
+    CoteacherAdded: { field: 'personId', why: 'staff' },
+    OfficeHoursPublished: { field: 'staffId', why: 'staff' },
+    ProfilePublished: { field: 'personId', why: 'staff' },
+    TutorAvailabilitySet: { field: 'tutorId', why: 'staff' },
+    BookingConfirmed: { field: 'clientId', why: 'client' },
+    ChargeRecorded: { field: 'clientId', why: 'client' },
+    ClientAdded: { field: 'clientId', why: 'client' },
+    ClientNoteAdded: { field: 'clientId', why: 'client' },
+    PaymentPending: { field: 'clientId', why: 'client' },
+    PaymentRecorded: { field: 'clientId', why: 'client' },
+    RefundRecorded: { field: 'clientId', why: 'client' },
+  });
+/** A field name that names a person (checked against WEBHOOK_PERSON_FIELDS). */
+export const PERSON_FIELD_RE =
+  /(person|learner|student|child|ward|minor|guardian|staff|tutor|client|member|marker|author|teacher|user)(Id|Ids)?$/i;
+/** The names of the events a webhook may subscribe to: those a reviewer marked (`webhook: true`). */
 export const WEBHOOK_EVENTS: readonly string[] = Object.freeze(
-  EVENT_CATALOG.filter(e => e.privacy === 'ids_only' && !CLOSED_CONTEXTS.has(e.context) && !PERSONAL.has(e.name))
+  EVENT_CATALOG.filter(e => e.webhook === true)
     .map(e => e.name)
     .sort(),
 );
@@ -77,6 +164,36 @@ export interface WebhookDelivery {
   /** the endpoint's last HTTP status (null: no answer) */
   readonly lastStatus: number | null;
   readonly createdAt: number;
+}
+
+/** The fields a marked event's data may carry: its catalogue schema's own properties (every marked event has one, with
+ *  `additionalProperties: false`; webhooks.test.ts). null: the event never leaves. */
+export function webhookFields(name: string): readonly string[] | null {
+  return WEBHOOK_SCHEMAS.get(name) ?? null;
+}
+const WEBHOOK_SCHEMAS: ReadonlyMap<string, readonly string[]> = new Map(
+  EVENT_CATALOG.filter(e => e.webhook === true && !WEBHOOK_NEVER.has(e.name) && !WEBHOOK_CLOSED_CONTEXTS.has(e.context)).map(e => [
+    e.name,
+    Object.keys((e.schema['properties'] as Record<string, unknown> | undefined) ?? {}),
+  ]),
+);
+const nameOfType = (type: string): string => /^noema\.[a-z]+\.([A-Za-z][A-Za-z0-9_]*)\.v[1-9][0-9]*$/.exec(type)?.[1] ?? type;
+
+/** The fields of a marked event's data that its schema does not declare ([]: none, or the event is not marked). The memory
+ *  outbox refuses such an event, so every test and gate that emits one fails (phase-4 review S1-R2-01). */
+export function undeclaredWebhookFields(e: { readonly type: string; readonly data: unknown }): string[] {
+  const fields = WEBHOOK_SCHEMAS.get(nameOfType(e.type));
+  if (!fields || !e.data || typeof e.data !== 'object') return [];
+  return Object.keys(e.data).filter(k => !fields.includes(k));
+}
+
+/** The event as it may leave by webhook: its data cut to the fields its schema declares (what an emitter adds later never
+ *  leaves until a reviewer declares it), or null when the event never leaves (phase-4 review S1-R2-01). */
+export function webhookEvent<E extends { readonly type: string; readonly data: unknown }>(e: E): E | null {
+  const fields = WEBHOOK_SCHEMAS.get(nameOfType(e.type));
+  if (!fields) return null;
+  const data = e.data && typeof e.data === 'object' ? (e.data as Record<string, unknown>) : {};
+  return { ...e, data: Object.fromEntries(fields.filter(k => k in data).map(k => [k, data[k]])) };
 }
 
 /** The body a webhook carries (Standard Webhooks' payload), as text: signed as sent. */

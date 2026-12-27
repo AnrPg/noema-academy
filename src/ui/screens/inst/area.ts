@@ -19,7 +19,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from 'li
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { ROLES, type Role } from '../../../contracts/tenancy.ts';
 import { icon } from '../../kit/icons.ts';
-import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, INST_CSS, InstScreen } from './kit.ts';
+import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, instWords, INST_CSS, InstScreen } from './kit.ts';
 import {
   groupOf,
   sectionOf,
@@ -73,6 +73,8 @@ export interface AreaSpaceTab {
   /** a line icon of the frame's art */
   readonly icon: string;
   readonly label: string;
+  /** a shorter name for the narrow foot bar (phase-4 review S3-15) */
+  readonly short?: string;
   readonly title: string;
   readonly badge?: number;
 }
@@ -114,7 +116,29 @@ export function navOf(reg: InstRegistry, entries: readonly InstScreenDef[], here
   return null;
 }
 
+/** the last input of the page was a key (Tab, Enter …), not a pointer (phase-4 review S3-30) */
+let keyboardLast = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (!e.altKey && !e.ctrlKey && !e.metaKey) keyboardLast = true;
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardLast = false;
+    },
+    true,
+  );
+}
+
 const AREA_CSS = css`
+  .ia-area .ia-outlet h1.ia-quiet:focus {
+    outline: none;
+  }
   .ia-area {
     display: grid;
     gap: 14px;
@@ -231,6 +255,11 @@ const AREA_CSS = css`
       inset-inline-end: 4px;
     }
   }
+  /* the frame's still landscape stays out of the area's work screens: it showed through under the tables, the cards and
+     the notes of the reports, Learning and the calendar (phase-4 review round 2 S3-R2-16) */
+  body:has(noema-inst-area) .ns-land {
+    display: none;
+  }
   .ia-area nav.ia-subgrouped {
     display: flex;
     flex-wrap: wrap;
@@ -251,6 +280,19 @@ const AREA_CSS = css`
     color: var(--ink, #1f2330);
     font: inherit;
     font-size: 0.9rem;
+  }
+  .ia-area select.ia-subpick {
+    display: none;
+  }
+  @media (max-width: 759px) {
+    .ia-area nav.ia-subgrouped > select.ia-subgroup:not(.ia-subpick),
+    .ia-area nav.ia-subgrouped > ul {
+      display: none;
+    }
+    .ia-area nav.ia-subgrouped > select.ia-subpick {
+      display: block;
+      flex: 1 1 100%;
+    }
   }
   .ia-area nav.ia-sub a[aria-current='page'] {
     background: var(--acc-soft, #efebff);
@@ -344,6 +386,8 @@ export class NoemaInstArea extends InstScreen {
   #people = new Map<string, InstPeople>();
   /** has a one-tutor practice a class (per person and tenant): R2-S3-14 */
   #hasClass = new Map<string, boolean | 'asking'>();
+  /** the answers of the nav entries' own asks (InstScreenDef.shows), by person, tenant and screen */
+  #shows = new Map<string, boolean | 'asking'>();
   /** per person and tenant: is the institution's setup done (org.get_setup), so "Get started" leaves the nav */
   #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
@@ -556,6 +600,16 @@ export class NoemaInstArea extends InstScreen {
   #focusHeading(h = this.querySelector<HTMLElement>('.ia-outlet h1')): void {
     if (!h) return;
     if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    // phase-4 review S3-30: the ring shows only when the move came from the keyboard (a screen reader still hears the
+    // heading); after a pointer, a link or the address bar the heading takes the focus quietly
+    h.classList.toggle('ia-quiet', !keyboardLast);
+    h.addEventListener(
+      'blur',
+      () => {
+        h.classList.remove('ia-quiet');
+      },
+      { once: true },
+    );
     h.focus();
   }
 
@@ -564,7 +618,13 @@ export class NoemaInstArea extends InstScreen {
     this.#terms.clear();
     this.#told = '';
     this.requestUpdate();
+    this.#redrawScreen();
   };
+
+  /** the open screen draws again (its words changed: the institution's own words arrived or were saved) */
+  #redrawScreen(): void {
+    (this.#screen?.el as (Mounted & { requestUpdate?: () => void }) | undefined)?.requestUpdate?.();
+  }
 
   /** the institution's own words of a tenant (read once per person and tenant; until then and on a failure: none) */
   #own(tenant: InstTenant): readonly TermOverride[] {
@@ -578,7 +638,10 @@ export class NoemaInstArea extends InstScreen {
     d.ops.orgGetSettings({ tenantId: tenant.id }).then(
       r => {
         this.#terms.set(k, r.terms);
-        if (r.terms.length) this.requestUpdate();
+        if (r.terms.length) {
+          this.requestUpdate();
+          this.#redrawScreen();
+        }
       },
       () => {
         this.#terms.set(k, []); // the kind's words
@@ -607,6 +670,9 @@ export class NoemaInstArea extends InstScreen {
   ): void {
     const d = this.deps,
       kind = spaceKindOf(ctx.tenant);
+    // the kind of space and its open section, for the gates' checks (phase-4 review S3-10)
+    if (kind) this.dataset['space'] = kind;
+    this.dataset['section'] = cur ? 'inst:' + cur.def.key : '';
     if (!d?.space || !kind) return;
     const reg = d.registry;
     const all = (x: SpaceSection): readonly InstScreenDef[] => (x.subs.length ? x.subs : [x.first]);
@@ -618,12 +684,22 @@ export class NoemaInstArea extends InstScreen {
       tabs: sections.map(x => {
         const label = this.sectionName(x.def, ctx.tenant);
         const n = count(all(x));
-        return { key: 'inst:' + x.def.key, href: reg.href(x.first.id), icon: x.def.icon, label, title: label, ...(n ? { badge: n } : {}) };
+        return {
+          key: 'inst:' + x.def.key,
+          href: reg.href(x.first.id),
+          icon: x.def.icon,
+          label,
+          ...(x.def.short ? { short: this.t(x.def.short) } : {}),
+          title: label,
+          ...(n ? { badge: n } : {}),
+        };
       }),
       tab: cur ? 'inst:' + cur.def.key : null,
       tenants,
     };
-    const key = JSON.stringify(space);
+    // told again on every move, even inside one section: the door guessed the section from the address before the
+    // area drew, and only this answer corrects a wrong guess (S3-01)
+    const key = JSON.stringify(space) + '|' + this.hash;
     if (key === this.#told) return;
     this.#told = key;
     queueMicrotask(() => d.space?.(space));
@@ -645,6 +721,7 @@ export class NoemaInstArea extends InstScreen {
       this.#loadedFor = d;
       this.#people.clear();
       this.#hasClass.clear();
+      this.#shows.clear();
       this.#setupDone.clear();
       this.#terms.clear();
       this.#told = '';
@@ -814,7 +891,7 @@ export class NoemaInstArea extends InstScreen {
       person,
       params: m?.params ?? {},
       query: m?.query ?? {},
-      ...(m ? { title: m.screen.title } : {}),
+      ...(m ? { title: m.screen.title, screen: m.screen.id } : {}),
       can: (...roles) => roles.some(r => tenant.roles.includes(r)),
       href: (id, params, query) => reg.href(id, params, query),
       go: h => {
@@ -829,16 +906,40 @@ export class NoemaInstArea extends InstScreen {
         void this.switchTo(id);
       },
       refresh: id => this.reload(id),
+      term: t => this.term(t, tenant),
     };
   }
 
   /**
-   * the nav of a one-tutor practice (kind `tutor`, R2-S3-14): its assignments and grades are shown once it has a class
+   * the nav of a one-tutor practice (kind `tutor`, R2-S3-14): its assignments, exams and grades are shown once it has a class
    * (class.list_spaces answers one), and its classes to a learner or a guardian only then; the tutor always sees Classes,
    * where a group's first class is made. Until the answer is in, those entries wait; a failed read shows them all.
+   * Phase 4: the homework load (area "load") is shown with the assignments.
    */
   #visible(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
-    return this.#practice(ctx, this.#setup(ctx, entries, here));
+    return this.#asked(ctx, this.#practice(ctx, this.#setup(ctx, entries, here)), here);
+  }
+
+  /** the entries whose own ask (InstScreenDef.shows) answered true, or that have none; the one open now stays */
+  #asked(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
+    return entries.filter(e => {
+      if (!e.shows || e.id === here) return true;
+      const k = ctx.person + '|' + ctx.tenant.id + '|' + e.id;
+      const v = this.#shows.get(k);
+      if (v === undefined) {
+        this.#shows.set(k, 'asking');
+        e.shows(ctx).then(
+          yes => {
+            this.#shows.set(k, yes);
+            if (yes) this.requestUpdate();
+          },
+          () => {
+            this.#shows.set(k, false);
+          },
+        );
+      }
+      return v === true;
+    });
   }
 
   /**
@@ -883,7 +984,17 @@ export class NoemaInstArea extends InstScreen {
     }
     if (has === true) return entries;
     const staff = ctx.can('owner', 'admin', 'teacher');
-    return entries.filter(e => !(e.area === 'assign' || e.area === 'grades' || (e.area === 'class' && !staff)));
+    // a learner's course screens (their timetable, phase 4) are of classes too
+    return entries.filter(
+      e =>
+        !(
+          e.area === 'assign' ||
+          e.area === 'load' ||
+          e.area === 'exam' ||
+          e.area === 'grades' ||
+          ((e.area === 'class' || e.area === 'course') && !staff)
+        ),
+    );
   }
 
   /** no membership yet: the invitation's code field (the way in) */
@@ -979,8 +1090,11 @@ export class NoemaInstArea extends InstScreen {
     }
     const ctx = this.#context(d, ops, person, tenant, L.tenants);
     const entries = this.#visible(ctx, reg.nav(tenant.roles, tenant.kind), here?.id);
-    const badgeKey = tenant.id + '|' + person;
-    if (badgeKey !== this.#badgeKey && entries.some(e => e.nav?.badge)) {
+    // the badged entries are part of the key: an area piece that arrives later (or an entry shown once its data is in)
+    // brings its own badge, which a key of tenant and person alone never asked for
+    const badged = entries.filter(e => e.nav?.badge).map(e => e.id);
+    const badgeKey = tenant.id + '|' + person + '|' + badged.join(',');
+    if (badgeKey !== this.#badgeKey && badged.length) {
       this.#badgeKey = badgeKey;
       this.#badgeAsk = { ctx, entries };
     }
@@ -1027,18 +1141,49 @@ export class NoemaInstArea extends InstScreen {
               .map(g => html`<option value=${g.key} ?selected=${g === groupAt}>${this.t(g.label)}</option>`)}
           </select>`
       : nothing;
+    // the sub-tabs' names in the institution's own words ("Homerooms", phase-4 review round 2 S3-R2-09)
+    const named = instWords(this.i18n, ctx);
+    // phase-4 review round 2 S3-R2-11: a phone has one picker of every page of the section, in its groups (one row), in
+    // place of the group's picker and its links (three rows at 390 px)
+    const pagePick = groups
+      ? html`<label class="ia-vh" for="ia-subpick">${this.t('inst.space.group.page')}</label
+          ><select
+            id="ia-subpick"
+            class="ia-subgroup ia-subpick"
+            @change=${(e: Event) => {
+              const to = cur.subs.find(x => x.id === (e.target as HTMLSelectElement).value);
+              if (to) ctx.go(reg.href(to.id));
+            }}
+          >
+            ${groups
+              .filter(g => cur.subs.some(x => groupOf(groups, x) === g))
+              .map(
+                g =>
+                  html`<optgroup label=${this.t(g.label)}>
+                    ${cur.subs
+                      .filter(x => groupOf(groups, x) === g)
+                      .map(
+                        e =>
+                          html`<option value=${e.id} ?selected=${e === subAt}>
+                            ${this.t(e.nav?.tab ?? e.nav?.label ?? e.title, named)}
+                          </option>`,
+                      )}
+                  </optgroup>`,
+              )}
+          </select>`
+      : nothing;
     const sub =
       cur && cur.subs.length > 1
         ? html`<nav
             class=${'ia-sub' + (groups ? ' ia-subgrouped' : '') + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '')}
             aria-label=${this.sectionName(cur.def, tenant)}
           >
-            ${groupPick}
+            ${groupPick}${pagePick}
             <ul>
               ${shown.map(e => {
                 const tab = cur.def.tabs?.[e.id];
-                const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title);
-                const short = tab?.short ? this.t(tab.short) : '';
+                const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title, named);
+                const short = tab?.short ? this.t(tab.short, named) : '';
                 // a phone: the icon over the short name; the full name stays the link's name (S3R3-13). A short name that
                 // is not a word of the full one («Практика» for «Тренировка») is said too: what is seen is in the name
                 // (WCAG 2.5.3 Label in Name)

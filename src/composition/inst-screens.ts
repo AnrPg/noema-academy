@@ -14,6 +14,11 @@ import { CATALOG_SCREENS } from '../features/pedagogy/ui/inst.ts';
 import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
 import { SCHOOL_SCREENS } from '../features/org/ui/school-inst.ts';
 import { ENROL_SCREENS } from '../features/enrolment/ui/inst.ts';
+import { COURSE_SCREENS } from '../features/classroom/ui/course/inst.ts';
+import { COMM_SCREENS } from '../features/communication/ui/inst-comm.ts';
+import { LOAD_SCREENS } from '../features/assignments/ui/inst-load.ts';
+import { EXAM_SCREENS } from '../features/assessment/ui/inst.ts';
+import { REPORTS_SCREENS } from '../features/analytics/ui/inst.ts';
 import { PROG_SCREENS } from '../features/enrolment/ui/prog-inst.ts';
 import { LMS_SCREENS } from '../features/integrations/ui/inst.ts';
 import { GRAD_SCREENS } from '../features/credentials/ui/grad-inst.ts';
@@ -33,6 +38,11 @@ export const INST_MODULES = [
   TRAINING_SCREENS,
   SCHOOL_SCREENS,
   ENROL_SCREENS,
+  COURSE_SCREENS,
+  COMM_SCREENS,
+  LOAD_SCREENS,
+  EXAM_SCREENS,
+  REPORTS_SCREENS,
   PROG_SCREENS,
   LMS_SCREENS,
   GRAD_SCREENS,

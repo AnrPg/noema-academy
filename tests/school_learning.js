@@ -8,7 +8,8 @@
 // a unit whose learners all have one teacher is held back (no teacher is ranked through it), a unit whose learners
 // differ from a unit shown by one to four is held back (differencing); a class unit has coverage only, never results;
 // no learner's or teacher's id is in any answer. The three views (coverage A, heat map B, trend C), the tenant's switch
-// `programme_learning`, the refresh asked for, and the words of every refusal rule in five languages.
+// `programme_learning`, the refresh asked for, and the words of every refusal rule in five languages. Phase-4 review S3-04:
+// the misconceptions that persist (approved diagnoses only, one teacher held back) and the policies in force with the change.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -230,10 +231,36 @@ const ok = (cond, what) => {
     learnerId,
     status,
     finalisedAt: Date.UTC(2027, 1, 12, 9),
-    outcomes: [{ outcomeId: 'lo_one00001', state: 'not_yet' }],
+    outcomes: [{ outcomeId: 'lo_one00001', state: 'not_yet', misconceptions: [] }],
   });
   t.examDiagnoses.set(`${tenantId}\u0000ex_maths001\u0000lrn_a1`, dx('lrn_a1', 'approved'));
   t.examDiagnoses.set(`${tenantId}\u0000ex_maths001\u0000lrn_a2`, dx('lrn_a2', 'draft'));
+  // the misconceptions that persist (phase-4 review S3-04): a quiz of maths' six learners shows "heavier_faster", a later
+  // one still shows it for four of them; science's six (one teacher) show "used_up"; a draft never counts
+  const mis = (examId, learnerId, classId, at, codes, status = 'approved') =>
+    t.examDiagnoses.set(`${tenantId}\u0000${examId}\u0000${learnerId}`, {
+      id: `dx_${examId}_${learnerId}`,
+      tenantId,
+      examId,
+      classId,
+      learnerId,
+      status,
+      finalisedAt: at,
+      outcomes: [
+        {
+          outcomeId: 'lo_three0001',
+          state: 'no_evidence',
+          misconceptions: codes.map(m => ({ misconception: m, subtype: null, families: 2, support: 'moderate', positions: [1] })),
+        },
+      ],
+    });
+  for (const k of ['A', 'B'])
+    for (const [i, l] of learnersOf[k].entries()) {
+      mis('ex_quiz00001', l, classOf[k], Date.UTC(2027, 1, 8, 9), ['heavier_faster']);
+      mis('ex_quiz00002', l, classOf[k], Date.UTC(2027, 1, 15, 9), i === 0 ? [] : ['heavier_faster']);
+    }
+  for (const l of learnersOf.C) mis('ex_quiz00003', l, classOf.C, Date.UTC(2027, 1, 8, 9), ['used_up']);
+  mis('ex_quiz00004', learnersOf.A[0], classOf.A, Date.UTC(2027, 1, 16, 9), ['used_up'], 'draft');
 
   /* before the worker ran: pending */
   const get = (input, asker) => run('report.get_programme_learning', { tenantId, ...input }, asker);
@@ -292,7 +319,7 @@ const ok = (cond, what) => {
     clsCov.outcomes?.every(o => o.result === undefined && !o.gaps.includes('low_mastery')),
     'a class unit’s coverage carries no result',
   );
-  for (const view of ['heatmap', 'trend'])
+  for (const view of ['heatmap', 'trend', 'policies'])
     ok(why(await get({ unitId: unitOf.A, view }, 'o')) === 'class_unit', `a class unit has no ${view}`);
 
   /* B — heat map: the unit and the units right below it (no class), outcomes as columns */
@@ -316,8 +343,64 @@ const ok = (cond, what) => {
     'trend: evidence only grows over the weeks',
   );
 
+  /* the owner's B: the misconceptions that persist (S3-04) */
+  const mc = data(await get({ unitId: maths, view: 'misconceptions' }, 'o'));
+  const hf = mc.misconceptions?.find(m => m.code === 'heavier_faster');
+  ok(
+    hf &&
+      hf.classes === 2 &&
+      hf.ofClasses === 2 &&
+      hf.seen === 6 &&
+      hf.stillFew === true &&
+      hf.still === undefined &&
+      hf.stillShare === undefined,
+    'misconceptions: seen in both maths classes by six learners; four still after the second quiz, shown as fewer than five (S2-R2-09)',
+  );
+  ok(!mc.misconceptions?.some(m => m.code === 'used_up'), 'a draft diagnosis counts for nothing');
+  const sci = data(await get({ unitId: science, view: 'misconceptions' }, 'o'));
+  ok(
+    sci.misconceptions?.find(m => m.code === 'used_up')?.hidden === 'one_teacher',
+    'science: one teacher’s classes, held back with the reason only',
+  );
+  ok(why(await get({ unitId: unitOf.A, view: 'misconceptions' }, 'o')) === 'class_unit', 'a class unit has no misconceptions');
+  ok(code(await get({ unitId: maths, view: 'misconceptions' }, 'hd')) === 'ok', 'the head of maths reads them');
+  ok(code(await get({ unitId: maths, view: 'misconceptions' }, 'tch_one')) !== 'ok', 'a teacher without the role reads none');
+
+  /* the owner's C, third tab: the policies in force and the change while each was (S3-04) */
+  const pol = data(await get({ unitId: maths, view: 'policies' }, 'o'));
+  ok(
+    pol.policies?.length === 1 && pol.policies[0].policy === 'catalogue-defaults' && pol.policies[0].weeks === pol.run.weeks,
+    'policies: no published policy, the catalogue’s defaults the whole window',
+  );
+  ok(
+    typeof pol.policies?.[0]?.change === 'number' || pol.policies?.[0]?.hidden,
+    'policies: a change of the share mastered, or why it is held back',
+  );
+  // review S2-R2-12: a policy published after the run's window (an hour after it was worked out, inside the last week's
+  // seven days) is not in force in it: the last week ends with the window
+  const after = Date.parse(pol.run.computedAt) + 3_600_000;
+  await store.transact('o', tx =>
+    tx.policy.publish({
+      tenantId,
+      id: 'late@1.0.0',
+      name: 'late',
+      version: '1.0.0',
+      release: 'r',
+      bindings: [],
+      coverage: { bound: 0, pending: 0, total: 0 },
+      complete: true,
+      publishedBy: 'o',
+      publishedAt: after,
+    }),
+  );
+  const pol2 = data(await get({ unitId: maths, view: 'policies' }, 'o'));
+  ok(
+    pol2.policies?.length === 1 && pol2.policies[0].policy === 'catalogue-defaults',
+    'policies: one published after the window is not in force in its last week (S2-R2-12)',
+  );
+
   /* no individual and no teacher in any answer */
-  const answers = JSON.stringify([cov, mathsLo1, hm, tr, clsCov]);
+  const answers = JSON.stringify([cov, mathsLo1, hm, tr, clsCov, mc, sci, pol]);
   ok(!ALL.some(p => answers.includes(p)) && !TEACHERS.some(p => answers.includes(p)), 'no learner’s and no teacher’s id in any answer');
 
   /* readers */
@@ -353,7 +436,12 @@ const ok = (cond, what) => {
   const cal = data(
     await run(
       'org.define_calendar',
-      { tenantId, unitId: root, revision: 0, periods: [{ kind: 'term', name: 'Spring term', startsOn: '2027-01-11', endsOn: '2027-06-30' }] },
+      {
+        tenantId,
+        unitId: root,
+        revision: 0,
+        periods: [{ kind: 'term', name: 'Spring term', startsOn: '2027-01-11', endsOn: '2027-06-30' }],
+      },
       'o',
     ),
   );
@@ -361,7 +449,10 @@ const ok = (cond, what) => {
   ok(!!termId && REPORT_KINDS.includes(PROGRAMME_REPORT.id), 'S1-REP lists this report as a tab; the school has a term');
   const tab = await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'o');
   const table = data(tab).report;
-  ok(code(tab) === 'ok' && table?.kind === 'programme_learning' && table.rows[0]?.level === 'school', 'o keeps the tab of the whole school');
+  ok(
+    code(tab) === 'ok' && table?.kind === 'programme_learning' && table.rows[0]?.level === 'school',
+    'o keeps the tab of the whole school',
+  );
   const mathsRow = table?.rows.find(r => r.id === maths);
   const mathsAll = mathsLo1.all;
   ok(
@@ -369,22 +460,43 @@ const ok = (cond, what) => {
     'the department’s row: the school’s outcomes and its learners as the worker kept them',
   );
   ok(table?.rows.find(r => r.id === science)?.suppressed.includes('mastered'), 'a unit the worker held back is suppressed in the tab');
-  ok(!table?.rows.some(r => r.level === 'class') && table?.rows.filter(r => r.id === root).length === 0, 'no class row, the root once (as the school)');
+  ok(
+    !table?.rows.some(r => r.level === 'class') && table?.rows.filter(r => r.id === root).length === 0,
+    'no class row, the root once (as the school)',
+  );
   ok(
     (table?.rows ?? []).every(r => r.cells.learners === null || r.cells.learners >= 5),
     'every number about learners stands on at least five',
   );
   ok(data(await get({}, 'o')).run?.refreshAsked === true, 'refreshing the tab asks the worker for its next run');
-  ok(code(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, unitId: maths, termId }, 'hd')) === 'ok', 'the head keeps their department’s');
-  ok(why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, unitId: upper, termId }, 'hd')) === 'not_allowed', 'not the section above');
-  ok(why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'tch_one')) === 'not_allowed', 'a teacher keeps none');
+  ok(
+    code(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, unitId: maths, termId }, 'hd')) === 'ok',
+    'the head keeps their department’s',
+  );
+  ok(
+    why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, unitId: upper, termId }, 'hd')) === 'not_allowed',
+    'not the section above',
+  );
+  ok(
+    why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'tch_one')) === 'not_allowed',
+    'a teacher keeps none',
+  );
   const exp = await run('integ.export_report', { tenantId, report: PROGRAMME_REPORT.id, termId, format: 'csv' }, 'o');
-  ok(code(exp) === 'ok' && data(exp).receipt?.snapshotId === data(tab).snapshot?.id && data(exp).receipt?.rows > 0, 'exported from the kept tab, with a receipt');
+  ok(
+    code(exp) === 'ok' && data(exp).receipt?.snapshotId === data(tab).snapshot?.id && data(exp).receipt?.rows > 0,
+    'exported from the kept tab, with a receipt',
+  );
   ok(data(await run('integ.get_export', { tenantId, exportId: data(exp).receipt?.id }, 'o')).same === true, 'made again: the same');
   const tabText = JSON.stringify([table, data(exp).content]);
-  ok(!ALL.some(p => tabText.includes(p)) && !TEACHERS.some(p => tabText.includes(p)), 'no learner’s and no teacher’s id in the tab or its export');
+  ok(
+    !ALL.some(p => tabText.includes(p)) && !TEACHERS.some(p => tabText.includes(p)),
+    'no learner’s and no teacher’s id in the tab or its export',
+  );
   await run('org.set_feature', { tenantId, feature: 'programme_learning', enabled: false }, 'o');
-  ok(why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'o')) === 'switched_off', 'the tab follows this switch');
+  ok(
+    why(await run('report.refresh', { tenantId, kind: PROGRAMME_REPORT.id, termId }, 'o')) === 'switched_off',
+    'the tab follows this switch',
+  );
   await run('org.set_feature', { tenantId, feature: 'programme_learning', enabled: true }, 'o');
 
   /* the switch */

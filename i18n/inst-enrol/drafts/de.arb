@@ -95,7 +95,7 @@
   "inst.enrol.problem.already_completed": "Du hast {courseWord} schon abgeschlossen.",
   "inst.enrol.problem.prerequisite_missing": "Schließe zuerst {courses} ab: {courseWord} baut darauf auf.",
   "inst.enrol.problem.ects_over_limit": "Damit kämst du in diesem Semester auf {ects} ECTS; höchstens {limit} sind erlaubt.",
-  "inst.enrol.problem.section_full": "{classWord} ist voll: wähl eine andere oder frag das Sekretariat.",
+  "inst.enrol.problem.section_full": "Kein Platz mehr ({classWord}): wähl etwas anderes oder frag das Sekretariat.",
   "inst.enrol.problem.not_registered": "Diese Anmeldung ist schon beendet: es gibt nichts abzumelden.",
   "inst.enrol.problem.code_taken": "Der Code {code} ist schon vergeben: wähl einen anderen.",
   "inst.enrol.problem.course_unknown": "So ein {courseWord} gibt es hier nicht: {courses}.",

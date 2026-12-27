@@ -12,9 +12,10 @@
  */
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import { readBody, type BodyBudget } from './body.ts';
+import { CLIENT_PEER_HEADER } from './client-address.ts';
 
 /** the header the Node server sets from the socket (an incoming one is dropped first) */
-export const PEER_HEADER = 'x-noema-peer';
+export const PEER_HEADER = CLIENT_PEER_HEADER;
 /** every caller with no token shares one budget share, as on the HTTP API */
 const ANONYMOUS_KEY = 'anonymous';
 

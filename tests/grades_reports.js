@@ -425,6 +425,9 @@ const ok = (cond, what) => {
   await store.transact('t', async tx => {
     const at = now - 10 * DAY;
     const tag = { tenantId, examId: EXM, classId: c3b, unitId: null };
+    // the grade each script's release wrote: the learner's exam entry (S2-02 ties IRT to them)
+    const examEntries = new Map();
+    for (const p of L) examEntries.set(p, (await tx.gradebook.entries(c3b, p)).filter(e => e.category === 'exam').map(e => e.id));
     await tx.exams.createExam(
       {
         id: EXM,
@@ -523,7 +526,7 @@ const ok = (cond, what) => {
           total,
           max: 16,
           comparable: true,
-          entries: [],
+          entries: examEntries.get(p),
           releasedAt: at,
           appealUntil: at + 10 * DAY,
           updatedBy: 't',
@@ -570,6 +573,15 @@ const ok = (cond, what) => {
       data(irtRun).summary.irt.converged === true,
     'IRT runs on S1-MARK’s released item scores: six right-or-wrong items and an open one in half points, six learners',
   );
+  // review S2-02: IRT adjusts only the grades that exam's results wrote — not the tests of another span
+  const testsScope = { classIds: [c3b], category: 'tests', from: iso(now - 6 * DAY), to: iso(now - 3 * DAY) };
+  const foreign = await run('grade.preview_normalisation', { tenantId, scope: testsScope, method: 'irt', params: { model: 'rasch', examId: EXM } }, 't');
+  refused(foreign, 'irt_exam_scope', 'IRT over the term exam cannot adjust the tests of another week');
+  ok(!foreign.ok && foreign.error.params.entries.length === 6, '… naming the six grades that are not the exam’s');
+  ok(data(irtRun)?.summary?.adjustedN === 6 && data(irtRun).summary.n === 6, 'the summary counts the grades adjusted beside those in scope (adjustedN)');
+  // review S2-15: a wide spread holds grades at 0 or full marks, and the run says how many
+  const wide = data(await call('grade.preview_normalisation', { tenantId, scope, method: 'z', params: { spread: 5000 } }, 't'));
+  ok(wide?.summary?.clipped > 0 && wide.summary.warnings.includes('clipped'), `a z score with a spread of 5 000: ${String(wide?.summary?.clipped)} grades clipped, and a warning`);
   const prev = data(await call('grade.preview_normalisation', { tenantId, scope, method: 't' }, 't'));
   ok(
     prev?.marks.length === 6 &&
@@ -612,12 +624,14 @@ const ok = (cond, what) => {
     'the runs’ history, ranking no teacher',
   );
   ok(code(await call('grade.get_normalisation', { tenantId, runId }, 'l1')) === 'state.not_found', 'a learner reads no run');
+  ok(code(await run('grade.revert_normalisation', { tenantId, runId }, 't')) === 'input.invalid', 'undone only with a reason (S2-14)');
+  ok(code(await run('grade.revert_normalisation', { tenantId, runId, reason: '   ' }, 't')) === 'input.invalid', '… one that says something');
   const back = await run('grade.revert_normalisation', { tenantId, runId, reason: 'Wrong exam' }, 't');
   ok(
     code(back) === 'ok' && data(back).run.status === 'reverted' && data(back).run.revertReason === 'Wrong exam',
     'undone, with a reason (NormalisationReverted)',
   );
-  refused(await run('grade.revert_normalisation', { tenantId, runId }, 't'), 'run_reverted', 'undone once');
+  refused(await run('grade.revert_normalisation', { tenantId, runId, reason: 'Again' }, 't'), 'run_reverted', 'undone once');
   const book2 = data(await call('grade.get_gradebook', cls, 't'));
   ok(
     book2?.learners.every(l => l.entries.every(e => e.adjusted === undefined) && l.adjustedFinal === undefined),

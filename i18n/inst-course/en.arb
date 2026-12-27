@@ -1,0 +1,1095 @@
+{
+  "@@locale": "en",
+  "inst.course.nav.class": "Course pages",
+  "@inst.course.nav.class": {
+    "description": "Accessible name of the row of links to a class’s course screens on its page."
+  },
+  "inst.course.lib.title": "School library",
+  "@inst.course.lib.title": {
+    "description": "Title of the school library screen."
+  },
+  "inst.course.lib.tile": "{n, plural, =0 {School library} one {Library version for you to approve} other {Library versions for you to approve}}",
+  "@inst.course.lib.tile": {
+    "description": "The library’s tile on the Teaching page, under the number of versions waiting for the person’s decision (none: the tile shows its icon and the library’s name)."
+  },
+  "inst.course.lib.tip": "Material your school shares for teaching. You send a version for approval; someone who approves in your department approves it or sends it back with a note; approved versions are published.",
+  "@inst.course.lib.tip": {
+    "description": "ⓘ beside the library’s title."
+  },
+  "inst.course.lib.add": "Add",
+  "@inst.course.lib.add": {
+    "description": "Button that opens the overlay to add an item to the library."
+  },
+  "inst.course.lib.addDo": "Add to the library",
+  "@inst.course.lib.addDo": {
+    "description": "Submit button of the add overlay."
+  },
+  "inst.course.lib.added": "“{title}” is in the library as a draft.",
+  "@inst.course.lib.added": {
+    "description": "Toast after adding. {title}: the item."
+  },
+  "inst.course.lib.filter": "Show",
+  "@inst.course.lib.filter": {
+    "description": "Accessible name of the row of filters."
+  },
+  "inst.course.lib.f.all": "All",
+  "@inst.course.lib.f.all": {
+    "description": "Filter: every item."
+  },
+  "inst.course.lib.f.submitted": "Waiting",
+  "@inst.course.lib.f.submitted": {
+    "description": "Filter: versions waiting for approval or publication."
+  },
+  "inst.course.lib.f.published": "Published",
+  "@inst.course.lib.f.published": {
+    "description": "Filter: published items."
+  },
+  "inst.course.lib.f.draft": "Drafts",
+  "@inst.course.lib.f.draft": {
+    "description": "Filter: drafts and versions sent back."
+  },
+  "inst.course.lib.empty": "Nothing in the library yet. Add a course, a Roadmap, a lesson plan or an assignment you already have.",
+  "@inst.course.lib.empty": {
+    "description": "Empty library."
+  },
+  "inst.course.lib.none": "Nothing here with this filter.",
+  "@inst.course.lib.none": {
+    "description": "The filter shows nothing."
+  },
+  "inst.course.lib.version": "v{n}",
+  "@inst.course.lib.version": {
+    "description": "A version number. {n}: the number."
+  },
+  "inst.course.lib.more": "More for {title}",
+  "@inst.course.lib.more": {
+    "description": "Accessible name of an item’s ⋮ menu."
+  },
+  "inst.course.lib.approve": "Approve",
+  "@inst.course.lib.approve": {
+    "description": "Button: approve a waiting version."
+  },
+  "inst.course.lib.approved": "Approved. Publish it when it is ready for use.",
+  "@inst.course.lib.approved": {
+    "description": "Toast after approving."
+  },
+  "inst.course.lib.sendBack": "Send back",
+  "@inst.course.lib.sendBack": {
+    "description": "Button and overlay title: return a version with a note."
+  },
+  "inst.course.lib.backNote": "What should change",
+  "@inst.course.lib.backNote": {
+    "description": "Field of the send-back overlay."
+  },
+  "inst.course.lib.sentBack": "Sent back with your note.",
+  "@inst.course.lib.sentBack": {
+    "description": "Toast after sending back."
+  },
+  "inst.course.lib.publish": "Publish",
+  "@inst.course.lib.publish": {
+    "description": "Button: publish an approved version."
+  },
+  "inst.course.lib.published": "Published: everyone can use it now.",
+  "@inst.course.lib.published": {
+    "description": "Toast after publishing."
+  },
+  "inst.course.lib.submit": "Send for approval",
+  "@inst.course.lib.submit": {
+    "description": "Button: send one’s own draft for approval."
+  },
+  "inst.course.lib.submitted": "Sent for approval.",
+  "@inst.course.lib.submitted": {
+    "description": "Toast after sending for approval."
+  },
+  "inst.course.lib.use": "Use in a {classWord}",
+  "@inst.course.lib.use": {
+    "description": "⋮ entry and overlay title: use a published item in a class. {classWord}: the institution’s word for a class."
+  },
+  "inst.course.lib.useDo": "Use it",
+  "@inst.course.lib.useDo": {
+    "description": "Submit button of the use overlay."
+  },
+  "inst.course.lib.useHint": "It arrives as a draft: nothing reaches learners until you publish it.",
+  "@inst.course.lib.useHint": {
+    "description": "Note in the use overlay."
+  },
+  "inst.course.lib.used": "Added as a draft.",
+  "@inst.course.lib.used": {
+    "description": "Toast after using an item."
+  },
+  "inst.course.lib.toClass": "Into ({classWord})",
+  "@inst.course.lib.toClass": {
+    "description": "Field: the class to use the item in. {classWord}: the institution’s word for a class."
+  },
+  "inst.course.lib.due": "Due",
+  "@inst.course.lib.due": {
+    "description": "Field: when a used assignment is due."
+  },
+  "inst.course.lib.newVersion": "New version",
+  "@inst.course.lib.newVersion": {
+    "description": "⋮ entry and overlay title: save a new version of one’s item."
+  },
+  "inst.course.lib.save": "Save the version",
+  "@inst.course.lib.save": {
+    "description": "Submit button of the new-version overlay."
+  },
+  "inst.course.lib.saved": "New draft version saved.",
+  "@inst.course.lib.saved": {
+    "description": "Toast after saving a version."
+  },
+  "inst.course.lib.note": "What changed (optional)",
+  "@inst.course.lib.note": {
+    "description": "Field: the maker’s note on a version."
+  },
+  "inst.course.lib.archive": "Archive",
+  "@inst.course.lib.archive": {
+    "description": "⋮ entry: take an item out of the library."
+  },
+  "inst.course.lib.archived": "Archived. Copies already made from it stay.",
+  "@inst.course.lib.archived": {
+    "description": "Toast after archiving."
+  },
+  "inst.course.lib.what": "What to share",
+  "@inst.course.lib.what": {
+    "description": "Field: the kind of material to add."
+  },
+  "inst.course.lib.fromClass": "From ({classWord})",
+  "@inst.course.lib.fromClass": {
+    "description": "Field: the class the source comes from. {classWord}: the institution’s word for a class."
+  },
+  "inst.course.lib.courseHint": "Its plans, Roadmaps and assignments with their rubrics; never anything about the people in it.",
+  "@inst.course.lib.courseHint": {
+    "description": "Hint when the whole course of a class is shared."
+  },
+  "inst.course.lib.source.roadmap": "Which Roadmap",
+  "@inst.course.lib.source.roadmap": {
+    "description": "Field: the Roadmap to share."
+  },
+  "inst.course.lib.source.lesson_plan": "Which lesson plan",
+  "@inst.course.lib.source.lesson_plan": {
+    "description": "Field: the lesson plan to share (published ones)."
+  },
+  "inst.course.lib.source.assignment": "Which assignment",
+  "@inst.course.lib.source.assignment": {
+    "description": "Field: the assignment to share."
+  },
+  "inst.course.lib.name": "Name in the library",
+  "@inst.course.lib.name": {
+    "description": "Field: the item’s title."
+  },
+  "inst.course.lib.summary": "Summary (optional)",
+  "@inst.course.lib.summary": {
+    "description": "Field: the item’s summary."
+  },
+  "inst.course.copy.title": "Copy to a new term",
+  "@inst.course.copy.title": {
+    "description": "Title of the copy screen and the menu entry that opens it."
+  },
+  "inst.course.copy.of": "Copy “{title}” to a new term",
+  "@inst.course.copy.of": {
+    "description": "Title of the copy screen. {title}: the class being copied."
+  },
+  "inst.course.copy.noTarget": "You teach no other {classWord} to copy into.",
+  "@inst.course.copy.noTarget": {
+    "description": "No class to copy into. {classWord}: the institution’s word for a class."
+  },
+  "inst.course.copy.toClass": "Into which {classWord}",
+  "@inst.course.copy.toClass": {
+    "description": "Field: the class that receives the copy."
+  },
+  "inst.course.copy.toTerm": "For the term",
+  "@inst.course.copy.toTerm": {
+    "description": "Field: the term the copy is for."
+  },
+  "inst.course.copy.fromTerm": "Move dates from",
+  "@inst.course.copy.fromTerm": {
+    "description": "Field: the term whose dates are moved into the new term."
+  },
+  "inst.course.copy.fromAuto": "Find it for me",
+  "@inst.course.copy.fromAuto": {
+    "description": "Option: the app picks the term the dates come from."
+  },
+  "inst.course.copy.noTerm": "The calendar has no term to copy into. Add one in the calendar first.",
+  "@inst.course.copy.noTerm": {
+    "description": "The target has no terms."
+  },
+  "inst.course.copy.bring": "Bring along",
+  "@inst.course.copy.bring": {
+    "description": "Legend of the checklist of parts to copy."
+  },
+  "inst.course.copy.part.plans": "Lesson plans",
+  "@inst.course.copy.part.plans": {
+    "description": "Part to copy: lesson plans."
+  },
+  "inst.course.copy.part.roadmaps": "Roadmaps",
+  "@inst.course.copy.part.roadmaps": {
+    "description": "Part to copy: Roadmaps (product name, keep it)."
+  },
+  "inst.course.copy.part.assignments": "Assignments and their rubrics",
+  "@inst.course.copy.part.assignments": {
+    "description": "Part to copy: assignments with their rubrics."
+  },
+  "inst.course.copy.never": "Never copied",
+  "@inst.course.copy.never": {
+    "description": "Legend of the locked list of things a copy never takes."
+  },
+  "inst.course.copy.dates": "{n, plural, =0 {No due dates to move into {term}.} one {One due date moves into {term}.} other {# due dates move into {term}.}}",
+  "@inst.course.copy.dates": {
+    "description": "How many due dates move. {term}: the new term; ⓘ beside lists them."
+  },
+  "inst.course.copy.before": "This was already copied into that {classWord} for this term.",
+  "@inst.course.copy.before": {
+    "description": "The same copy was made before."
+  },
+  "inst.course.copy.drafts": "Copies arrive as drafts until you publish them.",
+  "@inst.course.copy.drafts": {
+    "description": "Under the checklist."
+  },
+  "inst.course.copy.do": "Copy",
+  "@inst.course.copy.do": {
+    "description": "Main button of the copy screen."
+  },
+  "inst.course.copy.done": "Copied.",
+  "@inst.course.copy.done": {
+    "description": "Toast after copying."
+  },
+  "inst.course.copy.open": "Open that {classWord}",
+  "@inst.course.copy.open": {
+    "description": "Link to the class that received the copy."
+  },
+  "inst.course.syl.title": "Syllabus",
+  "@inst.course.syl.title": {
+    "description": "Title of the syllabus screen and its link on the class page."
+  },
+  "inst.course.syl.of": "Syllabus of {title}",
+  "@inst.course.syl.of": {
+    "description": "Heading. {title}: the class."
+  },
+  "inst.course.syl.actions": "Syllabus actions",
+  "@inst.course.syl.actions": {
+    "description": "Accessible name of the ⋮ menu."
+  },
+  "inst.course.syl.open": "Open",
+  "@inst.course.syl.open": {
+    "description": "Pill: learners can open the step."
+  },
+  "inst.course.syl.opens": "Opens {day} {time}",
+  "@inst.course.syl.opens": {
+    "description": "Pill: when the step opens. {day}: weekday and date; {time}: time."
+  },
+  "inst.course.syl.closed": "Not open yet",
+  "@inst.course.syl.closed": {
+    "description": "Pill: the step is not open."
+  },
+  "inst.course.syl.edit": "Edit {step}",
+  "@inst.course.syl.edit": {
+    "description": "Accessible name of a step’s ✎ button."
+  },
+  "inst.course.syl.noDay": "No date yet",
+  "@inst.course.syl.noDay": {
+    "description": "Under a step without a date."
+  },
+  "inst.course.syl.editTitle": "{step}",
+  "@inst.course.syl.editTitle": {
+    "description": "Title of the edit overlay: the step’s title."
+  },
+  "inst.course.syl.day": "Date in the syllabus",
+  "@inst.course.syl.day": {
+    "description": "Field: the step’s date."
+  },
+  "inst.course.syl.openDay": "Opens on",
+  "@inst.course.syl.openDay": {
+    "description": "Field: the day the step opens."
+  },
+  "inst.course.syl.openAt": "At",
+  "@inst.course.syl.openAt": {
+    "description": "Field: the time it opens."
+  },
+  "inst.course.syl.now": "Open now",
+  "@inst.course.syl.now": {
+    "description": "Checkbox: open the step at once."
+  },
+  "inst.course.syl.zone": "Times in {zone}",
+  "@inst.course.syl.zone": {
+    "description": "The time zone of the dates. {zone}: e.g. Europe/Athens."
+  },
+  "inst.course.syl.zoneTip": "Dates and times follow the school’s time zone, whatever the device’s.",
+  "@inst.course.syl.zoneTip": {
+    "description": "ⓘ beside the time zone."
+  },
+  "inst.course.syl.save": "Save",
+  "@inst.course.syl.save": {
+    "description": "Button of the edit overlay."
+  },
+  "inst.course.syl.saved": "Saved.",
+  "@inst.course.syl.saved": {
+    "description": "Toast after saving a step."
+  },
+  "inst.course.syl.spread": "{n, plural, =0 {No step got a date.} one {One step got a date.} other {# steps got a date.}} {left, plural, =0 {} one {One did not fit in the term.} other {# did not fit in the term.}}",
+  "@inst.course.syl.spread": {
+    "description": "Toast after spreading. {n}: steps dated; {left}: steps that did not fit."
+  },
+  "inst.course.syl.spreadDo": "Spread “{title}” over the term from today",
+  "@inst.course.syl.spreadDo": {
+    "description": "Menu entry: give dates to a syllabus’s steps from today."
+  },
+  "inst.course.syl.attach": "Attach a Roadmap",
+  "@inst.course.syl.attach": {
+    "description": "Menu entry and overlay title."
+  },
+  "inst.course.syl.roadmap": "Roadmap",
+  "@inst.course.syl.roadmap": {
+    "description": "Field: which Roadmap."
+  },
+  "inst.course.syl.steps": "Steps, one per line",
+  "@inst.course.syl.steps": {
+    "description": "Field: the steps of the syllabus."
+  },
+  "inst.course.syl.stepsHint": "The order of the lines is the order of the syllabus. A renamed line becomes a new step.",
+  "@inst.course.syl.stepsHint": {
+    "description": "Under the steps field."
+  },
+  "inst.course.syl.attachDo": "Attach",
+  "@inst.course.syl.attachDo": {
+    "description": "Button of the attach overlay."
+  },
+  "inst.course.syl.attached": "Attached. Give the steps their dates next.",
+  "@inst.course.syl.attached": {
+    "description": "Toast after attaching."
+  },
+  "inst.course.syl.empty": "No syllabus yet.",
+  "@inst.course.syl.empty": {
+    "description": "Empty syllabus for a learner."
+  },
+  "inst.course.syl.emptyTeacher": "No syllabus yet. Attach a Roadmap from ⋮, then give its steps dates.",
+  "@inst.course.syl.emptyTeacher": {
+    "description": "Empty syllabus for the teacher."
+  },
+  "inst.course.tt.nav": "Timetable",
+  "@inst.course.tt.nav": {
+    "description": "Nav entry of the timetable (one word)."
+  },
+  "inst.course.tt.navSub": "The week, the day and your calendar link",
+  "@inst.course.tt.navSub": {
+    "description": "One line under the timetable’s nav entry."
+  },
+  "inst.course.tt.title": "Timetable",
+  "@inst.course.tt.title": {
+    "description": "Title of the timetable screen."
+  },
+  "inst.course.tt.views": "View",
+  "@inst.course.tt.views": {
+    "description": "Accessible name of the view switch."
+  },
+  "inst.course.tt.view.week": "Week",
+  "@inst.course.tt.view.week": {
+    "description": "View: a week grid."
+  },
+  "inst.course.tt.view.day": "Day",
+  "@inst.course.tt.view.day": {
+    "description": "View: one day."
+  },
+  "inst.course.tt.prevWeek": "Previous week",
+  "@inst.course.tt.prevWeek": {
+    "description": "Button (icon) to the week before."
+  },
+  "inst.course.tt.nextWeek": "Next week",
+  "@inst.course.tt.nextWeek": {
+    "description": "Button (icon) to the week after."
+  },
+  "inst.course.tt.prevDay": "Previous day",
+  "@inst.course.tt.prevDay": {
+    "description": "Button (icon) to the day before."
+  },
+  "inst.course.tt.nextDay": "Next day",
+  "@inst.course.tt.nextDay": {
+    "description": "Button (icon) to the day after."
+  },
+  "inst.course.tt.weekOf": "Week of {day}",
+  "@inst.course.tt.weekOf": {
+    "description": "The week shown. {day}: its Monday."
+  },
+  "inst.course.tt.noLessons": "Nothing this week.",
+  "@inst.course.tt.noLessons": {
+    "description": "Empty week."
+  },
+  "inst.course.tt.noDay": "Nothing this day.",
+  "@inst.course.tt.noDay": {
+    "description": "Empty day."
+  },
+  "inst.course.tt.zone": "Times in {zone}",
+  "@inst.course.tt.zone": {
+    "description": "The time zone of the timetable."
+  },
+  "inst.course.tt.noClasses": "Nothing to plan yet: create a {classWord} first.",
+  "@inst.course.tt.noClasses": {
+    "description": "Admin view without classes."
+  },
+  "inst.course.tt.class": "Which {classWord}",
+  "@inst.course.tt.class": {
+    "description": "Field: the class whose timetable is edited."
+  },
+  "inst.course.tt.meetings": "Weekly meetings of {title}",
+  "@inst.course.tt.meetings": {
+    "description": "Heading of the slot table. {title}: the class."
+  },
+  "inst.course.tt.col.day": "Day",
+  "@inst.course.tt.col.day": {
+    "description": "Column: weekday."
+  },
+  "inst.course.tt.col.starts": "Starts",
+  "@inst.course.tt.col.starts": {
+    "description": "Column: start time."
+  },
+  "inst.course.tt.col.ends": "Ends",
+  "@inst.course.tt.col.ends": {
+    "description": "Column: end time."
+  },
+  "inst.course.tt.col.room": "Room",
+  "@inst.course.tt.col.room": {
+    "description": "Column: room."
+  },
+  "inst.course.tt.col.teacher": "Teacher",
+  "@inst.course.tt.col.teacher": {
+    "description": "Column: who teaches."
+  },
+  "inst.course.tt.noRoom": "No room",
+  "@inst.course.tt.noRoom": {
+    "description": "Option: no room."
+  },
+  "inst.course.tt.remove": "Remove",
+  "@inst.course.tt.remove": {
+    "description": "Button (icon) to remove a slot, and its column."
+  },
+  "inst.course.tt.noSlots": "No weekly meetings yet.",
+  "@inst.course.tt.noSlots": {
+    "description": "Empty slot table."
+  },
+  "inst.course.tt.add": "Add a meeting",
+  "@inst.course.tt.add": {
+    "description": "Button: add a weekly slot."
+  },
+  "inst.course.tt.from": "From",
+  "@inst.course.tt.from": {
+    "description": "Field: first day of the timetable."
+  },
+  "inst.course.tt.until": "Until",
+  "@inst.course.tt.until": {
+    "description": "Field: last day of the timetable."
+  },
+  "inst.course.tt.holidays": "Holidays are skipped.",
+  "@inst.course.tt.holidays": {
+    "description": "Under the dates."
+  },
+  "inst.course.tt.holidaysTip": "The school calendar’s holidays and closed days get no meetings. Saving replaces the meetings still ahead; past ones stay.",
+  "@inst.course.tt.holidaysTip": {
+    "description": "ⓘ beside the holidays line."
+  },
+  "inst.course.tt.save": "Save the timetable",
+  "@inst.course.tt.save": {
+    "description": "Main button of the admin view."
+  },
+  "inst.course.tt.saved": "{n, plural, =0 {Saved: no meetings ahead.} one {Saved: one meeting ahead.} other {Saved: # meetings ahead.}} {skipped, plural, =0 {} one {One day skipped.} other {# days skipped.}}",
+  "@inst.course.tt.saved": {
+    "description": "Toast after saving. {n}: meetings planned; {skipped}: days skipped as holidays."
+  },
+  "inst.course.feed.title": "Calendar link",
+  "@inst.course.feed.title": {
+    "description": "Heading of the personal calendar feed card."
+  },
+  "inst.course.feed.tip": "A private address your calendar app reads to show your timetable. Anyone with it can read it: if it leaks, make a new one from ⋮.",
+  "@inst.course.feed.tip": {
+    "description": "ⓘ beside the heading."
+  },
+  "inst.course.feed.more": "More for the calendar link",
+  "@inst.course.feed.more": {
+    "description": "Accessible name of the feed’s ⋮ menu."
+  },
+  "inst.course.feed.reset": "Make a new link",
+  "@inst.course.feed.reset": {
+    "description": "Menu entry: replace the secret address."
+  },
+  "inst.course.feed.disconnect": "Disconnect",
+  "@inst.course.feed.disconnect": {
+    "description": "Menu entry: stop the feed."
+  },
+  "inst.course.feed.copy": "Copy the link",
+  "@inst.course.feed.copy": {
+    "description": "Button: copy the address."
+  },
+  "inst.course.feed.open": "Open in my calendar",
+  "@inst.course.feed.open": {
+    "description": "Link that opens the calendar app."
+  },
+  "inst.course.feed.copied": "Link copied.",
+  "@inst.course.feed.copied": {
+    "description": "Toast after copying."
+  },
+  "inst.course.feed.copyFailed": "Could not copy. Select the link and copy it.",
+  "@inst.course.feed.copyFailed": {
+    "description": "Toast when the clipboard refuses."
+  },
+  "inst.course.feed.read": "Last read by your calendar {when}",
+  "@inst.course.feed.read": {
+    "description": "When the calendar app last fetched the feed. {when}: date and time."
+  },
+  "inst.course.feed.connect": "Connect my calendar",
+  "@inst.course.feed.connect": {
+    "description": "Main button: create the feed address."
+  },
+  "inst.course.feed.state.none": "Your timetable can appear in the calendar app you already use.",
+  "@inst.course.feed.state.none": {
+    "description": "No feed yet."
+  },
+  "inst.course.feed.state.connected": "Connected.",
+  "@inst.course.feed.state.connected": {
+    "description": "The feed is on (rarely shown)."
+  },
+  "inst.course.feed.state.disconnected": "Disconnected: your calendar no longer gets updates.",
+  "@inst.course.feed.state.disconnected": {
+    "description": "The feed was turned off."
+  },
+  "inst.course.feed.state.key_changed": "The school changed its keys: connect again for a new link.",
+  "@inst.course.feed.state.key_changed": {
+    "description": "The old address stopped working."
+  },
+  "inst.course.feed.done.connect": "Connected. Add the link to your calendar app.",
+  "@inst.course.feed.done.connect": {
+    "description": "Toast after connecting."
+  },
+  "inst.course.feed.done.reset": "New link made; the old one stopped working.",
+  "@inst.course.feed.done.reset": {
+    "description": "Toast after resetting."
+  },
+  "inst.course.feed.done.disconnect": "Disconnected.",
+  "@inst.course.feed.done.disconnect": {
+    "description": "Toast after disconnecting."
+  },
+  "inst.course.grp.title": "Groups",
+  "@inst.course.grp.title": {
+    "description": "Title of the groups screen and its link on the class page."
+  },
+  "inst.course.grp.of": "Groups in {title}",
+  "@inst.course.grp.of": {
+    "description": "Heading. {title}: the class."
+  },
+  "inst.course.grp.fixed": "Groups now",
+  "@inst.course.grp.fixed": {
+    "description": "Tab: the groups that exist."
+  },
+  "inst.course.grp.auto": "Make groups for me",
+  "@inst.course.grp.auto": {
+    "description": "Tab: let the app propose groups."
+  },
+  "inst.course.grp.n": "Group {n}",
+  "@inst.course.grp.n": {
+    "description": "A group without a name. {n}: its number."
+  },
+  "inst.course.grp.edit": "Edit {name}",
+  "@inst.course.grp.edit": {
+    "description": "Accessible name of a group’s ✎ button."
+  },
+  "inst.course.grp.none": "No groups yet.",
+  "@inst.course.grp.none": {
+    "description": "No groups."
+  },
+  "inst.course.grp.free": "In no group: {names}",
+  "@inst.course.grp.free": {
+    "description": "Who is in no group. {names}: names, comma separated."
+  },
+  "inst.course.grp.new": "New group",
+  "@inst.course.grp.new": {
+    "description": "Button and overlay title."
+  },
+  "inst.course.grp.editTitle": "Edit the group",
+  "@inst.course.grp.editTitle": {
+    "description": "Overlay title when editing."
+  },
+  "inst.course.grp.name": "Name (optional)",
+  "@inst.course.grp.name": {
+    "description": "Field: the group’s name."
+  },
+  "inst.course.grp.inside": "In the group",
+  "@inst.course.grp.inside": {
+    "description": "Column: members."
+  },
+  "inst.course.grp.outside": "Not in it",
+  "@inst.course.grp.outside": {
+    "description": "Column: everyone else."
+  },
+  "inst.course.grp.in": "Add {name}",
+  "@inst.course.grp.in": {
+    "description": "Accessible name of the + button beside a person."
+  },
+  "inst.course.grp.out": "Take out {name}",
+  "@inst.course.grp.out": {
+    "description": "Accessible name of the − button beside a member."
+  },
+  "inst.course.grp.save": "Save",
+  "@inst.course.grp.save": {
+    "description": "Button of the editor."
+  },
+  "inst.course.grp.saved": "Group saved.",
+  "@inst.course.grp.saved": {
+    "description": "Toast after saving."
+  },
+  "inst.course.grp.dissolve": "Dissolve",
+  "@inst.course.grp.dissolve": {
+    "description": "Button: end the group."
+  },
+  "inst.course.grp.dissolved": "Group dissolved.",
+  "@inst.course.grp.dissolved": {
+    "description": "Toast after dissolving."
+  },
+  "inst.course.grp.byLabel": "How",
+  "@inst.course.grp.byLabel": {
+    "description": "Field: how the app makes groups."
+  },
+  "inst.course.grp.by.mixed": "Mixed levels",
+  "@inst.course.grp.by.mixed": {
+    "description": "Option: stronger and weaker together."
+  },
+  "inst.course.grp.by.same_gap": "Same gaps",
+  "@inst.course.grp.by.same_gap": {
+    "description": "Option: those who need the same thing together."
+  },
+  "inst.course.grp.by.random": "At random",
+  "@inst.course.grp.by.random": {
+    "description": "Option: random groups."
+  },
+  "inst.course.grp.size": "People per group",
+  "@inst.course.grp.size": {
+    "description": "Field: group size."
+  },
+  "inst.course.grp.propose": "Propose",
+  "@inst.course.grp.propose": {
+    "description": "Button: show proposed groups."
+  },
+  "inst.course.grp.shuffle": "Shuffle again",
+  "@inst.course.grp.shuffle": {
+    "description": "Button: another proposal."
+  },
+  "inst.course.grp.use": "Use these",
+  "@inst.course.grp.use": {
+    "description": "Button: make the proposed groups."
+  },
+  "inst.course.grp.replaces": "Using them replaces the groups now.",
+  "@inst.course.grp.replaces": {
+    "description": "Under a proposal."
+  },
+  "inst.course.grp.replacesTip": "The groups now are dissolved and these take their place. Work done in the old groups stays.",
+  "@inst.course.grp.replacesTip": {
+    "description": "ⓘ beside the replace note."
+  },
+  "inst.course.grp.formed": "Groups made.",
+  "@inst.course.grp.formed": {
+    "description": "Toast after using a proposal."
+  },
+  "inst.course.in.title": "Check in",
+  "@inst.course.in.title": {
+    "description": "Title of the learner’s check-in screen and the link to it."
+  },
+  "inst.course.in.code": "Code",
+  "@inst.course.in.code": {
+    "description": "Field: the code on the board."
+  },
+  "inst.course.in.hint": "The code on the board, filled in for you when you scan it.",
+  "@inst.course.in.hint": {
+    "description": "Under the code field."
+  },
+  "inst.course.in.do": "I’m here",
+  "@inst.course.in.do": {
+    "description": "Main button."
+  },
+  "inst.course.in.done": "Checked in: {status}.",
+  "@inst.course.in.done": {
+    "description": "After checking in. {status}: Present or Late."
+  },
+  "inst.course.in.back": "My attendance",
+  "@inst.course.in.back": {
+    "description": "Link back to the learner’s attendance."
+  },
+  "inst.course.in.none": "Nothing to check in to now. Scan the code on the board.",
+  "@inst.course.in.none": {
+    "description": "The page was opened without a check-in."
+  },
+  "inst.course.board.title": "Board",
+  "@inst.course.board.title": {
+    "description": "Title of the projector view."
+  },
+  "inst.course.board.of": "{title} live",
+  "@inst.course.board.of": {
+    "description": "Heading of the projector view. {title}: the class."
+  },
+  "inst.course.board.open": "Board for the projector",
+  "@inst.course.board.open": {
+    "description": "Link from the teacher’s view to the projector view."
+  },
+  "inst.course.board.qr": "QR code to join",
+  "@inst.course.board.qr": {
+    "description": "Accessible name of the QR picture."
+  },
+  "inst.course.live.title": "Live lesson",
+  "@inst.course.live.title": {
+    "description": "Title of the live screen and its link on the class page."
+  },
+  "inst.course.live.of": "{title} live",
+  "@inst.course.live.of": {
+    "description": "Heading of the live screen. {title}: the class."
+  },
+  "inst.course.live.start": "Start a live lesson",
+  "@inst.course.live.start": {
+    "description": "Heading of the start form."
+  },
+  "inst.course.live.startLead": "Questions go to the devices of {title}; answers come back as bars.",
+  "@inst.course.live.startLead": {
+    "description": "Lead of the start form. {title}: the class."
+  },
+  "inst.course.live.startTip": "Everyone joins with the code or the QR on the board. Answers are anonymous on the board; you see who answered.",
+  "@inst.course.live.startTip": {
+    "description": "ⓘ beside the lead."
+  },
+  "inst.course.live.videoLink": "Video call",
+  "@inst.course.live.videoLink": {
+    "description": "Field: a standing video link."
+  },
+  "inst.course.live.noVideo": "None",
+  "@inst.course.live.noVideo": {
+    "description": "Option: no video call."
+  },
+  "inst.course.live.videoNew": "Or a new video link",
+  "@inst.course.live.videoNew": {
+    "description": "Field: a new video URL."
+  },
+  "inst.course.live.videoHint": "Optional. Learners at home get a button to join the call.",
+  "@inst.course.live.videoHint": {
+    "description": "Under the video field."
+  },
+  "inst.course.live.startDo": "Start",
+  "@inst.course.live.startDo": {
+    "description": "Main button of the start form."
+  },
+  "inst.course.live.started": "Live. Join code: {code}",
+  "@inst.course.live.started": {
+    "description": "Toast after starting. {code}: the join code."
+  },
+  "inst.course.live.code": "Join code",
+  "@inst.course.live.code": {
+    "description": "Label before the join code."
+  },
+  "inst.course.live.joined": "Joined: {n} of {of}",
+  "@inst.course.live.joined": {
+    "description": "Pill: devices joined of learners. {n}: joined; {of}: learners."
+  },
+  "inst.course.live.devices": "{n, plural, =0 {No devices yet} one {One device} other {# devices}}",
+  "@inst.course.live.devices": {
+    "description": "How many devices joined."
+  },
+  "inst.course.live.views": "Show answers as",
+  "@inst.course.live.views": {
+    "description": "Accessible name of the view switch."
+  },
+  "inst.course.live.view.bars": "Bars",
+  "@inst.course.live.view.bars": {
+    "description": "View: bars per answer."
+  },
+  "inst.course.live.view.grid": "Who answered",
+  "@inst.course.live.view.grid": {
+    "description": "View: a tile per learner."
+  },
+  "inst.course.live.state.answered": "Answered",
+  "@inst.course.live.state.answered": {
+    "description": "Tile state."
+  },
+  "inst.course.live.state.thinking": "Thinking",
+  "@inst.course.live.state.thinking": {
+    "description": "Tile state."
+  },
+  "inst.course.live.state.away": "Not joined",
+  "@inst.course.live.state.away": {
+    "description": "Tile state."
+  },
+  "inst.course.live.q.open": "Open",
+  "@inst.course.live.q.open": {
+    "description": "Pill: the question takes answers."
+  },
+  "inst.course.live.q.closed": "Closed",
+  "@inst.course.live.q.closed": {
+    "description": "Pill: no more answers."
+  },
+  "inst.course.live.q.revealed": "Shown",
+  "@inst.course.live.q.revealed": {
+    "description": "Pill: the answers are shown."
+  },
+  "inst.course.live.answeredN": "Answers: {n} of {of}",
+  "@inst.course.live.answeredN": {
+    "description": "How many answered. {n}: answers; {of}: devices."
+  },
+  "inst.course.live.noQuestion": "No question yet.",
+  "@inst.course.live.noQuestion": {
+    "description": "Before the first question."
+  },
+  "inst.course.live.reveal": "Show answers",
+  "@inst.course.live.reveal": {
+    "description": "Button: show the answers to everyone."
+  },
+  "inst.course.live.close": "Close",
+  "@inst.course.live.close": {
+    "description": "Button: stop taking answers."
+  },
+  "inst.course.live.first": "Ask a question",
+  "@inst.course.live.first": {
+    "description": "Button: open the composer."
+  },
+  "inst.course.live.next": "Next question",
+  "@inst.course.live.next": {
+    "description": "Button: open the composer."
+  },
+  "inst.course.live.end": "End",
+  "@inst.course.live.end": {
+    "description": "Button: end the live lesson."
+  },
+  "inst.course.live.ended": "Live lesson ended.",
+  "@inst.course.live.ended": {
+    "description": "Toast after ending."
+  },
+  "inst.course.live.over": "{n, plural, =0 {Ended with no questions.} one {Ended after one question.} other {Ended after # questions.}}",
+  "@inst.course.live.over": {
+    "description": "The session ended."
+  },
+  "inst.course.live.again": "Start again",
+  "@inst.course.live.again": {
+    "description": "Button after the end."
+  },
+  "inst.course.live.kindLabel": "Kind",
+  "@inst.course.live.kindLabel": {
+    "description": "Field: kind of question."
+  },
+  "inst.course.live.kind.choice": "Choice",
+  "@inst.course.live.kind.choice": {
+    "description": "Kind: multiple choice."
+  },
+  "inst.course.live.kind.number": "Number",
+  "@inst.course.live.kind.number": {
+    "description": "Kind: a number."
+  },
+  "inst.course.live.kind.text": "Short text",
+  "@inst.course.live.kind.text": {
+    "description": "Kind: a short text."
+  },
+  "inst.course.live.prompt": "Question",
+  "@inst.course.live.prompt": {
+    "description": "Field: the question."
+  },
+  "inst.course.live.options": "Options, one per line",
+  "@inst.course.live.options": {
+    "description": "Field: the choices."
+  },
+  "inst.course.live.rightOption": "Right option (number, optional)",
+  "@inst.course.live.rightOption": {
+    "description": "Field: which option is right."
+  },
+  "inst.course.live.rightNumber": "Right answer (optional)",
+  "@inst.course.live.rightNumber": {
+    "description": "Field: the right number."
+  },
+  "inst.course.live.tolerance": "Allowed difference",
+  "@inst.course.live.tolerance": {
+    "description": "Field: tolerance of a number."
+  },
+  "inst.course.live.send": "Send",
+  "@inst.course.live.send": {
+    "description": "Button: send the question."
+  },
+  "inst.course.live.sent": "{n, plural, =0 {Sent; no device is in yet.} one {Sent to one device.} other {Sent to # devices.}}",
+  "@inst.course.live.sent": {
+    "description": "Toast after sending a question."
+  },
+  "inst.course.live.notLive": "Not live right now.",
+  "@inst.course.live.notLive": {
+    "description": "No live session."
+  },
+  "inst.course.live.look": "Look again",
+  "@inst.course.live.look": {
+    "description": "Button: reload."
+  },
+  "inst.course.live.joinLead": "{n, plural, =0 {Live now. Join to answer.} one {Live now, one device in. Join to answer.} other {Live now, # devices in. Join to answer.}}",
+  "@inst.course.live.joinLead": {
+    "description": "Before the learner joins."
+  },
+  "inst.course.live.join": "Join",
+  "@inst.course.live.join": {
+    "description": "Button: join the live lesson."
+  },
+  "inst.course.live.wait": "Waiting for the next question…",
+  "@inst.course.live.wait": {
+    "description": "No question open."
+  },
+  "inst.course.live.endedLearner": "The live lesson is over. Thanks!",
+  "@inst.course.live.endedLearner": {
+    "description": "For the learner after the end."
+  },
+  "inst.course.live.yourAnswer": "Your answer",
+  "@inst.course.live.yourAnswer": {
+    "description": "Field: the learner’s answer."
+  },
+  "inst.course.live.sendAnswer": "Send",
+  "@inst.course.live.sendAnswer": {
+    "description": "Button: send the answer."
+  },
+  "inst.course.live.answered": "Answer sent.",
+  "@inst.course.live.answered": {
+    "description": "Toast after answering."
+  },
+  "inst.course.live.mine": "You answered: {answer}",
+  "@inst.course.live.mine": {
+    "description": "The learner’s answer. {answer}: it."
+  },
+  "inst.course.live.video": "Join on {app}",
+  "@inst.course.live.video": {
+    "description": "Button to the video call. {app}: e.g. Zoom."
+  },
+  "inst.course.att.title": "Attendance",
+  "@inst.course.att.title": {
+    "description": "Title of the attendance screen and its link on the class page."
+  },
+  "inst.course.att.mineNav": "My attendance",
+  "@inst.course.att.mineNav": {
+    "description": "Link for a learner on the class page."
+  },
+  "inst.course.att.of": "Attendance: {title}, {time}",
+  "@inst.course.att.of": {
+    "description": "Heading. {title}: the class; {time}: the lesson’s start time."
+  },
+  "inst.course.att.lesson": "Which {lessonWord}",
+  "@inst.course.att.lesson": {
+    "description": "Field: which of today’s lessons. {lessonWord}: the institution’s word for a lesson."
+  },
+  "inst.course.att.views": "View",
+  "@inst.course.att.views": {
+    "description": "Accessible name of the view switch."
+  },
+  "inst.course.att.view.list": "Roll call",
+  "@inst.course.att.view.list": {
+    "description": "View: tap list."
+  },
+  "inst.course.att.view.qr": "Check-in QR",
+  "@inst.course.att.view.qr": {
+    "description": "View: show a QR to scan."
+  },
+  "inst.course.att.view.summary": "Week",
+  "@inst.course.att.view.summary": {
+    "description": "View: the week’s summary."
+  },
+  "inst.course.att.save": "Save attendance",
+  "@inst.course.att.save": {
+    "description": "Main button of the roll call."
+  },
+  "inst.course.att.saveHint": "Everyone starts as present; tap who is late or absent.",
+  "@inst.course.att.saveHint": {
+    "description": "Under the button."
+  },
+  "inst.course.att.saved": "{n, plural, =0 {Saved: everyone was here.} one {Saved: one absent.} other {Saved: # absent.}}",
+  "@inst.course.att.saved": {
+    "description": "Toast after saving. {n}: absences."
+  },
+  "inst.course.att.qrLead": "Show a QR; whoever scans it is checked in.",
+  "@inst.course.att.qrLead": {
+    "description": "Before the check-in opens."
+  },
+  "inst.course.att.qrTip": "The check-in stays open for 10 minutes. Whoever does not scan stays on the list, for you to mark by hand.",
+  "@inst.course.att.qrTip": {
+    "description": "ⓘ beside the lead."
+  },
+  "inst.course.att.qrClosed": "The last check-in has closed.",
+  "@inst.course.att.qrClosed": {
+    "description": "A check-in ended."
+  },
+  "inst.course.att.qrOpen": "Show the QR",
+  "@inst.course.att.qrOpen": {
+    "description": "Main button: open a check-in."
+  },
+  "inst.course.att.qr": "QR code to check in",
+  "@inst.course.att.qr": {
+    "description": "Accessible name of the QR picture."
+  },
+  "inst.course.att.scan": "Scan to check in",
+  "@inst.course.att.scan": {
+    "description": "Under the QR."
+  },
+  "inst.course.att.changes": "Or type this code on the check-in page.",
+  "@inst.course.att.changes": {
+    "description": "Under the code."
+  },
+  "inst.course.att.inN": "Checked in: {n} of {of}",
+  "@inst.course.att.inN": {
+    "description": "How many checked in."
+  },
+  "inst.course.att.markPresent": "Present",
+  "@inst.course.att.markPresent": {
+    "description": "Button beside someone who did not scan."
+  },
+  "inst.course.att.rate": "Rate",
+  "@inst.course.att.rate": {
+    "description": "Column: attendance rate."
+  },
+  "inst.course.att.noWeek": "Nothing recorded this week.",
+  "@inst.course.att.noWeek": {
+    "description": "Empty week."
+  },
+  "inst.course.att.excuse": "Record an excuse",
+  "@inst.course.att.excuse": {
+    "description": "Button and overlay title."
+  },
+  "inst.course.att.from": "From",
+  "@inst.course.att.from": {
+    "description": "Field: first day."
+  },
+  "inst.course.att.to": "To",
+  "@inst.course.att.to": {
+    "description": "Field: last day."
+  },
+  "inst.course.att.why": "Reason",
+  "@inst.course.att.why": {
+    "description": "Field: why."
+  },
+  "inst.course.att.note": "Note (optional)",
+  "@inst.course.att.note": {
+    "description": "Field: a note."
+  },
+  "inst.course.att.excuseDo": "Save the excuse",
+  "@inst.course.att.excuseDo": {
+    "description": "Button of the overlay."
+  },
+  "inst.course.att.excused": "{n, plural, =0 {Saved; no absences on those days.} one {One absence excused.} other {# absences excused.}}",
+  "@inst.course.att.excused": {
+    "description": "Toast after excusing."
+  },
+  "inst.course.att.mine": "My attendance in {title}",
+  "@inst.course.att.mine": {
+    "description": "Heading for a learner. {title}: the class."
+  },
+  "inst.course.att.counts": "Out of {lessons}: present {present}, late {late}, absent {absent}, excused {excused}",
+  "@inst.course.att.counts": {
+    "description": "A learner’s totals."
+  },
+  "inst.course.lib.lookingFor": "Material for “{q}”",
+  "@inst.course.lib.lookingFor": {
+    "description": "The library shows only what matches a search (from School-wide learning’s suggested activities). {q}: the words looked for."
+  },
+  "inst.course.lib.showAll": "Show the whole library",
+  "@inst.course.lib.showAll": {
+    "description": "A link back to the whole library from a search."
+  },
+  "inst.course.lib.forMisconception": "Lesson plans for “{what}”",
+  "@inst.course.lib.forMisconception": {
+    "description": "Above the library opened from a misconception's \"See suggested activities\" (School-wide learning). {what}: the misconception's code in words."
+  },
+  "inst.course.lib.forMisconceptionTip": "The library’s published lesson plans that teach the outcomes of the exam questions whose wrong answers point to this misconception (the exams’ diagnosis maps).",
+  "@inst.course.lib.forMisconceptionTip": {
+    "description": "ⓘ beside the heading of the library opened from a misconception: how its lesson plans were found."
+  },
+  "inst.course.lib.noneForMisconception": "No published lesson plan teaches the outcomes where this misconception shows yet.",
+  "@inst.course.lib.noneForMisconception": {
+    "description": "Empty state of the library opened from a misconception: no lesson plan found."
+  }
+}

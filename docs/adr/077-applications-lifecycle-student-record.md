@@ -120,6 +120,11 @@ these, which accommodations change what is measured: the flag S1-ASM shows and a
   opens what it sealed, so a key is rotated by putting a new one first. A server with a database and no keys answers the
   operations that seal or open with `dependency.unavailable` (`no_key`); one without a database (tests, a demo) uses a key
   of its process.
+- **Rotation** (phase-4 review S1-18). `tools/reseal_records.mjs`, run as the database's owner, counts the values each
+  key id seals in every sealed column (`SEALED_COLUMNS` of `src/adapters/postgres/record-reseal.ts`, which
+  `tests/erasure_columns.py` keeps whole) and, with `--apply`, seals every value another key sealed again with the
+  ring's first key, each with the context it was sealed for, in short transactions and only where the value is still
+  the one read. An old key leaves the ring once its count is 0, so a leaked key stops being useful.
 - Events carry ids only (no names, reasons, kinds of need).
 
 ### The switch, erasure and export
@@ -147,6 +152,27 @@ these, which accommodations change what is measured: the flag S1-ASM shows and a
 - Events: IntakeSet (new), ApplicationSubmitted, ApplicationDecided, WaitlistPromoted, EnrolmentSuspended,
   EnrolmentChanged (resume, change of section), EnrolmentWithdrawn, StudentGraduated, EnrolmentTransferred,
   EnrolmentArchived, StudentRecordUpdated (with the part: an exam listens for `accommodations`), GuardianLinked.
+- **Retention** (phase-4 review S1-08). An application declined or lapsed, with the family's sealed details, goes one
+  admission cycle after the decision: the retention category `applications` (default 365 days, 90 to 1825, counted from
+  the decision). An application that led to an enrolment stays with the learner's record.
+
+### Review round 1 (S2-06)
+
+- **An intake's last place is offered once.** Each application's revision guards that application only, so two offers
+  made at once (or a waitlist promotion beside a manual offer) could both count the same free place. Counting an intake's
+  places (`EnrolmentStore.intakeTaken`) now takes the intake's lock until the transaction ends — on PostgreSQL a
+  transaction-scoped advisory lock on `inst.intake:<tenant>:<intake>`, as office hours do for a slot; the memory adapter runs
+  one unit of work at a time already. Every path that offers or registers counts first (a decision, a promotion from the
+  waitlist, a course registration), so the second waits for the first offer to commit and then counts it. The contract
+  test runs two such units of work at once.
+
+### Review round 2 (S2-R2-07)
+
+- **Intakes are locked before they are counted, in one order (S2-R2-07).** Counting (`intakeTaken`) takes no lock any more;
+  the paths that offer a place lock first (`EnrolmentStore.lockIntakes`, the intakes' ids sorted, the same advisory
+  locks), then count: a decision that offers, a promotion from the waitlist, a registration in a section. Reads that only
+  count (eligibility, reports) lock nothing, and two paths that need two intakes take them in the same order, so they
+  cannot wait on each other.
 
 ## Consequences
 

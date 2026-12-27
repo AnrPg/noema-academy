@@ -159,6 +159,57 @@ drop trigger if exists role_definitions_not_wellbeing on inst.role_definitions;
 create trigger role_definitions_not_wellbeing before insert or update on inst.role_definitions
   for each row execute function inst.role_definition_not_wellbeing();
 
+-- nobody gives themselves a wellbeing role (phase-4 review S1-01): a manager who could would read every alert of the
+-- school; the role is given by another person, and its holders (or the owners) are told (iam.assign_role)
+create or replace function inst.unit_role_not_self_wellbeing() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if new.role in ('counsellor', 'wellbeing_reviewer') and new.person_id = new.granted_by then
+    raise exception 'nobody gives themselves a wellbeing role' using errcode = '23514', constraint = 'wellbeing_self';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.unit_role_not_self_wellbeing() from public;
+drop trigger if exists unit_roles_not_self_wellbeing on inst.unit_roles;
+create trigger unit_roles_not_self_wellbeing before insert on inst.unit_roles
+  for each row execute function inst.unit_role_not_self_wellbeing();
+
+-- the LRS's credentials go only where they went (phase-4 review S1-04): an endpoint on another origin keeps them only if
+-- they are given again (integ.configure_lrs refuses first: credentials_needed)
+create or replace function inst.lrs_credentials_stay_put() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if new.credentials is not distinct from old.credentials
+     and inst.url_origin(new.endpoint) is distinct from inst.url_origin(old.endpoint) then
+    raise exception 'the credentials go only where they went' using errcode = '23514', constraint = 'secret_moved';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.lrs_credentials_stay_put() from public;
+drop trigger if exists lrs_configs_credentials_stay_put on inst.lrs_configs;
+create trigger lrs_configs_credentials_stay_put before update on inst.lrs_configs
+  for each row execute function inst.lrs_credentials_stay_put();
+
+-- who is told when a wellbeing role of p_person is given or ended (phase-4 review S1-01): the tenant's other counsellors
+-- (active members holding the role in any unit), else its owners and admins (phase-4 review S1-R2-07); answered only to
+-- whom may give or end roles in the unit, sorted
+create or replace function inst.wellbeing_role_watchers(p_tenant text, p_unit text, p_person text) returns setof text
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+begin
+  if not inst.person_may_in_unit(p_tenant, p_unit, 'role.assign') then return; end if;
+  return query
+    with c as (select distinct r.person_id from inst.unit_roles r
+                 join inst.memberships m on m.tenant_id = r.tenant_id and m.person_id = r.person_id and m.status = 'active'
+                where r.tenant_id = p_tenant and r.role = 'counsellor' and r.revoked_at is null and r.person_id <> p_person)
+    select c.person_id from c
+    union
+    select m.person_id from inst.memberships m
+     where not exists (select 1 from c) and m.tenant_id = p_tenant and m.status = 'active' and m.roles && array['owner', 'admin']
+       and m.person_id <> p_person
+    order by 1;
+end $$;
+revoke all on function inst.wellbeing_role_watchers(text, text, text) from public;
+
 -- the units a learner is enrolled in now: each running enrolment's unit (its class's, when the class is placed)
 create or replace function inst.wellbeing_learner_units(p_tenant text, p_learner text) returns setof text
   language sql stable security definer set search_path = inst, pg_temp as $$
@@ -400,6 +451,11 @@ begin
   if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return; end if;
   select * into c from inst.lrs_configs l where l.tenant_id = p_tenant;
   if c.tenant_id is null then return; end if;
+  -- the switch lrs off: nothing (ADR 016, as inst.lrs_enqueue; phase-4 review S1-17). A paused LRS still exports: pausing
+  -- stops the sending, not the school's own file
+  if exists (select 1 from inst.feature_switches f where f.tenant_id = p_tenant and f.feature = 'lrs' and not f.enabled) then
+    return;
+  end if;
   return query
   select c.actor, c.home_page, c.pseudonym_key, coalesce((
     select jsonb_agg(jsonb_build_object(
@@ -466,9 +522,10 @@ begin
   execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
   execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
-  -- the kinds of notification (TH1-NOT): wellbeing.escalated, wellbeing.contact
+  -- the kinds of notification (TH1-NOT): wellbeing.escalated, wellbeing.contact, wellbeing.role (a wellbeing role given or
+  -- ended, phase-4 review S1-01)
   v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check')
-    || array['wellbeing.escalated', 'wellbeing.contact']) x);
+    || array['wellbeing.escalated', 'wellbeing.contact', 'wellbeing.role']) x);
   execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
   execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
@@ -481,30 +538,8 @@ begin
                  cardinality(v), (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
 end $$;
 
--- a notification gets its deliveries from the person's own choices (010_notify.sql), now with the kinds of this file:
--- before a person chooses, e-mail for an alert handed to a counsellor and an invitation to talk too (DEFAULT_CHANNELS in
--- src/contracts/notify.ts)
-create or replace function inst.notification_plan() returns trigger
-language plpgsql security definer set search_path = pg_catalog, inst as $$
-declare
-  p inst.notify_prefs%rowtype;
-  chans jsonb;
-  c text;
-begin
-  select * into p from inst.notify_prefs where person_id = new.person_id;
-  chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'wellbeing.escalated', 'wellbeing.contact') then '["email"]'::jsonb else '[]'::jsonb end);
-  for c in select jsonb_array_elements_text(chans) loop
-    if c in ('email', 'push') then
-      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
-      values (new.id, c, new.person_id,
-              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))
-      on conflict do nothing;
-    end if;
-  end loop;
-  return new;
-end $$;
-revoke all on function inst.notification_plan() from public;
+-- before a person chooses, the kinds of this file are e-mailed too: inst.notification_plan() is generated into
+-- 090_policies.sql from DEFAULT_CHANNELS (src/contracts/notify.ts; phase-4 review S1-22)
 
 alter table inst.lrs_configs enable row level security;
 alter table inst.lrs_statements enable row level security;
@@ -525,7 +560,7 @@ do $$ begin
     execute 'grant select, insert on inst.wellbeing_reviews to noema_app';
     execute 'revoke delete, truncate on inst.lrs_statements, inst.wellbeing_rules, inst.wellbeing_alerts, inst.wellbeing_reviews from noema_app';
     execute 'revoke update on inst.wellbeing_reviews from noema_app';
-    execute 'grant execute on function inst.person_wellbeing_for_learner(text, text, text), inst.wellbeing_learners(text), inst.wellbeing_facts(text, text[], bigint, bigint), inst.wellbeing_counsellors(text, text), inst.wellbeing_contacts(text, text, text) to noema_app';
+    execute 'grant execute on function inst.person_wellbeing_for_learner(text, text, text), inst.wellbeing_learners(text), inst.wellbeing_facts(text, text[], bigint, bigint), inst.wellbeing_counsellors(text, text), inst.wellbeing_contacts(text, text, text), inst.wellbeing_role_watchers(text, text, text) to noema_app';
     execute 'grant execute on function inst.lrs_enqueue(jsonb, bigint), inst.lrs_claim(bigint, integer), inst.lrs_finish(text, jsonb, text, bigint, bigint, integer, text) to noema_app';
     execute 'grant execute on function inst.lrs_export(text, text, bigint, bigint, integer) to noema_app';
   end if;

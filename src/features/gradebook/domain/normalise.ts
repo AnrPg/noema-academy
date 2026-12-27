@@ -3,7 +3,8 @@
  * points) to adjusted grades, never touching the raw ones. Pure and deterministic.
  *
  *  · z and T: standard scores against the group's mean and (population) standard deviation; the adjusted grade is
- *    mean + z × spread (5 000 and 1 000 basis points unless set: a T score of 60 is 6 000).
+ *    mean + z × spread (5 000 and 1 000 basis points unless set: a T score of 60 is 6 000). A grade that would fall
+ *    outside 0 … full marks is held at the bound and flagged `clipped`, so the run says how many were (review S2-15).
  *  · percentile: the mid-rank percentile (those below, plus half of those equal, over the group); the adjusted grade is
  *    that percentile of full marks.
  *  · curve: add points (capped at full marks), scale the best up to a top, or the root curve (√ of the fraction). A curve
@@ -23,6 +24,8 @@ export interface RawMark {
 export interface Adjusted extends RawMark {
   readonly adjusted: number;
   readonly value: number;
+  /** z and T: mean + z × spread fell outside 0 … full marks and was held at the bound (S2-15) */
+  readonly clipped?: true;
 }
 
 export const DEFAULT_MEAN = 5_000;
@@ -75,7 +78,10 @@ export function adjust(method: Exclude<NormMethod, 'irt'>, p: NormParams, marks:
       const spread = p.spread ?? DEFAULT_SPREAD;
       return marks.map(m => {
         const z = (m.raw - s.mean) / s.sd;
-        return { ...m, adjusted: toBasisPoints(mean + z * spread), value: round4(method === 'z' ? z : 50 + 10 * z) };
+        const x = mean + z * spread;
+        const adjusted = toBasisPoints(x);
+        const clipped = Math.round(x) !== adjusted;
+        return { ...m, adjusted, value: round4(method === 'z' ? z : 50 + 10 * z), ...(clipped ? { clipped: true as const } : {}) };
       });
     }
     case 'percentile':

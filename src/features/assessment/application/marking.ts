@@ -816,10 +816,11 @@ export function handleMarkingOperations(bus: OperationBus, d: MarkingDeps): void
                 x.r,
                 contents.get(`${x.r.itemId}@${String(x.r.version)}`),
                 setup,
-                // a second marker never sees the first mark while theirs is due
-                staff ? x.st : { ...x.st, points: null },
+                // a marker never sees another's mark while theirs is due — the exam's staff included (S2-03): the
+                // first mark, the points that stand and every score stay hidden until the caller's own mark is in
+                staff && !x.due ? x.st : { ...x.st, points: null },
                 x.mine,
-                staff ? x.own : null,
+                staff && !x.due ? x.own : null,
                 names.get(x.r.code) ?? null,
               ),
             ),
@@ -1252,10 +1253,10 @@ export function handleMarkingOperations(bus: OperationBus, d: MarkingDeps): void
       }),
   );
 
-  const resultView = (s: Script, e: Exam | null, names: boolean): Record<string, unknown> => ({
+  const resultView = (s: Script, e: Exam | null, names: boolean, codes = true): Record<string, unknown> => ({
     examId: s.examId,
     ...(e ? { examTitle: e.title } : {}),
-    code: s.code,
+    ...(codes ? { code: s.code } : {}),
     ...(names ? { learnerId: s.learnerId } : {}),
     status: s.status,
     ...(s.total !== null ? { total: s.total } : {}),
@@ -1277,12 +1278,26 @@ export function handleMarkingOperations(bus: OperationBus, d: MarkingDeps): void
         const found = await load(tx, ctx, op, input.tenantId, input.examId);
         if (!found.ok) return found;
         const { exam: e, staff, setup } = found.value;
+        // review S2-R2-01: while a blind marking's names are hidden, the staff's results link no learner to a code — no
+        // results of one learner (the filter would name the learner of the code it answers with), and no codes at all
+        // (the queue is where the codes are read; a result's code would pair with what else is known of a learner)
+        const blind = staff && setup !== null && setup.blind && setup.revealedAt === null;
+        if (blind && input.learnerId !== undefined)
+          return refuse(
+            tx,
+            ctx,
+            e.tenantId,
+            op,
+            e.id,
+            'blind_marking',
+            'This exam is marked blind: a learner’s result is shown once the names are revealed.',
+          );
         // row-level security: the staff read every script, a learner their own released one, a guardian their ward's
         const scripts = (await tx.marking.scripts(e.tenantId, e.id)).filter(
           s => input.learnerId === undefined || s.learnerId === input.learnerId,
         );
-        const names = !staff || (setup !== null && (!setup.blind || setup.revealedAt !== null));
-        return ok({ data: { view: 'exam', results: scripts.map(s => resultView(s, e, names)) } });
+        const names = !staff || (setup !== null && !blind);
+        return ok({ data: { view: 'exam', results: scripts.map(s => resultView(s, e, names, !blind)) } });
       }
       const learnerId = input.learnerId as string;
       const out: Record<string, unknown>[] = [];

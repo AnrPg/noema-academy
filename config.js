@@ -3,6 +3,7 @@
 window.NOEMA_CONFIG = {
   appName: 'Noema Academy',   // the app's display name (the identifiers: docs/adr/059)
   siteUrl: 'https://noema-academy.com',   // the website address (shown in the setup guides)
+  supportEmail: 'support@noema-academy.com',   // where people write to the team for help (e.g. a school's domain record, Organisation › Branding)
   supabaseUrl: 'https://auth.noema-academy.com',              // Supabase project URL (= https://<project-ref>.supabase.co)
   supabaseKey: 'sb_publishable_S_atGDBBQBhEMyhOvFaXFE_rcCmG2UM',         // the project's PUBLISHABLE key (public by design; RLS protects data)
   autoBackupMinutes: 5,     // folder auto-backup interval (Chrome/Edge)

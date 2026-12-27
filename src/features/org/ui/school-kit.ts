@@ -7,34 +7,17 @@
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
-import { termWord, type Term, type TermOverride } from '../../../ui/screens/inst/spaces.ts';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
+import { adoptInstCss, InstCommand, InstScreen, instPick, instWord, instWords, problemText } from '../../../ui/screens/inst/kit.ts';
+import type { Term } from '../../../ui/screens/inst/spaces.ts';
 import { ADMIN_CSS } from './inst-admin-kit.ts';
 
 export { field, formValues, peopleSelect, tenantMembers, type Member } from './inst-admin-kit.ts';
-
-/** the institution's own words (org.get_settings terms), read once per tenant while the page lives */
-const OWN = new Map<string, Promise<readonly TermOverride[]>>();
-export function ownTerms(ctx: InstContext): Promise<readonly TermOverride[]> {
-  let p = OWN.get(ctx.tenant.id);
-  if (!p) {
-    p = ctx.ops.orgGetSettings({ tenantId: ctx.tenant.id }).then(
-      r => r.terms,
-      () => [],
-    );
-    OWN.set(ctx.tenant.id, p);
-  }
-  return p;
-}
 
 /** the families of a refusal's words, by the rule's area */
 const PROBLEMS = ['inst.school.problem.', 'inst.enrol.problem.', 'inst.sso.problem.'];
 
 export class SchoolScreen extends InstScreen {
   #cmd = new InstCommand(this);
-  #own: readonly TermOverride[] = [];
-  #ownFor = '';
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -42,43 +25,24 @@ export class SchoolScreen extends InstScreen {
     adoptInstCss(this.ownerDocument, 'inst-school', SCHOOL_CSS);
   }
 
-  override willUpdate(changed: Map<PropertyKey, unknown>): void {
-    super.willUpdate(changed);
-    const c = this.ctx;
-    if (c && this.#ownFor !== c.tenant.id) {
-      this.#ownFor = c.tenant.id;
-      void ownTerms(c).then(t => {
-        this.#own = t;
-        if (t.length) this.requestUpdate();
-      });
-    }
-  }
-
-  /** the institution's word for a term, as a name (capitalised: a heading, a label) */
+  /** the institution's word for a term, as a name (capitalised: a heading, a label): the shared kit's, from the area */
   word(term: Term): string {
-    return termWord(this.i18n, term, this.ctx?.tenant.kind ?? null, this.i18n.locale(), this.#own);
+    return instWord(this.i18n, this.ctx, term);
   }
 
   /** the same inside a sentence (lower case, but German keeps its nouns' capital) */
   low(term: Term): string {
-    const w = this.word(term);
-    return this.i18n.locale().startsWith('de') ? w : w.toLocaleLowerCase(this.i18n.locale());
+    return instWord(this.i18n, this.ctx, term, true);
   }
 
   /** the words every message of these areas may name */
   get words4(): Record<string, string> {
-    return { classWord: this.low('class'), unitWord: this.low('unit'), courseWord: this.low('class'), programmeWord: this.low('unit') };
+    return instWords(this.i18n, this.ctx);
   }
 
   /** a refusal in the area's words (its rule), else the area's general words */
   explain(e: unknown): string {
-    const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: unknown }) : {};
-    const params = typeof o.params === 'object' && o.params !== null ? (o.params as Record<string, unknown>) : {};
-    const rule = typeof params['rule'] === 'string' ? params['rule'] : '';
-    if (rule)
-      for (const p of PROBLEMS)
-        if (this.i18n.has(p + rule)) return this.t(p + rule, { ...params, ...this.words4 } as Record<string, string | number>);
-    return errorText(this.i18n, e);
+    return problemText(this.i18n, e, PROBLEMS, this.words4);
   }
 
   get busy(): string {
@@ -109,7 +73,7 @@ export class SchoolScreen extends InstScreen {
   }
 }
 
-/** a row of buttons that pick one view of a screen (aria-pressed); `label` names the group */
+/** a row of buttons that pick one of a choice (aria-pressed); `label` names the group: the shared kit's instPick */
 export const viewPick = (
   label: string,
   views: readonly { readonly id: string; readonly label: string; readonly icon?: Parameters<typeof icon>[0] }[],
@@ -117,22 +81,13 @@ export const viewPick = (
   pick: (id: string) => void,
   cls = '',
 ): TemplateResult =>
-  html`<div class="sc-views ${cls}" role="group" aria-label=${label}>
-    ${views.map(
-      v =>
-        html`<button
-          type="button"
-          class="ia-btn"
-          data-view=${v.id}
-          aria-pressed=${v.id === current ? 'true' : 'false'}
-          @click=${() => {
-            pick(v.id);
-          }}
-        >
-          ${v.icon ? icon(v.icon) : nothing}<span>${v.label}</span>
-        </button>`,
-    )}
-  </div>`;
+  instPick(
+    label,
+    views.map(v => ({ key: v.id, label: v.label, ...(v.icon ? { icon: v.icon } : {}) })),
+    current,
+    pick,
+    'sc-views ' + cls,
+  );
 
 /** numbered steps, the current one marked (aria-current step) */
 export const stepList = (label: string, names: readonly string[], at: number): TemplateResult =>
@@ -371,6 +326,81 @@ export const SCHOOL_CSS = css`
     max-width: none;
     min-width: 0;
   }
+  /* phase-4 review S3-11: the kind of a period is read whole on a computer */
+  /* phase-4 review round 2 S3-R2-01: no column is ever squeezed. The name keeps 14 characters and the kind its words; with
+     less than 1100 px of room a period is a card of two lines (colour, name, kind, ⋮ · from, to), and under 560 px one
+     field a line, each with its label */
+  .sk-page .sk-table input[name='name'] {
+    flex: 1 1 14ch;
+    min-inline-size: 14ch;
+    inline-size: 100%;
+  }
+  .sk-page .sk-table select.sk-kind {
+    min-inline-size: 12ch;
+    inline-size: 100%;
+  }
+  .sk-page .sk-table input[type='date'] {
+    min-inline-size: 11ch;
+    inline-size: 100%;
+  }
+  @container (max-width: 1099px) {
+    .ia-admin .sk-table thead {
+      display: none;
+    }
+    .ia-admin .sk-table tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(14ch, 1fr) minmax(12ch, max-content) auto;
+      grid-template-areas: 'c n k m' '. f t .';
+      align-items: end;
+      gap: 4px 10px;
+      padding: 10px 0;
+      border-block-end: 1px solid var(--ia-line);
+    }
+    .ia-admin .sk-table tbody tr > * {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px 8px;
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+    }
+    .ia-admin .sk-table tbody tr > :first-child::before {
+      content: none;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(1) {
+      grid-area: c;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(2) {
+      grid-area: n;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(3) {
+      grid-area: k;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(4) {
+      grid-area: f;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(5) {
+      grid-area: t;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(6) {
+      grid-area: m;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(n + 2)[data-label]::before {
+      content: attr(data-label);
+      flex-basis: 100%;
+      color: var(--ia-ink2);
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+  }
+  @container (max-width: 560px) {
+    .ia-admin .sk-table tbody tr {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'c n m' 'k k k' 'f f f' 't t t';
+    }
+  }
   .sk-page .sk-table input.sk-colour {
     width: 44px;
     min-width: 44px;
@@ -403,6 +433,27 @@ export const SCHOOL_CSS = css`
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 2px;
+  }
+  /* phase-4 review S3-12: a weekday is never broken inside its column; on a phone its narrow name */
+  .sk-page .sk-month th {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .sk-page .sk-month .sk-wdn {
+    display: none;
+  }
+  @media (max-width: 479px) {
+    .sk-page .sk-month .sk-wdn {
+      display: inline;
+    }
+    .sk-page .sk-month .sk-wds {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
   .sk-page .sk-month th {
     color: var(--ia-ink2);
@@ -484,6 +535,31 @@ export const SCHOOL_CSS = css`
     width: 88px;
     padding: 2px;
   }
+  .sb-page .sb-logoset {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+  }
+  .sb-page .sb-label {
+    font-weight: 600;
+  }
+  .sb-page .sb-upload {
+    position: relative;
+    justify-self: start;
+    cursor: pointer;
+  }
+  .sb-page .sb-upload:focus-within {
+    outline: 2px solid var(--focus, currentColor);
+    outline-offset: 2px;
+  }
+  .sb-page .sb-file {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: pointer;
+  }
   .sb-page .sb-logo {
     max-width: 48px;
     max-height: 48px;
@@ -533,6 +609,14 @@ export const SCHOOL_CSS = css`
     padding: 0;
     list-style: none;
   }
+  /* phase-4 review S3-14: a week is one row from about 700 px (a list below) */
+  @media (min-width: 700px) {
+    .sr-page .sr-week {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+  }
   .sr-page .sr-day {
     display: grid;
     align-content: start;
@@ -563,6 +647,25 @@ export const SCHOOL_CSS = css`
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
+  }
+  /* a day too narrow for "+ Book" in every language (ru "Забронировать" in a seventh of the page) shows "+" alone; the
+     word stays the button's name and its tip (phase-4 review round 2 S3-R2-14) */
+  .sr-page .sr-day {
+    container-type: inline-size;
+  }
+  @container (max-width: 130px) {
+    .sr-page .sr-free {
+      position: relative;
+      justify-content: center;
+    }
+    .sr-page .sr-free > span:not(.ia-vh) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
   .sr-page .sr-free svg.i {
     width: 14px;

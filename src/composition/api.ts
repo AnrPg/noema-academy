@@ -20,7 +20,7 @@ import { handleScheduleOperations } from '../features/planning/application/sched
 import { nodeDns } from '../adapters/dns/node-dns.ts';
 import { handleSsoOperations } from '../features/identity/application/sso.ts';
 import { handleRosterOperations } from '../features/integrations/application/roster.ts';
-import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/roster-scim.ts';
+import { scimEndpoint, SCIM_MAX_BODY, SCIM_PREFIX } from '../features/integrations/application/roster-scim.ts';
 import { calendarFeedEndpoint, handleCalendarOperations, type CalendarDeps } from '../features/integrations/application/calendar.ts';
 import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts';
 import { handleLtiOperations, type LtiDeps } from '../features/integrations/application/lti/lti.ts';
@@ -153,11 +153,13 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
-import { bodyBudgetOf, bodyLimitsOf } from '../interfaces/body.ts';
+import { bodyBudgetOf, bodyLimitsOf, readBody } from '../interfaces/body.ts';
+import { behindUndeclaredProxy, clientAddress, clientKey, proxyHopsOf } from '../interfaces/client-address.ts';
 import { guardPublic } from '../interfaces/public-body.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
-import type { ServerDeps } from '../interfaces/invoke.ts';
+import { errorAttributes, isInternal, type ServerDeps } from '../interfaces/invoke.ts';
+import { NoemaError } from '../kernel/errors.ts';
 import type { Principal } from '../features/platform/application/operation-bus.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
@@ -254,6 +256,12 @@ export interface ApiEnv {
    * address stop working. Unset: a key of this process (the addresses change at every start; development only)
    */
   readonly NOEMA_CALENDAR_KEY?: string;
+  /**
+   * How many trusted proxies (load balancers that append the address they saw to X-Forwarded-For) stand in front of the
+   * API: 0 to 10, default 0 (the socket's peer is the client). The client's address limits the calendar feeds per client
+   * (phase-4 review S1-11).
+   */
+  readonly NOEMA_PROXY_HOPS?: string;
   /** the reviewed words of the calendar feeds (default: i18n/inst-calendar beside src/) */
   readonly NOEMA_CALENDAR_I18N_DIR?: string;
   /**
@@ -456,6 +464,22 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const outbox = parts.outbox ?? (db ? pgOutbox(db) : memoryOutbox(now));
   // ready: not draining, and the database and its queue answer (S1-24; the answer is kept 5 s, so probes cost little)
   const draining = { on: false };
+  // one budget of bytes in flight for the process, shared by HTTP, MCP and SCIM (docs/adr/029 "Body limits")
+  const bodyBudget = bodyBudgetOf(env);
+  // where the transports beside HTTP and MCP (SCIM, the calendar feeds) log an error they answer 500 (set once the
+  // tracer is made, below: phase-4 review S1-10)
+  const sideFailures: { log: (transport: string, e: NoemaError) => void } = { log: () => undefined };
+  // the client a limiter counts (S1-R2-02): by NOEMA_PROXY_HOPS, or one hop when a request was forwarded and it is unset,
+  // which the API logs as an error the first time (set below, once the tracer is made)
+  const proxyHops = proxyHopsOf(env.NOEMA_PROXY_HOPS);
+  const undeclaredProxy = { said: false, say: (): void => undefined };
+  const clientOf = (req: Request): string => {
+    if (!undeclaredProxy.said && behindUndeclaredProxy(req.headers, proxyHops)) {
+      undeclaredProxy.said = true;
+      undeclaredProxy.say();
+    }
+    return clientKey(clientAddress(req.headers, proxyHops));
+  };
   const probe =
     parts.ready ??
     (db
@@ -552,6 +576,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
+      // an uploaded logo (phase-4 review S3-19)
+      files: parts.files !== undefined ? parts.files : filesFrom(env),
     });
     // the institution's library, course templates and course copies (S1-LIB)
     handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });
@@ -590,25 +616,50 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       secrets,
       cipher: recordCipher,
     });
-    scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
+    scim = scimEndpoint({
+      transact: tenancy,
+      now,
+      newId,
+      service: rosters,
+      readBody: req => readBody(req, SCIM_MAX_BODY, bodyBudget, `scim:${clientOf(req)}`),
+      failed: e => {
+        sideFailures.log('scim', e);
+      },
+    });
     // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
     handleScheduleOperations(own, { transact: tenancy, now, newId });
     // each person's calendar feed (L4-ICS, docs/adr/085): its operations, and the feeds calendar apps fetch
     const calendarKey = env.NOEMA_CALENDAR_KEY ? Uint8Array.from(Buffer.from(env.NOEMA_CALENDAR_KEY, 'base64')) : null;
     if (!calendarKey || calendarKey.length < 32) calendarKeyUnset = true;
-    const feedKey = calendarKey && calendarKey.length >= 32 ? calendarKey : crypto.getRandomValues(new Uint8Array(32));
+    // production makes no address with a key of this process: it would break on another replica and at the next start
+    // (phase-4 review S1-12); development does
+    const feedKey =
+      calendarKey && calendarKey.length >= 32 ? calendarKey : productionEnv(env) ? null : crypto.getRandomValues(new Uint8Array(32));
     const calendarDeps: CalendarDeps = {
       transact: tenancy,
       now,
       newId,
-      sign: message => hmacBase64Url(feedKey, message),
+      sign: feedKey ? message => hmacBase64Url(feedKey, message) : null,
       feedBase: `${(env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com').replace(/\/+$/, '')}${CALENDAR_FEED_PREFIX}`,
       words:
         parts.calendarWords ??
         reviewedWordsFrom(
           env.NOEMA_CALENDAR_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-calendar'),
         ),
-      limiter: memoryRateLimiter({ name: 'calendar_feeds', limit: CALENDAR_LIMITS.fetchesPerHour, windowSec: 3600 }, now),
+      limiter: memoryRateLimiter(
+        { name: 'calendar_feeds', limit: CALENDAR_LIMITS.fetchesPerHour, windowSec: 3600, maxKeys: CALENDAR_LIMITS.limiterKeys },
+        now,
+      ),
+      clientLimiter: memoryRateLimiter(
+        { name: 'calendar_clients', limit: CALENDAR_LIMITS.fetchesPerClientHour, windowSec: 3600, maxKeys: CALENDAR_LIMITS.limiterKeys },
+        now,
+      ),
+      missLimiter: memoryRateLimiter(
+        { name: 'calendar_misses', limit: CALENDAR_LIMITS.missesPerClientHour, windowSec: 3600, maxKeys: CALENDAR_LIMITS.limiterKeys },
+        now,
+      ),
+      allMisses: memoryRateLimiter({ name: 'calendar_all_misses', limit: CALENDAR_LIMITS.missesPerHour, windowSec: 3600, maxKeys: 1 }, now),
+      clientOf,
     };
     handleCalendarOperations(own, calendarDeps);
     calendarFeed = calendarFeedEndpoint(calendarDeps);
@@ -920,7 +971,20 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // said once at start (review U5): without NOEMA_PACKS_URL, a check of a published course's tool task is refused
   // (input.constraint, rule tool.published, reason no-source); only a learner's own local pack can be checked
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
-  if (calendarKeyUnset) tracer.log('warn', 'noema.api.calendar', { 'error.type': 'calendar_key_unset' });
+  if (calendarKeyUnset)
+    tracer.log(productionEnv(env) ? 'error' : 'warn', 'noema.api.calendar', {
+      'error.type': productionEnv(env) ? 'calendar_key_unset_feeds_off' : 'calendar_key_unset',
+    });
+  // NOEMA_PROXY_HOPS (S1-R2-02): unset in production is an error at start; a forwarded request while it is unset, an error
+  // once (the client is then taken one hop in, which is right only behind exactly one proxy)
+  if (proxyHops === null && productionEnv(env))
+    tracer.log('error', 'noema.api.proxy_hops', { 'error.type': env.NOEMA_PROXY_HOPS?.trim() ? 'proxy_hops_invalid' : 'proxy_hops_unset' });
+  undeclaredProxy.say = () => {
+    tracer.log('error', 'noema.api.proxy_hops', { 'error.type': 'proxy_hops_unset_behind_proxy' });
+  };
+  sideFailures.log = (transport, e) => {
+    tracer.log(isInternal(e) ? 'error' : 'warn', `noema.${transport}.failed`, { 'noema.transport': transport, ...errorAttributes(e) });
+  };
   if (ltiKeysUnset) tracer.log('warn', 'noema.api.lti', { 'error.type': productionEnv(env) ? 'lti_keys_unset' : 'lti_keys_ephemeral' });
   if (signingKeysUnset)
     tracer.log('warn', 'noema.api.transcripts', { 'error.type': productionEnv(env) ? 'signing_keys_unset' : 'signing_keys_ephemeral' });
@@ -965,9 +1029,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     .map(s => s.trim())
     .filter(Boolean);
   const bodyLimits = bodyLimitsOf(env);
-  // one budget of bytes in flight for the process, shared by HTTP and MCP (docs/adr/029 "Body limits")
-  const bodyBudget = bodyBudgetOf(env);
-  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget });
+  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget, clientOf });
   // the public LTI and credential endpoints a stranger posts to: small caps under the same budget
   // (phase-5 review S1-01, docs/adr/029 "Public endpoints")
   // each guard its own limiter: the wallets' exchange per client address; the LTI paths none here (the login counts per
@@ -992,6 +1054,49 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     ? guardPublic(credEndpoints, { route: credRoute, budget: bodyBudget, limiter: walletLimiter, trustedHops })
     : null;
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits, bodyBudget });
+  /**
+   * a transport beside HTTP and MCP (S1-10): a server span continuing the caller's trace, the duration as a metric, a log
+   * line for an answer of 500 or more (and the error, by sideFailures), and 503 while draining when it takes changes
+   */
+  const beside = async (
+    transport: 'scim' | 'calendar',
+    req: Request,
+    handle: (req: Request) => Promise<Response>,
+    refuseWhileDraining: boolean,
+  ): Promise<Response> => {
+    const started = now();
+    const traceparent = req.headers.get('traceparent');
+    const span = tracer.start(`${transport} ${req.method}`, {
+      kind: 'server',
+      ...(traceparent ? { parent: traceparent } : {}),
+      attributes: { 'noema.transport': transport },
+    });
+    let status = 500;
+    try {
+      if (refuseWhileDraining && draining.on) {
+        status = 503;
+        return new Response(null, { status, headers: { 'retry-after': '5', 'cache-control': 'no-store' } });
+      }
+      const res = await handle(req);
+      status = res.status;
+      return res;
+    } catch (thrown) {
+      sideFailures.log(transport, NoemaError.from(thrown));
+      return new Response(null, { status: 500, headers: { 'cache-control': 'no-store' } });
+    } finally {
+      span.set({ 'http.status_code': status });
+      if (status >= 500) {
+        span.fail(`http_${String(status)}`);
+        tracer.log(status === 503 ? 'warn' : 'error', `noema.${transport}.answered`, { 'http.status_code': status }, span);
+      }
+      span.end();
+      tracer.metric('noema.transport.duration', now() - started, {
+        kind: 'histogram',
+        unit: 'ms',
+        attributes: { 'noema.transport': transport, 'http.status_code': status },
+      });
+    }
+  };
   return {
     http,
     mcp,
@@ -1003,10 +1108,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     fetch: req => {
       const path = new URL(req.url).pathname.replace(/\/+$/, '');
       if (path === '/mcp') return mcp.handle(req);
-      // SCIM 2.0 for identity providers (docs/adr/079): its own protocol, its own bearer (a SCIM token)
-      if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
-      // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
-      if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
+      // SCIM 2.0 for identity providers (docs/adr/079): its own protocol, its own bearer (a SCIM token); it takes no change
+      // while the replica drains (S1-10)
+      if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return beside('scim', req, scim, true);
+      // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret (read while
+      // draining: a calendar app takes a 503 for a broken subscription)
+      if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return beside('calendar', req, calendarFeed, false);
       // LTI 1.3 (docs/adr/092): the login, the launch, the tool's JWKS and the deep-linking return page
       if (ltiGuarded && path.startsWith(`${LTI_PREFIX}/`)) return ltiGuarded(req);
       // verifiable credentials (docs/adr/104, 105): the issuer, its keys, its status lists and a wallet's OID4VCI exchange

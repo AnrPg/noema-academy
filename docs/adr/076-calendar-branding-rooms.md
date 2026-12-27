@@ -90,3 +90,24 @@
 - Timetables (S1-CLS, D1-SYL), exams and homework load ask the calendar the same way, in the tenant's time zone.
 - A double booking cannot happen even through a race or a direct write.
 - The branding is the institution's mark, never a costume over a person's own app.
+
+## Addendum (phase 4 review, S3-03 and S3-19): the logo as an uploaded picture; help with the record
+
+- `platform.upload_logo` (owner or admin) signs a resumable upload of a PNG, JPEG or WebP picture of at most 512 KB
+  straight to the file store, as `assign.upload_part` does for a submission's parts, into the private bucket `branding`
+  (migration `069_branding_logos.sql`). The logo is then the ref `vault:branding/<tenant>/<id>.<ext>`; `platform.set_branding`
+  accepts it only when the picture arrived and the path is the tenant's own, and `platform.get_branding` gives `logoUrl`, a
+  link signed for a day (an https logo is its own link). The event `LogoUploadStarted` carries the ref only. The screen has
+  "Upload a picture" beside the address field.
+- The domain step says, under the record, that the school's IT or the Noema Academy team can add it, with a button that
+  copies the record and one that opens the app's "Report a problem" form to the Noema Academy team.
+
+## Phase-4 review, round 2 (2026-12-27): an uploaded logo's file is removed once nothing shows it (S1-R2-10)
+
+- Every `platform.upload_logo` puts its file on the file garbage (`inst.file_garbage`, bucket `branding`), due a day after
+  its upload's link ends; the worker removes it then, unless the tenant's branding shows it, in which case it is struck
+  off the list (`inst.take_file_garbage`). A logo the branding stops showing (replaced, cleared, or its tenant removed,
+  through the row's cascade) goes on the list at once (`inst.branding_logo_gone`). The worker removes each bucket's files
+  from that bucket (it removed every file from the submissions' bucket before).
+- A tenant has at most `SCHOOL_LIMITS.logoUploadsPerDay` (20) uploads waiting at a time; one more is refused with the
+  rule `too_many_uploads`.

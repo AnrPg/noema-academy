@@ -43,6 +43,8 @@ const ok = (cond, what) => {
   const { handleSubmissionOperations } = await src('features/assignments/application/submissions.ts');
   const { handleWorkloadOperations } = await src('features/assignments/application/workload.ts');
   const { handleOralCheckOperations } = await src('features/assignments/application/oral-checks.ts');
+  const { handleOrgSettingsOperations } = await src('features/org/application/settings.ts');
+  const { COUNTRY_ZONES } = await src('contracts/org.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
@@ -78,6 +80,7 @@ const ok = (cond, what) => {
   handleSubmissionOperations(bus, { ...deps, files: memoryFiles() });
   handleWorkloadOperations(bus, deps);
   handleOralCheckOperations(bus, deps);
+  handleOrgSettingsOperations(bus, deps);
 
   const who = id => ({ principal: { id, kind: 'person', scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
@@ -275,6 +278,27 @@ const ok = (cond, what) => {
     const ops = FEATURE_OPERATIONS?.[f] ?? [];
     ok(ops.length > 0 && ops.every(op => registry.list().some(d => d.name === op)), `every operation behind the switch ${f} is in the registry`);
   }
+
+  /* 5b · the tenant's calendar (S2-21): extra days keep the time of day; a week starts on the tenant's first day */
+  const spring = await create('t', c2a, 'Before the clocks change', Date.UTC(2027, 2, 26, 16), { estimatedMinutes: 15 });
+  await run('assign.publish', { tenantId, assignmentId: spring.id }, 't');
+  ok(code(await run('assign.set_variant_for', { tenantId, assignmentId: spring.id, learnerId: 'l', extraDays: 3 }, 't')) === 'ok', 'l gets three extra days on work due Friday 26 March at 18:00');
+  const dueL = (data(await call('assign.get_due_for', { tenantId }, 'l'))?.assignments ?? []).find(a => a.id === spring.id);
+  ok(dueL?.dueAt === iso(Date.UTC(2027, 2, 29, 15)), `… due Monday 29 March at 18:00 in Athens, after the clocks went forward (${dueL?.dueAt})`);
+  const assignees = data(await call('assign.list_assignees', { tenantId, assignmentId: spring.id }, 't'))?.assignees ?? [];
+  ok(assignees.find(a => a.learnerId === 'l')?.dueAt === iso(Date.UTC(2027, 2, 29, 15)), '… and so in the teacher’s list of who it went to');
+  const lateMarch = data(await call('assign.get_learner_load', { tenantId, from: '2027-03-29', days: 1 }, 'l'));
+  ok(lateMarch?.days[0]?.day === '2027-03-29' && lateMarch.days[0].minutes === 15, '… and in their load on that Monday');
+  const weeksOf = async () => (data(await call('assign.get_learner_load', { tenantId, ...span }, 'l'))?.weeks ?? []).map(w => w.week).join();
+  ok((await weeksOf()) === '2027-01-11', 'a Monday-first tenant: the span’s week starts on Monday the 11th');
+  const settingsNow = data(await call('org.get_settings', { tenantId }, 'o'));
+  const sunday = await run('org.update_settings', { tenantId, revision: settingsNow?.revision ?? 0, weekStart: 7 }, 'o');
+  ok(code(sunday) === 'ok', 'the owner starts the week on Sunday');
+  ok((await weeksOf()) === '2027-01-10,2027-01-17', `then the load’s weeks start on Sundays, the 10th and the 17th (${await weeksOf()})`);
+  const sqlZones = Object.fromEntries(
+    [...fs.readFileSync(path.join(ROOT, 'cloud/sql/institutions/013_assignments.sql'), 'utf8').matchAll(/when '([A-Z]{2})' then '([^']+)'/g)].map(m => [m[1], m[2]]),
+  );
+  ok(JSON.stringify(sqlZones) === JSON.stringify(COUNTRY_ZONES), 'the database’s country zones (inst.tenant_zone) are the API’s');
 
   /* 6 · events, audit, words */
   const ops = ['assign.set_load_limits', 'assign.clear_load_limits', 'assign.set_estimate', 'assign.request_oral_check', 'assign.schedule_oral_check', 'assign.record_oral_check', 'assign.cancel_oral_check'];

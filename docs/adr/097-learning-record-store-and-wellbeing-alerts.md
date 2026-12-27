@@ -51,11 +51,17 @@
   (integ.get_lrs_status; its actions the commands above); B and C read the same. The mapping of a learning event to a
   statement is one pure function (`statementOf` in src/features/integrations/domain/lrs/statements.ts) that an xAPI export
   of S1-REP may use as it is.
+- **The credentials go only where they went** (phase-4 review S1-04): `integ.configure_lrs` with an endpoint on another
+  origin is refused (`credentials_needed`) unless the key and secret are given again, which replaces the sealed pair; the
+  trigger `inst.lrs_credentials_stay_put` (`060_lrs_wellbeing.sql`) refuses the same in the database.
 - Wired at the merge of phase 4: integ.export_xapi (a manager, a person, behind `report_exports` and `lrs`, with an LRS
   connected) exports a class's learning over a term as the statements `statementOf` makes, with the queue's ids and the
   school's actor (its pseudonym key opened by the API for this only, read through inst.lrs_export, never the credentials;
   a learner without a roster id is left out and counted), the kinds chosen, no learner under erasure and, on the basis of
   consent, only learners who gave it; S1-REP's `keepExport` keeps its receipt and `regenerate` makes it again.
+- `inst.lrs_export` answers nothing while the tenant's switch `lrs` is off, as the queue does, so the database backs the
+  handler's refusal (phase-4 review S1-17). A paused LRS still exports: pausing stops the sending, not the school's own
+  file.
 
 ### Wellbeing alerts (Μ5)
 
@@ -65,6 +71,12 @@
   `wellbeing.counsel`, are held by nobody else: not a tenant's owner or admin (`authorize`), not a unit's admin role, never a
   role the tenant defines (iam.define_role refuses: `wellbeing_roles`; the database too). A manager gives and takes the two
   roles without holding them.
+- Nobody gives themselves either wellbeing role, a tenant's owner or admin included (phase-4 review S1-01): iam.assign_role
+  refuses it (`wellbeing_self`, audited as a refusal) and so does the database (the trigger
+  inst.unit_role_not_self_wellbeing of 060). Giving or ending a wellbeing role tells the school's other counsellors (the
+  active members holding `counsellor` in any unit), or its owners when it has none, never the person who acted
+  (notification `wellbeing.role`: what happened, the role, the person and the unit; e-mail by default); whom to tell is
+  answered by inst.wellbeing_role_watchers, only to whom may give roles in the unit, and the audit entry counts them.
 - Strict access in the database: `inst.wellbeing_alerts` and `inst.wellbeing_reviews` are read and written only when
   inst.person_wellbeing_for_learner holds (row rule `wellbeingFor`); to anyone else an alert does not exist. An invitation
   to talk is a counsellor's alone (the row rule of `wellbeing_reviews`).
@@ -78,6 +90,9 @@
 - agents.scan_wellbeing (a counsellor or a reviewer, or an agent for one of them: L2-AGT, marked `agent`) raises a draft
   alert per learner with signals within the role's reach, or updates the open one; it never raises again what a person
   dismissed within the window. A draft is `new` until a person reviews it.
+- The human oversight of an agent's scan (AI Act art. 14) is that review, by a counsellor or a wellbeing alert reviewer:
+  the scan's descriptor asks for no item in the managers' oversight queue (`humanOversight: none`), since the managers
+  are those this ADR keeps out of wellbeing data (phase-4 review S1-14).
 - agents.review_wellbeing_alert: acknowledge, dismiss or add a note (a person; an agent never). agents.route_wellbeing_alert:
   hand the alert to the counsellors (escalate: they are told, `wellbeing.escalated`, with the alert's id only), or — a
   counsellor alone, after a person's review, with the reason written down — invite the learner, their guardians with
@@ -101,6 +116,13 @@
   record, not part of the learner's export (as ADR 091's reviews of warnings); the statements are in the LRS of the school,
   which is its own controller's.
 - Switches per tenant: `lrs` and `wellbeing_alerts` (the latter also needs `school`: the roles are the units').
+- Webhooks (ADR 034) are default-deny since phase 4's review (S1-02): an event leaves the tenant only when a reviewer has
+  marked its catalogue entry `webhook: true` (src/contracts/events/catalog.json), never one of the agents' context C16 (the
+  wellbeing alerts, their review and routing, early warnings) nor one that names a learner or a child with their needs,
+  presence, answers or marks (`WEBHOOK_NEVER` in src/contracts/webhooks.ts: AccommodationApplied, AbsenceExcused,
+  ChildSignedIn and the children's cards, AppealFiled, live answers, criterion marks, orals, approved diagnoses, course
+  evaluations, conversation reads, office-hour bookings, student records, a learner's what-if); a test fails when a marked
+  event breaks these rules.
 
 ## Consequences
 
@@ -109,3 +131,18 @@
   `integrations_lrs`, the lists of features, notification kinds and unit actions; 006 and 031 sweep and erase.
 - noema-worker runs a loop that sends what is due (needs `NOEMA_SECRETS_KEY`; without it nothing is sent).
 - The screens are UI-4's.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- **A wellbeing role is never given or ended silently (review S1-R2-07).** With no counsellor in the school, the owners
+  were the only ones told, and the one who acted never is: a sole owner who gave `counsellor` to a second account of
+  their own told nobody. Now, with no other counsellor, the tenant's admins are told as well as its owners
+  (`inst.wellbeing_role_watchers`), and when nobody but the one who acted would be told, the person the role is about is
+  told (notification `wellbeing.role`, with who gave or ended it). A second manager's approval of a first counsellor is
+  not required; the list of the school's wellbeing role holders, with who gave each, is for UI-4's wellbeing screen.
+
+### Screens of review round 2 (integration)
+
+- Each notification `wellbeing.role` names the screen its reader opens (`opens`): a manager the unit's roles in the
+  school's structure, a counsellor the wellbeing alerts, the person given the role the wellbeing alerts, and the person
+  whose role ended nothing (the inbox).

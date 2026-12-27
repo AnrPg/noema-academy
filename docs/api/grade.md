@@ -1973,7 +1973,7 @@ Example (teacher): End of term
 
 ## `grade.preview_normalisation`
 
-Preview a normalisation of one assessment (the standing grades of one category of up to 20 classes, of an assignment or dated in a span, one per learner, at least 5 learners): z or T score (a mean and spread), percentile rank, a curve (add points, scale the best to a top, the root curve) or IRT over an exam’s item responses (Rasch’s partial credit model by JML, or 2PL by marginal maximum likelihood) — each grade raw and adjusted, the group’s statistics before and after, IRT’s items and warnings. Nothing is kept. Who may: the school’s grade rules.
+Preview a normalisation of one assessment (the standing grades of one category of up to 20 classes, of an assignment or dated in a span, one per learner, at least 5 learners): z or T score (a mean and spread), percentile rank, a curve (add points, scale the best to a top, the root curve) or IRT over an exam’s item responses (Rasch’s partial credit model by JML, or 2PL by marginal maximum likelihood) — each grade raw and adjusted, the group’s statistics before and after, IRT’s items and warnings. Nothing is kept. Who may: the school’s grade rules. IRT adjusts only the grades that exam’s own results wrote (irt_exam_scope); Rasch’s JML estimates carry Wright’s (L−1)/L correction for their bias.
 
 | | |
 |---|---|
@@ -2122,7 +2122,7 @@ Output:
     },
     "summary": {
       "type": "object",
-      "description": "The group’s statistics before and after (n, mean, sd, adjustedMean, adjustedSd), IRT’s estimation (model, iterations, converged, items, excluded, skipped) and warnings."
+      "description": "The group’s statistics before and after (n, mean, sd, adjustedMean, adjustedSd), IRT’s estimation (model, iterations, converged, items, excluded, skipped) and warnings. adjustedN counts the grades adjusted (IRT leaves the learners it did not measure raw); clipped counts the adjusted grades held at 0 or full marks (warning clipped)."
     },
     "alreadyNormalised": {
       "type": "array",
@@ -2449,12 +2449,15 @@ Input:
     },
     "reason": {
       "type": "string",
-      "maxLength": 1000
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S"
     }
   },
   "required": [
     "tenantId",
-    "runId"
+    "runId",
+    "reason"
   ],
   "additionalProperties": false
 }

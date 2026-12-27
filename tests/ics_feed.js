@@ -47,6 +47,9 @@ const ok = (cond, what) => {
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { handleCalendarOperations, calendarFeedEndpoint } = await src('features/integrations/application/calendar.ts');
   const { icsProblems } = await src('features/integrations/domain/calendar/ics.ts');
+  // review S2-16: an independent strict RFC 5545 checker, written from the RFC and not from the writer
+  const { rfc5545Problems } = require('./lib_rfc5545.js');
+  const bothProblems = body => [...icsProblems(body), ...rfc5545Problems(body).map(p => `independent: ${p}`)];
   const { CALENDAR_RULES, CALENDAR_KINDS, FEED_STATES, CALENDAR_TOKEN_PATTERN } = await src('contracts/calendar.ts');
   const { PERIOD_KINDS } = await src('contracts/school.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
@@ -233,8 +236,18 @@ const ok = (cond, what) => {
   const lr = await fetchFeed(lFeed.url);
   ok(lr.status === 200 && lr.headers.get('content-type') === 'text/calendar; charset=utf-8', `200 text/calendar: ${lr.status}`);
   ok(lr.headers.get('cache-control') === 'private, no-cache' && lr.headers.get('referrer-policy') === 'no-referrer' && /noindex/.test(lr.headers.get('x-robots-tag') ?? ''), 'never kept by a shared cache, sent to a referrer or indexed');
-  const problems = icsProblems(lr.body);
-  ok(problems.length === 0, 'RFC 5545: the feed passes the validator: ' + problems.slice(0, 5).join('; '));
+  const problems = bothProblems(lr.body);
+  ok(problems.length === 0, 'RFC 5545: the feed passes the validator and the independent checker: ' + problems.slice(0, 5).join('; '));
+  const bad = [
+    [lr.body.replace('\r\nEND:VCALENDAR', '\nEND:VCALENDAR'), 'not CRLF'],
+    [lr.body.replace(/DTSTAMP:[^\r]*\r\n/, ''), 'DTSTAMP missing'],
+    [lr.body.replace('SUMMARY:', 'SUMMARY:a,b '), 'an unescaped ","'],
+    [lr.body.replace('VERSION:2.0', 'VERSION:3.0'), 'VERSION 3.0'],
+    [lr.body.replace(/DTSTART:(\d{8})T/, 'DTSTART:$1X'), 'not a DATE-TIME'],
+    [lr.body.replace('SUMMARY:', 'SUMMARY:' + 'é'.repeat(60)), 'more than 75'],
+    [lr.body.replace('END:VEVENT', 'END:VTODO'), 'does not close'],
+  ];
+  ok(bad.every(([b, what]) => rfc5545Problems(b).some(p => p.includes(what))), 'the independent checker catches what breaks the RFC: ' + bad.filter(([b, what]) => !rfc5545Problems(b).some(p => p.includes(what))).map(x => x[1]).join(', '));
   ok(lr.body.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && lr.body.endsWith('END:VCALENDAR\r\n') && !/[^\r]\n/.test(lr.body), 'CRLF lines, VCALENDAR around it');
   ok(lr.body.split('\r\n').every(l => Buffer.byteLength(l, 'utf8') <= 75), 'no line longer than 75 octets (folded)');
   ok(lr.body.includes('X-WR-CALNAME:Lyceum\\; Athens · Noema Academy'), 'the calendar is named after the school (escaped)');
@@ -286,7 +299,7 @@ const ok = (cond, what) => {
   const feedOfPerson = async p => {
     const f = data(await run('integ.connect_calendar', { tenantId }, p, p === 'l' || p === 'm' || p === 'k' ? 'learner' : 'teacher'));
     const r = await fetchFeed(f.url);
-    return { url: f.url, body: r.body, events: eventsOf(r.body), problems: icsProblems(r.body) };
+    return { url: f.url, body: r.body, events: eventsOf(r.body), problems: bothProblems(r.body) };
   };
   const m = await feedOfPerson('m');
   ok(m.problems.length === 0 && summaries(m.events).includes('Greek A') && summaries(m.events).some(s => s.startsWith('Due: Greek letters')), "m: Greek A's lessons and work");
@@ -339,7 +352,7 @@ const ok = (cond, what) => {
   /* 7 · the person's language */
   await run('comm.set_preferences', { locale: 'el' }, 'l');
   const el = await fetchFeed(lUrl);
-  ok(icsProblems(el.body).length === 0 && summaries(eventsOf(el.body)).some(x => x.startsWith('Προθεσμία: Essay')) && el.body.includes('X-WR-CALNAME:Lyceum\\; Athens · Noema Academy'), 'in Greek, the learner’s language (the school’s names stay its own)');
+  ok(bothProblems(el.body).length === 0 && summaries(eventsOf(el.body)).some(x => x.startsWith('Προθεσμία: Essay')) && el.body.includes('X-WR-CALNAME:Lyceum\\; Athens · Noema Academy'), 'in Greek, the learner’s language (the school’s names stay its own)');
   await run('comm.set_preferences', { locale: 'en' }, 'l');
   const enKeys = Object.keys(words.en);
   for (const loc of ['en', 'el', 'ru', 'de', 'fr']) {
@@ -376,6 +389,48 @@ const ok = (cond, what) => {
   const tries = [];
   for (let i = 0; i < 3; i++) tries.push((await fetchFeed(t.url, { endpoint: limited })).status);
   ok(tries.join() === '200,200,429', `too many fetches of one address: 429 (${tries.join()})`);
+  {
+    // S1-11: a client trying addresses is counted before any is looked up; an address that is none takes no counter
+    let looked = 0;
+    const counting = { ...calDeps, transact: (p, w) => { looked++; return calDeps.transact(p, w); } };
+    const byClient = calendarFeedEndpoint({
+      ...counting,
+      limiter: memoryRateLimiter({ name: 'calendar_feeds', limit: 1000, windowSec: 3600 }, clock),
+      clientLimiter: memoryRateLimiter({ name: 'calendar_clients', limit: 3, windowSec: 3600 }, clock),
+      clientOf: r => r.headers.get('x-test-client') ?? 'unknown',
+    });
+    const guess = i => byClient(new Request(`${BASE}/${String.fromCharCode(65 + i).repeat(43)}.ics`, { headers: { 'x-test-client': '198.51.100.9' } }));
+    const st = [];
+    for (let i = 0; i < 5; i++) st.push((await guess(i)).status);
+    ok(st.join() === '404,404,404,429,429' && looked === 3, `S1-11: one client guessing addresses: 429 before the database (${st.join()}, ${looked} lookups)`);
+    const other = await byClient(new Request(t.url, { headers: { 'x-test-client': '203.0.113.1' } }));
+    ok(other.status === 200, 'S1-11: … another client is not held up');
+    // S1-R2-02: misses (addresses that are none) per client, and from everyone: once everyone's are spent, only a client that
+    // missed is refused; a calendar app with good addresses still gets its feeds, so the fallback cannot lock everyone out
+    {
+      const byMiss = calendarFeedEndpoint({
+        ...calDeps,
+        missLimiter: memoryRateLimiter({ name: 'calendar_misses', limit: 2, windowSec: 3600 }, clock),
+        allMisses: memoryRateLimiter({ name: 'calendar_all_misses', limit: 3, windowSec: 3600, maxKeys: 1 }, clock),
+        clientOf: r => r.headers.get('x-test-client') ?? 'unknown',
+      });
+      const miss = (who, i) => byMiss(new Request(`${BASE}/${String.fromCharCode(70 + i).repeat(43)}.ics`, { headers: { 'x-test-client': who } }));
+      const a = [];
+      for (let i = 0; i < 3; i++) a.push((await miss('192.0.2.1', i)).status);
+      ok(a.join() === '404,404,429', `S1-R2-02: a client past its own misses is refused before any look-up (${a.join()})`);
+      const b = [(await miss('192.0.2.2', 0)).status, (await miss('192.0.2.2', 1)).status];
+      ok(b.join() === '404,429', `S1-R2-02: everyone's misses spent: a client that missed is refused (${b.join()})`);
+      const good = await byMiss(new Request(t.url, { headers: { 'x-test-client': '192.0.2.3' } }));
+      ok(good.status === 200, 'S1-R2-02: … a client that never missed still gets its feed');
+    }
+    // S1-12: no key in production: no address made, none answered
+    const keyless = { ...calDeps, sign: null };
+    ok((await fetchFeed(t.url, { endpoint: calendarFeedEndpoint(keyless) })).status === 503, 'S1-12: no calendar key: the feeds answer 503, never a 404 a calendar app would drop');
+    const bus3 = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
+    handleCalendarOperations(bus3, keyless);
+    const refusedNoKey = await bus3.call('integ.connect_calendar', { tenantId }, who('l'));
+    ok(!refusedNoKey.ok && refusedNoKey.error.code === 'dependency.unavailable', `S1-12: … and no address is made (${refusedNoKey.ok ? 'ok' : refusedNoKey.error.code})`);
+  }
 
   /* 9 · events, audit */
   const ops = ['integ.connect_calendar', 'integ.disconnect_calendar'];

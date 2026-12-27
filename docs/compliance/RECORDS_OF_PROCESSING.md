@@ -228,6 +228,8 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; an application closes with its decision and is kept with the learner's enrolment
   history. On a person's erasure their applications, record parts, accommodations, plans and guardian links are deleted
   and their name on the rest is anonymised; all of it is part of their export.
+  Since phase-4 review S1-08, an application declined or lapsed goes after the retention category `applications` (365
+  days by default, 90 to 1825, from the decision).
 
 ### P21 · The institution's library and course copies
 
@@ -251,6 +253,20 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   person's erasure their cards, map entries and the planned changes about them are deleted, open previews are discarded
   and their name on the rest is anonymised; their cards (without the code or the secret) and map entries are part of
   their export.
+  Since phase-4 review S1-08, a run that no longer waits (with its changes) and a map entry the source removed go after
+  the retention category `roster_runs` (90 days by default, 30 to 365); a child's card goes 30 days after its membership
+  ended.
+  Since phase-4 review S1-06, a person whose data is erased or whose membership a manager ended leaves in each source only
+  the SHA-256 of their external id, kept so that no import brings them back by itself, until a manager readmits them.
+  Since phase-4 review S1-19, a child's sign-in also keeps, per class and per card, a count of each client's wrong tries
+  under a hash of the client's address (never the address), deleted once its ten-minute window and wait are over, when a
+  teacher unlocks the card, or with the card.
+  Since phase-4 review S1-R2-06, the sources keep nothing of such a person: the tenant keeps a suppression list instead,
+  with no id, name or address, only HMAC-SHA-256 keys of their addresses and of each source's id for them under the
+  tenant's own random salt (pseudonymous data, the salt never leaving the database), so that no source, one connected
+  later included, brings them back by itself. A key goes 180 days after a source last listed the person, when a manager
+  readmits them, or with the tenant; the list is not part of a person's export, since nothing in it can be found by
+  their account.
 
 ### P23 · A class's schedule: the dated syllabus, releases and the timetable
 
@@ -272,6 +288,8 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the class; on a learner's erasure their answers, devices, attendance and excuses are deleted, they
   leave every group (a group of only them goes), and the names of staff on the rest are anonymised; their groups,
   answers, attendance and excuses are part of their export.
+  Since phase-4 review S1-08, attendance marks and excuses go after the retention category `attendance` (1825 days by
+  default, 365 to 18250), live answers after the category `live_answers` (365 days by default, 30 to 1825).
 
 ### P25 · A school's announcements and conversations
 
@@ -283,6 +301,8 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their messages, read marks, received announcements and the
   guardian choices by or about them are deleted, and their name on the conversations and announcements that stay is
   anonymised; their conversations, messages, received announcements and guardian choices are part of their export.
+  Since phase-4 review S1-08, messages and announcements no longer scheduled go after the retention category `messages`
+  (730 days by default, 180 to 3650).
 
 ### P26 · Homework load and oral checks
 
@@ -318,6 +338,8 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their office hours, the bookings they are in as staff member or
   attendee and their profile are deleted, and their name as the one who booked or cancelled others' bookings is
   anonymised; their office hours, bookings and profile settings are part of their export.
+  Since phase-4 review S1-08, a booking goes after the retention category `office_bookings` (365 days by default, 30 to
+  1825, from its end).
 
 ### P30 · Marking, results and appeals of a school's exams
 

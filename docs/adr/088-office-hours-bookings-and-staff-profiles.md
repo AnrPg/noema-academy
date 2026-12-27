@@ -33,6 +33,8 @@
 - **Telling and reminding are TH1-NOT's.** New kinds `office.booked`, `office.cancelled` and `office.reminder` (by default
   e-mail too); the worker reminds a day before each confirmed booking, once, the attendee, whoever booked and the staff
   member. Notifications and events carry ids, never a note or a link.
+- A reminder goes only to those of them still active members of the tenant and with no erasure under way
+  (`inst.office_remind`; phase-4 review S1-23).
 
 ### Office hours and bookings
 
@@ -87,6 +89,15 @@
 - Erasure and export: a person's office hours, the bookings they are in as staff member or attendee and their profile go;
   who booked or cancelled is anonymised elsewhere. Their office hours, bookings and profile settings are parts of their
   export (the published parts are a copy of the settings). Record of processing P28.
+- **Retention** (phase-4 review S1-08). A booking goes, from its end, after the retention category `office_bookings`
+  (default 365 days, 30 to 1825).
+
+### Review round 1 (S2-17)
+
+- **Office hours respect the timetable.** A slot was busy only during the staff member's private lessons (T1-TUT). Now the
+  class meetings D1-SYL's timetable gives them (`ScheduleStore.meetings` by teacher, which every member of the tenant reads)
+  are busy too, in `comm.find_slots` (the slot shows `full`) and in `comm.book_slot` and `comm.reschedule_slot` (refused
+  `full`), so no family books an office hour while the teacher teaches.
 
 ## Consequences
 

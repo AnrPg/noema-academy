@@ -171,6 +171,37 @@ export function schoolContract(name: string, make: TenancyFactory): void {
       );
     });
 
+    test('two moves at once never make a cycle: the second waits for the first, then sees it (S2-10)', async () => {
+      const run = await school();
+      // maths and languages are siblings: "maths under languages" and "languages under maths" each pass alone
+      const maths = await run('o', tx => tx.school.unit(TN, 'ou_maths01'));
+      const lang = await run('o', tx => tx.school.unit(TN, 'ou_lang001'));
+      assert.ok(maths && lang);
+      let release = (): void => undefined;
+      const hold = new Promise<void>(r => {
+        release = r;
+      });
+      const first = run('o', async tx => {
+        const moved = await tx.school.saveUnit({ ...maths, parentId: 'ou_lang001', revision: maths.revision + 1 }, maths.revision);
+        await hold;
+        return moved;
+      });
+      await new Promise(r => setTimeout(r, 30));
+      const second = run('o', tx =>
+        tx.school.saveUnit({ ...lang, parentId: 'ou_maths01', revision: lang.revision + 1 }, lang.revision),
+      ).then(
+        moved => ({ moved }),
+        (e: unknown) => ({ refused: e }),
+      );
+      await new Promise(r => setTimeout(r, 60));
+      release();
+      assert.equal(await first, true);
+      const out = await second;
+      assert.ok('refused' in out || !out.moved, 'the second move is refused: languages would sit under its own child');
+      const up = (await run('o', tx => tx.school.ancestors(TN, 'ou_lang001'))).map(x => x.unitId);
+      assert.deepEqual(up, ['ou_lang001', 'ou_upper01', 'ou_root001'], 'the tree is still a tree');
+    });
+
     test('a role given in a unit holds there and below, never above or beside; ended, it holds nowhere', async () => {
       const run = await school();
       await run('o', tx =>
@@ -245,6 +276,13 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         'ended: nowhere',
       );
       assert.deepEqual(await run('h', tx => tx.school.unitRoles(TN, { personId: 'h' })), []);
+      // one given role by its id (phase-4 review S1-15): its manager and its holder read it, ended too; nobody else, and no
+      // other tenant's id finds it
+      assert.equal((await run('o', tx => tx.school.unitRole(TN, 'ur_h0000001')))?.revokedAt, T0 + 5);
+      assert.equal((await run('h', tx => tx.school.unitRole(TN, 'ur_h0000001')))?.personId, 'h');
+      assert.equal(await run('x', tx => tx.school.unitRole(TN, 'ur_h0000001')), null, 'an outsider');
+      assert.equal(await run('o', tx => tx.school.unitRole('tn_other01', 'ur_h0000001')), null, 'another tenant');
+      assert.equal(await run('o', tx => tx.school.unitRole(TN, 'ur_nothere01')), null);
     });
 
     test('a learner of a class is a learner of every unit above it, of no unit beside it', async () => {
@@ -354,6 +392,11 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         run('t', tx => tx.school.addResource(room('rs_c000001', null, 't'))),
         'a teacher keeps no rooms',
       );
+      // one room by its id (S1-15): the school's members read it; an outsider, or another tenant's id, finds nothing
+      assert.equal((await run('t', tx => tx.school.resource(TN, 'rs_b000001')))?.capacity, 12);
+      assert.equal(await run('x', tx => tx.school.resource(TN, 'rs_b000001')), null, 'an outsider');
+      assert.equal(await run('o', tx => tx.school.resource('tn_other01', 'rs_b000001')), null, 'another tenant');
+      assert.equal(await run('o', tx => tx.school.resource(TN, 'rs_c000001')), null, 'one never kept');
       const day = Date.UTC(2027, 2, 1, 8);
       assert.equal(await run('t', tx => tx.school.reserve(booking('rv_1000001', 'rs_a000001', day, day + H, 't'))), true);
       assert.equal(
@@ -415,6 +458,13 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         ['h'],
       );
       assert.deepEqual(await run('x', tx => tx.school.classStaff(TN, 'cl_c2b0001')), [], 'an outsider sees none');
+      // several classes in one read (review S2-R2-10): the same rows, by class
+      assert.deepEqual(
+        (await run('h', tx => tx.school.classStaffIn(TN, ['cl_c2b0001', 'cl_nosuch0001']))).map(x => [x.classId, x.personId]),
+        [['cl_c2b0001', 'h']],
+      );
+      assert.deepEqual(await run('h', tx => tx.school.classStaffIn(TN, [])), []);
+      assert.deepEqual(await run('x', tx => tx.school.classStaffIn(TN, ['cl_c2b0001'])), [], 'an outsider sees none');
     });
   });
 }

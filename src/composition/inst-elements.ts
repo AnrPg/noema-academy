@@ -14,6 +14,9 @@ import { CATALOG_ELEMENTS } from '../features/pedagogy/ui/inst-elements.ts';
 import { TRAINING_ELEMENTS } from '../features/teacher-dev/ui/inst-elements.ts';
 import { SCHOOL_ELEMENTS } from '../features/org/ui/school-elements.ts';
 import { ENROL_ELEMENTS } from '../features/enrolment/ui/inst-elements.ts';
+import { COMM_ELEMENTS } from '../features/communication/ui/inst-comm-elements.ts';
+import { LOAD_ELEMENTS } from '../features/assignments/ui/inst-load-elements.ts';
+import { EXAM_ELEMENTS } from '../features/assessment/ui/inst-elements.ts';
 import { PROG_ELEMENTS } from '../features/enrolment/ui/prog-elements.ts';
 import { PROG_SETUP_ELEMENTS } from '../features/enrolment/ui/prog-setup-elements.ts';
 import { LMS_ELEMENTS } from '../features/integrations/ui/inst-elements.ts';
@@ -30,6 +33,9 @@ export const INST_ELEMENTS: Readonly<Partial<Record<InstScreenPiece, InstElement
   training: TRAINING_ELEMENTS,
   school: SCHOOL_ELEMENTS,
   enrol: ENROL_ELEMENTS,
+  comm: COMM_ELEMENTS,
+  load: LOAD_ELEMENTS,
+  exam: EXAM_ELEMENTS,
   prog: PROG_ELEMENTS,
   'prog-setup': PROG_SETUP_ELEMENTS,
   lms: LMS_ELEMENTS,

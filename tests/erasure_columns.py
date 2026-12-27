@@ -29,6 +29,8 @@ EXPLAINED = {
     ('platform_settings', 'set_by'): 'a platform operator (the database owner), never a member',
     ('pedagogy_corrections', 'decided_by'): 'the import that carries the decision, run by a platform operator (a service), never a member',
     ('lrs_statements', 'object_id'): 'the id of an assignment, a lesson or a grade entry, never a person; the row goes with its learner (docs/adr/097)',
+    ('roster_sources', 'paused_by'): 'who paused a source, as a kind (manager or failures), never a person (phase-4 review S1-R2-04)',
+    ('child_sign_in_clients', 'person_id'): 'a client\'s count on a card: deleted with the card (the foreign key\'s cascade), which the erasure deletes (phase-4 review S1-19)',
 }
 fails = 0
 def ok(c, m):
@@ -113,6 +115,7 @@ NOT_EXPORTED = {
     'sso_connections': "configured as staff (a school's sign-in, docs/adr/079)",
     'scim_tokens': "issued as staff",
     'class_sign_ins': "a class's page, made as staff",
+    'child_sign_in_clients': "a client's count of wrong tries for ten minutes, under a hash of its address; it goes with the card (S1-19)",
     'roster_sources': "connected as staff",
     'roster_runs': "imports run as staff; what they say about the person is in the external_ids part",
     'roster_changes': "an import's plan, made as staff; what it says about the person is in the external_ids part",
@@ -177,4 +180,47 @@ ok(not stale_x, 'every reason names a table that exists' + (': ' + ', '.join(sta
 eb = ts[ts.index('export const EXPORT_PARTS = ['):]
 eb = eb[:eb.index('] as const')]
 ok(re.findall(r"^\s+'([a-z_]+)',", eb, re.M) == parts, f'inst.export_parts gives exactly the {len(parts)} parts of EXPORT_PARTS, in order')
+
+# Retention (phase-4 review S1-08): each of phase 4's personal tables the review named is swept by a category of
+# RETENTION_CATEGORIES (inst.retention_sweep_batch, 031) or kept for the reason below; every category has its sweep in
+# both of the database's functions (031 and 006's inst.retention_sweep) and in the memory adapter.
+KEPT = {
+    'announcement_recipients': 'goes with its announcement (on delete cascade; category messages)',
+    'roster_changes': 'goes with its run (on delete cascade; category roster_runs)',
+    'evaluation_comments': 'anonymous text with no person in it, kept with its evaluation as the school’s record of it (docs/adr/095)',
+    'exam_responses': 'a part of the learner’s assessment record, kept with the exam as long as the school must show it; erased with the person (docs/adr/089)',
+    'exam_scripts': 'a part of the learner’s assessment record, kept with the exam as long as the school must show it; erased with the person (docs/adr/089)',
+    'exam_scores': 'a part of the learner’s assessment record, kept with the exam as long as the school must show it; erased with the person (docs/adr/089)',
+    'exam_appeals': 'a part of the learner’s assessment record, kept with the exam as long as the school must show it; erased with the person (docs/adr/089)',
+    'report_exports': 'ids and counts only, who exported which report: accountability (GDPR art. 5(2)), as the audit log (docs/adr/095)',
+}
+NAMED = ['applications', 'roster_runs', 'conversation_messages', 'announcements', 'announcement_recipients', 'attendance_records',
+         'absence_excuses', 'live_answers', 'exam_responses', 'exam_scripts', 'exam_scores', 'exam_appeals', 'office_bookings',
+         'evaluation_comments', 'report_exports', 'child_credentials', 'external_ids', 'roster_changes']
+r2 = open(os.path.join(SQL, '031_platform_r2.sql'), encoding='utf-8').read()
+batch = r2[r2.index('create or replace function inst.retention_sweep_batch'):r2.index('revoke all on function inst.retention_sweep_batch')]
+swept = set(re.findall(r'(?:delete from|update) inst\.(\w+)', batch))
+unkept = [t for t in NAMED if t not in swept and t not in KEPT]
+ok(not unkept, 'S1-08: every personal table of phase 4 the review named is swept or kept for a reason' + (': ' + ', '.join(unkept) if unkept else ''))
+cats = re.findall(r"^\s+id: '(\w+)',", ts[ts.index('export const RETENTION_CATEGORIES'):ts.index('export type RetentionCategoryId')], re.M)
+legacy = erase[erase.index('create or replace function inst.retention_sweep('):erase.index('revoke all on function inst.retention_sweep(')]
+mem = open(os.path.join(ROOT, 'src/adapters/memory/tenancy.ts'), encoding='utf-8').read()
+mem = mem[mem.index('    sweep(now) {'):]
+mem = mem[:mem.index('\n    },\n')]
+for c in [c for c in cats if c != 'audit_log']:
+    ok(f"'{c}'" in batch and f"'{c}'" in legacy and f"'{c}'" in mem, f'S1-08: the category {c} is swept by 031, 006 and the memory adapter')
+
+# Rotation of the records' key ring (phase-4 review S1-18): every column the FieldCipher seals is one that
+# tools/reseal_records.mjs counts and seals again (SEALED_COLUMNS of src/adapters/postgres/record-reseal.ts); a source's
+# secret (secret_sealed) is the SecretBox's, rotated by connecting the source again.
+sealed_cols = set()
+for f in sorted(glob.glob(os.path.join(SQL, '*.sql'))):
+    s_ = open(f, encoding='utf-8').read()
+    for m in re.finditer(r'create table if not exists inst\.(\w+) \((.*?)\n\);', s_, re.S):
+        for line in m.group(2).split('\n'):
+            mm = re.match(r'\s+(\w*sealed\w*)\s+text', line)
+            if mm and mm.group(1) != 'secret_sealed': sealed_cols.add((m.group(1), mm.group(1)))
+rs = open(os.path.join(ROOT, 'src/adapters/postgres/record-reseal.ts'), encoding='utf-8').read()
+listed = set(re.findall(r"table: '(\w+)',\s+column: '(\w+)'", rs))
+ok(sealed_cols == listed, 'S1-18: every sealed column is one the re-sealing walks' + (f': {sorted(sealed_cols ^ listed)}' if sealed_cols != listed else ''))
 print('ALL PASSED' if not fails else f'{fails} FAILED'); sys.exit(1 if fails else 0)

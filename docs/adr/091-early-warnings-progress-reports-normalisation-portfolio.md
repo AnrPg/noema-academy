@@ -135,6 +135,24 @@
   person who set, reviewed, wrote, approved, sent, applied or reverted something is anonymised elsewhere. Their reports,
   adjusted marks, pieces and comments are parts of their export.
 
+### Review round 1 (S2-02, S2-13, S2-14, S2-15, S2-19)
+
+- **IRT adjusts only its exam's grades (S2-02).** The port `ItemResponseSource` also gives `entries`: the gradebook entries an
+  exam's results wrote (S1-MARK's release, one per script, and an upheld appeal's replacement, kept on the script). An IRT
+  run is refused (`irt_exam_scope`, naming the entries) when any grade in its scope is not one of them, so a run never
+  adjusts another assessment with the abilities of this exam.
+- **Wright's correction of JML (S2-13).** Joint maximum likelihood stretches the scale by about L/(L−1) for L items. At
+  convergence each threshold is multiplied by (L−1)/L and every learner is measured again against the corrected items
+  (Wright and Douglas 1977, as Winsteps' STBIAS); a test recovers the slope of known difficulties within 0.04 on ten items.
+  A run over fewer than ten calibrated items also warns `small_sample`.
+- **A revert says why (S2-14).** `reason` is required (at least one character that is not a space); an empty one is
+  refused (`reason_missing`). The undo record is part of the high-risk audit trail.
+- **Clipping is counted (S2-15).** A z or T grade outside 0 … full marks is held at the bound; the summary counts them
+  (`clipped`) and warns `clipped`.
+- **One population per statistic (S2-19).** The summary gives `adjustedN` beside `n`: `n`, `mean` and `sd` are over every
+  grade in scope, `adjustedN`, `adjustedMean` and `adjustedSd` over the grades the method adjusted (IRT leaves the learners it
+  did not measure raw).
+
 ## Consequences
 
 - The screens of UI-4 show the warning column and the digest, the class list of reports with the family's preview, the

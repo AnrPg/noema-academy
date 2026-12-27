@@ -30,6 +30,8 @@ export interface HttpOptions {
   readonly bodyBudget?: BodyBudget;
   /** readiness: the database and the queue answer */
   readonly ready?: () => Promise<boolean>;
+  /** the client's address of a request, behind the trusted proxies (src/interfaces/client-address.ts; CallContext.client) */
+  readonly clientOf?: (req: Request) => string;
 }
 
 export interface HttpApi {
@@ -261,6 +263,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
         ...(key ? { idempotencyKey: key } : {}),
         ...(traceparent ? { traceparent } : {}),
         ...(toolCredential ? { toolCredential } : {}),
+        ...(o.clientOf ? { client: o.clientOf(req) } : {}),
       });
       const headers = {
         ...base,

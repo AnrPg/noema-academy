@@ -5,3 +5,7 @@ inst.assign.clock.*   # inst.assign.clock.<device|server>: the clock that counte
 inst.assign.peer.*    # inst.assign.peer.<assigned|submitted>: a review's status (inst-learn.ts)
 inst.assign.load.*    # inst.assign.load.problem.<rule> (src/contracts/workload.ts WORKLOAD_RULES, error params.rule), .measure.<LOAD_MEASURES>, .kind.<WORK_KINDS>, .scope.<LIMIT_SCOPES>: homework load (docs/adr/086)
 inst.assign.oral.*    # inst.assign.oral.state.<ORAL_CHECK_STATES>, .outcome.<ORAL_OUTCOMES>: a short talk about a piece of work (docs/adr/086)
+inst.assign.load.view.*       # inst.assign.load.view.<b|c>: the views of the homework load (inst-load-week.ts)
+inst.assign.load.heat.key*    # inst.assign.load.heat.key<1|2|3>: the heat map's legend (heat())
+inst.assign.oral.view.*       # inst.assign.oral.view.<c|b>: the views of the oral checks (inst-load-oral.ts)
+inst.assign.oral.ev.*         # inst.assign.oral.ev.<kind>: a writing history's events (assign.get_writing_history)

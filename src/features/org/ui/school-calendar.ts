@@ -216,7 +216,7 @@ export class SchoolCalendar extends SchoolScreen {
                     }}
                   />
                 </td>
-                <th scope="row">
+                <th scope="row" data-label=${head('name')}>
                   <label class="ia-vh" for=${id + 'n'}>${head('name')}</label>
                   <input
                     id=${id + 'n'}
@@ -234,6 +234,7 @@ export class SchoolCalendar extends SchoolScreen {
                   <label class="ia-vh" for=${id + 'k'}>${head('kind')}</label>
                   <select
                     id=${id + 'k'}
+                    class="sk-kind"
                     @change=${(e: Event) => {
                       this.#set(r, 'kind', (e.target as HTMLSelectElement).value);
                     }}
@@ -271,7 +272,9 @@ export class SchoolCalendar extends SchoolScreen {
               p =>
                 html`<tr class="sk-inherited">
                   <td data-label=${head('colour')}><span class="sc-dot" style="background:${p.colour}"></span></td>
-                  <th scope="row">${p.name} <span class="ia-muted">${icon('up')} ${this.t('inst.school.cal.fromAbove')}</span></th>
+                  <th scope="row" data-label=${head('name')}>
+                    ${p.name} <span class="ia-muted">${icon('up')} ${this.t('inst.school.cal.fromAbove')}</span>
+                  </th>
                   <td data-label=${head('kind')}>${this.t('inst.school.period.' + p.kind)}</td>
                   <td data-label=${head('from')}>${this.#day(p.startsOn, { dateStyle: 'medium' })}</td>
                   <td data-label=${head('to')}>${this.#day(p.endsOn, { dateStyle: 'medium' })}</td>
@@ -324,7 +327,10 @@ export class SchoolCalendar extends SchoolScreen {
       m = Number(cur.slice(5, 7));
     const all = [...this.#rows.filter(r => isDay(r.startsOn) && isDay(r.endsOn)), ...cal.periods.filter(p => p.inherited)];
     const weekStart = cal.schoolDays.length ? 1 : 1;
-    const heads = weekDays(cur, weekStart).map(d => this.#day(d, { weekday: 'short' }));
+    const heads = weekDays(cur, weekStart).map(d => ({
+      short: this.#day(d, { weekday: 'short' }),
+      narrow: this.#day(d, { weekday: 'narrow' }),
+    }));
     const go = (d: string): void => {
       if (isDay(d)) this.cursor = d;
     };
@@ -392,7 +398,7 @@ export class SchoolCalendar extends SchoolScreen {
             </caption>
             <thead>
               <tr>
-                ${heads.map(h => html`<th scope="col">${h}</th>`)}
+                ${heads.map(h => html`<th scope="col"><span class="sk-wds">${h.short}</span><span class="sk-wdn" aria-hidden="true">${h.narrow}</span></th>`)}
               </tr>
             </thead>
             <tbody>

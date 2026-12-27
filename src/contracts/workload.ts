@@ -11,7 +11,8 @@
  *    they are in.
  *  · Load: each published assignment that goes to the learner counts on the day it is due for them (a variant's extra
  *    days, an extension), in the tenant's time zone: its estimated minutes (homework and tests) and, for a test, one
- *    test. A week runs Monday to Sunday. Excused work does not count.
+ *    test. A week starts on the tenant's first day of the week (Monday or Sunday, its settings). Excused work does not
+ *    count.
  *  · Publishing over a limit is not refused: the teacher previews the load (assign.check_workload), and publishing work
  *    that goes over a limit takes their explicit acknowledgement, which is kept (LoadOverride) with its event.
  *  · Authenticity: no proctoring, camera, voice or AI detection. A teacher may flag a piece of handed-in work for a short

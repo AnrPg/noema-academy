@@ -39,6 +39,8 @@ export interface InstTab {
   readonly href: string;
   readonly icon: string;
   readonly label: string;
+  /** a shorter name for the narrow foot bar (phase-4 review S3-15), its full name stays the accessible one */
+  readonly short?: string;
   readonly title: string;
   readonly badge?: number;
 }
@@ -207,9 +209,10 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
   };
   let tabNow: string | null = null;
   /**
-   * the section of an address before the piece is loaded, from the kept tabs (the longest address that leads it); none
-   * when no section's address leads it: the piece's own resolution (InstChrome.tab) follows at once, and a wrong guess
-   * would light another section meanwhile (review 1 S2-04)
+   * the section of an address before the piece is loaded, from the kept tabs (the longest address that leads it); an
+   * address that no section's address leads (#/inst/school/rooms in Organisation) keeps the section open now, not Today:
+   * a move inside a section keeps its tab lit (S3-01); with none open, none: the piece's own resolution (InstChrome.tab)
+   * follows at once, and a wrong guess would light another section meanwhile (review 1 S2-04)
    */
   const tabOf = (hash: string): string | null => {
     const tabs = current()?.tabs ?? [];
@@ -218,7 +221,8 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     // the area's own address (Today's) leads only itself: every address of the area starts with it
     const leads = (t: InstTab): boolean => path === t.href || (t.href !== '#/inst' && path.startsWith(t.href + '/'));
     for (const t of tabs) if (leads(t) && (!best || t.href.length > best.href.length)) best = t;
-    return best?.key ?? null;
+    if (best) return best.key;
+    return tabs.some(t => t.key === tabNow) ? tabNow : null;
   };
   let refreshing: Promise<void> | null = null;
   const refresh = (): Promise<void> =>
@@ -391,7 +395,22 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
           if (location.hash !== hash) return; // the learner went elsewhere meanwhile
           const c = p.mount(hash, host, deps);
           if (c.tab) tabNow = c.tab;
-          shell.chrome({ tab: tabNow ?? 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+          let crumbs = c.crumbs;
+          const draw = (): void => {
+            shell.chrome({ tab: tabNow ?? 'inst', crumbs: crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+          };
+          draw();
+          // a screen names a crumb after its item (the exam's title, not "Exam": phase-4 review S3-18)
+          host.addEventListener('inst-crumb', e => {
+            const d = (e as CustomEvent<{ href?: string; label: string }>).detail;
+            if (location.hash !== hash || !d.label) return;
+            const last = crumbs.length - 1;
+            const next = crumbs.map((x, i) => ((d.href ? x.href === d.href : i === last && !x.href) ? { ...x, label: d.label } : x));
+            if (next.some((x, i) => x.label !== crumbs[i]?.label)) {
+              crumbs = next;
+              draw();
+            }
+          });
         },
         (e: unknown) => {
           console.error('[inst]', e);
