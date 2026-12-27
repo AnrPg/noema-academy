@@ -314,7 +314,7 @@ declare
   run text[] := coalesce(p_categories, array['oversight_items', 'withdrawn_consents', 'guardian_requests', 'erasure_receipts',
                   'shared_learning', 'notifications', 'webhook_deliveries', 'submissions', 'grades', 'class_posts', 'tutor_ledger',
                   'oral_checks', 'wellbeing_alerts', 'lrs_statements', 'applications', 'roster_runs', 'messages', 'attendance',
-                  'live_answers', 'office_bookings', 'ended_cards', 'sign_in_clients',
+                  'live_answers', 'office_bookings', 'ended_cards', 'sign_in_clients', 'roster_suppressions',
                   'security_events']);
   lim integer := greatest(1, least(coalesce(p_limit, 5000), 50000));
   floor_ms bigint;
@@ -571,6 +571,12 @@ begin
        where greatest(x.window_start + 600000, coalesce(x.paused_until, 0)) < $1
        limit $2)' using p_now, lim;
     get diagnostics n = row_count; out := out || jsonb_build_object('sign_in_clients', n);
+  end if;
+  -- the tenant's roster suppression list (045): a key no source met for its lifetime (phase-4 review S1-R2-06)
+  if 'roster_suppressions' = any (run) and to_regclass('inst.roster_suppressions') is not null then
+    execute 'delete from inst.roster_suppressions d where d.ctid in (
+      select x.ctid from inst.roster_suppressions x where x.expires_at <= $1 limit $2)' using p_now, lim;
+    get diagnostics n = row_count; out := out || jsonb_build_object('roster_suppressions', n);
   end if;
   -- the outsiders' refusals (028), after 90 days (R2-S1-06: ADR 023 promised it, nothing called it)
   if 'security_events' = any (run) then

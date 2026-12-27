@@ -13,7 +13,7 @@
  */
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
-import { suppressedKey, type ExternalIdEntry, type RosterRole, type RosterSource } from '../../../contracts/roster.ts';
+import type { ExternalIdEntry, RosterRole, RosterSource } from '../../../contracts/roster.ts';
 import type { ScimToken } from '../../../contracts/sso.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { rosterOfMap } from '../domain/roster-plan.ts';
@@ -120,7 +120,7 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
   const apply = async (
     b: Bound,
     change: (map: readonly ExternalIdEntry[]) => ScimResult,
-  ): Promise<{ readonly map: readonly ExternalIdEntry[]; readonly id: string } | Response> => {
+  ): Promise<{ readonly map: readonly ExternalIdEntry[]; readonly id: string; readonly held: boolean } | Response> => {
     let id = '';
     const done = await d.service.applyNow<ScimFailure>(
       { person: b.token.createdBy },
@@ -136,7 +136,7 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
     );
     if (!done.ok) return statusOfError(done.error);
     if ('refused' in done.value) return json(done.value.refused.status, scimError(done.value.refused));
-    return { map: done.value.map, id };
+    return { map: done.value.map, id, held: done.value.held.includes(id) };
   };
 
   /** a body within the API's budget (S1-10): 413 past SCIM_MAX_BODY, 503 while the budget is full */
@@ -240,8 +240,7 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
       if (req.method === 'DELETE') return new Response(null, { status: 204 });
       const out = resource(after.map, after.id);
       // a person the school took out is held, not added, until a manager readmits them (phase-4 review S1-06)
-      if (!out && users && after.map.some(e => e.state === 'suppressed' && e.externalId === suppressedKey(after.id)))
-        return failed(403, 'held: the school took this person out; a manager readmits them first');
+      if (!out && users && after.held) return failed(403, 'held: the school took this person out; a manager readmits them first');
       if (!out) return failed(400, 'the record was not taken: see the source’s report', 'invalidValue');
       return json(
         req.method === 'POST' ? 201 : 200,

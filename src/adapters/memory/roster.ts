@@ -12,13 +12,14 @@ const updateOf = (p: TablePolicy): RowRule => p.update ?? NOBODY_RULE;
 import type { Enrolment, EnrolmentChange } from '../../contracts/enrolment.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { Notification } from '../../contracts/notify.ts';
-import { sha256Hex } from '../../kernel/bytes.ts';
+import { hmacSha256Hex, sha256Hex } from '../../kernel/bytes.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import { withUnit } from './enrolment.ts';
 import {
   ROSTER_LIMITS,
   rosterWaitMs,
-  suppressedKey,
+  suppressionValue,
+  type SuppressionKind,
   type ExternalIdEntry,
   type RosterAttention,
   type PlannedChange,
@@ -30,12 +31,24 @@ import type { ErasureRequest } from '../../contracts/retention.ts';
 import { featureKey } from './features.ts';
 import type { RosterDue, RosterStore } from '../../ports/roster.ts';
 
+/** an entry of the tenant's suppression list (045's inst.roster_suppressions) */
+export interface Suppression {
+  readonly tenantId: string;
+  readonly key: string;
+  readonly subject: string;
+  readonly expiresAt: number;
+}
+
 export interface RosterTables {
   rosterSources: Map<string, RosterSource>;
   rosterRuns: Map<string, RosterRun>;
   rosterChanges: Map<string, readonly PlannedChange[]>;
   /** key: tenant \u0000 source \u0000 kind \u0000 external id */
   externalIds: Map<string, ExternalIdEntry>;
+  /** the tenant's random salt for the suppression list's keys */
+  rosterSalts: Map<string, Uint8Array>;
+  /** key: tenant \u0000 key */
+  rosterSuppressions: Map<string, Suppression>;
 }
 
 export const emptyRosterTables = (): RosterTables => ({
@@ -43,6 +56,8 @@ export const emptyRosterTables = (): RosterTables => ({
   rosterRuns: new Map(),
   rosterChanges: new Map(),
   externalIds: new Map(),
+  rosterSalts: new Map(),
+  rosterSuppressions: new Map(),
 });
 
 export const copyRosterTables = (t: RosterTables): RosterTables => ({
@@ -50,41 +65,62 @@ export const copyRosterTables = (t: RosterTables): RosterTables => ({
   rosterRuns: new Map(t.rosterRuns),
   rosterChanges: new Map(t.rosterChanges),
   externalIds: new Map(t.externalIds),
+  rosterSalts: new Map(t.rosterSalts),
+  rosterSuppressions: new Map(t.rosterSuppressions),
 });
 
 const mapKey = (e: Pick<ExternalIdEntry, 'tenantId' | 'sourceId' | 'kind' | 'externalId'>): string =>
   [e.tenantId, e.sourceId, e.kind, e.externalId].join('\u0000');
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
+const DAY = 86_400_000;
+const subjectId = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+const saltOf = (t: RosterTables, tenantId: string, make: boolean): Uint8Array | null => {
+  let salt = t.rosterSalts.get(tenantId) ?? null;
+  if (!salt && make) t.rosterSalts.set(tenantId, (salt = crypto.getRandomValues(new Uint8Array(32))));
+  return salt;
+};
+/** a key of the list (045's inst.roster_hmac) */
+const keyOf = (salt: Uint8Array, kind: SuppressionKind, value: string, sourceId = ''): string =>
+  `${kind}:${hmacSha256Hex(salt, suppressionValue(kind, value, sourceId))}`;
+const sKey = (tenantId: string, key: string): string => `${tenantId}\u0000${key}`;
+
 /**
- * Every source of the tenant forgets the person and keeps a suppressed entry for each person entry (045's
- * inst.roster_suppress_rows, phase-4 review S1-06): the count of entries that went.
+ * Every source of the tenant forgets the person, and the tenant's suppression list keeps keyed hashes of their ids
+ * and addresses (045's inst.roster_suppress_rows, phase-4 reviews S1-06, S1-R2-06): the count of entries that went.
+ * accountEmail: the address of their account, where the store knows it.
  */
-export function suppressPerson(externalIds: Map<string, ExternalIdEntry>, tenantId: string, personId: string, now: number): number {
-  const theirs = [...externalIds.entries()].filter(
-    ([, x]) =>
-      x.tenantId === tenantId &&
-      x.state !== 'suppressed' &&
-      (x.personId === personId || (x.kind === 'guardian' && x.internalId.split('|')[0] === personId)),
+export function suppressPerson(
+  t: RosterTables,
+  tenantId: string,
+  personId: string,
+  now: number,
+  accountEmail: string | null = null,
+): number {
+  const theirs = [...t.externalIds.entries()].filter(
+    ([, x]) => x.tenantId === tenantId && (x.personId === personId || (x.kind === 'guardian' && x.internalId.split('|')[0] === personId)),
   );
+  const salt = saltOf(t, tenantId, true) as Uint8Array;
+  const keys = new Set<string>();
   for (const [, x] of theirs)
-    if (x.kind === 'person') {
-      const tomb: ExternalIdEntry = {
-        tenantId,
-        sourceId: x.sourceId,
-        kind: 'person',
-        externalId: suppressedKey(x.externalId),
-        internalId: '',
-        personId: null,
-        values: {},
-        state: 'suppressed',
-        created: false,
-        label: '',
-        updatedAt: now,
-      };
-      externalIds.set(mapKey(tomb), tomb);
+    if (x.kind === 'person' && x.personId === personId) {
+      keys.add(keyOf(salt, 's', x.externalId, x.sourceId));
+      const mail = (x.values['email'] ?? '').trim();
+      if (mail) keys.add(keyOf(salt, 'e', mail));
     }
-  for (const [k] of theirs) externalIds.delete(k);
+  if (accountEmail?.trim()) keys.add(keyOf(salt, 'e', accountEmail));
+  if (keys.size) {
+    const old = new Set([...keys].map(k => t.rosterSuppressions.get(sKey(tenantId, k))?.subject).filter((x): x is string => !!x));
+    const subject = [...old][0] ?? subjectId();
+    for (const [k, x] of t.rosterSuppressions)
+      if (x.tenantId === tenantId && old.has(x.subject)) t.rosterSuppressions.set(k, { ...x, subject });
+    for (const key of keys) {
+      const was = t.rosterSuppressions.get(sKey(tenantId, key));
+      const expiresAt = Math.max(was?.expiresAt ?? 0, now + ROSTER_LIMITS.suppressionDays * DAY);
+      t.rosterSuppressions.set(sKey(tenantId, key), { tenantId, key, subject, expiresAt });
+    }
+  }
+  for (const [k] of theirs) t.externalIds.delete(k);
   return theirs.length;
 }
 
@@ -138,13 +174,36 @@ export function rosterFor(
     suppress(tenantId, personId, now) {
       const m = db.t.members.get(`${tenantId}|${personId}`);
       if (!f.holds(tenantId, ['owner', 'admin']) || m?.status !== 'ended') return Promise.resolve(0);
-      return Promise.resolve(suppressPerson(db.t.externalIds, tenantId, personId, now));
+      return Promise.resolve(suppressPerson(db.t, tenantId, personId, now));
+    },
+    held(tenantId, sourceId, people, now) {
+      const s = db.t.rosterSources.get(sourceId);
+      const salt = saltOf(db.t, tenantId, false);
+      if (!f.holds(tenantId, ['owner', 'admin']) || s?.tenantId !== tenantId || !salt) return Promise.resolve([]);
+      const list = db.t.rosterSuppressions;
+      const found: { id: string; key: string; subject: string }[] = [];
+      for (const p of people) {
+        const ks = keyOf(salt, 's', p.externalId, sourceId);
+        const hit = [ks, p.email?.trim() ? keyOf(salt, 'e', p.email) : null]
+          .map(k => (k ? list.get(sKey(tenantId, k)) : undefined))
+          .find(x => x !== undefined && x.expiresAt > now);
+        if (hit) found.push({ id: p.externalId, key: ks, subject: hit.subject });
+      }
+      const until = now + ROSTER_LIMITS.suppressionDays * DAY;
+      const subjects = new Set(found.map(x => x.subject));
+      for (const [k, x] of list)
+        if (x.tenantId === tenantId && subjects.has(x.subject)) list.set(k, { ...x, expiresAt: Math.max(x.expiresAt, until) });
+      for (const x of found)
+        if (!list.has(sKey(tenantId, x.key)))
+          list.set(sKey(tenantId, x.key), { tenantId, key: x.key, subject: x.subject, expiresAt: until });
+      return Promise.resolve([...new Set(found.map(x => x.id))]);
     },
     readmit(tenantId, sourceId, externalId) {
-      if (!f.holds(tenantId, ['owner', 'admin'])) return Promise.resolve(false);
-      const k = mapKey({ tenantId, sourceId, kind: 'person', externalId: suppressedKey(externalId) });
-      if (db.t.externalIds.get(k)?.state !== 'suppressed') return Promise.resolve(false);
-      db.t.externalIds.delete(k);
+      const salt = saltOf(db.t, tenantId, false);
+      if (!f.holds(tenantId, ['owner', 'admin']) || !salt) return Promise.resolve(false);
+      const subject = db.t.rosterSuppressions.get(sKey(tenantId, keyOf(salt, 's', externalId, sourceId)))?.subject;
+      if (subject === undefined) return Promise.resolve(false);
+      for (const [k, x] of db.t.rosterSuppressions) if (x.tenantId === tenantId && x.subject === subject) db.t.rosterSuppressions.delete(k);
       return Promise.resolve(true);
     },
     // one unit of work at a time already: nothing to wait for

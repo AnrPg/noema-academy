@@ -432,8 +432,8 @@ begin
                     and x.external_id in (split_part(c.external_id, ''|'', 1), split_part(c.external_id, ''|'', 2))))'
         using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('roster_changes', n);
-      -- each source keeps only the SHA-256 of the person's external id, so that it holds them instead of bringing them
-      -- back (045's inst.roster_suppress_rows; phase-4 review S1-06)
+      -- the tenant's suppression list keeps only keyed hashes of the person's ids and addresses, so that every source
+      -- holds them instead of bringing them back (045's inst.roster_suppress_rows; phase-4 reviews S1-06, S1-R2-06)
       execute 'select inst.roster_suppress_rows($1, $2, $3)' into n using r.tenant_id, r.subject_id, p_at;
       e := e || jsonb_build_object('external_ids', n);
       execute 'update inst.roster_runs set status = ''discarded'', roster = null where tenant_id = $1 and status in (''previewed'', ''held'')' using r.tenant_id;
@@ -1249,6 +1249,12 @@ begin
        where greatest(x.window_start + 600000, coalesce(x.paused_until, 0)) < $1
        limit $2)' using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('sign_in_clients', n);
+  end if;
+  -- the tenant's roster suppression list (045): a key no source met for its lifetime (phase-4 review S1-R2-06)
+  if to_regclass('inst.roster_suppressions') is not null then
+    execute 'delete from inst.roster_suppressions d where d.ctid in (
+      select x.ctid from inst.roster_suppressions x where x.expires_at <= $1 limit $2)' using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('roster_suppressions', n);
   end if;
   return out;
 end $$;

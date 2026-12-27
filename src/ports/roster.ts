@@ -41,12 +41,24 @@ export interface RosterStore {
    */
   lockSource(tenantId: string, sourceId: string): Promise<void>;
   /**
-   * The person's membership ended by hand (iam.remove_member): every source of the tenant forgets them and keeps a
-   * suppressed entry instead of each person entry, so that no import brings them back by itself (phase-4 review S1-06).
-   * A manager of the tenant, once the membership ended; the count of entries that went (0: nothing done).
+   * The person's membership ended by hand (iam.remove_member): every source of the tenant forgets them, and the tenant's
+   * suppression list keeps keyed hashes of their ids and addresses instead, so that no source brings them back by
+   * itself (phase-4 reviews S1-06, S1-R2-06). A manager of the tenant, once the membership ended; the count of entries
+   * that went (0: nothing done).
    */
   suppress(tenantId: string, personId: string, now: number): Promise<number>;
-  /** A manager readmits a person the source holds: its suppressed entry for this external id goes. false: none. */
+  /**
+   * Which of the people a source lists are on the tenant's suppression list (by this source's id for them, or by their
+   * address): their external ids. Each one found stays on the list ROSTER_LIMITS.suppressionDays more, and this
+   * source's id joins them, so that readmit by it lifts the hold. A manager of the tenant (anyone else: none).
+   */
+  held(
+    tenantId: string,
+    sourceId: string,
+    people: readonly { readonly externalId: string; readonly email: string | null }[],
+    now: number,
+  ): Promise<readonly string[]>;
+  /** A manager readmits a person the source holds: everything the list keeps of them goes. false: none. */
   readmit(tenantId: string, sourceId: string, externalId: string): Promise<boolean>;
   /** Add or replace entries of the map (by tenant, source, kind and external id). */
   saveEntries(entries: readonly ExternalIdEntry[]): Promise<void>;

@@ -1656,7 +1656,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         }
         erased['roster_changes'] = changesGone;
         // each source keeps only the SHA-256 of their external id, and holds them instead of bringing them back (S1-06)
-        erased['external_ids'] = suppressPerson(db.t.externalIds, t, who, at);
+        erased['external_ids'] = suppressPerson(db.t, t, who, at);
         let open = 0;
         for (const [k, r] of db.t.rosterRuns)
           if (r.tenantId === t && (r.status === 'previewed' || r.status === 'held')) {
@@ -2362,6 +2362,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           runs++;
         }
       out['roster_runs'] = runs + dropFrom(db.t.externalIds, e => e.state === 'removed' && old(e.tenantId, 'roster_runs', e.updatedAt));
+      out['roster_suppressions'] = dropFrom(db.t.rosterSuppressions, x => x.expiresAt <= now);
       let msgs: number;
       [db.t.conversationMessages, msgs] = count(db.t.conversationMessages, x => old(x.tenantId, 'messages', x.createdAt));
       const gone = new Set(

@@ -117,7 +117,7 @@ interface EntryRow {
   internal_id: string;
   person_id: string | null;
   values: Record<string, string | null>;
-  state: 'active' | 'removed' | 'suppressed';
+  state: 'active' | 'removed';
   created: boolean;
   label: string;
   updated_at: Num;
@@ -212,6 +212,16 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
     async suppress(tenantId, personId, now) {
       const rows = await tx.query<{ n: number }>('select inst.roster_suppress($1, $2, $3) as n', [tenantId, personId, now]);
       return rows[0]?.n ?? 0;
+    },
+    async held(tenantId, sourceId, people, now) {
+      if (!people.length) return [];
+      const rows = await tx.query<{ ids: string[] }>('select to_jsonb(inst.roster_held($1, $2, ($3::text)::jsonb, $4)) as ids', [
+        tenantId,
+        sourceId,
+        JSON.stringify(people.map(p => ({ id: p.externalId, email: p.email }))),
+        now,
+      ]);
+      return rows[0]?.ids ?? [];
     },
     async readmit(tenantId, sourceId, externalId) {
       const rows = await tx.query<{ ok: boolean }>('select inst.roster_readmit($1, $2, $3) as ok', [tenantId, sourceId, externalId]);

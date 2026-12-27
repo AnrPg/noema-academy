@@ -184,7 +184,14 @@ interface PersonInput {
 export type Pushed<F> = { readonly roster: Roster } | { readonly refused: F };
 /** a pushed change: refused, or applied (`run` null: nothing changed) with the map after it */
 export type Applied<F> =
-  { readonly refused: F } | { readonly run: RosterRun | null; readonly map: readonly ExternalIdEntry[]; readonly events: string[] };
+  | { readonly refused: F }
+  | {
+      readonly run: RosterRun | null;
+      readonly map: readonly ExternalIdEntry[];
+      readonly events: string[];
+      /** the people of the roster the tenant's suppression list holds (S1-R2-06), by external id */
+      readonly held: readonly string[];
+    };
 
 export interface RosterService {
   /** A roster read now, planned against the map and kept as a run (`status`: previewed, or held for a sync). */
@@ -272,10 +279,21 @@ export function rosterService(d: RosterDeps): RosterService {
     return ok(allowed.value.tenant as Tenant);
   };
 
-  /** the plan of a roster now, against the source's map */
+  /** the people of a roster the tenant's suppression list holds (S1-06, S1-R2-06), by their external id */
+  const onListOf = async (tx: TenancyTx, tenantId: string, sourceId: string, roster: Roster, now: number) =>
+    new Set(
+      await tx.roster.held(
+        tenantId,
+        sourceId,
+        roster.people.map(p => ({ externalId: p.externalId, email: p.email ?? null })),
+        now,
+      ),
+    );
+
+  /** the plan of a roster now, against the source's map and the tenant's suppression list */
   const planNow = async (tx: TenancyTx, tenantId: string, sourceId: string, roster: Roster) => {
     const map = await tx.roster.map(tenantId, sourceId);
-    return { map, plan: plan(roster, map) };
+    return { map, plan: plan(roster, map, await onListOf(tx, tenantId, sourceId, roster, d.now())) };
   };
 
   const previewRoster: RosterService['previewRoster'] = async (c, tenantId, source, raw, trigger, eventType) => {
@@ -413,7 +431,13 @@ export function rosterService(d: RosterDeps): RosterService {
   ): Promise<Result<Applied<F>>> {
     const op = 'integ.apply_roster_import';
     type Made =
-      { readonly roster: Roster; readonly people: PersonInput[]; readonly map: readonly ExternalIdEntry[] } | { readonly refused: F };
+      | {
+          readonly roster: Roster;
+          readonly people: PersonInput[];
+          readonly map: readonly ExternalIdEntry[];
+          readonly onList: ReadonlySet<string>;
+        }
+      | { readonly refused: F };
     const planOf = async (tx: TenancyTx, source: RosterSource): Promise<Result<Made>> => {
       const map = await tx.roster.map(tenantId, source.id);
       const r = make(map);
@@ -421,7 +445,8 @@ export function rosterService(d: RosterDeps): RosterService {
       const roster = clean(r.roster);
       if (tooLarge(roster)) return err(rosterRule('too_large', { max: ROSTER_LIMITS.maxPeople }));
       const byId = new Map(roster.people.map(x => [x.externalId, x]));
-      const people = plan(roster, map)
+      const onList = await onListOf(tx, tenantId, source.id, roster, d.now());
+      const people = plan(roster, map, onList)
         .changes.filter(x => x.kind === 'person' && (x.action === 'add' || x.action === 'restore'))
         .map(x => byId.get(x.externalId))
         .filter((x): x is NonNullable<typeof x> => x !== undefined)
@@ -431,7 +456,7 @@ export function rosterService(d: RosterDeps): RosterService {
           name: personLabel(x),
           role: x.role,
         }));
-      return ok({ roster, people, map });
+      return ok({ roster, people, map, onList });
     };
     const sourceOk = async (tx: TenancyTx): Promise<Result<{ tenant: Tenant; source: RosterSource }>> => {
       const g = await gate(tx, c, op, tenantId, true);
@@ -468,11 +493,11 @@ export function rosterService(d: RosterDeps): RosterService {
         const again = await planOf(tx, source);
         if (!again.ok) return again;
         if ('refused' in again.value) return ok({ refused: again.value.refused });
-        const { roster, people, map } = again.value;
+        const { roster, people, map, onList } = again.value;
         // a person another change brought meanwhile has no account made for it: the client asks again (S1-05)
         if (people.some(p => !accounts.has(p.externalId))) throw rosterRule('plan_changed');
-        const p = plan(roster, map);
-        if (!p.changes.length) return ok({ run: null, map, events: [] });
+        const p = plan(roster, map, onList);
+        if (!p.changes.length) return ok({ run: null, map, events: [], held: [...onList] });
         if (!d.cipher && endsEnrolments(p.changes)) throw noKey();
         if (people.length && (await tx.tenancy.countMembers(tenantId)) + people.length > tenant.maxMembers)
           throw rosterRule('too_many_members', { max: tenant.maxMembers });
@@ -501,7 +526,7 @@ export function rosterService(d: RosterDeps): RosterService {
         const events = await emit(tx, runEvent(c, eventType, run));
         const touched = new Map(entries.value.map(e => [mapKey(e.kind, e.externalId), e]));
         const after = [...map.filter(e => !touched.has(mapKey(e.kind, e.externalId))), ...touched.values()];
-        return ok({ run, map: after, events });
+        return ok({ run, map: after, events, held: [...onList] });
       }),
     );
   }

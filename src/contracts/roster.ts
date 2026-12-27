@@ -13,11 +13,12 @@
  *    applies that run only if the plan is still the same (its digest), so a person always saw what changes before it does.
  *    A source that keeps in sync applies by itself, unless its plan removes more than SYNC_HOLD allows: then it waits for
  *    a person as a preview.
- *  · A person the school took out (their data erased, or their membership ended by hand) leaves a suppressed entry: the
- *    SHA-256 of their external id and nothing else. No import brings them back by itself: their add is a held change in
- *    the report until a manager readmits them (integ.readmit_roster_person; phase-4 review S1-06).
+ *  · A person the school took out (their data erased, or their membership ended by hand) goes on the tenant's
+ *    suppression list: keyed hashes (HMAC-SHA-256 under the tenant's own salt) of each address and each source's id that
+ *    named them, and nothing else. No source brings them back by itself, one connected later included: their add is a
+ *    held change in the report until a manager readmits them (integ.readmit_roster_person; phase-4 reviews S1-06,
+ *    S1-R2-06). A key no source met for ROSTER_LIMITS.suppressionDays goes.
  */
-import { sha256Hex } from '../kernel/bytes.ts';
 
 export const ROSTER_KINDS = ['csv', 'oneroster_csv', 'oneroster_rest', 'google_classroom', 'ms_sds', 'scim'] as const;
 export type RosterKind = (typeof ROSTER_KINDS)[number];
@@ -63,13 +64,17 @@ export const ROSTER_LIMITS = Object.freeze({
   maxEveryHours: 168,
   /** scheduled syncs that may fail in a row before the worker pauses the source (phase-4 review S1-03) */
   maxSyncFailures: 5,
+  /**
+   * a person on the suppression list stays on it this many days after a source last listed them (045's
+   * inst.roster_held; phase-4 review S1-R2-06)
+   */
+  suppressionDays: 180,
 });
 
-/**
- * The key of a suppressed entry (kind person): `|` and the SHA-256 of the external id, in hex. A person's own external
- * id never holds `|` (EXTERNAL_ID_PATTERN), so it never meets a live entry's key.
- */
-export const suppressedKey = (externalId: string): string => `|${sha256Hex(externalId)}`;
+/** A key of the tenant's suppression list (045's inst.roster_hmac): an address, lower-case and trimmed, or a source's id. */
+export type SuppressionKind = 'e' | 's';
+export const suppressionValue = (kind: SuppressionKind, value: string, sourceId = ''): string =>
+  kind === 'e' ? value.trim().toLowerCase() : `${sourceId}|${value}`;
 
 /** The domain of the address a person without one gets (a young child): `.invalid` never receives mail (RFC 2606). */
 export const NO_MAIL_DOMAIN = 'no-mail.noema.invalid';
@@ -137,11 +142,8 @@ export interface ExternalIdEntry {
   readonly personId: string | null;
   /** what the source said when it was last applied, by field (the plan's update compares them) */
   readonly values: Readonly<Record<string, string | null>>;
-  /**
-   * removed: the source no longer has it (its enrolments ended); suppressed: the school took the person out by hand or
-   * erased them (a tombstone: externalId is suppressedKey(id), no internal id, person, values or label)
-   */
-  readonly state: 'active' | 'removed' | 'suppressed';
+  /** removed: the source no longer has it (its enrolments ended) */
+  readonly state: 'active' | 'removed';
   /** the membership (a person) or the class space (a class) was made by this source */
   readonly created: boolean;
   /** the name the source gives it (a person's, a class's), for reports and cards */
@@ -149,7 +151,7 @@ export interface ExternalIdEntry {
   readonly updatedAt: number;
 }
 
-/** held: an add of a person the school took out (a suppressed entry), and of their enrolments and guardians; it is never
+/** held: an add of a person the school took out (on the suppression list), and of their enrolments and guardians; it is never
  *  carried out, until a manager readmits the person (phase-4 review S1-06) */
 export const CHANGE_ACTIONS = ['add', 'update', 'remove', 'restore', 'held'] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];

@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Role } from '../../contracts/tenancy.ts';
 import { CHILD_LIMITS, cardRef, type ChildCredential, type ScimToken, type SsoConnection } from '../../contracts/sso.ts';
-import { suppressedKey, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
+import { ROSTER_LIMITS, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
 const T0 = Date.UTC(2026, 11, 26, 9);
@@ -443,50 +443,66 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
     });
 
-    test('roster: a person ended by hand leaves a suppressed entry in each source; a manager readmits them (phase-4 review S1-06)', async () => {
+    test('roster: a person ended by hand goes on the tenant’s suppression list; every source holds them; a manager readmits them (phase-4 reviews S1-06, S1-R2-06)', async () => {
       const run_ = await school();
+      const D = 86_400_000;
       await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
       await run_('o', tx =>
         tx.roster.saveEntries([
-          entry('person', 's9', 'k', { values: { role: 'learner', givenName: 'Kora', familyName: 'Lin' } }),
+          entry('person', 's9', 'k', {
+            values: { role: 'learner', givenName: 'Kora', familyName: 'Lin', email: 'kora@school.example.org' },
+          }),
           entry('enrolment', 'c1|s9', 'en_x', { personId: 'k' }),
           // k as a guardian of l: the link's entry is about l, its internal id names k
           entry('guardian', 's9|s7', 'k|l', { personId: 'l' }),
           entry('person', 's7', 'l'),
         ]),
       );
+      const ask = (who: string, src: string, people: { externalId: string; email: string | null }[], at: number) =>
+        run_(who, tx => tx.roster.held(TN, src, people, at)).then(x => [...x].sort());
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', [{ externalId: 's9', email: null }], T0), [], 'nobody is on the list yet');
       assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'not while the membership is active');
       await run_('o', tx => tx.tenancy.endMembership(TN, 'k', T0 + 1));
       assert.equal(await run_('t', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'a teacher suppresses nobody');
       assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 2)), 3);
-      const map = await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'));
-      assert.deepEqual(map.map(e => e.externalId).sort(), [suppressedKey('s9'), 's7'].sort());
-      const tomb = map.find(e => e.state === 'suppressed');
-      assert.deepEqual(
-        { ...tomb },
-        {
-          tenantId: TN,
-          sourceId: 'rsrc_csv0001',
-          kind: 'person',
-          externalId: suppressedKey('s9'),
-          internalId: '',
-          personId: null,
-          values: {},
-          state: 'suppressed',
-          created: false,
-          label: '',
-          updatedAt: T0 + 2,
-        },
-        'the SHA-256 of the id and nothing else',
-      );
-      assert.equal(await run_('t', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false, 'a teacher readmits nobody');
-      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's7')), false, 'no one held by that id');
-      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), true);
-      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false);
       assert.deepEqual(
         (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId),
         ['s7'],
+        'the source keeps nothing of them',
       );
+      const both = [
+        { externalId: 's9', email: null },
+        { externalId: 's7', email: null },
+      ];
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, T0 + 3), ['s9'], 'the source that listed them holds them by its id');
+      assert.deepEqual(await ask('t', 'rsrc_csv0001', both, T0 + 3), [], 'a teacher asks nothing');
+      // a source connected later, with its own ids: it holds them by their address (any case, spaces round it)
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_one0001', { name: 'OneRoster' }), 0));
+      assert.deepEqual(
+        await ask(
+          'o',
+          'rsrc_one0001',
+          [
+            { externalId: 'x-77', email: ' Kora@School.example.org' },
+            { externalId: 'x-78', email: 'l@school.example.org' },
+          ],
+          T0 + 4,
+        ),
+        ['x-77'],
+      );
+      assert.equal(await run_('t', tx => tx.roster.readmit(TN, 'rsrc_one0001', 'x-77')), false, 'a teacher readmits nobody');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's7')), false, 'no one held by that id');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_one0001', 'x-77')), true, 'by the new source’s id, once it held them');
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, T0 + 5), [], 'readmitted: no source holds them');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false);
+      // a key no source met for its lifetime goes with the sweep, and holds nobody meanwhile
+      await run_('o', tx => tx.tenancy.endMembership(TN, 'l', T0 + 6));
+      // (taken out long ago: the database's sweep never runs ahead of its own clock)
+      const long = T0 - (ROSTER_LIMITS.suppressionDays + 20) * D;
+      assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'l', long)), 1);
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, long + 1), ['s7']);
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, T0 + 7), [], 'past its lifetime');
+      assert.equal((await run_('service:retention', tx => tx.retention.sweep(T0 + 8)))['roster_suppressions'], 1);
     });
 
     test('roster: the sweep discards a preview past its week, and drops old runs and removed entries (phase-4 review S1-08)', async () => {
@@ -511,14 +527,6 @@ export function ssoContract(name: string, make: TenancyFactory): void {
         tx.roster.saveEntries([
           entry('person', 'sr', 'k', { state: 'removed', updatedAt: T0 - 100 * D }),
           entry('person', 'sn', 'l', { state: 'removed', updatedAt: T0 - 10 * D }),
-          entry('person', suppressedKey('sx'), '', {
-            state: 'suppressed',
-            personId: null,
-            values: {},
-            label: '',
-            created: false,
-            updatedAt: T0 - 100 * D,
-          }),
           entry('person', 'sa', 't', { updatedAt: T0 - 100 * D }),
         ]),
       );
@@ -536,8 +544,8 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run_('o', tx => tx.roster.changes(TN, 'rrun_swp0002', 0, 10)), [], 'with its changes');
       assert.deepEqual(
         (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId).sort(),
-        ['sa', 'sn', suppressedKey('sx')].sort(),
-        'a removed entry past the period goes; a suppressed one and the active ones stay',
+        ['sa', 'sn'].sort(),
+        'a removed entry past the period goes; the active ones stay',
       );
     });
 

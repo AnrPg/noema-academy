@@ -179,7 +179,7 @@ create table if not exists inst.external_ids (
   internal_id text not null,
   person_id   text,
   "values"    jsonb not null,
-  state       text not null check (state in ('active', 'removed', 'suppressed')),
+  state       text not null check (state in ('active', 'removed')),
   created     boolean not null default false,
   label       text not null,
   updated_at  bigint not null,
@@ -264,24 +264,102 @@ drop trigger if exists sso_connections_secret_stays_put on inst.sso_connections;
 create trigger sso_connections_secret_stays_put before update on inst.sso_connections
   for each row execute function inst.secret_stays_put();
 
--- ── a person the school took out stays out (phase-4 review S1-06) ───────────────────────────────────────────────────
+-- ── a person the school took out stays out, whatever source lists them (phase-4 reviews S1-06, S1-R2-06) ──────────
 -- When the school erases a person's data (006's erase_step) or a manager ends their membership by hand
 -- (iam.remove_member), every source of the tenant forgets them: their entries go (the person, their enrolments, their
--- guardian links either way), and each person entry leaves a suppressed one in its place, keyed by '|' and the SHA-256
--- of the external id, with nothing else. A source that still lists them plans a held change, never an add, until a
--- manager readmits them (integ.readmit_roster_person drops the suppressed entry). The count of entries that went.
+-- guardian links either way). The tenant keeps them on its suppression list instead, under keys that are a keyed hash
+-- (HMAC-SHA-256) with the tenant's own random salt: 'e:' of each address a source or their account gave them, 's:' of
+-- each source's id for them ('<source id>|<external id>'). The keys of one person share a random subject, and nothing
+-- else is kept: no id, name or address. Every source's plan asks the list (inst.roster_held) of the people it brings,
+-- so a source connected later holds them too: by their address, or by its own id once it held them. A person found
+-- stays on the list ROSTER_LIMITS.suppressionDays more; a key nobody met for that long goes with the retention sweep.
+-- A manager readmits a person (integ.readmit_roster_person): the whole subject goes.
+create table if not exists inst.roster_salts (
+  tenant_id text primary key references inst.tenants (id) on delete cascade,
+  salt      bytea not null check (octet_length(salt) = 32)
+);
+create table if not exists inst.roster_suppressions (
+  tenant_id  text not null references inst.tenants (id) on delete cascade,
+  key        text not null check (key ~ '^[es]:[0-9a-f]{64}$'),
+  subject    text not null check (subject ~ '^[0-9a-f]{32}$'),
+  expires_at bigint not null,
+  primary key (tenant_id, key)
+);
+create index if not exists roster_suppressions_subject on inst.roster_suppressions (tenant_id, subject);
+create index if not exists roster_suppressions_expiry on inst.roster_suppressions (expires_at);
+
+-- the HMAC pads of the tenant's salt (inner, outer: RFC 2104 with a 32-byte key); a tenant with no salt yet gets one
+-- when p_make, and else has none (null: nobody of the tenant was ever suppressed)
+create or replace function inst.roster_pads(p_tenant text, p_make boolean) returns bytea[]
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare
+  k bytea;
+  i bytea := ''::bytea;
+  o bytea := ''::bytea;
+  b integer;
+  v integer;
+begin
+  select s.salt into k from inst.roster_salts s where s.tenant_id = p_tenant;
+  if k is null and p_make then
+    insert into inst.roster_salts (tenant_id, salt)
+    values (p_tenant, decode(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'hex'))
+    on conflict (tenant_id) do nothing;
+    select s.salt into k from inst.roster_salts s where s.tenant_id = p_tenant;
+  end if;
+  if k is null then return null; end if;
+  for b in 0..63 loop
+    v := case when b < 32 then get_byte(k, b) else 0 end;
+    i := i || set_byte('\x00'::bytea, 0, v # 54);
+    o := o || set_byte('\x00'::bytea, 0, v # 92);
+  end loop;
+  return array[i, o];
+end $$;
+
+-- a key of the list: its kind ('e' an address, lower-case and trimmed; 's' a source's id) and the HMAC of the value
+create or replace function inst.roster_hmac(p_pads bytea[], p_kind text, p_value text) returns text
+  language sql immutable set search_path = inst, pg_temp as $$
+  select p_kind || ':' || encode(sha256(p_pads[2] || sha256(p_pads[1] || convert_to(p_value, 'UTF8'))), 'hex')
+$$;
+
+-- the person's keys go on the list (joining a subject one of them is on already) and their entries go. The count of
+-- entries that went.
 create or replace function inst.roster_suppress_rows(p_tenant text, p_person text, p_now bigint) returns integer
   language plpgsql volatile security definer set search_path = inst, pg_temp as $$
-declare n integer;
+declare
+  n integer;
+  v_pads bytea[];
+  v_keys text[];
+  v_mail text;
+  v_subject text;
 begin
-  insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, "values", state, created, label, updated_at)
-  select x.tenant_id, x.source_id, 'person', '|' || encode(sha256(convert_to(x.external_id, 'UTF8')), 'hex'), '', null, '{}'::jsonb,
-         'suppressed', false, '', p_now
-    from inst.external_ids x
-   where x.tenant_id = p_tenant and x.kind = 'person' and x.person_id = p_person
-  on conflict (tenant_id, source_id, kind, external_id) do update set updated_at = excluded.updated_at;
+  if to_regclass('auth.users') is not null then
+    execute 'select lower(btrim(u.email)) from auth.users u where u.id::text = $1' into v_mail using p_person;
+  end if;
+  v_pads := inst.roster_pads(p_tenant, true);
+  select coalesce(array_agg(distinct q.k), '{}') into v_keys from (
+    select inst.roster_hmac(v_pads, 's', x.source_id || '|' || x.external_id) as k
+      from inst.external_ids x
+     where x.tenant_id = p_tenant and x.kind = 'person' and x.person_id = p_person
+    union
+    select inst.roster_hmac(v_pads, 'e', lower(btrim(x."values" ->> 'email')))
+      from inst.external_ids x
+     where x.tenant_id = p_tenant and x.kind = 'person' and x.person_id = p_person and btrim(coalesce(x."values" ->> 'email', '')) <> ''
+    union
+    select inst.roster_hmac(v_pads, 'e', v_mail) where coalesce(v_mail, '') <> ''
+  ) q;
+  if cardinality(v_keys) > 0 then
+    -- one subject for all the person's keys, and for any subject one of them is on already
+    select s.subject into v_subject from inst.roster_suppressions s where s.tenant_id = p_tenant and s.key = any (v_keys) limit 1;
+    v_subject := coalesce(v_subject, replace(gen_random_uuid()::text, '-', ''));
+    update inst.roster_suppressions s set subject = v_subject
+     where s.tenant_id = p_tenant
+       and s.subject in (select s2.subject from inst.roster_suppressions s2 where s2.tenant_id = p_tenant and s2.key = any (v_keys));
+    insert into inst.roster_suppressions (tenant_id, key, subject, expires_at)
+    select p_tenant, k, v_subject, p_now + 86400000::bigint * 180 from unnest(v_keys) k
+    on conflict (tenant_id, key) do update set expires_at = greatest(roster_suppressions.expires_at, excluded.expires_at);
+  end if;
   delete from inst.external_ids x
-   where x.tenant_id = p_tenant and x.state <> 'suppressed'
+   where x.tenant_id = p_tenant
      and (x.person_id = p_person or (x.kind = 'guardian' and split_part(x.internal_id, '|', 1) = p_person));
   get diagnostics n = row_count;
   return n;
@@ -300,15 +378,63 @@ begin
 end $$;
 revoke all on function inst.roster_suppress(text, text, bigint) from public;
 
--- a manager readmits a person a source holds: the suppressed entry goes, so the next import adds them like anyone new
+-- which of the people a source lists the school took out, asked by its plan as a manager: p_people is
+-- [{"id": external id, "email": address or null}], the answer the ids found on the list. Each one found stays on it
+-- ROSTER_LIMITS.suppressionDays more, and this source's id for them joins their subject, so that readmitting them by
+-- this source's id lifts the hold.
+create or replace function inst.roster_held(p_tenant text, p_source text, p_people jsonb, p_now bigint) returns text[]
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare
+  v_pads bytea[];
+  v_out text[];
+begin
+  if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return '{}'; end if;
+  if not exists (select 1 from inst.roster_sources r where r.tenant_id = p_tenant and r.id = p_source) then return '{}'; end if;
+  v_pads := inst.roster_pads(p_tenant, false);
+  if v_pads is null or not exists (select 1 from inst.roster_suppressions s where s.tenant_id = p_tenant and s.expires_at > p_now) then
+    return '{}';
+  end if;
+  with q as (
+    select p ->> 'id' as id, inst.roster_hmac(v_pads, 's', p_source || '|' || (p ->> 'id')) as ks,
+           case when btrim(coalesce(p ->> 'email', '')) = '' then null
+                else inst.roster_hmac(v_pads, 'e', lower(btrim(p ->> 'email'))) end as ke
+      from jsonb_array_elements(p_people) p
+     where jsonb_typeof(p -> 'id') = 'string'
+  ), found as (
+    select q.id, q.ks, s.subject
+      from q
+      join lateral (select s.subject from inst.roster_suppressions s
+                     where s.tenant_id = p_tenant and s.key in (q.ks, q.ke) and s.expires_at > p_now limit 1) s on true
+  ), kept as (
+    update inst.roster_suppressions s set expires_at = greatest(s.expires_at, p_now + 86400000::bigint * 180)
+     where s.tenant_id = p_tenant and s.subject in (select f.subject from found f)
+    returning 1
+  ), bound as (
+    insert into inst.roster_suppressions (tenant_id, key, subject, expires_at)
+    select distinct on (f.ks) p_tenant, f.ks, f.subject, p_now + 86400000::bigint * 180 from found f
+    on conflict (tenant_id, key) do nothing
+    returning 1
+  )
+  select coalesce(array_agg(distinct f.id), '{}') into v_out from found f;
+  return v_out;
+end $$;
+revoke all on function inst.roster_held(text, text, jsonb, bigint) from public;
+
+-- a manager readmits a person a source holds: their whole subject leaves the list, so the next import adds them like
+-- anyone new
 create or replace function inst.roster_readmit(p_tenant text, p_source text, p_external_id text) returns boolean
   language plpgsql volatile security definer set search_path = inst, pg_temp as $$
-declare n integer;
+declare
+  n integer;
+  v_pads bytea[];
 begin
   if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return false; end if;
-  delete from inst.external_ids x
-   where x.tenant_id = p_tenant and x.source_id = p_source and x.kind = 'person' and x.state = 'suppressed'
-     and x.external_id = '|' || encode(sha256(convert_to(p_external_id, 'UTF8')), 'hex');
+  v_pads := inst.roster_pads(p_tenant, false);
+  if v_pads is null then return false; end if;
+  delete from inst.roster_suppressions s
+   where s.tenant_id = p_tenant
+     and s.subject in (select s2.subject from inst.roster_suppressions s2
+                        where s2.tenant_id = p_tenant and s2.key = inst.roster_hmac(v_pads, 's', p_source || '|' || p_external_id));
   get diagnostics n = row_count;
   return n > 0;
 end $$;
@@ -617,7 +743,8 @@ $$;
 revoke all on function inst.sso_on(text), inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
   inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, text, bigint),
   inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer),
-  inst.roster_tell(inst.roster_sources, text, bigint), inst.roster_wait_ms(integer, integer) from public;
+  inst.roster_tell(inst.roster_sources, text, bigint), inst.roster_wait_ms(integer, integer), inst.roster_pads(text, boolean),
+  inst.roster_hmac(bytea[], text, text) from public;
 
 alter table inst.sso_connections enable row level security;
 alter table inst.sso_domains enable row level security;
@@ -629,6 +756,8 @@ alter table inst.roster_sources enable row level security;
 alter table inst.roster_runs enable row level security;
 alter table inst.roster_changes enable row level security;
 alter table inst.external_ids enable row level security;
+alter table inst.roster_salts enable row level security;
+alter table inst.roster_suppressions enable row level security;
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
@@ -637,7 +766,7 @@ do $$ begin
     execute 'grant select, insert on inst.class_sign_ins to noema_app';
     execute 'grant insert, update on inst.enrolments to noema_app';
     execute 'revoke delete, truncate on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.class_sign_ins, inst.roster_sources, inst.roster_runs, inst.external_ids from noema_app';
-    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, text, bigint), inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_suppress(text, text, bigint), inst.roster_readmit(text, text, text) to noema_app';
+    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, text, bigint), inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_suppress(text, text, bigint), inst.roster_held(text, text, jsonb, bigint), inst.roster_readmit(text, text, text) to noema_app';
   end if;
 end $$;
 

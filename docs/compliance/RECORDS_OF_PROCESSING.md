@@ -261,6 +261,12 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   Since phase-4 review S1-19, a child's sign-in also keeps, per class and per card, a count of each client's wrong tries
   under a hash of the client's address (never the address), deleted once its ten-minute window and wait are over, when a
   teacher unlocks the card, or with the card.
+  Since phase-4 review S1-R2-06, the sources keep nothing of such a person: the tenant keeps a suppression list instead,
+  with no id, name or address, only HMAC-SHA-256 keys of their addresses and of each source's id for them under the
+  tenant's own random salt (pseudonymous data, the salt never leaving the database), so that no source, one connected
+  later included, brings them back by itself. A key goes 180 days after a source last listed the person, when a manager
+  readmits them, or with the tenant; the list is not part of a person's export, since nothing in it can be found by
+  their account.
 
 ### P23 · A class's schedule: the dated syllabus, releases and the timetable
 

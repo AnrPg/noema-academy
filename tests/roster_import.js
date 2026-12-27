@@ -226,8 +226,9 @@ const ok = (cond, what) => {
     const maria = acct(noMailAddress(tenantId, csvSrc.id, 'L3'));
     ok(code(await run('iam.remove_member', { tenantId, personId: maria }, 'o')) === 'ok', 'S1-06: the owner ends Maria’s membership by hand');
     const mapNow = await store.transact('o', tx => tx.roster.map(tenantId, csvSrc.id));
-    ok(!mapNow.some(e => e.personId === maria || e.externalId.includes('L3')) && mapNow.some(e => e.state === 'suppressed' && e.externalId.length === 65 && e.label === '' && Object.keys(e.values).length === 0),
-      'S1-06: the source forgets her and keeps only the SHA-256 of her id');
+    const onList = await store.transact('o', tx => tx.roster.held(tenantId, csvSrc.id, [{ externalId: 'L3', email: null }], Date.now()));
+    ok(!mapNow.some(e => e.personId === maria || e.externalId.includes('L3')) && onList.length === 1 && onList[0] === 'L3',
+      'S1-06: the source forgets her; the tenant’s suppression list holds her (S1-R2-06)');
     const h1 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
     ok(h1 && h1.counts.held === 2 && h1.counts.add === 0 && h1.changes.some(c => c.kind === 'person' && c.action === 'held' && c.externalId === 'L3'),
       `S1-06: the CSV that still lists her plans a held change, not an add (${JSON.stringify(h1?.counts)})`);
@@ -435,8 +436,14 @@ const ok = (cond, what) => {
     ok(code(await run('iam.remove_member', { tenantId, personId: acct('p-2@school.example.org') }, 'o')) === 'ok', 'S1-06: p-2 removed by hand');
     const again = await req('POST', '/Users', user('p-2'));
     ok(again.status === 403 && !(await active(tenantId)).some(m => m.personId === acct('p-2@school.example.org')), `S1-06: pushed again: held, 403 (${again.status})`);
+    // S1-R2-06: a source connected later, with its own ids, holds them by their address
+    const later = data(await run('integ.connect_roster_source', { tenantId, kind: 'csv', name: 'Later CSV' }, 'o'));
+    const laterCsv = ['id;role;given_name;family_name;email;grade;class_id;class;guardian_of', 'Z9;learner;Pia;Two;P-2@School.example.org;3;;;', 'Z8;learner;Ola;New;ola@school.example.org;3;;;'].join('\n');
+    const lp = data(await run('integ.preview_roster_import', { tenantId, sourceId: later && later.id, csv: laterCsv }, 'o'));
+    ok(lp && lp.counts.held === 1 && lp.counts.add === 1 && lp.changes.some(c => c.action === 'held' && c.externalId === 'Z9'),
+      `S1-R2-06: a source connected later holds them by their address (${JSON.stringify(lp && lp.counts)})`);
     const listed = await (await req('GET', '/Users')).json();
-    ok(listed.Resources.every(r => !r.id.startsWith('|') && r.id !== 'p-2'), 'S1-06: the user list shows no suppressed entry');
+    ok(listed.Resources.every(r => r.id !== 'p-2'), 'S1-06: the user list does not show them');
     await run('integ.readmit_roster_person', { tenantId, sourceId: scimSource.id, externalId: 'p-2' }, 'o');
     ok((await req('POST', '/Users', user('p-2'))).status === 201 && (await active(tenantId)).some(m => m.personId === acct('p-2@school.example.org')),
       'S1-06: readmitted, the next push adds them');

@@ -183,3 +183,19 @@ again: a school exports its roster every night, and the same file must change no
   passing outage of an identity provider costs a few tries, not the source; at five failures in a row it pauses with
   `pausedBy: failures`, apart from a manager's pause (`pausedBy: manager`). The managers are told at the first failure in
   a row (`failing`) and at the pause (`paused`).
+- **A person the school took out stays out of every source, and not for ever (review S1-R2-06).** The suppressed
+  entries above were per source and kept for ever: a source connected after the erasure or the removal (a school moving
+  from CSV to OneRoster or SCIM) had none and planned an add, and the account came back by its address; and the entry was
+  an unsalted SHA-256 of an often guessable student number, so pseudonymous data, not "nothing but a hash". Now the
+  sources keep nothing of such a person: the tenant keeps a **suppression list** (`inst.roster_suppressions`), whose keys
+  are HMAC-SHA-256 under the tenant's own random 32-byte salt (`inst.roster_salts`, read by definer functions alone):
+  `e:` of each address a source or their account gave them (lower-case, trimmed), `s:` of each source's id for them
+  (`<source id>|<external id>`), all of one person under one random subject. Every source's plan asks the list
+  (`RosterStore.held`, `inst.roster_held`, as a manager) for the people it brings, by its own id or their address, so a
+  source connected later holds them as well; the source's id then joins their subject, and readmitting them by it (the id
+  the report shows) takes the whole subject off the list. A person found stays on the list
+  `ROSTER_LIMITS.suppressionDays` (180) more; a key no source met for that long goes with the retention sweep
+  (`roster_suppressions`). A person with no address whom only a source's own ids named (a young child) is held by those
+  sources alone: another source's records cannot be told to be theirs. The suppressed map entry (`state: suppressed`)
+  is gone; the sentences above about it, and "a suppressed entry stays, since it holds nothing but a hash", are replaced
+  by this.
