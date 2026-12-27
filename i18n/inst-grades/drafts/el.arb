@@ -190,7 +190,7 @@
   "inst.grades.record.outcomesNew": "Άλλοι μαθησιακοί στόχοι",
   "inst.grades.board.excused": "Απαλλαγή",
   "inst.grades.problem.erasing": "Τα δεδομένα σου σε αυτό το σχολείο διαγράφονται: τίποτα δεν γράφεται πια στο όνομά σου.",
-  "inst.grades.problem.unit_unknown": "Δεν υπάρχει τέτοιο {unitWord} στο σχολείο σου.",
+  "inst.grades.problem.unit_unknown": "Δεν υπάρχει τέτοια μονάδα ({unitWord}) στο σχολείο σου.",
   "inst.grades.problem.thresholds": "Κάθε όριο είναι ακέραιος αριθμός μέσα στο εύρος του.",
   "inst.grades.problem.no_warning": "Δεν υπάρχει προειδοποίηση για αυτόν τον μαθητή τώρα.",
   "inst.grades.problem.warning_changed": "Η προειδοποίηση άλλαξε από τότε που την άνοιξες: δες την ξανά.",

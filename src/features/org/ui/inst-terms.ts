@@ -4,9 +4,9 @@
  * word for any term, in each of the app's languages. One language at a time: a row per term with the kind's word as the
  * hint; Save sends the whole list (the other languages' words kept), "Use the defaults" clears this language's.
  */
-import { html, nothing, type TemplateResult } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, InstLoad } from '../../../ui/screens/inst/kit.ts';
 import { INST_TERMS_EVENT } from '../../../ui/screens/inst/registry.ts';
 import { termWord } from '../../../ui/screens/inst/spaces.ts';
 import type { OrgGetSettingsOutput, OrgUpdateSettingsInput } from '../../../contracts/generated/ops-sdk.ts';
@@ -35,11 +35,56 @@ export function termsChange(
   return [...others, ...mine];
 }
 
+/** a term's row: its name and its ⓘ on one line; the ⓘ's words (light DOM: the bubble shows them as slotted) */
+const TERMS_CSS = css`
+  .at-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .at-tip {
+    display: block;
+    max-width: min(320px, calc(100vw - 48px));
+  }
+  .at-tip p {
+    margin: 0;
+  }
+  .at-tip p + p {
+    margin-top: 8px;
+  }
+  .at-tip b {
+    font-weight: 600;
+    color: var(--u-ink2);
+  }
+`;
+
+const ORG_TERMS_ONE: Partial<Record<OrgTerm, string>> = {
+  classes: 'class',
+  learners: 'learner',
+  teachers: 'teacher',
+  units: 'unit',
+  periods: 'period',
+  assignments: 'assignment',
+  clients: 'client',
+  lessons: 'lesson',
+  programmes: 'programme',
+  courses: 'course',
+};
+
+/** the idea a term names: the many share the one's ("classes" → "class") */
+export const termConcept = (term: OrgTerm): string => ORG_TERMS_ONE[term] ?? term;
+
 export class AdminTerms extends AdminScreen {
   static override properties = { ...AdminScreen.properties, locale: { state: true } };
   /** the language being edited */
   declare locale: OrgLocale;
   #data = new InstLoad(this, ctx => ctx.ops.orgGetSettings({ tenantId: ctx.tenant.id }));
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    adoptInstCss(this.ownerDocument, 'inst-terms', TERMS_CSS);
+  }
 
   constructor() {
     super();
@@ -70,6 +115,18 @@ export class AdminTerms extends AdminScreen {
     if (r || (this.failure as { code?: string } | null)?.code === 'state.stale_revision') await this.#data.reload();
   }
 
+  /** ⓘ beside a term: what it is, then the two worked examples (one and many share the words of the one) */
+  #about(term: OrgTerm): TemplateResult {
+    const k = 'inst.admin.terms.about.' + termConcept(term);
+    return html`<noema-tip topic=${this.t('inst.admin.terms.term.' + term)}>
+      <div class="at-tip">
+        <p class="at-what">${this.t(k)}</p>
+        <p class="at-eg"><b>${this.t('inst.admin.terms.about.egMaths')}</b><br />${this.t(k + '.maths')}</p>
+        <p class="at-eg"><b>${this.t('inst.admin.terms.about.egHobby')}</b><br />${this.t(k + '.hobby')}</p>
+      </div>
+    </noema-tip>`;
+  }
+
   #form(s: OrgGetSettingsOutput): TemplateResult {
     const own = new Map(s.terms.filter(t => t.locale === this.locale).map(t => [t.term, t.word] as const));
     return html`<form class="at-form" @submit=${(e: Event) => void this.#save(e, s, false)} novalidate>
@@ -78,7 +135,10 @@ export class AdminTerms extends AdminScreen {
           const id = 'at-' + term;
           const hint = this.#kindWord(term);
           return html`<li class="ia-item at-row">
-            <label for=${id}>${this.t('inst.admin.terms.term.' + term)}</label>
+            <span class="at-head">
+              <label for=${id}>${this.t('inst.admin.terms.term.' + term)}</label>
+              ${this.#about(term)}
+            </span>
             <input
               id=${id}
               name=${term}

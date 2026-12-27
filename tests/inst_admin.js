@@ -67,6 +67,7 @@ const go = async (page, hash, sel) => {
 const SCREENS = [
   ['admin', 'noema-inst-admin-setup .ia-step'],
   ['admin/settings', 'noema-inst-admin-settings .as-rows li'],
+  ['admin/terms', 'noema-inst-admin-terms .at-row'],
   ['admin/members', 'noema-inst-admin-members details'],
   ['admin/consent', 'noema-inst-admin-consent noema-tabs .ad-fold p'],
   ['admin/data', 'noema-inst-admin-data #ar-audit_log'],
@@ -99,6 +100,27 @@ const SCREENS = [
         const kb = await require('./inst_harness').keyboardHere(page);
         ok(!kb.length, `#/inst/${p}: by keyboard, Tab, Enter, Escape` + (kb.length ? ' — ' + kb.join('; ') : ''));
       }
+    }
+    // Edit Ontology terms: every term has its ⓘ (what it is, the maths-support and the hobby example), inside the screen
+    {
+      await go(page, '#/inst/admin/terms', 'noema-inst-admin-terms .at-row');
+      const rows = await page.$$eval('noema-inst-admin-terms .at-row', rs => rs.map(r => !!r.querySelector('.at-head noema-tip')));
+      ok(rows.length === 20 && rows.every(Boolean), `every term has its ⓘ (${rows.filter(Boolean).length}/${rows.length})`);
+      const tip = 'noema-inst-admin-terms .at-row:has(#at-client) noema-tip';
+      await page.click(tip + ' >> button');
+      await wait(300);
+      const box = await page.$eval(tip, t => {
+        const p = t.shadowRoot.querySelector('.panel').getBoundingClientRect();
+        return { text: t.textContent.replace(/\s+/g, ' ').trim(), left: p.left, right: p.right, w: innerWidth, h: p.height };
+      });
+      ok(
+        /books and pays/.test(box.text) && /maths support/i.test(box.text) && /hobby/.test(box.text) && /Anna herself/.test(box.text),
+        'the client’s ⓘ says what it is, with both examples',
+      );
+      ok(box.left >= 0 && box.right <= box.w && box.h > 40, `the ⓘ stays on screen at 320 px (${Math.round(box.left)}–${Math.round(box.right)})`);
+      ok(await noSideways(page), 'an open ⓘ fits at 320 px');
+      await shot(page, 'terms-tip-320');
+      await page.keyboard.press('Escape');
     }
     // settings: one row opened, saved alone
     await go(page, '#/inst/admin/settings', 'noema-inst-admin-settings .as-rows li');

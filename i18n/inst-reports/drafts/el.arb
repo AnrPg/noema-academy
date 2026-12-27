@@ -1,7 +1,7 @@
 {
   "@@locale": "el",
   "inst.reports.problem.erasing": "Τα δεδομένα σου σε αυτό το σχολείο διαγράφονται: τίποτα δεν γράφεται πια στο όνομά σου.",
-  "inst.reports.problem.unit_unknown": "Δεν υπάρχει τέτοιο {unitWord} στο σχολείο σου.",
+  "inst.reports.problem.unit_unknown": "Δεν υπάρχει τέτοια μονάδα ({unitWord}) στο σχολείο σου.",
   "inst.reports.problem.term_unknown": "Δεν υπάρχει τέτοια περίοδος στο ημερολόγιο του σχολείου σου.",
   "inst.reports.problem.too_many": "Είναι πολλά για μία αναφορά: διάλεξε ένα μικρότερο μέρος του σχολείου.",
   "inst.reports.problem.questions": "Έλεγξε τις ερωτήσεις: κάθε μία χρειάζεται διατύπωση, και μια ερώτηση επιλογής 2 έως 10 διαφορετικές επιλογές.",

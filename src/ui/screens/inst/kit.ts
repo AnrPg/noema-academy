@@ -981,7 +981,7 @@ export function instWords(i18n: I18n, ctx: Pick<InstContext, 'tenant' | 'term'> 
     lessonWord: w('lesson'),
     teacherWord: w('teacher'),
     courseWord: w('class'),
-    programmeWord: w('unit'),
+    programmeWord: w('programme'),
   };
   const loc = i18n.locale();
   for (const [k, v] of Object.entries(words)) words[initialCap(k, 'en')] = initialCap(v, loc);

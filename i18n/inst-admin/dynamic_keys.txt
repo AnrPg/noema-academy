@@ -30,3 +30,4 @@ inst.admin.retention.name.*   # a retention category in the table (inst-data.ts)
 inst.admin.audit.who.*   # who did an action in the audit log (inst-audit.ts)
 inst.admin.oversight.op.*   # what an assistant asks, in words (inst-oversight.ts)
 inst.admin.oversight.changes.*
+inst.admin.terms.about.*   # a term's ⓘ: what it is and its two examples (inst-terms.ts)

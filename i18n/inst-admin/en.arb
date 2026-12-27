@@ -1924,6 +1924,150 @@
   "@inst.admin.terms.term.lessons": {
     "description": "Row label on Edit Ontology terms: the app's general word for \"lessons\", whose own word the institution may write."
   },
+  "inst.admin.terms.term.programme": "Programme (one)",
+  "@inst.admin.terms.term.programme": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"programme\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.programmes": "Programmes (many)",
+  "@inst.admin.terms.term.programmes": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"programmes\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.course": "Subject (one)",
+  "@inst.admin.terms.term.course": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"course\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.courses": "Subjects (many)",
+  "@inst.admin.terms.term.courses": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"courses\", whose own word the institution may write."
+  },
+  "inst.admin.terms.about.egMaths": "Example: maths support for a school pupil",
+  "@inst.admin.terms.about.egMaths": {
+    "description": "Heading in a term's ⓘ on Edit Ontology terms: the first worked example, a tutor giving maths support to a school pupil."
+  },
+  "inst.admin.terms.about.egHobby": "Example: a language for an adult, as a hobby",
+  "@inst.admin.terms.about.egHobby": {
+    "description": "Heading in a term's ⓘ on Edit Ontology terms: the second worked example, a tutor teaching an adult a foreign language as a hobby."
+  },
+  "inst.admin.terms.about.class": "A group of learners taught together: they share a teacher, a timetable and work.",
+  "@inst.admin.terms.about.class": {
+    "description": "ⓘ beside the term \"class\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.class.maths": "Maria and Nikos, two Year 8 pupils who do maths together on Tuesdays, are one group.",
+  "@inst.admin.terms.about.class.maths": {
+    "description": "The term \"class\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.class.hobby": "Anna learns Spanish on her own, so she needs no group; if a friend joins her, the two of them are one.",
+  "@inst.admin.terms.about.class.hobby": {
+    "description": "The term \"class\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.learner": "The person who studies: comes to the lessons, does the work and gets feedback.",
+  "@inst.admin.terms.about.learner": {
+    "description": "ⓘ beside the term \"learner\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.learner.maths": "Maria, the Year 8 pupil.",
+  "@inst.admin.terms.about.learner.maths": {
+    "description": "The term \"learner\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.learner.hobby": "Anna, the adult learning Spanish.",
+  "@inst.admin.terms.about.learner.hobby": {
+    "description": "The term \"learner\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.client": "The person who books and pays for the lessons. Often the learner, but not always.",
+  "@inst.admin.terms.about.client": {
+    "description": "ⓘ beside the term \"client\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.client.maths": "Maria’s mother or father, who arranges and pays for the lessons: the client is not the learner.",
+  "@inst.admin.terms.about.client.maths": {
+    "description": "The term \"client\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.client.hobby": "Anna herself: she is the client and the learner at once.",
+  "@inst.admin.terms.about.client.hobby": {
+    "description": "The term \"client\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.teacher": "The person who teaches: plans the lessons, sets work and gives feedback.",
+  "@inst.admin.terms.about.teacher": {
+    "description": "ⓘ beside the term \"teacher\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.teacher.maths": "That’s you: you teach the maths.",
+  "@inst.admin.terms.about.teacher.maths": {
+    "description": "The term \"teacher\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.teacher.hobby": "That’s you: you teach the Spanish.",
+  "@inst.admin.terms.about.teacher.hobby": {
+    "description": "The term \"teacher\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.unit": "A part of how an institution is organised (a school’s year group or department, a university’s faculty), with groups and people in it; one unit can sit inside another. Rules such as workload limits and calendars pass from a unit to those below it.",
+  "@inst.admin.terms.about.unit": {
+    "description": "ⓘ beside the term \"unit\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.unit.maths": "Not needed for private lessons. A tutoring centre could have one per subject, e.g. “Maths” and “Languages”.",
+  "@inst.admin.terms.about.unit.maths": {
+    "description": "The term \"unit\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.unit.hobby": "Not needed here either.",
+  "@inst.admin.terms.about.unit.hobby": {
+    "description": "The term \"unit\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.period": "A stretch of the year that groups, grades and exams belong to, such as a school term or a university semester.",
+  "@inst.admin.terms.about.period": {
+    "description": "ⓘ beside the term \"period\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.period.maths": "Follow the school’s calendar, e.g. “Autumn term 2026”, so your lessons keep pace with Maria’s tests.",
+  "@inst.admin.terms.about.period.maths": {
+    "description": "The term \"period\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.period.hobby": "Usually not needed; if you want one, use something like “Spring 2027” or “Summer course”.",
+  "@inst.admin.terms.about.period.hobby": {
+    "description": "The term \"period\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.assignment": "Work between lessons, usually with a due date, which you check afterwards.",
+  "@inst.admin.terms.about.assignment": {
+    "description": "ⓘ beside the term \"assignment\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.assignment.maths": "Ten equations for Thursday, before Maria’s school test.",
+  "@inst.admin.terms.about.assignment.maths": {
+    "description": "The term \"assignment\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.assignment.hobby": "Write five sentences in Spanish about your last trip.",
+  "@inst.admin.terms.about.assignment.hobby": {
+    "description": "The term \"assignment\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.lesson": "One teaching session at a set time, in person or online.",
+  "@inst.admin.terms.about.lesson": {
+    "description": "ⓘ beside the term \"lesson\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.lesson.maths": "Tuesday 17:00–18:00, maths with Maria and Nikos.",
+  "@inst.admin.terms.about.lesson.maths": {
+    "description": "The term \"lesson\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.lesson.hobby": "Saturday 11:00, an hour of Spanish with Anna on Zoom.",
+  "@inst.admin.terms.about.lesson.hobby": {
+    "description": "The term \"lesson\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.programme": "A planned path, made of one or more subjects, that leads to a goal or a qualification.",
+  "@inst.admin.terms.about.programme": {
+    "description": "ⓘ beside the term \"programme\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.programme.maths": "“Maths support, Year 8”, following the school’s topics week by week.",
+  "@inst.admin.terms.about.programme.maths": {
+    "description": "The term \"programme\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.programme.hobby": "“Spanish for travel”, from the first words to getting by on holiday.",
+  "@inst.admin.terms.about.programme.hobby": {
+    "description": "The term \"programme\" in the hobby example (Anna, an adult learning Spanish)."
+  },
+  "inst.admin.terms.about.course": "A subject that is taught, with its own content and goals.",
+  "@inst.admin.terms.about.course": {
+    "description": "ⓘ beside the term \"course\" (one and many) on Edit Ontology terms: what the term is."
+  },
+  "inst.admin.terms.about.course.maths": "Mathematics.",
+  "@inst.admin.terms.about.course.maths": {
+    "description": "The term \"course\" in the maths-support example (Maria, Year 8; Nikos; a parent pays)."
+  },
+  "inst.admin.terms.about.course.hobby": "Spanish (A1).",
+  "@inst.admin.terms.about.course.hobby": {
+    "description": "The term \"course\" in the hobby example (Anna, an adult learning Spanish)."
+  },
   "inst.admin.retention.cat.wallet_offers": "Offers of credentials to a digital wallet (days)",
   "@inst.admin.retention.cat.wallet_offers": {
     "description": "A kind of record kept for a number of days (a field label): the offers of a credential to the holder's digital wallet (OID4VCI), with the wallet's key, counted from when the wallet took the offer or, if it never did, from when the offer expired."
