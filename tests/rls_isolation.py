@@ -1287,7 +1287,7 @@ try:
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # phase-4 review S1-18: the records' key ring is rotated: every value an old key sealed is sealed again with the first
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/record-reseal.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
-    ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M) and 'skipped' not in r.stdout, 'S1-18: the records\u2019 key ring is rotated on PostgreSQL (src/adapters/postgres/record-reseal.test.ts)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M) and re.search(r'^# skipped 0', r.stdout, re.M), 'S1-18: the records\u2019 key ring is rotated on PostgreSQL (src/adapters/postgres/record-reseal.test.ts)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # S2-25: once the cluster has noema_worker, the worker-only functions are its own; the API's role cannot call them
     psql("create role noema_worker login")
     # the files that follow 027 run again in their order (a later file redefines what an earlier one made), then 090
