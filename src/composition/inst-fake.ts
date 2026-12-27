@@ -19,7 +19,11 @@ import { ok } from '../kernel/result.ts';
 import type { Role } from '../contracts/tenancy.ts';
 import { DPA_VERSION } from '../contracts/consent.ts';
 import { httpOpsTransport, type HttpOpsTransport } from '../adapters/http-ops/transport.ts';
-import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
+import { memoryInbox, memoryJobStore, memoryOutbox, memoryQueue } from '../adapters/memory/dispatch.ts';
+import { discardTracer } from '../adapters/otel/tracer.ts';
+import { qaPackJob } from '../features/analytics/application/qa/qa-exports.ts';
+import { qaTemplateCatalog } from '../plugins/qa/catalog.ts';
+import { createWorker } from './noema-worker.ts';
 import { memoryTenancy, type MemoryTenancy } from '../adapters/memory/tenancy.ts';
 import { memoryFiles, type MemoryFiles } from '../adapters/storage/memory-files.ts';
 import type { InstContext, InstTenant } from '../ui/screens/inst/registry.ts';
@@ -42,6 +46,8 @@ export interface FakeInstitutions {
   now(): number;
   /** moves the server's clock (ms since the epoch) */
   setNow(t: number): void;
+  /** runs the jobs waiting, as noema-worker does (the quality-assurance packs, docs/adr/106) → how many ran */
+  runJobs(): Promise<number>;
   /** the app's HTTP transport, as this person (service: the platform's service acting for them), to the fake API */
   transport(person: string, service?: boolean): HttpOpsTransport;
   client(person: string, service?: boolean): NoemaOpsClient;
@@ -106,6 +112,20 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
     return withAgreedOps(createClient(t), t);
   };
   const registry = instScreens();
+  // the worker's job runner on the same store, with the handlers noema-worker-node.ts registers that the screens start
+  const worker = createWorker({
+    outbox,
+    queue: memoryQueue(clock),
+    inbox: memoryInbox(),
+    jobs,
+    tracer: discardTracer(clock, b => {
+      crypto.getRandomValues(b as Uint8Array<ArrayBuffer>);
+      return b;
+    }),
+    now: clock,
+    worker: 'fake',
+  });
+  worker.handleJob('report.export_qa_pack', qaPackJob({ transact: store.transact, now: clock, newId, templates: qaTemplateCatalog() }));
   return {
     api,
     store,
@@ -114,6 +134,11 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
     now: clock,
     setNow: t => {
       now = t;
+    },
+    async runJobs() {
+      let ran = 0;
+      while (await worker.runJob()) ran++;
+      return ran;
     },
     transport,
     client,
