@@ -178,5 +178,6 @@
   "inst.space.group.marks": "Noten",
   "inst.space.group.registration": "Anmeldung",
   "inst.space.group.degree": "Mein Abschluss",
-  "inst.views": "Ansichten"
+  "inst.views": "Ansichten",
+  "inst.space.group.quality": "Qualitätssicherung"
 }
