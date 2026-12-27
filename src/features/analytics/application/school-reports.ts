@@ -132,7 +132,7 @@ export async function classFacts<K extends LearnerReportKind>(
 }
 
 /** The teachers of a class: its maker, its teachers' enrolments and its co-teachers (as inst.person_in_class). */
-async function teachersOf(tx: TenancyTx, tenantId: string, classId: string): Promise<string[]> {
+export async function teachersOf(tx: TenancyTx, tenantId: string, classId: string): Promise<string[]> {
   const [space, members, staff] = await Promise.all([
     tx.classroom.space(classId),
     tx.classroom.members(classId),

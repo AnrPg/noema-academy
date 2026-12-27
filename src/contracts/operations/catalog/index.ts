@@ -47,6 +47,7 @@ import { WELLBEING_OPERATIONS } from './wellbeing.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 import { LTI_OPERATIONS } from './lti.ts';
 import { CREDENTIAL_OPERATIONS, CREDENTIAL_RULE_OPERATIONS } from './credentials.ts';
+import { QA_EXPORT_OPERATIONS } from './qa-exports.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
   ...FOUNDATION_OPERATIONS,
@@ -98,4 +99,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...WELLBEING_OPERATIONS,
   ...CREDENTIAL_RULE_OPERATIONS,
   ...CREDENTIAL_OPERATIONS,
+  ...QA_EXPORT_OPERATIONS,
 ];

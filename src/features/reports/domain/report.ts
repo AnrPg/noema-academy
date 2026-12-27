@@ -75,6 +75,7 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 // prog, lms: the phase-5 screens of programmes and registration and of the learning platforms (i18n/inst-prog,
 // i18n/inst-lms, docs/adr/103)
 // cred: graduation rules' refusals and the transcript's words (i18n/inst-cred, docs/adr/101, 102)
+// qa: quality-assurance packs' refusals and words (i18n/inst-qa, docs/adr/106)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',
@@ -102,6 +103,7 @@ const INST_AREAS: ReadonlySet<string> = new Set([
   'prog',
   'lms',
   'cred',
+  'qa',
 ]);
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');

@@ -89,6 +89,8 @@ import { handlePortfolioOperations } from '../features/analytics/application/por
 import { handleSchoolReportOperations } from '../features/analytics/application/school-reports.ts';
 import { handleEvaluationOperations } from '../features/analytics/application/evaluations.ts';
 import { handleExportOperations } from '../features/integrations/application/exports.ts';
+import { handleQaOperations, qaRegenerate } from '../features/analytics/application/qa/qa-exports.ts';
+import { qaTemplateCatalog } from '../plugins/qa/catalog.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleProgrammeLearningOperations } from '../features/analytics/application/programme.ts';
@@ -845,7 +847,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleSchoolReportOperations(own, { transact: tenancy, now, newId });
     handleEvaluationOperations(own, { transact: tenancy, now, newId });
     const xapiDeps = { transact: tenancy, now, newId, secrets, hmac: hmacHex };
-    handleExportOperations(own, { transact: tenancy, now, newId, regenerate: { xapi: xapiRegenerate(xapiDeps) } });
+    // quality-assurance packs of a programme (U1-QA, docs/adr/106): templates as plugins, the preview and gap check, the
+    // export as a job (the worker makes it: noema-worker-node.ts), its history; a pack is made again by integ.get_export
+    const qaDeps = { transact: tenancy, now, newId, templates: qaTemplateCatalog() };
+    handleQaOperations(own, { ...qaDeps, platform: transact });
+    handleExportOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      regenerate: { xapi: xapiRegenerate(xapiDeps), qa_pack: qaRegenerate(qaDeps) },
+    });
     // the xAPI export of a class (S1-LRS, docs/adr/097): the LRS's statements as a file, a receipt among the exports
     handleXapiExportOperations(own, xapiDeps);
     // a school's learning record store (S1-LRS, docs/adr/097): its credentials sealed with NOEMA_SECRETS_KEY

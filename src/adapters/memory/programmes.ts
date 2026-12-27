@@ -231,6 +231,13 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
           .sort((a, b) => a.from - b.from || a.programmeId.localeCompare(b.programmeId)),
       );
     },
+    cohort(tenantId, programmeId) {
+      return Promise.resolve(
+        db.t.programmeMembers
+          .filter(m => m.tenantId === tenantId && m.programmeId === programmeId && rowAllowed(P.member.select, memberRow(m), f))
+          .sort((a, b) => a.from - b.from || a.personId.localeCompare(b.personId)),
+      );
+    },
     saveSection(s, expected) {
       const key = k(s.tenantId, s.classId);
       const was = db.t.courseSections.get(key);

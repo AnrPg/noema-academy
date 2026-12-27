@@ -244,7 +244,7 @@ ok(
 }
 // the register (S3-04): the app speaks to the person informally (du, tu, ты, εσύ); these components are checked
 {
-  const REGISTER_CHECKED = ['inst-pedagogy', 'inst-tdev', 'inst-school', 'inst-enrol', 'inst-library', 'inst-sso', 'inst-comm', 'inst-calendar', 'inst-exam', 'inst-diagnosis', 'inst-lti', 'inst-lrs', 'inst-programme', 'inst-wellbeing', 'inst-cred', 'inst-lms', 'inst-prog'];
+  const REGISTER_CHECKED = ['inst-pedagogy', 'inst-tdev', 'inst-school', 'inst-enrol', 'inst-library', 'inst-sso', 'inst-comm', 'inst-calendar', 'inst-exam', 'inst-diagnosis', 'inst-lti', 'inst-lrs', 'inst-programme', 'inst-wellbeing', 'inst-cred', 'inst-lms', 'inst-prog', 'inst-qa'];
   const FORMAL = {
     de: /(?<!\p{L})(Sie|Ihr|Ihre[mnrs]?|Ihnen)(?!\p{L})/u,
     fr: /(?<!\p{L})(vous|votre|vos)(?!\p{L})/iu,

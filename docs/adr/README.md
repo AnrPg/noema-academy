@@ -109,3 +109,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [103](103-phase5-screens-lms-and-programmes.md) | The phase-5 screens: the LMS (LTI) and programmes & registration | accepted |
 | [104](104-verifiable-credentials-open-badges.md) | Verifiable credentials: Open Badges 3.0, signing keys, micro-credentials and the EDC mapping | accepted |
 | [105](105-wallets-revocation-and-public-check.md) | Wallet offers over OID4VCI, revocation with a Bitstring Status List, and the public check page | accepted |
+| [106](106-quality-assurance-exports.md) | Quality-assurance packs of a programme: templates as plugins, reproducible exports | accepted |

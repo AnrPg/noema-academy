@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 460 λειτουργίες API/MCP, 276 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 462 λειτουργίες API/MCP, 276 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1656,9 +1656,9 @@ flowchart TB
 
 - Φάση 5, πακέτο U1, ροή εργασίας `analytics`, μέγεθος S, κίνδυνος L.
 - Προαπαιτεί: `S1-REP`, `U1-GRAD`.
-- Contexts: C19. ADR: 010. Μοτίβα: Report.
-- Αρχεία: `src/features/analytics/qa`.
-- Λειτουργίες (2): `report.export_qa_pack`, `report.list_qa_templates`.
+- Contexts: C19. ADR: 010, 106. Μοτίβα: Report.
+- Αρχεία: `src/features/analytics/domain/qa`, `src/features/analytics/application/qa`, `src/plugins/qa`.
+- Λειτουργίες (4): `report.export_qa_pack`, `report.list_qa_exports`, `report.list_qa_templates`, `report.preview_qa_pack`.
 - Γεγονότα (1): `QaPackExportRequested`.
 - Παραδοτέα: QualityAssuranceExport.
 - Αποδοχή: Η εξαγωγή αναπαράγεται ίδια.

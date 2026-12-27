@@ -636,6 +636,15 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   while what was issued stays checkable.
 - **Residual:** low. **Decision:** go.
 
+### U1-QA
+
+- **Processing:** a programme's quality-assurance pack for an accreditation agency, made from the school's reports,
+  programmes, registrations, grades and graduation (ADR 106), kept as an export receipt with the pack's checksums.
+- **Risks:** a learner recognised in a small cohort or by difference between fields; a teacher ranked through the pack;
+  the pack read by someone with no business with it. **Measures:** fields about fewer than five learners are suppressed
+  and marked; teachers only as a count; only managers make or read packs; the pack holds aggregates only, never a name.
+- **Residual:** low. **Decision:** go.
+
 ### S1-REP
 
 - **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's

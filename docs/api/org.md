@@ -1586,7 +1586,8 @@ Output:
               "lrs",
               "wellbeing_alerts",
               "graduation",
-              "credentials"
+              "credentials",
+              "qa_exports"
             ]
           },
           "enabled": {
@@ -3311,7 +3312,8 @@ Input:
         "lrs",
         "wellbeing_alerts",
         "graduation",
-        "credentials"
+        "credentials",
+        "qa_exports"
       ]
     },
     "enabled": {
@@ -3368,7 +3370,8 @@ Output:
         "lrs",
         "wellbeing_alerts",
         "graduation",
-        "credentials"
+        "credentials",
+        "qa_exports"
       ]
     },
     "enabled": {

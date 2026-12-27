@@ -1372,7 +1372,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1439,6 +1440,12 @@ Output:
           },
           "content": {
             "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "text/csv",
+              "application/json"
+            ]
           }
         },
         "required": [
@@ -1547,7 +1554,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1614,6 +1622,12 @@ Output:
           },
           "content": {
             "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "text/csv",
+              "application/json"
+            ]
           }
         },
         "required": [
@@ -1705,7 +1719,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1842,7 +1857,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1909,6 +1925,12 @@ Output:
           },
           "content": {
             "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "text/csv",
+              "application/json"
+            ]
           }
         },
         "required": [
@@ -3083,7 +3105,8 @@ Output:
               "report_csv",
               "report_sheet",
               "oneroster_results",
-              "xapi"
+              "xapi",
+              "qa_pack"
             ]
           },
           "params": {

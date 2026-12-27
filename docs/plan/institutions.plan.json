@@ -4801,7 +4801,8 @@
     "C19"
    ],
    "adrs": [
-    "010"
+    "010",
+    "106"
    ],
    "patterns": [
     "Report"
@@ -4809,14 +4810,18 @@
    "complexity": "S",
    "risk": "L",
    "allowed_paths": [
-    "src/features/analytics/qa"
+    "src/features/analytics/domain/qa",
+    "src/features/analytics/application/qa",
+    "src/plugins/qa"
    ],
    "deliverables": [
     "QualityAssuranceExport"
    ],
    "operations": [
     "report.export_qa_pack",
-    "report.list_qa_templates"
+    "report.list_qa_exports",
+    "report.list_qa_templates",
+    "report.preview_qa_pack"
    ],
    "events": [
     "QaPackExportRequested"
@@ -4825,7 +4830,7 @@
    "gate_fixture": "tests/qa_export.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "UI-5",
