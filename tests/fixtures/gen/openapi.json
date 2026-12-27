@@ -36021,7 +36021,9 @@
                                   "tutor_ledger",
                                   "oral_checks",
                                   "wellbeing_alerts",
-                                  "lrs_statements"
+                                  "lrs_statements",
+                                  "wallet_offers",
+                                  "lti_scores"
                                 ]
                               },
                               "days": {
@@ -37254,7 +37256,9 @@
                       "tutor_ledger",
                       "oral_checks",
                       "wellbeing_alerts",
-                      "lrs_statements"
+                      "lrs_statements",
+                      "wallet_offers",
+                      "lti_scores"
                     ]
                   },
                   "days": {
@@ -37308,7 +37312,9 @@
                             "tutor_ledger",
                             "oral_checks",
                             "wellbeing_alerts",
-                            "lrs_statements"
+                            "lrs_statements",
+                            "wallet_offers",
+                            "lti_scores"
                           ]
                         },
                         "days": {
@@ -51968,7 +51974,8 @@
                                   "wellbeing.escalated",
                                   "wellbeing.contact",
                                   "cred.issued",
-                                  "cred.revoked"
+                                  "cred.revoked",
+                                  "integ.lti_platform"
                                 ]
                               },
                               "params": {
@@ -52690,6 +52697,16 @@
                               "maxItems": 2
                             },
                             "cred.revoked": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "integ.lti_platform": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -56697,6 +56714,16 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "integ.lti_platform": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -56960,6 +56987,16 @@
                               "maxItems": 2
                             },
                             "cred.revoked": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "integ.lti_platform": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -57443,7 +57480,7 @@
     "/v1/cred/award-micro": {
       "post": {
         "operationId": "cred.award_micro",
-        "summary": "Award a micro-credential: to learners named (who meet every criterion, weighed now; up to 100), or by a sweep over its candidates — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.",
+        "summary": "Award a micro-credential: to learners named (who meet every criterion, weighed now; up to 100), or by a sweep over its candidates (100 learners a call, then `next`; the worker also sweeps every automatic one daily and for a learner whose grades change) — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.",
         "tags": [
           "cred"
         ],
@@ -57520,6 +57557,10 @@
                   "note": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "after": {
+                    "type": "string",
+                    "pattern": "^\\d{1,16}~.{1,200}$"
                   }
                 },
                 "required": [
@@ -58020,6 +58061,10 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^\\d{1,16}~.{1,200}$"
                         }
                       },
                       "required": [
@@ -60610,6 +60655,23 @@
                                 "minLength": 1,
                                 "maxLength": 200
                               },
+                              "revokedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "revokeReason": {
+                                "enum": [
+                                  "issued_in_error",
+                                  "misconduct",
+                                  "replaced",
+                                  "withdrawn",
+                                  "other"
+                                ]
+                              },
+                              "supersededBy": {
+                                "type": "string",
+                                "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                              },
                               "pdf": {
                                 "type": "string",
                                 "description": "the signed PDF, base64 (one learner only)"
@@ -61442,6 +61504,10 @@
                         "kind"
                       ],
                       "additionalProperties": false
+                    },
+                    "after": {
+                      "type": "string",
+                      "pattern": "^\\d{1,16}~.{1,200}$"
                     }
                   },
                   "required": [
@@ -61919,6 +61985,11 @@
                                   "revision"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "rule": {
+                                "enum": [
+                                  "grades_unreadable"
+                                ]
                               }
                             },
                             "required": [
@@ -61930,6 +62001,10 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^\\d{1,16}~.{1,200}$"
                         },
                         "awards": {
                           "type": "array",
@@ -62326,6 +62401,11 @@
                                 "revision"
                               ],
                               "additionalProperties": false
+                            },
+                            "rule": {
+                              "enum": [
+                                "grades_unreadable"
+                              ]
                             }
                           },
                           "required": [
@@ -63245,6 +63325,23 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 200
+                              },
+                              "revokedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "revokeReason": {
+                                "enum": [
+                                  "issued_in_error",
+                                  "misconduct",
+                                  "replaced",
+                                  "withdrawn",
+                                  "other"
+                                ]
+                              },
+                              "supersededBy": {
+                                "type": "string",
+                                "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
                               }
                             },
                             "required": [
@@ -63536,6 +63633,10 @@
                             "withdrawn",
                             "other"
                           ]
+                        },
+                        "supersededBy": {
+                          "type": "string",
+                          "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
                         },
                         "signatureValid": {
                           "type": "boolean"
@@ -64009,6 +64110,249 @@
                       },
                       "required": [
                         "credentialId",
+                        "revokedAt",
+                        "reason",
+                        "visibleBy"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/revoke-transcript": {
+      "post": {
+        "operationId": "cred.revoke_transcript",
+        "summary": "Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within 5 minutes; the learner is told. The office.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C9",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "TranscriptRevoked"
+        ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
+        "security": [
+          {
+            "oauth2": [
+              "cred:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "transcriptId": {
+                    "type": "string",
+                    "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "reason": {
+                    "enum": [
+                      "issued_in_error",
+                      "misconduct",
+                      "replaced",
+                      "withdrawn",
+                      "other"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "supersededBy": {
+                    "type": "string",
+                    "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "transcriptId",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "transcriptId": {
+                          "type": "string",
+                          "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "revokedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "reason": {
+                          "enum": [
+                            "issued_in_error",
+                            "misconduct",
+                            "replaced",
+                            "withdrawn",
+                            "other"
+                          ]
+                        },
+                        "supersededBy": {
+                          "type": "string",
+                          "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "visibleBy": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "transcriptId",
                         "revokedAt",
                         "reason",
                         "visibleBy"
@@ -69264,7 +69608,7 @@
     "/v1/enrol/enrol-in-section": {
       "post": {
         "operationId": "enrol.enrol_in_section",
-        "summary": "Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it. A full section under the policy waitlist puts the learner on its waitlist (they are offered a seat that frees up). A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.",
+        "summary": "Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it, and a seat others wait for is theirs, not a newcomer’s. A full section under the policy waitlist puts the learner on its waitlist, behind everyone waiting (they are offered a seat that frees up). One registration of a learner at a time. A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.",
         "tags": [
           "enrol"
         ],
@@ -74163,7 +74507,7 @@
     "/v1/enrol/list-sections": {
       "get": {
         "operationId": "enrol.list_sections",
-        "summary": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.",
+        "summary": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free (a seat someone waits for is not free), and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.",
         "tags": [
           "enrol"
         ],
@@ -85968,6 +86312,7 @@
                         "TermOpened",
                         "TimetableChanged",
                         "TranscriptIssued",
+                        "TranscriptRevoked",
                         "TutorAvailabilitySet",
                         "VariantsGenerated",
                         "VideoLinkAttached",
@@ -85987,7 +86332,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 266
+                    "maxItems": 267
                   },
                   "description": {
                     "type": "string",
@@ -100248,7 +100593,7 @@
     "/v1/integ/lti-apply-members": {
       "post": {
         "operationId": "integ.lti_apply_members",
-        "summary": "Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes. Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.",
+        "summary": "Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.",
         "tags": [
           "integ"
         ],
@@ -100292,6 +100637,10 @@
                   },
                   "dryRun": {
                     "type": "boolean"
+                  },
+                  "expectedPlan": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
                   }
                 },
                 "required": [
@@ -100394,6 +100743,10 @@
                         },
                         "complete": {
                           "type": "boolean"
+                        },
+                        "planDigest": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
                         }
                       },
                       "required": [
@@ -100404,7 +100757,8 @@
                         "left",
                         "same",
                         "waiting",
-                        "complete"
+                        "complete",
+                        "planDigest"
                       ],
                       "additionalProperties": false
                     },
@@ -101400,7 +101754,7 @@
     "/v1/integ/lti-members": {
       "get": {
         "operationId": "integ.lti_members",
-        "summary": "Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner, their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.",
+        "summary": "Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner (none: a mentor such as a parent, a content developer or an administrator of the course, who has no place in the class), their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.",
         "tags": [
           "integ"
         ],
@@ -101490,7 +101844,8 @@
                               "role": {
                                 "enum": [
                                   "teacher",
-                                  "learner"
+                                  "learner",
+                                  "none"
                                 ]
                               },
                               "status": {
@@ -102261,7 +102616,7 @@
     "/v1/integ/register-lti-platform": {
       "post": {
         "operationId": "integ.register_lti_platform",
-        "summary": "Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the manager who registers it last (people, classes and enrolments the launches make). disabled: no launch is taken, the links stay. A tenant’s owner or admin.",
+        "summary": "Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the owner who registers it last (people, classes and enrolments the launches make); a token’s address stands only for an account made by this tenant’s launches or by its own SSO, never for one with a password or another sign-in. The other owners are notified. disabled: no launch is taken, the links stay. A tenant’s owner (an admin who is no owner is refused: not_owner).",
         "tags": [
           "integ"
         ],

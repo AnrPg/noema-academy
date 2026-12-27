@@ -3600,7 +3600,7 @@ Example (admin): Is Moodle working?
 
 ## `integ.lti_apply_members`
 
-Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes. Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.
+Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.
 
 | | |
 |---|---|
@@ -3630,6 +3630,10 @@ Input:
     },
     "dryRun": {
       "type": "boolean"
+    },
+    "expectedPlan": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [
@@ -3718,6 +3722,10 @@ Output:
     },
     "complete": {
       "type": "boolean"
+    },
+    "planDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [
@@ -3728,7 +3736,8 @@ Output:
     "left",
     "same",
     "waiting",
-    "complete"
+    "complete",
+    "planDigest"
   ],
   "additionalProperties": false
 }

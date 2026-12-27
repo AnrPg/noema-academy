@@ -6519,7 +6519,9 @@
                       "tutor_ledger",
                       "oral_checks",
                       "wellbeing_alerts",
-                      "lrs_statements"
+                      "lrs_statements",
+                      "wallet_offers",
+                      "lti_scores"
                     ]
                   },
                   "days": {
@@ -10419,6 +10421,10 @@
             "kind"
           ],
           "additionalProperties": false
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^\\d{1,16}~.{1,200}$"
         }
       },
       "required": [
@@ -10887,6 +10893,11 @@
                       "revision"
                     ],
                     "additionalProperties": false
+                  },
+                  "rule": {
+                    "enum": [
+                      "grades_unreadable"
+                    ]
                   }
                 },
                 "required": [
@@ -10898,6 +10909,10 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "next": {
+              "type": "string",
+              "pattern": "^\\d{1,16}~.{1,200}$"
             },
             "awards": {
               "type": "array",
@@ -11294,6 +11309,11 @@
                     "revision"
                   ],
                   "additionalProperties": false
+                },
+                "rule": {
+                  "enum": [
+                    "grades_unreadable"
+                  ]
                 }
               },
               "required": [
@@ -11546,6 +11566,10 @@
                 "withdrawn",
                 "other"
               ]
+            },
+            "supersededBy": {
+              "type": "string",
+              "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
             },
             "signatureValid": {
               "type": "boolean"
@@ -13825,7 +13849,7 @@
   {
     "name": "noema_enrol_list_sections",
     "title": "enrol.list_sections",
-    "description": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.",
+    "description": "The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free (a seat someone waits for is not free), and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.",
     "inputSchema": {
       "type": "object",
       "properties": {
