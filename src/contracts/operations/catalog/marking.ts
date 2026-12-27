@@ -501,7 +501,7 @@ export const MARKING_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assess.get_results',
     context: 'C8',
     summary:
-      'Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not).',
+      'Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not). While a blind marking’s names are hidden, the staff’s results carry no codes and no learner’s results are given (blind_marking).',
     audiences: [...READERS],
     input: obj({ tenantId: TENANT_ID, examId: EXAM_ID, learnerId: PERSON }, ['tenantId']),
     output: obj({ view: oneOf(['exam', 'learner']), results: arr(resultView) }, ['view', 'results']),

@@ -146,6 +146,22 @@ oral check of some learners stand in for it.
 - **Rest breaks follow the hours sat (S2-18).** A rest break is given for every hour begun of the extended time: 50 % extra
   on a 120-minute exam is 180 minutes, three hours begun, three breaks.
 
+### Review round 2 (S2-R2-01, S2-R2-03)
+
+- **Variants carry equal totals by construction (S2-R2-03).** Before drawing, `marksPlan` (domain/blueprint.ts) fixes for
+  each cell of the grid how many of its items carry each number of points, the same for every variant: per cell it takes
+  the split of its count over the bank's point values that leaves the most ways to draw (the most families of items on
+  each value), and keeps it only if the whole grid can be filled with it (a bipartite matching of the cells' slots to the
+  families). When no such split fits, it reads one off a filling of the grid, and it is null only when the grid cannot be
+  filled at all. Every variant is then drawn to that plan (`matchShares`), so a bank of mixed 1-, 2- and 3-point items
+  gives papers of one total; `check_blueprint` reports the planned `total` and each cell's `points`, and a paper is
+  distinct only if a spare family exists within the plan. `points_unequal` stays as a guard and fires only if a bank
+  changed between the plan and the draw.
+- **No staff reads the link while marking is blind (S2-R2-01).** The rule of S2-08 now holds for every member of staff,
+  not only the exam's markers: while a blind marking is open and the names are not revealed, nobody gets a preview by
+  learner, the learners of a variant, or a variant on the sittings of `assess.get`; this replaces the sentence that the
+  staff who do not mark keep these views, since a colleague's read joined to the markers' screen undid the blinding.
+
 ## Consequences
 
 - Migration `051_exams.sql` (seven tables under row-level security, erasure in `006_retention.sql`, export of sittings and

@@ -76,9 +76,9 @@
   "@inst.exam.problem.points_unequal": {
     "description": "Refusal (review S2-09): the variants that fill the blueprint would carry different total points (params.points: how far apart)"
   },
-  "inst.exam.problem.blind_marking": "You mark this exam blind: a learner’s paper is shown once the names are revealed.",
+  "inst.exam.problem.blind_marking": "This exam is marked blind: a learner’s paper is shown once the names are revealed.",
   "@inst.exam.problem.blind_marking": {
-    "description": "Refusal (review S2-08): a marker of a blind marking still open asked for a learner’s paper"
+    "description": "Refusal (review S2-08, S2-R2-01): while a blind marking’s names are hidden, someone asked for a learner’s paper"
   },
   "inst.exam.problem.delivery_invalid": "These delivery settings don’t fit together: check the field marked.",
   "@inst.exam.problem.delivery_invalid": {
@@ -379,6 +379,10 @@
   "inst.exam.marking.problem.erasing": "Your data in this institution is being erased: nothing is written in your name now.",
   "@inst.exam.marking.problem.erasing": {
     "description": "Refusal: the person’s data in this institution is being erased"
+  },
+  "inst.exam.marking.problem.blind_marking": "This exam is marked blind: a learner’s result is shown once the names are revealed.",
+  "@inst.exam.marking.problem.blind_marking": {
+    "description": "Refusal (review S2-R2-01): while a blind marking’s names are hidden, the staff asked for one learner’s result"
   },
   "inst.exam.marking.state.unmarked": "Not marked",
   "@inst.exam.marking.state.unmarked": {
