@@ -100,6 +100,12 @@ portable to the learner's digital wallet as a standard verifiable credential tha
   TABLE_POLICIES). Words: i18n/inst-cred (`inst.cred.problem.<rule>`, `inst.cred.certificate.<word>`).
 - The tenant's switch `credentials` (setting `credentials.enabled`) governs the nine signed-in operations; the public
   check and the public endpoints never read it.
+- For life (phase-5 review S1-06): a holder's own credentials need neither a membership nor the switch. Row-level
+  security alone (the holder's own rows) decides cred.verify_certificate `mine` (also one credential in full with
+  `credentialId`: its signed credential, VC-JWT, EDC and the PDF made again), cred.offer_to_wallet for their own
+  credential (the institution taken from the credential) and cred.get_credential_offer for their own offers; the day a
+  PDF prints is the institution's, read from its public facts (`inst.cred_issuer`: name, time zone, country) when the
+  holder can no longer read its settings. The office's actions stay behind the membership and the switch.
 - Notifications `cred.issued` and `cred.revoked` tell the holder (e-mail by default), linking to
   `#/inst/grades/credentials/<id>`.
 - Erasure: a holder's offers and awards go; a credential keeps its place in the status list, revoked (`withdrawn`) and

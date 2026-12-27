@@ -242,7 +242,7 @@ export function graduationContract(name: string, make: TenancyFactory): void {
         ['transcript', 'Transcript · Physics', 'Lena Ivanova', T0 + 5, 'replaced', 'tr_000002'],
       );
       assert.deepEqual(await run('p', tx => tx.credentials.revokedIndexes(TN, 1)), [1]);
-      assert.deepEqual(await run('p', tx => tx.credentials.issuer(TN)), { name: `Tenant ${TN}` });
+      assert.deepEqual(await run('p', tx => tx.credentials.issuer(TN)), { name: `Tenant ${TN}`, timeZone: null, country: 'GR' });
     });
 
     test('the erasure of a learner revokes and empties their transcripts, keeping the places (S1-09)', async () => {

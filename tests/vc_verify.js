@@ -922,6 +922,32 @@ process.on('exit', () => {
   );
   ok(code(moved) === 'auth.forbidden', 'S1-15: moving another unit’s micro-credential into one’s own is refused (not stale)');
 
+  // S1-06: for life — a holder who has left, under a switch turned off, still takes their PDF, their signed credential and
+  // a wallet offer; the office does nothing for them then
+  await run('org.set_feature', { tenantId, feature: 'credentials', enabled: false }, 'o');
+  ok(await store.transact('o', tx => tx.tenancy.endMembership(tenantId, 'l', now)), 'S1-06 setup: l leaves, the switch is off');
+  const lifeCred = data(await run('cred.verify_certificate', { mine: true, credentialId: microCred?.id, pdf: true }, 'l'))?.credential;
+  ok(
+    lifeCred?.vc && lifeCred.jwt && lifeCred.signatureValid === true && lifeCred.pdf && lifeCred.reproduced === true,
+    'S1-06: after leaving, the holder takes their credential in full and its PDF (the same bytes as issued)',
+  );
+  const lifeOffer = data(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'l'));
+  ok(lifeOffer?.offerUri && /^\d{6}$/.test(lifeOffer.txCode ?? ''), 'S1-06: and offers it to a wallet');
+  ok(
+    data(await run('cred.get_credential_offer', { tenantId, offerId: lifeOffer?.offerId }, 'l'))?.offers?.[0]?.state === 'offered',
+    'S1-06: and sees where the offer stands',
+  );
+  ok(
+    code(await run('cred.verify_certificate', { mine: true, credentialId: microCred?.id }, 'm')) === 'state.not_found',
+    'S1-06: nobody else reads it so',
+  );
+  ok(code(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'm')) !== 'ok', 'S1-06: nor offers it');
+  ok(
+    why(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 's')) === 'switched_off',
+    'S1-06: the office stays behind the switch',
+  );
+  await run('org.set_feature', { tenantId, feature: 'credentials', enabled: true }, 'o');
+
   /* 11 · events and words */
   for (const op of [
     'cred.define_micro',

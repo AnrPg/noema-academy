@@ -32,6 +32,14 @@ export interface PeekedOffer {
   readonly expiresAt: number;
 }
 
+/** What anyone may know of an institution that has issued: its name, and its time zone and country (the day a PDF prints). */
+export interface IssuerFacts {
+  readonly name: string;
+  /** its own setting (null: none set, the country's default applies) */
+  readonly timeZone: string | null;
+  readonly country: string;
+}
+
 export interface CredentialStore {
   /** Keep a micro-credential: new (`expected` 0) or at revision `expected` (false: stale, or not allowed). */
   saveMicro(m: MicroCredential, expected: number): Promise<boolean>;
@@ -71,7 +79,7 @@ export interface CredentialStore {
   /** A credential (cr_…) or transcript (tr_…) for the public check page, or null. */
   publicFacts(id: string): Promise<PublicFacts | null>;
   /** The issuer's public name, once it has issued a credential (null: no such issuer). */
-  issuer(tenantId: string): Promise<{ readonly name: string } | null>;
+  issuer(tenantId: string): Promise<IssuerFacts | null>;
   /** The revoked indexes of a status list (null: the issuer has no such list). */
   revokedIndexes(tenantId: string, list: number): Promise<readonly number[] | null>;
   /** A wallet fetching an offer: the offer of a pre-authorized code (its SHA-256) while it waits (null: none). */

@@ -16,6 +16,7 @@ import {
 } from '../../contracts/credentials.ts';
 import type { Transcript } from '../../contracts/graduation.ts';
 import type { Course, Programme } from '../../contracts/programmes.ts';
+import type { OrgSettings } from '../../contracts/org.ts';
 import type { Tenant } from '../../contracts/tenancy.ts';
 import type { CredentialStore } from '../../ports/credentials.ts';
 
@@ -46,6 +47,7 @@ interface Db {
     courses: Map<string, Course>;
     programmes: Map<string, Programme>;
     transcripts: Map<string, Transcript>;
+    orgSettings: Map<string, OrgSettings>;
   };
 }
 
@@ -434,7 +436,9 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
       const any =
         [...db.t.credentials.values()].some(c => c.tenantId === tenantId) ||
         [...db.t.transcripts.values()].some(x => x.tenantId === tenantId);
-      return Promise.resolve(t && any ? { name: t.name } : null);
+      return Promise.resolve(
+        t && any ? { name: t.name, timeZone: db.t.orgSettings.get(tenantId)?.timeZone ?? null, country: t.country } : null,
+      );
     },
     revokedIndexes(tenantId, list) {
       const xs = [

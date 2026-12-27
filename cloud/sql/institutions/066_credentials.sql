@@ -247,10 +247,13 @@ begin
 end $$;
 revoke all on function inst.cred_public(text) from public;
 
--- the issuer's public name, for an institution that has issued a credential (else nothing: no list of institutions)
+-- the issuer's public name, for an institution that has issued a credential or a transcript (else nothing: no list of
+-- institutions), with its time zone and country: the day its documents print, also for a holder who has left (phase-5
+-- review S1-06)
 create or replace function inst.cred_issuer(p_tenant text) returns jsonb
   language sql stable security definer set search_path = inst, pg_temp as $$
-  select jsonb_build_object('name', t.name) from inst.tenants t
+  select jsonb_build_object('name', t.name, 'timeZone', (select s.time_zone from inst.org_settings s where s.tenant_id = t.id),
+                            'country', t.country) from inst.tenants t
    where t.id = p_tenant and (exists (select 1 from inst.credentials c where c.tenant_id = t.id)
                               or exists (select 1 from inst.transcripts r where r.tenant_id = t.id));
 $$;

@@ -26,7 +26,7 @@ import {
   type WalletOffer,
   type AwardMode,
 } from '../../contracts/credentials.ts';
-import type { CredentialStore, OfferTaken, PeekedOffer } from '../../ports/credentials.ts';
+import type { CredentialStore, IssuerFacts, OfferTaken, PeekedOffer } from '../../ports/credentials.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 type Ms = number | string;
@@ -423,7 +423,7 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
       return p ? numberFields(p) : null;
     },
     async issuer(tenantId) {
-      const rows = await tx.query<{ p: { name: string } | null }>('select inst.cred_issuer($1) as p', [tenantId]);
+      const rows = await tx.query<{ p: IssuerFacts | null }>('select inst.cred_issuer($1) as p', [tenantId]);
       return rows[0]?.p ?? null;
     },
     async revokedIndexes(tenantId, list) {

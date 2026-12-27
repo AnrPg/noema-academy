@@ -288,6 +288,18 @@ export function credentialsContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('p', tx => tx.credentials.takeOffer(TN, H('5'), null, T0 + 10, 5)), { ok: false, reason: 'invalid' });
       const g = await run('p', tx => tx.credentials.publicFacts('cr_0000000000000001'));
       assert.deepEqual([g?.revokedAt, g?.revokeReason], [T0 + 9, 'misconduct']);
+
+      // for life (phase-5 review S1-06): a holder who has left reads their own, offers it and reads their offers
+      assert.equal(await run('o', tx => tx.tenancy.endMembership(TN, 'l', T0 + 20)), true);
+      assert.deepEqual(
+        (await run('l', tx => tx.credentials.credentials(TN, { ids: ['cr_0000000000000001'] }))).map(c => c.id),
+        ['cr_0000000000000001'],
+      );
+      await run('l', tx =>
+        tx.credentials.addOffer(offer('of_0000000000000007', { credentialId: 'cr_0000000000000001', codeHash: H('7') })),
+      );
+      assert.ok((await run('l', tx => tx.credentials.offers(TN, { ids: ['of_0000000000000007'] }))).length === 1);
+      assert.equal((await run('l', tx => tx.credentials.issuer(TN)))?.country, 'GR', 'the public facts give the day');
     });
   });
 }

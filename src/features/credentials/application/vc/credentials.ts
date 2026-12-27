@@ -516,8 +516,10 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   /** the day in the institution's time (the PDF prints it so), read in the caller's unit of work */
   const dayIn = async (tx: TenancyTx, tenantId: string, at: number): Promise<string> => {
     const tenant = await tx.tenancy.getTenant(tenantId);
-    const tz = tenant ? await timeZone(tx, tenant) : ((await tx.org.settings(tenantId))?.timeZone ?? 'UTC');
-    return localDay(at, tz);
+    if (tenant) return localDay(at, await timeZone(tx, tenant));
+    // a holder who has left, or a stranger: the institution's time as its public facts give it (phase-5 review S1-06)
+    const pub = await tx.credentials.issuer(tenantId);
+    return localDay(at, pub?.timeZone ?? defaultOrgSettings(tenantId, pub?.country ?? '').timeZone);
   };
 
   const microView = (
@@ -1161,8 +1163,15 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       d.transact(ctx.principal.id, async tx => {
         const op = 'cred.verify_certificate';
         if (input.mine || !input.tenantId) {
-          // a learner's credentials for life: every institution's, also those left, read by row-level security only
+          // a learner's credentials for life: every institution's, also those left and whatever its switch, read by
+          // row-level security only; one of them in full, with its PDF (phase-5 review S1-06)
           const all = await tx.credentials.mine();
+          if (input.credentialId) {
+            const c = all.find(x => x.id === input.credentialId && (!input.tenantId || x.tenantId === input.tenantId));
+            if (!c) return err(notFound('credential', input.credentialId));
+            const name = (await tx.credentials.issuer(c.tenantId))?.name ?? '';
+            return ok({ data: { credential: await credentialView(tx, c, name, { full: true, pdf: input.pdf ?? false }) } });
+          }
           const names = new Map<string, string>();
           for (const c of all) if (!names.has(c.tenantId)) names.set(c.tenantId, (await tx.credentials.issuer(c.tenantId))?.name ?? '');
           return ok({ data: { credentials: await Promise.all(all.map(c => credentialView(tx, c, names.get(c.tenantId) ?? ''))) } });
@@ -1231,11 +1240,17 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     async (input: { tenantId: string; credentialId: string; configurations?: WalletConfiguration[]; txCode?: boolean }, ctx) =>
       d.transact(ctx.principal.id, async tx => {
         const op = 'cred.offer_to_wallet';
-        const g = await gate(tx, ctx, op, input.tenantId, true);
-        if (!g.ok) return g;
-        const c = (await tx.credentials.credentials(input.tenantId, { ids: [input.credentialId] }))[0];
+        // the holder offers their own for life: no membership and no switch asked, row-level security reads it (phase-5
+        // review S1-06); anyone else is the office, through the gate
+        const own = (await tx.credentials.credentials(input.tenantId, { ids: [input.credentialId] }))[0];
+        const holder = own?.personId === ctx.principal.id;
+        if (!holder) {
+          const g = await gate(tx, ctx, op, input.tenantId, true);
+          if (!g.ok) return g;
+        }
+        const c = own;
         if (!c) return err(notFound('credential', input.credentialId));
-        if (c.personId !== ctx.principal.id && !(await office(tx, ctx.principal.id, input.tenantId, c.unitId)))
+        if (!holder && !(await office(tx, ctx.principal.id, input.tenantId, c.unitId)))
           return notAllowed(tx, ctx, input.tenantId, op, c.id);
         const now = d.now();
         if (c.revoked) return refuse(tx, ctx, input.tenantId, op, c.id, 'revoked', 'This credential was revoked.');
@@ -1298,12 +1313,15 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   bus.handle('cred.get_credential_offer', async (input: { tenantId: string; offerId?: string; credentialId?: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
       const op = 'cred.get_credential_offer';
-      const g = await gate(tx, ctx, op, input.tenantId);
-      if (!g.ok) return g;
       const offers = await tx.credentials.offers(input.tenantId, {
         ...(input.offerId ? { ids: [input.offerId] } : {}),
         ...(input.credentialId ? { credentialId: input.credentialId } : {}),
       });
+      // the holder reads their own offers for life (phase-5 review S1-06); anyone else through the gate
+      if (!offers.length || offers.some(o => o.personId !== ctx.principal.id)) {
+        const g = await gate(tx, ctx, op, input.tenantId);
+        if (!g.ok) return g;
+      }
       if (input.offerId && !offers.length) return err(notFound('offer', input.offerId));
       const now = d.now();
       return ok({
