@@ -140,7 +140,7 @@
   "inst.exam.ui.yes": "Ναι",
   "inst.exam.ui.no": "Όχι",
   "inst.exam.ui.of": "{n} από {of}",
-  "inst.exam.ui.aClass": "{classWord} χωρίς όνομα",
+  "inst.exam.ui.aClass": "Χωρίς όνομα ({classWord})",
   "inst.exam.ui.line.when": "{kind} · {day} · {starts}",
   "inst.exam.ui.line.noDay": "{kind} · χωρίς μέρα ακόμη",
   "inst.exam.ui.view.list.list": "Λίστα",

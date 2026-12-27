@@ -10,7 +10,7 @@
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { AssignGetClassLoadOutput, AssignGetUnitLoadOutput } from '../../../contracts/generated/ops-sdk.ts';
-import { adoptInstCss, InstLoad, instTip, personName } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, instDayHead, InstLoad, instTip, personName } from '../../../ui/screens/inst/kit.ts';
 import { CommScreen } from '../../communication/ui/inst-comm-kit.ts';
 import { viewOf } from '../../communication/ui/inst-comm-model.ts';
 import {
@@ -101,7 +101,7 @@ export class LoadScreen extends CommScreen {
       ${days.map(d => {
         const over = d.over > 0 || (limit !== null && d.minutes > limit);
         return html`<div class="cm-day ${over ? 'ld-overday' : ''}" role="listitem" data-day=${d.day}>
-          <b>${this.dayName(d.day)}</b>
+          <b>${instDayHead(this.i18n, d.day)}</b>
           <span class=${over ? 'ld-warnt' : 'ia-muted'}
             >${d.minutes || d.items.length ? this.t(many ? 'inst.assign.load.upToMin' : 'inst.assign.load.min', { n: d.minutes }) : '–'}</span
           >

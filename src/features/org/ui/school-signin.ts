@@ -9,6 +9,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
+import { sharedRead } from '../../../ui/screens/inst/shared-read.ts';
 import type {
   IamGetSsoStatusOutput,
   IamPrintLoginCardsOutput,
@@ -71,12 +72,9 @@ export class SchoolSignin extends SchoolScreen {
   #tests = new Map<string, IamTestSsoOutput>();
 
   #sso = new InstLoad(this, ctx => ctx.ops.iamGetSsoStatus({ tenantId: ctx.tenant.id }));
-  /** one read of the classes per context, shared by the picker and the cards (phase-4 review S3-26) */
-  #shared: { ctx: InstContext; p: Promise<Awaited<ReturnType<InstContext['ops']['classListSpaces']>>['spaces']> } | null = null;
-  #spaces(ctx: InstContext): Promise<Awaited<ReturnType<InstContext['ops']['classListSpaces']>>['spaces']> {
-    if (this.#shared?.ctx !== ctx) this.#shared = { ctx, p: ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(r => r.spaces) };
-    return this.#shared.p;
-  }
+  /** one read of the classes per context, shared by the picker and the cards (phase-4 review S3-26); a failed one is read
+      again by Try again (round 2 S3-R2-04) */
+  #spaces = sharedRead((ctx: InstContext) => ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(r => r.spaces));
   #classes = new InstLoad(this, ctx => this.#spaces(ctx));
   #cards = new InstLoad<Cards | null>(this, async ctx => {
     const id = this.classId || (await this.#spaces(ctx))[0]?.id || '';

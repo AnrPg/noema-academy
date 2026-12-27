@@ -269,5 +269,8 @@
   "inst.course.att.mine": "Моя посещаемость: {title}",
   "inst.course.att.counts": "Из {lessons}: был(а) {present}, опоздания {late}, пропуски {absent}, по уважительной {excused}",
   "inst.course.lib.lookingFor": "Материалы по запросу «{q}»",
-  "inst.course.lib.showAll": "Показать всю библиотеку"
+  "inst.course.lib.showAll": "Показать всю библиотеку",
+  "inst.course.lib.forMisconception": "Планы уроков для «{what}»",
+  "inst.course.lib.forMisconceptionTip": "Опубликованные планы уроков библиотеки, которые учат результатам тех экзаменационных вопросов, чьи неверные ответы указывают на это заблуждение (карты диагностики экзаменов).",
+  "inst.course.lib.noneForMisconception": "Пока ни один опубликованный план урока не учит тем результатам, где проявляется это заблуждение."
 }

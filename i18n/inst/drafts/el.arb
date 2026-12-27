@@ -177,7 +177,7 @@
   "inst.space.tab.tasks": "Εργασίες",
   "inst.space.tab.exams": "Εξετάσεις",
   "inst.space.tab.load": "Φόρτος",
-  "inst.space.tab.years": "Τάξεις",
+  "inst.space.tab.years": "{UnitsWord}",
   "inst.space.tab.oral": "Προφορικά",
   "inst.space.tab.inbox": "Νέα",
   "inst.space.tab.chats": "Μηνύματα",
@@ -186,5 +186,7 @@
   "inst.space.tab.profile": "Προφίλ",
   "inst.space.group.settings": "Παράμετροι",
   "inst.space.tab.library": "Βιβλιοθήκη",
-  "inst.space.sec.workShort": "Εργασίες"
+  "inst.space.sec.workShort": "Εργασίες",
+  "inst.space.group.page": "Σελίδα της ενότητας",
+  "inst.state.refused": "Αυτή η σελίδα δεν είναι ανοιχτή για τον ρόλο σου εδώ."
 }

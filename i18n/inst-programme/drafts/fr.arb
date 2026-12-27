@@ -32,11 +32,11 @@
   "inst.programme.view.table": "Tableau",
   "inst.programme.view.show": "Afficher en",
   "inst.programme.mis.title": "Idées fausses qui persistent",
-  "inst.programme.mis.lead": "Les idées fausses derrière les réponses choisies par les élèves aux examens (d’après les diagnostics validés), les plus répandues d’abord.",
+  "inst.programme.mis.lead": "Les idées fausses derrière les réponses choisies par les élèves aux examens (d’après les diagnostics validés) qui restent après l’enseignement, les plus tenaces d’abord.",
   "inst.programme.mis.where": "Dans {n} {classesWord} sur {of}",
   "inst.programme.mis.still": "{share} encore après l’enseignement",
   "inst.programme.mis.stillTip": "{still} des {seen} élèves qui l’ont montrée la montrent encore à leur dernier examen.",
-  "inst.programme.mis.activities": "Voir des activités proposées",
+  "inst.programme.mis.activities": "Voir des plans de cours pour ça",
   "inst.programme.mis.none": "Aucune idée fausse n’a encore été repérée dans un diagnostic d’examen validé ce trimestre.",
   "inst.programme.pol.title": "Les politiques qui ont marché",
   "inst.programme.pol.lead": "La politique pédagogique en vigueur chaque semaine et combien d’élèves maîtrisaient les objectifs au début et à la fin de sa période. C’est un changement pendant qu’elle s’appliquait, pas la preuve qu’elle l’a causé.",
@@ -45,5 +45,6 @@
   "inst.programme.pol.since": "Depuis le {when}",
   "inst.programme.pol.defaults": "Les réglages par défaut du catalogue",
   "inst.programme.pol.none": "Aucune semaine de ce trimestre n’a encore de chiffres.",
-  "inst.programme.source": "D’après les diagnostics d’examen ({exams} élèves) et les réponses d’entraînement ({practice} élèves)."
+  "inst.programme.source": "D’après les diagnostics d’examen ({exams} élèves) et les réponses d’entraînement ({practice} élèves).",
+  "inst.programme.mis.allResolved": "Aucune idée fausse repérée ce trimestre ne reste après l’enseignement."
 }

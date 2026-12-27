@@ -269,5 +269,8 @@
   "inst.course.att.mine": "Mes présences : {title}",
   "inst.course.att.counts": "Sur {lessons} : présent {present}, retard {late}, absent {absent}, excusé {excused}",
   "inst.course.lib.lookingFor": "Ressources pour « {q} »",
-  "inst.course.lib.showAll": "Voir toute la bibliothèque"
+  "inst.course.lib.showAll": "Voir toute la bibliothèque",
+  "inst.course.lib.forMisconception": "Plans de cours pour « {what} »",
+  "inst.course.lib.forMisconceptionTip": "Les plans de cours publiés de la bibliothèque qui enseignent les objectifs des questions d’examen dont les mauvaises réponses révèlent cette idée fausse (les cartes de diagnostic des examens).",
+  "inst.course.lib.noneForMisconception": "Aucun plan de cours publié n’enseigne encore les objectifs où cette idée fausse apparaît."
 }

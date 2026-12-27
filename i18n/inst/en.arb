@@ -708,7 +708,7 @@
   "@inst.space.tab.load": {
     "description": "A phone sub-tab’s short name (one word, under its icon): the homework load."
   },
-  "inst.space.tab.years": "Years",
+  "inst.space.tab.years": "{UnitsWord}",
   "@inst.space.tab.years": {
     "description": "A phone sub-tab’s short name (one word, under its icon): the year groups’ load."
   },
@@ -747,5 +747,13 @@
   "inst.space.sec.workShort": "Work",
   "@inst.space.sec.workShort": {
     "description": "The short name of the Work & exams section in the narrow phone foot bar (one word); the full name stays the accessible one."
+  },
+  "inst.space.group.page": "Page of this section",
+  "@inst.space.group.page": {
+    "description": "Hidden label of the phone's picker of every page of a section with groups (Organisation: Setup, People, Settings)."
+  },
+  "inst.state.refused": "This page isn’t open to your role here.",
+  "@inst.state.refused": {
+    "description": "A screen opened by its address whose data the server refuses to the person's role (auth.forbidden); shown with a link back to the overview, never Try again."
   }
 }

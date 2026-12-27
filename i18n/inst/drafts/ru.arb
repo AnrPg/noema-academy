@@ -177,7 +177,7 @@
   "inst.space.tab.tasks": "Задания",
   "inst.space.tab.exams": "Экзамены",
   "inst.space.tab.load": "Нагрузка",
-  "inst.space.tab.years": "Параллели",
+  "inst.space.tab.years": "{UnitsWord}",
   "inst.space.tab.oral": "Устно",
   "inst.space.tab.inbox": "Входящие",
   "inst.space.tab.chats": "Чаты",
@@ -186,5 +186,7 @@
   "inst.space.tab.profile": "Профиль",
   "inst.space.group.settings": "Параметры",
   "inst.space.tab.library": "Библиотека",
-  "inst.space.sec.workShort": "Задания"
+  "inst.space.sec.workShort": "Задания",
+  "inst.space.group.page": "Страница раздела",
+  "inst.state.refused": "Эта страница здесь недоступна для твоей роли."
 }

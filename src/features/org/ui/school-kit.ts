@@ -327,9 +327,78 @@ export const SCHOOL_CSS = css`
     min-width: 0;
   }
   /* phase-4 review S3-11: the kind of a period is read whole on a computer */
-  @media (min-width: 700px) {
-    .sk-page .sk-table select.sk-kind {
-      min-inline-size: max-content;
+  /* phase-4 review round 2 S3-R2-01: no column is ever squeezed. The name keeps 14 characters and the kind its words; with
+     less than 1100 px of room a period is a card of two lines (colour, name, kind, ⋮ · from, to), and under 560 px one
+     field a line, each with its label */
+  .sk-page .sk-table input[name='name'] {
+    flex: 1 1 14ch;
+    min-inline-size: 14ch;
+    inline-size: 100%;
+  }
+  .sk-page .sk-table select.sk-kind {
+    min-inline-size: 12ch;
+    inline-size: 100%;
+  }
+  .sk-page .sk-table input[type='date'] {
+    min-inline-size: 11ch;
+    inline-size: 100%;
+  }
+  @container (max-width: 1099px) {
+    .ia-admin .sk-table thead {
+      display: none;
+    }
+    .ia-admin .sk-table tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(14ch, 1fr) minmax(12ch, max-content) auto;
+      grid-template-areas: 'c n k m' '. f t .';
+      align-items: end;
+      gap: 4px 10px;
+      padding: 10px 0;
+      border-block-end: 1px solid var(--ia-line);
+    }
+    .ia-admin .sk-table tbody tr > * {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px 8px;
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+    }
+    .ia-admin .sk-table tbody tr > :first-child::before {
+      content: none;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(1) {
+      grid-area: c;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(2) {
+      grid-area: n;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(3) {
+      grid-area: k;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(4) {
+      grid-area: f;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(5) {
+      grid-area: t;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(6) {
+      grid-area: m;
+    }
+    .ia-admin .sk-table tbody tr > :nth-child(n + 2)[data-label]::before {
+      content: attr(data-label);
+      flex-basis: 100%;
+      color: var(--ia-ink2);
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+  }
+  @container (max-width: 560px) {
+    .ia-admin .sk-table tbody tr {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'c n m' 'k k k' 'f f f' 't t t';
     }
   }
   .sk-page .sk-table input.sk-colour {
@@ -578,6 +647,25 @@ export const SCHOOL_CSS = css`
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
+  }
+  /* a day too narrow for "+ Book" in every language (ru "Забронировать" in a seventh of the page) shows "+" alone; the
+     word stays the button's name and its tip (phase-4 review round 2 S3-R2-14) */
+  .sr-page .sr-day {
+    container-type: inline-size;
+  }
+  @container (max-width: 130px) {
+    .sr-page .sr-free {
+      position: relative;
+      justify-content: center;
+    }
+    .sr-page .sr-free > span:not(.ia-vh) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
   .sr-page .sr-free svg.i {
     width: 14px;

@@ -1004,15 +1004,15 @@
   "@inst.assign.load.publishedAnyway": {
     "description": "Toast after Publish anyway."
   },
-  "inst.assign.load.heat.nav": "Year groups",
+  "inst.assign.load.heat.nav": "{UnitsWord}",
   "@inst.assign.load.heat.nav": {
     "description": "Sub-tab: the heat map of a year group."
   },
-  "inst.assign.load.heat.navSub": "Where the load goes over the limits, class by class",
+  "inst.assign.load.heat.navSub": "Where the load goes over the limits, for each {classWord}",
   "@inst.assign.load.heat.navSub": {
     "description": "One line under the nav entry."
   },
-  "inst.assign.load.heat.title": "Load across a year group",
+  "inst.assign.load.heat.title": "Load across a {unitWord}",
   "@inst.assign.load.heat.title": {
     "description": "Title of the heat map screen."
   },

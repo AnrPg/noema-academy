@@ -250,6 +250,25 @@ const shot = async (page, name) => {
     await ctx.close();
   }
 
+  console.log('— 4a · every section name is whole in the rail, in five languages and on a short screen (round 2 S3-R2-02)');
+  for (const lang of ['en', 'el', 'ru', 'de', 'fr'])
+    for (const [person, height] of [
+      ['teacher', 900],
+      ['owner', 900],
+      ['owner', 600],
+    ]) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height }, deviceScaleFactor: 1 });
+      const page = await openInst(ctx, url, { fake, person: demo.people[person], lang });
+      await page.waitForSelector('.ns-tab[data-tab^="inst:"]', { timeout: 20000 }).catch(() => null);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('.ns-tabs .ns-tab .lb')]
+          .filter(l => l.getBoundingClientRect().width > 0 && (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1))
+          .map(l => (l.querySelector('.lb-full') ?? l).textContent.trim()),
+      );
+      ok(!cut.length, `${lang}, ${person}, 1280×${height}: no section name cut in the rail${cut.length ? ' — cut: ' + cut.join(', ') : ''}`);
+      await ctx.close();
+    }
+
   console.log('— 4b · the rail’s ⚑ covers no section on a short computer screen (phase-4 review S3-06)');
   for (const height of [800, 720, 660]) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height }, deviceScaleFactor: 1 });

@@ -107,7 +107,7 @@
   "inst.comm.cancel": "Отмена",
   "inst.comm.more": "Показать ещё",
   "inst.comm.ann.nav": "Объявления",
-  "inst.comm.ann.navSub": "Сообщения для школы, подразделения, класса или семей",
+  "inst.comm.ann.navSub": "Сообщения для школы, подразделения ({unitWord}), класса ({classWord}) или семей",
   "inst.comm.ann.title": "Объявления",
   "inst.comm.ann.view.a": "Написать",
   "inst.comm.ann.view.b": "Список",

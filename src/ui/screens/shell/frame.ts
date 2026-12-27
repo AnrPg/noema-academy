@@ -223,9 +223,12 @@ export class NoemaShellFrame extends ShellElement {
 
   /** a tab's name; a long one has a short form for the narrow foot bar (phase-4 review S3-15) */
   #lb(t: FrameTab): TemplateResult {
+    // a name with a word of 13 letters or more (el "Θησαυροφυλάκιο") is set a little smaller in the rail, so the word
+    // stays whole in its 96 px (phase-4 review round 2 S3-R2-02)
+    const lb = /[^\s\u00ad-]{13,}/u.test(t.label) ? 'lb lb-long' : 'lb';
     return t.short && t.short !== t.label
-      ? html`<span class="lb"><span class="lb-full">${t.label}</span><span class="lb-short" aria-hidden="true">${t.short}</span></span>`
-      : html`<span class="lb">${t.label}</span>`;
+      ? html`<span class=${lb}><span class="lb-full">${t.label}</span><span class="lb-short" aria-hidden="true">${t.short}</span></span>`
+      : html`<span class=${lb}>${t.label}</span>`;
   }
 
   #tab(t: FrameTab, i: number): TemplateResult {

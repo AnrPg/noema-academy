@@ -185,7 +185,7 @@ export const ENTRIES = [
     budgetKB: 96,
   }, // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
   { name: 'account', in: 'src/composition/account-piece.ts', kind: 'lazy', shared: 'ui', out: 'account.js', budgetKB: 64 }, // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account, from engine/src/70_account.js) on build/ui.js's Lit; loaded the first time one opens (NoemaCore.accountUi)
-  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 112 }, // (112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 116 }, // (116: 112.4 KB built with phase 4's review round 2 (S3-R2-11 the phone's list of a section's pages, S3-R2-12 a screen the role can't open, S3-R2-09/10 the institution's words in every message, S3-R2-14 the head of a week's day); 112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
@@ -221,7 +221,8 @@ export const ENTRIES = [
     // opened together when a teacher plans (UI-3); 86.5 KB built since the phase-3 review round 1 (S3-01 the publish
     // question and the review first, S3-02 unsaved phases kept, S3-03 exercises by name and their picker, S3-07 Take all,
     // S3-10 the template's preview, S3-15 minutes checked; 76.9 before, budget 80); admin, 72: Edit Ontology terms, the
-    // institution's own words (docs/adr/073); school, 88: phase 4's six setup screens (UI-4: structure with its tree and
+    // institution's own words (docs/adr/073); school, 92: 88.9 KB built with phase 4's review round 2 (S3-R2-01 the
+    // calendar's table that stacks, S3-R2-04 a failed shared read not kept, S3-R2-07 the team's address); 88 before: phase 4's six setup screens (UI-4: structure with its tree and
     // roles, the calendar's table and month/week preview, branding's three steps, rooms with the week, the free-room search
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; every
     // other area 64
@@ -253,7 +254,7 @@ export const ENTRIES = [
             : area === 'admin'
               ? 72
               : area === 'school'
-                ? 88
+                ? 92
                 : area === 'exam'
                   ? 96
                   : area === 'training'

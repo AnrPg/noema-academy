@@ -225,5 +225,7 @@
   "inst.school.brand.askTeam": "Ρώτα την ομάδα της Noema Academy",
   "inst.school.rooms.inBuilding": "Κτίριο {building}",
   "inst.school.rooms.onFloor": "Όροφος {floor}",
-  "inst.school.problem.too_many_uploads": "Ανέβηκαν πάρα πολλά λογότυπα σήμερα. Χρησιμοποίησε ένα από αυτά ή δοκίμασε ξανά αύριο."
+  "inst.school.problem.too_many_uploads": "Ανέβηκαν πάρα πολλά λογότυπα σήμερα. Χρησιμοποίησε ένα από αυτά ή δοκίμασε ξανά αύριο.",
+  "inst.school.brand.askSubject": "Βοήθεια με την εγγραφή του domain μας ({domain})",
+  "inst.school.brand.askBody": "Γεια! Θα θέλαμε βοήθεια να προσθέσουμε την εγγραφή που αποδεικνύει τη διεύθυνσή μας για το {school}.\n\nΔιεύθυνση: {domain}\nΕγγραφή: {record}\n\nΤι δοκιμάσαμε:\n"
 }

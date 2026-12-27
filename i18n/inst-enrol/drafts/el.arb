@@ -95,7 +95,7 @@
   "inst.enrol.problem.already_completed": "Έχεις ήδη ολοκληρώσει αυτό το {courseWord}.",
   "inst.enrol.problem.prerequisite_missing": "Ολοκλήρωσε πρώτα {courses}: αυτό το {courseWord} στηρίζεται σε αυτά.",
   "inst.enrol.problem.ects_over_limit": "Έτσι θα έφτανες τα {ects} ECTS αυτό το εξάμηνο· το όριο είναι {limit}.",
-  "inst.enrol.problem.section_full": "Αυτό το {classWord} είναι πλήρες: διάλεξε άλλο ή ρώτα τη γραμματεία.",
+  "inst.enrol.problem.section_full": "Δεν υπάρχει άλλη θέση ({classWord}): διάλεξε κάτι άλλο ή ρώτα τη γραμματεία.",
   "inst.enrol.problem.not_registered": "Αυτή η εγγραφή έχει ήδη λήξει: δεν υπάρχει κάτι για αποχώρηση.",
   "inst.enrol.problem.code_taken": "Ο κωδικός {code} χρησιμοποιείται ήδη: διάλεξε άλλον.",
   "inst.enrol.problem.course_unknown": "Δεν υπάρχει τέτοιο {courseWord} εδώ: {courses}.",

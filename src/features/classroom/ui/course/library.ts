@@ -25,12 +25,14 @@ type Dlg = { readonly kind: 'add' } | { readonly kind: 'version' | 'back' | 'use
 export class CourseLibrary extends CourseScreen {
   #data = new InstLoad(this, async ctx => {
     const tenantId = ctx.tenant.id;
-    // ?q=: what to look for (a misconception's "See suggested activities" in School-wide learning, S3-04)
+    // ?q=: what to look for; ?misconception=: the lesson plans that teach the outcomes where it was seen (a misconception's
+    // "See suggested activities" in School-wide learning: S3-04, round 2 S3-R2-06 — the diagnosis maps, not words)
     const q = ctx.query['q']?.trim();
-    const find = q ? { q } : {};
+    const mis = ctx.query['misconception']?.trim();
+    const find = mis ? { misconception: mis } : q ? { q } : {};
     const [pub, mine, queue] = await Promise.all([
       ctx.ops.librarySearch({ tenantId, limit: 100, ...find }),
-      ctx.ops.librarySearch({ tenantId, mine: true, limit: 100, ...find }),
+      mis ? Promise.resolve({ items: [] }) : ctx.ops.librarySearch({ tenantId, mine: true, limit: 100, ...find }),
       ctx.ops.libraryListReviews({ tenantId }).catch(() => ({ reviews: [] })),
     ]);
     const own = await Promise.all(
@@ -346,12 +348,20 @@ export class CourseLibrary extends CourseScreen {
     );
   }
 
-  /** what ?q= looks for, with the way back to the whole library */
+  /** what ?q= looks for, or the misconception whose activities these are, with the way back to the whole library */
   #looking(c: InstContext): TemplateResult | typeof nothing {
     const q = c.query['q']?.trim();
-    if (!q) return nothing;
-    return html`<p class="ia-row co-looking" data-q=${q}>
-      <span>${this.t('inst.course.lib.lookingFor', { q })}</span>
+    const mis = c.query['misconception']?.trim();
+    if (!q && !mis) return nothing;
+    // a code in words ("decimal_longer_bigger" → "Decimal longer bigger"), as School-wide learning names it
+    const words = (code: string): string => {
+      const w = code.replace(/[_.-]+/g, ' ').trim();
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    };
+    return html`<p class="ia-row co-looking" data-q=${q ?? nothing} data-misconception=${mis ?? nothing}>
+      <span
+        >${mis ? this.t('inst.course.lib.forMisconception', { what: words(mis) }) : this.t('inst.course.lib.lookingFor', { q: q ?? '' })}</span
+      >${mis ? html`<noema-tip topic=${words(mis)}>${this.t('inst.course.lib.forMisconceptionTip')}</noema-tip>` : nothing}
       <a href=${c.href('course.library')}>${this.t('inst.course.lib.showAll')}</a>
     </p>`;
   }
@@ -388,7 +398,10 @@ export class CourseLibrary extends CourseScreen {
               : muted(this.t('inst.course.lib.none'))
           }`;
       },
-      { when: rows => !rows.length, text: this.t('inst.course.lib.empty') },
+      {
+        when: rows => !rows.length,
+        text: this.t(c.query['misconception'] ? 'inst.course.lib.noneForMisconception' : 'inst.course.lib.empty'),
+      },
     );
     return html`<section class="ia-page ia-class ia-course co-library">
       <div class="ia-head">

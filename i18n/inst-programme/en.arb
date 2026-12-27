@@ -128,9 +128,9 @@
   "@inst.programme.mis.title": {
     "description": "Heading of the misconceptions tab."
   },
-  "inst.programme.mis.lead": "The wrong ideas behind the answers learners picked in exams (from approved diagnoses), the most widespread first.",
+  "inst.programme.mis.lead": "The wrong ideas behind the answers learners picked in exams (from approved diagnoses) that learners still show after teaching, the most persistent first.",
   "@inst.programme.mis.lead": {
-    "description": "Lead text of the misconceptions tab."
+    "description": "Lead of the misconceptions view of School-wide learning: those that persist, the most persistent first (phase-4 review round 2 S3-R2-06)."
   },
   "inst.programme.mis.where": "In {n} of {of} {classesWord}",
   "@inst.programme.mis.where": {
@@ -144,9 +144,9 @@
   "@inst.programme.mis.stillTip": {
     "description": "The tip beside the share still after teaching."
   },
-  "inst.programme.mis.activities": "See suggested activities",
+  "inst.programme.mis.activities": "See lesson plans for it",
   "@inst.programme.mis.activities": {
-    "description": "A link from a misconception to the school library’s material for it."
+    "description": "Link of a misconception: opens the library's published lesson plans that teach the outcomes where it shows (the exams' diagnosis maps)."
   },
   "inst.programme.mis.none": "No misconception has been tagged in an approved exam diagnosis this term yet.",
   "@inst.programme.mis.none": {
@@ -183,5 +183,9 @@
   "inst.programme.source": "From exam diagnoses ({exams} learners) and practice answers ({practice} learners).",
   "@inst.programme.source": {
     "description": "Where a share mastered comes from (S3-24): learners counted from approved exam diagnoses and from the answers learners share in practice."
+  },
+  "inst.programme.mis.allResolved": "No misconception seen this term is still there after teaching.",
+  "@inst.programme.mis.allResolved": {
+    "description": "The misconceptions view when every misconception tagged this term has gone after teaching (none still shown in the learners' latest diagnosis)."
   }
 }

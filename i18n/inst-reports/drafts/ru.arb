@@ -242,5 +242,11 @@
   "inst.reports.wb.more": "Ещё по {name}",
   "inst.reports.wb.keepNote": "Сохранить заметку",
   "inst.reports.wb.sendInvite": "Отправить приглашение",
-  "inst.reports.school.openCalendar": "Открыть календарь"
+  "inst.reports.school.openCalendar": "Открыть календарь",
+  "inst.reports.wb.why": "Почему отклоняешь? (останется в истории)",
+  "inst.reports.wb.whyNeeded": "Сначала напиши почему: причина останется с сигналом.",
+  "inst.reports.wb.dismissHint": "Никто не узнает. Его можно открыть снова.",
+  "inst.reports.wb.dismissSure": "Отклонить сигнал",
+  "inst.reports.wb.reopen": "Открыть снова",
+  "inst.reports.wb.done.reopen": "Открыт снова."
 }

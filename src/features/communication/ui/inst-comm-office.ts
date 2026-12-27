@@ -10,7 +10,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CommFindSlotsOutput, CommGetOfficeHoursOutput, CommListBookingsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, instMenu, peopleSelect, personName, type Member } from '../../../ui/screens/inst/kit.ts';
+import { instDayHead, InstLoad, instMenu, peopleSelect, personName, type Member } from '../../../ui/screens/inst/kit.ts';
 import { CommScreen } from './inst-comm-kit.ts';
 import {
   addDays,
@@ -225,7 +225,7 @@ export class CommOffice extends CommScreen {
         ${w.days.map(
           day =>
             html`<div class="cm-day ${day.date === today ? 'cm-today' : ''}" role="listitem">
-              <b>${this.#dayName(day.date)}</b>
+              <b>${instDayHead(this.i18n, day.date)}</b>
               ${
                 day.closed
                   ? html`<span class="ia-muted">${this.t('inst.comm.office.closed.' + day.closed)}</span>`

@@ -7,7 +7,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, instTip, instViewOf, instViews } from '../../../ui/screens/inst/kit.ts';
+import { instDayHead, InstLoad, instTip, instViewOf, instViews } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { OrgListResourcesOutput, OrgListReservationsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { RESOURCE_KINDS } from '../../../contracts/school.ts';
@@ -336,7 +336,7 @@ export class SchoolRooms extends SchoolScreen {
                   localDay(r.from) <= day && day <= localDay(new Date(new Date(r.to).getTime() - 1).toISOString()) && r.status === 'active',
               );
               return html`<li class="sr-day" data-day=${day}>
-                <b>${dayFmt(day)}</b>
+                <b>${instDayHead(this.i18n, day)}</b>
                 ${mine.map(
                   r =>
                     html`<span class="sr-ev" data-res=${r.id}>
@@ -353,6 +353,7 @@ export class SchoolRooms extends SchoolScreen {
                 <button
                   type="button"
                   class="sr-free"
+                  title=${this.t('inst.school.rooms.book')}
                   aria-expanded=${this.booking === day ? 'true' : 'false'}
                   @click=${() => {
                     this.booking = this.booking === day ? '' : day;

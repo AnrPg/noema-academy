@@ -32,11 +32,11 @@
   "inst.programme.view.table": "Tabelle",
   "inst.programme.view.show": "Anzeigen als",
   "inst.programme.mis.title": "Hartnäckige Fehlvorstellungen",
-  "inst.programme.mis.lead": "Die falschen Vorstellungen hinter den Antworten, die Lernende in Prüfungen gewählt haben (aus freigegebenen Diagnosen), die häufigsten zuerst.",
+  "inst.programme.mis.lead": "Die falschen Vorstellungen hinter den Antworten, die Lernende in Prüfungen gewählt haben (aus freigegebenen Diagnosen) und die nach dem Unterricht noch auftauchen, die hartnäckigsten zuerst.",
   "inst.programme.mis.where": "In {n} von {of} {classesWord}",
   "inst.programme.mis.still": "{share} noch nach dem Unterricht",
   "inst.programme.mis.stillTip": "{still} der {seen} Lernenden, die sie gezeigt haben, zeigen sie noch in ihrer letzten Prüfung.",
-  "inst.programme.mis.activities": "Passende Aktivitäten ansehen",
+  "inst.programme.mis.activities": "Unterrichtspläne dazu ansehen",
   "inst.programme.mis.none": "In diesem Abschnitt wurde in keiner freigegebenen Prüfungsdiagnose bisher eine Fehlvorstellung markiert.",
   "inst.programme.pol.title": "Richtlinien, die gewirkt haben",
   "inst.programme.pol.lead": "Die pädagogische Richtlinie, die jede Woche galt, und wie viele Lernende die Ziele zu Beginn und am Ende ihres Zeitraums beherrschten. Das ist eine Veränderung, während sie galt, kein Beweis, dass sie sie bewirkt hat.",
@@ -45,5 +45,6 @@
   "inst.programme.pol.since": "Ab {when}",
   "inst.programme.pol.defaults": "Die Standards des Katalogs",
   "inst.programme.pol.none": "Für keine Woche dieses Abschnitts gibt es schon Zahlen.",
-  "inst.programme.source": "Aus Prüfungsdiagnosen ({exams} Lernende) und Übungsantworten ({practice} Lernende)."
+  "inst.programme.source": "Aus Prüfungsdiagnosen ({exams} Lernende) und Übungsantworten ({practice} Lernende).",
+  "inst.programme.mis.allResolved": "Keine Fehlvorstellung aus diesem Abschnitt ist nach dem Unterricht noch da."
 }

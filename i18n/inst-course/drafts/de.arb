@@ -269,5 +269,8 @@
   "inst.course.att.mine": "Meine Anwesenheit: {title}",
   "inst.course.att.counts": "Von {lessons}: anwesend {present}, zu spät {late}, abwesend {absent}, entschuldigt {excused}",
   "inst.course.lib.lookingFor": "Material zu „{q}“",
-  "inst.course.lib.showAll": "Ganze Bibliothek zeigen"
+  "inst.course.lib.showAll": "Ganze Bibliothek zeigen",
+  "inst.course.lib.forMisconception": "Unterrichtspläne zu „{what}“",
+  "inst.course.lib.forMisconceptionTip": "Die veröffentlichten Unterrichtspläne der Bibliothek, die die Lernziele der Prüfungsfragen behandeln, deren falsche Antworten auf diese Fehlvorstellung hinweisen (die Diagnosekarten der Prüfungen).",
+  "inst.course.lib.noneForMisconception": "Noch kein veröffentlichter Unterrichtsplan behandelt die Lernziele, bei denen diese Fehlvorstellung auftaucht."
 }

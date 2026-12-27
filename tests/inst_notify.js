@@ -148,7 +148,12 @@ const badge = page => page.evaluate(s => document.querySelector(s)?.textContent?
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await openInst(ctx, url, { fake, person: demo.people.owner, hash: '#/inst/notify/hooks' });
     ok(
-      !!(await page.waitForSelector('noema-inst-area nav a[data-screen="notify.hooks"]', { timeout: 20000 }).catch(() => null)),
+      // on a phone a grouped section lists its pages in one picker (phase-4 review round 2 S3-R2-11)
+      !!(await page
+        .waitForSelector('noema-inst-area nav a[data-screen="notify.hooks"], noema-inst-area #ia-subpick:has(option[value="notify.hooks"])', {
+          timeout: 20000,
+        })
+        .catch(() => null)),
       'the owner sees the webhooks entry',
     );
     await page.waitForSelector('noema-inst-notify-hooks .nt-add', { timeout: 20000 }).catch(() => null);

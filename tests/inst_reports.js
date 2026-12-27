@@ -124,7 +124,7 @@ const SIZES = [
     [
       P.owner,
       '#/inst/reports/learning?view=misconceptions',
-      'noema-inst-reports-learning .rp-mis-item[data-code="bigger_denominator_bigger"] a[href*="course/library?q="]',
+      'noema-inst-reports-learning .rp-mis-item[data-code="bigger_denominator_bigger"] a[href*="course/library?misconception=bigger_denominator_bigger"]',
       'learning-misconceptions',
       true,
     ],
@@ -373,6 +373,13 @@ const SIZES = [
     );
     const navs = await page.$$eval('noema-inst-area nav a[data-screen]', as => as.map(a => a.getAttribute('data-screen')));
     ok(!navs.includes('reports.wellbeing'), 'the owner, no wellbeing role, has no wellbeing entry');
+    // phase-4 review round 2 S3-R2-12: by its address the page says it is not for their role, with the way back, no Try again
+    await go(page, '#/inst/wellbeing');
+    ok(
+      (await shown(page, 'noema-inst-reports-wellbeing .ia-refused a[href="#/inst"]')) &&
+        !(await page.$('noema-inst-reports-wellbeing .ia-error button')),
+      'the wellbeing address tells the owner it is not for their role, with a way back and no Try again',
+    );
     // an export
     await go(page, '#/inst/reports/exports');
     await ready(page, 'noema-inst-reports-exports #rp-xw');
@@ -454,6 +461,41 @@ const SIZES = [
     ok(
       (await shown(page, `${card} textarea`)) && (await shown(page, `${card} select`)),
       'Invite to talk asks for the note and whom to invite',
+    );
+    // phase-4 review round 2 S3-R2-03: Dismiss asks why, is confirmed, and can be undone (Reopen) on the same page
+    const status = () => page.$eval(card, li => li.getAttribute('data-status')).catch(() => '');
+    const until = (fn, arg) =>
+      page.waitForFunction(fn, arg, { timeout: 10000 }).then(
+        () => true,
+        () => false,
+      );
+    await page.click(`${card} [data-act="cancel"]`);
+    await page.click(`${card} .wb-more > button`);
+    await page.click(`${card} .wb-more .ia-menu-list button.wb-dismiss`);
+    ok(
+      (await shown(page, `${card} textarea`)) && (await shown(page, `${card} [data-act="dismiss"]`)) && (await status()) !== 'dismissed',
+      'Dismiss in ⋮ opens a box for the reason and a confirmation; nothing is dismissed yet',
+    );
+    await page.click(`${card} [data-act="dismiss"]`);
+    ok(
+      (await shown(page, `${card} .ia-err[role="alert"]`)) && (await status()) !== 'dismissed',
+      'without a reason the dismissal is not sent: the reader is asked why',
+    );
+    await page.fill(`${card} textarea`, 'Talked with the family already');
+    await page.click(`${card} [data-act="dismiss"]`);
+    ok(
+      await until(c => document.querySelector(c)?.getAttribute('data-status') === 'dismissed' && !!document.querySelector(`${c} [data-act="reopen"]`), card),
+      'with a reason the alert is dismissed and stays on the page with Reopen',
+    );
+    const kept = (await fake.client(X.counsellor).agentsGetWellbeingAlert({ tenantId: demo.school.id, alertId: demo.alertId })).history;
+    ok(
+      kept.some(h => h.action === 'dismiss' && h.note === 'Talked with the family already'),
+      'the reason is kept in the alert’s history',
+    );
+    await page.click(`${card} [data-act="reopen"]`);
+    ok(
+      await until(c => !['dismissed', 'new'].includes(document.querySelector(c)?.getAttribute('data-status') ?? 'dismissed'), card),
+      'Reopen undoes the dismissal',
     );
     await ctx.close();
   }

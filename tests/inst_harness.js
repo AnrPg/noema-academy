@@ -16,8 +16,11 @@ const src = f => import(pathToFileURL(path.join(ROOT, 'src', f)).href);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /** a fresh fake server with the demo school → { fake, demo, FAKE_API_URL } */
+/** how far the fake's clock moves on with each request (the fake's FAKE_TICK_MS, read by instFake; round 2 S3-R2-16) */
+let tickMs = 100;
 async function instFake() {
   const m = await src('composition/inst-fake.ts');
+  tickMs = m.FAKE_TICK_MS;
   const fake = m.fakeInstitutions();
   const demo = await m.seedDemoSchool(fake);
   return { fake, demo, FAKE_API_URL: m.FAKE_API_URL, DEMO: m.DEMO };
@@ -50,7 +53,7 @@ async function routeInst(ctx, { fake, on = true, apiUrl = 'https://api.inst.test
       const body = q.method() === 'GET' || q.method() === 'HEAD' ? undefined : (q.postDataBuffer() ?? undefined);
       // phase-4 review S3-28: the fake's clock moves on 100 ms with every request of the page (deterministic, as the ids
       // are), so a gate's calls fall in the minutes a person's would, never all in one rate-limit window
-      fake.setNow(fake.now() + 100);
+      fake.setNow(fake.now() + tickMs);
       const res = await fake.api.fetch(new Request(q.url(), { method: q.method(), headers, body }));
       const out = {};
       res.headers.forEach((v, k) => {
@@ -175,6 +178,8 @@ const sectionOn = page =>
  * What a screen must not show (S3-10, S3-11, S3-13): a select whose chosen words are wider than its box, a word broken
  * across two lines in a heading, a header cell, a label or a button although it fits the box whole, a control whose words
  * are cut off; and, when `section` is given, another section lit in the frame (S3-01). → [] or the problems in words
+ * Also (S3-R2-08): a word wider than its box, a text box too narrow for a few characters or cutting its short value, and
+ * a section name of the frame cut off.
  */
 async function probe(page, { section, scope = 'noema-inst-area .ia-outlet' } = {}) {
   const out = await page.evaluate(sc => {
@@ -198,12 +203,15 @@ async function probe(page, { section, scope = 'noema-inst-area .ia-outlet' } = {
       const room = s.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - 18;
       if (ctx.measureText(text).width > room + 1) bad.push(`select ${name(s)} cut: “${text}” in ${Math.round(s.clientWidth)} px`);
     }
-    const words = 'h1, h2, h3, th, legend, label, button, a.ia-btn, .ia-pill, .ns-tab .lb';
+    const words = 'h1, h2, h3, th, legend, label, button, a.ia-btn, .ia-pill, .ns-tab .lb, .gr-tile-head > span, dt';
     for (const el of root.querySelectorAll(words)) {
       if (!seen(el)) continue;
+      const framed = !!el.closest('.ns-tabs, .ns-fab, .ns-railme'); // the frame's own names: checked below
       const box = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight);
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        // words only for screen readers (.ia-vh, or clipped to 1 px) are not on screen
+        if (n.parentElement.closest('.ia-vh') || n.parentElement.getBoundingClientRect().width <= 1) continue;
         const re = /\S{3,}/g;
         let m;
         while ((m = re.exec(n.data))) {
@@ -217,8 +225,31 @@ async function probe(page, { section, scope = 'noema-inst-area .ia-outlet' } = {
             ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
             if (ctx.measureText(m[0]).width <= box) bad.push(`“${m[0]}” broken in ${name(el)} (${Math.round(box)} px)`);
           }
+          // a word wider than its box is broken or overflows whatever the box does (S3-R2-08: the collapsed column, the
+          // section names cut in the rail): its box must give it room
+          if (!framed && m[0].length >= 4 && box > 0) {
+            const st = getComputedStyle(n.parentElement);
+            ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+            if (ctx.measureText(m[0]).width > box + 2) bad.push(`“${m[0]}” too long for ${name(el)} (${Math.round(box)} px)`);
+          }
         }
       }
+    }
+    // a text box too narrow to show a few characters, or one that cuts a short value it holds (S3-R2-08, S3-R2-01)
+    const typed = 'input:not([type]), input[type=text], input[type=search], input[type=email], input[type=url], input[type=tel], ' +
+      'input[type=number], input[type=date], input[type=time], input[type=datetime-local], textarea';
+    for (const el of root.querySelectorAll(typed)) {
+      if (!seen(el)) continue;
+      const st = getComputedStyle(el);
+      ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+      const room = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+      const ch = ctx.measureText('0').width;
+      const dated = /^(date|time|datetime-local)$/.test(el.type);
+      // a number (a weight, a mark) needs room for three digits; a text box for five characters
+      const need = dated ? ctx.measureText(el.type === 'time' ? '00:00' : '00/00/0000').width : (el.type === 'number' ? 3 : 5) * ch;
+      if (room + 1 < need) bad.push(`${name(el)} too narrow (${Math.round(room)} px)`);
+      else if (!dated && el.tagName === 'INPUT' && el.value && el.value.length <= 24 && ctx.measureText(el.value).width > room + 1)
+        bad.push(`${name(el)} cuts “${el.value}” (${Math.round(room)} px)`);
     }
     for (const el of root.querySelectorAll(
       'button, a.ia-btn, .ia-pill, select, input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file])',
@@ -235,6 +266,13 @@ async function probe(page, { section, scope = 'noema-inst-area .ia-outlet' } = {
         }
       if (!scroller && el.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
         bad.push(`${name(el)} past the screen's edge`);
+    }
+    // the frame's section names (S3-R2-02): whole on a computer, never cut to an ellipsis or a clamped line
+    // (on a phone the foot bar's short names may end in "…": the section's whole name is in the page's heading)
+    for (const lb of document.documentElement.clientWidth >= 760 ? document.querySelectorAll('.ns-tabs .ns-tab .lb') : []) {
+      if (!seen(lb)) continue;
+      if (lb.scrollHeight > lb.clientHeight + 1 || lb.scrollWidth > lb.clientWidth + 1)
+        bad.push(`section name “${(lb.querySelector(".lb-full") ?? lb).textContent.trim()}” cut in the frame`);
     }
     return bad;
   }, scope);

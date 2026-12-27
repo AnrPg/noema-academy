@@ -890,7 +890,7 @@
   },
   "inst.school.brand.askTeam": "Ask the Noema Academy team",
   "@inst.school.brand.askTeam": {
-    "description": "Opens the message to the app’s team (the report form)."
+    "description": "Opens a message to the app’s support team (a new e-mail with the domain and its record already written in)."
   },
   "inst.school.rooms.inBuilding": "Building {building}",
   "@inst.school.rooms.inBuilding": {
@@ -903,5 +903,13 @@
   "inst.school.problem.too_many_uploads": "Too many logos were uploaded today. Use one of them, or try again tomorrow.",
   "@inst.school.problem.too_many_uploads": {
     "description": "Refusal: too many logo uploads waiting today"
+  },
+  "inst.school.brand.askSubject": "Help with our domain record ({domain})",
+  "@inst.school.brand.askSubject": {
+    "description": "Subject of the e-mail to the support team about a school's domain record. {domain}: the school's web address."
+  },
+  "inst.school.brand.askBody": "Hi! We’d like help adding the record that proves our address for {school}.\n\nAddress: {domain}\nRecord: {record}\n\nWhat we tried:\n",
+  "@inst.school.brand.askBody": {
+    "description": "Body of the e-mail to the support team about a school's domain record; the person adds what they tried. {school}: the school's name; {domain}: its web address; {record}: the DNS record (type, name, value)."
   }
 }

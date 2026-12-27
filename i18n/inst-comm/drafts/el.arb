@@ -107,7 +107,7 @@
   "inst.comm.cancel": "Άκυρο",
   "inst.comm.more": "Περισσότερα",
   "inst.comm.ann.nav": "Ανακοινώσεις",
-  "inst.comm.ann.navSub": "Ειδοποιήσεις προς το σχολείο, ένα τμήμα ή τις οικογένειες",
+  "inst.comm.ann.navSub": "Ειδοποιήσεις προς το σχολείο, μια μονάδα ({unitWord}), ένα τμήμα ({classWord}) ή τις οικογένειες",
   "inst.comm.ann.title": "Ανακοινώσεις",
   "inst.comm.ann.view.a": "Σύνταξη",
   "inst.comm.ann.view.b": "Λίστα",

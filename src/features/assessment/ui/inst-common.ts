@@ -199,6 +199,8 @@ export const EXAM_CSS = css`
 .ia-exam svg.i{inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ia-exam .ex-title{display:grid;gap:2px;min-width:0}
 .ia-exam .ex-back{color:var(--ia-ink2);font-size:.9rem;min-height:24px}
+/* from 760 px the crumbs above name the exam and lead back to it: no second link under the heading (round 2 S3-R2-16) */
+@media (min-width:760px){.ia-exam .ex-title>.ex-back{display:none}}
 .ia-exam .ex-chips{display:flex;flex-wrap:wrap;gap:6px}
 .ia-exam .ex-chips .ia-btn{min-height:44px}
 .ia-exam .ia-btn[aria-pressed=true]{border-color:var(--ia-acc);color:var(--ia-acc);background:var(--ia-soft)}

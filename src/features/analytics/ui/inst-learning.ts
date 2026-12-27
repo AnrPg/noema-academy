@@ -36,7 +36,8 @@ export const codeWords = (code: string): string => {
 export class ReportsLearning extends ReportsScreen {
   #unit = '';
   #outcome = '';
-  #base = new InstLoad(this, unitsAndTerms);
+  // the units and terms do not change with the tab or "Show as" (phase-4 review round 2 S3-R2-13)
+  #base = new InstLoad(this, unitsAndTerms, { sameOnView: true });
   #data = new InstLoad(this, ctx =>
     ctx.ops.reportGetProgrammeLearning({
       tenantId: ctx.tenant.id,
@@ -74,13 +75,16 @@ export class ReportsLearning extends ReportsScreen {
       )}
       ${
         tab === 'coverage'
-          ? instViews(
-              c,
-              this.t('inst.programme.view.show'),
-              COVERAGE_SHOWS.map(v => ({ key: v, label: this.t('inst.programme.view.' + (v === 'coverage' ? 'table' : v)) })),
-              view,
-              { cls: 'p4-views rp-show' },
-            )
+          ? html`<div class="rp-showrow">
+              <span class="rp-showlb" aria-hidden="true">${this.t('inst.programme.view.show')}</span>
+              ${instViews(
+                c,
+                this.t('inst.programme.view.show'),
+                COVERAGE_SHOWS.map(v => ({ key: v, label: this.t('inst.programme.view.' + (v === 'coverage' ? 'table' : v)) })),
+                view,
+                { cls: 'p4-views rp-show' },
+              )}
+            </div>`
           : nothing
       }
       ${this.#data.render(this.i18n, d => {
@@ -188,10 +192,18 @@ export class ReportsLearning extends ReportsScreen {
   }
 
   /** B: the misconceptions that persist, the most widely seen first (the server's order), each with a way to the library */
-  #misconceptions(rows: readonly Misconception[], why: (h: string | undefined) => TemplateResult): TemplateResult {
+  #misconceptions(all: readonly Misconception[], why: (h: string | undefined) => TemplateResult): TemplateResult {
     const c = this.ctx;
     const words = instWords(this.i18n, c);
     const library = c?.can('owner', 'admin', 'teacher', 'staff') ?? false;
+    // phase-4 review round 2 S3-R2-06: only those that persist, the most persistent first (then the most widespread); one
+    // no learner still shows after teaching is not listed; a held-back one keeps its place at the end, with its reason
+    const shown = all.filter(m => m.hidden || m.seen === undefined || (m.still ?? 0) > 0);
+    const rows = [...shown].sort((a, b) => {
+      const ha = a.hidden || a.seen === undefined ? 1 : 0;
+      const hb = b.hidden || b.seen === undefined ? 1 : 0;
+      return ha - hb || (b.stillShare ?? 0) - (a.stillShare ?? 0) || (b.classes ?? 0) - (a.classes ?? 0) || a.code.localeCompare(b.code);
+    });
     return html`<h2>${this.t('inst.programme.mis.title')}</h2>
       <p class="ia-muted">${this.t('inst.programme.mis.lead')}</p>
       ${
@@ -204,14 +216,16 @@ export class ReportsLearning extends ReportsScreen {
                     ${
                       m.hidden || m.seen === undefined
                         ? why(m.hidden)
-                        : html`<span class="ia-muted"
+                        : html`<span class="ia-row ia-muted rp-mis-what"
+                            ><span
                               >${this.t('inst.programme.mis.where', { n: m.classes ?? 0, of: m.ofClasses ?? 0, classesWord: words['classesWord'] ?? '' })}
                               · ${this.t('inst.programme.mis.still', { share: this.pct((m.stillShare ?? 0) / 10_000) })}</span
-                            >${instTip(k => this.t(k), this.t('inst.programme.mis.stillTip', { still: m.still ?? 0, seen: m.seen }))}`
+                            >${instTip(k => this.t(k), this.t('inst.programme.mis.stillTip', { still: m.still ?? 0, seen: m.seen }))}</span
+                          >`
                     }
                     ${
                       library && c
-                        ? html`<a class="ia-btn rp-act" href=${c.href('course.library', {}, { q: codeWords(m.code) })}
+                        ? html`<a class="ia-btn rp-act" href=${c.href('course.library', {}, { misconception: m.code })}
                             >${icon('forward')}<span>${this.t('inst.programme.mis.activities')}</span></a
                           >`
                         : nothing
@@ -219,7 +233,9 @@ export class ReportsLearning extends ReportsScreen {
                   </li>`,
               )}
             </ul>`
-          : html`<p class="ia-muted" data-state="none">${this.t('inst.programme.mis.none')}</p>`
+          : html`<p class="ia-muted" data-state="none">
+              ${this.t(all.length ? 'inst.programme.mis.allResolved' : 'inst.programme.mis.none')}
+            </p>`
       }`;
   }
 

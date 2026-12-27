@@ -6,7 +6,7 @@
   "inst.school.problem.root_kind": "Наверху только сама школа, и над ней ничего нет.",
   "inst.school.problem.parent_archived": "Это подразделение ({unitWord}) в архиве: под него ничего нового не добавить.",
   "inst.school.problem.parent_class": "Под {classWord} ничего не добавить.",
-  "inst.school.problem.class_needs_class": "{classWord} в дереве обозначает один уже существующий {classWord}; другие подразделения — никакой.",
+  "inst.school.problem.class_needs_class": "Уровень «{classWord}» в дереве обозначает один уже существующий {classWord}; другие подразделения — никакой.",
   "inst.school.problem.class_linked": "У этого {classWord} уже есть место в дереве.",
   "inst.school.problem.class_unknown": "Здесь нет такого {classWord}.",
   "inst.school.problem.too_deep": "В дереве не больше {max, plural, one {# уровня} few {# уровней} many {# уровней} other {# уровня}}.",
@@ -83,7 +83,7 @@
   "inst.school.tree.tabRoles": "Роли",
   "inst.school.tree.below": "{n, plural, one {# подразделение ниже} few {# подразделения ниже} many {# подразделений ниже} other {# подразделения ниже}}",
   "inst.school.tree.noUnits": "Под этим подразделением пока ничего нет.",
-  "inst.school.tree.leaf": "{classWord} — последний уровень: под ним ничего нет.",
+  "inst.school.tree.leaf": "Уровень «{classWord}» — последний: под ним ничего нет.",
   "inst.school.tree.add": "Добавить подразделение сюда",
   "inst.school.tree.kind": "Тип",
   "inst.school.tree.name": "Название",
@@ -225,5 +225,7 @@
   "inst.school.brand.askTeam": "Спросить команду Noema Academy",
   "inst.school.rooms.inBuilding": "Здание {building}",
   "inst.school.rooms.onFloor": "Этаж {floor}",
-  "inst.school.problem.too_many_uploads": "Сегодня загружено слишком много логотипов. Используй один из них или попробуй завтра."
+  "inst.school.problem.too_many_uploads": "Сегодня загружено слишком много логотипов. Используй один из них или попробуй завтра.",
+  "inst.school.brand.askSubject": "Помощь с DNS-записью нашего домена ({domain})",
+  "inst.school.brand.askBody": "Привет! Нам нужна помощь с записью, которая подтверждает наш адрес для {school}.\n\nАдрес: {domain}\nЗапись: {record}\n\nЧто мы уже пробовали:\n"
 }

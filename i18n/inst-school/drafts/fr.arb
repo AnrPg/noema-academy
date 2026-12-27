@@ -225,5 +225,7 @@
   "inst.school.brand.askTeam": "Demander à l’équipe Noema Academy",
   "inst.school.rooms.inBuilding": "Bâtiment {building}",
   "inst.school.rooms.onFloor": "Étage {floor}",
-  "inst.school.problem.too_many_uploads": "Trop de logos ont été téléversés aujourd’hui. Utilise l’un d’eux ou réessaie demain."
+  "inst.school.problem.too_many_uploads": "Trop de logos ont été téléversés aujourd’hui. Utilise l’un d’eux ou réessaie demain.",
+  "inst.school.brand.askSubject": "Aide pour l’enregistrement de notre domaine ({domain})",
+  "inst.school.brand.askBody": "Bonjour ! On aimerait de l’aide pour ajouter l’enregistrement qui prouve notre adresse pour {school}.\n\nAdresse : {domain}\nEnregistrement : {record}\n\nCe qu’on a essayé :\n"
 }

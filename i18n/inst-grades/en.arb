@@ -28,11 +28,11 @@
   "@inst.grades.dash.tenant": {
     "description": "Heading of the manager's tiles about the whole tenant."
   },
-  "inst.grades.dash.teaching": "Classes you teach",
+  "inst.grades.dash.teaching": "{ClassesWord} you teach",
   "@inst.grades.dash.teaching": {
     "description": "Heading of the tiles of the classes the person teaches."
   },
-  "inst.grades.dash.own": "Your classes",
+  "inst.grades.dash.own": "Your {classesWord}",
   "@inst.grades.dash.own": {
     "description": "Heading of the learner's own classes."
   },
@@ -88,7 +88,7 @@
   "@inst.grades.tile.passing": {
     "description": "Tile: share of graded learners who pass."
   },
-  "inst.grades.tile.classes": "Classes",
+  "inst.grades.tile.classes": "{ClassesWord}",
   "@inst.grades.tile.classes": {
     "description": "Tile: number of classes of the tenant."
   },
@@ -692,7 +692,7 @@
   "@inst.grades.tile.link": {
     "description": "Accessible name of a tile's number link."
   },
-  "inst.grades.aClass": "A class",
+  "inst.grades.aClass": "A {classWord}",
   "@inst.grades.aClass": {
     "description": "Stands for a class whose title the person cannot see (never its id)"
   },
