@@ -771,35 +771,40 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
     });
 
   /* ── integ.lti_apply_members ────────────────────────────────────────────────────────────────────────────────── */
-  bus.handle('integ.lti_apply_members', async (input: { tenantId: string; classId: string; dryRun?: boolean }, ctx) => {
-    const op = 'integ.lti_apply_members';
-    const dryRun = input.dryRun === true;
-    const first = await registrarOf(ctx, op, input.tenantId, input.classId, !dryRun);
-    if (!first.ok) return first;
-    const r = await syncLtiRoster(d, {
-      tenantId: input.tenantId,
-      classId: input.classId,
-      registeredBy: first.value.platform.registeredBy,
-      trigger: 'manual',
-      dryRun,
-      correlationId: ctx.correlationId ?? null,
-    });
-    if (!r.ok) return r;
-    const now = d.now();
-    if (!dryRun) await d.transact(ctx.principal.id, tx => audited(tx, ctx, now, input.tenantId, op, input.classId, ['applied']));
-    const p = r.value.plan;
-    const data = {
-      tenantId: input.tenantId,
-      classId: input.classId,
-      status: dryRun ? 'preview' : 'applied',
-      joined: p.joined.map(x => ({ ...x })),
-      left: p.left.map(x => ({ ...x })),
-      same: p.same,
-      waiting: p.waiting,
-      complete: p.complete,
-    };
-    return dryRun ? ok({ data, noop: true }) : ok({ data, events: r.value.events });
-  });
+  bus.handle(
+    'integ.lti_apply_members',
+    async (input: { tenantId: string; classId: string; dryRun?: boolean; expectedPlan?: string }, ctx) => {
+      const op = 'integ.lti_apply_members';
+      const dryRun = input.dryRun === true;
+      const first = await registrarOf(ctx, op, input.tenantId, input.classId, !dryRun);
+      if (!first.ok) return first;
+      const r = await syncLtiRoster(d, {
+        tenantId: input.tenantId,
+        classId: input.classId,
+        registeredBy: first.value.platform.registeredBy,
+        trigger: 'manual',
+        dryRun,
+        ...(input.expectedPlan !== undefined ? { expectedPlan: input.expectedPlan } : {}),
+        correlationId: ctx.correlationId ?? null,
+      });
+      if (!r.ok) return r;
+      const now = d.now();
+      if (!dryRun) await d.transact(ctx.principal.id, tx => audited(tx, ctx, now, input.tenantId, op, input.classId, ['applied']));
+      const p = r.value.plan;
+      const data = {
+        tenantId: input.tenantId,
+        classId: input.classId,
+        status: dryRun ? 'preview' : 'applied',
+        joined: p.joined.map(x => ({ ...x })),
+        left: p.left.map(x => ({ ...x })),
+        same: p.same,
+        waiting: p.waiting,
+        complete: p.complete,
+        planDigest: p.digest,
+      };
+      return dryRun ? ok({ data, noop: true }) : ok({ data, events: r.value.events });
+    },
+  );
 
   /* ── integ.set_lti_roster_sync ──────────────────────────────────────────────────────────────────────────────── */
   bus.handle('integ.set_lti_roster_sync', async (input: { tenantId: string; classId: string; on: boolean }, ctx) => {

@@ -149,6 +149,8 @@ export const LTI_RULES = [
   'platform_refused',
   'platform_unreachable',
   'no_key',
+  // the class list a sync would apply now is not the one previewed (phase-5 review S1-20)
+  'plan_changed',
 ] as const;
 export type LtiRule = (typeof LTI_RULES)[number];
 

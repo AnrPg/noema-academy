@@ -15,6 +15,7 @@
  * (rosterSync) once a day; a launch into such a course syncs it when its last sync is older than an hour.
  */
 import type { NoemaError } from '../../../../kernel/errors.ts';
+import { sha256Hex } from '../../../../kernel/bytes.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import { recordContext, ROSTER_END_REASON } from '../../../../contracts/enrolment.ts';
@@ -41,7 +42,13 @@ export interface RosterPlan {
   readonly waiting: number;
   /** the platform gave its whole list (an absent member counts as gone only then) */
   readonly complete: boolean;
+  /** SHA-256 of the joins and leaves (sorted): apply with it refuses a plan that is not the one previewed (S1-20) */
+  readonly digest: string;
 }
+
+/** the plan's fingerprint: its joins and leaves, sorted (phase-5 review S1-20) */
+export const planDigest = (joined: RosterPlan['joined'], left: RosterPlan['left']): string =>
+  sha256Hex(JSON.stringify([joined.map(x => `${x.personId}|${x.role}`).sort(), left.map(x => `${x.personId}|${x.role}`).sort()]));
 
 export interface RosterSyncRun {
   readonly tenantId: string;
@@ -50,6 +57,8 @@ export interface RosterSyncRun {
   readonly registeredBy: string;
   readonly trigger: RosterTrigger;
   readonly dryRun: boolean;
+  /** the digest of the plan the person approved: anything else is not applied (`plan_changed`, S1-20) */
+  readonly expectedPlan?: string;
   readonly correlationId?: string | null;
 }
 
@@ -135,8 +144,10 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         (goneSubs.has(e.personId) || noRole.has(e.personId)),
     );
     const left = leaving.map(e => ({ personId: e.personId, role: e.role as 'teacher' | 'learner' }));
-    const plan: RosterPlan = { joined, left, same, waiting, complete };
+    const plan: RosterPlan = { joined, left, same, waiting, complete, digest: planDigest(joined, left) };
     if (run.dryRun) return ok({ plan, events: [] as string[] });
+    // not the plan the person saw: nothing changes, and they are shown the new one (S1-20)
+    if (run.expectedPlan !== undefined && run.expectedPlan !== plan.digest) return ok({ plan, events: [] as string[], changed: true });
     if (leaving.length && !d.cipher) return err(ltiRule('no_key'));
     for (const j of joined) {
       await ensureMember(tx, tenantId, j.personId, j.role, now);
@@ -192,7 +203,15 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
     return ok({ plan, events: [ev.id] });
   });
   if (!r.ok) return failed(r.error);
-  return r;
+  if ('changed' in r.value)
+    return err(
+      ltiRule('plan_changed', {
+        planDigest: r.value.plan.digest,
+        joined: r.value.plan.joined.length,
+        left: r.value.plan.left.length,
+      }),
+    );
+  return ok({ plan: r.value.plan, events: r.value.events });
 }
 
 const entry = (at: number, trigger: RosterTrigger, plan: RosterPlan | null, error: string | null): RosterSyncEntry => ({

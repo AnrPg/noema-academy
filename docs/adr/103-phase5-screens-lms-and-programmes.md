@@ -52,7 +52,11 @@
     platform whom it lists as Inactive or Deleted, or no more (a complete list only), leave with the enrolment's history
     (reason `roster_sync`, sealed with the records' key; without it: `no_key`); people added here are never touched;
     members who have not launched yet wait for their first launch (nobody to enrol; names stay on the platform, ADR 092).
-    It acts as the platform's manager, as a launch does.
+    It acts as the platform's manager, as a launch does. The preview carries `planDigest` (SHA-256 of its joins and
+    leaves, sorted); apply with `expectedPlan` applies only that plan: when the platform's list moved in between,
+    nothing changes, nothing is logged, and the refusal `plan_changed` carries the new digest and counts, so the screen
+    shows the new preview (phase-5 review S1-20; the screen "Compare, then apply" sends it — `expectedPlan` stays optional
+    for the worker's and the launch's syncs, which apply what they read).
   - **`integ.set_lti_roster_sync`**: the class list follows the platform by itself — the worker syncs it once a day
     (`noema.worker.lti_rosters`, `inst.lti_roster_due`), and a launch into the course syncs it when the last sync is older
     than an hour. Each sync (by hand, automatic or at a launch, or why it failed) is kept in the course's log

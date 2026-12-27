@@ -1118,7 +1118,19 @@ const ok = (cond, what) => {
     const pre2 = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
     ok(pre2.left.length === absent + 1 && pre2.left.some(x => x.personId === lenaId), 'inactive on the platform: Lena would leave');
     ok((await store.transact('o', tx => tx.lti.contextOfClass(tenantId, classId))).rosterLog.length === 0, 'a dry run is not logged');
-    const app = await run('integ.lti_apply_members', { tenantId, classId }, taniaId);
+    // phase-5 review S1-20: apply what was previewed, not what the platform says a moment later
+    ok(/^[0-9a-f]{64}$/.test(pre.planDigest) && pre2.planDigest !== pre.planDigest, 'each preview carries its plan’s digest');
+    const stale = await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: pre.planDigest }, taniaId);
+    ok(
+      why(stale) === 'plan_changed' && stale.error.params.planDigest === pre2.planDigest && stale.error.params.left === absent + 1,
+      'S1-20: the list moved since the preview — refused plan_changed with the new plan’s digest',
+    );
+    ok(
+      (await store.transact('o', tx => tx.classroom.members(classId))).some(e => e.personId === lenaId && e.until === null) &&
+        (await store.transact('o', tx => tx.lti.contextOfClass(tenantId, classId))).rosterLog.length === 0,
+      'S1-20: nothing changed, and the refusal is no failed sync in the log',
+    );
+    const app = await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: pre2.planDigest }, taniaId);
     ok(app.ok && data(app).status === 'applied' && data(app).left.length === absent + 1, 'applied (LtiRosterSynced)');
     const members = await store.transact('o', tx => tx.classroom.members(classId));
     ok(!members.some(e => e.personId === lenaId && e.until === null), 'Lena’s enrolment ended');
