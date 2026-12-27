@@ -4,9 +4,9 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createApi, PUBLIC_CALLS_PER_MINUTE } from '../composition/api.ts';
+import { createApi, PUBLIC_CALLS_PER_MINUTE } from './api.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
-import { clientOf, PEER_HEADER } from './public-body.ts';
+import { clientOf, PEER_HEADER } from '../interfaces/public-body.ts';
 
 const verifier: TokenVerifier = { verify: () => Promise.resolve(null) } as unknown as TokenVerifier;
 const NOW = Date.UTC(2027, 0, 4, 9);

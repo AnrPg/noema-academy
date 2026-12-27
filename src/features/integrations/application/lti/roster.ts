@@ -18,7 +18,7 @@ import type { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import { recordContext, ROSTER_END_REASON } from '../../../../contracts/enrolment.ts';
-import { LTI_LIMITS as L, roleOfLti, type LtiContext, type RosterSyncEntry, type RosterTrigger } from '../../../../contracts/lti.ts';
+import { LTI_LIMITS as L, roleOfLti, type RosterSyncEntry, type RosterTrigger } from '../../../../contracts/lti.ts';
 import type { FieldCipher } from '../../../../ports/field-cipher.ts';
 import type { LtiAdvantage, LtiRosterDue } from '../../../../ports/lti.ts';
 import type { TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
