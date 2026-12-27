@@ -26,28 +26,67 @@ export type Waiting = EnrolListApplicationsOutput['applications'][number];
 /** a learner's standing in a course */
 export type Standing = 'passed' | 'active' | 'waiting' | 'notPassed' | 'open';
 
+/** a term of the institution's calendar (org.get_calendar, a period of kind term) */
+export interface Term {
+  readonly id: string;
+  readonly name: string;
+  readonly startsOn: string;
+  readonly endsOn: string;
+}
+/** the registration window (enrol.get_registration_settings, the office's) */
+export interface RegistrationWindow {
+  readonly opens: string;
+  readonly closes: string;
+}
+
+/**
+ * The term a page shows when its address names none (review 1 S2-02): while the registration window is open, the term it
+ * registers for (the first that starts on or after the day it opens, else the one it opens in); else the calendar's open
+ * term, the term today is in, the next one, the last one. Days are YYYY-MM-DD.
+ */
+export function defaultTerm(terms: readonly Term[], today: string, current: string | null, window: RegistrationWindow | null): Term | null {
+  if (window && window.opens <= today && today <= window.closes) {
+    const at = terms.find(t => t.startsOn >= window.opens) ?? terms.find(t => t.startsOn <= window.opens && window.opens <= t.endsOn);
+    if (at) return at;
+  }
+  return (
+    terms.find(t => t.id === current) ??
+    terms.find(t => t.startsOn <= today && today <= t.endsOn) ??
+    terms.find(t => t.startsOn > today) ??
+    terms.at(-1) ??
+    null
+  );
+}
+
 export interface Catalogue {
+  /** the calendar's terms, in order, and the one the page shows (its address's ?term=, else defaultTerm); none: no calendar */
+  readonly terms: readonly Term[];
+  readonly term: Term | null;
+  /** the registration window, when this person may read it (the office) */
+  readonly window: RegistrationWindow | null;
   readonly courses: readonly Course[];
   readonly byId: ReadonlyMap<string, Course>;
   readonly programmes: readonly Programme[];
   readonly sections: readonly Section[];
   readonly units: ReadonlyMap<string, Unit>;
+  /** the tree could not be read (not this person's to read): departments are named by their code */
+  readonly unitsHidden: boolean;
   /** the learner's progress and waiting lists (null: not a learner) */
   readonly progress: Progress | null;
   readonly waiting: readonly Waiting[];
 }
 
-/** the catalogue as this person may read it */
+/** the catalogue as this person may read it, with the sections of one term (the address's ?term=, else defaultTerm) */
 export async function loadCatalogue(ctx: InstContext): Promise<Catalogue> {
   const tenantId = ctx.tenant.id;
   const learner = ctx.can('learner');
-  const [courses, programmes, sections, tree, progress, waiting] = await Promise.all([
+  const office = ctx.can('owner', 'admin', 'staff');
+  const [courses, programmes, tree, progress, waiting, cal, settings] = await Promise.all([
     ctx.ops.enrolListCourses({ tenantId }),
     ctx.ops.enrolListProgrammes({ tenantId }),
-    ctx.ops.enrolListSections({ tenantId }),
     ctx.ops.orgGetTree({ tenantId }).then(
       r => r.units,
-      () => [] as Unit[], // the tree is the managers': departments shown by their code only
+      () => null, // the tree is the managers': departments shown by their code only
     ),
     learner ? ctx.ops.enrolGetProgrammeProgress({ tenantId }) : Promise.resolve(null),
     learner
@@ -55,17 +94,35 @@ export async function loadCatalogue(ctx: InstContext): Promise<Catalogue> {
           .enrolListApplications({ tenantId, mine: true })
           .then(r => r.applications.filter(a => a.kind === 'registration' && (a.status === 'waitlisted' || a.status === 'submitted')))
       : Promise.resolve([] as Waiting[]),
+    ctx.ops.orgGetCalendar({ tenantId }),
+    office ? ctx.ops.enrolGetRegistrationSettings({ tenantId }) : Promise.resolve(null),
   ]);
+  const terms = cal.periods
+    .filter(x => x.kind === 'term')
+    .map(x => ({ id: x.id, name: x.name, startsOn: x.startsOn, endsOn: x.endsOn }))
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const window = settings?.effective.window ?? null;
+  const asked = ctx.query['term'];
+  const term = terms.find(t => t.id === asked) ?? defaultTerm(terms, cal.today, cal.currentTerm ?? null, window);
+  const sections = await ctx.ops.enrolListSections({ tenantId, ...(term ? { termId: term.id } : {}) });
   return {
+    terms,
+    term,
+    window,
     courses: courses.courses,
     byId: new Map(courses.courses.map(c => [c.id, c])),
     programmes: programmes.programmes,
     sections: sections.sections,
-    units: new Map(tree.map(u => [u.id, u])),
+    units: new Map((tree ?? []).map(u => [u.id, u])),
+    unitsHidden: tree === null,
     progress,
-    waiting,
+    waiting: waiting.filter(w => !term || sections.sections.some(s => s.classId === w.classId)),
   };
 }
+
+/** the learner's courses in progress in the term shown (their sections are the term's) */
+export const activeInTerm = (cat: Catalogue): Progress['courses'] =>
+  (cat.progress?.courses ?? []).filter(c => c.state === 'active' && (!cat.term || cat.sections.some(s => s.classId === c.classId)));
 
 /** a learner's standing in a course (what the progress and their waiting lists say) */
 export function standingOf(cat: Catalogue, courseId: string): Standing {
@@ -130,6 +187,27 @@ export const clash = (a: Section, b: Section): boolean =>
   );
 
 export const PROG_CSS = css`
+  .ia-prog .pg-head {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .ia-prog .pg-term {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .ia-prog .pg-term select {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
   .ia-prog.pg-detail {
     display: grid;
     gap: 12px;
@@ -367,6 +445,24 @@ export const PROG_CSS = css`
     font-weight: 600;
     cursor: default;
   }
+  .ia-prog .pg-over {
+    color: var(--warn-text, #7a4a00);
+    font-size: 0.9rem;
+  }
+  .ia-prog .pg-drop-confirm,
+  .ia-prog .pg-decline-form {
+    flex-basis: 100%;
+  }
+  .ia-prog .pg-decline-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
   .ia-prog .pg-split {
     display: flex;
     flex-wrap: wrap;
@@ -514,6 +610,33 @@ export class ProgScreen extends InstScreen {
       this.view = k;
       keepView(page, k);
     });
+  }
+
+  /**
+   * the page's heading, naming the term its sections are of, and a picker of the term when the calendar has two or more:
+   * the choice goes into the address (?term=), so a link keeps it (review 1 S2-02)
+   */
+  termHead(title: string, screen: string, cat: Catalogue | undefined): TemplateResult {
+    const c = this.ctx;
+    const term = cat?.term;
+    return html`<div class="ia-head pg-head">
+      <h1>${term ? this.p('termTitle', { title, term: term.name }) : title}</h1>
+      ${
+        c && cat && term && cat.terms.length > 1
+          ? html`<span class="pg-term">
+              <label for="pg-term">${this.p('term')}</label>
+              <select
+                id="pg-term"
+                @change=${(e: Event) => {
+                  c.go(c.href(screen, c.params, { ...c.query, term: (e.target as HTMLSelectElement).value }));
+                }}
+              >
+                ${cat.terms.map(t => html`<option value=${t.id} ?selected=${t.id === term.id}>${t.name}</option>`)}
+              </select>
+            </span>`
+          : nothing
+      }
+    </div>`;
   }
 
   ects(n: number): string {

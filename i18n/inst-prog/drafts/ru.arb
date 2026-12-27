@@ -202,7 +202,6 @@
   "inst.prog.regs.offered": "Место предложено.",
   "inst.prog.regs.declined": "Заявка отклонена.",
   "inst.prog.regs.reasonOffer": "В этой группе есть свободное место.",
-  "inst.prog.regs.reasonDecline": "Учебный отдел отклонил заявку.",
   "inst.prog.regs.promote": "{n, plural, one {Предложить свободное место} few {Предложить # свободных места} many {Предложить # свободных мест} other {Предложить # свободного места}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Никто не ждал.} one {Предложено # место.} few {Предложено # места.} many {Предложено # мест.} other {Предложено # места.}}",
   "inst.prog.case.file": "Файл CASE 1.1",
@@ -234,5 +233,19 @@
   "inst.prog.case.readFirst": "Сначала выбери файл.",
   "inst.prog.case.have": "У тебя есть:",
   "inst.prog.case.another": "Импортировать другой",
-  "inst.prog.regs.whenFull": "Когда мест нет: {policy}"
+  "inst.prog.regs.whenFull": "Когда мест нет: {policy}",
+  "inst.prog.term": "Семестр",
+  "inst.prog.termTitle": "{title} · {term}",
+  "inst.prog.regs.reason": "Причина",
+  "inst.prog.regs.reasonTip": "Студент увидит это вместе с ответом, и причина останется в заявке.",
+  "inst.prog.regs.reasonNeeded": "Напиши, почему отклоняешь.",
+  "inst.prog.regs.declineLead": "Отклонить заявку: {name}? Это нельзя отменить.",
+  "inst.prog.regs.declineGo": "Отклонить",
+  "inst.prog.regs.keep": "Оставить в очереди",
+  "inst.prog.register.dropAsk": "Отказаться от курса {course}?",
+  "inst.prog.register.dropLost": "Группа заполнена: твоё место перейдёт следующему в очереди, и вернуть его может не получиться.",
+  "inst.prog.register.dropBack": "Ты сможешь записаться снова, пока запись открыта, если место ещё будет свободно.",
+  "inst.prog.register.dropGo": "Отказаться",
+  "inst.prog.register.keep": "Оставить",
+  "inst.prog.register.over": "На {n} ECTS больше лимита: убери что-нибудь"
 }

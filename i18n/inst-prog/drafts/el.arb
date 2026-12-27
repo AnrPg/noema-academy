@@ -202,7 +202,6 @@
   "inst.prog.regs.offered": "Η θέση προσφέρθηκε.",
   "inst.prog.regs.declined": "Το αίτημα απορρίφθηκε.",
   "inst.prog.regs.reasonOffer": "Υπάρχει ελεύθερη θέση σε αυτό το τμήμα.",
-  "inst.prog.regs.reasonDecline": "Η γραμματεία απέρριψε το αίτημα.",
   "inst.prog.regs.promote": "{n, plural, one {Πρόσφερε την ελεύθερη θέση} other {Πρόσφερε τις # ελεύθερες θέσεις}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Δεν περίμενε κανείς.} one {Προσφέρθηκε # θέση.} other {Προσφέρθηκαν # θέσεις.}}",
   "inst.prog.case.file": "Ένα αρχείο CASE 1.1",
@@ -234,5 +233,19 @@
   "inst.prog.case.readFirst": "Διάλεξε πρώτα αρχείο.",
   "inst.prog.case.have": "Έχεις:",
   "inst.prog.case.another": "Εισαγωγή άλλου",
-  "inst.prog.regs.whenFull": "Όταν γεμίσει: {policy}"
+  "inst.prog.regs.whenFull": "Όταν γεμίσει: {policy}",
+  "inst.prog.term": "Εξάμηνο",
+  "inst.prog.termTitle": "{title} · {term}",
+  "inst.prog.regs.reason": "Γιατί",
+  "inst.prog.regs.reasonTip": "Ο φοιτητής το διαβάζει μαζί με την απάντηση, και μένει στο αίτημα.",
+  "inst.prog.regs.reasonNeeded": "Γράψε γιατί το απορρίπτεις.",
+  "inst.prog.regs.declineLead": "Απόρριψη του αιτήματος: {name}; Δεν αναιρείται.",
+  "inst.prog.regs.declineGo": "Απόρριψη",
+  "inst.prog.regs.keep": "Να περιμένει",
+  "inst.prog.register.dropAsk": "Αποχώρηση από το {course};",
+  "inst.prog.register.dropLost": "Το τμήμα είναι γεμάτο: η θέση σου πάει στον επόμενο στη σειρά και ίσως δεν την ξαναπάρεις.",
+  "inst.prog.register.dropBack": "Μπορείς να ξαναδηλώσεις όσο είναι ανοιχτές οι δηλώσεις, αν υπάρχει ακόμη ελεύθερη θέση.",
+  "inst.prog.register.dropGo": "Αποχώρηση",
+  "inst.prog.register.keep": "Το κρατάω",
+  "inst.prog.register.over": "{n} ECTS πάνω από το όριο: αφαίρεσε κάποια"
 }

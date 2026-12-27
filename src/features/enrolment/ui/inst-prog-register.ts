@@ -9,7 +9,17 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { EnrolCheckEligibilityOutput, EnrolGetHistoryOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad, instEmpty } from '../../../ui/screens/inst/kit.ts';
-import { clash, loadCatalogue, missingFor, ProgScreen, standingOf, WEEKDAYS, type Catalogue, type Section } from './inst-prog-kit.ts';
+import {
+  activeInTerm,
+  clash,
+  loadCatalogue,
+  missingFor,
+  ProgScreen,
+  standingOf,
+  WEEKDAYS,
+  type Catalogue,
+  type Section,
+} from './inst-prog-kit.ts';
 
 type Check = EnrolCheckEligibilityOutput;
 type Enrolment = EnrolGetHistoryOutput['enrolments'][number];
@@ -21,6 +31,8 @@ export class ProgRegister extends ProgScreen {
   #basket = new Set<string>();
   #checks = new Map<string, Check | { readonly error: string }>();
   #cmd = new InstCommand(this);
+  /** the enrolment whose Drop is open: what it means said first (review 1 S2-10) */
+  #dropping: string | null = null;
   #data = new InstLoad(this, async ctx => {
     const [cat, history] = await Promise.all([
       loadCatalogue(ctx),
@@ -65,20 +77,28 @@ export class ProgRegister extends ProgScreen {
     this.requestUpdate();
   }
 
+  /**
+   * sends the basket one section at a time, each only as long as the server still allows it: after each one taken, the
+   * rest is checked again against it (the term's credits, the timetable), so two sections fine alone but too many
+   * together never both go (review 1 S2-11); a refused one stays in the basket with its reasons
+   */
   async #register(): Promise<void> {
     const c = this.ctx;
     if (!c) return;
-    // only what the checks allow: a refused course stays in the basket with its reasons
-    const ids = [...this.#basket].filter(id => {
+    const allowed = (id: string): boolean => {
       const r = this.#checks.get(id);
       return !!r && !('error' in r) && r.outcome !== 'refuse';
-    });
+    };
     let done = 0,
-      waiting = 0;
-    for (const classId of ids) {
+      waiting = 0,
+      first = true;
+    for (const classId of [...this.#basket]) {
+      if (!first) await this.#check(classId);
+      if (!allowed(classId)) continue;
       const input = { tenantId: c.tenant.id, classId };
       const r = await this.#cmd.run('register', input, key => c.ops.enrolEnrolInSection(input, { idempotencyKey: key }), this.explain);
       if (!r) break;
+      first = false;
       this.#basket.delete(classId);
       this.#checks.delete(classId);
       if (r.status === 'waitlisted') waiting++;
@@ -86,7 +106,7 @@ export class ProgRegister extends ProgScreen {
     }
     if (done || waiting) c.toast(this.p('register.done', { n: done, waiting }));
     await this.#data.reload();
-    // what is left is checked again against the courses just taken (the term's credits, the timetable)
+    // what is left is checked again against the courses just taken
     for (const id of this.#basket) void this.#check(id);
   }
 
@@ -96,6 +116,7 @@ export class ProgRegister extends ProgScreen {
     const input = { tenantId: c.tenant.id, enrolmentId: e.id, revision: e.revision };
     const r = await this.#cmd.run('drop', input, key => c.ops.enrolDropSection(input, { idempotencyKey: key }), this.explain);
     if (r) {
+      this.#dropping = null;
       c.toast(this.p('register.dropped'));
       void this.#data.reload();
     }
@@ -163,6 +184,7 @@ export class ProgRegister extends ProgScreen {
     const first = [...this.#checks.values()].find((x): x is Check => !('error' in x));
     const now = first?.termEcts ?? this.#termEcts(cat);
     const limit = first?.termLimit ?? 0;
+    const over = limit ? now + adding - limit : 0;
     const clashes = items.filter(a => items.some(b => clash(a, b)));
     const refused = items.filter(s => {
       const r = this.#checks.get(s.classId);
@@ -170,8 +192,12 @@ export class ProgRegister extends ProgScreen {
     });
     return html`<section class="ia-card ia-list pg-basket" aria-labelledby="pg-basket-h">
       <h2 id="pg-basket-h" class="ia-row">${icon('bookmark')}<span>${this.p('register.basket', { n: items.length })}</span></h2>
-      <p class="ia-muted" role="status">
-        ${limit ? this.p('register.ectsOf', { now: this.i18n.format.number(now), adding: this.i18n.format.number(adding), limit: this.i18n.format.number(limit) }) : this.p('register.ects', { now: this.i18n.format.number(now), adding: this.i18n.format.number(adding) })}
+      <p class=${over > 0 ? 'ia-row pg-over' : 'ia-muted'} role="status" data-over=${over > 0 ? 'true' : 'false'}>
+        ${over > 0 ? icon('alert') : nothing}<span
+          >${limit ? this.p('register.ectsOf', { now: this.i18n.format.number(now), adding: this.i18n.format.number(adding), limit: this.i18n.format.number(limit) }) : this.p('register.ects', { now: this.i18n.format.number(now), adding: this.i18n.format.number(adding) })}${
+            over > 0 ? ' · ' + this.p('register.over', { n: this.i18n.format.number(over) }) : ''
+          }</span
+        >
       </p>
       ${
         items.length
@@ -217,12 +243,12 @@ export class ProgRegister extends ProgScreen {
   }
 
   #termEcts(cat: Catalogue): number {
-    return (cat.progress?.courses ?? []).filter(c => c.state === 'active').reduce((n, c) => n + c.ects, 0);
+    return activeInTerm(cat).reduce((n, c) => n + c.ects, 0);
   }
 
   /** the term's courses, with Drop while it lasts */
   #registered(cat: Catalogue, history: readonly Enrolment[]): TemplateResult {
-    const active = (cat.progress?.courses ?? []).filter(c => c.state === 'active');
+    const active = activeInTerm(cat);
     if (!active.length && !cat.waiting.length) return html``;
     return html`<section class="pg-group pg-mine">
       <h2>${this.p('register.mine')}</h2>
@@ -233,18 +259,23 @@ export class ProgRegister extends ProgScreen {
           return html`<li class="ia-item pg-split" data-registered=${c.code}>
             <span class="ia-row"><b>${c.code} · ${course?.title ?? ''}</b><span class="ia-muted">${this.ects(c.ects)}</span></span>
             ${
-              e
-                ? html`<button
-                    type="button"
-                    class="ia-btn pg-drop"
-                    ?disabled=${!!this.#cmd.busy}
-                    @click=${() => {
-                      void this.#drop(e);
-                    }}
-                  >
-                    ${icon('minus')}<span>${this.p('register.drop')}</span>
-                  </button>`
-                : nothing
+              e && this.#dropping === e.id
+                ? this.#dropConfirm(cat, e, `${c.code} · ${course?.title ?? ''}`, c.classId)
+                : e
+                  ? html`<button
+                      type="button"
+                      class="ia-btn pg-drop"
+                      ?disabled=${!!this.#cmd.busy}
+                      @click=${() => {
+                        this.#dropping = e.id;
+                        this.#cmd.clear();
+                        this.requestUpdate();
+                        void this.updateComplete.then(() => this.querySelector<HTMLElement>('.pg-drop-go')?.focus());
+                      }}
+                    >
+                      ${icon('minus')}<span>${this.p('register.drop')}</span>
+                    </button>`
+                  : nothing
             }
           </li>`;
         })}
@@ -262,8 +293,40 @@ export class ProgRegister extends ProgScreen {
     </section>`;
   }
 
+  /** Drop, asked first: the course named, and whether the place is lost (a full section's goes to the next in line) */
+  #dropConfirm(cat: Catalogue, e: Enrolment, name: string, classId: string): TemplateResult {
+    const s = cat.sections.find(x => x.classId === classId);
+    const lost = !s || s.free === 0 || (s.waiting ?? 0) > 0;
+    return html`<div class="ia-card ia-list pg-drop-confirm" role="group" aria-labelledby=${'pg-drop-' + e.id}>
+      <p class="ia-row" id=${'pg-drop-' + e.id}>${icon('alert')}<b>${this.p('register.dropAsk', { course: name })}</b></p>
+      <p class="ia-muted">${this.p(lost ? 'register.dropLost' : 'register.dropBack')}</p>
+      <span class="ia-actions">
+        <button
+          type="button"
+          class="ia-btn pg-drop-go"
+          ?disabled=${!!this.#cmd.busy}
+          @click=${() => {
+            void this.#drop(e);
+          }}
+        >
+          ${icon('minus')}<span>${this.p('register.dropGo')}</span>
+        </button>
+        <button
+          type="button"
+          class="ia-btn pg-drop-keep"
+          @click=${() => {
+            this.#dropping = null;
+            this.requestUpdate();
+          }}
+        >
+          <span>${this.p('register.keep')}</span>
+        </button>
+      </span>
+    </div>`;
+  }
+
   #week(cat: Catalogue): TemplateResult {
-    const mineIds = new Set((cat.progress?.courses ?? []).filter(c => c.state === 'active').map(c => c.classId));
+    const mineIds = new Set(activeInTerm(cat).map(c => c.classId));
     const offered = this.#offered(cat);
     const shown = cat.sections.filter(s => mineIds.has(s.classId) || offered.includes(s));
     const chosen = shown.filter(s => mineIds.has(s.classId) || this.#basket.has(s.classId));
@@ -402,7 +465,7 @@ export class ProgRegister extends ProgScreen {
     const c = this.ctx;
     if (!c) return html``;
     return html`<section class="ia-page ia-prog pg-register">
-      <div class="ia-head"><h1>${this.p('register.title')}</h1></div>
+      ${this.termHead(this.p('register.title'), 'prog.register', this.#data.value?.cat)}
       ${this.#data.render(this.i18n, ({ cat, history }) => {
         if (!cat.progress?.programmes.length) return instEmpty(this.p('mine.none'));
         return html`${this.#registered(cat, history)}

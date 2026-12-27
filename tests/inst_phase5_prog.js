@@ -268,8 +268,43 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fits(page, 'registrations, problems', 'prog-regs-problems');
       ok(await view(page, re, 'queue', '[data-request]'), 'the requests queue');
       await fits(page, 'registrations, queue', 'prog-regs-queue');
-      await page.click(`${re} [data-request] button:has-text("Decline")`);
+      // Decline asks why first, in the office's own words (review 1 S2-10)
+      await page.click(`${re} [data-request] .pg-decline`);
+      ok(await until(page, s => !!document.querySelector(s), `${re} .pg-decline-form textarea`), 'Decline asks why first');
+      ok(!!(await page.$(`${re} [data-request]`)), 'nothing declined yet');
+      await page.fill(`${re} .pg-decline-form textarea`, 'Linear Algebra is full this term; try the autumn.');
+      await page.click(`${re} .pg-decline-go`);
       ok(await until(page, s => !document.querySelector(s), `${re} [data-request]`), 'declined: the queue is empty');
+      const declined = (await fake.client(U.DEMO_UNI.registrar).enrolListApplications({ tenantId: T })).applications.find(
+        a => a.applicantId === dan && a.status === 'declined',
+      );
+      ok(declined?.reason === 'Linear Algebra is full this term; try the autumn.', 'the server keeps the office’s own reason');
+      // two terms: the one registered for by default, the one that ended a click away (review 1 S2-02)
+      await page.click(`${re} [data-view="fill"]`);
+      ok(/Registrations · Spring 2027/.test(await text(page, `${re} h1`)), 'the heading names the term registered for');
+      await page.selectOption(`${re} #pg-term`, uni.terms.autumn);
+      ok(await until(page, s => /Autumn 2026/.test(document.querySelector(s)?.textContent || ''), `${re} h1`), 'another term: Autumn 2026');
+      ok(await until(page, s => document.querySelectorAll(s).length === 3, `${re} [data-fill]`), 'only its three sections');
+      ok((await page.evaluate(() => location.hash)).includes(`term=${uni.terms.autumn}`), 'the address keeps the term');
+      const ce = 'noema-inst-prog-catalogue';
+      ok(await go(page, '#/inst/prog/catalogue', `${ce} [data-course]`), 'the catalogue');
+      ok(/Spring 2027/.test(await text(page, `${ce} h1`)), 'the catalogue’s term: Spring 2027');
+      await page.click(`${ce} .pg-filters summary`);
+      await page.click(`${ce} [data-chip="offered"]`);
+      ok(await until(page, s => document.querySelectorAll(s).length === 7, `${ce} [data-course]`), 'offered in Spring 2027: seven courses');
+      await page.selectOption(`${ce} #pg-term`, uni.terms.autumn);
+      ok(
+        await until(
+          page,
+          s =>
+            [...document.querySelectorAll(s)]
+              .map(e => e.dataset.course)
+              .sort()
+              .join() === 'MAT101,PHY101,PHY390',
+          `${ce} [data-course]`,
+        ),
+        'offered in Autumn 2026: its three courses only',
+      );
       await ctx.close();
     }
 
@@ -287,6 +322,11 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const ge = 'noema-inst-prog-register';
       ok(await go(page, '#/inst/prog/register', `${ge} [data-add]`), 'registering: the sections open');
       ok(!!(await page.$(`${ge} [data-registered="PHY201"]`)), 'my course this term listed (PHY201)');
+      ok(/Spring 2027/.test(await text(page, `${ge} h1`)), 'the term registered for, named');
+      ok(
+        !(await page.$$eval(`${ge} [data-add]`, (l, a) => l.some(e => a.includes(e.dataset.add)), Object.values(uni.autumn))),
+        'no section of the term that ended can be added',
+      );
       await page.click(`${ge} [data-add="${uni.sections.MAT201}"]`);
       await page.click(`${ge} [data-add="${uni.sections.MAT310}"]`);
       ok(
@@ -307,6 +347,45 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const regs = await fake.client(U.DEMO_UNI.registrar).enrolListRegistrations({ tenantId: T });
       const mine = regs.learners.find(l => l.personId === ana);
       ok(!!mine && mine.sections.some(x => x.classId === uni.sections.MAT201), 'the server: Ana is in Linear Algebra');
+      // two sections fine alone but too many together (the term's limit lowered to 20 ECTS): the basket says so, and
+      // Register sends the first and keeps the second with its reason (review 1 S2-11)
+      const office = fake.client(U.DEMO_UNI.registrar);
+      const bsc = (await office.enrolListProgrammes({ tenantId: T })).programmes.find(x => x.code === 'BSC-PHY');
+      await office.enrolDefineProgramme({
+        tenantId: T,
+        programmeId: bsc.id,
+        revision: bsc.revision,
+        code: bsc.code,
+        name: bsc.name,
+        ects: bsc.ects,
+        maxTermEcts: 20,
+        courses: bsc.courses,
+        groups: bsc.groups,
+        ...(bsc.unitId ? { unitId: bsc.unitId } : {}),
+      });
+      await page.click(`${ge} [data-add="${uni.sections.PHY102}"]`);
+      await page.click(`${ge} [data-add="${uni.sections.PHY390}"]`);
+      ok(
+        await until(
+          page,
+          ([a, b]) => !!document.querySelector(a + ' [data-outcome="enrol"]') && !!document.querySelector(b + ' [data-outcome="enrol"]'),
+          [`${ge} [data-basket="${uni.sections.PHY102}"]`, `${ge} [data-basket="${uni.sections.PHY390}"]`],
+        ),
+        'each alone may be taken',
+      );
+      ok(!!(await page.$(`${ge} .pg-basket [data-over="true"]`)), 'together over the limit: the basket says how much');
+      await page.click(`${ge} .pg-basket .ia-actions button.pg-register`);
+      ok(await until(page, s => !!document.querySelector(s), `${ge} [data-registered="PHY102"]`), 'the first registered');
+      ok(
+        await until(page, s => !!document.querySelector(s), `${ge} [data-basket="${uni.sections.PHY390}"] [data-outcome="refuse"]`),
+        'the second checked again and kept in the basket, refused',
+      );
+      // Drop asks first, and says whether the place is lost (review 1 S2-10)
+      await page.click(`${ge} [data-registered="PHY102"] .pg-drop`);
+      ok(await until(page, s => !!document.querySelector(s), `${ge} .pg-drop-confirm`), 'Drop asks first');
+      ok(/Drop PHY102 · Waves and Optics\?/.test(await text(page, `${ge} .pg-drop-confirm`)), 'naming the course');
+      await page.click(`${ge} .pg-drop-go`);
+      ok(await until(page, s => !document.querySelector(s), `${ge} [data-registered="PHY102"]`), 'dropped');
       ok(await view(page, ge, 'week', '.pg-week [data-day]'), 'build your week');
       await fits(page, 'registering, week', 'prog-register-week');
       ok(await view(page, ge, 'guided', '.pg-steps'), 'guided steps');

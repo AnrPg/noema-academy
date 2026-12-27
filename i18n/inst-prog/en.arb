@@ -808,10 +808,6 @@
   "@inst.prog.regs.reasonOffer": {
     "description": "The reason kept with an offer"
   },
-  "inst.prog.regs.reasonDecline": "The registrations office declined the request.",
-  "@inst.prog.regs.reasonDecline": {
-    "description": "The reason kept with a decline"
-  },
   "inst.prog.regs.promote": "{n, plural, one {Offer the free place} other {Offer the # free places}}",
   "@inst.prog.regs.promote": {
     "description": "Button: offer free places to the first on the waitlist"
@@ -939,5 +935,61 @@
   "inst.prog.regs.whenFull": "When full: {policy}",
   "@inst.prog.regs.whenFull": {
     "description": "A full section’s policy (Waitlist, Refuse, Take more)"
+  },
+  "inst.prog.term": "Term",
+  "@inst.prog.term": {
+    "description": "Label of the picker of the term whose sections a page shows (catalogue, registering, registrations)"
+  },
+  "inst.prog.termTitle": "{title} · {term}",
+  "@inst.prog.termTitle": {
+    "description": "A page's heading with the term it shows: {title} the page's name, {term} the term's name (e.g. Course catalogue · Spring 2027)"
+  },
+  "inst.prog.regs.reason": "Why",
+  "@inst.prog.regs.reason": {
+    "description": "Label of the field where the office says why it declines a registration request"
+  },
+  "inst.prog.regs.reasonTip": "The student reads it with the answer, and it stays on the request.",
+  "@inst.prog.regs.reasonTip": {
+    "description": "Tooltip of the reason field: who reads the reason"
+  },
+  "inst.prog.regs.reasonNeeded": "Say why you decline.",
+  "@inst.prog.regs.reasonNeeded": {
+    "description": "Error: the office pressed Decline without saying why"
+  },
+  "inst.prog.regs.declineLead": "Decline {name}’s request? It cannot be undone.",
+  "@inst.prog.regs.declineLead": {
+    "description": "Shown when the office opens Decline on a registration request: {name} the student. Declining cannot be undone."
+  },
+  "inst.prog.regs.declineGo": "Decline",
+  "@inst.prog.regs.declineGo": {
+    "description": "Button: decline the request, with the reason given"
+  },
+  "inst.prog.regs.keep": "Keep waiting",
+  "@inst.prog.regs.keep": {
+    "description": "Button: close the Decline form and keep the request waiting"
+  },
+  "inst.prog.register.dropAsk": "Drop {course}?",
+  "@inst.prog.register.dropAsk": {
+    "description": "Asked before a student drops a course: {course} its code and title"
+  },
+  "inst.prog.register.dropLost": "The section is full: your place goes to the next in line, and you may not get it back.",
+  "@inst.prog.register.dropLost": {
+    "description": "Under the question before dropping a course in a full section (or one with a waiting list)"
+  },
+  "inst.prog.register.dropBack": "You can register again while registration is open, if a place is still free.",
+  "@inst.prog.register.dropBack": {
+    "description": "Under the question before dropping a course in a section with free places"
+  },
+  "inst.prog.register.dropGo": "Drop it",
+  "@inst.prog.register.dropGo": {
+    "description": "Button: drop the course, after the question"
+  },
+  "inst.prog.register.keep": "Keep it",
+  "@inst.prog.register.keep": {
+    "description": "Button: keep the course (do not drop it)"
+  },
+  "inst.prog.register.over": "{n} ECTS over: remove some",
+  "@inst.prog.register.over": {
+    "description": "In the basket, after the ECTS line, when the term's courses plus the basket pass the limit: {n} ECTS to remove"
   }
 }

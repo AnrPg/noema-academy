@@ -202,7 +202,6 @@
   "inst.prog.regs.offered": "Place proposée.",
   "inst.prog.regs.declined": "Demande refusée.",
   "inst.prog.regs.reasonOffer": "Une place est libre dans cette section.",
-  "inst.prog.regs.reasonDecline": "Le service des inscriptions a refusé la demande.",
   "inst.prog.regs.promote": "{n, plural, one {Proposer la place libre} many {Proposer les # places libres} other {Proposer les # places libres}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Personne n’attendait.} one {# place proposée.} many {# places proposées.} other {# places proposées.}}",
   "inst.prog.case.file": "Un fichier CASE 1.1",
@@ -234,5 +233,19 @@
   "inst.prog.case.readFirst": "Choisis d’abord un fichier.",
   "inst.prog.case.have": "Tu as :",
   "inst.prog.case.another": "En importer un autre",
-  "inst.prog.regs.whenFull": "Quand c’est complet : {policy}"
+  "inst.prog.regs.whenFull": "Quand c’est complet : {policy}",
+  "inst.prog.term": "Semestre",
+  "inst.prog.termTitle": "{title} · {term}",
+  "inst.prog.regs.reason": "Pourquoi",
+  "inst.prog.regs.reasonTip": "L’étudiant le lit avec la réponse, et il reste sur la demande.",
+  "inst.prog.regs.reasonNeeded": "Dis pourquoi tu refuses.",
+  "inst.prog.regs.declineLead": "Refuser la demande de {name} ? C’est définitif.",
+  "inst.prog.regs.declineGo": "Refuser",
+  "inst.prog.regs.keep": "Laisser en attente",
+  "inst.prog.register.dropAsk": "Quitter {course} ?",
+  "inst.prog.register.dropLost": "La section est complète : ta place passe au suivant sur la liste, et tu ne la retrouveras peut-être pas.",
+  "inst.prog.register.dropBack": "Tu peux te réinscrire tant que les inscriptions sont ouvertes, s’il reste une place.",
+  "inst.prog.register.dropGo": "Quitter",
+  "inst.prog.register.keep": "Le garder",
+  "inst.prog.register.over": "{n} ECTS de trop : retire-en"
 }

@@ -370,7 +370,7 @@ export class ProgCatalogue extends ProgScreen {
     const c = this.ctx;
     if (!c) return html``;
     return html`<section class="ia-page ia-prog pg-catalogue">
-      <div class="ia-head"><h1>${this.p('catalogue.title')}</h1></div>
+      ${this.termHead(this.p('catalogue.title'), 'prog.catalogue', this.#data.value)}
       ${this.#data.render(this.i18n, cat => {
         const prog = this.#programme(cat);
         const rows = this.#sorted(this.#filter(cat, prog, this.#rows(cat, prog)));
