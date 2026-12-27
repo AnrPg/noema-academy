@@ -242,12 +242,14 @@ export const EXPORT_PARTS = [
   'tdev_rehearsals',
   'tdev_simulations',
   // C18/C10 the teacher's progress and community (TD1-SIM, docs/adr/100): their study entries, progress records (with their
-  // history) and head, badges, the observations they asked for or made, their memberships of practice groups
+  // history) and head, badges, the observations they asked for or made, the practice groups they started (erasure
+  // anonymises their creator) and their memberships of practice groups
   'tdev_studies',
   'tdev_progress',
   'tdev_progress_heads',
   'tdev_badges',
   'tdev_observations',
+  'tdev_practice_groups',
   'tdev_group_members',
   // C5 a teacher's predictions (LX-PED)
   'class_predictions',

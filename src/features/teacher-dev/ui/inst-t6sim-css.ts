@@ -7,36 +7,6 @@
 import { css } from 'lit';
 
 export const T6SIM_CSS = css`
-  /* the View control */
-  .ia-training .t6-views {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  .ia-training .t6-views .ia-muted {
-    font-size: 0.85rem;
-  }
-  .ia-training .t6-view {
-    display: inline-flex;
-    font: inherit;
-    cursor: pointer;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid var(--ia-line);
-    border-radius: 999px;
-    background: var(--ia-paper);
-    color: var(--ia-ink);
-    text-decoration: none;
-    font-size: 0.92rem;
-  }
-  .ia-training .t6-view[aria-pressed='true'] {
-    border-color: var(--ia-acc);
-    background: var(--ia-soft);
-    color: var(--ia-acc);
-    font-weight: 600;
-  }
   /* tabs */
   .ia-training .t6-tabset {
     display: grid;
@@ -64,7 +34,6 @@ export const T6SIM_CSS = css`
     color: var(--ia-acc);
     font-weight: 600;
   }
-  .ia-training .t6-view:focus-visible,
   .ia-training .t6-tabs [role='tab']:focus-visible,
   .ia-training .t6-panel:focus-visible,
   .ia-training .t6-seat:focus-visible,

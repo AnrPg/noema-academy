@@ -8,8 +8,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, before, describe, test } from 'node:test';
 import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
+import { TEACH_SCREENS } from '../features/planning/ui/inst.ts';
 import { answerOf, notesEvidence, readDraft, keepDraft, forgetDraft, EMPTY_DRAFT } from '../features/teacher-dev/ui/inst-peers-kit.ts';
 import { notificationLink } from '../features/communication/domain/links.ts';
+import { trainingErrorText } from '../features/teacher-dev/ui/inst-base.ts';
+import { notificationMail, type Catalogs } from '../features/communication/application/deliver.ts';
+import { OBSERVATION_EVENTS } from '../contracts/notify.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instCatalogs, instServices, mountInstScreen, until, INST_LOCALES } from './inst-test-kit.ts';
 
@@ -90,7 +94,7 @@ describe('the screens', () => {
     const school = demo.school.id;
     // the teacher asks the owner, found by name ("Someone else": they share no group)
     const ask = await mountInstScreen('training.observe-ask', await fake.context(DEMO.teacher, school), instServices('en'));
-    await until(() => ask.querySelector('.pr-views'));
+    await until(() => ask.querySelector('.it-views'));
     assert.match(text(ask), /Only you and the observer/);
     assert.equal(ask.querySelector('[data-view="form"]')?.getAttribute('aria-pressed'), 'true', 'One form is the default');
     assert.ok((ask.querySelector('.pr-send') as HTMLButtonElement).disabled, 'nobody chosen: nothing to send');
@@ -196,5 +200,167 @@ describe('the screens', () => {
     const keys = Object.keys(cats['en'] ?? {}).filter(k => k.startsWith('inst.tdev.t6peer.'));
     assert.ok(keys.length > 80);
     for (const l of INST_LOCALES) for (const k of keys) assert.ok(cats[l]?.[k], `${l}: ${k}`);
+  });
+});
+
+describe('progress records (docs/adr/100)', () => {
+  test('a second read with no new source adds no record, though the stored values come back in jsonb’s key order', async () => {
+    // the memory adapter gives stored jsonb values back in PostgreSQL's key order, as the database does (review R1-02)
+    const ops = fake.client(DEMO.teacher);
+    const tenantId = demo.school.id;
+    await ops.tdevRecordStudy({ tenantId, unit: 'wait-time', kind: 'learned' });
+    const first = await ops.tdevGetProgress({ tenantId });
+    const again = await ops.tdevGetProgress({ tenantId });
+    await ops.tdevGetProgress({ tenantId });
+    assert.equal(again.refreshedAt, first.refreshedAt, 'the head’s stamp compares equal: nothing folded again');
+    assert.equal(again.overall.recordId, first.overall.recordId);
+    const history = (await ops.tdevGetProgress({ tenantId, unit: 'wait-time' })).history ?? [];
+    assert.equal(history.length, 1, 'one record for the unit, not one per read');
+    // a review is new data: one more record, the earlier one kept as history
+    await ops.tdevRecordStudy({ tenantId, unit: 'wait-time', kind: 'reviewed' });
+    assert.equal(((await ops.tdevGetProgress({ tenantId, unit: 'wait-time' })).history ?? []).length, 2);
+  });
+});
+
+describe('asking for an observation with a lesson plan (docs/adr/100)', () => {
+  const refusedFor = (rule: string) => (e: unknown) => (e as { params?: { rule?: string } }).params?.rule === rule;
+  test('one’s own plan or one of a class one teaches, never a discarded one, of the lesson’s class', async () => {
+    const tenantId = demo.school.id;
+    const t = fake.client(DEMO.teacher);
+    const ask = { tenantId, observerId: DEMO.owner, kind: 'peer' as const };
+    // a manager reads every plan of the tenant, but is observed only with their own or one of a class they teach
+    const theirs = await t.planCreateLessonPlan({ tenantId, title: 'The teacher’s plan', minutes: 30 });
+    await assert.rejects(
+      fake.client(DEMO.owner).tdevRequestObservation({ ...ask, observerId: DEMO.teacher, planId: theirs.id }),
+      refusedFor('not_your_plan'),
+    );
+    const discarded = await t.planCreateLessonPlan({ tenantId, title: 'Discarded', minutes: 30 });
+    await t.planDiscardDraft({ tenantId, planId: discarded.id, revision: discarded.revision });
+    await assert.rejects(t.tdevRequestObservation({ ...ask, planId: discarded.id }), refusedFor('discarded'));
+    const other = await t.classCreateSpace({ tenantId, title: 'Physics C' });
+    const elsewhere = await t.planCreateLessonPlan({ tenantId, classId: other.id, title: 'Other class', minutes: 30 });
+    const lessonAt = new Date(Date.UTC(2027, 0, 11, 9)).toISOString();
+    await assert.rejects(
+      t.tdevRequestObservation({ ...ask, classId: demo.classId, lessonAt, planId: elsewhere.id }),
+      refusedFor('plan_class'),
+    );
+    const mine = await t.planCreateLessonPlan({ tenantId, classId: demo.classId, title: 'Mine', minutes: 30 });
+    const o = await t.tdevRequestObservation({ ...ask, classId: demo.classId, lessonAt, planId: mine.id });
+    assert.equal(o.planTitle, 'Mine');
+  });
+});
+
+describe('the words of a refused request (review R1-03)', () => {
+  test('a rule of training in training’s words, in five languages; any other error in the app’s', async () => {
+    const refusal = { code: 'input.constraint', params: { rule: 'rubric_changed' } };
+    for (const l of INST_LOCALES) {
+      const i18n = instServices(l).i18n;
+      assert.equal(trainingErrorText(i18n, refusal), i18n.t('inst.tdev.problem.rubric_changed'), l);
+      assert.notEqual(trainingErrorText(i18n, refusal), i18n.t('inst.err.input.constraint'), l);
+    }
+    const en = instServices('en').i18n;
+    assert.match(trainingErrorText(en, { code: 'input.constraint', params: { rule: 'plan_class' } }), /another class/);
+    assert.equal(trainingErrorText(en, { code: 'input.constraint', params: { rule: 'nope' } }), en.t('inst.err.input.constraint'));
+    // the refusal as the server sends it, through the screen
+    const tenantId = demo.school.id;
+    const t = fake.client(DEMO.teacher);
+    const err = await t.tdevRequestObservation({ tenantId, observerId: DEMO.teacher, kind: 'peer' }).catch((e: unknown) => e);
+    assert.equal(trainingErrorText(en, err), en.t('inst.tdev.problem.self'));
+  });
+});
+
+describe('the notification of an observation says what happened (review R1-13)', () => {
+  const email = (): Catalogs => {
+    const read = (f: string): Record<string, string> =>
+      Object.fromEntries(
+        Object.entries(
+          JSON.parse(readFileSync(new URL(`../../i18n/email/${f}`, import.meta.url), 'utf8')) as Record<string, string>,
+        ).filter(([k]) => !k.startsWith('@')),
+      );
+    return Object.fromEntries(
+      ['en', 'el', 'ru', 'de', 'fr', 'zh-Hans', 'zh-Hant'].map(l => [l, read(l === 'en' ? 'en.arb' : `drafts/${l}.arb`)]),
+    );
+  };
+  test('asked, answered or declined: its own words in the list and the e-mail, in every language; ids only', async () => {
+    const tenantId = demo.school.id;
+    const o = await fake.client(DEMO.teacher).tdevRequestObservation({ tenantId, observerId: DEMO.owner, kind: 'peer' });
+    const told = (await fake.client(DEMO.owner).commGetNotifications({})).notifications.find(
+      n => n.kind === 'tdev.observation' && n.params['observationId'] === o.id,
+    );
+    assert.deepEqual(told?.params, { observationId: o.id, event: 'requested' }, 'the event and the id, nothing else');
+    await fake.client(DEMO.owner).tdevSubmitObservation({ tenantId, observationId: o.id, decline: true, expectedRevision: o.revision });
+    const back = (await fake.client(DEMO.teacher).commGetNotifications({})).notifications.find(
+      n => n.kind === 'tdev.observation' && n.params['observationId'] === o.id,
+    );
+    assert.equal(back?.params['event'], 'declined');
+    const cats = email();
+    for (const l of ['en', 'el', 'ru', 'de', 'fr', 'zh-Hans', 'zh-Hant']) {
+      const mails = OBSERVATION_EVENTS.map(event =>
+        notificationMail(
+          cats,
+          {
+            notificationId: 'nt_abcdef1',
+            channel: 'email',
+            personId: 'p',
+            tenantId,
+            kind: 'tdev.observation',
+            params: { observationId: o.id, event },
+            attempts: 0,
+            locale: l,
+            email: 'p@example.org',
+          } as never,
+          'https://app.example.org',
+        ),
+      );
+      assert.equal(new Set(mails.map(m => m.subject)).size, 3, `${l}: three subjects`);
+      assert.equal(new Set(mails.map(m => m.text)).size, 3, `${l}: three bodies`);
+      for (const m of mails) assert.doesNotMatch(m.subject + m.text, /[{}]/, `${l}: no placeholder left`);
+    }
+    for (const l of INST_LOCALES) {
+      const i18n = instServices(l).i18n;
+      const titles = OBSERVATION_EVENTS.map(event => i18n.t('inst.notify.kind.tdev.observation.title', { event }));
+      assert.equal(new Set(titles).size, 3, `${l}: three titles`);
+      for (const x of titles) assert.doesNotMatch(x, /[{}]/);
+    }
+  });
+});
+
+describe('the plan’s “Ask for an observation” (review R1-14)', () => {
+  test('whoever opens a plan may open the training screen that asks for an observation', () => {
+    const plan = TEACH_SCREENS.find(s => s.id === 'teach.plan');
+    const ask = TRAINING_SCREENS.find(s => s.id === 'training.observe-ask');
+    assert.ok(plan && ask);
+    for (const r of plan.roles) assert.ok(ask.roles.includes(r), r);
+    assert.equal(ask.kinds, undefined, 'for every kind of tenant');
+  });
+
+  test('offered where training is on; hidden once the tenant switches it off', async () => {
+    const tenantId = demo.school.id;
+    const plan = await fake.client(DEMO.teacher).planCreateLessonPlan({ tenantId, classId: demo.classId, title: 'Observed', minutes: 30 });
+    const open = async (who: string = DEMO.teacher) => {
+      const el = await mountInstScreen(
+        'teach.plan',
+        await fake.context(who, tenantId, { params: { planId: plan.id } }),
+        instServices('en'),
+      );
+      await until(() => el.querySelector('.ia-menu-w'));
+      await settle();
+      return el;
+    };
+    const on = await open();
+    assert.ok(on.querySelector('.lp-mobserve'), 'training on: the entry is there');
+    on.remove();
+    // the owner reads the teacher's plan but neither made it nor teaches its class: the server would refuse (review R2-02)
+    const other = await open(DEMO.owner);
+    assert.equal(other.querySelector('.lp-mobserve'), null, 'another person’s plan: no entry that leads to a refusal');
+    other.remove();
+    await fake.client(DEMO.owner).orgSetFeature({ tenantId, feature: 'tdev', enabled: false });
+    try {
+      const off = await open();
+      assert.equal(off.querySelector('.lp-mobserve'), null, 'training off: no entry that leads to a refusal');
+      off.remove();
+    } finally {
+      await fake.client(DEMO.owner).orgSetFeature({ tenantId, feature: 'tdev', enabled: true });
+    }
   });
 });

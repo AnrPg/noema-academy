@@ -171,3 +171,6 @@ paths `teaching/training/…`, the lazy piece `build/inst-training.js`):
   virtual learners (on task, the exit ticket, a unit's recall) are the simulation's, not the teacher's.
 - A view is switched by a small "View" control (the chosen letter first); the address's `view` may open another; no view
   is remembered on the device (no training screen remembers one).
+  Every training screen with views (the simulations', the observations' and the badges') draws the same control and
+  picks its view the same way: one `viewSwitch` and `TrainScreen.viewIn` in src/features/teacher-dev/ui/inst-base.ts
+  (phase-6 review R1-05).

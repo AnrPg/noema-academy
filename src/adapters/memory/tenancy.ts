@@ -30,6 +30,7 @@ import {
 import type { ConsentStore } from '../../ports/consent.ts';
 import {
   ERASURE_CONTEXTS,
+  EXPORT_PARTS,
   RETENTION_CATEGORIES,
   erasedId,
   type ErasureRequest,
@@ -2220,7 +2221,6 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
-        ...exportReflections(db, tenantId, s),
         ...exportTdevCommunity(t, tenantId, s),
         class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
         unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
@@ -2263,10 +2263,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         staff_profiles: rows(t.staffProfiles.values(), x => inT(x) && x.personId === s),
         ...exportExamDiagnoses(t, tenantId, s),
         ...exportProgrammes(db, tenantId, s),
+        ...exportReflections(db, tenantId, s),
         ...exportGraduation(db, tenantId, s),
         ...exportCredentials(db, tenantId, s),
       };
-      return Promise.resolve(out);
+      // the parts in the order of EXPORT_PARTS, as inst.export_parts (028_iam.sql) and the PostgreSQL adapter give them
+      return Promise.resolve(Object.fromEntries(EXPORT_PARTS.map(p => [p, out[p]])) as typeof out);
     },
     subjectRecord(tenantId, subjectId) {
       if (!mayRead(tenantId, subjectId)) return Promise.resolve(null);

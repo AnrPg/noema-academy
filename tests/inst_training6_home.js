@@ -243,7 +243,7 @@ const found = (page, sel, timeout = 20000, state = 'visible') =>
     await go(page, '#/inst/teaching/training/badges');
     ok(await found(page, 'noema-inst-training-badges #it6-earned-h'), 'badges: the shelf by default');
     ok(
-      !!(await page.$('noema-inst-training-badges .it6-views button[data-view="shelf"][aria-pressed="true"]')),
+      !!(await page.$('noema-inst-training-badges .it-views button[data-view="shelf"][aria-pressed="true"]')),
       'the View switch, Shelf chosen',
     );
     ok((await page.$$('noema-inst-training-badges li.it6-next')).length >= 1, 'the next badges, with what is left');
