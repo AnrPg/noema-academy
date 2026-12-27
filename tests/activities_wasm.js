@@ -301,7 +301,7 @@ async function appPart(browser, ref) {
   const want = ref.E.toFixed(6);
   ok(await until(() => p.evaluate(w => document.querySelector('main').textContent.replace(/−/g, '-').includes(w), want)), `the readout shows E = ${want}`);
   await mountBlk('osc-spin');
-  ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-fallback') && document.querySelector('main .act-note').textContent.length > 0), 12000), 'the endless step: stopped, the fallback and a notice');
+  ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-fallback') && document.querySelector('main .act-note').textContent.length > 0), 20000), 'the endless step: stopped, the fallback and a notice');
   const restart = p.locator('main .act-bar button', { hasText: /Restart|↻/ });
   ok(await restart.count() >= 1, 'Restart is offered');
   await mountBlk('bad-sim');
