@@ -94,7 +94,7 @@ function verify(secret, h, body, nowSec) {
   const { subscription, secret } = sub.value.data;
   ok(JSON.stringify(subscription.events) === '["ClassSpaceCreated","InvitationAccepted"]', 'its kinds, once each');
   const listed = (await call('hooks.list', { tenantId }, 'o')).value.data;
-  ok(listed.subscriptions.length === 1 && !JSON.stringify(listed).includes(secret) && listed.events.includes('EnrolmentEnded'), 'listed without the secret, with the kinds one may name');
+  ok(listed.subscriptions.length === 1 && !JSON.stringify(listed).includes(secret) && listed.events.includes('EnrolmentWithdrawn') && !listed.events.includes('ExtensionGranted') && !listed.events.includes('GuardianConsentRequested'), 'listed without the secret, with the kinds one may name (a learner’s own adjustments and a minor’s family never: S1-R2-01)');
   ok(code(await call('hooks.list', { tenantId }, 't')) === 'auth.forbidden', 'a teacher sees none');
   const inside = (await call('hooks.subscribe', { tenantId, url: 'https://inside.example/x', events: ['ClassSpaceCreated'] }, 'o')).value.data.subscription;
   const elsewhere = (await call('hooks.subscribe', { tenantId: otherId, url: 'https://other.example/x', events: ['ClassSpaceCreated'] }, 'x')).value.data.subscription;
