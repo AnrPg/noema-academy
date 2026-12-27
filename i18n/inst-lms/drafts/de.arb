@@ -221,8 +221,8 @@
   "inst.lms.launch.fact.role": "Rolle",
   "inst.lms.roster.source.here": "{n, plural, one {# hier hinzugefügt} other {# hier hinzugefügt}}",
   "inst.lms.roster.source.left": "{n, plural, one {# hat {lms} verlassen} other {# haben {lms} verlassen}}",
-  "inst.lms.roster.sourceTip.here": "In Noema hinzugefügt, nicht auf der Kursliste in {lms}. Sie bleiben beim Abgleich.",
-  "inst.lms.roster.sourceTip.left": "Sie kamen aus {lms} und sind nicht mehr in dessen Kurs. Beim nächsten Abgleich verlassen sie die Klasse.",
+  "inst.lms.roster.sourceTip.here": "In Noema hinzugefügt, nicht auf der Kursliste in {lms}. Beim Abgleich bleiben diese Personen.",
+  "inst.lms.roster.sourceTip.left": "Kamen aus {lms} und stehen nicht mehr in dessen Kurs. Beim nächsten Abgleich verlassen diese Personen die Klasse.",
   "inst.lms.roster.syncNow": "Jetzt abgleichen",
   "inst.lms.roster.syncNowTip": "Übernimmt jetzt die Kursliste aus {lms}: Neue kommen dazu, wer {lms} verlassen hat, geht."
 }
