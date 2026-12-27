@@ -128,8 +128,8 @@
   "inst.lms.launch.tabTitle": "Noema öffnet sich in einem eigenen Tab",
   "inst.lms.launch.tabDetail": "Deine Lehrkraft möchte es im vollen Fenster.",
   "inst.lms.launch.openTab": "Noema öffnen",
-  "inst.lms.launch.welcomeLearner": "Willkommen bei Noema",
-  "inst.lms.launch.welcomeTeacher": "Willkommen bei Noema",
+  "inst.lms.launch.welcomeLearner": "Willkommen in deinem Kurs bei Noema",
+  "inst.lms.launch.welcomeTeacher": "Deine Klasse ist bereit in Noema",
   "inst.lms.launch.point.work": "Deine Aufgaben für diesen Kurs sind hier.",
   "inst.lms.launch.point.grades": "Noten gehen von selbst an den Kurs zurück.",
   "inst.lms.launch.point.same": "Nächstes Mal kommst du direkt hierher, schon angemeldet.",
@@ -216,5 +216,10 @@
   "inst.lms.marks.answerNone": "{lms} war nicht erreichbar: {said}",
   "inst.lms.marks.error.refused": "die Note wurde abgelehnt",
   "inst.lms.marks.error.none": "ohne Begründung",
-  "inst.lms.marks.unread": "Die an die Lernplattform gesendeten Noten konnten nicht gelesen werden."
+  "inst.lms.marks.unread": "Die an die Lernplattform gesendeten Noten konnten nicht gelesen werden.",
+  "inst.lms.launch.shared": "Was {lms} an Noema weitergegeben hat",
+  "inst.lms.launch.sharedTip": "Nur das, was {lms} bei der Anmeldung geschickt hat. Noema speichert es bei deinem Konto.",
+  "inst.lms.launch.fact.name": "Name",
+  "inst.lms.launch.fact.email": "E-Mail",
+  "inst.lms.launch.fact.role": "Rolle"
 }

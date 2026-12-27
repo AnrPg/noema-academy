@@ -183,6 +183,8 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
           'deadline',
         ]),
         returnUrl: URL_,
+        /** what the platform shared about the person at this launch (its name and e-mail claims), for the welcome */
+        shared: obj({ name: text(200), email: text(320) }, []),
       },
       ['tenantId', 'launchId', 'messageType', 'role', 'target', 'firstTime', 'presentation'],
     ),

@@ -128,8 +128,8 @@
   "inst.lms.launch.tabTitle": "Το Noema ανοίγει σε δική του καρτέλα",
   "inst.lms.launch.tabDetail": "Ο εκπαιδευτικός σου το θέλει σε πλήρες παράθυρο.",
   "inst.lms.launch.openTab": "Άνοιξε το Noema",
-  "inst.lms.launch.welcomeLearner": "Καλώς ήρθες στο Noema",
-  "inst.lms.launch.welcomeTeacher": "Καλώς ήρθες στο Noema",
+  "inst.lms.launch.welcomeLearner": "Καλώς ήρθες στο μάθημά σου στο Noema",
+  "inst.lms.launch.welcomeTeacher": "Η τάξη σου είναι έτοιμη στο Noema",
   "inst.lms.launch.point.work": "Οι εργασίες σου για αυτό το μάθημα είναι εδώ.",
   "inst.lms.launch.point.grades": "Οι βαθμοί επιστρέφουν μόνοι τους στο μάθημα.",
   "inst.lms.launch.point.same": "Την επόμενη φορά έρχεσαι κατευθείαν εδώ, ήδη συνδεδεμένος.",
@@ -216,5 +216,10 @@
   "inst.lms.marks.answerNone": "Δεν υπήρξε σύνδεση με το {lms}: {said}",
   "inst.lms.marks.error.refused": "απέρριψε τον βαθμό",
   "inst.lms.marks.error.none": "χωρίς αιτιολογία",
-  "inst.lms.marks.unread": "Δεν διαβάστηκαν οι βαθμοί που στάλθηκαν στην πλατφόρμα μάθησης."
+  "inst.lms.marks.unread": "Δεν διαβάστηκαν οι βαθμοί που στάλθηκαν στην πλατφόρμα μάθησης.",
+  "inst.lms.launch.shared": "Τι μοιράστηκε το {lms} με το Noema",
+  "inst.lms.launch.sharedTip": "Μόνο ό,τι έστειλε το {lms} όταν συνδέθηκες. Το Noema το κρατά στον λογαριασμό σου.",
+  "inst.lms.launch.fact.name": "Όνομα",
+  "inst.lms.launch.fact.email": "E-mail",
+  "inst.lms.launch.fact.role": "Ρόλος"
 }

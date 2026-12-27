@@ -227,5 +227,21 @@
   "inst.lti.door.failed": "This link from your learning platform didn’t work. Go back to the course and open it again.",
   "@inst.lti.door.failed": {
     "description": "#/lti: the launch could not sign in"
+  },
+  "inst.lti.from.line": "From {lms} · grades go back there",
+  "@inst.lti.from.line": {
+    "description": "A line above every screen of a tab Noema opened from a learning platform (e.g. Moodle). {lms} is the platform's name."
+  },
+  "inst.lti.from.back": "Back to {lms}",
+  "@inst.lti.from.back": {
+    "description": "The link at the end of the 'From {lms}' line that goes back to the learning platform's course."
+  },
+  "inst.lti.from.lineAny": "From your learning platform · grades go back there",
+  "@inst.lti.from.lineAny": {
+    "description": "The 'From {lms}' line above every screen of a tab Noema opened from a learning platform, when the platform's product is unknown."
+  },
+  "inst.lti.from.backAny": "Back to your learning platform",
+  "@inst.lti.from.backAny": {
+    "description": "The link back to the learning platform's course, when the platform's product is unknown."
   }
 }

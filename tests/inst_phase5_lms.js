@@ -222,7 +222,22 @@ const SHOTS = process.env.SHOTS || '';
       ok((await page.evaluate(() => window.__adopted)) === 'RT-secret', 'the handed-over session is adopted');
       ok(!(await page.evaluate(() => location.href)).includes('RT-secret'), 'the tokens left the address');
       ok(/Back to the course/.test(await text(page, 'noema-inst-lms-launch')), 'Back to the course');
+      // review 1 S2-12: the learner's own title, and what the platform shared (name, e-mail, role)
+      const welcome = await text(page, 'noema-inst-lms-launch .lm-welcome');
+      ok(/Welcome to your course in Noema/.test(welcome), 'the learner’s welcome title: ' + welcome.slice(0, 60));
+      ok(
+        /What Moodle shared with Noema/.test(welcome) &&
+          welcome.includes(L.DEMO_LMS.newcomerName) &&
+          /gia\.nikolaou@/.test(welcome) &&
+          /Learner/.test(welcome),
+        'the welcome says what Moodle shared: name, e-mail, role',
+      );
       await fits(page, 'the welcome', 'lms-launch-welcome');
+      // the platform opened Noema in a window of its own (not in its frame): Start carries where it came from
+      ok(
+        /[?&]from=https%3A%2F%2Fmoodle\./.test((await page.getAttribute('noema-inst-lms-launch .lm-start', 'href')) || ''),
+        'Start carries the platform’s return address',
+      );
       await page.click('noema-inst-lms-launch .lm-start');
       ok(
         await page.waitForSelector('noema-inst-class-space', { timeout: 20000 }).then(
@@ -231,6 +246,32 @@ const SHOTS = process.env.SHOTS || '';
         ),
         'Start opens the class',
       );
+      ok(
+        await until(
+          page,
+          s => /From Moodle · grades go back there/.test(document.querySelector(s)?.textContent || ''),
+          'noema-inst-area .ia-origin',
+        ),
+        'the class says where the tab came from (the owner’s C)',
+      );
+      const back = await page.$('noema-inst-area .ia-origin a');
+      ok(
+        back &&
+          /Back to Moodle/.test(await back.textContent()) &&
+          (await back.getAttribute('href')) === L.DEMO_LMS.issuer + '/course/view.php?id=101',
+        'Back to Moodle leads to the course',
+      );
+      // for the session: another screen of the tab keeps the line; an address that is not https is never taken
+      await go(page, '#/inst', 'noema-inst-area .ia-outlet');
+      ok(!!(await page.$('noema-inst-area .ia-origin')), 'the line stays on the tab’s other screens');
+      await fits(page, 'the origin line', 'lms-origin');
+      await ctx.close();
+    }
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+      await go(page, '#/inst?from=' + encodeURIComponent('javascript:alert(1)'), 'noema-inst-area .ia-outlet');
+      ok(!(await page.$('noema-inst-area .ia-origin')), 'an address that is not https is never shown');
       await ctx.close();
     }
 

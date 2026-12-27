@@ -6,24 +6,13 @@
 import { css, html, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
 import { adoptInstCss, errorText, InstScreen, instTip } from '../../../ui/screens/inst/kit.ts';
+import { kindOfIssuer, type LmsKind } from './lms-kind.ts';
 
-/** the learning platforms the steps speak of in their own words (other: any LTI 1.3 platform) */
-export const LMS_KINDS = ['moodle', 'canvas', 'blackboard', 'brightspace', 'other'] as const;
-export type LmsKind = (typeof LMS_KINDS)[number];
+export { kindOfIssuer, LMS_KINDS, type LmsKind } from './lms-kind.ts';
 
 /** the fields a platform gives back (integ.register_lti_platform), in the order its administrator finds them */
 export const PLATFORM_FIELDS = ['issuer', 'clientId', 'deploymentIds', 'authLoginUrl', 'authTokenUrl', 'jwksUrl'] as const;
 export type PlatformField = (typeof PLATFORM_FIELDS)[number];
-
-/** the kind of platform an issuer most likely is (the word a card and the steps use) */
-export function kindOfIssuer(issuer: string): LmsKind {
-  const s = issuer.toLowerCase();
-  if (s.includes('instructure') || s.includes('canvas')) return 'canvas';
-  if (s.includes('moodle')) return 'moodle';
-  if (s.includes('blackboard') || s.includes('blackboard.com')) return 'blackboard';
-  if (s.includes('brightspace') || s.includes('d2l')) return 'brightspace';
-  return 'other';
-}
 
 /** the host of an address (its whole text when it is not one) */
 export function hostOf(url: string): string {

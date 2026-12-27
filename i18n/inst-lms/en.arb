@@ -512,13 +512,13 @@
   "@inst.lms.launch.openTab": {
     "description": "Button: open in a new tab"
   },
-  "inst.lms.launch.welcomeLearner": "Welcome to Noema",
+  "inst.lms.launch.welcomeLearner": "Welcome to your course in Noema",
   "@inst.lms.launch.welcomeLearner": {
-    "description": "Welcome heading for a learner"
+    "description": "The title of the welcome a learner sees the first time they open Noema from a course of their learning platform (LTI)."
   },
-  "inst.lms.launch.welcomeTeacher": "Welcome to Noema",
+  "inst.lms.launch.welcomeTeacher": "Your class is ready in Noema",
   "@inst.lms.launch.welcomeTeacher": {
-    "description": "Welcome heading for a teacher"
+    "description": "The title of the welcome a teacher sees the first time they open Noema from a course of their learning platform (LTI)."
   },
   "inst.lms.launch.point.work": "Your work for this course is here.",
   "@inst.lms.launch.point.work": {
@@ -867,5 +867,25 @@
   "inst.lms.marks.unread": "Couldn’t read the grades sent to the learning platform.",
   "@inst.lms.marks.unread": {
     "description": "In the gradebook, when the grades sent to the learning platform could not be read (an outage)"
+  },
+  "inst.lms.launch.shared": "What {lms} shared with Noema",
+  "@inst.lms.launch.shared": {
+    "description": "Above what the learning platform shared about the person at sign-in (name, e-mail, role), on the first-launch welcome. {lms} is the platform, e.g. Moodle."
+  },
+  "inst.lms.launch.sharedTip": "Only what {lms} sent when you signed in. Noema keeps it with your account.",
+  "@inst.lms.launch.sharedTip": {
+    "description": "Tooltip next to 'What {lms} shared with Noema' on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.name": "Name",
+  "@inst.lms.launch.fact.name": {
+    "description": "Label: the name the learning platform shared, on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.email": "E-mail",
+  "@inst.lms.launch.fact.email": {
+    "description": "Label: the e-mail the learning platform shared, on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.role": "Role",
+  "@inst.lms.launch.fact.role": {
+    "description": "Label: the role the learning platform gave the person in the course, on the first-launch welcome."
   }
 }

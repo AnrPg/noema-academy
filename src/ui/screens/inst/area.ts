@@ -294,6 +294,10 @@ const AREA_CSS = css`
   .ia-area .ia-flash:empty {
     display: none;
   }
+  .ia-area .ia-origin {
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+  }
 `;
 
 /** how long the area's message stays (ms) */
@@ -302,8 +306,18 @@ const FLASH_MS = 6000;
 const FOCUS_WAIT_MS = 4000;
 
 export class NoemaInstArea extends InstScreen {
-  static override properties = { ...InstScreen.properties, deps: { attribute: false }, hash: { type: String, noAccessor: true } };
+  static override properties = {
+    ...InstScreen.properties,
+    deps: { attribute: false },
+    hash: { type: String, noAccessor: true },
+    origin: { attribute: false },
+  };
   declare deps: InstAreaDeps | null;
+  /**
+   * the learning platform this tab came from (a launch that opened Noema in its own tab, the owner's choice C): a line
+   * above every screen leads back to it, for the session (src/composition/inst-root.ts keeps it); null: none
+   */
+  declare origin: InstOrigin | null;
   #hash = '#/inst';
   /**
    * where the focus was in the area when the address changed (the shell moves the area into a new page on every move,
@@ -357,6 +371,7 @@ export class NoemaInstArea extends InstScreen {
   constructor() {
     super();
     this.deps = null;
+    this.origin = null;
   }
 
   get hash(): string {
@@ -1068,8 +1083,25 @@ export class NoemaInstArea extends InstScreen {
       ${this.t('inst.nav.skip')}
     </button>`;
     return page(
-      html`${skip} ${sub}${flash}${lost}
+      html`${skip} ${this.#origin()} ${sub}${flash}${lost}
         <div class="ia-outlet">${body}</div>`,
     );
   }
+
+  /** "From Moodle · grades go back there · Back to Moodle" (review 1 S2-12) */
+  #origin(): TemplateResult | typeof nothing {
+    const o = this.origin;
+    if (!o) return nothing;
+    const lms = o.lms;
+    return html`<p class="ia-row ia-muted ia-origin" role="note">
+      ${icon('share')}<span>${lms ? this.t('inst.lti.from.line', { lms }) : this.t('inst.lti.from.lineAny')}</span
+      ><a href=${o.url} target="_top" rel="noopener">${lms ? this.t('inst.lti.from.back', { lms }) : this.t('inst.lti.from.backAny')}</a>
+    </p>`;
+  }
+}
+
+/** the learning platform a tab came from: its product's name ('' when unknown) and the address back */
+export interface InstOrigin {
+  readonly lms: string;
+  readonly url: string;
 }

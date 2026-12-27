@@ -55,5 +55,9 @@
   "inst.lti.problem.no_key": "La clé des dossiers n’est pas définie sur le serveur : personne ne peut encore quitter la classe via le LMS. Demande à l’opérateur de la plateforme.",
   "inst.lti.door.title": "Ouverture depuis ta plateforme d’apprentissage",
   "inst.lti.door.signing": "Connexion en cours…",
-  "inst.lti.door.failed": "Ce lien de ta plateforme d’apprentissage n’a pas marché. Retourne au cours et rouvre-le."
+  "inst.lti.door.failed": "Ce lien de ta plateforme d’apprentissage n’a pas marché. Retourne au cours et rouvre-le.",
+  "inst.lti.from.line": "Depuis {lms} · les notes y retournent",
+  "inst.lti.from.back": "Retour à {lms}",
+  "inst.lti.from.lineAny": "Depuis ta plateforme d’apprentissage · les notes y retournent",
+  "inst.lti.from.backAny": "Retour à ta plateforme d’apprentissage"
 }

@@ -128,8 +128,8 @@
   "inst.lms.launch.tabTitle": "Noema откроется в своей вкладке",
   "inst.lms.launch.tabDetail": "Преподаватель хочет, чтобы оно было в полном окне.",
   "inst.lms.launch.openTab": "Открыть Noema",
-  "inst.lms.launch.welcomeLearner": "Добро пожаловать в Noema",
-  "inst.lms.launch.welcomeTeacher": "Добро пожаловать в Noema",
+  "inst.lms.launch.welcomeLearner": "Добро пожаловать на твой курс в Noema",
+  "inst.lms.launch.welcomeTeacher": "Твой класс готов в Noema",
   "inst.lms.launch.point.work": "Твои задания по этому курсу здесь.",
   "inst.lms.launch.point.grades": "Оценки сами возвращаются в курс.",
   "inst.lms.launch.point.same": "В следующий раз ты попадёшь сюда сразу, уже со входом.",
@@ -216,5 +216,10 @@
   "inst.lms.marks.answerNone": "Не удалось связаться с {lms}: {said}",
   "inst.lms.marks.error.refused": "оценка отклонена",
   "inst.lms.marks.error.none": "без объяснения",
-  "inst.lms.marks.unread": "Не удалось прочитать оценки, отправленные на платформу обучения."
+  "inst.lms.marks.unread": "Не удалось прочитать оценки, отправленные на платформу обучения.",
+  "inst.lms.launch.shared": "Что {lms} передал в Noema",
+  "inst.lms.launch.sharedTip": "Только то, что {lms} отправил при входе. Noema хранит это в твоём аккаунте.",
+  "inst.lms.launch.fact.name": "Имя",
+  "inst.lms.launch.fact.email": "Эл. почта",
+  "inst.lms.launch.fact.role": "Роль"
 }

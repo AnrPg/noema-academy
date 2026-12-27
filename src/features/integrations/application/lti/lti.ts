@@ -47,6 +47,13 @@ import { deepLinkResponse, type DeepLinkItem } from '../../domain/lti/messages.t
 import { ensureMember, ltiRule, registrarHolds, safeId } from './shared.ts';
 import { syncLtiRoster } from './roster.ts';
 
+/** what a platform shared about the person (its name and e-mail claims), as the launch's answer gives it to the welcome */
+function shared(name: string | null, email: string | null): { shared?: { name?: string; email?: string } } {
+  const n = name?.trim().slice(0, 200) ?? '';
+  const e = email?.trim().slice(0, 320) ?? '';
+  return n || e ? { shared: { ...(n ? { name: n } : {}), ...(e ? { email: e } : {}) } } : {};
+}
+
 export { ensureMember, ltiRule, registrarHolds, safeId };
 
 export interface LtiDeps {
@@ -396,6 +403,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             }
           : {}),
         ...(f.returnUrl ? { returnUrl: f.returnUrl } : {}),
+        ...shared(f.name, f.email),
       },
       events: r.value.events,
     });
