@@ -114,7 +114,29 @@ export function navOf(reg: InstRegistry, entries: readonly InstScreenDef[], here
   return null;
 }
 
+/** the last input of the page was a key (Tab, Enter …), not a pointer (phase-4 review S3-30) */
+let keyboardLast = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (!e.altKey && !e.ctrlKey && !e.metaKey) keyboardLast = true;
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardLast = false;
+    },
+    true,
+  );
+}
+
 const AREA_CSS = css`
+  .ia-area .ia-outlet h1.ia-quiet:focus {
+    outline: none;
+  }
   .ia-area {
     display: grid;
     gap: 14px;
@@ -543,6 +565,16 @@ export class NoemaInstArea extends InstScreen {
   #focusHeading(h = this.querySelector<HTMLElement>('.ia-outlet h1')): void {
     if (!h) return;
     if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    // phase-4 review S3-30: the ring shows only when the move came from the keyboard (a screen reader still hears the
+    // heading); after a pointer, a link or the address bar the heading takes the focus quietly
+    h.classList.toggle('ia-quiet', !keyboardLast);
+    h.addEventListener(
+      'blur',
+      () => {
+        h.classList.remove('ia-quiet');
+      },
+      { once: true },
+    );
     h.focus();
   }
 
