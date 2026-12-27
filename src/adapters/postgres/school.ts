@@ -613,5 +613,14 @@ export function pgSchoolStore(tx: SqlClient): SchoolStore {
       );
       return rows.map(staffOf);
     },
+    async classStaffIn(tenantId, classIds) {
+      if (!classIds.length) return [];
+      const rows = await tx.query<StaffRow>(
+        `select tenant_id, class_id, person_id, role, added_by, added_at from inst.class_staff
+          where tenant_id = $1 and class_id = any($2::text[]) order by class_id collate "C", added_at, person_id`,
+        [tenantId, [...classIds]],
+      );
+      return rows.map(staffOf);
+    },
   };
 }

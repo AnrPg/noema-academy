@@ -26,25 +26,48 @@ export function binned(values: readonly number[], bins: readonly (readonly [numb
   return bins.map(([from, to]) => ({ from, to, count: values.filter(v => v >= from && v < to).length }));
 }
 
+/** A bin with the learners its values are about (a learner with two grades in it counts once). */
+export interface LearnerBin extends Bin {
+  readonly who: ReadonlySet<string>;
+}
+
+/** Count learners' values into bins [from, to), keeping who is in each (review S2-R2-04). */
+export function binnedBy(
+  values: readonly { readonly learnerId: string; readonly value: number }[],
+  bins: readonly (readonly [number, number])[] = GRADE_BINS,
+): LearnerBin[] {
+  return bins.map(([from, to]) => {
+    const inside = values.filter(v => v.value >= from && v.value < to);
+    return { from, to, count: inside.length, who: new Set(inside.map(v => v.learnerId)) };
+  });
+}
+
 /**
- * Merge neighbouring bins until no bin holds between 1 and min − 1 values: the smallest such bin joins its smaller
- * neighbour, again and again. Empty bins stay (they say nobody is there, which the total already tells).
+ * Merge neighbouring bins until no bin is about between 1 and min − 1 learners: the smallest such bin joins its smaller
+ * neighbour, again and again. Empty bins stay (they say nobody is there, which the total already tells). A bin that says
+ * who is in it is judged by its distinct learners, not its values (review S2-R2-04: a learner in two classes has two
+ * grades); a plain bin by its count. The bins given back are plain.
  */
-export function mergeBins(bins: readonly Bin[], min = MIN_GROUP): Bin[] {
+export function mergeBins(bins: readonly (Bin | LearnerBin)[], min = MIN_GROUP): Bin[] {
+  const size = (b: Bin | LearnerBin): number => ('who' in b ? b.who.size : b.count);
   let out = [...bins];
   for (;;) {
     const small = out
       .map((b, i) => ({ b, i }))
-      .filter(x => smallCell(x.b.count, min))
-      .sort((a, b) => a.b.count - b.b.count || a.i - b.i)[0];
-    if (!small || out.length < 2) return out;
+      .filter(x => smallCell(size(x.b), min))
+      .sort((a, b) => size(a.b) - size(b.b) || a.i - b.i)[0];
+    if (!small || out.length < 2) return out.map(b => ({ from: b.from, to: b.to, count: b.count }));
     const left = out[small.i - 1];
     const right = out[small.i + 1];
-    const j = !left ? small.i + 1 : !right ? small.i - 1 : left.count <= right.count ? small.i - 1 : small.i + 1;
+    const j = !left ? small.i + 1 : !right ? small.i - 1 : size(left) <= size(right) ? small.i - 1 : small.i + 1;
     const [a, b] = [Math.min(small.i, j), Math.max(small.i, j)];
-    const x = out[a] as Bin;
-    const y = out[b] as Bin;
-    out = [...out.slice(0, a), { from: x.from, to: y.to, count: x.count + y.count }, ...out.slice(b + 1)];
+    const x = out[a] as Bin | LearnerBin;
+    const y = out[b] as Bin | LearnerBin;
+    const joined: Bin | LearnerBin =
+      'who' in x && 'who' in y
+        ? { from: x.from, to: y.to, count: x.count + y.count, who: new Set([...x.who, ...y.who]) }
+        : { from: x.from, to: y.to, count: x.count + y.count };
+    out = [...out.slice(0, a), joined, ...out.slice(b + 1)];
   }
 }
 

@@ -151,6 +151,11 @@ export type ReportKit = ReturnType<typeof reportKit>;
 /** A report's scope and window: its tree, its term's days and their instants in the tenant's zone. */
 export interface ResolvedScope {
   readonly scope: Scope;
+  /**
+   * The widest tree the caller may ask about that holds the scope (review S2-R2-02): the suppression of a report about
+   * learners is worked out over it, so it is the same in every report under it. The scope itself when none is wider.
+   */
+  readonly over: Scope;
   readonly span: Span;
   /** epoch ms [from, to): the term's first day's start to the day after its last */
   readonly from: number;
@@ -184,31 +189,48 @@ export async function reportScope(
   const term = await tx.school.period(input.tenantId, input.termId);
   if (!term || term.kind !== 'term')
     return k.refuse(tx, ctx, input.tenantId, op, input.termId, 'term_unknown', 'There’s no such term in your school’s calendar.');
-  // the units of the scope (without class units: a class is a row of its own) and its classes
-  const below = unitId === null ? null : new Set((await tx.school.descendants(input.tenantId, unitId)).map(s => s.unitId));
-  const inScope = (id: string) => below === null || below.has(id);
   const byId = new Map(all.map(u => [u.id, u]));
-  const units: TreeUnit[] = all
-    .filter(u => u.kind !== 'class' && inScope(u.id) && u.id !== unitId)
-    .map(u => ({ id: u.id, parentId: u.parentId, name: u.name }));
   const spaces = await tx.classroom.spaces(input.tenantId);
-  const classes: TreeClass[] = [];
-  for (const s of spaces) {
-    const own = s.unitId !== null ? byId.get(s.unitId) : [...byId.values()].find(u => u.classId === s.id);
-    if (own) {
-      if (!inScope(own.id)) continue;
-      // the scope is the class's own unit: the class hangs from the top
-      classes.push({ id: s.id, unitId: own.id === unitId ? unitId : own.parentId, title: s.title });
-    } else if (unitId === null) classes.push({ id: s.id, unitId: null, title: s.title });
-  }
+  /** the units of a unit's subtree (null: the whole school; without class units: a class is a row of its own), its classes */
+  const treeOf = async (top: string | null): Promise<{ units: TreeUnit[]; classes: TreeClass[] }> => {
+    const below = top === null ? null : new Set((await tx.school.descendants(input.tenantId, top)).map(s => s.unitId));
+    const inScope = (id: string) => below === null || below.has(id);
+    const units: TreeUnit[] = all
+      .filter(u => u.kind !== 'class' && inScope(u.id) && u.id !== top)
+      .map(u => ({ id: u.id, parentId: u.parentId, name: u.name }));
+    const classes: TreeClass[] = [];
+    for (const s of spaces) {
+      const own = s.unitId !== null ? byId.get(s.unitId) : [...byId.values()].find(u => u.classId === s.id);
+      if (own) {
+        if (!inScope(own.id)) continue;
+        // the scope is the class's own unit: the class hangs from the top
+        classes.push({ id: s.id, unitId: own.id === top ? top : own.parentId, title: s.title });
+      } else if (top === null) classes.push({ id: s.id, unitId: null, title: s.title });
+    }
+    return { units, classes };
+  };
+  const { units, classes } = await treeOf(unitId);
   if (classes.length > L.maxClasses)
     return k.refuse(tx, ctx, input.tenantId, op, unitId, 'too_many', 'Choose a smaller part of the school.', { max: L.maxClasses });
+  // the widest tree the caller may ask about above the scope (review S2-R2-02): up the units while the caller may read
+  // each and it is not too big to report on (a tree no report can be asked for shows no row of its own)
+  let over: Scope = { unitId, label: '', units, classes };
+  for (let at = unit; action !== null && at !== null;) {
+    const up = at.parentId === null ? null : (byId.get(at.parentId) ?? null);
+    if (at.parentId !== null && !up) break;
+    if (!(await mayInUnit(tx, person, input.tenantId, up?.id ?? null, action))) break;
+    const tree = await treeOf(up?.id ?? null);
+    if (tree.classes.length > L.maxClasses) break;
+    over = { unitId: up?.id ?? null, label: '', ...tree };
+    at = up;
+  }
   const tz = await timeZoneOf(tx, input.tenantId);
   const from = instantOf(term.startsOn, '00:00', tz);
   const to = instantOf(addDays(term.endsOn, 1), '00:00', tz);
   const tenant = await tx.tenancy.getTenant(input.tenantId);
   return ok({
     scope: { unitId, label: unit?.name ?? tenant?.name ?? input.tenantId, units, classes },
+    over,
     span: { termId: term.id, from: term.startsOn, to: term.endsOn },
     from,
     to,

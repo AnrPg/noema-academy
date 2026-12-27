@@ -15,7 +15,7 @@
  */
 import type { AttendanceStatus } from '../../../contracts/lessons.ts';
 import type { Bin, LearnerReportKind, ReportColumn, ReportRow, ReportTable, RowLevel } from '../../../contracts/school-reports.ts';
-import { MIN_GROUP, binned, meanOf, mergeBins, shareOf, suppression } from './k-anon.ts';
+import { MIN_GROUP, binnedBy, meanOf, mergeBins, shareOf, suppression, type Hidden, type LearnerBin } from './k-anon.ts';
 
 export interface TreeUnit {
   readonly id: string;
@@ -77,7 +77,7 @@ export interface FactsOf {
 interface Worked {
   readonly learners: number;
   readonly cells: Record<string, number | string | null>;
-  readonly distribution?: readonly Bin[];
+  readonly distribution?: readonly (Bin | LearnerBin)[];
 }
 
 interface KindSpec<K extends LearnerReportKind> {
@@ -132,9 +132,11 @@ export const SPECS: { readonly [K in LearnerReportKind]: KindSpec<K> } = {
       const finals = fs.flatMap(f => f.finals).filter(x => x.final !== null);
       const values = finals.map(x => x.final as number);
       const judged = finals.filter(x => x.passes !== null);
+      // the group a grade's number stands on: the learners graded, each once — a learner in two classes has two grades
+      // but is one person (review S2-R2-04); the distribution's bins are judged by their learners too
+      const graded = new Set(finals.map(x => x.learnerId));
       return {
-        // the group a grade's number stands on: the grades (a learner in two classes has two)
-        learners: values.length,
+        learners: graded.size,
         cells: {
           classes: fs.length,
           learners: learners.size,
@@ -142,7 +144,7 @@ export const SPECS: { readonly [K in LearnerReportKind]: KindSpec<K> } = {
           mean: meanOf(values),
           passing: shareOf(judged.filter(x => x.passes).length, judged.length),
         },
-        distribution: binned(values),
+        distribution: binnedBy(finals.map(x => ({ learnerId: x.learnerId, value: x.final as number }))),
       };
     },
   },
@@ -278,9 +280,58 @@ export function oneTeacher(classIds: readonly string[], teachers: ReadonlyMap<st
   return common.length > 0;
 }
 
+/** A row's key in a report, the same in every scope's table: its level and id. */
+const keyOf = (r: { level: RowLevel; id: string | null }): string => `${r.level}:${r.id ?? ''}`;
+/** The classes a row pools, as one key: the top of a class's own unit pools what the class's row does. */
+const poolOf = (classIds: readonly string[]): string => [...classIds].sort().join(',');
+
+/**
+ * The rows whose numbers about learners a report over `scope` hides, and why (./k-anon.ts `suppression`), worked out
+ * from the facts of the scope's classes; `teachers` (each class's teachers) hides the rows of the result kinds that are
+ * one teacher's. Keyed by the rows' keys, and by the classes they pool.
+ */
+export function hiddenRows<K extends LearnerReportKind>(
+  kind: K,
+  scope: Scope,
+  facts: ReadonlyMap<string, FactsOf[K]>,
+  teachers: ReadonlyMap<string, ReadonlySet<string>>,
+  min = MIN_GROUP,
+): {
+  readonly keys: ReadonlySet<string>;
+  readonly byKey: ReadonlyMap<string, Hidden>;
+  readonly byPool: ReadonlyMap<string, Hidden | null>;
+} {
+  const spec = SPECS[kind] as KindSpec<K>;
+  const rows = treeRows(scope).map(r => ({
+    ...r,
+    learners: spec.row(r.classIds.map(c => facts.get(c)).filter((f): f is FactsOf[K] => f !== undefined)).learners,
+  }));
+  const top = rows[0] as (typeof rows)[number];
+  const parentKey = (r: { parentId: string | null }, i: number) =>
+    i === 0 ? null : r.parentId === scope.unitId ? keyOf(top) : `unit:${r.parentId ?? ''}`;
+  const results = RESULT_KINDS.includes(kind);
+  const byKey = suppression(
+    rows.map((r, i) => ({
+      key: keyOf(r),
+      parentKey: parentKey(r, i),
+      learners: r.learners,
+      oneTeacher: results && oneTeacher(r.classIds, teachers),
+    })),
+    min,
+  );
+  const byPool = new Map<string, Hidden | null>();
+  for (const r of rows) if (!byPool.has(poolOf(r.classIds))) byPool.set(poolOf(r.classIds), byKey.get(keyOf(r)) ?? null);
+  return { keys: new Set(rows.map(keyOf)), byKey, byPool };
+}
+
 /**
  * A report table of a kind about learners, its numbers past the minimum group; `teachers` (each class's teachers) hides
  * the rows of the result kinds that are one teacher's.
+ *
+ * Review S2-R2-02: which rows are hidden is worked out once over the whole tree a reader may ask about (`over`: the scope
+ * at its top, the facts and teachers covering its classes) and applied to the rows of any scope under it, so a row hidden
+ * as a complement in a report of the school stays hidden as the top of a report of its own unit, and no two reports one
+ * person can ask for give a hidden row by their difference. `over` defaults to the scope itself.
  */
 export function learnerReport<K extends LearnerReportKind>(
   kind: K,
@@ -289,25 +340,20 @@ export function learnerReport<K extends LearnerReportKind>(
   facts: ReadonlyMap<string, FactsOf[K]>,
   teachers: ReadonlyMap<string, ReadonlySet<string>>,
   min = MIN_GROUP,
+  over: Scope = scope,
 ): ReportTable {
   const spec = SPECS[kind] as KindSpec<K>;
   const raw = treeRows(scope).map(r => ({
     ...r,
     worked: spec.row(r.classIds.map(c => facts.get(c)).filter((f): f is FactsOf[K] => f !== undefined)),
   }));
-  const keyOf = (r: { level: RowLevel; id: string | null }) => `${r.level}:${r.id ?? ''}`;
-  const parentKey = (r: { level: RowLevel; parentId: string | null }, i: number) =>
-    i === 0 ? null : r.parentId === scope.unitId ? keyOf(raw[0] as { level: RowLevel; id: string | null }) : `unit:${r.parentId ?? ''}`;
-  const results = RESULT_KINDS.includes(kind);
-  const hide = suppression(
-    raw.map((r, i) => ({
-      key: keyOf(r),
-      parentKey: parentKey(r, i),
-      learners: r.worked.learners,
-      oneTeacher: results && oneTeacher(r.classIds, teachers),
-    })),
-    min,
-  );
+  const hidden = hiddenRows(kind, over, facts, teachers, min);
+  const hide = new Map<string, Hidden>();
+  for (const r of raw) {
+    // a row of the wider tree has its own answer; the top of a class's own unit (no row of its own there) the class's
+    const why = hidden.keys.has(keyOf(r)) ? hidden.byKey.get(keyOf(r)) : (hidden.byPool.get(poolOf(r.classIds)) ?? undefined);
+    if (why) hide.set(keyOf(r), why);
+  }
   const aboutLearners = spec.columns.filter(c => c.learners).map(c => c.key);
   const rows: ReportRow[] = raw.map(r => {
     const why = hide.get(keyOf(r));
@@ -327,7 +373,17 @@ export function learnerReport<K extends LearnerReportKind>(
       ...(dist !== undefined && !off && r.worked.learners > 0 ? { distribution: mergeBins(dist, min) } : {}),
     };
   });
-  return { kind, unitId: scope.unitId, termId: span.termId, from: span.from, to: span.to, minGroup: min, columns: spec.columns, rows };
+  return {
+    kind,
+    unitId: scope.unitId,
+    termId: span.termId,
+    from: span.from,
+    to: span.to,
+    minGroup: min,
+    over: over.unitId,
+    columns: spec.columns,
+    rows,
+  };
 }
 
 /* ── the staff's workload ───────────────────────────────────────────────────────────────────────────────────────────── */

@@ -2103,6 +2103,14 @@ Output:
           "type": "integer",
           "minimum": 1
         },
+        "over": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$",
+          "description": "the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it"
+        },
         "columns": {
           "type": "array",
           "items": {
@@ -3092,7 +3100,7 @@ Example (teacher): By goal
 
 ## `report.get_programme_learning`
 
-The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. view misconceptions: the codes staff tagged the distractors chosen with (approved exam diagnoses of the window), the unit’s classes where each was seen of those diagnosed, the learners who showed it and those whose latest diagnosis still shows it, the most widely seen first. view policies: the pedagogy policies in force week by week (the last published, else catalogue-defaults) and the unit’s share mastered (every outcome together) at the first and last week of each one’s stretch — a change while it was in force, not a cause. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.
+The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. view misconceptions: the codes staff tagged the distractors chosen with (approved exam diagnoses of the window), the unit’s classes where each was seen of those diagnosed, the learners who showed it and those whose latest diagnosis still shows it, the most widely seen first. view policies: the pedagogy policies in force week by week (the last published, else catalogue-defaults) and the unit’s share mastered (every outcome together) at the first and last week of each one’s stretch — a change while it was in force, not a cause. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview. Of a misconception, the learners who still show it are counted only when none or at least 5 do (else stillFew). A policy’s stretch is measured from the end of the week before it (the window’s opening for the first) to the end of its last week, the last week ending with the window.
 
 | | |
 |---|---|
@@ -3768,6 +3776,10 @@ Output:
             "minimum": 0,
             "maximum": 10000
           },
+          "stillFew": {
+            "type": "boolean",
+            "description": "fewer than five still show it: no count is given (review S2-R2-09)"
+          },
           "hidden": {
             "type": "string",
             "enum": [
@@ -3969,6 +3981,14 @@ Output:
         "minGroup": {
           "type": "integer",
           "minimum": 1
+        },
+        "over": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$",
+          "description": "the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it"
         },
         "columns": {
           "type": "array",
@@ -5036,6 +5056,14 @@ Output:
         "minGroup": {
           "type": "integer",
           "minimum": 1
+        },
+        "over": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$",
+          "description": "the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it"
         },
         "columns": {
           "type": "array",

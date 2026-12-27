@@ -58,6 +58,10 @@ const reportTable = obj(
     from: DAY,
     to: DAY,
     minGroup: int({ minimum: 1 }),
+    over: {
+      ...nullable(UNIT_ID),
+      description: 'the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it',
+    },
     columns: arr(obj({ key: str({ maxLength: 40 }), unit: oneOf(CELL_UNITS), learners: bool() }, ['key', 'unit', 'learners'])),
     rows: arr(
       obj(

@@ -123,6 +123,11 @@ export interface ReportTable {
   readonly from: string;
   readonly to: string;
   readonly minGroup: number;
+  /**
+   * The top of the tree whose rows the suppression was worked out over (review S2-R2-02): a unit, or null for the whole
+   * school. Reports about learners only; a kept table answers a reader whose widest tree is the same.
+   */
+  readonly over?: string | null;
   readonly columns: readonly ReportColumn[];
   readonly rows: readonly ReportRow[];
 }

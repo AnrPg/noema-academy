@@ -231,6 +231,115 @@ test('a class of five or more with no lessons is not "fewer than five" (S3-08), 
   assert.equal(t.rows.find(r => r.id === 'cl_7a')?.hidden, 'one_teacher');
 });
 
+test('a report asked for below the top hides what the wider tree hid: no hidden row by the difference of two (S2-R2-02)', () => {
+  // the review's tree as units and classes: P (the school) → C1 (3 learners), C2 → D1 (5), D2 (5)
+  const wide: Scope = {
+    unitId: null,
+    label: 'P',
+    units: [{ id: 'ou_c2', parentId: null, name: 'C2' }],
+    classes: [
+      { id: 'cl_c1', unitId: null, title: 'C1' },
+      { id: 'cl_d1', unitId: 'ou_c2', title: 'D1' },
+      { id: 'cl_d2', unitId: 'ou_c2', title: 'D2' },
+    ],
+  };
+  const atC2: Scope = {
+    unitId: 'ou_c2',
+    label: 'C2',
+    units: [],
+    classes: [
+      { id: 'cl_d1', unitId: 'ou_c2', title: 'D1' },
+      { id: 'cl_d2', unitId: 'ou_c2', title: 'D2' },
+    ],
+  };
+  const facts = new Map([
+    ['cl_c1', results('a', 3, 9000)],
+    ['cl_d1', results('b', 5, 6000)],
+    ['cl_d2', results('c', 5, 7000)],
+  ]);
+  const top = learnerReport('results', wide, span, facts, new Map());
+  const hiddenAt = (t: typeof top) => t.rows.filter(r => r.hidden !== undefined).map(r => `${r.level}:${r.id ?? ''}`);
+  assert.deepEqual(hiddenAt(top), ['class:cl_c1', 'unit:ou_c2', 'class:cl_d1']);
+  // worked out over C2 alone (the old answer), C2's row is shown: P − C2 gives C1's three learners' mean
+  const alone = learnerReport('results', atC2, span, facts, new Map());
+  const p = top.rows[0]?.cells['mean'] as number;
+  const c2 = alone.rows[0]?.cells['mean'] as number;
+  assert.equal(Math.round((p * 13 - c2 * 10) / 3), 9000, 'the leak the review found');
+  // over the wider tree, the report of C2 hides C2's row and D1's as the school's report does: nothing to subtract
+  const below = learnerReport('results', atC2, span, facts, new Map(), 5, wide);
+  assert.deepEqual(hiddenAt(below), ['unit:ou_c2', 'class:cl_d1']);
+  assert.equal(below.rows[0]?.cells['mean'], null);
+  assert.equal(below.rows[0].hidden, 'differencing');
+  assert.equal(below.over, null, 'it says the tree it was worked out over');
+  // every number one person can read in either report: C1's mean follows from none of them
+  const shown = [...top.rows, ...below.rows].filter(r => r.cells['mean'] !== null).map(r => `${r.level}:${r.id ?? ''}`);
+  assert.deepEqual([...new Set(shown)].sort(), ['class:cl_d2', 'school:']);
+});
+
+test('the results stand on learners, not grades: three learners in two classes show nothing (S2-R2-04)', () => {
+  const both: Scope = {
+    unitId: 'ou_el',
+    label: 'Electives',
+    units: [],
+    classes: [
+      { id: 'cl_art', unitId: 'ou_el', title: 'Art' },
+      { id: 'cl_mus', unitId: 'ou_el', title: 'Music' },
+    ],
+  };
+  const same = (score: number): ResultsFacts => ({
+    learners: ['x1', 'x2', 'x3'],
+    finals: ['x1', 'x2', 'x3'].map(learnerId => ({ learnerId, final: score, passes: true })),
+  });
+  const t = learnerReport(
+    'results',
+    both,
+    span,
+    new Map([
+      ['cl_art', same(7000)],
+      ['cl_mus', same(7000)],
+    ]),
+    new Map(),
+  );
+  const unit = t.rows[0];
+  assert.equal(unit?.learners, 3, 'three learners, six grades');
+  assert.equal(unit.cells['graded'], 6);
+  assert.equal(unit.cells['mean'], null);
+  assert.equal(unit.cells['passing'], null);
+  assert.equal(unit.hidden, 'few_learners');
+  assert.equal(unit.distribution, undefined);
+  // five learners in two classes, with a bin of four grades from two learners: the bin merges by its learners
+  const five: ResultsFacts = {
+    learners: learners('y', 5),
+    finals: learners('y', 5).map((learnerId, i) => ({ learnerId, final: i < 2 ? 1000 : 9000, passes: i >= 2 })),
+  };
+  const t5 = learnerReport(
+    'results',
+    both,
+    span,
+    new Map([
+      ['cl_art', five],
+      ['cl_mus', five],
+    ]),
+    new Map(),
+  );
+  const dist = t5.rows[0]?.distribution ?? [];
+  assert.equal(t5.rows[0]?.learners, 5);
+  assert.ok(!dist.some(b => b.from === 0 && b.to === 2000 && b.count === 4), 'four grades of two learners are not a bin of their own');
+  assert.equal(
+    dist.reduce((s, b) => s + b.count, 0),
+    10,
+    'the bins still count the grades',
+  );
+  // a bin that says who is in it is judged by them
+  assert.deepEqual(
+    mergeBins([
+      { from: 0, to: 50, count: 6, who: new Set(['a', 'b', 'c']) },
+      { from: 50, to: 100, count: 5, who: new Set(['d', 'e', 'f', 'g', 'h']) },
+    ]),
+    [{ from: 0, to: 100, count: 11 }],
+  );
+});
+
 test('the workload: a fact sheet by person, no learners’ results, never ordered by a number', () => {
   const staff = [
     { personId: 'u_b', classes: 1, taught: 900, scheduled: 100, marking: 3, officeWeekly: 60, bookings: 2 },

@@ -119,4 +119,6 @@ export interface SchoolStore {
   /** Add a co-teacher or an assistant; `added` false: they were there already (`staff` is the place they hold). */
   addClassStaff(s: ClassStaff): Promise<{ readonly added: boolean; readonly staff: ClassStaff }>;
   classStaff(tenantId: string, classId: string): Promise<readonly ClassStaff[]>;
+  /** The staff of several classes in one read (the school's reports, review S2-R2-10), by class, then as `classStaff`. */
+  classStaffIn(tenantId: string, classIds: readonly string[]): Promise<readonly ClassStaff[]>;
 }
