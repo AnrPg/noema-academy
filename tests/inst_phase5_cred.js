@@ -80,24 +80,63 @@ const { ok } = g;
       await page.click(`${de} .cm-save`);
       ok(await g.until(page, () => /#\/inst\/cred\/micro\/mc_/.test(location.hash)), 'created: its page opens');
 
-      // awarding: automatic with review
+      // awarding: automatic with review — in a university of more than one page of learners (review 2 S2-R2-07: the
+      // candidates are read page after page, and Check now sweeps every page)
+      const t0 = fake.now();
+      await fake.store.transact(F.DEMO.owner, async tx => {
+        for (let i = 0; i < 120; i++)
+          await tx.tenancy.addMembership({
+            tenantId: uni.tenantId,
+            personId: `3f2c9e1a-0b7d-4c55-8e21-${String(700000000000 + i)}`,
+            roles: ['learner'],
+            status: 'active',
+            createdAt: t0 + i,
+            updatedAt: t0 + i,
+          });
+      });
+      const calls = [];
+      page.on('request', r => {
+        const m = /\/v1\/cred\/(list-micro|award-micro)/.exec(r.url());
+        if (m) calls.push(m[1] + ' ' + decodeURIComponent(r.url()) + ' ' + (r.postData() || ''));
+      });
       const ae = 'noema-inst-cred-award';
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}/award`, `${ae} .cr-held [data-award]`), 'awarding: Ana waits for review');
+      ok(
+        calls.some(c => c.startsWith('list-micro') && /"candidates":true/.test(c) && /"after":"/.test(c)),
+        'more than 100 learners: the second page of candidates is read too',
+      );
       ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a nested page (review 1 S2-04)');
       ok((await page.$eval(`${ae} .cr-auto-switch`, b => b.getAttribute('aria-checked'))) === 'true', 'award automatically: on');
       await g.fits(page, 'awarding, automatic with review', 'cred-award-review');
       await page.click(`${ae} .cr-held .cr-confirm-one`);
       ok(await g.until(page, s => !document.querySelector(s + ' .cr-held'), ae), 'confirmed: nobody waits');
+      calls.length = 0;
+      await page.click(`${ae} .cr-sweep`);
+      ok(
+        await g.until(page, () => /Every learner checked/.test(document.body.textContent || '')),
+        'Check now: every page swept, then the whole named',
+      );
+      const sweeps = calls.filter(c => c.startsWith('award-micro') && /"sweep"/.test(c));
+      ok(sweeps.length === 2 && /"after":"/.test(sweeps[1] || ''), `the sweep followed next: ${sweeps.length} pages`);
       ok(await g.seen(page, `${ae} .cr-log li[data-state="issued"]`), 'the log: awarded');
       ok(await g.view(page, ae, 'meets', '.cr-nearly, .cr-ready, p'), 'who meets it');
       await g.fits(page, 'awarding, who meets it', 'cred-award-meets');
       ok(await g.view(page, ae, 'evidence', '.cr-evidence [data-index]'), 'one student’s evidence');
+      ok(!(await page.$(`${ae} select#cr-person`)) && !!(await page.$(`${ae} input#cr-person[type="search"]`)), 'the learner found by name (review 2 S2-R2-09)');
       ok(/mean 90%/.test(await g.text(page, `${ae} .cr-evidence`)), 'the gradebook’s mean against the threshold');
       await g.fits(page, 'awarding, one student’s evidence', 'cred-award-evidence');
 
       // certificates
       const ce = 'noema-inst-cred-certificates';
-      ok(await g.go(page, '#/inst/cred/certificates', `${ce} .p5-cert`), 'certificates: preview, then issue');
+      ok(await g.go(page, '#/inst/cred/certificates', `${ce} #cc-person`), 'certificates: preview, then issue');
+      ok(!(await page.$(`${ce} select#cc-person`)), 'no list of every learner: they are found by name (review 2 S2-R2-09)');
+      await page.fill(`${ce} #cc-person`, 'Ana');
+      ok(
+        await g.until(page, s => document.querySelectorAll(s).length === 1, `${ce} .p5-found-one`),
+        'typing “Ana” finds one learner',
+      );
+      await page.click(`${ce} .p5-found-one[data-person="${ana}"]`);
+      ok(await g.seen(page, `${ce} .p5-cert`, 15000), 'picked: her certificate’s preview');
       await page.selectOption(`${ce} #cc-for`, uni.courses['MAT101']);
       ok(
         await g.until(page, s => /Calculus/.test(document.querySelector(s)?.textContent || ''), `${ce} .p5-cert`),
@@ -108,7 +147,9 @@ const { ok } = g;
       ok(await g.seen(page, `${ce} .cc-done .p5-cred`, 15000), 'issued and signed: its card');
       ok(await g.view(page, ce, 'batch', '.cc-people [data-person]'), 'template and batch');
       await page.selectOption(`${ce} #cc-kind`, 'micro');
-      ok(await g.seen(page, `${ce} .cc-people .ia-pill`, 15000), 'a micro-credential: who meets it is Ready');
+      ok(await g.seen(page, `${ce} .cc-add-ready`, 15000), 'a micro-credential: add everyone who meets it');
+      await page.click(`${ce} .cc-add-ready`);
+      ok(await g.seen(page, `${ce} .cc-batch [data-person] .ia-pill`, 15000), 'in the batch, each Ready');
       await g.fits(page, 'certificates, template and batch', 'cred-certificates-batch');
       ok(await g.view(page, ce, 'together', '.cc-give'), 'PDF and digital together');
       await page.selectOption(`${ce} #cc-kind`, 'course');
@@ -119,7 +160,7 @@ const { ok } = g;
 
       // issued, and one revoked from its page
       const ie = 'noema-inst-cred-issued';
-      ok(await g.go(page, '#/inst/cred/issued', `${ie} .cr-cred[data-credential="${demo.credential}"]`), 'issued: Ana’s certificates');
+      ok(await g.go(page, `#/inst/cred/issued?person=${ana}`, `${ie} .cr-cred[data-credential="${demo.credential}"]`), 'issued: Ana’s certificates');
       await g.fits(page, 'the credentials issued', 'cred-issued');
       await page.click(`${ie} .cr-cred[data-credential="${demo.credential}"]`);
       const re = 'noema-inst-cred-credential';
@@ -212,6 +253,21 @@ const { ok } = g;
       ok(await g.seen(page, 'noema-onboarding .ns-onb', 15000), 'the first-time questions wait for the app itself');
       await ctx.close();
     }
+
+    // review 2 S2-R2-01: for life — after Ana leaves the university, her PDF still comes from My learning
+    {
+      await fake.store.transact(F.DEMO.owner, tx => tx.tenancy.endMembership(uni.tenantId, ana, fake.now()));
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: ana, hash: '#/credentials' });
+      ok(await g.go(page, '#/credentials', 'noema-cred-wallet .cr-wallet-list li .cr-mine-pdf'), 'after leaving: my credentials, each with its PDF');
+      const [dl] = await Promise.all([
+        page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+        page.click('noema-cred-wallet .cr-wallet-list li .cr-mine-pdf'),
+      ]);
+      ok(!!dl && /\.pdf$/.test(dl.suggestedFilename()), 'after leaving: the PDF downloads (' + (dl ? dl.suggestedFilename() : 'none') + ')');
+      ok(!(await page.$('noema-cred-wallet .ia-err')), 'after leaving: no refusal');
+      await ctx.close();
+    }
   }
 
   console.log('— 2 · five languages');
@@ -229,7 +285,10 @@ const { ok } = g;
       await g.noKeys(page, `${lang}: a definition`);
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}/award`, 'noema-inst-cred-award .cr-held'), `${lang}: awarding`);
       await g.noKeys(page, `${lang}: awarding`);
-      ok(await g.go(page, '#/inst/cred/certificates', 'noema-inst-cred-certificates .p5-cert'), `${lang}: certificates`);
+      ok(
+        await g.go(page, `#/inst/cred/certificates?person=${F.DEMO.learners[0]}`, 'noema-inst-cred-certificates .p5-cert'),
+        `${lang}: certificates`,
+      );
       await g.noKeys(page, `${lang}: certificates`);
       ok(await g.go(page, `#/inst/cred/credential/${demo.revoked}`, 'noema-inst-cred-credential .p5-facts'), `${lang}: a credential`);
       await g.noKeys(page, `${lang}: a credential`);

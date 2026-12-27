@@ -263,5 +263,18 @@
   "inst.creds.check.go": "Έλεγχος",
   "inst.creds.check.checking": "Γίνεται έλεγχος…",
   "inst.creds.check.needSomething": "Γράψε τον κωδικό ή διάλεξε ένα αρχείο.",
-  "inst.creds.check.tooBig": "Το αρχείο είναι πολύ μεγάλο (έως 2 MB)."
+  "inst.creds.check.tooBig": "Το αρχείο είναι πολύ μεγάλο (έως 2 MB).",
+  "inst.creds.find.found": "{n, plural, one {Βρέθηκε # μαθητής} other {Βρέθηκαν # μαθητές}}",
+  "inst.creds.find.none": "Κανένας μαθητής με αυτό το όνομα.",
+  "inst.creds.find.more": "Περισσότεροι",
+  "inst.creds.cert.findFirst": "Βρες πρώτα τον μαθητή με το όνομά του.",
+  "inst.creds.cert.addLearner": "Πρόσθεσε μαθητή",
+  "inst.creds.cert.addReady": "{n, plural, one {Πρόσθεσε τον # που το πληροί} other {Πρόσθεσε τους # που το πληρούν}}",
+  "inst.creds.cert.inBatch": "{n, plural, one {Στη δέσμη · #} other {Στη δέσμη · #}}",
+  "inst.creds.cert.batchEmpty": "Κανείς ακόμη: βρες μαθητές παραπάνω και πρόσθεσέ τους.",
+  "inst.creds.cert.dropOf": "Βγάλε από τη δέσμη: {name}",
+  "inst.creds.award.checkedSoFar": "{n, plural, one {Ελέγχθηκε # μαθητής ως τώρα.} other {Ελέγχθηκαν # μαθητές ως τώρα.}}",
+  "inst.creds.award.checkMore": "Έλεγξε κι άλλους",
+  "inst.creds.award.sweeping": "Έλεγχος… {n, plural, one {# μαθητής ως τώρα} other {# μαθητές ως τώρα}}",
+  "inst.creds.award.swept": "Ελέγχθηκαν όλοι: {issued} απονεμήθηκαν, {held} περιμένουν εσένα."
 }

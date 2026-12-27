@@ -1055,5 +1055,57 @@
   "inst.creds.check.tooBig": "The file is too large (2 MB at most).",
   "@inst.creds.check.tooBig": {
     "description": "Error"
+  },
+  "inst.creds.find.found": "{n, plural, one {# learner found} other {# learners found}}",
+  "@inst.creds.find.found": {
+    "description": "Accessible name of the list of learners found by a name search"
+  },
+  "inst.creds.find.none": "No learner by that name.",
+  "@inst.creds.find.none": {
+    "description": "No learner matches the name typed"
+  },
+  "inst.creds.find.more": "More",
+  "@inst.creds.find.more": {
+    "description": "Button: show the next learners of the search"
+  },
+  "inst.creds.cert.findFirst": "Find the learner by name first.",
+  "@inst.creds.cert.findFirst": {
+    "description": "Shown until a learner is picked by name"
+  },
+  "inst.creds.cert.addLearner": "Add a learner",
+  "@inst.creds.cert.addLearner": {
+    "description": "Label of the name search that adds learners to the batch"
+  },
+  "inst.creds.cert.addReady": "{n, plural, one {Add the # who meets it} other {Add the # who meet it}}",
+  "@inst.creds.cert.addReady": {
+    "description": "Button: add to the batch everyone who meets the micro-credential"
+  },
+  "inst.creds.cert.inBatch": "{n, plural, one {In the batch · #} other {In the batch · #}}",
+  "@inst.creds.cert.inBatch": {
+    "description": "Heading of the learners in the batch"
+  },
+  "inst.creds.cert.batchEmpty": "Nobody yet: find learners above and add them.",
+  "@inst.creds.cert.batchEmpty": {
+    "description": "The batch has nobody yet"
+  },
+  "inst.creds.cert.dropOf": "Take {name} out of the batch",
+  "@inst.creds.cert.dropOf": {
+    "description": "Accessible name of the button that takes a learner out of the batch"
+  },
+  "inst.creds.award.checkedSoFar": "{n, plural, one {# learner checked so far.} other {# learners checked so far.}}",
+  "@inst.creds.award.checkedSoFar": {
+    "description": "How many learners were checked against the criteria so far (more remain)"
+  },
+  "inst.creds.award.checkMore": "Check more",
+  "@inst.creds.award.checkMore": {
+    "description": "Button: check the next learners against the criteria"
+  },
+  "inst.creds.award.sweeping": "Checking… {n, plural, one {# learner so far} other {# learners so far}}",
+  "@inst.creds.award.sweeping": {
+    "description": "Progress of Check now: learners checked so far (the sweep goes on page after page)"
+  },
+  "inst.creds.award.swept": "Every learner checked: {issued} awarded, {held} waiting for you.",
+  "@inst.creds.award.swept": {
+    "description": "Toast when Check now has gone through every learner"
   }
 }

@@ -4,6 +4,9 @@
  * it) and asked for all three: Template and batch (B: what it is for and the learners, issued at once; who does not
  * qualify is skipped with the reason) and PDF and digital together (C: one learner, the formats ticked, and the offer to
  * their wallet made at once).
+ *
+ * The learner is found by name, a page at a time (review 2 S2-R2-09): one for A and C; for B, the learners found are added
+ * to the batch one by one, or, for a micro-credential, everyone who meets it at once (its candidates, every page).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CredIssueCertificateInput } from '../../../contracts/generated/ops-sdk.ts';
@@ -13,7 +16,9 @@ import { InstCommand, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts'
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { saveFile } from '../../../ui/screens/inst/p5-kit.ts';
 import {
+  candidatePages,
   CredScreen,
+  LearnerFinder,
   loadCredCatalogue,
   type Achievement,
   type CredCatalogue,
@@ -23,6 +28,8 @@ import {
 } from './cred-kit.ts';
 
 type Kind = 'course' | 'programme' | 'micro' | 'named';
+/** pages of candidates read for a batch's Ready (100 learners a page) */
+const READY_PAGES = 100;
 type Format = 'pdf' | 'ob3' | 'edc';
 interface For {
   kind: Kind;
@@ -44,6 +51,8 @@ export class CredCertificates extends CredScreen {
   #person = '';
   #lang: TranscriptLanguage = 'en';
   #picked = new Set<string>();
+  #finder = new LearnerFinder(this);
+  #batchFinder = new LearnerFinder(this);
   #formats = new Set<Format>(['pdf', 'ob3']);
   #wallet = true;
   #preview: Preview | null = null;
@@ -53,7 +62,7 @@ export class CredCertificates extends CredScreen {
   #readyFor = '';
   #data = new InstLoad(this, async ctx => {
     const [cat, micros] = await Promise.all([
-      loadCredCatalogue(ctx, this.t('inst.person.unnamed'), { learners: true }),
+      loadCredCatalogue(ctx, this.t('inst.person.unnamed')),
       ctx.ops.credListMicro({ tenantId: ctx.tenant.id, status: 'active' }),
     ]);
     const l = this.i18n.locale().split('-')[0] ?? 'en';
@@ -63,7 +72,8 @@ export class CredCertificates extends CredScreen {
     const [k, id] = want.split(':');
     if ((k === 'course' || k === 'programme' || k === 'micro') && id) this.#for = { ...this.#for, kind: k, id };
     else this.#for = { ...this.#for, id: [...cat.courses.values()][0]?.id ?? '' };
-    this.#person = typeof q['person'] === 'string' && q['person'] ? q['person'] : (cat.learners[0]?.id ?? '');
+    this.#person = typeof q['person'] === 'string' ? q['person'] : '';
+    if (this.#person) await ctx.people.load([this.#person]);
     return { cat, micros: micros.micros };
   });
 
@@ -101,11 +111,12 @@ export class CredCertificates extends CredScreen {
     this.requestUpdate();
   }
 
+  /** who meets the micro-credential: its candidates, every page (100 learners each, at most READY_PAGES) */
   async #loadReady(ctx: InstContext, microId: string): Promise<void> {
     this.#readyFor = microId;
     try {
-      const r = await ctx.ops.credListMicro({ tenantId: ctx.tenant.id, microId, candidates: true });
-      if (this.#readyFor === microId) this.#ready = new Set((r.candidates ?? []).filter(x => x.met).map(x => x.personId));
+      const r = await candidatePages(ctx, microId, undefined, READY_PAGES);
+      if (this.#readyFor === microId) this.#ready = new Set(r.candidates.filter(x => x.met).map(x => x.personId));
     } catch {
       this.#ready = new Set(); // no Ready marks: issuing still skips who does not qualify, with the reason
     }
@@ -240,20 +251,17 @@ export class CredCertificates extends CredScreen {
       }`;
   }
 
-  #personPicker(cat: CredCatalogue): TemplateResult {
-    return html`<div class="ia-field">
-      <label for="cc-person">${this.w('cert.learner')}</label>
-      <select
-        id="cc-person"
-        @change=${(e: Event) => {
-          this.#person = (e.target as HTMLSelectElement).value;
-          this.#done = null;
-          this.requestUpdate();
-        }}
-      >
-        ${cat.learners.map(p => html`<option value=${p.id} ?selected=${p.id === this.#person}>${p.name}</option>`)}
-      </select>
-    </div>`;
+  #personPicker(ctx: InstContext): TemplateResult {
+    return this.#finder.render(this, ctx, {
+      id: 'cc-person',
+      label: this.w('cert.learner'),
+      picked: id => id === this.#person,
+      pick: p => {
+        this.#person = p.id;
+        this.#done = null;
+        this.requestUpdate();
+      },
+    });
   }
 
   #langPicker(): TemplateResult {
@@ -274,6 +282,7 @@ export class CredCertificates extends CredScreen {
   #previewDoc(ctx: InstContext): TemplateResult {
     const p = this.#preview;
     if (this.#for.kind === 'named' && !this.#for.name.trim()) return html`<p class="ia-muted">${this.w('cert.nameFirst')}</p>`;
+    if (!this.#person) return html`<p class="ia-muted cc-find-first">${this.w('cert.findFirst')}</p>`;
     if (!p || (!p.achievement && !p.error)) return html`<p class="ia-muted" role="status">${this.t('inst.state.loading')}</p>`;
     if (p.error) return html`<p class="ia-err" role="alert">${this.explain(p.error)}</p>`;
     return p.achievement
@@ -308,7 +317,7 @@ export class CredCertificates extends CredScreen {
 
   #previewView(ctx: InstContext, cat: CredCatalogue, micros: readonly Micro[]): TemplateResult {
     const pdf = this.#preview?.pdf;
-    return html`<div class="p5-form">${this.#forPicker(cat, micros)} ${this.#personPicker(cat)} ${this.#langPicker()}</div>
+    return html`<div class="p5-form">${this.#forPicker(cat, micros)} ${this.#personPicker(ctx)} ${this.#langPicker()}</div>
       ${this.#previewDoc(ctx)}
       <div class="ia-actions">
         ${this.btn('cc-issue', 'lock', this.w('cert.issueSign'), () => void this.#issue(ctx, [this.#person], [...this.#formats], false), {
@@ -329,43 +338,70 @@ export class CredCertificates extends CredScreen {
   }
 
   #batchView(ctx: InstContext, cat: CredCatalogue, micros: readonly Micro[]): TemplateResult {
-    const picked = cat.learners.filter(p => this.#picked.has(p.id));
+    const picked = [...this.#picked];
+    const name = (id: string): string => ctx.people.name(id) ?? this.t('inst.person.unnamed');
+    const ready = (id: string) => (this.#ready.has(id) ? html`<span class="ia-pill p5-ok">${this.w('cert.ready')}</span>` : nothing);
+    const toAdd = [...this.#ready].filter(id => !this.#picked.has(id));
     return html`<div class="p5-form">${this.#forPicker(cat, micros)} ${this.#langPicker()}</div>
       <fieldset class="cc-people">
         <legend>${this.w('cert.recipients')} ${instTip(k => this.t(k), this.w('cert.recipientsTip'))}</legend>
-        <ul class="ia-list">
-          ${cat.learners.map(
-            p =>
-              html`<li class="ia-item ia-row p5-split" data-person=${p.id}>
-                <label class="p5-chk"
-                  ><input
-                    type="checkbox"
-                    .checked=${this.#picked.has(p.id)}
-                    @change=${(e: Event) => {
-                      if ((e.target as HTMLInputElement).checked) this.#picked.add(p.id);
-                      else this.#picked.delete(p.id);
-                      this.requestUpdate();
-                    }}
-                  /><span>${p.name}</span></label
-                >
-                ${this.#ready.has(p.id) ? html`<span class="ia-pill p5-ok">${this.w('cert.ready')}</span>` : nothing}
-              </li>`,
-          )}
-        </ul>
+        ${
+          this.#for.kind === 'micro' && toAdd.length
+            ? this.btn('cc-add-ready', 'people', this.w('cert.addReady', { n: toAdd.length }), () => {
+                for (const id of toAdd) this.#picked.add(id);
+                void ctx.people.load(toAdd).then(() => {
+                  this.requestUpdate();
+                });
+                this.requestUpdate();
+              })
+            : nothing
+        }
+        ${this.#batchFinder.render(this, ctx, {
+          id: 'cc-find',
+          label: this.w('cert.addLearner'),
+          picked: id => this.#picked.has(id),
+          pick: p => {
+            if (this.#picked.has(p.id)) this.#picked.delete(p.id);
+            else this.#picked.add(p.id);
+            this.requestUpdate();
+          },
+          extra: ready,
+        })}
+        <h3 class="p5-h">${this.w('cert.inBatch', { n: picked.length })}</h3>
+        ${
+          picked.length
+            ? html`<ul class="ia-list cc-batch">
+                ${picked.map(
+                  id =>
+                    html`<li class="ia-item ia-row p5-split" data-person=${id}>
+                      <span>${name(id)}</span>${ready(id)}
+                      <button
+                        type="button"
+                        class="ia-btn cc-drop"
+                        aria-label=${this.w('cert.dropOf', { name: name(id) })}
+                        @click=${() => {
+                          this.#picked.delete(id);
+                          this.requestUpdate();
+                        }}
+                      >
+                        ${icon('close')}
+                      </button>
+                    </li>`,
+                )}
+              </ul>`
+            : html`<p class="ia-muted">${this.w('cert.batchEmpty')}</p>`
+        }
       </fieldset>
       <div class="ia-actions">
         ${this.btn(
           'cc-issue-all',
           'lock',
           this.w('cert.issueN', { n: picked.length }),
-          () =>
-            void this.#issue(
-              ctx,
-              picked.map(p => p.id),
-              [...this.#formats],
-              false,
-            ),
-          { main: true, disabled: !picked.length },
+          () => void this.#issue(ctx, picked, [...this.#formats], false),
+          {
+            main: true,
+            disabled: !picked.length,
+          },
         )}
       </div>
       ${this.#cmd.failure()}`;
@@ -387,7 +423,7 @@ export class CredCertificates extends CredScreen {
             }}
           /><span>${label}</span></label
         >${tip ? instTip(k => this.t(k), tip) : nothing}`;
-    return html`<div class="p5-form">${this.#forPicker(cat, micros)} ${this.#personPicker(cat)} ${this.#langPicker()}</div>
+    return html`<div class="p5-form">${this.#forPicker(cat, micros)} ${this.#personPicker(ctx)} ${this.#langPicker()}</div>
       ${
         p?.achievement
           ? html`<div class="ia-card p5-cred">
