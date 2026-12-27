@@ -297,33 +297,53 @@ export function ssoContract(name: string, make: TenancyFactory): void {
         lockedUntil: T0 + 6 + CHILD_LIMITS.classPauseMs,
       });
       assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 7)))?.cards[1]?.locked, false, 'the card itself is not locked');
-      // another client's wrong code is the card's fifth in a row: the card locks for 15 minutes, for every client
-      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 8)), {
+      // a second client's wrong code does not lock it either; a third different client's does, for everyone (S1-R2-03)
+      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 8)), { status: 'wrong', lockedUntil: null });
+      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), T0 + 9)), {
         status: 'wrong',
-        lockedUntil: T0 + 8 + CHILD_LIMITS.lockMs,
+        lockedUntil: T0 + 9 + CHILD_LIMITS.lockMs,
       });
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], C), T0 + 9))).status, 'locked');
-      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 9)))?.cards[1]?.locked, true);
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T0 + 10))).status, 'locked');
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 10)))?.cards[1]?.locked, true);
+      // the class's teacher is told (S1-R2-03)
+      const told = async (event: string): Promise<number> =>
+        (await run_('t', tx => tx.notify.mine(null, 100, false))).filter(n => n.kind === 'sso.sign_in_held' && n.params['event'] === event)
+          .length;
+      assert.equal(await told('card_locked'), 1, 'the teacher is told the card locked');
       // the teacher lifts it in one action: the card and every client's wait on it
       await assert.rejects(
-        run_('u', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 10)),
+        run_('u', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 11)),
         'a teacher of another class',
       );
-      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'zz', T0 + 10)), false, 'no such card');
-      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 10)), true);
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 11))).status, 'ok', 'unlocked');
-      // a lock ends by itself too
-      for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++)
-        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 12 + i));
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), T0 + 16))).status, 'wrong');
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T0 + 17))).status, 'locked');
-      const T1 = T0 + 16 + CHILD_LIMITS.lockMs;
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T1))).status, 'ok', 'the lock ends');
+      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'zz', T0 + 11)), false, 'no such card');
+      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 11)), true);
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 12))).status, 'ok', 'unlocked');
+      // one client, however patient (one wrong code each time its own wait ends), never locks the card (S1-R2-03 reproduced)
+      let at = T0 + 13;
+      for (let round = 0; round < 3; round++) {
+        for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++) await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], E), at + i));
+        at += CHILD_LIMITS.classPauseMs + 10;
+      }
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, at)))?.cards[1]?.locked, false, 'one client locks nothing');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], F), at))).status, 'ok', 'the child signs in');
+      // a lock ends by itself, and the next lock in a row lasts twice as long
+      const lockBy = async (t0: number): Promise<unknown> => {
+        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), t0));
+        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), t0 + 1));
+        return run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], D), t0 + 2));
+      };
+      const T1 = at + CHILD_LIMITS.classWindowMs;
+      assert.deepEqual(await lockBy(T1), { status: 'wrong', lockedUntil: T1 + 2 + CHILD_LIMITS.lockMs });
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], G), T1 + 3))).status, 'locked');
+      const T1b = T1 + 2 + CHILD_LIMITS.lockMs;
+      assert.deepEqual(await lockBy(T1b), { status: 'wrong', lockedUntil: T1b + 2 + 2 * CHILD_LIMITS.lockMs }, 'twice as long');
+      const T1c = T1b + 2 + 2 * CHILD_LIMITS.lockMs;
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], G), T1c))).status, 'ok', 'the lock ends');
       // a reset card: the old reference no longer signs in
       await run_('t', tx => tx.sso.saveChildCredential(card('l', { version: 2, pictures: [9, 9, 9, 9] })));
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T1 + 1))).status, 'wrong');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], G), T1c + 1))).status, 'wrong');
       // one client's wrong tries stop short of the page's pause: that client alone waits
-      const T2 = T1 + 3600_000;
+      const T2 = T1c + 3600_000;
       for (let i = 0; i < CHILD_LIMITS.clientFailures; i++)
         await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), E), T2 + i));
       assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 40))).status, 'paused');
@@ -332,17 +352,21 @@ export function ssoContract(name: string, make: TenancyFactory): void {
         'ok',
         'the page did not pause',
       );
-      // many clients' wrong tries pause the whole page; the teacher resumes it
+      // past the page's count, one more client's try does not pause it either: it needs several clients (S1-R2-03)
       await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), F), T2 + 42));
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 43))).status, 'paused');
-      assert.equal(await run_('o', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'k', T2 + 44)), true, 'a manager');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 43))).status, 'ok');
+      // many clients' wrong tries pause the whole page, the teachers are told, and the teacher resumes it
+      for (const [i, who] of [B, C, D].entries()) await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), who), T2 + 44 + i));
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 48))).status, 'paused');
+      assert.equal(await told('page_paused'), 1, 'the teacher is told the page paused');
+      assert.equal(await run_('o', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'k', T2 + 49)), true, 'a manager');
       assert.equal(
-        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 45))).status,
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 50))).status,
         'ok',
         'the page resumed',
       );
       assert.equal(
-        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 46))).status,
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 51))).status,
         'ok',
         'for every client',
       );

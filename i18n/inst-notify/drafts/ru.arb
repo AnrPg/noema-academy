@@ -150,5 +150,7 @@
   "inst.notify.kind.wellbeing.contact.title": "Школьный психолог хотел бы с тобой поговорить",
   "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога",
   "inst.notify.kind.wellbeing.role.title": "{event, select, given {Назначена роль по благополучию} ended {Снята роль по благополучию} other {Изменилась роль по благополучию}}",
-  "inst.notify.kind.wellbeing.role.name": "Назначение и снятие ролей по благополучию"
+  "inst.notify.kind.wellbeing.role.name": "Назначение и снятие ролей по благополучию",
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {Карточка входа ребёнка заблокирована после неверных кодов} page_paused {Страница входа вашего класса приостановлена после многих неверных попыток} other {Вход детей приостановлен}}",
+  "inst.notify.kind.sso.sign_in_held.name": "Вход детей заблокирован или приостановлен"
 }

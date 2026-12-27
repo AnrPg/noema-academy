@@ -603,5 +603,13 @@
   "inst.notify.kind.wellbeing.role.name": "Wellbeing roles given or ended",
   "@inst.notify.kind.wellbeing.role.name": {
     "description": "The kind wellbeing.role as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {A child’s sign-in card was locked after wrong codes} page_paused {Your class’s sign-in page was paused after many wrong tries} other {Children’s sign-in was held}}",
+  "@inst.notify.kind.sso.sign_in_held.title": {
+    "description": "A notification of kind sso.sign_in_held in the list (phase-4 review S1-R2-03), told to the class's teachers: wrong picture codes from several devices locked a child's sign-in card for everyone, or many wrong tries paused the class's sign-in page. The teacher can let the child in again from the children's cards. {event}: card_locked, page_paused. One short sentence."
+  },
+  "inst.notify.kind.sso.sign_in_held.name": "Children’s sign-in locked or paused",
+  "@inst.notify.kind.sso.sign_in_held.name": {
+    "description": "The kind sso.sign_in_held as a row of the settings (a short name of what is told)."
   }
 }

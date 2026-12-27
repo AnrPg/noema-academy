@@ -1605,7 +1605,8 @@ Output:
               "tdev.observation",
               "wellbeing.escalated",
               "wellbeing.contact",
-              "wellbeing.role"
+              "wellbeing.role",
+              "sso.sign_in_held"
             ]
           },
           "params": {
@@ -2115,6 +2116,16 @@ Output:
           "maxItems": 2
         },
         "wellbeing.role": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "sso.sign_in_held": {
           "type": "array",
           "items": {
             "enum": [
@@ -4513,6 +4524,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "sso.sign_in_held": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -4752,6 +4773,16 @@ Output:
           "maxItems": 2
         },
         "wellbeing.role": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "sso.sign_in_held": {
           "type": "array",
           "items": {
             "enum": [

@@ -77,6 +77,9 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
     }
     case 'wellbeing.contact':
       return null;
+    // a child's card locked or the class's page paused (phase-4 review S1-R2-03): the children's cards, to unlock
+    case 'sso.sign_in_held':
+      return '#/inst/school/sign-in';
     // a wellbeing role given or ended (phase-4 review S1-01): the unit's roles
     case 'wellbeing.role': {
       const u = id('unitId');

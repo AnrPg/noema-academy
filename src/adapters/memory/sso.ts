@@ -12,12 +12,16 @@ const NOBODY_RULE: RowRule = { any: [] };
 const updateOf = (p: TablePolicy): RowRule => p.update ?? NOBODY_RULE;
 const checkOf = (p: TablePolicy): RowRule => p.updateCheck ?? p.update ?? NOBODY_RULE;
 import type { ClassSpace } from '../../contracts/classroom.ts';
+import type { Enrolment } from '../../contracts/enrolment.ts';
+import type { Notification } from '../../contracts/notify.ts';
+import type { ClassStaff } from '../../contracts/school.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
+import { sha256Hex } from '../../kernel/bytes.ts';
 import {
   afterClassFailure,
   afterClientFailure,
-  afterWrongCode,
   CHILD_LIMITS,
+  cardLock,
   cardRef,
   type ChildCredential,
   type ClassSignIn,
@@ -75,7 +79,16 @@ const k2 = (a: string, b: string): string => `${a}\u0000${b}`;
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
 export function ssoFor(
-  db: { t: SsoTables & FeatureTables & { spaces: Map<string, ClassSpace>; members: Map<string, Membership> } },
+  db: {
+    t: SsoTables &
+      FeatureTables & {
+        spaces: Map<string, ClassSpace>;
+        members: Map<string, Membership>;
+        enrolments: readonly Enrolment[];
+        classStaff: readonly ClassStaff[];
+        notifications: Notification[];
+      };
+  },
   f: RowFacts,
 ): SsoStore {
   const P = {
@@ -92,9 +105,47 @@ export function ssoFor(
   // the questions of callers who are nobody yet answer nothing while the tenant's switch `sso` is off (inst.sso_on)
   const on = (tenantId: string): boolean =>
     db.t.platformSettings.get('sso.enabled') !== false && db.t.featureSwitches.get(featureKey(tenantId, 'sso'))?.enabled !== false;
-  const classFailure = (c: ClassSignIn, now: number): void => {
-    const next = afterClassFailure(c, now);
-    db.t.classSignIns.set(k2(c.tenantId, c.classId), { ...c, ...next });
+  /** the clients with wrong tries in the window on the page (personId null) or a card (S1-R2-03) */
+  const clientsIn = (tenantId: string, classId: string, personId: string | null, now: number): number =>
+    [...db.t.signInClients.values()].filter(
+      x =>
+        x.tenantId === tenantId &&
+        x.classId === classId &&
+        x.personId === personId &&
+        x.failures > 0 &&
+        now - x.windowStart < CHILD_LIMITS.classWindowMs,
+    ).length;
+  const classFailure = (c: ClassSignIn, now: number): number | null => {
+    const next = afterClassFailure(c, clientsIn(c.tenantId, c.classId, null, now), now);
+    db.t.classSignIns.set(k2(c.tenantId, c.classId), { ...c, ...next, pausedUntil: next.pausedUntil ?? (next.windowStart === c.windowStart ? c.pausedUntil : null) });
+    return next.pausedUntil;
+  };
+  /** a card locked or the page paused for everyone: the class's teachers (active members) are told (inst.child_sign_in) */
+  const tellTeachers = (page: ClassSignIn, event: 'card_locked' | 'page_paused', personId: string | null, until: number, now: number) => {
+    const c = db.t.spaces.get(page.classId);
+    const who = new Set([
+      ...(c && c.tenantId === page.tenantId ? [c.createdBy] : []),
+      ...db.t.enrolments
+        .filter(e => e.tenantId === page.tenantId && e.classId === page.classId && e.role === 'teacher' && e.until === null)
+        .map(e => e.personId),
+      ...db.t.classStaff.filter(x => x.tenantId === page.tenantId && x.classId === page.classId && x.role === 'coteacher').map(x => x.personId),
+    ]);
+    const source = `signin:${page.classId}:${personId ?? ''}:${String(now)}`;
+    for (const p of who) {
+      if (!active(page.tenantId, p) || db.t.notifications.some(n => n.personId === p && n.kind === 'sso.sign_in_held' && n.source === source))
+        continue;
+      db.t.notifications.push({
+        id: `nt_sh_${sha256Hex(`${page.classId}:${p}:${event}:${personId ?? ''}:${String(now)}`).slice(0, 32)}`,
+        personId: p,
+        tenantId: page.tenantId,
+        kind: 'sso.sign_in_held',
+        params: { event, classId: page.classId, ...(personId ? { personId } : {}), until: String(until) },
+        source,
+        createdBy: p,
+        createdAt: now,
+        readAt: null,
+      });
+    }
   };
   /** one client's wrong try on the page (personId null) or a card: its count, and until when it waits */
   const clientFailure = (k: Pick<SignInClient, 'tenantId' | 'classId' | 'client' | 'personId'>, budget: number, now: number) => {
@@ -255,9 +306,14 @@ export function ssoFor(
           x.tenantId === c.tenantId && x.classId === c.classId && x.personId === c.personId ? c : x,
         );
       };
-      if (!card) {
+      /** the page's side of a wrong try: the client's own count, the page's, and the teachers told of a pause */
+      const onPage = (held: boolean): void => {
         clientFailure({ ...mine, personId: null }, CHILD_LIMITS.clientFailures, now);
-        classFailure(page, now);
+        const paused = classFailure(page, now);
+        if (paused !== null && !held) tellTeachers(page, 'page_paused', null, paused, now);
+      };
+      if (!card) {
+        onPage(false);
         return Promise.resolve({ status: 'wrong' as const, lockedUntil: null });
       }
       const onCard = { ...mine, personId: card.personId };
@@ -268,12 +324,21 @@ export function ssoFor(
         if (mineHeld !== null) return Promise.resolve({ status: 'locked' as const, lockedUntil: mineHeld });
         const same = a.pictures.length === card.pictures.length && a.pictures.every((p, i) => p === card.pictures[i]);
         if (!same) {
-          const next = afterWrongCode(card.failures, now);
-          save({ ...card, ...next });
           const waits = clientFailure(onCard, CHILD_LIMITS.clientCardFailures, now);
-          clientFailure({ ...mine, personId: null }, CHILD_LIMITS.clientFailures, now);
-          classFailure(page, now);
-          const lockedUntil = waits === null ? next.lockedUntil : Math.max(next.lockedUntil ?? 0, waits);
+          // the card locks for everyone only when cardClients different clients got it wrong in the window (S1-R2-03)
+          let lock: number | null = null;
+          if (clientsIn(card.tenantId, card.classId, card.personId, now) >= CHILD_LIMITS.cardClients) {
+            const next = cardLock(card.failures, now);
+            save({ ...card, ...next });
+            lock = next.lockedUntil;
+            // the next lock needs new clients again (each client's own wait stays)
+            for (const [k, x] of db.t.signInClients)
+              if (x.tenantId === card.tenantId && x.classId === card.classId && x.personId === card.personId)
+                db.t.signInClients.set(k, { ...x, failures: 0 });
+            tellTeachers(page, 'card_locked', card.personId, lock, now);
+          }
+          onPage(lock !== null);
+          const lockedUntil = waits === null ? lock : Math.max(lock ?? 0, waits);
           return Promise.resolve({ status: 'wrong' as const, lockedUntil });
         }
       }

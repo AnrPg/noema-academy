@@ -363,13 +363,16 @@ create or replace function inst.child_sign_in_page(p_code text, p_now bigint) re
    where p.code = p_code and inst.sso_on(p.tenant_id)
 $$;
 
--- a child signs in: with a card reference and a picture code, or with a QR secret. The check, the card's lock (5 wrong
--- codes in a row, then 15 minutes doubling to a day) and the class's pause (30 wrong tries in 10 minutes pause the page
--- for 10) in one statement; the numbers are CHILD_LIMITS of src/contracts/sso.ts. Answers {status, …}: ok | wrong |
+-- a child signs in: with a card reference and a picture code, or with a QR secret. The check, the card's lock and the
+-- class's pause in one statement; the numbers are CHILD_LIMITS of src/contracts/sso.ts. Answers {status, …}: ok | wrong |
 -- locked | paused | not_found.
--- p_client is the hash of the address the try comes from (phase-4 review S1-19): within 10 minutes it may make 4 wrong
--- codes on one card and 29 wrong tries on the page; then that client alone waits 10 minutes (the card answers locked to
--- it, the page paused), so the tries of one client never reach a card's lock (5) or the class's pause (30)
+-- p_client is the hash of the address the try comes from (phase-4 review S1-19, S1-R2-03): within 10 minutes it may make
+-- 4 wrong codes on one card and 29 wrong tries on the page; then that client alone waits 10 minutes (the card answers
+-- locked to it, the page paused), and its tries stop counting. A card locks for everyone only when 3 different clients got
+-- it wrong within 10 minutes (15 minutes, doubling with each lock in a row up to a day; a sign-in or a teacher's unlock
+-- starts again), and the page pauses for everyone only after 30 wrong tries from at least 5 different clients: one client,
+-- however patient, never locks a card or pauses a class. A lock or a pause tells the class's teachers
+-- (sso.sign_in_held). child_credentials.failures counts the card's locks in a row.
 create or replace function inst.child_sign_in(p_code text, p_card text, p_pictures smallint[], p_qr text, p_client text,
                                               p_now bigint)
   returns jsonb
@@ -380,7 +383,12 @@ declare
   c inst.child_sign_in_clients;
   cc inst.child_sign_in_clients;
   n integer;
+  v_clients integer;
   v_lock bigint;
+  v_held text;
+  v_person text;
+  v_until bigint;
+  v_page bigint;
 begin
   select * into p from inst.class_sign_ins where code = p_code for update;
   if not found or not inst.sso_on(p.tenant_id) then return jsonb_build_object('status', 'not_found'); end if;
@@ -409,12 +417,9 @@ begin
   end if;
   v_lock := null;
   if x.person_id is not null then
-    n := x.failures + 1;
-    if n >= 5 then v_lock := p_now + least(86400000::bigint, (900000 * power(2, n - 5))::bigint); end if;
-    update inst.child_credentials set failures = n, locked_until = v_lock
-     where tenant_id = x.tenant_id and class_id = x.class_id and person_id = x.person_id;
     -- the client's own count on this card
     if cc.window_start is null then
+      n := 1;
       insert into inst.child_sign_in_clients (tenant_id, class_id, client, person_id, failures, window_start)
       values (p.tenant_id, p.class_id, p_client, x.person_id, 1, p_now);
     else
@@ -423,7 +428,22 @@ begin
          set failures = n, window_start = case when n = 1 then p_now else window_start end,
              paused_until = case when n >= 4 then p_now + 600000 end
        where tenant_id = p.tenant_id and class_id = p.class_id and client = p_client and person_id = x.person_id;
-      if n >= 4 then v_lock := greatest(coalesce(v_lock, 0), p_now + 600000); end if;
+    end if;
+    if n >= 4 then v_lock := p_now + 600000; end if;
+    -- the card locks for everyone when 3 different clients got it wrong within the window
+    select count(*) into v_clients from inst.child_sign_in_clients
+     where tenant_id = p.tenant_id and class_id = p.class_id and person_id = x.person_id
+       and failures > 0 and p_now - window_start < 600000;
+    if v_clients >= 3 then
+      v_until := p_now + least(86400000::bigint, (900000 * power(2, least(x.failures, 20)))::bigint);
+      update inst.child_credentials set failures = x.failures + 1, locked_until = v_until
+       where tenant_id = x.tenant_id and class_id = x.class_id and person_id = x.person_id;
+      -- the next lock needs new clients again (each client's own wait stays)
+      update inst.child_sign_in_clients set failures = 0
+       where tenant_id = p.tenant_id and class_id = p.class_id and person_id = x.person_id;
+      v_lock := greatest(coalesce(v_lock, 0), v_until);
+      v_held := 'card_locked';
+      v_person := x.person_id;
     end if;
   end if;
   -- the client's own count on the page
@@ -441,9 +461,32 @@ begin
     update inst.class_sign_ins set failures = 1, window_start = p_now, paused_until = null
      where tenant_id = p.tenant_id and class_id = p.class_id;
   else
-    update inst.class_sign_ins set failures = p.failures + 1,
-           paused_until = case when p.failures + 1 >= 30 then p_now + 600000 else paused_until end
+    -- the page pauses for everyone after 30 wrong tries in the window from at least 5 different clients
+    select count(*) into v_clients from inst.child_sign_in_clients
+     where tenant_id = p.tenant_id and class_id = p.class_id and person_id is null
+       and failures > 0 and p_now - window_start < 600000;
+    v_page := case when p.failures + 1 >= 30 and v_clients >= 5 then p_now + 600000 end;
+    update inst.class_sign_ins set failures = p.failures + 1, paused_until = coalesce(v_page, paused_until)
      where tenant_id = p.tenant_id and class_id = p.class_id;
+    if v_page is not null and v_held is null then
+      v_held := 'page_paused';
+    end if;
+  end if;
+  -- the class's teachers are told (active members; one notification per lock or pause)
+  if v_held is not null then
+    insert into inst.notifications (id, person_id, tenant_id, kind, params, source, created_by, created_at)
+    select 'nt_sh_' || md5(p.class_id || ':' || t.who || ':' || v_held || ':' || coalesce(v_person, '') || ':' || p_now::text),
+           t.who, p.tenant_id, 'sso.sign_in_held',
+           jsonb_strip_nulls(jsonb_build_object('event', v_held, 'classId', p.class_id, 'personId', v_person,
+                                                'until', (case when v_held = 'card_locked' then v_until else v_page end)::text)),
+           'signin:' || p.class_id || ':' || coalesce(v_person, '') || ':' || p_now::text, t.who, p_now
+      from (select c2.created_by as who from inst.class_spaces c2 where c2.tenant_id = p.tenant_id and c2.id = p.class_id
+            union select e.person_id from inst.enrolments e
+                   where e.tenant_id = p.tenant_id and e.class_id = p.class_id and e.role = 'teacher' and e.until_ms is null
+            union select s.person_id from inst.class_staff s
+                   where s.tenant_id = p.tenant_id and s.class_id = p.class_id and s.role = 'coteacher') t
+      join inst.memberships m on m.tenant_id = p.tenant_id and m.person_id = t.who and m.status = 'active'
+    on conflict do nothing;
   end if;
   return jsonb_build_object('status', 'wrong', 'lockedUntil', v_lock);
 end $$;

@@ -4,7 +4,8 @@
  *
  *  · A class's code: 8 characters of the invitation's alphabet (no look-alike characters), unbiased.
  *  · A picture code: `n` pictures of PICTURES in order (repeats allowed: 16^4 = 65 536 codes of four); a guess is
- *    worth little because five wrong codes lock the card and thirty wrong tries pause the class's page (CHILD_LIMITS).
+ *    worth little because each address may try only four codes on a card, and wrong codes from three addresses lock it
+ *    and many addresses' tries pause the class's page (CHILD_LIMITS).
  *  · A QR card's secret: 16 random bytes as base64url (22 characters, 128 bits): it alone signs the child in.
  *  · The name on a card: a first name and the family name's initial ("Lena K."), never more than CHILD_LIMITS.maxCardName.
  */

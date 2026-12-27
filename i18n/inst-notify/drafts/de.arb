@@ -150,5 +150,7 @@
   "inst.notify.kind.wellbeing.contact.title": "Die Schulberatung möchte mit dir sprechen",
   "inst.notify.kind.wellbeing.contact.name": "Gesprächseinladungen der Schulberatung",
   "inst.notify.kind.wellbeing.role.title": "{event, select, given {Eine Rolle für Wohlbefinden wurde vergeben} ended {Eine Rolle für Wohlbefinden wurde beendet} other {Eine Rolle für Wohlbefinden hat sich geändert}}",
-  "inst.notify.kind.wellbeing.role.name": "Vergebene oder beendete Rollen für Wohlbefinden"
+  "inst.notify.kind.wellbeing.role.name": "Vergebene oder beendete Rollen für Wohlbefinden",
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {Die Anmeldekarte eines Kindes wurde nach falschen Codes gesperrt} page_paused {Die Anmeldeseite Ihrer Klasse wurde nach vielen falschen Versuchen angehalten} other {Die Anmeldung der Kinder wurde angehalten}}",
+  "inst.notify.kind.sso.sign_in_held.name": "Anmeldung der Kinder gesperrt oder angehalten"
 }

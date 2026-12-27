@@ -160,3 +160,18 @@ again: a school exports its roster every night, and the same file must change no
 - A class's title is not renamed when its source renames it (the map records the new title).
 - The SCIM endpoint and the children's sign-in are open to callers with no token; the token, the page's limits and the
   card's lock guard them, and the server's anonymous body limit applies.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- **A card and a class's page are held for everyone only by several clients (review S1-R2-03).** One client's tries were
+  still enough, at about one try per lock: once its own wait ended, a single wrong code was the card's fifth in a row.
+  Now each client keeps its own budget (4 wrong codes on a card, 29 wrong tries on the page, then it alone waits ten
+  minutes and its tries stop counting), a card locks for everyone only when 3 different clients got its code wrong within
+  ten minutes, and the page pauses for everyone only after 30 wrong tries in ten minutes from at least 5 different
+  clients. A lock lasts 15 minutes, twice as long with each lock in a row, up to a day; a sign-in or a teacher's unlock
+  starts the count again (`child_credentials.failures` now counts the card's locks in a row). The rate limits above
+  ("five wrong codes in a row lock a card", "thirty wrong tries … pause the page") are replaced by these.
+- When a card locks or the page pauses for everyone, the class's teachers are told (notification `sso.sign_in_held`,
+  in the app only by default), so they can let the child in at once with `what: unlock`.
+- A client is the address the API sees (docs/API_SERVER.md, `NOEMA_PROXY_HOPS`), an IPv6 address counted by its /64, so
+  a device cannot step through the addresses of its own network to get a fresh budget.

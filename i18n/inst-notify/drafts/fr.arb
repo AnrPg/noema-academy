@@ -150,5 +150,7 @@
   "inst.notify.kind.wellbeing.contact.title": "Un conseiller aimerait te parler",
   "inst.notify.kind.wellbeing.contact.name": "Invitations du conseiller à parler",
   "inst.notify.kind.wellbeing.role.title": "{event, select, given {Un rôle de bien-être a été attribué} ended {Un rôle de bien-être a pris fin} other {Un rôle de bien-être a changé}}",
-  "inst.notify.kind.wellbeing.role.name": "Rôles de bien-être attribués ou retirés"
+  "inst.notify.kind.wellbeing.role.name": "Rôles de bien-être attribués ou retirés",
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {La carte de connexion d’un enfant a été bloquée après des codes erronés} page_paused {La page de connexion de votre classe a été suspendue après de nombreux essais erronés} other {La connexion des enfants a été suspendue}}",
+  "inst.notify.kind.sso.sign_in_held.name": "Connexion des enfants bloquée ou suspendue"
 }
