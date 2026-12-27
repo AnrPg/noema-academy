@@ -51,6 +51,9 @@
   (integ.get_lrs_status; its actions the commands above); B and C read the same. The mapping of a learning event to a
   statement is one pure function (`statementOf` in src/features/integrations/domain/lrs/statements.ts) that an xAPI export
   of S1-REP may use as it is.
+- **The credentials go only where they went** (phase-4 review S1-04): `integ.configure_lrs` with an endpoint on another
+  origin is refused (`credentials_needed`) unless the key and secret are given again, which replaces the sealed pair; the
+  trigger `inst.lrs_credentials_stay_put` (`060_lrs_wellbeing.sql`) refuses the same in the database.
 - Wired at the merge of phase 4: integ.export_xapi (a manager, a person, behind `report_exports` and `lrs`, with an LRS
   connected) exports a class's learning over a term as the statements `statementOf` makes, with the queue's ids and the
   school's actor (its pseudonym key opened by the API for this only, read through inst.lrs_export, never the credentials;

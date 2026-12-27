@@ -1012,7 +1012,7 @@ try:
     ok(psql("select count(*) from inst.programme_due(1000, 1, 100, 5) where tenant_id = 'tn_b'") == ['1'], 'S1-03: B is due a run')
     psql("select inst.programme_failed('tn_b', 1000)"); psql("select inst.programme_failed('tn_b', 1000)")
     ok(psql("select count(*) from inst.programme_due(1050, 1, 100, 5) where tenant_id = 'tn_b'") == ['0'] and psql("select count(*) from inst.programme_due(1100, 1, 100, 5) where tenant_id = 'tn_b'") == ['1']
-       and psql("select failures from inst.programme_failures where tenant_id = 'tn_b'") == ['2'] and psql("select count(*) from inst.programme_failures", 'b') == ['0'],
+       and psql("select failures from inst.programme_failures where tenant_id = 'tn_b'") == ['2'] and psql("select count(*) from inst.programme_failures", 'b', expect_error=True),
        'S1-03: after a failure B waits the gap; the failures are counted, and no person reads them')
     psql("delete from inst.programme_failures")
     ok(psql("select inst.programme_request_refresh('tn_b', 7)", 'z') == ['f'] and psql("select inst.programme_request_refresh('tn_b', 7)", 'b') == ['t'], 'LX-INST: a manager asks for a refresh, a learner does not')
@@ -1145,6 +1145,23 @@ try:
     for i in range(5): psql(f"select inst.roster_failed('tn_b', 'rsrc_b00001', {100 + i}, 'source_unreachable', 5)")
     ok(psql("select status || ':' || failures || ':' || last_error || ':' || last_sync_at from inst.roster_sources where id = 'rsrc_b00001'") == ['paused:5:source_unreachable:104'],
        'S1-03: each failure is kept with its time and reason; five in a row pause the source')
+    # phase-4 review S1-04: a sealed secret goes only where it went, the database's floor under the API's refusal
+    psql("insert into inst.roster_sources (id, tenant_id, kind, name, settings, secret_sealed, connected_by, created_at, updated_at) values ('rsrc_b00002', 'tn_b', 'oneroster_rest', 'SIS', '{\"kind\": \"oneroster_rest\", \"baseUrl\": \"https://sis.b.gr\", \"tokenUrl\": \"https://sis.b.gr/token\", \"clientId\": \"n\"}', 'v1.sealed', 'b', 1, 1)", 'b')
+    ok(psql("update inst.roster_sources set settings = jsonb_set(settings, '{baseUrl}', '\"https://evil.example.net\"') where id = 'rsrc_b00002'", 'b', expect_error=True)
+       and psql("update inst.roster_sources set settings = jsonb_set(settings, '{tokenUrl}', '\"https://evil.example.net/token\"') where id = 'rsrc_b00002'", 'b', expect_error=True),
+       'S1-04: a roster source sent to another host keeps no secret')
+    ok(psql("update inst.roster_sources set settings = jsonb_set(settings, '{tokenUrl}', '\"https://SIS.b.gr:443/oauth/token\"') where id = 'rsrc_b00002' returning 1", 'b') == ['1']
+       and psql("update inst.roster_sources set settings = jsonb_set(settings, '{baseUrl}', '\"https://new.b.gr\"'), secret_sealed = 'v1.again' where id = 'rsrc_b00002' returning 1", 'b') == ['1'],
+       'S1-04: … the same origin keeps it, a secret given again goes anywhere')
+    psql("insert into inst.sso_connections (id, tenant_id, kind, name, status, settings, default_role, created_at, updated_by, updated_at) values ('sso_b000003', 'tn_b', 'oidc', 'K', 'active', '{\"kind\": \"oidc\", \"issuer\": \"https://id.b.gr\", \"clientId\": \"n\", \"secretSealed\": \"v1.s\"}', 'learner', 1, 'b', 1)", 'b')
+    ok(psql("update inst.sso_connections set settings = jsonb_set(settings, '{issuer}', '\"https://evil.example.net\"') where id = 'sso_b000003'", 'b', expect_error=True)
+       and psql("update inst.sso_connections set settings = jsonb_set(jsonb_set(settings, '{issuer}', '\"https://evil.example.net\"'), '{secretSealed}', 'null') where id = 'sso_b000003' returning 1", 'b') == ['1'],
+       'S1-04: an OIDC connection with a new issuer keeps no client secret')
+    psql("insert into inst.lrs_configs (tenant_id, endpoint, version, home_page, kinds, key_hint, credentials, pseudonym_key, created_by, created_at, updated_by, updated_at) values ('tn_b', 'https://lrs.b.gr/xapi', '2.0.0', 'https://b.gr', array['submitted'], 'k…', 'v1.credentials', 'v1.pseudonym', 'b', 1, 'b', 1)")
+    ok(psql("update inst.lrs_configs set endpoint = 'https://evil.example.net/xapi' where tenant_id = 'tn_b'", expect_error=True)
+       and psql("update inst.lrs_configs set endpoint = 'https://lrs.b.gr/v2/xapi' where tenant_id = 'tn_b' returning 1") == ['1'],
+       'S1-04: the LRS’s credentials do not follow an endpoint to another host')
+    psql("delete from inst.lrs_configs where tenant_id = 'tn_b'")
     psql("delete from inst.external_ids; delete from inst.roster_sources; delete from inst.sso_domains; delete from inst.sso_connections")
 
     # each person's calendar feed (049_calendar_feeds.sql, docs/adr/085): a person keeps their own feed only; a calendar app

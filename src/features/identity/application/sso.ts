@@ -271,7 +271,10 @@ export function handleSsoOperations(bus: OperationBus, d: SsoDeps): void {
           const issuer = input.oidc?.issuer ?? w?.issuer;
           const clientId = input.oidc?.clientId ?? w?.clientId;
           if (!issuer || !clientId) return refuse(tx, ctx, input.tenantId, op, null, 'metadata_missing');
-          settings = { kind: 'oidc', issuer: issuer.replace(/\/+$/, ''), clientId, secretSealed: sealed ?? w?.secretSealed ?? null };
+          const next = issuer.replace(/\/+$/, '');
+          // a kept client secret is the old issuer's: a new issuer gets it only given again (phase-4 review S1-04)
+          const kept = w !== null && w.issuer === next ? w.secretSealed : null;
+          settings = { kind: 'oidc', issuer: next, clientId, secretSealed: sealed ?? kept };
           break;
         }
       }

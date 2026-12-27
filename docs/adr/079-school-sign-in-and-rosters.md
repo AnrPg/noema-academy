@@ -24,6 +24,10 @@ again: a school exports its roster every night, and the same file must change no
   document) or `oidc` (issuer, client id, and a client secret **sealed** with AES-GCM under `NOEMA_SECRETS_KEY`, never
   shown again). Each names up to 20 **e-mail domains** the school owns — never a public mail service — and the role a
   person it brings gets (learner, teacher or staff; never owner or admin).
+- **A sealed secret goes only where it went** (phase-4 review S1-04). An OIDC connection given a new issuer drops its
+  client secret unless one is given with it. A roster source whose OneRoster base or token address moves to another origin,
+  or whose Microsoft directory changes, is refused (`secret_missing`) unless its secret is given again. The trigger
+  `inst.secret_stays_put` (`045_sso_roster.sql`) refuses the same in the database.
 - A domain is the school's once it is **proved**: the connection shows a DNS TXT record (`_noema-verify.<domain>`,
   `noema-verify=<token>`, as ADR 076's own domain), and `iam.test_sso` finds it. A proved domain belongs to one connection
   of all tenants (`inst.sso_domains`); another school that adds the same domain cannot prove it (rule `domain_taken`).
@@ -46,6 +50,17 @@ again: a school exports its roster every night, and the same file must change no
   `attribute eq "value"`; RFC 7643/7644) with the token. It is a **transport of its own**, not an operation of the
   registry: each change becomes a run of the source, planned and applied at once like any import (below) by the manager
   who issued the token; `active: false` or DELETE removes the person. A Group is a class.
+- **One change after the other** (phase-4 review S1-05, S1-09, S1-10). A request's change is worked out on the map in
+  force inside the unit of work that applies it, holding the source (`RosterStore.lockSource`: a transaction-level
+  advisory lock), so requests an identity provider sends together go one after the other and none undoes another. The
+  accounts it needs are made first, outside any unit of work. A change that met another one's (`plan_changed`, a stale
+  revision) is answered 503 with Retry-After, which identity providers retry, never a 400 they would take as final. The run
+  keeps the changes and not the roster (it is applied at once), only the entries a change touched are written, and a
+  request that changes nothing leaves no run. A body is read within the API's budget of bytes and at most 1 MiB
+  (`SCIM_MAX_BODY`, 413 past it). Each request is a server span of the transport `scim`; an answer of 500 or more is
+  logged, and while the API drains SCIM takes no change (503 with Retry-After).
+- An import's apply that a rule refuses half-way, or whose source moved on meanwhile (its revision), keeps nothing of the
+  change: the unit of work rolls back (S1-05).
 
 ### Children's cards
 

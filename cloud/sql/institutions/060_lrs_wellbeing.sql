@@ -174,6 +174,22 @@ drop trigger if exists unit_roles_not_self_wellbeing on inst.unit_roles;
 create trigger unit_roles_not_self_wellbeing before insert on inst.unit_roles
   for each row execute function inst.unit_role_not_self_wellbeing();
 
+-- the LRS's credentials go only where they went (phase-4 review S1-04): an endpoint on another origin keeps them only if
+-- they are given again (integ.configure_lrs refuses first: credentials_needed)
+create or replace function inst.lrs_credentials_stay_put() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if new.credentials is not distinct from old.credentials
+     and inst.url_origin(new.endpoint) is distinct from inst.url_origin(old.endpoint) then
+    raise exception 'the credentials go only where they went' using errcode = '23514', constraint = 'secret_moved';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.lrs_credentials_stay_put() from public;
+drop trigger if exists lrs_configs_credentials_stay_put on inst.lrs_configs;
+create trigger lrs_configs_credentials_stay_put before update on inst.lrs_configs
+  for each row execute function inst.lrs_credentials_stay_put();
+
 -- who is told when a wellbeing role of p_person is given or ended (phase-4 review S1-01): the tenant's other counsellors
 -- (active members holding the role in any unit), else its owners; answered only to whom may give or end roles in the unit,
 -- sorted

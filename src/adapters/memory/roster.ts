@@ -92,6 +92,8 @@ export function rosterFor(
       if (!may(P.map.select, tenantId)) return Promise.resolve([]);
       return Promise.resolve([...db.t.externalIds.values()].filter(e => e.tenantId === tenantId && e.sourceId === sourceId));
     },
+    // one unit of work at a time already: nothing to wait for
+    lockSource: () => Promise.resolve(),
     saveEntries(entries) {
       for (const e of entries)
         if (!may(db.t.externalIds.has(mapKey(e)) ? updateOf(P.map) : P.map.insert, e.tenantId)) return refused('this map entry');

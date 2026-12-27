@@ -206,6 +206,41 @@ create or replace function inst.sso_on(p_tenant text) returns boolean
      and coalesce((select enabled from inst.feature_switches where tenant_id = p_tenant and feature = 'sso'), true)
 $$;
 
+-- the origin an https address sends to (scheme and host, the default port left out), as the server's URL reads it
+create or replace function inst.url_origin(p_url text) returns text
+  language sql immutable set search_path = inst, pg_temp as $$
+  select regexp_replace(lower(substring(p_url from '^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]+')), ':443$', '')
+$$;
+-- (a pure function of its text, for anyone: the triggers below run as the API's role)
+
+-- a sealed secret goes only where it went (phase-4 review S1-04): settings that would send it to another party (OneRoster's
+-- base or token address on another origin, Microsoft's directory, an OIDC issuer) keep it only if it is given again; the
+-- API refuses first (secret_missing) or drops it (OIDC), this is the floor under it
+create or replace function inst.secret_stays_put() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if tg_table_name = 'roster_sources' then
+    if new.secret_sealed is not null and new.secret_sealed is not distinct from old.secret_sealed
+       and (inst.url_origin(new.settings ->> 'baseUrl') is distinct from inst.url_origin(old.settings ->> 'baseUrl')
+         or inst.url_origin(new.settings ->> 'tokenUrl') is distinct from inst.url_origin(old.settings ->> 'tokenUrl')
+         or lower(new.settings ->> 'directoryTenant') is distinct from lower(old.settings ->> 'directoryTenant')) then
+      raise exception 'the secret goes only where it went' using errcode = '23514', constraint = 'secret_moved';
+    end if;
+  elsif new.settings ->> 'secretSealed' is not null
+        and new.settings ->> 'secretSealed' is not distinct from old.settings ->> 'secretSealed'
+        and new.settings ->> 'issuer' is distinct from old.settings ->> 'issuer' then
+    raise exception 'the secret goes only where it went' using errcode = '23514', constraint = 'secret_moved';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.secret_stays_put() from public;
+drop trigger if exists roster_sources_secret_stays_put on inst.roster_sources;
+create trigger roster_sources_secret_stays_put before update on inst.roster_sources
+  for each row execute function inst.secret_stays_put();
+drop trigger if exists sso_connections_secret_stays_put on inst.sso_connections;
+create trigger sso_connections_secret_stays_put before update on inst.sso_connections
+  for each row execute function inst.secret_stays_put();
+
 -- ── the questions of callers who are nobody yet ─────────────────────────────────────────────────────────────────────
 -- which active connection a verified domain routes to (no tenant's name: its id, the kind and GoTrue's provider)
 create or replace function inst.sso_route(p_domain text) returns jsonb

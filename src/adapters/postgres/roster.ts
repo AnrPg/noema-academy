@@ -200,6 +200,9 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         await tx.query<EntryRow>(`select ${ENTRY} from inst.external_ids where tenant_id = $1 and source_id = $2`, [tenantId, sourceId])
       ).map(entryOf);
     },
+    async lockSource(tenantId, sourceId) {
+      await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`roster_source:${tenantId}:${sourceId}`]);
+    },
     async saveEntries(entries) {
       if (!entries.length) return;
       await tx.query(

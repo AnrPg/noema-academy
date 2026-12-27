@@ -1028,3 +1028,26 @@ test("phase 6 review 2 C12: a production server without a shared key for learn.t
   assert.ok(createApi({ NOEMA_ENVIRONMENT: 'development' }, { verifier, tracer, now: () => NOW }));
   assert.ok(createApi({}, { verifier, tracer, now: () => NOW }));
 });
+
+test('phase-4 review S1-10, S1-12: SCIM and the calendar feeds are traced; SCIM takes no change while draining; production makes no feed address without NOEMA_CALENDAR_KEY', async () => {
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi({}, { verifier, tracer, now: () => NOW });
+  const feed = `${BASE}/calendar/v1/${'A'.repeat(43)}.ics`;
+  assert.equal((await a.fetch(new Request(`${BASE}/scim/v2/Users`))).status, 401);
+  assert.equal((await a.fetch(new Request(feed))).status, 404, 'development: a key of the process, an unknown address');
+  a.drain();
+  const drained = await a.fetch(
+    new Request(`${BASE}/scim/v2/Users`, { method: 'POST', headers: { authorization: 'Bearer nscim_x' }, body: '{}' }),
+  );
+  assert.equal(drained.status, 503);
+  assert.equal(drained.headers.get('retry-after'), '5');
+  assert.equal((await a.fetch(new Request(feed))).status, 404, 'a feed is still read while draining');
+  await tracer.flush();
+  const spans = tracer.batches.flatMap(b => b.spans);
+  assert.deepEqual(
+    spans.map(s => `${s.name}:${String(s.attributes['http.status_code'])}`),
+    ['scim GET:401', 'calendar GET:404', 'scim POST:503', 'calendar GET:404'],
+  );
+  const prod = createApi({ NOEMA_ENVIRONMENT: 'production' }, { verifier, tracer, now: () => NOW });
+  assert.equal((await prod.fetch(new Request(feed))).status, 503, 'production without a calendar key answers no feed');
+});

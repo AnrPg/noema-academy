@@ -35,6 +35,11 @@ export interface RosterStore {
 
   /** The ExternalIdMap of a source (every entry, removed ones too). */
   map(tenantId: string, sourceId: string): Promise<readonly ExternalIdEntry[]>;
+  /**
+   * Hold the source until the unit of work ends: another unit of work that holds it waits (a SCIM client's requests that
+   * arrive together are planned and applied one after the other, each on the map the last one left: phase-4 review S1-05).
+   */
+  lockSource(tenantId: string, sourceId: string): Promise<void>;
   /** Add or replace entries of the map (by tenant, source, kind and external id). */
   saveEntries(entries: readonly ExternalIdEntry[]): Promise<void>;
   /**

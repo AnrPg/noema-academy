@@ -360,6 +360,31 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
     });
 
+    test('roster: a unit of work holding a source makes another that holds it wait until it ends (phase-4 review S1-05)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      const order: string[] = [];
+      let release = (): void => undefined;
+      const gate = new Promise<void>(r => (release = r));
+      let held = (): void => undefined;
+      const holding = new Promise<void>(r => (held = r));
+      const a = run_('o', async tx => {
+        await tx.roster.lockSource(TN, 'rsrc_csv0001');
+        held();
+        await gate;
+        order.push('a');
+      });
+      await holding;
+      const b = run_('o', async tx => {
+        await tx.roster.lockSource(TN, 'rsrc_csv0001');
+        order.push('b');
+      });
+      await new Promise(r => setTimeout(r, 50));
+      release();
+      await Promise.all([a, b]);
+      assert.deepEqual(order, ['a', 'b']);
+    });
+
     test('roster: a manager enrols with no invitation and ends it; brings back an ended membership', async () => {
       const run_ = await school();
       const e = {

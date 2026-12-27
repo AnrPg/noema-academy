@@ -248,6 +248,22 @@ const ok = (cond, what) => {
     ) === 'ok',
     'o sends grades too, keeping the key and secret',
   );
+  {
+    // S1-04: the credentials go only where they went
+    const c1 = await store.transact('o', tx => tx.lrs.config(tenantId));
+    refused(
+      await run('integ.configure_lrs', { ...lrsIn, endpoint: 'https://evil.example.net/xapi', revision: c1.revision }, 'o'),
+      'credentials_needed',
+      'S1-04: an endpoint on another host needs the key and secret again',
+    );
+    const same = await run('integ.configure_lrs', { ...lrsIn, endpoint: 'https://lrs.example.org/xapi/v2', revision: c1.revision }, 'o');
+    ok(code(same) === 'ok', 'S1-04: another path on the same origin keeps them');
+    const c2 = await store.transact('o', tx => tx.lrs.config(tenantId));
+    ok(
+      code(await run('integ.configure_lrs', { ...lrsIn, kinds: ['submitted', 'attended', 'scored'], revision: c2.revision }, 'o')) === 'ok',
+      'and back',
+    );
+  }
 
   /* the term's work: six assignments; l1 hands in four in the first fortnight, then nothing; l2 two early and four late at
      night (03:00 in Athens) in the second fortnight; m keeps an even pace */

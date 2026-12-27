@@ -41,7 +41,9 @@ const ok = (cond, what) => {
   const { handleSsoOperations } = await src('features/identity/application/sso.ts');
   const { handleRosterOperations, syncDue, noMailAddress } = await src('features/integrations/application/roster.ts');
   const { handleEnrolmentLifeOperations } = await src('features/enrolment/application/life.ts');
-  const { scimEndpoint } = await src('features/integrations/application/roster-scim.ts');
+  const { scimEndpoint, SCIM_MAX_BODY } = await src('features/integrations/application/roster-scim.ts');
+  const { readBody, bodyBudget } = await src('interfaces/body.ts');
+  const { NoemaError } = await src('kernel/errors.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy, memoryRosterDue } = await src('adapters/memory/tenancy.ts');
@@ -106,7 +108,9 @@ const ok = (cond, what) => {
   const cipher = ephemeralCipher();
   const rosters = handleRosterOperations(bus, { ...deps, connector, auth, secrets, cipher });
   handleEnrolmentLifeOperations(bus, { ...deps, random, cipher });
-  const scim = scimEndpoint({ ...deps, service: rosters });
+  const scimBudget = bodyBudget(64 * 1024 * 1024);
+  const scimLog = [];
+  const scim = scimEndpoint({ ...deps, service: rosters, readBody: r => readBody(r, SCIM_MAX_BODY, scimBudget, 'scim'), failed: e => scimLog.push(e.code) });
 
   const who = (id, kind = 'teacher') =>
     id === 'anonymous'
@@ -237,6 +241,16 @@ const ok = (cond, what) => {
     await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'SIS', baseUrl: 'https://sis.example.edu', tokenUrl: 'https://sis.example.edu/oauth/token', clientId: 'noema', secret: 'sis-secret', everyHours: 6, autoApply: true }, 'o'),
   );
   ok(restSrc && restSrc.secretKept && !JSON.stringify(restSrc).includes('sis-secret'), 'its secret is kept sealed and never shown');
+  {
+    // S1-04: a change that would send the secret to another host needs it again; the same host keeps it
+    const moved = (over) => run('integ.connect_roster_source', { tenantId, sourceId: restSrc.id, revision: restSrc.revision, kind: 'oneroster_rest', name: 'SIS', ...over }, 'o');
+    ok(why(await moved({ baseUrl: 'https://evil.example.net' })) === 'secret_missing', 'S1-04: a base address on another host needs the secret again');
+    ok(why(await moved({ tokenUrl: 'https://evil.example.net/oauth/token' })) === 'secret_missing', 'S1-04: so does a token address on another host');
+    const samePlace = data(await moved({ tokenUrl: 'https://SIS.example.edu:443/oauth2/token' }));
+    ok(samePlace && samePlace.secretKept, 'S1-04: another path on the same origin keeps it');
+    const back = data(await run('integ.connect_roster_source', { tenantId, sourceId: restSrc.id, revision: samePlace.revision, kind: 'oneroster_rest', name: 'SIS', tokenUrl: 'https://sis.example.edu/oauth/token' }, 'o'));
+    restSrc.revision = back.revision;
+  }
   for (let i = 1; i <= 20; i++) sis.users.push({ sourcedId: `r${i}`, status: 'active', roles: [{ roleType: 'primary', role: 'student' }], givenName: `Kid${i}`, familyName: 'Rest', email: `kid${i}@school.example.org`, grades: ['04'] });
   sis.classes.push({ sourcedId: 'rk1', status: 'active', title: '4C' });
   for (let i = 1; i <= 20; i++) sis.enrollments.push({ sourcedId: `re${i}`, status: 'active', role: 'student', class: { sourcedId: 'rk1' }, user: { sourcedId: `r${i}` } });
@@ -321,6 +335,11 @@ const ok = (cond, what) => {
   ok(saml && saml.kind === 'saml', 'a SAML connection by its metadata address');
   const oidc = data(await run('iam.configure_sso', { tenantId, kind: 'oidc', name: 'Keycloak', oidc: { issuer: 'https://id.example.org/realms/s', clientId: 'noema', clientSecret: 'oidc-secret' } }, 'o'));
   ok(oidc && oidc.oidc.secretKept && !JSON.stringify(oidc).includes('oidc-secret'), 'an OIDC client secret is kept sealed');
+  // S1-04: the secret goes only where it went
+  const oidcSame = data(await run('iam.configure_sso', { tenantId, connectionId: oidc.id, revision: oidc.revision, kind: 'oidc', name: 'Keycloak 2' }, 'o'));
+  ok(oidcSame && oidcSame.oidc.secretKept, 'S1-04: a change that keeps the issuer keeps the client secret');
+  const oidcMoved = data(await run('iam.configure_sso', { tenantId, connectionId: oidc.id, revision: oidcSame.revision, kind: 'oidc', name: 'Keycloak 2', oidc: { issuer: 'https://evil.example.net/realms/s', clientId: 'noema' } }, 'o'));
+  ok(oidcMoved && oidcMoved.oidc.secretKept === false, 'S1-04: a new issuer does not get the old client secret: it is dropped');
   const st = data(await run('iam.get_sso_status', { tenantId }, 'o'));
   ok(st && st.connections.length === 3 && st.providersOn.includes('google'), 'the status lists the connections and the providers switched on');
 
@@ -346,6 +365,42 @@ const ok = (cond, what) => {
   const off = await req('PATCH', '/Users/z-1', { schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'], Operations: [{ op: 'replace', path: 'active', value: false }] });
   ok(off.status === 200 && !(await active(tenantId)).some(m => m.personId === zoe), 'active false ends the membership');
   ok((await req('DELETE', '/Groups/nothere')).status === 404, 'an unknown group: 404');
+  {
+    // S1-05: requests that arrive together go one after the other, each on the map the last one left: none undoes another
+    const user = (id) => ({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: `${id}@school.example.org`, externalId: id, name: { givenName: id, familyName: 'Par' }, emails: [{ value: `${id}@school.example.org`, primary: true }], active: true });
+    const together = await Promise.all(['p-1', 'p-2', 'p-3'].map(id => req('POST', '/Users', user(id))));
+    const scimSource = (await store.transact('o', tx => tx.roster.sources(tenantId))).find(x => x.kind === 'scim');
+    const mapNow = await store.transact('o', tx => tx.roster.map(tenantId, scimSource.id));
+    ok(together.every(r => r.status === 201) && ['p-1', 'p-2', 'p-3'].every(id => mapNow.some(e => e.kind === 'person' && e.externalId === id && e.state === 'active')),
+      `S1-05: three users pushed together are all kept (${together.map(r => r.status).join()})`);
+    // S1-09: a SCIM change is applied at once and keeps no copy of the roster; one that changes nothing leaves no run
+    const runs = await store.transact('o', tx => tx.roster.runs(tenantId, scimSource.id, 50));
+    ok(runs.length > 0 && runs.every(r => r.trigger === 'scim' && r.status === 'applied' && r.roster === null), 'S1-09: every SCIM run is applied at once and keeps no roster');
+    const before = runs.length;
+    ok((await req('PUT', '/Users/p-1', user('p-1'))).status === 200 && (await store.transact('o', tx => tx.roster.runs(tenantId, scimSource.id, 50))).length === before,
+      'S1-09: a request that changes nothing leaves no run');
+    const touched = runs.find(r => r.counts.add === 1);
+    ok(touched && (await store.transact('o', tx => tx.roster.changes(tenantId, touched.id, 0, 100))).length === 1, 'S1-09: a run plans the one record changed');
+    // S1-10: a body past SCIM_MAX_BODY is refused before it is parsed
+    const big = await req('POST', '/Users', { ...user('p-big'), padding: 'x'.repeat(SCIM_MAX_BODY) });
+    ok(big.status === 413 && scimBudget.inFlight() === 0, `S1-10: a body past 1 MiB: 413, nothing held (${big.status})`);
+    // S1-05: a change that met another one's is answered 503 with Retry-After (an identity provider retries it), not 400
+    const raced = scimEndpoint({
+      ...deps,
+      service: { ...rosters, applyNow: async () => ({ ok: false, error: new NoemaError('input.constraint', 'x', { params: { rule: 'plan_changed' } }) }) },
+      readBody: r => readBody(r, SCIM_MAX_BODY, scimBudget, 'scim'),
+    });
+    const r503 = await raced(new Request('https://api.example.test/scim/v2/Users', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(user('p-4')) }));
+    ok(r503.status === 503 && r503.headers.get('retry-after') === '2', `S1-05: plan_changed: 503 with Retry-After (${r503.status})`);
+    const broken = scimEndpoint({
+      ...deps,
+      service: { ...rosters, applyNow: async () => ({ ok: false, error: new NoemaError('internal.unexpected', 'boom') }) },
+      readBody: r => readBody(r, SCIM_MAX_BODY, scimBudget, 'scim'),
+      failed: e => scimLog.push(e.code),
+    });
+    const r500 = await broken(new Request('https://api.example.test/scim/v2/Users', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(user('p-5')) }));
+    ok(r500.status === 500 && scimLog.includes('internal.unexpected'), 'S1-10: an internal error is answered 500 and logged');
+  }
 
   /* 8 · children's cards */
   const t = await run('iam.issue_child_credentials', { tenantId, classId: cgr.id }, 't');
