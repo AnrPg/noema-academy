@@ -89,13 +89,16 @@ export interface DueSource {
 
 export interface RosterDue {
   /**
-   * The active sources whose next sync is due (a schedule, last sync before now − every), oldest first: only those of a
-   * tenant whose switch `sso` is on and whose manager (connectedBy) is still an active manager, not being erased.
+   * The active sources whose next sync is due (a schedule: the later of the last sync and the last try, plus rosterWaitMs),
+   * soonest first: only those of a tenant whose switch `sso` is on and whose manager (connectedBy) is still an active
+   * manager, not being erased. A scheduled source whose manager left is marked `manager_left`, once, and the tenant's
+   * managers are told (roster.attention; phase-4 review S1-R2-04).
    */
   due(now: number, limit: number): Promise<readonly DueSource[]>;
   /**
-   * A scheduled sync failed: the source's last sync is now with this reason, one more failure in a row; at
-   * ROSTER_LIMITS.maxSyncFailures it is paused (phase-4 review S1-03).
+   * A scheduled sync failed: the source's last try is now with this reason (its last sync stays), one more failure in a
+   * row; at ROSTER_LIMITS.maxSyncFailures it is paused by its failures. The managers are told at the first failure in a
+   * row and at the pause (phase-4 review S1-03, S1-R2-04).
    */
   failed(tenantId: string, sourceId: string, now: number, error: string): Promise<void>;
 }

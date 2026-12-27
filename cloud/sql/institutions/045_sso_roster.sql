@@ -122,8 +122,13 @@ create table if not exists inst.roster_sources (
   last_error     text check (last_error is null or char_length(last_error) <= 80),
   revision       integer not null default 1 check (revision >= 1),
   -- scheduled syncs that failed in a row (phase-4 review S1-03): reset by one that goes through or by a manager's change;
-  -- at ROSTER_LIMITS.maxSyncFailures the worker pauses the source (inst.roster_failed)
+  -- each one doubles the wait before the next try (up to a day), and at ROSTER_LIMITS.maxSyncFailures the worker pauses
+  -- the source (inst.roster_failed; phase-4 review S1-R2-04)
   failures       integer not null default 0 check (failures >= 0),
+  -- the last try, whether it went through or not; last_sync_at is the last one that went through (S1-R2-04)
+  last_tried_at  bigint,
+  -- who paused it: a manager, or the worker after failures in a row (S1-R2-04); null while active
+  paused_by      text check (paused_by is null or paused_by in ('manager', 'failures')),
   unique (tenant_id, id)
 );
 
@@ -513,38 +518,86 @@ end $$;
 -- the worker: the active sources whose next sync is due, and the manager whose rights it uses (never in a person's
 -- unit of work: 011's inst.webhook_worker_only). Only those a sync could serve (phase-4 review S1-03): the tenant's switch
 -- `sso` on, the manager who connected it still an active manager and not being erased — the others would fail every
--- time and, oldest first, keep every other tenant's sources waiting
+-- time and, oldest first, keep every other tenant's sources waiting. A source left that way is not silent (S1-R2-04): it
+-- says `manager_left`, once, and the tenant's managers are told (roster.attention); a manager's change binds it to them.
+-- After failures in a row a source waits longer: its period doubled per failure, up to a day (never less than its period)
+create or replace function inst.roster_wait_ms(p_every integer, p_failures integer) returns bigint
+  language sql immutable set search_path = pg_catalog as $$
+  select greatest(p_every::bigint * 3600000,
+                  least(p_every::bigint * 3600000 * (2 ^ least(p_failures, 10))::bigint, 86400000::bigint))
+$$;
+
 create or replace function inst.roster_due(p_now bigint, p_limit integer)
   returns table (tenant_id text, source_id text, connected_by text)
-  language plpgsql stable security definer set search_path = pg_catalog, inst as $$
+  language plpgsql volatile security definer set search_path = pg_catalog, inst as $$
+declare
+  s inst.roster_sources;
 begin
   perform inst.webhook_worker_only();
+  for s in
+    update inst.roster_sources r set last_error = 'manager_left', updated_at = p_now, revision = r.revision + 1
+     where r.status = 'active' and r.every_hours is not null and r.last_error is distinct from 'manager_left'
+       and inst.sso_on(r.tenant_id)
+       and (not exists (select 1 from inst.memberships m
+                         where m.tenant_id = r.tenant_id and m.person_id = r.connected_by and m.status = 'active'
+                           and m.roles && array['owner', 'admin']::text[])
+            or exists (select 1 from inst.erasure_requests x
+                        where x.tenant_id = r.tenant_id and x.subject_id = r.connected_by and x.status in ('requested', 'running')))
+    returning r.*
+  loop
+    perform inst.roster_tell(s, 'manager_left', p_now);
+  end loop;
   return query
-    select s.tenant_id, s.id, s.connected_by from inst.roster_sources s
-     where s.status = 'active' and s.every_hours is not null
-       and coalesce(s.last_sync_at, 0) + s.every_hours::bigint * 3600000 <= p_now
-       and inst.sso_on(s.tenant_id)
+    select r.tenant_id, r.id, r.connected_by from inst.roster_sources r
+     where r.status = 'active' and r.every_hours is not null
+       and coalesce(greatest(r.last_sync_at, r.last_tried_at), 0) + inst.roster_wait_ms(r.every_hours, r.failures) <= p_now
+       and inst.sso_on(r.tenant_id)
        and exists (select 1 from inst.memberships m
-                    where m.tenant_id = s.tenant_id and m.person_id = s.connected_by and m.status = 'active'
+                    where m.tenant_id = r.tenant_id and m.person_id = r.connected_by and m.status = 'active'
                       and m.roles && array['owner', 'admin']::text[])
        and not exists (select 1 from inst.erasure_requests x
-                        where x.tenant_id = s.tenant_id and x.subject_id = s.connected_by and x.status in ('requested', 'running'))
-     order by coalesce(s.last_sync_at, 0), s.id
+                        where x.tenant_id = r.tenant_id and x.subject_id = r.connected_by and x.status in ('requested', 'running'))
+     order by coalesce(greatest(r.last_sync_at, r.last_tried_at), 0) + inst.roster_wait_ms(r.every_hours, r.failures), r.id
      limit greatest(1, least(p_limit, 100));
 end $$;
 
--- the worker: a scheduled sync failed (any reason: the connector, the plan, the apply, a refusal). Its time is kept, so
--- the source waits its turn again, with the reason; p_max failures in a row pause it, and a manager sees why
+-- the tenant's active managers (owners and admins, not being erased) are told what a source needs (S1-R2-04): reason
+-- failing (its first scheduled sync that failed in a row), paused (failures in a row paused it) or manager_left
+create or replace function inst.roster_tell(s inst.roster_sources, p_reason text, p_now bigint) returns void
+  language sql volatile security definer set search_path = pg_catalog, inst as $$
+  insert into inst.notifications (id, person_id, tenant_id, kind, params, source, created_by, created_at)
+  select 'nt_ra_' || md5(s.id || ':' || m.person_id || ':' || p_reason || ':' || p_now::text), m.person_id, s.tenant_id,
+         'roster.attention', jsonb_build_object('sourceId', s.id, 'reason', p_reason),
+         'roster:' || s.id || ':' || p_reason || ':' || p_now::text, s.connected_by, p_now
+    from inst.memberships m
+   where m.tenant_id = s.tenant_id and m.status = 'active' and m.roles && array['owner', 'admin']::text[]
+     and not exists (select 1 from inst.erasure_requests x
+                      where x.tenant_id = m.tenant_id and x.subject_id = m.person_id and x.status in ('requested', 'running'))
+  on conflict do nothing
+$$;
+
+-- the worker: a scheduled sync failed (any reason: the connector, the plan, the apply, a refusal). The try's time is kept
+-- apart from the last sync that went through (S1-R2-04), with the reason; the next try waits longer (inst.roster_wait_ms),
+-- and p_max failures in a row pause it (paused_by failures). The managers are told at the first failure in a row and at
+-- the pause
 create or replace function inst.roster_failed(p_tenant text, p_source text, p_now bigint, p_error text, p_max integer)
   returns void
   language plpgsql volatile security definer set search_path = pg_catalog, inst as $$
+declare
+  s inst.roster_sources;
 begin
   perform inst.webhook_worker_only();
   update inst.roster_sources
-     set last_sync_at = p_now, last_error = left(p_error, 80), failures = failures + 1,
+     set last_tried_at = p_now, last_error = left(p_error, 80), failures = failures + 1,
          status = case when failures + 1 >= p_max then 'paused' else status end,
+         paused_by = case when failures + 1 >= p_max then 'failures' else paused_by end,
          updated_at = p_now, revision = revision + 1
-   where tenant_id = p_tenant and id = p_source;
+   where tenant_id = p_tenant and id = p_source
+  returning * into s;
+  if not found then return; end if;
+  if s.status = 'paused' then perform inst.roster_tell(s, 'paused', p_now);
+  elsif s.failures = 1 then perform inst.roster_tell(s, 'failing', p_now);
+  end if;
 end $$;
 
 -- the names the sources give a class's current learners, for their cards: a teacher of the class or a manager (the map
@@ -563,7 +616,8 @@ $$;
 
 revoke all on function inst.sso_on(text), inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
   inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, text, bigint),
-  inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer) from public;
+  inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer),
+  inst.roster_tell(inst.roster_sources, text, bigint), inst.roster_wait_ms(integer, integer) from public;
 
 alter table inst.sso_connections enable row level security;
 alter table inst.sso_domains enable row level security;

@@ -52008,7 +52008,8 @@
                                   "wellbeing.escalated",
                                   "wellbeing.contact",
                                   "wellbeing.role",
-                                  "sso.sign_in_held"
+                                  "sso.sign_in_held",
+                                  "roster.attention"
                                 ]
                               },
                               "params": {
@@ -52730,6 +52731,16 @@
                               "maxItems": 2
                             },
                             "sso.sign_in_held": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "roster.attention": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -56745,6 +56756,16 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "roster.attention": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -57008,6 +57029,16 @@
                               "maxItems": 2
                             },
                             "sso.sign_in_held": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "roster.attention": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -89739,12 +89770,27 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
+                        "lastTriedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
                         "nextSyncAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
                         "lastError": {
                           "type": "string"
+                        },
+                        "pausedBy": {
+                          "type": "string",
+                          "enum": [
+                            "manager",
+                            "failures"
+                          ]
+                        },
+                        "failures": {
+                          "type": "integer",
+                          "minimum": 0
                         },
                         "lastRun": {
                           "type": "object",
@@ -92629,12 +92675,27 @@
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                               },
+                              "lastTriedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
                               "nextSyncAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                               },
                               "lastError": {
                                 "type": "string"
+                              },
+                              "pausedBy": {
+                                "type": "string",
+                                "enum": [
+                                  "manager",
+                                  "failures"
+                                ]
+                              },
+                              "failures": {
+                                "type": "integer",
+                                "minimum": 0
                               },
                               "lastRun": {
                                 "type": "object",

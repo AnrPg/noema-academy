@@ -311,21 +311,47 @@ const ok = (cond, what) => {
   ok((await due.due(now, 1)).map(x => x.sourceId).join() === bad.id, 'the failing source is the oldest: first in the queue');
   ok((await syncDue(rosters, due, now, 1, (x, e) => logged.push(`${x.sourceId}:${e}`))) === 0, 'it fails');
   const bad1 = await sourceOf(bad.id);
-  ok(bad1.failures === 1 && bad1.lastError && bad1.lastSyncAt === now && logged.length === 1, `its failure is kept and logged (${logged.join()})`);
+  ok(bad1.failures === 1 && bad1.lastError && bad1.lastTriedAt === now && logged.length === 1, `its failure is kept and logged (${logged.join()})`);
+  ok(bad1.lastSyncAt === null, 'S1-R2-04: a failed try is not shown as the last sync (lastTriedAt apart)');
+  const attention = async reason =>
+    (await store.transact('o', tx => tx.notify.mine(null, 200, false))).filter(x => x.kind === 'roster.attention' && x.params.reason === reason && x.params.sourceId === bad.id).length;
+  ok((await attention('failing')) === 1, 'S1-R2-04: the managers are told its syncs are failing');
   ok((await syncDue(rosters, due, now, 1)) === 1, 'the next pass, with room for one source only, syncs the healthy one: nothing starves');
+  // each failure in a row doubles the wait before the next try, up to a day (S1-R2-04)
+  ok(!(await due.due(now + 3_600_000, 100)).some(x => x.sourceId === bad.id) && (await due.due(now + 2 * 3_600_000, 100)).some(x => x.sourceId === bad.id), 'S1-R2-04: after one failure it waits two periods');
+  const view = (await run('integ.get_sync_status', { tenantId }, 'o')).value.data.sources.find(x => x.id === bad.id);
+  ok(view && view.lastTriedAt && !view.lastSyncAt && view.nextSyncAt === new Date(now + 2 * 3_600_000).toISOString(), `S1-R2-04: the screen shows the try and the next one apart (${JSON.stringify(view && [view.lastTriedAt, view.lastSyncAt, view.nextSyncAt])})`);
   for (let i = 0; i < 4; i++) {
-    now += 3_600_000;
+    now += 24 * 3_600_000;
     await syncDue(rosters, due, now, 20);
   }
   const bad5 = await sourceOf(bad.id);
-  ok(bad5.failures === 5 && bad5.status === 'paused', `five failures in a row pause it (${bad5.failures}, ${bad5.status})`);
+  ok(bad5.failures === 5 && bad5.status === 'paused' && bad5.pausedBy === 'failures', `five failures in a row pause it (${bad5.failures}, ${bad5.status}, ${bad5.pausedBy})`);
+  ok((await attention('failing')) === 1 && (await attention('paused')) === 1, 'S1-R2-04: … and the managers are told it paused (once each)');
+  ok((await run('integ.get_sync_status', { tenantId }, 'o')).value.data.sources.find(x => x.id === bad.id).pausedBy === 'failures', 'S1-R2-04: paused by its failures, apart from a manager’s pause');
   ok(!(await due.due(now + 24 * 3_600_000, 100)).some(x => x.sourceId === bad.id), 'a paused source is never due');
   const resumed = data(await run('integ.connect_roster_source', { tenantId, sourceId: bad.id, revision: bad5.revision, kind: 'oneroster_rest', name: 'Old SIS', status: 'active' }, 'o'));
-  ok(resumed && (await sourceOf(bad.id)).failures === 0 && resumed.status === 'active', 'a manager resumes it: the count starts again');
+  ok(resumed && (await sourceOf(bad.id)).failures === 0 && resumed.status === 'active' && !resumed.pausedBy, 'a manager resumes it: the count starts again');
+  // S1-R2-04: a source whose manager left says so once, and the managers are told; a manager's change makes it theirs
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'a2', roles: ['admin'], status: 'active', createdAt: now, updatedAt: now }));
+  const left = data(await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'Left SIS', baseUrl: 'https://left.example.edu', tokenUrl: 'https://left.example.edu/oauth/token', clientId: 'noema', secret: 'x-secret', everyHours: 1 }, 'a2'));
+  ok(left && left.status === 'active', 'another manager connects a source');
+  await store.transact('o', tx => tx.tenancy.endMembership(tenantId, 'a2', now));
+  ok(!(await due.due(now + 2 * 3_600_000, 100)).some(x => x.sourceId === left.id), 'S1-R2-04: its manager left: it is not synced');
+  await due.due(now + 3 * 3_600_000, 100);
+  const leftNow = await sourceOf(left.id);
+  const toldLeft = (await store.transact('o', tx => tx.notify.mine(null, 200, false))).filter(x => x.kind === 'roster.attention' && x.params.sourceId === left.id && x.params.reason === 'manager_left');
+  ok(leftNow.lastError === 'manager_left' && toldLeft.length === 1, `S1-R2-04: … it says why, and the managers are told once (${leftNow.lastError}, ${toldLeft.length})`);
+  const leftView = (await run('integ.get_sync_status', { tenantId }, 'o')).value.data.sources.find(x => x.id === left.id);
+  ok(leftView.lastError === 'manager_left' && !leftView.nextSyncAt, 'S1-R2-04: the screen shows why and no next sync');
+  const rebound = data(await run('integ.connect_roster_source', { tenantId, sourceId: left.id, revision: leftNow.revision, kind: 'oneroster_rest', name: 'Left SIS' }, 'o'));
+  ok(rebound && !rebound.lastError && (await due.due(now + 24 * 3_600_000, 100)).some(x => x.sourceId === left.id), 'S1-R2-04: a manager’s change makes it theirs and it syncs again');
+  await run('integ.connect_roster_source', { tenantId, sourceId: left.id, revision: rebound.revision, kind: 'oneroster_rest', name: 'Left SIS', status: 'paused' }, 'o');
+  ok((await sourceOf(left.id)).pausedBy === 'manager', 'S1-R2-04: a manager’s pause says so');
   await run('org.set_feature', { tenantId, feature: 'sso', enabled: false }, 'o');
   ok((await due.due(now + 24 * 3_600_000, 100)).length === 0, 'the switch sso off: none of the tenant’s sources is due (they hold up no one)');
   await run('org.set_feature', { tenantId, feature: 'sso', enabled: true }, 'o');
-  ok((await due.due(now + 24 * 3_600_000, 100)).length === 2, 'on again: both are due');
+  ok((await due.due(now + 24 * 3_600_000, 100)).length === 2, 'on again: both are due (the paused one is not)');
 
   /* 6 · single sign-on */
   ok(why(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['gmail.com'] }, 'o')) === 'domain_public', 'a public mail service is nobody’s domain');

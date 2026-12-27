@@ -26,7 +26,7 @@ declare
 begin
   select * into p from inst.notify_prefs where person_id = new.person_id;
   chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'wellbeing.role') then '["email"]'::jsonb else '[]'::jsonb end);
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'wellbeing.role', 'roster.attention') then '["email"]'::jsonb else '[]'::jsonb end);
   for c in select jsonb_array_elements_text(chans) loop
     if c in ('email', 'push') then
       insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)

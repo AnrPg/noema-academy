@@ -1166,10 +1166,18 @@ try:
     psql("delete from inst.feature_switches where tenant_id = 'tn_b' and feature = 'sso'")
     psql("update inst.roster_sources set connected_by = 't' where id = 'rsrc_b00001'")
     ok(psql("select count(*) from inst.roster_due(9999999999999, 20)") == ['0'], 'S1-03: nor when the one who connected it is no manager any more')
+    told = lambda reason: psql(f"select count(*) from inst.notifications where person_id = 'b' and kind = 'roster.attention' and params->>'sourceId' = 'rsrc_b00001' and params->>'reason' = '{reason}'")
+    psql("select count(*) from inst.roster_due(9999999999999, 20)")
+    ok(psql("select last_error from inst.roster_sources where id = 'rsrc_b00001'") == ['manager_left'] and told('manager_left') == ['1'],
+       'S1-R2-04: a source whose manager left says so, once, and the managers are told')
     psql("update inst.roster_sources set connected_by = 'b' where id = 'rsrc_b00001'")
-    for i in range(5): psql(f"select inst.roster_failed('tn_b', 'rsrc_b00001', {100 + i}, 'source_unreachable', 5)")
-    ok(psql("select status || ':' || failures || ':' || last_error || ':' || last_sync_at from inst.roster_sources where id = 'rsrc_b00001'") == ['paused:5:source_unreachable:104'],
-       'S1-03: each failure is kept with its time and reason; five in a row pause the source')
+    psql("select inst.roster_failed('tn_b', 'rsrc_b00001', 100, 'source_unreachable', 5)")
+    ok(told('failing') == ['1'] and psql("select count(*) from inst.roster_due(100 + 3600000, 20)") == ['0'] and psql("select count(*) from inst.roster_due(100 + 7200000, 20)") == ['1'],
+       'S1-R2-04: the first failure tells the managers, and the next try waits twice the period')
+    for i in range(1, 5): psql(f"select inst.roster_failed('tn_b', 'rsrc_b00001', {100 + i}, 'source_unreachable', 5)")
+    ok(psql("select status || ':' || failures || ':' || last_error || ':' || last_tried_at || ':' || paused_by || ':' || coalesce(last_sync_at::text, '-') from inst.roster_sources where id = 'rsrc_b00001'") == ['paused:5:source_unreachable:104:failures:-'],
+       'S1-03, S1-R2-04: each failure is kept with its try’s time (never as the last sync) and reason; five in a row pause the source, by its failures')
+    ok(told('failing') == ['1'] and told('paused') == ['1'], 'S1-R2-04: the managers are told it paused, once')
     # phase-4 review S1-04: a sealed secret goes only where it went, the database's floor under the API's refusal
     psql("insert into inst.roster_sources (id, tenant_id, kind, name, settings, secret_sealed, connected_by, created_at, updated_at) values ('rsrc_b00002', 'tn_b', 'oneroster_rest', 'SIS', '{\"kind\": \"oneroster_rest\", \"baseUrl\": \"https://sis.b.gr\", \"tokenUrl\": \"https://sis.b.gr/token\", \"clientId\": \"n\"}', 'v1.sealed', 'b', 1, 1)", 'b')
     ok(psql("update inst.roster_sources set settings = jsonb_set(settings, '{baseUrl}', '\"https://evil.example.net\"') where id = 'rsrc_b00002'", 'b', expect_error=True)

@@ -611,5 +611,13 @@
   "inst.notify.kind.sso.sign_in_held.name": "Children’s sign-in locked or paused",
   "@inst.notify.kind.sso.sign_in_held.name": {
     "description": "The kind sso.sign_in_held as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.roster.attention.title": "{reason, select, failing {A roster source’s syncs are failing} paused {A roster source paused after failing several times} manager_left {A roster source stopped: the manager who connected it left} other {A roster source needs a manager}}",
+  "@inst.notify.kind.roster.attention.title": {
+    "description": "A notification of kind roster.attention in the list (phase-4 review S1-R2-04), told to the school's managers: a roster source (a list of people and classes kept in sync from another system) needs a manager. {reason}: failing (its scheduled syncs started to fail; it keeps trying, less often), paused (it failed too many times in a row and stopped), manager_left (the manager it syncs as is no longer a manager; any manager's change makes it theirs). One short sentence."
+  },
+  "inst.notify.kind.roster.attention.name": "Roster sources that need a manager",
+  "@inst.notify.kind.roster.attention.name": {
+    "description": "The kind roster.attention as a row of the settings (a short name of what is told)."
   }
 }

@@ -27,6 +27,7 @@ import {
   NO_MAIL_DOMAIN,
   REMOTE_ROSTER_KINDS,
   ROSTER_LIMITS,
+  rosterWaitMs,
   type ExternalIdEntry,
   type PlannedChange,
   type Roster,
@@ -157,10 +158,14 @@ export const sourceView = (s: RosterSource, runs: readonly RosterRun[] = []): Re
     ...(s.everyHours !== null ? { everyHours: s.everyHours } : {}),
     autoApply: s.autoApply,
     ...(s.lastSyncAt !== null ? { lastSyncAt: iso(s.lastSyncAt) } : {}),
-    ...(s.everyHours !== null && s.status === 'active'
-      ? { nextSyncAt: iso((s.lastSyncAt ?? s.createdAt) + s.everyHours * 3_600_000) }
+    // the last try apart from the last sync that went through, and the next try after the failures' wait (S1-R2-04)
+    ...(s.lastTriedAt !== null ? { lastTriedAt: iso(s.lastTriedAt) } : {}),
+    ...(s.everyHours !== null && s.status === 'active' && s.lastError !== 'manager_left'
+      ? { nextSyncAt: iso(Math.max(s.lastSyncAt ?? s.createdAt, s.lastTriedAt ?? 0) + rosterWaitMs(s.everyHours, s.failures)) }
       : {}),
     ...(s.lastError !== null ? { lastError: s.lastError } : {}),
+    ...(s.status === 'paused' ? { pausedBy: s.pausedBy ?? 'manager' } : {}),
+    failures: s.failures,
     ...(last ? { lastRun: runView(last) } : {}),
     waiting: waiting.map(r => runView(r)),
     revision: s.revision,
@@ -382,6 +387,7 @@ export function rosterService(d: RosterDeps): RosterService {
       ...source,
       lastRunId: runId,
       lastSyncAt: now,
+      lastTriedAt: now,
       lastError: null,
       failures: 0,
       updatedAt: now,
@@ -717,7 +723,7 @@ export function rosterService(d: RosterDeps): RosterService {
         const s = await tx.roster.source(tenantId, sourceId);
         if (s)
           await tx.roster.saveSource(
-            { ...s, lastSyncAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
+            { ...s, lastTriedAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
             s.revision,
           );
       });
@@ -736,7 +742,16 @@ export function rosterService(d: RosterDeps): RosterService {
           const s = await tx.roster.source(tenantId, sourceId);
           if (s)
             await tx.roster.saveSource(
-              { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, failures: 0, updatedAt: now, revision: s.revision + 1 },
+              {
+                ...s,
+                lastRunId: run.id,
+                lastSyncAt: now,
+                lastTriedAt: now,
+                lastError: null,
+                failures: 0,
+                updatedAt: now,
+                revision: s.revision + 1,
+              },
               s.revision,
             );
           return ok({ run: done, events: await emit(tx, runEvent(c, eventType, done)) });
@@ -750,7 +765,16 @@ export function rosterService(d: RosterDeps): RosterService {
       const s = await tx.roster.source(tenantId, sourceId);
       if (s)
         await tx.roster.saveSource(
-          { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, failures: 0, updatedAt: now, revision: s.revision + 1 },
+          {
+            ...s,
+            lastRunId: run.id,
+            lastSyncAt: now,
+            lastTriedAt: now,
+            lastError: null,
+            failures: 0,
+            updatedAt: now,
+            revision: s.revision + 1,
+          },
           s.revision,
         );
       return ok({ run, events: await emit(tx, runEvent(c, eventType, run)) });
@@ -953,10 +977,19 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
         updatedAt: now,
         lastSyncAt: was?.lastSyncAt ?? null,
         lastRunId: was?.lastRunId ?? null,
-        lastError: was?.lastError ?? null,
+        // the manager who changes it is its manager now: a source left by its manager works again (S1-R2-04)
+        lastError: was?.lastError === 'manager_left' ? null : (was?.lastError ?? null),
         revision: (was?.revision ?? 0) + 1,
         // a manager's change starts the count of failed syncs again (a paused source is resumed here)
         failures: 0,
+        lastTriedAt: was?.lastTriedAt ?? null,
+        // who paused it: this manager when they pause it now, else as it was (S1-R2-04)
+        pausedBy:
+          (input.status ?? was?.status ?? 'active') === 'active'
+            ? null
+            : input.status === 'paused'
+              ? 'manager'
+              : (was?.pausedBy ?? 'manager'),
       };
       if (!(await tx.roster.saveSource(next, was?.revision ?? 0))) return err(stale(was?.revision ?? 0));
       await audited(tx, ctx, now, input.tenantId, op, next.id, [next.kind]);

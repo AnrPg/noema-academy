@@ -242,10 +242,24 @@ export interface RosterSource {
   /** the last sync's failure (a code), null when it went through */
   readonly lastError: string | null;
   readonly revision: number;
-  /** scheduled syncs that failed in a row (0 after one that went through, or a manager's change); at
-   *  ROSTER_LIMITS.maxSyncFailures the worker pauses the source (phase-4 review S1-03) */
+  /** scheduled syncs that failed in a row (0 after one that went through, or a manager's change); each doubles the wait
+   *  before the next try (rosterWaitMs), and at ROSTER_LIMITS.maxSyncFailures the worker pauses the source (phase-4 review
+   *  S1-03, S1-R2-04) */
   readonly failures: number;
+  /** the last try, whether it went through or not (lastSyncAt: the last that went through; S1-R2-04) */
+  readonly lastTriedAt: number | null;
+  /** who paused it: a manager, or the worker after maxSyncFailures failures in a row (null while active; S1-R2-04) */
+  readonly pausedBy: 'manager' | 'failures' | null;
 }
+
+/** How long a scheduled source waits after its last try: its period, doubled for each failure in a row, at most a day
+ *  (never less than its period; inst.roster_wait_ms; phase-4 review S1-R2-04). */
+export const rosterWaitMs = (everyHours: number, failures: number): number =>
+  Math.max(everyHours * 3_600_000, Math.min(everyHours * 3_600_000 * 2 ** Math.min(failures, 10), 86_400_000));
+
+/** What a source's managers are told it needs (notification roster.attention; S1-R2-04). */
+export const ROSTER_ATTENTION = ['failing', 'paused', 'manager_left'] as const;
+export type RosterAttention = (typeof ROSTER_ATTENTION)[number];
 
 /** The refusals by a rule of the roster (error params.rule; words: i18n/inst-sso, inst.sso.problem.<rule>). */
 export const ROSTER_RULES = [

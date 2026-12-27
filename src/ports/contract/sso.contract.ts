@@ -85,6 +85,8 @@ const source = (id: string, over: Partial<RosterSource> = {}): RosterSource => (
   lastError: null,
   revision: 1,
   failures: 0,
+  lastTriedAt: null,
+  pausedBy: null,
   ...over,
 });
 const counts = { add: 1, update: 0, remove: 0, restore: 0, held: 0, unchanged: 0, problems: 0 };
@@ -298,7 +300,10 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       });
       assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 7)))?.cards[1]?.locked, false, 'the card itself is not locked');
       // a second client's wrong code does not lock it either; a third different client's does, for everyone (S1-R2-03)
-      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 8)), { status: 'wrong', lockedUntil: null });
+      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 8)), {
+        status: 'wrong',
+        lockedUntil: null,
+      });
       assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), T0 + 9)), {
         status: 'wrong',
         lockedUntil: T0 + 9 + CHILD_LIMITS.lockMs,
@@ -321,7 +326,8 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       // one client, however patient (one wrong code each time its own wait ends), never locks the card (S1-R2-03 reproduced)
       let at = T0 + 13;
       for (let round = 0; round < 3; round++) {
-        for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++) await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], E), at + i));
+        for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++)
+          await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], E), at + i));
         at += CHILD_LIMITS.classPauseMs + 10;
       }
       assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, at)))?.cards[1]?.locked, false, 'one client locks nothing');

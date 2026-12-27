@@ -37,6 +37,9 @@ export const NOTIFY_KINDS = [
   // children's sign-in held for everyone (phase-4 review S1-R2-03): a child's card locked or the class's page paused, told
   // to the class's teachers; params { event: SIGN_IN_HELD_EVENTS, classId, personId (the card's child), until }
   'sso.sign_in_held',
+  // a roster source that needs a manager (phase-4 review S1-R2-04): its scheduled syncs started failing, failures in a row
+  // paused it, or the manager it syncs as left; told to the tenant's managers; params { sourceId, reason: ROSTER_ATTENTION }
+  'roster.attention',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** What happened to a peer observation, the `event` of a notification of kind tdev.observation (its words choose by it). */
@@ -77,6 +80,7 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'wellbeing.contact': ['email'],
   'wellbeing.role': ['email'],
   'sso.sign_in_held': [],
+  'roster.attention': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

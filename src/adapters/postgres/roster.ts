@@ -44,9 +44,11 @@ interface SourceRow {
   last_error: string | null;
   revision: Num;
   failures: Num;
+  last_tried_at: Num | null;
+  paused_by: 'manager' | 'failures' | null;
 }
 const SOURCE =
-  'id, tenant_id, kind, name, settings, secret_sealed, parent_unit_id, every_hours, auto_apply, status, connected_by, created_at, updated_at, last_sync_at, last_run_id, last_error, revision, failures';
+  'id, tenant_id, kind, name, settings, secret_sealed, parent_unit_id, every_hours, auto_apply, status, connected_by, created_at, updated_at, last_sync_at, last_run_id, last_error, revision, failures, last_tried_at, paused_by';
 const sourceOf = (r: SourceRow): RosterSource =>
   Object.freeze({
     id: r.id,
@@ -67,6 +69,8 @@ const sourceOf = (r: SourceRow): RosterSource =>
     lastError: r.last_error,
     revision: Number(r.revision),
     failures: Number(r.failures),
+    lastTriedAt: num(r.last_tried_at),
+    pausedBy: r.paused_by,
   });
 
 interface RunRow {
@@ -177,19 +181,21 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         s.lastError,
         s.revision,
         s.failures,
+        s.lastTriedAt,
+        s.pausedBy,
       ];
       const rows =
         expected === 0
           ? await tx.query<{ id: string }>(
               `insert into inst.roster_sources (${SOURCE})
-               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
                on conflict (id) do nothing returning id`,
               values,
             )
           : await tx.query<{ id: string }>(
               `update inst.roster_sources set kind = $3, name = $4, settings = ($5::text)::jsonb, secret_sealed = $6, parent_unit_id = $7,
                       every_hours = $8, auto_apply = $9, status = $10, connected_by = $11, updated_at = $13, last_sync_at = $14,
-                      last_run_id = $15, last_error = $16, revision = $17, failures = $18
+                      last_run_id = $15, last_error = $16, revision = $17, failures = $18, last_tried_at = $19, paused_by = $20
                 where id = $1 and tenant_id = $2 and revision = $12 returning id`,
               [...values.slice(0, 11), expected, ...values.slice(12)],
             );

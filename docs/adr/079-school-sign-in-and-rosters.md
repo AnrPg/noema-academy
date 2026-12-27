@@ -175,3 +175,11 @@ again: a school exports its roster every night, and the same file must change no
   in the app only by default), so they can let the child in at once with `what: unlock`.
 - A client is the address the API sees (docs/API_SERVER.md, `NOEMA_PROXY_HOPS`), an IPv6 address counted by its /64, so
   a device cannot step through the addresses of its own network to get a fresh budget.
+- **A roster source never stalls or pauses silently (review S1-R2-04).** A scheduled source whose manager is no longer
+  an active manager (or is being erased) is marked `manager_left` once, the tenant's managers are told (notification
+  `roster.attention`, reason `manager_left`) and the screen shows no next sync; any manager's change makes it theirs and
+  clears the mark. A failed try is kept as `lastTriedAt`, apart from `lastSyncAt` (the last sync that went through). Each
+  failure in a row doubles the wait before the next try, up to a day (never less than the source's own period), so a
+  passing outage of an identity provider costs a few tries, not the source; at five failures in a row it pauses with
+  `pausedBy: failures`, apart from a manager's pause (`pausedBy: manager`). The managers are told at the first failure in
+  a row (`failing`) and at the pause (`paused`).
