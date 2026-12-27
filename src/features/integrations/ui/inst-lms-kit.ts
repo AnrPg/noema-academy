@@ -196,6 +196,10 @@ export const LMS_CSS = css`
   }
   .ia-lms .lm-note > svg,
   .ia-lms h2 > svg,
+  .ia-lms .lm-welcome .ia-list .ia-row {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
   .ia-lms .ia-row > svg {
     flex: none;
     width: 18px;

@@ -159,7 +159,7 @@ export class LmsLaunch extends LmsScreen {
     if (l.shared?.email) facts.push(['email', l.shared.email]);
     facts.push(['role', this.w('role.' + l.role)]);
     return html`<div class="lm-shared">
-      <p class="ia-row ia-muted">${this.w('launch.shared', { lms })}${instTip(k => this.t(k), this.w('launch.sharedTip', { lms }))}</p>
+      <p class="ia-muted">${this.w('launch.shared', { lms })} ${instTip(k => this.t(k), this.w('launch.sharedTip', { lms }))}</p>
       <dl class="lm-facts">
         ${facts.map(
           ([k, v]) =>

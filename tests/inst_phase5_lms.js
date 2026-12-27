@@ -273,6 +273,8 @@ const SHOTS = process.env.SHOTS || '';
         ),
         'the class says where the tab came from (the owner’s C)',
       );
+      const ico = await page.$eval('noema-inst-area .ia-origin svg', e => e.getBoundingClientRect().height).catch(() => 999);
+      ok(ico <= 24, `the line's icon is a small line icon (${Math.round(ico)} px high)`);
       const back = await page.$('noema-inst-area .ia-origin a');
       ok(
         back &&

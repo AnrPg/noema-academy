@@ -1095,7 +1095,8 @@ export class NoemaInstArea extends InstScreen {
     if (!o) return nothing;
     const lms = o.lms;
     return html`<p class="ia-row ia-muted ia-origin" role="note">
-      ${icon('share')}<span>${lms ? this.t('inst.lti.from.line', { lms }) : this.t('inst.lti.from.lineAny')}</span
+      <span class="ia-ico" aria-hidden="true">${icon('share')}</span
+      ><span>${lms ? this.t('inst.lti.from.line', { lms }) : this.t('inst.lti.from.lineAny')}</span
       ><a href=${o.url} target="_top" rel="noopener">${lms ? this.t('inst.lti.from.back', { lms }) : this.t('inst.lti.from.backAny')}</a>
     </p>`;
   }
