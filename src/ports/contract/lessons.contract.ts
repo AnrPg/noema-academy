@@ -438,17 +438,6 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
         run('l05', tx => tx.lessons.mark(mark('l05', 'present', 'l05', 'qr', OPEN_UNTIL + 1))),
         'the check-in has closed',
       );
-      if (name === 'postgres') {
-        // the database's floor (S1-R2-05): a learner who writes the row themselves with a time inside a check-in that closed
-        // by the server's clock is refused (the memory adapter keeps the API's clock, which the API never back-dates)
-        const PAST = Date.UTC(2020, 0, 6, 8);
-        await run('t', tx => tx.lessons.openLesson(lesson('al_past0001', PAST, PAST + 600_000)));
-        await run('t', tx => tx.lessons.mark({ ...mark('l06', 'absent'), lessonId: 'al_past0001' }));
-        await assert.rejects(
-          run('l06', tx => tx.lessons.mark({ ...mark('l06', 'present', 'l06', 'qr', PAST + 60_000), lessonId: 'al_past0001' })),
-          'a back-dated check-in after the window closed',
-        );
-      }
       const rs = await run('t', tx => tx.lessons.records(CL, L1, L1 + 1, null));
       assert.deepEqual(
         rs.map(r => `${r.learnerId}:${r.mark}:${r.source}`),
@@ -508,6 +497,17 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
         (await run('l01', tx => tx.lessons.lessons(CL, 0, L1 + 1))).map(x => x.id),
         ['al_first001'],
       );
+      if (name === 'postgres') {
+        // the database's floor (S1-R2-05): a learner who writes the row themselves with a time inside a check-in that closed
+        // by the server's clock is refused (the memory adapter keeps the API's clock, which the API never back-dates)
+        const PAST = Date.UTC(2020, 0, 6, 8);
+        await run('t', tx => tx.lessons.openLesson(lesson('al_past0001', PAST, PAST + 600_000)));
+        await run('t', tx => tx.lessons.mark({ ...mark('l06', 'absent'), lessonId: 'al_past0001' }));
+        await assert.rejects(
+          run('l06', tx => tx.lessons.mark({ ...mark('l06', 'present', 'l06', 'qr', PAST + 60_000), lessonId: 'al_past0001' })),
+          'a back-dated check-in after the window closed',
+        );
+      }
     });
   });
 }
