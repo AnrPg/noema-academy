@@ -1272,6 +1272,11 @@
                   "short": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "unfilled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "places no variant can fill: the families it could use are needed by other cells"
                   }
                 },
                 "required": [
@@ -1281,7 +1286,8 @@
                   "available",
                   "families",
                   "needed",
-                  "short"
+                  "short",
+                  "unfilled"
                 ],
                 "additionalProperties": false
               }
@@ -4293,6 +4299,11 @@
               "type": "integer",
               "minimum": 0
             },
+            "pointsSpread": {
+              "type": "number",
+              "minimum": 0,
+              "description": "how far apart the variants’ total points are (0: all carry the same marks)"
+            },
             "tolerance": {
               "type": "integer",
               "minimum": 0
@@ -4313,6 +4324,7 @@
             "generation",
             "variants",
             "spread",
+            "pointsSpread",
             "tolerance",
             "cellsMatch",
             "comparable",
@@ -4920,7 +4932,7 @@
   {
     "name": "noema_assess_preview_variant",
     "title": "assess.preview_variant",
-    "description": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only.",
+    "description": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only. While a blind marking of the exam is open, its markers read no link between a learner and a variant: no paper by learner (blind_marking), no learners of a variant.",
     "inputSchema": {
       "type": "object",
       "properties": {
