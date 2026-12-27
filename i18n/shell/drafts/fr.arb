@@ -318,5 +318,7 @@
   "sh.joinInst": "Rejoindre un établissement",
   "sh.joinInstSub": "Avec un code d’invitation",
   "sh.tabN": "{label}, {n} nouveaux",
-  "sh.moreTabsOn": "{label}, autres sections"
+  "sh.moreTabsOn": "{label}, autres sections",
+  "sh.startTeaching": "Commencer à enseigner",
+  "sh.startTeachingSub": "Tes propres cours particuliers"
 }

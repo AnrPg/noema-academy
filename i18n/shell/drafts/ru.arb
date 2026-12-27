@@ -318,5 +318,7 @@
   "sh.joinInst": "Вступить в учреждение",
   "sh.joinInstSub": "По коду приглашения",
   "sh.tabN": "{label}, новых: {n}",
-  "sh.moreTabsOn": "{label}, другие разделы"
+  "sh.moreTabsOn": "{label}, другие разделы",
+  "sh.startTeaching": "Начать преподавать",
+  "sh.startTeachingSub": "Своя частная практика"
 }

@@ -3,12 +3,22 @@
  * Every screen of this area is listed here; src/composition/inst-screens.ts already lists this module, so a new screen
  * only adds its entry below (and its element, its words in i18n/inst-admin/en.arb, its test). Paths start with 'admin'.
  */
-import type { Role } from '../../../contracts/tenancy.ts';
+import { ROLES, type Role } from '../../../contracts/tenancy.ts';
 import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
 
 const MANAGERS: readonly Role[] = ['owner', 'admin'];
 
 export const ADMIN_SCREENS: readonly InstScreenDef[] = [
+  {
+    // "Start teaching" (docs/adr/107): anyone opens their own tutoring practice, a learner too, with no membership yet
+    id: 'admin.start',
+    area: 'admin',
+    path: 'admin/start',
+    tag: 'noema-inst-admin-start',
+    title: 'inst.admin.start.title',
+    roles: ROLES,
+    open: true,
+  },
   {
     id: 'admin.setup',
     area: 'admin',

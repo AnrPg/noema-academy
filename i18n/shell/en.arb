@@ -4091,5 +4091,13 @@
         "type": "String"
       }
     }
+  },
+  "sh.startTeaching": "Start teaching",
+  "@sh.startTeaching": {
+    "description": "Me menu item, shown while the person teaches nowhere: opens the page where they open their own tutoring practice (a learner too)."
+  },
+  "sh.startTeachingSub": "Your own tutoring practice",
+  "@sh.startTeachingSub": {
+    "description": "Second line under \"Start teaching\" in the Me menu."
   }
 }

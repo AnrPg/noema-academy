@@ -201,5 +201,8 @@
   "inst.space.group.registration": "Запись на курсы",
   "inst.space.group.degree": "Моя степень",
   "inst.views": "Виды",
-  "inst.space.group.quality": "Обеспечение качества"
+  "inst.space.group.quality": "Обеспечение качества",
+  "inst.state.teach": "Преподаёшь? Открой собственную частную практику — учиться можно дальше с тем же аккаунтом.",
+  "inst.state.teachGo": "Начать преподавать",
+  "inst.space.startTeaching": "Начать преподавать"
 }

@@ -201,5 +201,8 @@
   "inst.space.group.registration": "Anmeldung",
   "inst.space.group.degree": "Mein Abschluss",
   "inst.views": "Ansichten",
-  "inst.space.group.quality": "Qualitätssicherung"
+  "inst.space.group.quality": "Qualitätssicherung",
+  "inst.state.teach": "Du unterrichtest? Eröffne deine eigene Nachhilfe; du lernst mit demselben Konto weiter.",
+  "inst.state.teachGo": "Unterrichten beginnen",
+  "inst.space.startTeaching": "Unterrichten beginnen"
 }

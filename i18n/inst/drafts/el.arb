@@ -201,5 +201,8 @@
   "inst.space.group.registration": "Εγγραφή",
   "inst.space.group.degree": "Το πτυχίο μου",
   "inst.views": "Προβολές",
-  "inst.space.group.quality": "Διασφάλιση ποιότητας"
+  "inst.space.group.quality": "Διασφάλιση ποιότητας",
+  "inst.state.teach": "Διδάσκεις; Άνοιξε το δικό σου φροντιστήριο· συνεχίζεις να μαθαίνεις με τον ίδιο λογαριασμό.",
+  "inst.state.teachGo": "Ξεκίνα να διδάσκεις",
+  "inst.space.startTeaching": "Ξεκίνα να διδάσκεις"
 }

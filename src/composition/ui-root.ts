@@ -1023,6 +1023,10 @@ export function createApp(win: Window = window): App {
       { label: L('mySubjects'), sub: L('subjectsSub'), icon: 'book', href: '#/subjects' },
       // with no space of an institution yet, the way into one (an invitation's code; docs/adr/073)
       instOn && !shell.spacesAny() ? { label: L('joinInst'), sub: L('joinInstSub'), icon: 'school', href: '#/inst' } : null,
+      // anyone, a learner too, may open their own tutoring practice (docs/adr/107)
+      instOn && N.account?.kind === 'cloud' && !shell.spacesTeach()
+        ? { label: L('startTeaching'), sub: L('startTeachingSub'), icon: 'school', href: '#/inst/admin/start' }
+        : null,
       shell.reports.admin
         ? {
             label: RL('adminTitle'),

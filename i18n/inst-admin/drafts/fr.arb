@@ -482,5 +482,15 @@
   "inst.admin.terms.term.lesson": "Cours (un)",
   "inst.admin.terms.term.lessons": "Cours (plusieurs)",
   "inst.admin.retention.cat.wallet_offers": "Offres d’attestations vers un portefeuille numérique (jours)",
-  "inst.admin.retention.cat.lti_scores": "Notes envoyées aux plateformes d’apprentissage (jours)"
+  "inst.admin.retention.cat.lti_scores": "Notes envoyées aux plateformes d’apprentissage (jours)",
+  "inst.admin.start.title": "Commencer à enseigner",
+  "inst.admin.start.lead": "Ouvre tes propres cours particuliers, jusqu’à 30 personnes. Tu gardes ton compte et tout ce que tu apprends ; tu passes de ton apprentissage à tes cours depuis le menu à ton nom, en haut.",
+  "inst.admin.start.already": "Tu enseignes déjà dans : {names}.",
+  "inst.admin.start.name": "Nom de tes cours",
+  "inst.admin.start.nameTip": "Tes élèves voient ce nom, par exemple « Grec avec Maria ». Tu pourras le changer plus tard.",
+  "inst.admin.start.country": "Pays",
+  "inst.admin.start.countryTip": "Il fixe les réglages de départ : fuseau horaire, devise et premier jour de la semaine. Tu peux les changer dans les réglages.",
+  "inst.admin.start.roles": "Tu en deviens propriétaire et enseignant. Là où tu es élève, rien ne change.",
+  "inst.admin.start.go": "Ouvrir mes cours",
+  "inst.admin.start.done": "« {name} » est prêt. Maintenant, les premières étapes."
 }

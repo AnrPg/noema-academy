@@ -1931,5 +1931,45 @@
   "inst.admin.retention.cat.lti_scores": "Grades sent to learning platforms (days)",
   "@inst.admin.retention.cat.lti_scores": {
     "description": "A kind of record kept for a number of days (a field label): the grades sent back to a learning platform (LTI AGS) once they were sent or failed for good, counted from their last change."
+  },
+  "inst.admin.start.title": "Start teaching",
+  "@inst.admin.start.title": {
+    "description": "Title of the screen where a person opens their own tutoring practice."
+  },
+  "inst.admin.start.lead": "Open your own tutoring practice for up to 30 people. You keep your account and everything you learn; you switch between your learning and your practice from the menu with your name at the top.",
+  "@inst.admin.start.lead": {
+    "description": "Lead under the title of \"Start teaching\"."
+  },
+  "inst.admin.start.already": "You already teach in: {names}.",
+  "@inst.admin.start.already": {
+    "description": "Line on \"Start teaching\" when the person already has a tutoring practice: {names} their names, comma-separated."
+  },
+  "inst.admin.start.name": "Name of your practice",
+  "@inst.admin.start.name": {
+    "description": "Field label: the name of the new tutoring practice, as learners will see it."
+  },
+  "inst.admin.start.nameTip": "Your learners see this name, for example “Maria’s Greek lessons”. You can change it later.",
+  "@inst.admin.start.nameTip": {
+    "description": "Tooltip beside the practice name field."
+  },
+  "inst.admin.start.country": "Country",
+  "@inst.admin.start.country": {
+    "description": "Field label: the country the practice works in."
+  },
+  "inst.admin.start.countryTip": "It sets the defaults: time zone, currency and the first day of the week. You can change them in the settings.",
+  "@inst.admin.start.countryTip": {
+    "description": "Tooltip beside the country field."
+  },
+  "inst.admin.start.roles": "You become its owner and its teacher. Being a learner somewhere else does not change.",
+  "@inst.admin.start.roles": {
+    "description": "Note above the button: what role the person gets."
+  },
+  "inst.admin.start.go": "Open my practice",
+  "@inst.admin.start.go": {
+    "description": "Button that creates the tutoring practice."
+  },
+  "inst.admin.start.done": "{name} is ready. Next: the first steps.",
+  "@inst.admin.start.done": {
+    "description": "Toast after the practice was created: {name} its name."
   }
 }

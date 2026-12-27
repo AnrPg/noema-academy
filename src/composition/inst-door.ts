@@ -99,6 +99,8 @@ export interface InstShell {
     here(hash: string): { readonly name: string; readonly role: string; readonly tabs: readonly InstTab[] } | null;
     key(hash: string): string | null;
     any(): boolean;
+    /** does the person already teach (a staff role in some institution)? */
+    teaches(): boolean;
     menu(hash: string): readonly ({ label: string; sub?: string; icon?: string; href?: string; run?: () => void; cls?: string } | '-')[];
   }): void;
   setTab(key: string | null): void;
@@ -246,6 +248,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     here: hash => (inInst(hash) ? current() : null),
     key: hash => (inInst(hash) ? (current()?.tenantId ?? null) : null),
     any: () => kept().spaces.length > 0,
+    teaches: () => kept().spaces.some(x => x.kind === 'tutor' || x.kind === 'work'),
     menu: hash => {
       const all = kept().spaces;
       const here = inInst(hash) ? current() : null;
@@ -287,6 +290,10 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
               },
             },
         ...(here ? [{ label: T('inst.space.myData', { name: here.name }), icon: 'lock', href: '#/inst/admin/me' }] : []),
+        // a learner opens their own tutoring practice beside their school (docs/adr/107)
+        ...(all.some(x => x.kind === 'tutor' || x.kind === 'work')
+          ? []
+          : [{ label: T('inst.space.startTeaching'), icon: 'school', href: '#/inst/admin/start' }]),
       ];
     },
   });

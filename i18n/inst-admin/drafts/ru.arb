@@ -482,5 +482,15 @@
   "inst.admin.terms.term.lesson": "Урок (один)",
   "inst.admin.terms.term.lessons": "Уроки (много)",
   "inst.admin.retention.cat.wallet_offers": "Предложения документов в цифровой кошелёк (дни)",
-  "inst.admin.retention.cat.lti_scores": "Оценки, отправленные в учебные платформы (дни)"
+  "inst.admin.retention.cat.lti_scores": "Оценки, отправленные в учебные платформы (дни)",
+  "inst.admin.start.title": "Начать преподавать",
+  "inst.admin.start.lead": "Открой собственную частную практику — до 30 человек. Твой аккаунт и всё, что ты изучаешь, остаются; между учёбой и практикой переключайся в меню со своим именем вверху.",
+  "inst.admin.start.already": "Ты уже преподаёшь в: {names}.",
+  "inst.admin.start.name": "Название практики",
+  "inst.admin.start.nameTip": "Это название видят твои ученики, например «Греческий с Марией». Его можно изменить позже.",
+  "inst.admin.start.country": "Страна",
+  "inst.admin.start.countryTip": "Задаёт начальные настройки: часовой пояс, валюту и первый день недели. Их можно изменить в настройках.",
+  "inst.admin.start.roles": "Ты становишься её владельцем и преподавателем. Там, где ты ученик, ничего не меняется.",
+  "inst.admin.start.go": "Открыть мою практику",
+  "inst.admin.start.done": "«{name}» готова. Дальше — первые шаги."
 }
