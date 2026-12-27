@@ -51,7 +51,13 @@ type TabData = { table?: TableReport; at?: string; learning?: Learning } | null;
 export class ReportsSchool extends ReportsScreen {
   #unit = '';
   #term = '';
-  #base = new InstLoad(this, unitsAndTerms);
+  /** one read of the units and terms per context, shared by the pickers and the tab (phase-4 review S3-26) */
+  #shared: { ctx: InstContext; p: ReturnType<typeof unitsAndTerms> } | null = null;
+  #units(ctx: InstContext): ReturnType<typeof unitsAndTerms> {
+    if (this.#shared?.ctx !== ctx) this.#shared = { ctx, p: unitsAndTerms(ctx) };
+    return this.#shared.p;
+  }
+  #base = new InstLoad(this, ctx => this.#units(ctx));
   #tab = new InstLoad(this, ctx => this.#read(ctx));
 
   get #which(): Tab {
@@ -60,7 +66,7 @@ export class ReportsSchool extends ReportsScreen {
   }
 
   async #read(ctx: InstContext): Promise<TabData> {
-    const base = await unitsAndTerms(ctx);
+    const base = await this.#units(ctx);
     const unit = this.#unit || base.units[0]?.id || '';
     const term = this.#term || base.current || '';
     const tab = this.#which;

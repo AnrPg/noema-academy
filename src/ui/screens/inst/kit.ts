@@ -345,6 +345,13 @@ export class InstCommand {
 
 /** The area's common classes (tokens of engine/tokens.css with fallbacks; logical properties; everything wraps). */
 export const INST_CSS = css`
+  /* phase-4 review S3-25: the area's checks and radios are 24 px targets on every screen (an area may draw its own) */
+  :where(.ia-page) input:is([type='checkbox'], [type='radio']) {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 2px;
+    accent-color: var(--acc, auto);
+  }
   .ia-page {
     --ia-ink: var(--ink, #1f2330);
     --ia-ink2: var(--ink2, #5b6172);
