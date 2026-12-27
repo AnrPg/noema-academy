@@ -7439,7 +7439,7 @@
     "/v1/assess/check-blueprint": {
       "get": {
         "operationId": "assess.check_blueprint",
-        "summary": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.",
+        "summary": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff. Every variant is drawn to one marks plan: each cell’s share of it (`points`: how many places take items of each points value) and the `total` every variant carries.",
         "tags": [
           "assess"
         ],
@@ -7580,6 +7580,32 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "description": "places no variant can fill: the families it could use are needed by other cells"
+                              },
+                              "points": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "points": {
+                                      "type": "number"
+                                    },
+                                    "count": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "families": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "points",
+                                    "count",
+                                    "families"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "the cell’s share of the marks every variant carries: how many places take items of each points value"
                               }
                             },
                             "required": [
@@ -7600,6 +7626,11 @@
                         },
                         "distinct": {
                           "type": "boolean"
+                        },
+                        "total": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "the marks every variant carries (absent while the bank cannot fill the blueprint)"
                         },
                         "variants": {
                           "type": "integer",
@@ -10928,7 +10959,7 @@
     "/v1/assess/generate-variants": {
       "post": {
         "operationId": "assess.generate_variants",
-        "summary": "Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal).",
+        "summary": "Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal). Every variant is drawn to one marks plan (the check’s `points` per cell), so the totals are equal whenever the bank can fill the blueprint.",
         "tags": [
           "assess"
         ],
@@ -15097,7 +15128,7 @@
     "/v1/assess/get-results": {
       "get": {
         "operationId": "assess.get_results",
-        "summary": "Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not).",
+        "summary": "Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not). While a blind marking’s names are hidden, the staff’s results carry no codes and no learner’s results are given (blind_marking).",
         "tags": [
           "assess"
         ],
@@ -35312,7 +35343,7 @@
     "/v1/audit/decide-oversight": {
       "post": {
         "operationId": "audit.decide_oversight",
-        "summary": "Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited.",
+        "summary": "Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited. The person an agent acted for may also decide that agent’s message, announcement or scheduled announcement (requesterDecides), having read it.",
         "tags": [
           "audit"
         ],
@@ -36190,7 +36221,7 @@
     "/v1/audit/list-oversight": {
       "get": {
         "operationId": "audit.list_oversight",
-        "summary": "The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own.",
+        "summary": "The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own. An agent’s message, announcement or scheduled announcement shows what its approver approves: whom it goes to, and its text (input), kept only until it is decided.",
         "tags": [
           "audit"
         ],
@@ -36274,6 +36305,14 @@
                               },
                               "resultRef": {
                                 "type": "string"
+                              },
+                              "input": {
+                                "type": "object",
+                                "description": "what its approver reads of the call while it waits (whom an agent’s message goes to, and its text)"
+                              },
+                              "requesterDecides": {
+                                "type": "boolean",
+                                "description": "the person the agent acted for may decide it too"
                               }
                             },
                             "required": [
@@ -49464,7 +49503,15 @@
         ],
         "x-noema-risk": {
           "aiActHighRisk": false,
-          "humanOversight": "approve"
+          "humanOversight": "approve",
+          "approverReads": [
+            "scope",
+            "unitId",
+            "classId",
+            "audience",
+            "title",
+            "body"
+          ]
         },
         "security": [
           {
@@ -55329,7 +55376,17 @@
         ],
         "x-noema-risk": {
           "aiActHighRisk": false,
-          "humanOversight": "approve"
+          "humanOversight": "approve",
+          "approverReads": [
+            "scope",
+            "unitId",
+            "classId",
+            "audience",
+            "title",
+            "body",
+            "announcementId",
+            "sendAt"
+          ]
         },
         "security": [
           {
@@ -55669,7 +55726,13 @@
         ],
         "x-noema-risk": {
           "aiActHighRisk": false,
-          "humanOversight": "approve"
+          "humanOversight": "approve",
+          "approverReads": [
+            "to",
+            "conversationId",
+            "classId",
+            "body"
+          ]
         },
         "security": [
           {
@@ -143264,6 +143327,14 @@
                               "type": "integer",
                               "minimum": 1
                             },
+                            "over": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$",
+                              "description": "the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it"
+                            },
                             "columns": {
                               "type": "array",
                               "items": {
@@ -144649,7 +144720,7 @@
     "/v1/report/get-programme-learning": {
       "get": {
         "operationId": "report.get_programme_learning",
-        "summary": "The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. view misconceptions: the codes staff tagged the distractors chosen with (approved exam diagnoses of the window), the unit’s classes where each was seen of those diagnosed, the learners who showed it and those whose latest diagnosis still shows it, the most widely seen first. view policies: the pedagogy policies in force week by week (the last published, else catalogue-defaults) and the unit’s share mastered (every outcome together) at the first and last week of each one’s stretch — a change while it was in force, not a cause. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.",
+        "summary": "The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. view misconceptions: the codes staff tagged the distractors chosen with (approved exam diagnoses of the window), the unit’s classes where each was seen of those diagnosed, the learners who showed it and those whose latest diagnosis still shows it, the most widely seen first. view policies: the pedagogy policies in force week by week (the last published, else catalogue-defaults) and the unit’s share mastered (every outcome together) at the first and last week of each one’s stretch — a change while it was in force, not a cause. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview. Of a misconception, the learners who still show it are counted only when none or at least 5 do (else stillFew). A policy’s stretch is measured from the end of the week before it (the window’s opening for the first) to the end of its last week, the last week ending with the window.",
         "tags": [
           "report"
         ],
@@ -145345,6 +145416,10 @@
                                 "minimum": 0,
                                 "maximum": 10000
                               },
+                              "stillFew": {
+                                "type": "boolean",
+                                "description": "fewer than five still show it: no count is given (review S2-R2-09)"
+                              },
                               "hidden": {
                                 "type": "string",
                                 "enum": [
@@ -145638,6 +145713,14 @@
                             "minGroup": {
                               "type": "integer",
                               "minimum": 1
+                            },
+                            "over": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$",
+                              "description": "the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it"
                             },
                             "columns": {
                               "type": "array",
@@ -147389,6 +147472,14 @@
                             "minGroup": {
                               "type": "integer",
                               "minimum": 1
+                            },
+                            "over": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^ou_[A-Za-z0-9_-]{6,64}$",
+                              "description": "the top of the tree the suppression was worked out over (null: the whole school), the same for every scope under it"
                             },
                             "columns": {
                               "type": "array",

@@ -129,6 +129,14 @@
 - `inst.tenant_zone` reads the tenant's saved time zone, else its country's default, from the same list as
   `defaultOrgSettings` (src/contracts/org.ts); the gate tests/homework_load.js checks the two lists agree.
 
+### Review round 2 (S2-R2-11)
+
+- **Shifts that are not whole hours (S2-R2-11).** `inst.local_days` (migration `067_phase4_r2_features.sql`) tries the
+  wall time with the offsets of the day before, the day itself and the day after, and keeps the earliest that reads back
+  to that wall time; a skipped wall time takes the offset before the jump. So Lord Howe's 30-minute change and Athens'
+  hour give the same answers as `laterOnCalendar`; `inst.learner_load` reads the tenant's zone once. The country list of
+  `inst.tenant_zone` stays a copy of `defaultOrgSettings`, checked by the gate.
+
 ## Consequences
 
 - A school sees and limits the total load on a learner, whoever sets the work; a teacher is warned and decides, and the

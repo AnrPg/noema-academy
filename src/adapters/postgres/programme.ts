@@ -193,32 +193,26 @@ export function pgProgrammeWork(sql: SqlClient): ProgrammeWork {
       return s;
     },
     async evidence(tenantId, from, to, maxAnswers, maxDiagnoses) {
-      const [answers, diagnoses, codes] = await Promise.all([
+      const [answers, diagnoses] = await Promise.all([
         sql.query<{ class_id: string; person_id: string; subject: string; item: string; at: number | string; ok: boolean }>(
           'select * from inst.programme_answers($1, $2, $3, $4)',
           [tenantId, from, to, maxAnswers],
         ),
+        // each diagnosis with its misconception codes, in one read (067_phase4_r2_features.sql, review S2-R2-08)
         sql.query<{
           class_id: string;
           learner_id: string;
+          exam_id: string;
           at: number | string;
           outcomes: { outcomeId: string; state: string }[];
-        }>('select * from inst.programme_diagnoses($1, $2, $3, $4)', [tenantId, from, to, maxDiagnoses]),
-        // the misconception codes of the same diagnoses, in the same order (065_programme_misconceptions.sql)
-        sql.query<{ learner_id: string; at: number | string; codes: string[] | null }>(
-          'select * from inst.programme_misconception_codes($1, $2, $3, $4)',
-          [tenantId, from, to, maxDiagnoses],
-        ),
+          codes: string[] | null;
+        }>('select * from inst.programme_coded_diagnoses($1, $2, $3, $4)', [tenantId, from, to, maxDiagnoses]),
       ]);
-      const codesAt = (i: number, r: { learner_id: string; at: number | string }): string[] => {
-        const c = codes[i];
-        return c && c.learner_id === r.learner_id && Number(c.at) === Number(r.at) ? (c.codes ?? []) : [];
-      };
       // newest first, one more than the limit: the extra one says the window was cut
       const a = answers.slice(0, maxAnswers).reverse();
       const d = diagnoses
         .slice(0, maxDiagnoses)
-        .map((r, i) => ({ ...r, misconceptions: codesAt(i, r) }))
+        .map(r => ({ ...r, misconceptions: r.codes ?? [] }))
         .reverse();
       return {
         answers: a.map(r => ({ classId: r.class_id, personId: r.person_id, subject: r.subject, item: r.item, at: Number(r.at), ok: r.ok })),

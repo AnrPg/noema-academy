@@ -948,6 +948,7 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     status: i.status,
     decided_by: i.decidedBy,
     decided_at: i.decidedAt,
+    decider: i.decider ?? 'manager',
   });
   const sees = (i: OversightItem): boolean => rowAllowed(p.select, row(i), f);
   /** as inst.ai_draft_made_by (038): an AI draft's review item names a draft of the person who queues it */
@@ -970,6 +971,9 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     enqueue(item) {
       if (db.t.oversight.has(item.id)) return Promise.reject(new Error(`oversight item ${item.id} exists`));
       if (!rowAllowed(p.insert, row(item), f)) return refused('this oversight item');
+      // as 067's checks: what an approver reads is an approve item's, and only such an item is its requester's to decide
+      if ((item.copy || item.decider) && (item.kind !== 'approve' || !item.copy || item.decider !== 'requester'))
+        return refused('this oversight item');
       // a review item of an AI draft names a draft its requester made (inst.oversight_item_insert of 038, S1R2-02)
       if (item.kind === 'review' && !aiDraftMadeBy(item)) return refused('this review item');
       db.t.oversight.set(item.id, item);
@@ -1024,7 +1028,8 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     decide(tenantId, id, status, at) {
       const i = db.t.oversight.get(id);
       if (!i || i.tenantId !== tenantId || !p.update || !rowAllowed(p.update, row(i), f)) return Promise.resolve(false);
-      const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at };
+      // what the approver read goes once it is decided (067's trigger, review S2-R2-05)
+      const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at, ...(i.copy ? { copy: null } : {}) };
       if (!rowAllowed(p.updateCheck ?? p.update, row(next), f)) return Promise.resolve(false);
       db.t.oversight.set(id, next);
       // a manager's rejection of an AI lesson plan's review: the draft is never published (inst.oversight_rejects_plan of
@@ -1315,7 +1320,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           if (i.tenantId !== t) continue;
           let next = i;
           if (i.requestedBy === who) {
-            next = { ...next, requestedBy: anon };
+            // what an approver would have read of their agent's call goes with them (067's trigger)
+            next = { ...next, requestedBy: anon, ...(i.copy ? { copy: null } : {}) };
             a++;
           }
           if (i.decidedBy === who) {

@@ -48,6 +48,8 @@ interface ItemRow {
   created_at: unknown;
   decided_at: unknown;
   result_ref: string | null;
+  decider: string;
+  copy: Record<string, unknown> | null;
 }
 const ms = (t: unknown): number => (t instanceof Date ? t.getTime() : typeof t === 'string' ? Date.parse(t) : Number(t));
 const itemOf = (r: ItemRow): OversightItem => ({
@@ -62,8 +64,11 @@ const itemOf = (r: ItemRow): OversightItem => ({
   createdAt: ms(r.created_at),
   decidedAt: r.decided_at === null || r.decided_at === undefined ? null : ms(r.decided_at),
   resultRef: r.result_ref,
+  ...(r.decider === 'requester' ? { decider: 'requester' as const } : {}),
+  ...(r.copy ? { copy: r.copy } : {}),
 });
-const ITEM_COLUMNS = 'id, tenant_id, kind, operation, input_hash, requested_by, status, decided_by, created_at, decided_at, result_ref';
+const ITEM_COLUMNS =
+  'id, tenant_id, kind, operation, input_hash, requested_by, status, decided_by, created_at, decided_at, result_ref, decider, copy';
 
 export function pgAuditStore(tx: SqlClient): AuditStore {
   return {
@@ -144,19 +149,24 @@ export function pgAuditAnchors(sql: SqlClient): AuditAnchorQueue {
 export function pgOversightStore(tx: SqlClient): OversightStore {
   return {
     async enqueue(i) {
-      await tx.query(`insert into inst.oversight_items (${ITEM_COLUMNS}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, [
-        i.id,
-        i.tenantId,
-        i.kind,
-        i.operation,
-        i.inputHash,
-        i.requestedBy,
-        i.status,
-        i.decidedBy,
-        new Date(i.createdAt).toISOString(),
-        i.decidedAt === null ? null : new Date(i.decidedAt).toISOString(),
-        i.resultRef,
-      ]);
+      await tx.query(
+        `insert into inst.oversight_items (${ITEM_COLUMNS}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ($13::text)::jsonb)`,
+        [
+          i.id,
+          i.tenantId,
+          i.kind,
+          i.operation,
+          i.inputHash,
+          i.requestedBy,
+          i.status,
+          i.decidedBy,
+          new Date(i.createdAt).toISOString(),
+          i.decidedAt === null ? null : new Date(i.decidedAt).toISOString(),
+          i.resultRef,
+          i.decider ?? 'manager',
+          i.copy ? JSON.stringify(i.copy) : null,
+        ],
+      );
     },
     async findOwn(tenantId, operation, inputHash) {
       // identical calls wait for each other here, so only the first queues an item (the unique index backs it up)

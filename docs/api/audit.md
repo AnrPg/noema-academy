@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `audit.decide_oversight`
 
-Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited.
+Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited. The person an agent acted for may also decide that agent’s message, announcement or scheduled announcement (requesterDecides), having read it.
 
 | | |
 |---|---|
@@ -450,7 +450,7 @@ Example (admin): How long is the log kept?
 
 ## `audit.list_oversight`
 
-The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own.
+The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own. An agent’s message, announcement or scheduled announcement shows what its approver approves: whom it goes to, and its text (input), kept only until it is decided.
 
 | | |
 |---|---|
@@ -514,6 +514,14 @@ Output:
           },
           "resultRef": {
             "type": "string"
+          },
+          "input": {
+            "type": "object",
+            "description": "what its approver reads of the call while it waits (whom an agent’s message goes to, and its text)"
+          },
+          "requesterDecides": {
+            "type": "boolean",
+            "description": "the person the agent acted for may decide it too"
           }
         },
         "required": [

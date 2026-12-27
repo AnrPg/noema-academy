@@ -189,6 +189,20 @@ const waiting = (operation: string, itemId: string | null, why: string): NoemaEr
 
 const AUTOMATED: ReadonlySet<string> = new Set(['agent', 'service']);
 
+/**
+ * What the person who approves an `approve` call reads of it (review S2-R2-05): the input's fields its descriptor names
+ * (`risk.approverReads`: whom a message goes to and its text), as given; null when it names none, so the item is the
+ * managers' alone.
+ */
+export function approverCopy(desc: Pick<OperationDescriptor, 'risk'>, input: unknown): Record<string, unknown> | null {
+  const fields = desc.risk?.approverReads;
+  if (!fields?.length) return null;
+  const from = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
+  const out: Record<string, unknown> = {};
+  for (const f of fields) if (from[f] !== undefined) out[f] = from[f];
+  return out;
+}
+
 /** how long a manager's rejection stands before the same call may be queued again (phase-2 review S1-25) */
 export const REJECTION_COOL_OFF_MS = 24 * 3_600_000;
 
@@ -197,7 +211,8 @@ export const REJECTION_COOL_OFF_MS = 24 * 3_600_000;
  * answered replays of an idempotency key, so a retry of an approved call gets its receipt and an invalid call queues
  * nothing.
  *
- *  · approve: an agent's call waits in the queue until a manager approves that very call (operation + input hash);
+ *  · approve: an agent's call waits in the queue until a manager approves that very call (operation + input hash) — or,
+ *    for an operation whose approver reads the call (`risk.approverReads`: a message), the person the agent acted for;
  *    the next identical call then runs once. One item per open call: the store takes a lock on the call's fingerprint.
  *  · review: it runs, and an item that names its result (the ref the handler made for it, else the receipt's
  *    correlation id) waits for a person; publishing
@@ -213,19 +228,24 @@ export function oversightGuard(d: OversightDeps): CallGuard {
     hash: string,
     person: string,
     resultRef: string | null,
-  ) => ({
-    id: `ov_${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`,
-    tenantId,
-    kind,
-    operation: desc.name,
-    inputHash: hash,
-    requestedBy: person,
-    status: 'pending' as const,
-    decidedBy: null,
-    createdAt: d.now(),
-    decidedAt: null,
-    resultRef,
-  });
+    input: unknown = null,
+  ): OversightItem => {
+    const copy = kind === 'approve' ? approverCopy(desc, input) : null;
+    return {
+      id: `ov_${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`,
+      tenantId,
+      kind,
+      operation: desc.name,
+      inputHash: hash,
+      requestedBy: person,
+      status: 'pending' as const,
+      decidedBy: null,
+      createdAt: d.now(),
+      decidedAt: null,
+      resultRef,
+      ...(copy ? { decider: 'requester' as const, copy } : {}),
+    };
+  };
   // the approval a call spent, given back when its run fails (S1-25)
   const spent = new WeakMap<object, { readonly id: string; readonly person: string }>();
   return {
@@ -253,7 +273,7 @@ export function oversightGuard(d: OversightDeps): CallGuard {
         const no = await tx.oversight.lastRejected(tenantId, desc.name, hash);
         if (no?.decidedAt != null && d.now() - no.decidedAt < REJECTION_COOL_OFF_MS)
           return { run: false as const, id: no.id, rejected: true as const };
-        const item = newItem(tenantId, 'approve', desc, hash, person, null);
+        const item = newItem(tenantId, 'approve', desc, hash, person, null, input);
         await tx.oversight.enqueue(item);
         await record(tx, ctx, d.now(), { tenantId, action: desc.name, target: item.id, outcome: 'queued', reasons: ['approve'] });
         return { run: false as const, id: item.id };
@@ -319,8 +339,13 @@ async function decide(
     return err(new NoemaError('auth.forbidden', 'only a person decides an oversight item', { params: { action: 'oversight.decide' } }));
   const person = ctx.principal.id;
   return d.transact(person, async tx => {
-    const allowed = await check(tx, person, 'oversight.decide', { tenantId }, { now: d.now() }, 'oversight_item');
-    if (!allowed.ok) return allowed;
+    // the person an agent acted for decides the items of theirs whose approver reads the call (an agent's message: review
+    // S2-R2-05), as a manager does; every other item is the managers'
+    const own = (await tx.oversight.pending(tenantId)).find(i => i.id === itemId && i.requestedBy === person && i.decider === 'requester');
+    if (!own) {
+      const allowed = await check(tx, person, 'oversight.decide', { tenantId }, { now: d.now() }, 'oversight_item');
+      if (!allowed.ok) return allowed;
+    }
     const done = await tx.oversight.decide(tenantId, itemId, status, d.now());
     if (!done)
       return err(new NoemaError('state.not_found', `no pending item ${itemId}`, { params: { entity: 'oversight_item', id: itemId } }));
@@ -352,9 +377,15 @@ const itemView = (i: OversightItem): Record<string, unknown> => ({
   requestedBy: i.requestedBy,
   createdAt: iso(i.createdAt),
   ...(i.resultRef !== null ? { resultRef: i.resultRef } : {}),
+  // what the approver approves (review S2-R2-05): whom an agent's message goes to and its text, and who may decide it
+  ...(i.copy ? { input: i.copy } : {}),
+  ...(i.decider === 'requester' ? { requesterDecides: true } : {}),
 });
 
-/** The oversight queue for the screens (UI-2): a member lists what waits (managers all, anyone else their own); a manager decides. */
+/**
+ * The oversight queue for the screens (UI-2): a member lists what waits (managers all, anyone else their own), with what
+ * an approver reads of a message; a manager decides, and the person an agent acted for decides their agent's messages.
+ */
 export function handleOversightOperations(bus: OperationBus, d: OversightDeps): void {
   bus.handle('audit.list_oversight', async (input: { tenantId: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {

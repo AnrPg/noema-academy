@@ -347,8 +347,14 @@ const ok = (cond, what) => {
   const mc = data(await get({ unitId: maths, view: 'misconceptions' }, 'o'));
   const hf = mc.misconceptions?.find(m => m.code === 'heavier_faster');
   ok(
-    hf && hf.classes === 2 && hf.ofClasses === 2 && hf.seen === 6 && hf.still === 4 && hf.stillShare === 6667,
-    'misconceptions: seen in both maths classes by six learners, four still after the second quiz',
+    hf &&
+      hf.classes === 2 &&
+      hf.ofClasses === 2 &&
+      hf.seen === 6 &&
+      hf.stillFew === true &&
+      hf.still === undefined &&
+      hf.stillShare === undefined,
+    'misconceptions: seen in both maths classes by six learners; four still after the second quiz, shown as fewer than five (S2-R2-09)',
   );
   ok(!mc.misconceptions?.some(m => m.code === 'used_up'), 'a draft diagnosis counts for nothing');
   const sci = data(await get({ unitId: science, view: 'misconceptions' }, 'o'));
@@ -369,6 +375,28 @@ const ok = (cond, what) => {
   ok(
     typeof pol.policies?.[0]?.change === 'number' || pol.policies?.[0]?.hidden,
     'policies: a change of the share mastered, or why it is held back',
+  );
+  // review S2-R2-12: a policy published after the run's window (an hour after it was worked out, inside the last week's
+  // seven days) is not in force in it: the last week ends with the window
+  const after = Date.parse(pol.run.computedAt) + 3_600_000;
+  await store.transact('o', tx =>
+    tx.policy.publish({
+      tenantId,
+      id: 'late@1.0.0',
+      name: 'late',
+      version: '1.0.0',
+      release: 'r',
+      bindings: [],
+      coverage: { bound: 0, pending: 0, total: 0 },
+      complete: true,
+      publishedBy: 'o',
+      publishedAt: after,
+    }),
+  );
+  const pol2 = data(await get({ unitId: maths, view: 'policies' }, 'o'));
+  ok(
+    pol2.policies?.length === 1 && pol2.policies[0].policy === 'catalogue-defaults',
+    'policies: one published after the window is not in force in its last week (S2-R2-12)',
   );
 
   /* no individual and no teacher in any answer */

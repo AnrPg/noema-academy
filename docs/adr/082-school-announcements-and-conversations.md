@@ -123,6 +123,17 @@
   queued. This keeps the owner's rule that nothing an AI writes reaches a learner, a family or anyone else without a
   person's approval; cancelling a scheduled announcement needs no approval (it sends nothing).
 
+### Review round 2 (S2-R2-05)
+
+- **The approver reads what would be sent (S2-R2-05).** An operation with `humanOversight: 'approve'` may name the input
+  fields its approver must read (`approverReads`); for messages these are the recipients and the text
+  (`comm.send_message`: to, conversation, class, body; `comm.announce` and `comm.schedule_announcement`: scope, unit, class,
+  audience, title, body). The oversight item keeps a copy of those fields (`copy`), shown to whoever may decide it, and
+  the copy is cleared as soon as the item is decided or its requester is erased, so it lives no longer than the pending
+  approval. The person the agent acted for (the requester) may approve or reject such an item themselves (`decider:
+  'requester'`), since a teacher who reads their agent's message is the human in the loop; a manager still may. Other
+  approvals stay a manager's (docs/adr/024).
+
 ## Consequences
 
 - Office hours and the public profile (S1-OFF) build on these conversations; the screens of UI-4 show the rule on top.

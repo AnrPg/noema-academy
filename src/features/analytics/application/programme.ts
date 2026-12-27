@@ -19,6 +19,7 @@ import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { LearningOutcome } from '../../../contracts/planning.ts';
 import {
+  PROGRAMME_K as K,
   PROGRAMME_LIMITS as L,
   type CoverageRow,
   type ProgrammeRule,
@@ -401,8 +402,9 @@ export function handleProgrammeLearningOperations(bus: OperationBus, d: Programm
                     ofClasses: m.ofClasses,
                     counted: m.counted,
                     seen: m.seen,
-                    still: m.still,
-                    stillShare: bp(m.still, m.seen),
+                    // how many still show it is a number about learners too: shown when none or at least K do, else
+                    // only that they are fewer than K (review S2-R2-09)
+                    ...(m.still === 0 || m.still >= K ? { still: m.still, stillShare: bp(m.still, m.seen) } : { stillFew: true }),
                   },
             ),
           },
@@ -412,7 +414,12 @@ export function handleProgrammeLearningOperations(bus: OperationBus, d: Programm
       if (view === 'policies') {
         // the policies in force week by week (ADR 064) and the unit's mastery over each stretch: every outcome together
         const [policies, cells] = await Promise.all([tx.policy.policies(tenantId), tx.programme.cells(tenantId, [unit.id], [''], null)]);
-        const ends = Array.from({ length: run.weeks }, (_, i) => instantOf(addDays(run.from, 7 * (i + 1)), '00:00', run.timeZone));
+        // each week's end, the last clamped to the window's end as the run's window was (programmeWindow; review S2-R2-12):
+        // a policy published after the window is never in force in it
+        const last = Math.min(instantOf(addDays(run.to, 1), '00:00', run.timeZone), run.computedAt);
+        const ends = Array.from({ length: run.weeks }, (_, i) =>
+          Math.min(instantOf(addDays(run.from, 7 * (i + 1)), '00:00', run.timeZone), last),
+        );
         const stretches = policyStretches(
           policies.map(p => ({ id: p.id, publishedAt: p.publishedAt })),
           ends,

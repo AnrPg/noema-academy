@@ -267,12 +267,39 @@ test('S3-04: the policies in force week by week, with the unit’s mastery over 
   ]);
   assert.deepEqual(
     st.map(x => [x.policy, x.fromWeek, x.toWeek, x.startBp, x.endBp]),
+    // a stretch starts from the end of the week before it (S2-R2-06): the one-week stretch shows its week's change, from
+    // the window's opening (nobody mastered yet) to 3 of 10; retrieval's from week 1's 3 of 10 to week 4's 7
     [
-      ['catalogue-defaults', 1, 1, 3000, 3000],
-      ['retrieval@1.0.0', 2, 4, 4000, 7000],
+      ['catalogue-defaults', 1, 1, 0, 3000],
+      ['retrieval@1.0.0', 2, 4, 3000, 7000],
+    ],
+  );
+  // a one-week stretch in the middle: from the week before to its own week
+  const mid = policyStretches(
+    [
+      { id: 'retrieval@1.0.0', publishedAt: START + 10 * DAY },
+      { id: 'spacing@1.0.0', publishedAt: START + 17 * DAY },
+    ],
+    ends,
+    [cell(1, 3), cell(2, 4), cell(3, 5), cell(4, 7)],
+  );
+  assert.deepEqual(
+    mid.map(x => [x.policy, x.fromWeek, x.toWeek, x.startBp, x.endBp]),
+    [
+      ['catalogue-defaults', 1, 1, 0, 3000],
+      ['retrieval@1.0.0', 2, 2, 3000, 4000],
+      ['spacing@1.0.0', 3, 4, 4000, 7000],
     ],
   );
   const held = policyStretches([], ends, [cell(1, 3, 'few_learners'), cell(4, 7)]);
   assert.equal(held[0]?.hidden, 'few_learners');
   assert.equal(held[0].startBp, null);
+  // the week before a stretch held back holds it back
+  const before = policyStretches([{ id: 'retrieval@1.0.0', publishedAt: START + 10 * DAY }], ends, [
+    cell(1, 3, 'few_learners'),
+    cell(2, 4),
+    cell(3, 5),
+    cell(4, 7),
+  ]);
+  assert.equal(before[1]?.hidden, 'few_learners');
 });

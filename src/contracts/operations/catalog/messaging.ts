@@ -121,6 +121,8 @@ const guardianRules = obj({ wardId: PERSON, staffContact: oneOf([...GUARDIAN_CON
 ]);
 
 const errors = ['state.not_found', 'input.constraint'] as const;
+/** what the person who approves an agent's announcement reads of it (review S2-R2-05): whom it goes to, and its text */
+const ANNOUNCEMENT_READ = ['scope', 'unitId', 'classId', 'audience', 'title', 'body'] as const;
 const target = {
   tenantId: TENANT_ID,
   scope,
@@ -144,7 +146,7 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors],
     emits: ['AnnouncementPublished'],
     idempotent: false,
-    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    risk: { aiActHighRisk: false, humanOversight: 'approve', approverReads: ANNOUNCEMENT_READ },
     examples: [
       {
         title: 'The school closes early on Friday',
@@ -172,7 +174,7 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors, 'state.stale_revision'],
     emits: ['AnnouncementScheduled'],
     idempotent: false,
-    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    risk: { aiActHighRisk: false, humanOversight: 'approve', approverReads: [...ANNOUNCEMENT_READ, 'announcementId', 'sendAt'] },
     expectedRevision: true,
     examples: [
       {
@@ -253,7 +255,7 @@ export const MESSAGING_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors],
     emits: ['MessageSent'],
     idempotent: false,
-    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    risk: { aiActHighRisk: false, humanOversight: 'approve', approverReads: ['to', 'conversationId', 'classId', 'body'] },
     examples: [
       {
         title: 'A question to the maths teacher',
