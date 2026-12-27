@@ -166,6 +166,14 @@ these, which accommodations change what is measured: the flag S1-ASM shows and a
   waitlist, a course registration), so the second waits for the first offer to commit and then counts it. The contract
   test runs two such units of work at once.
 
+### Review round 2 (S2-R2-07)
+
+- **Intakes are locked before they are counted, in one order (S2-R2-07).** Counting (`intakeTaken`) takes no lock any more;
+  the paths that offer a place lock first (`EnrolmentStore.lockIntakes`, the intakes' ids sorted, the same advisory
+  locks), then count: a decision that offers, a promotion from the waitlist, a registration in a section. Reads that only
+  count (eligibility, reports) lock nothing, and two paths that need two intakes take them in the same order, so they
+  cannot wait on each other.
+
 ## Consequences
 
 - Phase 2's invitations stay the one way into a tenant; an offered place is one of them.
