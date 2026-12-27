@@ -92,22 +92,32 @@ create table if not exists inst.transcripts (
   pdf_digest   text not null check (pdf_digest ~ '^[0-9a-f]{64}$'),
   issued_by    text not null,
   issued_at    bigint not null,
-  -- its place in the institution's Bitstring Status List, given with the credentials' (066: inst.cred_take_place), and
-  -- its revocation, once; a transcript replaced by a later one names it (phase-5 review S1-09)
-  status_list   integer not null check (status_list >= 1),
-  status_index  integer not null check (status_index between 0 and 131071),
-  revoked_at    bigint,
-  revoked_by    text,
-  revoke_reason text check (revoke_reason is null or revoke_reason in ('issued_in_error', 'misconduct', 'replaced', 'withdrawn', 'other')),
-  revoke_note   text not null default '' check (char_length(revoke_note) <= 500),
-  superseded_by text check (superseded_by is null or superseded_by ~ '^tr_[A-Za-z0-9_-]{6,64}$'),
   unique (tenant_id, id),
-  unique (tenant_id, status_list, status_index),
-  check ((revoked_at is null) = (revoke_reason is null)),
   foreign key (tenant_id, programme_id) references inst.programmes (tenant_id, id)
 );
 create index if not exists transcripts_person on inst.transcripts (tenant_id, person_id, issued_at desc);
 create index if not exists transcripts_programme on inst.transcripts (tenant_id, programme_id, issued_at desc);
+
+-- its place in the institution's Bitstring Status List, given with the credentials' (066: inst.cred_take_place), and its
+-- revocation, once; a transcript replaced by a later one names it (phase-5 review S1-09). Added to the table, never inside
+-- its create, so a database that has the first 064 gains them (phase-5 review 2 S1-R2-01; ADR 014 §Migrations); the
+-- places of the transcripts issued before are given, and the two columns made not null, by 066 (its fill after inst.status_place_pick)
+alter table inst.transcripts
+  add column if not exists status_list   integer check (status_list >= 1),
+  add column if not exists status_index  integer check (status_index between 0 and 131071),
+  add column if not exists revoked_at    bigint,
+  add column if not exists revoked_by    text,
+  add column if not exists revoke_reason text check (revoke_reason is null or revoke_reason in ('issued_in_error', 'misconduct', 'replaced', 'withdrawn', 'other')),
+  add column if not exists revoke_note   text not null default '' check (char_length(revoke_note) <= 500),
+  add column if not exists superseded_by text check (superseded_by is null or superseded_by ~ '^tr_[A-Za-z0-9_-]{6,64}$');
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'inst.transcripts'::regclass and conname = 'transcripts_status_place_key') then
+    alter table inst.transcripts add constraint transcripts_status_place_key unique (tenant_id, status_list, status_index);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'inst.transcripts'::regclass and conname = 'transcripts_revoked_reason_check') then
+    alter table inst.transcripts add constraint transcripts_revoked_reason_check check ((revoked_at is null) = (revoke_reason is null));
+  end if;
+end $$;
 
 create or replace function inst.transcript_unit() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$

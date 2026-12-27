@@ -1427,6 +1427,8 @@ const ok = (cond, what) => {
         c?.rosterLog.length === 1 && c.rosterSync === true && c.membershipsUrl === 'https://race.example.test/nrps',
         'S1-03 postgres: a toggle, a log entry and a launch’s services together all stay',
       );
+      // tests/rls_isolation.py runs this gate on its PostgreSQL and asks for this line (phase-5 review 2 S1-R2-13)
+      console.log('  postgres race: ran');
     } finally {
       await admin.query(`delete from inst.tenants where id = '${TP}'`).catch(() => undefined);
       await db.end();

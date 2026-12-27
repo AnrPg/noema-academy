@@ -182,21 +182,22 @@ create trigger credential_offers_holder before insert on inst.credential_offers 
 -- ── places in the status lists ───────────────────────────────────────────────────────────────────────────────────────
 
 -- a free place in the institution's status lists for a credential or a transcript (phase-5 review S1-09, S1-14): counted
--- over every credential and transcript of the institution, whoever asks (row-level security would hide another unit's),
--- under a lock of the institution held to the end of the transaction, so two issues never take one place; the first list
--- under three quarters full, else a new one; the index at random (the Bitstring Status List's advice against
--- correlation). Only a member of the institution asks; the answer names no credential.
-create or replace function inst.cred_take_place(p_tenant text, p_size integer) returns jsonb
+-- over every credential and transcript of the institution, whoever asks (row-level security would hide another unit's);
+-- the first list under three quarters full, else a new one; the index at random (the Bitstring Status List's advice
+-- against correlation). The place itself is held by an advisory lock of that one place to the end of the transaction:
+-- another issue that draws the same place before this one is saved skips it, and once it is saved the row is seen; so
+-- two issues never take one place, and an issue never waits for another (phase-5 review 2 S1-R2-12: a sweep that signs
+-- and prints a page of credentials no longer holds up every other issue of the institution). Internal: no caller is
+-- granted it; inst.cred_take_place asks it for a member, 066's fill below for the transcripts issued before places.
+create or replace function inst.status_place_pick(p_tenant text, p_size integer) returns jsonb
   language plpgsql volatile security definer set search_path = inst, pg_temp as $$
 declare
   v_list integer;
   v_index integer;
 begin
-  if not inst.person_holds(p_tenant) then raise exception 'cred_take_place: not a member' using errcode = 'insufficient_privilege'; end if;
-  perform pg_advisory_xact_lock(hashtextextended('inst.status_places:' || p_tenant, 0));
   select u.list into v_list from (
       select status_list as list from inst.credentials where tenant_id = p_tenant
-      union all select status_list from inst.transcripts where tenant_id = p_tenant) u
+      union all select status_list from inst.transcripts where tenant_id = p_tenant and status_list is not null) u
     group by u.list having count(*) < p_size * 3 / 4 order by u.list limit 1;
   if v_list is null then
     select coalesce(max(u.list), 0) + 1 into v_list from (
@@ -205,14 +206,39 @@ begin
   end if;
   for i in 1..64 loop
     v_index := (('x' || substr(md5(gen_random_uuid()::text), 1, 8))::bit(32)::bigint % p_size)::integer;
-    if not exists (select 1 from inst.credentials where tenant_id = p_tenant and status_list = v_list and status_index = v_index)
+    if pg_try_advisory_xact_lock(hashtextextended('inst.status_place:' || p_tenant || ':' || v_list || ':' || v_index, 0))
+       and not exists (select 1 from inst.credentials where tenant_id = p_tenant and status_list = v_list and status_index = v_index)
        and not exists (select 1 from inst.transcripts where tenant_id = p_tenant and status_list = v_list and status_index = v_index) then
       return jsonb_build_object('list', v_list, 'index', v_index);
     end if;
   end loop;
-  raise exception 'cred_take_place: no free place found' using errcode = 'check_violation';
+  raise exception 'status_place_pick: no free place found' using errcode = 'check_violation';
+end $$;
+revoke all on function inst.status_place_pick(text, integer) from public;
+
+-- the same for the app: only a member of the institution asks; the answer names no credential
+create or replace function inst.cred_take_place(p_tenant text, p_size integer) returns jsonb
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+begin
+  if not inst.person_holds(p_tenant) then raise exception 'cred_take_place: not a member' using errcode = 'insufficient_privilege'; end if;
+  return inst.status_place_pick(p_tenant, p_size);
 end $$;
 revoke all on function inst.cred_take_place(text, integer) from public;
+
+-- the transcripts issued before they had places (a database that ran the first 064, phase-5 review 2 S1-R2-01): each is
+-- given one, oldest first, and the two columns become not null. Runs once in effect: afterwards no row lacks a place.
+do $$
+declare
+  r record;
+  p jsonb;
+begin
+  for r in select t.id, t.tenant_id from inst.transcripts t where t.status_list is null or t.status_index is null
+            order by t.tenant_id, t.issued_at, t.id for update loop
+    p := inst.status_place_pick(r.tenant_id, 131072);
+    update inst.transcripts set status_list = (p ->> 'list')::integer, status_index = (p ->> 'index')::integer where id = r.id;
+  end loop;
+  alter table inst.transcripts alter column status_list set not null, alter column status_index set not null;
+end $$;
 
 -- ── the automatic sweep (the worker's, phase-5 review S1-05) ─────────────────────────────────────────────────────────
 

@@ -16,7 +16,7 @@ if not BIN or not os.path.exists(os.path.join(BIN, 'initdb')):
     print('SKIPPED: no PostgreSQL server binaries'); sys.exit(0)
 as_pg = ['runuser', '-u', 'postgres', '--'] if os.geteuid() == 0 else []
 data = tempfile.mkdtemp(prefix='noema-rls-'); shutil.chown(data, 'postgres') if as_pg else None
-PORT = '54397'
+PORT = os.environ.get('NOEMA_RLS_PORT', '54397')   # another run on the same machine takes its own
 subprocess.run(as_pg + [f'{BIN}/initdb', '-D', data, '-A', 'trust', '-U', 'postgres'], check=True, capture_output=True)
 subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, '-o', f'-p {PORT} -k /tmp -c listen_addresses=127.0.0.1', '-l', os.path.join(data, 'log'), 'start', '-w'], check=True, capture_output=True)
 fails = 0
@@ -1204,12 +1204,13 @@ try:
     ran = list(dict.fromkeys(re.findall(r'^\s*# Subtest: (.+?) contracts?: postgres$', r.stdout, re.M)))
     called = len(re.findall(r"^\s+\w+Contract\('postgres'", open(os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts'), encoding='utf-8').read(), re.M))
     ok(len(ran) >= called and 'LessonPlanStore' in ran and 'PedagogyPolicyStore and PredictionStore' in ran, f'S1-22: every contract the file calls ran ({len(ran)} of {called}: {", ".join(ran)})')
-    # U1-PROG (docs/adr/093): the gate over the bus, and eight learners at once for a section's last seat on PostgreSQL
+    # U1-PROG (docs/adr/093): the gate over the bus, and eight learners at once for a section's last seat on PostgreSQL. The
+    # gates' PostgreSQL races run here, in CI (image.yml's verify, the e2e shard): each gate says so (phase-5 review 2 S1-R2-13)
     r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/enrol_window.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
-    ok(r.returncode == 0 and 'postgres: eight learners at once for the last seat' not in r.stdout and 'skipped' not in r.stdout, 'U1-PROG: the last seat of a section goes to exactly one learner on PostgreSQL (tests/enrol_window.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and 'postgres race: ran' in r.stdout and re.search(r'^enrol_window: \d+ passed, 0 failed$', r.stdout, re.M), 'U1-PROG: the last seat of a section goes to exactly one learner on PostgreSQL (tests/enrol_window.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # phase-5 review S1-03, S1-23: a lecture hall's first launches into a new course at once, on PostgreSQL (tests/lti_conformance.js)
     r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/lti_conformance.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
-    ok(r.returncode == 0 and 'lti_conformance: ' in r.stdout and 'postgres race skipped' not in r.stdout, 'U1-LTI: concurrent first launches make one class and enrol each learner once on PostgreSQL (tests/lti_conformance.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and 'postgres race: ran' in r.stdout and re.search(r'^lti_conformance: \d+ passed, 0 failed$', r.stdout, re.M), 'U1-LTI: concurrent first launches make one class and enrol each learner once on PostgreSQL (tests/lti_conformance.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # phase-3 review S1-01: more calls that read the catalogue at a time than the pool has connections all finish
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/composition/pool.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
@@ -1289,70 +1290,113 @@ try:
     psql("insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values ('https://push.example/1', 'pa', 'B' || repeat('A', 86), repeat('a', 22), 1)")
     ok(psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pa') == ['true:true'] and psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pb') == ['true:false'], 'comm.get_push_state: the device pushes, for its own account only')
 
-    # ── the upgrade from the newest release (phase-3 review S1R3-01; docs/adr/014 §Migrations) ──
-    # The migrate Job runs every file on every deploy (docs/adr/014 §Migrations): a database built from the newest release
-    # tag's files, then every one of today's files in their order and 090 last, must have exactly the schema of a fresh
-    # build from today's files. A shallow CI checkout has no tags: the newest v* tag is asked of origin and fetched (depth 1). On a CI runner
-    # the check must run; elsewhere it skips itself when no tag can be had.
+    # ── the upgrades: from the newest release, and from main as it is now (phase-3 review S1R3-01; phase-5 review 2 S1-R2-01;
+    # docs/adr/014 §Migrations) ──
+    # The migrate Job runs every file on every deploy (docs/adr/014 §Migrations), and production runs the newest release while
+    # staging runs main: a database built from either one's files, holding rows, then every one of today's files in their
+    # order and 090 last, must have exactly the schema of a fresh build from today's files. Main's files catch a change made
+    # in place to a file main already ran (a column added inside a `create table if not exists`), which a release older
+    # than that file cannot. Main is: a pull request's base branch on GitHub (its checkout is the merge into it); else the
+    # merge base with origin/main; on main itself the commit before (its first parent, what staging had). A shallow CI
+    # checkout has neither: what is needed is fetched (depth 1). On a CI runner both checks must run; elsewhere one skips
+    # itself when its commit cannot be had.
     SQLDIR = 'cloud/sql/institutions'
     ok(sorted(dict.fromkeys(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
     ok(sorted(set(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
     def git(*a):
         r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True, timeout=120)
-        return r.stdout if r.returncode == 0 else None
+        return r.stdout.strip() if r.returncode == 0 else None
+    def have(rev):
+        return git('cat-file', '-e', f'{rev}^{{commit}}') is not None
     def version(tag): return tuple(int(x) for x in re.findall(r'\d+', tag))
     tags = [t for t in (git('tag', '--list', 'v*') or '').split() if re.fullmatch(r'v\d+\.\d+\.\d+', t)]
     remote = git('ls-remote', '--tags', '--refs', 'origin', 'v*') or ''
     tags += [m for m in re.findall(r'refs/tags/(v\d+\.\d+\.\d+)$', remote, re.M) if m not in tags]
     release = max(tags, key=version) if tags else None
-    if release and git('cat-file', '-e', f'{release}^{{commit}}') is None:
+    if release and not have(release):
         git('fetch', '--depth=1', '--no-tags', 'origin', f'refs/tags/{release}:refs/tags/{release}')
-    released = sorted((git('ls-tree', '--name-only', f'{release}:{SQLDIR}') or '').split()) if release else []
-    if not released:
-        ok(os.environ.get('CI') != 'true', f'S1R3-01: the upgrade check needs the newest release tag ({release or "none found"}); skipped')
-    else:
-        def build(db, files, read):
-            psql(f'create database {db}')
-            platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', read('001_platform.sql'))
-            psql(platform, db=db)
-            psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;", db=db)
-            for f in files: psql(read(f), db=db)
-        rest = lambda names: [f for f in sorted(names) if f not in ('001_platform.sql', '090_policies.sql')] + ['090_policies.sql']
-        build('noema_fresh', rest(('001_platform.sql',) + FILES), sql)
-        build('noema_upgraded', rest(released), lambda f: git('show', f'{release}:{SQLDIR}/{f}'))
+    def main_base():
+        base = os.environ.get('GITHUB_BASE_REF')
+        if base:
+            git('fetch', '--depth=1', '--no-tags', 'origin', f'refs/heads/{base}:refs/remotes/origin/{base}')
+            return git('rev-parse', '--verify', '-q', f'origin/{base}^{{commit}}')
+        head = git('rev-parse', 'HEAD')
+        if git('rev-parse', '--verify', '-q', 'origin/main^{commit}') is None:
+            git('fetch', '--depth=1', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main')
+        mb = git('merge-base', 'HEAD', 'origin/main')
+        if mb and mb != head: return mb
+        parent = re.search(r'^parent ([0-9a-f]{40})$', git('cat-file', '-p', 'HEAD') or '', re.M)
+        if not parent: return None
+        if not have(parent.group(1)): git('fetch', '--depth=1', '--no-tags', 'origin', parent.group(1))
+        return parent.group(1) if have(parent.group(1)) else None
+    main = main_base()
+    bases = []
+    for label, rev in ((f'the newest release {release or "(none found)"}', release), (f'main ({(main or "not found")[:12]})', main)):
+        files = sorted((git('ls-tree', '--name-only', f'{rev}:{SQLDIR}') or '').split()) if rev else []
+        if files: bases.append((label, rev, files))
+        else: ok(os.environ.get('CI') != 'true', f'S1R3-01, S1-R2-01: the upgrade check from {label} needs its commit; skipped')
+    def build(db, files, read):
+        psql(f'create database {db}')
+        platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', read('001_platform.sql'))
+        psql(platform, db=db)
+        psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;", db=db)
+        for f in files: psql(read(f), db=db)
+    rest = lambda names: [f for f in sorted(names) if f not in ('001_platform.sql', '090_policies.sql')] + ['090_policies.sql']
+    if bases: build('noema_fresh', rest(('001_platform.sql',) + FILES), sql)
+    # the schema of inst: every function's definition and rights, trigger, relation (kind, row-level security, rights),
+    # column (type, null, default, rights), index, constraint and policy
+    schema = """
+      with ns as (select 'inst'::regnamespace as oid),
+           rel as (select c.* from pg_class c, ns where c.relnamespace = ns.oid),
+           acl as (select a.x, string_agg(a.i::text, ',' order by a.i::text) as s from (select c.oid as x, unnest(c.relacl) as i from rel c) a group by a.x)
+      select 'function ' || p.oid::regprocedure::text || ' ' || md5(pg_get_functiondef(p.oid)) || ' '
+             || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(p.proacl) i), '-')
+        from pg_proc p, ns where p.pronamespace = ns.oid and p.prokind in ('f', 'p')
+      union all select 'trigger ' || t.tgrelid::regclass::text || ' ' || t.tgname || ' ' || pg_get_triggerdef(t.oid)
+        from pg_trigger t join rel c on c.oid = t.tgrelid where not t.tgisinternal
+      union all select 'relation ' || c.relname || ' ' || c.relkind::text || ' rls=' || c.relrowsecurity::text || '/' || c.relforcerowsecurity::text
+             || ' ' || coalesce((select s from acl where acl.x = c.oid), '-') from rel c where c.relkind in ('r', 'p', 'v', 'm', 'S')
+      union all select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text
+             || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '-') || ' ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(a.attacl) i), '-')
+        from rel c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+        left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum where c.relkind in ('r', 'p', 'v')
+      union all select 'index ' || pg_get_indexdef(i.indexrelid) from pg_index i join rel c on c.oid = i.indrelid
+      union all select 'constraint ' || o.conrelid::regclass::text || ' ' || o.conname || ' ' || pg_get_constraintdef(o.oid) || ' ' || o.convalidated::text
+        from pg_constraint o, ns where o.connamespace = ns.oid
+      union all select 'policy ' || tablename || ' ' || policyname || ' ' || permissive::text || ' ' || roles::text || ' ' || cmd::text || ' '
+             || coalesce(qual, '-') || ' ' || coalesce(with_check, '-') from pg_policies where schemaname = 'inst'
+      union all select 'schema ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(n.nspacl) i), '-') from pg_namespace n, ns where n.oid = ns.oid
+      order by 1"""
+    fresh = psql(schema, db='noema_fresh') if bases else []
+    for k, (label, rev, files) in enumerate(bases):
+        db = f'noema_upgraded{k}'
+        build(db, rest(files), lambda f, rev=rev: git('show', f'{rev}:{SQLDIR}/{f}'))
+        U = lambda q, who=None, err=False, db=db: psql(q, who, err, db=db)
+        # rows the old files' tables already hold, as a deployed database has: two transcripts issued before they had
+        # places in the status list (S1-R2-01: the upgrade gives each a place of its own)
+        seeded = U("select to_regclass('inst.transcripts') is not null") == ['t']
+        if seeded:
+            U("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_old', 'university', 'O', 'GR', 100, 'single', 'ob')")
+            U("insert into inst.programmes (id, tenant_id, code, name, ects, max_term_ects, updated_by, updated_at) values ('pg_old001', 'tn_old', 'P', 'P', 240, 30, 'ob', 1)")
+            for i in (1, 2):
+                U(f"insert into inst.transcripts (id, tenant_id, person_id, programme_id, snapshot, digest, sig_alg, sig_kid, sig_value, pdf_digest, issued_by, issued_at) "
+                  f"values ('tr_old00{i}', 'tn_old', 'ol{i}', 'pg_old001', '{{}}', repeat('a', 64), 'EdDSA', 'k1', 'sig', repeat('b', 64), 'ob', {i})")
         newer = rest(FILES)
-        for f in newer: psql(sql(f), db='noema_upgraded')
-        # the schema of inst: every function's definition and rights, trigger, relation (kind, row-level security, rights),
-        # column (type, null, default, rights), index, constraint and policy
-        schema = """
-          with ns as (select 'inst'::regnamespace as oid),
-               rel as (select c.* from pg_class c, ns where c.relnamespace = ns.oid),
-               acl as (select a.x, string_agg(a.i::text, ',' order by a.i::text) as s from (select c.oid as x, unnest(c.relacl) as i from rel c) a group by a.x)
-          select 'function ' || p.oid::regprocedure::text || ' ' || md5(pg_get_functiondef(p.oid)) || ' '
-                 || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(p.proacl) i), '-')
-            from pg_proc p, ns where p.pronamespace = ns.oid and p.prokind in ('f', 'p')
-          union all select 'trigger ' || t.tgrelid::regclass::text || ' ' || t.tgname || ' ' || pg_get_triggerdef(t.oid)
-            from pg_trigger t join rel c on c.oid = t.tgrelid where not t.tgisinternal
-          union all select 'relation ' || c.relname || ' ' || c.relkind::text || ' rls=' || c.relrowsecurity::text || '/' || c.relforcerowsecurity::text
-                 || ' ' || coalesce((select s from acl where acl.x = c.oid), '-') from rel c where c.relkind in ('r', 'p', 'v', 'm', 'S')
-          union all select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text
-                 || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '-') || ' ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(a.attacl) i), '-')
-            from rel c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-            left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum where c.relkind in ('r', 'p', 'v')
-          union all select 'index ' || pg_get_indexdef(i.indexrelid) from pg_index i join rel c on c.oid = i.indrelid
-          union all select 'constraint ' || o.conrelid::regclass::text || ' ' || o.conname || ' ' || pg_get_constraintdef(o.oid) || ' ' || o.convalidated::text
-            from pg_constraint o, ns where o.connamespace = ns.oid
-          union all select 'policy ' || tablename || ' ' || policyname || ' ' || permissive::text || ' ' || roles::text || ' ' || cmd::text || ' '
-                 || coalesce(qual, '-') || ' ' || coalesce(with_check, '-') from pg_policies where schemaname = 'inst'
-          union all select 'schema ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(n.nspacl) i), '-') from pg_namespace n, ns where n.oid = ns.oid
-          order by 1"""
-        fresh, upgraded = psql(schema, db='noema_fresh'), psql(schema, db='noema_upgraded')
+        failed = None
+        for f in newer:
+            try: U(sql(f))
+            except RuntimeError as x: failed = f'{f}: ' + next((l for l in str(x).splitlines() if 'ERROR' in l), str(x)[-300:])[:300]; break
+        ok(failed is None, f'S1-R2-01: today’s files run on a database built from {label}' + (f'\n      {failed}' if failed else ''))
+        if failed: continue
+        upgraded = psql(schema, db=db)
         only_fresh = [l for l in fresh if l not in set(upgraded)]; only_up = [l for l in upgraded if l not in set(fresh)]
         ok(len(fresh) > 1000 and not only_fresh and not only_up,
-           f'S1R3-01: a database built from {release} ({len(released)} files), then all {len(newer)} of today’s files in order, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
+           f'S1R3-01, S1-R2-01: a database built from {label} ({len(files)} files), then all {len(newer)} of today’s files in order, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
            + ''.join(f'\n      only fresh:    {l[:220]}' for l in only_fresh[:30]) + ''.join(f'\n      only upgraded: {l[:220]}' for l in only_up[:30]))
+        if seeded:
+            places = U("select count(distinct (status_list, status_index)) || ':' || count(*) filter (where status_list = 1 and status_index between 0 and 131071 and revoked_at is null and revoke_note = '') from inst.transcripts where tenant_id = 'tn_old'")
+            ok(places == ['2:2'], f'S1-R2-01: the transcripts issued before the upgrade each have a place of their own in the status list, and are not revoked {places}')
         # and an erasure runs to its end on it (S1R3-01: v2.0.0's erase_step wrote to inst.tdev_switches, which 039 drops)
-        U = lambda q, who=None, err=False: psql(q, who, err, db='noema_upgraded')
         U("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_up', 'school', 'U', 'GR', 3000, 'units', 'ub')", 'ub')
         U("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_up', 'ub', '{owner,admin}')", 'ub')
         U("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_up', 'ut', '{teacher}')", 'ub')
@@ -1362,7 +1406,7 @@ try:
         except RuntimeError as x: receipts = {'enrolment': [], 'error': [str(x)]}
         ok(receipts.get('enrolment') and all(v and v[0] for v in receipts.values()) and U("select inst.erasure_finish('er_up', 6)", 'ut') == ['t']
            and U("select status from inst.erasure_requests where id = 'er_up'", 'ub') == ['done'] and 'feature_switches_set_by' in receipts['enrolment'][0],
-           f'S1R3-01: on the upgraded database a person’s erasure runs every step and finishes {receipts.get("error") or receipts.get("enrolment")}')
+           f'S1R3-01: on the database upgraded from {label} a person’s erasure runs every step and finishes {receipts.get("error") or receipts.get("enrolment")}')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

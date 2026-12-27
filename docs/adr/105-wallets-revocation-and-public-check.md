@@ -16,8 +16,11 @@
   is drawn at random (the spec's advice against correlation) and never given twice (unique in the database), a new list
   opens when one is three quarters full. The place is taken by `inst.cred_take_place` in the issuing transaction: it
   counts every credential and transcript of the institution whoever asks (row-level security would hide another unit's,
-  so a unit's office could not see a list was full), under a lock of the institution held to the end of the transaction,
-  so two issues at once never draw one place (phase-5 review S1-14). Transcripts take their places from the same lists
+  so a unit's office could not see a list was full). The drawn place is held by an advisory lock of that one place to
+  the end of the transaction: another issue that draws it before this one is saved skips it, and once saved the row is
+  seen, so two issues at once never take one place (phase-5 review S1-14), and no issue waits for another (review 2
+  S1-R2-12: a sweep signing and printing a page of credentials no longer holds up every issue of the institution, as a
+  lock of the whole institution did). Transcripts take their places from the same lists
   (ADR 102, review S1-09), and a list's bits are the credentials' and the transcripts'.
 - GET of the list answers a `BitstringStatusListCredential` (`encodedList`: multibase base64url `u` of the GZIP of the
   bits, index 0 the left-most bit), secured with eddsa-jcs-2022 by the institution's key. It is made at most once a

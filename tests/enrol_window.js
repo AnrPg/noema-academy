@@ -760,6 +760,8 @@ const ok = (cond, what) => {
         'postgres: eight learners at once for the last seat, exactly one gets it',
       );
       ok((await pg('s', tx => tx.enrolment.intakeTaken(TP, 'in_pgrace01', T0 + 1))) === 1, 'postgres: one seat taken');
+      // tests/rls_isolation.py runs this gate on its PostgreSQL and asks for this line (phase-5 review 2 S1-R2-13)
+      console.log('  postgres race: ran');
     } finally {
       await admin.query("delete from inst.tenants where id = 'tn_pgrace01'").catch(() => undefined);
       await db.end();
