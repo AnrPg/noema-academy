@@ -26,6 +26,8 @@ import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts'
 import { handleLtiOperations, type LtiDeps } from '../features/integrations/application/lti/lti.ts';
 import { ltiEndpoints, ltiRefusal, ltiRoute } from '../features/integrations/application/lti/endpoints.ts';
 import { LTI_LIMITS, LTI_PREFIX } from '../contracts/lti.ts';
+import { PERSON_SCOPES, SERVICE_SCOPES } from '../contracts/scopes.ts';
+import { filesFrom, otlpHeaders } from './settings.ts';
 import { ephemeralLtiKeys, lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
 import { ltiAdvantage } from '../adapters/lti/advantage.ts';
 import type { LtiToolKeys } from '../ports/lti.ts';
@@ -132,7 +134,6 @@ import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/peda
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
 import type { PedagogyUnitOfWork } from '../ports/pedagogy.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
-import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
 import { handleHookOperations } from '../features/integrations/application/webhooks.ts';
 import { newWebhookSecret } from '../adapters/webhooks/standard.ts';
@@ -322,94 +323,6 @@ export function workspaceRunnerFrom(
 ): WorkspaceRunner | null {
   if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
   return workspacesHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
-}
-
-/** The file store from the environment, or none. */
-export function filesFrom(
-  env: Pick<ApiEnv, 'NOEMA_STORAGE_URL' | 'NOEMA_STORAGE_PUBLIC_URL' | 'NOEMA_STORAGE_SERVICE_KEY'>,
-): FileStore | null {
-  if (!env.NOEMA_STORAGE_URL || !env.NOEMA_STORAGE_SERVICE_KEY) return null;
-  return supabaseFiles({
-    url: env.NOEMA_STORAGE_URL,
-    ...(env.NOEMA_STORAGE_PUBLIC_URL ? { publicUrl: env.NOEMA_STORAGE_PUBLIC_URL } : {}),
-    serviceKey: env.NOEMA_STORAGE_SERVICE_KEY,
-    fetch: (input, init) => fetch(input, init),
-  });
-}
-
-/** What a signed-in person may do when the token names no scopes: their own learning, settings and the registry. */
-export const PERSON_SCOPES: readonly string[] = Object.freeze([
-  'ops:read',
-  'jobs:read',
-  // a person cancels their own jobs (jobs.cancel decides whose: S1-06)
-  'jobs:write',
-  'platform:read',
-  'platform:write',
-  'learn:*',
-  'agents:*',
-  'org:read',
-  'org:write',
-  'iam:read',
-  'iam:write',
-  'audit:read',
-  'audit:write',
-  'enrol:read',
-  'enrol:write',
-  'class:read',
-  'class:write',
-  'comm:read',
-  'comm:write',
-  'hooks:read',
-  'hooks:write',
-  'assign:read',
-  'assign:write',
-  'tutor:read',
-  'tutor:write',
-  'grade:read',
-  'grade:write',
-  // graduation rules, the degree audit and transcripts (docs/adr/101, 102): the operations decide whose
-  'cred:read',
-  'cred:write',
-  'report:read',
-  // a learner's own portfolio and the staff's comments on it (docs/adr/091): the operations decide whose
-  'report:write',
-  // lesson planning: a teacher's own predictions (docs/adr/064), reteaching lessons
-  'plan:read',
-  'plan:write',
-  'library:read',
-  // the institution's library: items, versions and their approval, using them in a class (docs/adr/084)
-  'library:write',
-  // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
-  'pedagogy:read',
-  'pedagogy:write',
-  // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/062, 063)
-  'tdev:read',
-  'tdev:write',
-  // the server runner: a person's own programs in the languages the browser cannot run (docs/adr/072)
-  'code:write',
-  // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
-  'integ:read',
-  'integ:write',
-  // a school's exams (docs/adr/087): the operations let only an exam's staff change them, and people only
-  'assess:read',
-  'assess:write',
-]);
-/** a service_role token: everything */
-export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
-
-/** The OpenTelemetry headers setting ("k=v,k2=v2", values URL-encoded as the OTel spec allows). */
-export function otlpHeaders(setting: string | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const pair of (setting ?? '').split(',')) {
-    const i = pair.indexOf('=');
-    if (i <= 0) continue;
-    const key = pair.slice(0, i).trim();
-    const raw = pair.slice(i + 1).trim();
-    // a value that is not valid URL encoding is taken as written
-    const value = /%(?![0-9A-Fa-f]{2})/.test(raw) ? raw : decodeURIComponent(raw);
-    if (key) out[key] = value;
-  }
-  return out;
 }
 
 /** HMAC-SHA-256 of a message under a hex key, as hex (a lesson's QR check-in codes, S1-CLS) */

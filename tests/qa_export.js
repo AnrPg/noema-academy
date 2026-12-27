@@ -53,7 +53,7 @@ const ok = (cond, what) => {
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { ringSigner, ephemeralSigningKeys } = await src('adapters/signer/ed25519.ts');
   const { pdfPrinter } = await src('adapters/pdf/pdf.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const Q = await src('contracts/qa-exports.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 

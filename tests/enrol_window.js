@@ -45,7 +45,7 @@ const ok = (cond, what) => {
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { REGISTRATION_RULES, CATALOGUE_RULES } = await src('contracts/programmes.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
   const { BULK_BODY_OPERATIONS } = await src('interfaces/body.ts');

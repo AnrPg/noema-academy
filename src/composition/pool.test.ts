@@ -18,7 +18,7 @@ import { handleTenancyOperations } from '../features/org/application/tenancy.ts'
 import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
 import { handleLessonPlanOperations } from '../features/planning/application/lesson.ts';
 import { handlePolicyOperations } from '../features/planning/application/policy/policy.ts';
-import { PERSON_SCOPES } from './api.ts';
+import { PERSON_SCOPES } from '../contracts/scopes.ts';
 
 const url = process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {

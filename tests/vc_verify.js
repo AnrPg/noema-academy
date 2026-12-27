@@ -140,7 +140,7 @@ process.on('exit', () => {
   const { nodeVcCrypto } = await src('adapters/vc/node-vc.ts');
   const { memoryMicroSweepDue } = await src('adapters/memory/credentials.ts');
   const { sweepDueMicros, microSweepConsumer, CRED_SWEEP_SUBSCRIBER } = await src('features/credentials/application/vc/sweep.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { CRED_RULES, CERTIFICATE_WORDS } = await src('contracts/credentials.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 

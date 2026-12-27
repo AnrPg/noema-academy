@@ -40,7 +40,7 @@ const ok = (cond, what) => {
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { CHECK_CODES } = await src('contracts/planning.ts');
 
   const D = (d, h = 10) => Date.UTC(2027, 2, d, h);

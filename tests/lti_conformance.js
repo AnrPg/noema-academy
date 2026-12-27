@@ -68,7 +68,7 @@ const ok = (cond, what) => {
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { LTI, LTI_PATHS, LAUNCH_RULES, LTI_RULES, NO_MAIL_DOMAIN } = await src('contracts/lti.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
 
   let now = Date.UTC(2027, 0, 4, 9);
   let n = 0;

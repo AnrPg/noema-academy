@@ -290,3 +290,10 @@ test('S1-18: NOEMA_WORKER_JOBS that is not a whole number keeps two job lanes (a
   for (const bad of ['two', 'NaN', '0', '-3', '1.5', '999']) assert.equal(jobLanes(bad, warn), 2, bad);
   assert.equal(warned, 6);
 });
+
+test('S1-R2-15: the worker does not load the API’s composition (it imports neither ./api.ts nor anything that does)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8');
+  for (const f of ['./noema-worker-node.ts', './noema-worker.ts', './settings.ts', '../contracts/scopes.ts'])
+    assert.doesNotMatch(src(f), /from '\.\/api\.ts'|from '\.\.\/composition\/api\.ts'/, f);
+});

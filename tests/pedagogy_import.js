@@ -57,7 +57,7 @@ function snapshot() {
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { aclRelease, slug, translate } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
   const { translationsFor } = await import(path.join(ROOT, 'tools/pedagogy_import/import.mts'));
   const { SELF_STUDY_POLICY } = await src('features/agents/domain/policy.ts');
