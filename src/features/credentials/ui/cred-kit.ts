@@ -41,7 +41,6 @@ export interface CredCatalogue {
   readonly courses: ReadonlyMap<string, { readonly id: string; readonly code: string; readonly title: string; readonly ects: number }>;
   readonly programmes: readonly { readonly id: string; readonly code: string; readonly name: string }[];
   readonly outcomes: readonly Outcome[];
-  readonly learners: readonly Person[];
 }
 
 /** the outcomes of the tenant, every page (a framework holds up to 2000) */
@@ -57,24 +56,159 @@ async function allOutcomes(ops: NoemaOpsClient, tenantId: string): Promise<Outco
   return out;
 }
 
-export async function loadCredCatalogue(
-  ctx: InstContext,
-  unnamed: string,
-  want: { outcomes?: boolean; learners?: boolean } = {},
-): Promise<CredCatalogue> {
+export async function loadCredCatalogue(ctx: InstContext, unnamed: string, want: { outcomes?: boolean } = {}): Promise<CredCatalogue> {
   const t = ctx.tenant.id;
-  const [c, p, o, l] = await Promise.all([
+  const [c, p, o] = await Promise.all([
     ctx.ops.enrolListCourses({ tenantId: t }),
     ctx.ops.enrolListProgrammes({ tenantId: t }),
     want.outcomes ? allOutcomes(ctx.ops, t) : Promise.resolve([]),
-    want.learners ? ctx.ops.iamListMembers({ tenantId: t, role: 'learner', limit: 200 }) : Promise.resolve({ items: [] }),
   ]);
-  const learners = l.items
-    .filter(x => x.status === 'active')
-    .map(x => ({ id: x.personId, name: x.displayName ?? unnamed }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  for (const x of learners) ctx.people.set(x.id, x.name);
-  return { courses: new Map(c.courses.map(x => [x.id, x])), programmes: p.programmes, outcomes: o, learners };
+  return { courses: new Map(c.courses.map(x => [x.id, x])), programmes: p.programmes, outcomes: o };
+}
+
+/** how many learners a search shows at a time */
+const FIND_PAGE = 20;
+
+/**
+ * A learner found by name, for the office of an institution of thousands (review 2 S2-R2-09): a search field that asks
+ * iam.list_members (role learner, q) as the person types, a page at a time with More; each found learner a button that
+ * picks them (pressed when picked). The screen keeps who is picked; `extra` marks a learner (a Ready pill).
+ */
+export class LearnerFinder {
+  #host: { requestUpdate(): void };
+  #seq = 0;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  q = '';
+  found: Person[] = [];
+  next: string | undefined;
+  busy = false;
+  started = false;
+  error: unknown = null;
+
+  constructor(host: { requestUpdate(): void }) {
+    this.#host = host;
+  }
+
+  async #load(ctx: InstContext, unnamed: string, more: boolean): Promise<void> {
+    const seq = ++this.#seq;
+    this.busy = true;
+    this.error = null;
+    this.#host.requestUpdate();
+    const q = this.q.trim();
+    try {
+      const r = await ctx.ops.iamListMembers({
+        tenantId: ctx.tenant.id,
+        role: 'learner',
+        limit: FIND_PAGE,
+        ...(q ? { q } : {}),
+        ...(more && this.next ? { cursor: this.next } : {}),
+      });
+      if (seq !== this.#seq) return;
+      const page = r.items.filter(x => x.status === 'active').map(x => ({ id: x.personId, name: x.displayName ?? unnamed }));
+      for (const x of page) ctx.people.set(x.id, x.name);
+      this.found = more ? [...this.found, ...page] : page;
+      this.next = r.next;
+    } catch (e) {
+      if (seq === this.#seq) this.error = e;
+    } finally {
+      if (seq === this.#seq) this.busy = false;
+      this.#host.requestUpdate();
+    }
+  }
+
+  /** the first page, once */
+  start(ctx: InstContext, unnamed: string): void {
+    if (this.started) return;
+    this.started = true;
+    void this.#load(ctx, unnamed, false);
+  }
+
+  render(
+    s: CredScreen,
+    ctx: InstContext,
+    o: {
+      readonly id: string;
+      readonly label: string;
+      readonly picked: (id: string) => boolean;
+      readonly pick: (p: Person) => void;
+      readonly extra?: (id: string) => TemplateResult | typeof nothing;
+    },
+  ): TemplateResult {
+    const unnamed = s.tr('inst.person.unnamed');
+    this.start(ctx, unnamed);
+    return html`<div class="ia-field p5-find">
+      <label for=${o.id}>${o.label}</label>
+      <input
+        id=${o.id}
+        type="search"
+        autocomplete="off"
+        placeholder=${s.tr('inst.people.search')}
+        .value=${this.q}
+        @input=${(e: Event) => {
+          this.q = (e.target as HTMLInputElement).value;
+          clearTimeout(this.#timer);
+          this.#timer = setTimeout(() => void this.#load(ctx, unnamed, false), 250);
+        }}
+      />
+      ${this.error ? html`<p class="ia-err" role="alert">${s.explain(this.error)}</p>` : nothing}
+      <ul class="ia-list p5-found" aria-label=${s.w('find.found', { n: this.found.length })} aria-busy=${this.busy ? 'true' : 'false'}>
+        ${this.found.map(
+          p =>
+            html`<li>
+              <button
+                type="button"
+                class="ia-item p5-found-one"
+                data-person=${p.id}
+                aria-pressed=${o.picked(p.id) ? 'true' : 'false'}
+                @click=${() => {
+                  o.pick(p);
+                }}
+              >
+                <span>${p.name}</span>${o.extra?.(p.id) ?? nothing}${o.picked(p.id) ? icon('check') : nothing}
+              </button>
+            </li>`,
+        )}
+      </ul>
+      ${
+        this.busy
+          ? html`<p class="ia-muted" role="status">${s.tr('inst.state.loading')}</p>`
+          : !this.found.length && !this.error
+            ? html`<p class="ia-muted">${s.w('find.none')}</p>`
+            : nothing
+      }
+      ${
+        this.next && !this.busy
+          ? s.btn('p5-find-more', 'down', s.w('find.more'), () => {
+              void this.#load(ctx, unnamed, true);
+            })
+          : nothing
+      }
+    </div>`;
+  }
+}
+
+/**
+ * Every candidate of a micro-credential, page after page (cred.list_micro candidates, 100 learners a page; review 2
+ * S2-R2-07), up to `pages` pages from `after`: the candidates read and the cursor of the rest (undefined: all read).
+ */
+export async function candidatePages(
+  ctx: InstContext,
+  microId: string,
+  after: string | undefined,
+  pages: number,
+): Promise<{ candidates: Candidate[]; awards: Award[]; next: string | undefined }> {
+  const candidates: Candidate[] = [];
+  const awards: Award[] = [];
+  let next = after;
+  for (let i = 0; i < pages; i++) {
+    const r = await ctx.ops.credListMicro({ tenantId: ctx.tenant.id, microId, candidates: true, ...(next ? { after: next } : {}) });
+    candidates.push(...(r.candidates ?? []));
+    if (i === 0 && !after) awards.push(...(r.awards ?? []));
+    next = r.next;
+    if (!next) break;
+  }
+  for (const x of candidates) if (x.name) ctx.people.set(x.personId, x.name);
+  return { candidates, awards, next };
 }
 
 /** a QR code of a text as SVG (the quiet zone included); null when the text is too long for version 10 */
@@ -98,6 +232,11 @@ export class CredScreen extends P5Screen {
   constructor() {
     super();
     this.wordsAt = 'inst.creds.';
+  }
+
+  /** a word of the app by its whole key (for the area's helpers, such as LearnerFinder) */
+  tr(key: string, params?: Readonly<Record<string, string | number>>): string {
+    return this.t(key, params);
   }
 
   /** "micro-credential" at a university, "badge" at a school or a centre */

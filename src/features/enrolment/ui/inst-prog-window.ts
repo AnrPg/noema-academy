@@ -187,6 +187,11 @@ export class ProgWindow extends ProgScreen {
         </div>`;
   }
 
+  /** A share as the person's language writes a percentage. */
+  #pctFormat(): Intl.NumberFormat {
+    return new Intl.NumberFormat(this.i18n.locale(), { style: 'percent', maximumFractionDigits: 0 });
+  }
+
   #percent(id: string, f: Form, set: (v: Partial<Form>) => void, inline = false): TemplateResult {
     const input = html`<input
       id=${id}
@@ -201,8 +206,19 @@ export class ProgWindow extends ProgScreen {
         set({ percent: Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : f.percent });
       }}
     />`;
+    // the percent sign where the person's language puts it, with its space or none ("50%", "50 %", "%50"; review 2
+    // S2-R2-19): from Intl's own parts of a percentage
+    const parts = this.#pctFormat().formatToParts(0.5);
+    const at = parts.findIndex(x => x.type === 'percentSign');
+    const num = parts.findIndex(x => x.type === 'integer');
+    const sign = parts
+      .filter((x, i) => (at > num ? i > num : i < num) && x.type !== 'integer')
+      .map(x => x.value)
+      .join('');
     return inline
-      ? input
+      ? at > num
+        ? html`<span class="pg-pct">${input}${sign}</span>`
+        : html`<span class="pg-pct">${sign}${input}</span>`
       : html`<div class="ia-field">
           <label for=${id}>${this.p('window.percent')}</label>
           ${input}
@@ -261,7 +277,7 @@ export class ProgWindow extends ProgScreen {
         ? this.p('window.ex.window', { where, opens: date((v as { opens: string }).opens), closes: date((v as { closes: string }).closes) })
         : row.key === 'enrolment.capacity_policy' && typeof v === 'string'
           ? this.p('window.ex.policy', { where, policy: this.p('window.policyIn.' + v) })
-          : this.p('window.ex.percent', { where, n: typeof v === 'number' ? v : 0 });
+          : this.p('window.ex.percent', { where, pct: this.#pctFormat().format((typeof v === 'number' ? v : 0) / 100) });
     const what = 'clear:' + row.key + ':' + row.target;
     return html`<li class="ia-item pg-split" data-exception=${row.target}>
       <span class="pg-sentence">${said}${row.lock ? html` <span class="ia-pill">${this.p('window.locked')}</span>` : nothing}</span>
@@ -407,7 +423,7 @@ export class ProgWindow extends ProgScreen {
         <p class="pg-sentence">${this.sentence('window.s.full', { policy: this.#policy('pg-s-policy', f, set, true) })}</p>
         ${
           f.policy === 'overbook_percent'
-            ? html`<p class="pg-sentence">${this.sentence('window.s.overbook', { n: this.#percent('pg-s-pct', f, set, true) })}</p>`
+            ? html`<p class="pg-sentence">${this.sentence('window.s.overbook', { pct: this.#percent('pg-s-pct', f, set, true) })}</p>`
             : nothing
         }
         ${this.#actions()}

@@ -1194,6 +1194,10 @@ const ok = (cond, what) => {
         !pre.left.some(x => x.personId === lenaId || x.personId === taniaId),
       'the plan: Lena and Tania the same, three who have not launched wait, the linked people the platform no longer lists leave',
     );
+    ok(
+      pre.kept.length === pre.same && [lenaId, taniaId].every(id => pre.kept.some(x => x.personId === id)),
+      'the plan names who stays (kept: Lena and Tania; review 2 S2-R2-17)',
+    );
     lms.members = lms.members.map(m => (m.user_id === 'lena-1' ? { ...m, status: 'Inactive' } : m));
     const pre2 = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
     ok(pre2.left.length === absent + 1 && pre2.left.some(x => x.personId === lenaId), 'inactive on the platform: Lena would leave');

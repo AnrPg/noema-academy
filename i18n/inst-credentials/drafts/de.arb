@@ -263,5 +263,20 @@
   "inst.creds.check.go": "Prüfen",
   "inst.creds.check.checking": "Wird geprüft …",
   "inst.creds.check.needSomething": "Gib den Code ein oder wähle eine Datei.",
-  "inst.creds.check.tooBig": "Die Datei ist zu groß (höchstens 2 MB)."
+  "inst.creds.check.tooBig": "Die Datei ist zu groß (höchstens 2 MB).",
+  "inst.creds.find.found": "{n, plural, one {# Lernende gefunden} other {# Lernende gefunden}}",
+  "inst.creds.find.none": "Keine Lernenden mit diesem Namen.",
+  "inst.creds.find.more": "Mehr",
+  "inst.creds.cert.findFirst": "Such zuerst die Person nach Namen.",
+  "inst.creds.cert.addLearner": "Lernende hinzufügen",
+  "inst.creds.cert.addReady": "{n, plural, one {Die # hinzufügen, die es erfüllt} other {Die # hinzufügen, die es erfüllen}}",
+  "inst.creds.cert.inBatch": "{n, plural, one {Im Stapel · #} other {Im Stapel · #}}",
+  "inst.creds.cert.batchEmpty": "Noch niemand: such oben Lernende und füg sie hinzu.",
+  "inst.creds.cert.dropOf": "{name} aus dem Stapel nehmen",
+  "inst.creds.award.checkedSoFar": "{n, plural, one {Bisher # Lernende geprüft.} other {Bisher # Lernende geprüft.}}",
+  "inst.creds.award.checkMore": "Weitere prüfen",
+  "inst.creds.award.sweeping": "Prüfe … {n, plural, one {bisher # Lernende} other {bisher # Lernende}}",
+  "inst.creds.award.swept": "Alle geprüft: {issued} verliehen, {held} warten auf dich.",
+  "inst.creds.check.replacedSub": "Durch einen neueren Leistungsnachweis ersetzt.",
+  "inst.creds.check.replacement": "Den ersetzenden Leistungsnachweis prüfen"
 }

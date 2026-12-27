@@ -68,8 +68,8 @@ const { ok } = g;
       ok(await g.go(page, '#/inst/qa', `${el} .qa-form #qa-template`), 'the export: steps with a gap check by default');
       ok(
         (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
-          'Graduation & credentials',
-        'Organisation › Graduation & credentials holds it',
+          'Quality assurance',
+        'Organisation › Quality assurance holds it, a group of its own (review 2 S2-R2-14)',
       );
       ok((await page.$$eval(`${el} .qa-terms input:checked`, l => l.length)) === 1, 'the terms begun so far ticked (Autumn 2026)');
       ok((await page.$eval(`${el} [data-step="1"]`, b => b.getAttribute('aria-current'))) === 'step', 'step 1 · Choose');

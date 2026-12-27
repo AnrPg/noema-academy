@@ -145,7 +145,8 @@ const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
 /** phase 4 (UI-4): the school's setup and its people, in the mockup's two groups of the Organisation section; phase 5
  * (docs/adr/103): the learning platforms join Setup, and the academic pages make two groups (review 1 S2-16: one
- * Academic group held 12 sub-tabs): programmes and registration; graduation, credentials and quality assurance */
+ * Academic group held 12 sub-tabs): programmes and registration; graduation and credentials; quality assurance (the
+ * accreditation office's exports, a block of their own as in the mockups — review 2 S2-R2-14) */
 const ORG_SETUP = ['admin.setup', 'admin.settings', 'school.tree', 'school.calendar', 'school.brand', 'school.rooms', 'school.signin'];
 const ORG_PEOPLE = ['admin.members', 'enrol.apps', 'enrol.learners', 'school.roster'];
 const org: SectionDef = {
@@ -159,7 +160,8 @@ const org: SectionDef = {
     { key: 'setup', label: 'inst.space.group.setup', ids: ORG_SETUP, areas: ['lms'] },
     { key: 'people', label: 'inst.space.group.people', ids: ORG_PEOPLE },
     { key: 'programmes', label: 'inst.space.group.programmes', ids: [], areas: ['prog'] },
-    { key: 'graduation', label: 'inst.space.group.graduation', ids: [], areas: ['grad', 'cred', 'qa'] },
+    { key: 'graduation', label: 'inst.space.group.graduation', ids: [], areas: ['grad', 'cred'] },
+    { key: 'quality', label: 'inst.space.group.quality', ids: [], areas: ['qa'] },
   ],
 };
 /** a learner's registration and catalogue, their degree audit, what-if, transcript and a credential's page sit under

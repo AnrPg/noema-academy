@@ -16,6 +16,7 @@ import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad, instEmpty, instStore, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { LmsScreen } from './inst-lms-kit.ts';
+import { handOff, LAUNCH_KEPT, withLaunch } from './lti-origin.ts';
 
 type Launch = IntegLtiLaunchOutput;
 type Assignment = AssignListForClassOutput['assignments'][number];
@@ -35,12 +36,11 @@ interface Loaded {
   readonly assignments?: readonly Assignment[];
 }
 
-const KEPT = 'noema-lti:launch:';
 const DEFAULT_POINTS = 100;
 
 /** the launch's answer, asked once and kept for this tab (a launch is used once: a reload must not ask again) */
 async function launchOnce(ctx: InstContext, launchId: string): Promise<Launch> {
-  const key = KEPT + launchId;
+  const key = LAUNCH_KEPT + launchId;
   const store = instStore('session'); // none: a reload asks again, refused as launch_used and shown in its words
   const kept = store?.getItem(key);
   if (kept) return JSON.parse(kept) as Launch;
@@ -99,17 +99,17 @@ export class LmsLaunch extends LmsScreen {
   }
 
   /**
-   * where the launch goes, marked with the platform it came from when Noema stands in its own tab (the teacher's new
-   * tab, or a window the platform opened): the tab's line leads back to the platform (review 1 S2-12, the owner's C)
+   * where the launch goes, marked with the launch when Noema stands in its own tab (the teacher's new tab, or a window
+   * the platform opened): the tab's line leads back to the platform (review 1 S2-12, the owner's C). Only the launch's id
+   * travels in the address; its platform and return address come from the launch's answer (review 2 S2-R2-06).
    */
   #onward(ctx: InstContext, l: Launch, tab = false): string {
     const to = this.#target(ctx, l);
-    if (!l.returnUrl || !(tab || !inFrame())) return to;
-    return to + (to.includes('?') ? '&' : '?') + 'from=' + encodeURIComponent(l.returnUrl);
+    return l.returnUrl && (tab || !inFrame()) ? withLaunch(to, l.launchId) : to;
   }
 
   #lms(l: Launch): string {
-    return l.returnUrl ? this.platformKind(l.returnUrl) : this.w('launch.theLms');
+    return this.platformKind(l.issuer);
   }
 
   #back(l: Launch): TemplateResult | typeof nothing {
@@ -127,7 +127,16 @@ export class LmsLaunch extends LmsScreen {
         <h2>${this.w('launch.tabTitle')}</h2>
         <p class="ia-muted">${this.w('launch.tabDetail')}</p>
         <div class="ia-actions">
-          <a class="ia-btn" href=${to} target="_blank" rel="noopener">${icon('share')}<span>${this.w('launch.openTab')}</span></a>
+          <a
+            class="ia-btn lm-open-tab"
+            href=${to}
+            target="_blank"
+            rel="noopener"
+            @click=${() => {
+              handOff(window, l.launchId, l);
+            }}
+            >${icon('share')}<span>${this.w('launch.openTab')}</span></a
+          >
           ${this.#back(l)}
         </div>
       </div>`;

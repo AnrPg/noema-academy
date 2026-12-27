@@ -715,5 +715,9 @@
   "inst.views": "Views",
   "@inst.views": {
     "description": "The accessible name of the row of buttons that switch a page between its views (list, week, board…)."
+  },
+  "inst.space.group.quality": "Quality assurance",
+  "@inst.space.group.quality": {
+    "description": "Organisation › group of sub-tabs: the quality-assurance exports and templates"
   }
 }

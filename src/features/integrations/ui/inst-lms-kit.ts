@@ -200,14 +200,33 @@ export const LMS_CSS = css`
     flex-wrap: nowrap;
     align-items: flex-start;
   }
-  .ia-lms .ia-row > svg {
+  .ia-lms .ia-row > svg,
+  .ia-lms .lm-note > svg {
     flex: none;
     width: 18px;
     height: 18px;
   }
-  .ia-lms .lm-note {
+  .ia-lms .lm-classes {
+    display: grid;
+    gap: 4px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ia-lms .lm-classes li {
     display: flex;
     flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ia-lms .lm-classes a {
+    min-height: 24px;
+    color: var(--ia-acc);
+  }
+  .ia-lms .lm-note {
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
@@ -228,9 +247,10 @@ export class LmsScreen extends InstViewsScreen {
     return this.t('inst.lms.' + key, params);
   }
 
-  /** an error's words: an LTI rule's (inst.lti.problem.<rule>), else the area's general ones */
+  /** an error's words: an LTI rule's (inst.lti.problem.<rule>), an owner's own step's, else the area's general ones */
   explain = (e: unknown): string => {
-    const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: { rule?: unknown } }) : {};
+    const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: { rule?: unknown; reason?: unknown } }) : {};
+    if (o.code === 'auth.forbidden' && o.params?.reason === 'not_owner') return this.w('ownerOnly');
     const rule = o.code === 'input.constraint' && typeof o.params?.rule === 'string' ? 'inst.lti.problem.' + o.params.rule : '';
     return rule && this.i18n.has(rule) ? this.i18n.t(rule) : errorText(this.i18n, e);
   };

@@ -263,5 +263,20 @@
   "inst.creds.check.go": "Проверить",
   "inst.creds.check.checking": "Проверка…",
   "inst.creds.check.needSomething": "Введи код или выбери файл.",
-  "inst.creds.check.tooBig": "Файл слишком большой (не более 2 МБ)."
+  "inst.creds.check.tooBig": "Файл слишком большой (не более 2 МБ).",
+  "inst.creds.find.found": "{n, plural, one {Найден # учащийся} few {Найдено # учащихся} many {Найдено # учащихся} other {Найдено # учащегося}}",
+  "inst.creds.find.none": "Учащихся с таким именем нет.",
+  "inst.creds.find.more": "Ещё",
+  "inst.creds.cert.findFirst": "Сначала найди учащегося по имени.",
+  "inst.creds.cert.addLearner": "Добавить учащегося",
+  "inst.creds.cert.addReady": "{n, plural, one {Добавить # подходящего} few {Добавить # подходящих} many {Добавить # подходящих} other {Добавить # подходящего}}",
+  "inst.creds.cert.inBatch": "{n, plural, one {В пакете · #} few {В пакете · #} many {В пакете · #} other {В пакете · #}}",
+  "inst.creds.cert.batchEmpty": "Пока никого: найди учащихся выше и добавь их.",
+  "inst.creds.cert.dropOf": "Убрать {name} из пакета",
+  "inst.creds.award.checkedSoFar": "{n, plural, one {Пока проверен # учащийся.} few {Пока проверено # учащихся.} many {Пока проверено # учащихся.} other {Пока проверено # учащегося.}}",
+  "inst.creds.award.checkMore": "Проверить ещё",
+  "inst.creds.award.sweeping": "Проверка… {n, plural, one {пока # учащийся} few {пока # учащихся} many {пока # учащихся} other {пока # учащегося}}",
+  "inst.creds.award.swept": "Проверены все: выдано {issued}, ждут тебя {held}.",
+  "inst.creds.check.replacedSub": "Заменена более новой выпиской.",
+  "inst.creds.check.replacement": "Проверить выписку, которая её заменяет"
 }

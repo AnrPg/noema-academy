@@ -180,6 +180,51 @@ Organisation's academic groups for the office; a learner's pages under Grades), 
   tests/inst_phase5_grad.js, tests/inst_phase5_cred.js and tests/inst_phase5_qa.js (320 and 1280 px, axe, five
   languages) are the areas' gates. tests/a11y.js lists no institution screens; these are covered by their gates' axe.
 
+### Review 2 of the screens (2026-12-27)
+
+The second review of the screens (reviews/phase5/review-2-S2-screens.md, and the screen-side findings of the backend's,
+review-2-S1-backend.md) changed what follows; each finding has a step in its area's gate.
+
+- **The learning platforms**: registering a platform, editing it and taking over a registration are the owner's
+  (`lms.connect`, S1-R2-04); an admin reads that the owner does it, instead of walking into a refusal. Applying the class
+  list is pinned to the plan shown (`expectedPlan`, its digest): when the platform's list changed in between, the screen
+  says so and shows the new plan, and Sync now names what it does (who joins, who leaves) and is off when there is
+  nothing to apply. The People view reads the platform once (one dry run, which now also says who stays, `kept`). The
+  line "you came from …" is no longer read from the address: the launch keeps where the person came from in the tab
+  (src/features/integrations/ui/lti-origin.ts), a new tab gets it by a one-use hand-off, and the platform's name and
+  whether grades go back come from the launch (`issuer`, `gradesBack` of `integ.lti_launch`). A platform's card names the
+  classes whose grades failed or wait, at most five, each a link to its gradebook (`gradeClasses` of the platform's
+  health).
+- **Credentials**: a holder downloads their own certificate's PDF by the holder's path (`mine`), so a learner who left
+  still gets it; a guardian keeps the institution's path. Picking a learner is a search as you type, a page of 20 at a
+  time, instead of a list of the first learners; the candidates of a micro-credential are read page after page, and
+  Check now sweeps every page while it says how far it is. The defaults: five pages of candidates shown before Check
+  more, and a batch of certificates takes at most 100 ready learners at once.
+- **Transcripts**: the office revokes a transcript from its list, with a reason, and issuing a new one for the same
+  learner and programme replaces the valid one (ticked by default); the list shows valid, revoked and replaced ones. The
+  public check of a replaced transcript links to the one that replaced it. My transcript picks among the learner's
+  programmes and lists what was revoked. Until the owner answers whether the registrar (staff) issues transcripts, the
+  office's staff see the Transcripts page and preview and issue (a separate commit, easy to take back).
+- **Transcripts are not "for life" yet** (S2-R2-11): `#/credentials` lists credentials only, so a person who left keeps
+  their certificates and badges but not their transcript, which lives in the institution's Grades. Whether transcripts
+  belong there is the owner's question; listing them would take a holder's read of their own transcripts (row-level
+  security already allows `person_id = current_person()`).
+- **Programmes and registration**: a learner's catalogue and Register open on the term the open window registers for, as
+  the office's do: `enrol.get_programme_progress` carries the window in force (`registrationWindow`), and the term
+  picker marks that term "registration open". The office's registrations are read a page of 100 learners at a time, with
+  each learner's problems worked out on the server (`enrol.list_registrations`: over the limit, waiting, a clash, and a
+  programme's learner with no course this term), and only the term's registration requests (`termId`, `kind` of
+  `enrol.list_applications`). Offer asks the office why, as Decline does, so no sentence of the app is kept as a reason.
+  The reason of a decision is the school's note: the office reads it and the learner does not, which the field's tip
+  now says. Percentages are written as each language writes them (50% in English and Greek, 50 % in German, French and
+  Russian).
+- **Quality assurance** is its own group in Organisation, apart from Graduation & credentials.
+- **Pieces and budgets**: a screen may come with a lazy piece of its own (`InstScreenDef.piece`, one of `INST_PIECES`).
+  The registration window and the CASE import, set up once a term, are build/inst-prog-setup.js (30.8 KB, budget 48),
+  and build/inst-prog.js went from 62.5 KB to 47.1 KB of its 64. After this review build/inst-lms.js is 33 KB,
+  build/inst-grad.js 58 KB and build/inst-cred.js 75.1 KB of their budgets (64, 64 and 80), and build/inst.js 105.8 KB of
+  its 106.
+
 ## Consequences
 
 - The catalogue's filters that need no new data are worked out in the app from what the learner's progress says:

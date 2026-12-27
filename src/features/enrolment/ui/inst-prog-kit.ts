@@ -45,11 +45,8 @@ export interface RegistrationWindow {
  * term, the term today is in, the next one, the last one. Days are YYYY-MM-DD.
  */
 export function defaultTerm(terms: readonly Term[], today: string, current: string | null, window: RegistrationWindow | null): Term | null {
-  if (window && window.opens <= today && today <= window.closes) {
-    const at = terms.find(t => t.startsOn >= window.opens) ?? terms.find(t => t.startsOn <= window.opens && window.opens <= t.endsOn);
-    if (at) return at;
-  }
   return (
+    registeringTerm(terms, today, window) ??
     terms.find(t => t.id === current) ??
     terms.find(t => t.startsOn <= today && today <= t.endsOn) ??
     terms.find(t => t.startsOn > today) ??
@@ -58,12 +55,20 @@ export function defaultTerm(terms: readonly Term[], today: string, current: stri
   );
 }
 
+/** the term an open registration window registers for (the first to start after it opens, else the one it opens in) */
+export function registeringTerm(terms: readonly Term[], today: string, window: RegistrationWindow | null): Term | null {
+  if (!window || today < window.opens || window.closes < today) return null;
+  return terms.find(t => t.startsOn >= window.opens) ?? terms.find(t => t.startsOn <= window.opens && window.opens <= t.endsOn) ?? null;
+}
+
 export interface Catalogue {
   /** the calendar's terms, in order, and the one the page shows (its address's ?term=, else defaultTerm); none: no calendar */
   readonly terms: readonly Term[];
   readonly term: Term | null;
-  /** the registration window, when this person may read it (the office) */
+  /** the institution's registration window: the office's settings, or a learner's progress (review 2 S2-R2-08) */
   readonly window: RegistrationWindow | null;
+  /** the term the window registers for while it is open, marked in the term picker */
+  readonly registering: Term | null;
   readonly courses: readonly Course[];
   readonly byId: ReadonlyMap<string, Course>;
   readonly programmes: readonly Programme[];
@@ -101,14 +106,16 @@ export async function loadCatalogue(ctx: InstContext): Promise<Catalogue> {
     .filter(x => x.kind === 'term')
     .map(x => ({ id: x.id, name: x.name, startsOn: x.startsOn, endsOn: x.endsOn }))
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
-  const window = settings?.effective.window ?? null;
+  const window = settings?.effective.window ?? progress?.registrationWindow ?? null;
   const asked = ctx.query['term'];
   const term = terms.find(t => t.id === asked) ?? defaultTerm(terms, cal.today, cal.currentTerm ?? null, window);
+  const registering = registeringTerm(terms, cal.today, window);
   const sections = await ctx.ops.enrolListSections({ tenantId, ...(term ? { termId: term.id } : {}) });
   return {
     terms,
     term,
     window,
+    registering,
     courses: courses.courses,
     byId: new Map(courses.courses.map(c => [c.id, c])),
     programmes: programmes.programmes,
@@ -196,6 +203,10 @@ export const PROG_CSS = css`
     align-items: center;
     gap: 6px;
     max-width: 100%;
+  }
+  .ia-prog .pg-term label {
+    flex: none;
+    white-space: nowrap;
   }
   .ia-prog .pg-term select {
     min-height: 44px;
@@ -450,10 +461,10 @@ export const PROG_CSS = css`
     font-size: 0.9rem;
   }
   .ia-prog .pg-drop-confirm,
-  .ia-prog .pg-decline-form {
+  .ia-prog .pg-reason-form {
     flex-basis: 100%;
   }
-  .ia-prog .pg-decline-form textarea {
+  .ia-prog .pg-reason-form textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 6px 10px;
@@ -617,7 +628,12 @@ export class ProgScreen extends InstViewsScreen {
                   c.go(c.href(screen, c.params, { ...c.query, term: (e.target as HTMLSelectElement).value }));
                 }}
               >
-                ${cat.terms.map(t => html`<option value=${t.id} ?selected=${t.id === term.id}>${t.name}</option>`)}
+                ${cat.terms.map(
+                  t =>
+                    html`<option value=${t.id} ?selected=${t.id === term.id}>
+                      ${t.id === cat.registering?.id ? this.p('termOpen', { term: t.name }) : t.name}
+                    </option>`,
+                )}
               </select>
             </span>`
           : nothing

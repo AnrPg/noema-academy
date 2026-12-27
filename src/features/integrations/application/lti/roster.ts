@@ -39,6 +39,8 @@ export interface RosterSyncDeps {
 export interface RosterPlan {
   readonly joined: readonly { readonly personId: string; readonly role: 'teacher' | 'learner' }[];
   readonly left: readonly { readonly personId: string; readonly role: 'teacher' | 'learner' }[];
+  /** who is in the class and on the course already, and stays (the `same` of them, named: the People view, review 2 S2-R2-17) */
+  readonly kept: readonly { readonly personId: string; readonly role: 'teacher' | 'learner' }[];
   readonly same: number;
   readonly waiting: number;
   /** the platform gave its whole list (an absent member counts as gone only then) */
@@ -108,6 +110,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
     const running = (await tx.classroom.members(classId)).filter(e => e.until === null);
     const listed = new Map(members.map(m => [m.userId, m]));
     const joined: { personId: string; role: 'teacher' | 'learner' }[] = [];
+    const kept: { personId: string; role: 'teacher' | 'learner' }[] = [];
     let same = 0;
     let waiting = 0;
     const keep = new Set<string>();
@@ -130,8 +133,10 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
       }
       listedWithRole.add(personId);
       keep.add(`${personId}|${role}`);
-      if (running.some(e => e.personId === personId && e.role === role)) same++;
-      else joined.push({ personId, role });
+      if (running.some(e => e.personId === personId && e.role === role)) {
+        same++;
+        kept.push({ personId, role });
+      } else joined.push({ personId, role });
     }
     const goneSubs = new Set(
       users
@@ -149,7 +154,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         (goneSubs.has(e.personId) || noRole.has(e.personId) || listedWithRole.has(e.personId)),
     );
     const left = leaving.map(e => ({ personId: e.personId, role: e.role as 'teacher' | 'learner' }));
-    const plan: RosterPlan = { joined, left, same, waiting, complete, digest: planDigest(joined, left) };
+    const plan: RosterPlan = { joined, left, kept, same, waiting, complete, digest: planDigest(joined, left) };
     if (run.dryRun) return ok({ plan, events: [] as string[] });
     // not the plan the person saw: nothing changes, and they are shown the new one (S1-20)
     if (run.expectedPlan !== undefined && run.expectedPlan !== plan.digest) return ok({ plan, events: [] as string[], changed: true });

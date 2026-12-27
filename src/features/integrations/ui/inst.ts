@@ -3,7 +3,7 @@
  * university connects, as the owner chose in the phase-5 mockups (/mnt/project-files/mockups/phase5/CHOICES.md):
  *
  *   lms.home       the platforms, a card each with its four services (A · A card per LMS) — Organisation › Setup
- *   lms.connect    register one, steps in the LMS's own words that may be jumped to at any time (B)
+ *   lms.connect    register one (an owner only: its launches sign people in), steps in the LMS's own words that may be jumped to at any time (B)
  *   lms.launch     where a launch from the platform lands: a welcome the first time (B), a new tab when the teacher
  *                  asked for one (C), and a teacher's choice of what to add, with its preview (C · Preview before adding)
  *   lms.classlist  a class's list from its platform course: compare then apply (A), automatic with a log (B), people with
@@ -16,6 +16,8 @@ import type { Role } from '../../../contracts/tenancy.ts';
 import type { InstScreenDef, InstTenantKind } from '../../../ui/screens/inst/registry.ts';
 
 const MANAGERS: readonly Role[] = ['owner', 'admin'];
+/** a platform's launches sign people in, so only an owner connects or changes one (docs/adr/092, review 2 S1-R2-04) */
+const OWNERS: readonly Role[] = ['owner'];
 const TEACHING: readonly Role[] = ['owner', 'admin', 'teacher'];
 const ANYONE: readonly Role[] = ['owner', 'admin', 'teacher', 'staff', 'learner'];
 const KINDS: readonly InstTenantKind[] = ['school', 'university', 'centre'];
@@ -33,7 +35,7 @@ const screen = (name: string, path: string, title: string, roles: readonly Role[
 
 export const LMS_SCREENS: readonly InstScreenDef[] = [
   screen('home', 'lms', 'home.title', MANAGERS, { nav: { label: 'inst.lms.nav', icon: 'link', order: 65, sub: 'inst.lms.navSub' } }),
-  screen('connect', 'lms/connect', 'connect.title', MANAGERS, { parent: 'lms.home' }),
+  screen('connect', 'lms/connect', 'connect.title', OWNERS, { parent: 'lms.home' }),
   screen('launch', 'lms/launch', 'launch.title', ANYONE),
   screen('classlist', 'lms/class/:classId', 'roster.title', TEACHING, { parent: 'class.space' }),
 ];

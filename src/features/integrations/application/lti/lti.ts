@@ -457,6 +457,8 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             }
           : {}),
         ...(f.returnUrl ? { returnUrl: f.returnUrl } : {}),
+        issuer: platform.issuer,
+        gradesBack: !!f.ags?.scopes.includes(LTI.scope.score),
         ...shared(f.name, f.email),
       },
       events: r.value.events,
@@ -711,6 +713,9 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             sent: h.sent,
             ...(h.oldestPendingAt !== null ? { oldestPendingAt: iso(h.oldestPendingAt) } : {}),
             ...(h.lastSentAt !== null ? { lastSentAt: iso(h.lastSentAt) } : {}),
+            gradeClasses: await Promise.all(
+              h.gradeClasses.map(async g => ({ ...g, title: (await tx.classroom.space(g.classId))?.title ?? '' })),
+            ),
           },
         });
       }
@@ -824,6 +829,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         status: dryRun ? 'preview' : 'applied',
         joined: p.joined.map(x => ({ ...x })),
         left: p.left.map(x => ({ ...x })),
+        kept: p.kept.map(x => ({ ...x })),
         same: p.same,
         waiting: p.waiting,
         complete: p.complete,

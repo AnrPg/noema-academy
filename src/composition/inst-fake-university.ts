@@ -167,7 +167,9 @@ export async function seedDemoUniversity(fake: FakeInstitutions): Promise<DemoUn
     maths: (await owner.orgCreateUnit({ tenantId, parentId: faculty.id, kind: 'department', name: 'Mathematics', code: 'MAT' })).id,
     chem: (await owner.orgCreateUnit({ tenantId, parentId: faculty.id, kind: 'department', name: 'Chemistry', code: 'CHE' })).id,
   };
-  // the year's two terms (the fake's clock is 1 February 2027): Autumn has ended, Spring is registered for now
+  // the year's two terms (the fake's clock is 1 February 2027): Autumn has ended, Spring is registered for now. Their names
+  // are data, the institution's own words in its calendar, so every language shows them as written: "Kurskatalog · Spring
+  // 2027" in German is right, not a missing translation (phase-5 review 2 S2-R2-20; the gates match these names)
   const tree = await owner.orgGetTree({ tenantId });
   const cal = await owner.orgDefineCalendar({
     tenantId,

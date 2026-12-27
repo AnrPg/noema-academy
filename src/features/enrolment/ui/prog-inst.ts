@@ -23,7 +23,13 @@ const MANAGERS: readonly Role[] = ['owner', 'admin'];
 const LEARNER: readonly Role[] = ['learner'];
 const READERS: readonly Role[] = ['owner', 'admin', 'staff', 'teacher', 'learner'];
 
-const screen = (name: string, path: string, title: string, roles: readonly Role[], more: Pick<InstScreenDef, 'nav' | 'parent'> = {}) => ({
+const screen = (
+  name: string,
+  path: string,
+  title: string,
+  roles: readonly Role[],
+  more: Pick<InstScreenDef, 'nav' | 'parent' | 'piece'> = {},
+) => ({
   id: 'prog.' + name,
   area: 'prog' as const,
   path,
@@ -38,11 +44,18 @@ export const PROG_SCREENS: readonly InstScreenDef[] = [
   screen('programmes', 'prog', 'programmes.title', OFFICE, { nav: { label: 'inst.prog.nav.programmes', icon: 'map', order: 70 } }),
   screen('programme', 'prog/programme/:programmeId', 'programme.title', READERS, { parent: 'prog.programmes' }),
   screen('catalogue', 'prog/catalogue', 'catalogue.title', READERS, { nav: { label: 'inst.prog.nav.catalogue', icon: 'book', order: 71 } }),
-  screen('window', 'prog/window', 'window.title', OFFICE, { nav: { label: 'inst.prog.nav.window', icon: 'today', order: 72 } }),
+  // the window and the CASE import come with their own piece, build/inst-prog-setup.js (review 2 S2-R2-13)
+  screen('window', 'prog/window', 'window.title', OFFICE, {
+    nav: { label: 'inst.prog.nav.window', icon: 'today', order: 72 },
+    piece: 'prog-setup',
+  }),
   screen('registrations', 'prog/registrations', 'regs.title', OFFICE, {
     nav: { label: 'inst.prog.nav.registrations', icon: 'people', order: 73 },
   }),
-  screen('outcomes', 'prog/outcomes', 'case.title', MANAGERS, { nav: { label: 'inst.prog.nav.outcomes', icon: 'upload', order: 74 } }),
+  screen('outcomes', 'prog/outcomes', 'case.title', MANAGERS, {
+    nav: { label: 'inst.prog.nav.outcomes', icon: 'upload', order: 74 },
+    piece: 'prog-setup',
+  }),
   screen('register', 'prog/register', 'register.title', LEARNER, { nav: { label: 'inst.prog.nav.register', icon: 'plus', order: 75 } }),
   screen('mine', 'prog/mine', 'mine.title', LEARNER, { nav: { label: 'inst.prog.nav.mine', icon: 'map', order: 76 } }),
 ];

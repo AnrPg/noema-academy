@@ -592,9 +592,9 @@
   "@inst.prog.window.ex.policy": {
     "description": "An exception as one sentence: {where} a programme or a section, {policy} a clause of inst.prog.window.policyIn.*"
   },
-  "inst.prog.window.ex.percent": "{where}: a full section takes at most {n} % more.",
+  "inst.prog.window.ex.percent": "{where}: a full section takes at most {pct} more.",
   "@inst.prog.window.ex.percent": {
-    "description": "An exception as one sentence: {where} a programme or a section, {n} a percent"
+    "description": "An exception in words: a section that takes more than its places; {where} is the section, {pct} the share already written as a percentage in the person's language (e.g. 50%)"
   },
   "inst.prog.window.locked": "Locked",
   "@inst.prog.window.locked": {
@@ -780,10 +780,6 @@
   "@inst.prog.regs.declined": {
     "description": "Toast after declining"
   },
-  "inst.prog.regs.reasonOffer": "A place is free in this section.",
-  "@inst.prog.regs.reasonOffer": {
-    "description": "The reason kept with an offer"
-  },
   "inst.prog.regs.promote": "{n, plural, one {Offer the free place} other {Offer the # free places}}",
   "@inst.prog.regs.promote": {
     "description": "Button: offer free places to the first on the waitlist"
@@ -922,11 +918,11 @@
   },
   "inst.prog.regs.reason": "Why",
   "@inst.prog.regs.reason": {
-    "description": "Label of the field where the office says why it declines a registration request"
+    "description": "Label of the field where the office says why it offers a place or declines a registration request"
   },
-  "inst.prog.regs.reasonTip": "The student reads it with the answer, and it stays on the request.",
+  "inst.prog.regs.reasonTip": "Only the office reads it. It stays on the request.",
   "@inst.prog.regs.reasonTip": {
-    "description": "Tooltip of the reason field: who reads the reason"
+    "description": "Tooltip of the reason field: who reads the reason (the office only)"
   },
   "inst.prog.regs.reasonNeeded": "Say why you decline.",
   "@inst.prog.regs.reasonNeeded": {
@@ -942,7 +938,7 @@
   },
   "inst.prog.regs.keep": "Keep waiting",
   "@inst.prog.regs.keep": {
-    "description": "Button: close the Decline form and keep the request waiting"
+    "description": "Button: close the Offer or Decline form and keep the request waiting"
   },
   "inst.prog.register.dropAsk": "Drop {course}?",
   "@inst.prog.register.dropAsk": {
@@ -972,9 +968,9 @@
   "@inst.prog.window.s.window": {
     "description": "Rules as sentences: one sentence with two date fields in place of {opens} and {closes} (order the words as the language needs)"
   },
-  "inst.prog.window.s.overbook": "It takes at most {n} % more than its places.",
+  "inst.prog.window.s.overbook": "It takes at most {pct} more than its places.",
   "@inst.prog.window.s.overbook": {
-    "description": "Rules as sentences, when a full section takes more: {n} is a number field (a percent)"
+    "description": "Sentence view of the window: the overbooking limit; {pct} is the percentage field with its percent sign"
   },
   "inst.prog.window.ex.clear": "Use the general rule",
   "@inst.prog.window.ex.clear": {
@@ -1071,5 +1067,21 @@
   "inst.prog.window.forTermTip": "The first term that starts once registration opens.",
   "@inst.prog.window.forTermTip": {
     "description": "Tooltip: how the term a window registers for is found"
+  },
+  "inst.prog.regs.offerLead": "Offer {name} the free place? Say why first.",
+  "@inst.prog.regs.offerLead": {
+    "description": "Shown when the office opens Offer on a registration request: {name} the student. The office says why before the place is offered."
+  },
+  "inst.prog.regs.offerGo": "Offer the place",
+  "@inst.prog.regs.offerGo": {
+    "description": "Button: offer the place, with the reason given"
+  },
+  "inst.prog.termOpen": "{term} · registration open",
+  "@inst.prog.termOpen": {
+    "description": "An option of the term picker: the term the open registration window registers for; {term} is the term's name"
+  },
+  "inst.prog.regs.more": "{n, plural, one {Show more (# shown)} other {Show more (# shown)}}",
+  "@inst.prog.regs.more": {
+    "description": "Button under the students with problems: read the next page of them; {n} is how many are shown so far"
   }
 }

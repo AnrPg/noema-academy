@@ -421,6 +421,7 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         [1, T0 + 50, 1, 1, 1, 1, T0 + 40, 2],
       );
       assert.deepEqual([h.pending, h.failed, h.sent, h.oldestPendingAt, h.lastSentAt], [1, 1, 0, T0, null]);
+      assert.deepEqual(h.gradeClasses, [{ classId: 'cl_tclass1', failed: 1, pending: 1 }], 'the class with refused and waiting grades');
       assert.equal((await run('o', tx => tx.lti.health(TN, 'lp_moodle01', T0 + 60, T0))).people, 0, 'nobody since');
       if (!dueOf) return;
       const due = dueOf();

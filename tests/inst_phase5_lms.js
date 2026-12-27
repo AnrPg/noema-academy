@@ -44,6 +44,14 @@ const SHOTS = process.env.SHOTS || '';
       ok(await go(page, '#/inst/lms', 'noema-inst-lms-home [data-platform]'), 'the platforms: a card for Moodle');
       ok((await page.$$('noema-inst-lms-home [data-platform] [data-svc]')).length === 4, 'the card has its four services');
       ok(!!(await page.$('noema-inst-lms-home [data-svc="grades"][data-level="bad"]')), 'grades back: a refused grade shows red');
+      ok(
+        (
+          await page.$$eval('noema-inst-lms-home [data-svc="grades"] .lm-classes a', l =>
+            l.map(a => [a.textContent.trim(), a.getAttribute('href')]),
+          )
+        ).join() === `Maths B,#/inst/grades/class/${demo.classId}`,
+        'grades back: the class whose grade was refused, a link to its gradebook (review 2 S2-R2-16)',
+      );
       ok(/Moodle · moodle\.demo-school\.test/.test(await text(page)), 'the platform is named by its kind and host');
       ok(
         (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Setup',
@@ -109,6 +117,31 @@ const SHOTS = process.env.SHOTS || '';
       await ctx.close();
     }
 
+    // review 2 S2-R2-05 / S1-R2-04: an admin reads the cards but is not led into steps only an owner may save
+    {
+      const t0 = fake.now();
+      await fake.store.transact(P.owner, tx =>
+        tx.tenancy.addMembership({ tenantId: T, personId: P.outsider, roles: ['admin'], status: 'active', createdAt: t0, updatedAt: t0 }),
+      );
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.outsider, hash: '#/inst' });
+      ok(await go(page, '#/inst/lms', 'noema-inst-lms-home [data-platform]'), 'an admin: the platforms, a card each');
+      ok(
+        !(await page.$('noema-inst-lms-home a[href*="lms/connect"]')) && !!(await page.$('noema-inst-lms-home .lm-owners')),
+        'an admin: no Connect and no Edit, a line saying only an owner connects one',
+      );
+      ok(/Only an owner connects/.test(await text(page, 'noema-inst-lms-home .lm-owners')), 'the line says why');
+      ok(
+        (await page.$eval('noema-inst-lms-home .lm-owners svg', e => e.getBoundingClientRect().height)) <= 24,
+        'its lock is an icon’s size, not the page’s',
+      );
+      await fits(page, 'an admin on the platforms', 'lms-home-admin');
+      await go(page, '#/inst/lms/connect', 'noema-inst-area .ia-outlet');
+      await wait(500);
+      ok(!(await page.$('noema-inst-lms-connect .lm-steps')), 'an admin who types the address is not shown the steps');
+      await ctx.close();
+    }
+
     // the teacher: the class list, the gradebook's marks
     {
       const ctx = await sized(w);
@@ -133,8 +166,34 @@ const SHOTS = process.env.SHOTS || '';
       );
       ok(!!(await page.$(`${cl} .lm-sync-now`)), 'Sync now at the top of people');
       await fits(page, 'the class list, people before a sync', 'lms-classlist-people-before');
+      ok(
+        /Apply Moodle’s list: 2 join, 1 leaves/.test(await text(page, `${cl} .lm-sync-now`)),
+        'Sync now names what it applies (review 2 S2-R2-02): 2 join, 1 leaves',
+      );
+      ok((await page.$$(`${cl} .lm-src-join li`)).length === 2, 'people: the two who join from Moodle');
       await page.click(`${cl} [data-view="compare"]`);
       await page.waitForSelector(`${cl} .lm-apply`, { timeout: 10000 });
+      // review 2 S2-R2-02 / S1-R2-03: the course's list moves between the preview and Apply → nothing applied, the new plan shown
+      const gone = fake.lms.members.find(m => m.status === 'Inactive');
+      gone.status = 'Active';
+      await page.click(`${cl} .lm-apply`);
+      ok(
+        await until(page, s => /changed since you looked/.test(document.querySelector(s)?.textContent || ''), `${cl} .ia-err`),
+        'Apply after the list moved: “changed since you looked”, nothing applied',
+      );
+      ok(
+        await until(page, s => !document.querySelector(s + ' .lm-left') && !!document.querySelector(s + ' .lm-joined'), cl),
+        'the new comparison: nobody leaves now',
+      );
+      ok(
+        (await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId })).members.some(
+          m => m.personId === P.learners[3],
+        ),
+        'the server applied nothing',
+      );
+      gone.status = 'Inactive';
+      await page.click(`${cl} .lm-apply`);
+      ok(await until(page, s => !!document.querySelector(s + ' .lm-left'), cl), 'moved back: the leave shown again, not applied');
       await page.click(`${cl} .lm-apply`);
       ok(await until(page, s => /Everyone matches/.test(document.querySelector(s)?.textContent || ''), cl), 'Apply: everyone matches now');
       const space = await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId });
@@ -166,8 +225,10 @@ const SHOTS = process.env.SHOTS || '';
         !!(await page.$(`${cl} .lm-src-here`)) && !(await page.$(`${cl} .lm-src-left`)) && !!(await page.$(`${cl} .lm-src-lms`)),
         'after the sync: added here stay, no one left; on the platform not yet in Noema',
       );
-      await page.click(`${cl} .lm-sync-now`);
-      ok(await until(page, () => /0 joined, 0 left/.test(document.body.textContent || '')), 'Sync now: the list applied (nothing new)');
+      ok(
+        (await page.$eval(`${cl} .lm-sync-now`, b => b.disabled)) && /nothing to apply/.test(await text(page, `${cl} .lm-sync-now`)),
+        'Sync now: nothing to apply, so it is not offered',
+      );
       await fits(page, 'the class list, people', 'lms-classlist-people');
       ok(
         (await go(page, '#/inst', 'noema-inst-home')) && (await go(page, `#/inst/lms/class/${demo.classId}`, `${cl} .lm-src-both`)),
@@ -253,9 +314,10 @@ const SHOTS = process.env.SHOTS || '';
       );
       await fits(page, 'the welcome', 'lms-launch-welcome');
       // the platform opened Noema in a window of its own (not in its frame): Start carries where it came from
+      const startHref = (await page.getAttribute('noema-inst-lms-launch .lm-start', 'href')) || '';
       ok(
-        /[?&]from=https%3A%2F%2Fmoodle\./.test((await page.getAttribute('noema-inst-lms-launch .lm-start', 'href')) || ''),
-        'Start carries the platform’s return address',
+        new RegExp(`[?&]lti=${lms.learnerLaunch}$`).test(startHref) && !/from=|https/.test(startHref),
+        'Start carries the launch’s id only, never an address (review 2 S2-R2-06)',
       );
       await page.click('noema-inst-lms-launch .lm-start');
       ok(
@@ -293,6 +355,35 @@ const SHOTS = process.env.SHOTS || '';
       const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
       await go(page, '#/inst?from=' + encodeURIComponent('javascript:alert(1)'), 'noema-inst-area .ia-outlet');
       ok(!(await page.$('noema-inst-area .ia-origin')), 'an address that is not https is never shown');
+      // review 2 S2-R2-06: a crafted link cannot plant a "Back to Moodle" that leads elsewhere
+      await go(
+        page,
+        `#/inst/class/${demo.classId}?from=` + encodeURIComponent('https://moodle.attacker.example/login'),
+        'noema-inst-area .ia-outlet',
+      );
+      await go(page, '#/inst', 'noema-inst-area .ia-outlet');
+      ok(!(await page.$('noema-inst-area .ia-origin')), 'a forged ?from= https address plants no line');
+      await go(page, `#/inst/class/${demo.classId}?lti=ll_never_taken`, 'noema-inst-area .ia-outlet');
+      ok(!(await page.$('noema-inst-area .ia-origin')), 'a launch this browser never took shows no line');
+      await ctx.close();
+    }
+    // the teacher's new tab: the launch page hands the platform to the tab it opens, which shows the line (once)
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+      await page.evaluate(
+        ([id, l]) => {
+          localStorage.setItem('noema-lti:handoff:' + id, JSON.stringify({ ...l, at: Date.now() }));
+        },
+        ['ll_tab', { url: L.DEMO_LMS.issuer + '/course/view.php?id=101', issuer: L.DEMO_LMS.issuer, grades: false }],
+      );
+      await go(page, `#/inst/class/${demo.classId}?lti=ll_tab`, 'noema-inst-area .ia-origin');
+      ok(
+        /From Moodle/.test(await text(page, 'noema-inst-area .ia-origin')) &&
+          !/grades/.test(await text(page, 'noema-inst-area .ia-origin')),
+        'a hand-off from the launch page: “From Moodle”, without “grades go back” when the course takes none',
+      );
+      ok((await page.evaluate(() => localStorage.getItem('noema-lti:handoff:ll_tab'))) === null, 'the hand-off is taken once');
       await ctx.close();
     }
 

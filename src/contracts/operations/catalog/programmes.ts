@@ -20,6 +20,7 @@ import {
   PROGRAMME_COURSE_KINDS,
   PROGRAMME_ID,
   PROGRAMME_LIMITS as PL,
+  REGISTRATION_PROBLEMS,
   REGISTRATION_RULES,
   REGISTRATION_SETTINGS,
 } from '../../programmes.ts';
@@ -398,7 +399,7 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'enrol.get_programme_progress',
     context: 'C3',
     summary:
-      'A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.',
+      'A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too. With the institution’s registration window in force (registrationWindow), so a learner’s pages open on the term it registers for.',
     audiences: ['learner', 'guardian', 'admin', 'agent'],
     input: obj({ tenantId: TENANT_ID, personId: PERSON }, ['tenantId']),
     output: obj(
@@ -430,6 +431,7 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
         ),
         completed: arr(COURSE_ID),
         ectsEarned: num(),
+        registrationWindow: window,
       },
       ['tenantId', 'personId', 'programmes', 'courses', 'completed', 'ectsEarned'],
     ),
@@ -507,9 +509,10 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'enrol.list_registrations',
     context: 'C3',
     summary:
-      'Who registered for the sections (of a term, or all) and who waits: per learner, the sections they are registered in and their ECTS for the term with their limit, and the sections they wait for (with their place in line). The office.',
+      'Who registered for the sections (of a term, or all) and who waits: per learner, the sections they are registered in and their ECTS for the term with their limit, and the sections they wait for (with their place in line). The office.' +
+      ` A page of ${String(PL.registrationsPage)} learners at a time, by person id after the cursor (after; next while more), with each learner's problems (over the ECTS limit, waiting, two sections at the same time; with a term, also a programme's learner with no course in it), how many learners there are and how many have a problem; only those with a problem (problems), or only one section's people (classId), when asked.`,
     audiences: ['admin'],
-    input: obj({ tenantId: TENANT_ID, termId: TERM_ID }, ['tenantId']),
+    input: obj({ tenantId: TENANT_ID, termId: TERM_ID, classId: CLASS_ID, problems: bool(), after: PERSON }, ['tenantId']),
     output: obj(
       {
         learners: arr(
@@ -531,12 +534,16 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
                   'since',
                 ]),
               ),
+              problems: arr(oneOf([...REGISTRATION_PROBLEMS])),
             },
-            ['personId', 'programmeIds', 'ects', 'limit', 'sections', 'waiting'],
+            ['personId', 'programmeIds', 'ects', 'limit', 'sections', 'waiting', 'problems'],
           ),
         ),
+        total: int({ minimum: 0 }),
+        withProblems: int({ minimum: 0 }),
+        next: PERSON,
       },
-      ['learners'],
+      ['learners', 'total', 'withProblems'],
     ),
     errors: ['state.not_found'],
     examples: [{ title: 'Registrations this term', audience: 'admin', input: { tenantId: 'tn_abc123', termId: 'tm_2027s' } }],

@@ -64,5 +64,7 @@
   "inst.lti.from.line": "Από το {lms} · οι βαθμοί επιστρέφουν εκεί",
   "inst.lti.from.back": "Πίσω στο {lms}",
   "inst.lti.from.lineAny": "Από την πλατφόρμα μάθησής σου · οι βαθμοί επιστρέφουν εκεί",
-  "inst.lti.from.backAny": "Πίσω στην πλατφόρμα μάθησής σου"
+  "inst.lti.from.backAny": "Πίσω στην πλατφόρμα μάθησής σου",
+  "inst.lti.from.lineOnly": "Από το {lms}",
+  "inst.lti.from.lineAnyOnly": "Από την πλατφόρμα μάθησής σου"
 }

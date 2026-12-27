@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Course, CourseSection } from '../../../contracts/programmes.ts';
+import { slotsClash, type Course, type CourseSection } from '../../../contracts/programmes.ts';
 import { capacityOf, cleanWindow, dropProblem, eligibility, type RegistrationFacts } from './registration.ts';
 import { checkPrerequisites, checkProgramme, courseEctsProblem } from './catalogue.ts';
 
@@ -149,4 +149,17 @@ test('the catalogue: ECTS in halves, prerequisites known and without a circle, a
   assert.equal(!twice.ok && twice.rule, 'course_twice');
   assert.equal(checkProgramme({ ects: 180, maxTermEcts: 120, courses: [] }, cat).ok, false);
   assert.equal(checkProgramme({ ects: 180, maxTermEcts: 30, courses: [{ courseId: 'co_2', kind: 'compulsory' }] }, cat).ok, true);
+});
+
+test('two weekly timetables clash only on one weekday at overlapping times (review 2 S2-R2-18)', () => {
+  const mon9 = [{ weekday: 1, starts: '09:00', ends: '10:30' }];
+  assert.equal(slotsClash(mon9, [{ weekday: 1, starts: '10:00', ends: '11:00' }]), true);
+  assert.equal(slotsClash(mon9, [{ weekday: 1, starts: '10:30', ends: '12:00' }]), false, 'one ends as the other starts');
+  assert.equal(slotsClash(mon9, [{ weekday: 2, starts: '09:00', ends: '10:30' }]), false, 'another day');
+  assert.equal(
+    slotsClash([{ weekday: 3, starts: '9:00', ends: '10:00' }], [{ weekday: 3, starts: '09:30', ends: '11:00' }]),
+    true,
+    'an hour without its zero',
+  );
+  assert.equal(slotsClash([], mon9), false);
 });

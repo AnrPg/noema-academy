@@ -37,7 +37,7 @@ import {
   NO_TENANT,
   opens,
   sees,
-  type InstArea,
+  type InstScreenPiece,
   type InstContext,
   type InstElements,
   type InstPeople,
@@ -61,7 +61,7 @@ export interface InstAreaDeps {
   /** opens the sign-in (the account picker) */
   signIn?(): void;
   /** the elements of an area's screens (its lazy piece); absent: they are defined already (tests) */
-  loadArea?(area: InstArea): Promise<InstElements>;
+  loadArea?(piece: InstScreenPiece): Promise<InstElements>;
   /** the space now shown (docs/adr/073): the frame draws its sections as its tabs; told again whenever it changes */
   space?(s: AreaSpace): void;
 }
@@ -347,7 +347,7 @@ export class NoemaInstArea extends InstScreen {
   /** per person and tenant: is the institution's setup done (org.get_setup), so "Get started" leaves the nav */
   #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
-  #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
+  #areas = new Map<InstScreenPiece, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
   /** the features' parts of Today (screens marked `today`), made once per person and tenant (docs/adr/073 §Today) */
   #parts: { readonly key: string; readonly els: readonly Mounted[] } | null = null;
   /** the area's one message (a new one replaces the last) */
@@ -735,22 +735,23 @@ export class NoemaInstArea extends InstScreen {
     }
     const deps = this.deps;
     if (!deps?.loadArea) return true; // a test's elements are defined by the test
-    const st = this.#areas.get(def.area);
+    const piece = def.piece ?? def.area;
+    const st = this.#areas.get(piece);
     if (st?.kind === 'error')
       return instError(this.i18n, st.error, () => {
-        this.#areas.delete(def.area);
+        this.#areas.delete(piece);
         this.requestUpdate();
       });
     if (!st) {
-      this.#areas.set(def.area, { kind: 'loading' });
-      deps.loadArea(def.area).then(
+      this.#areas.set(piece, { kind: 'loading' });
+      deps.loadArea(piece).then(
         els => {
           for (const [tag, el] of Object.entries(els)) if (!reg.get(tag)) reg.define(tag, el);
-          this.#areas.delete(def.area);
+          this.#areas.delete(piece);
           this.requestUpdate();
         },
         (error: unknown) => {
-          this.#areas.set(def.area, { kind: 'error', error });
+          this.#areas.set(piece, { kind: 'error', error });
           this.requestUpdate();
         },
       );
@@ -1089,21 +1090,27 @@ export class NoemaInstArea extends InstScreen {
     );
   }
 
-  /** "From Moodle · grades go back there · Back to Moodle" (review 1 S2-12) */
+  /** "From Moodle · grades go back there · Back to Moodle" (review 1 S2-12); "From Moodle" alone when grades do not */
   #origin(): TemplateResult | typeof nothing {
     const o = this.origin;
     if (!o) return nothing;
     const lms = o.lms;
     return html`<p class="ia-row ia-muted ia-origin" role="note">
       <span class="ia-ico" aria-hidden="true">${icon('share')}</span
-      ><span>${lms ? this.t('inst.lti.from.line', { lms }) : this.t('inst.lti.from.lineAny')}</span
+      ><span
+        >${
+          lms
+            ? this.t(o.grades ? 'inst.lti.from.line' : 'inst.lti.from.lineOnly', { lms })
+            : this.t(o.grades ? 'inst.lti.from.lineAny' : 'inst.lti.from.lineAnyOnly')
+        }</span
       ><a href=${o.url} target="_top" rel="noopener">${lms ? this.t('inst.lti.from.back', { lms }) : this.t('inst.lti.from.backAny')}</a>
     </p>`;
   }
 }
 
-/** the learning platform a tab came from: its product's name ('' when unknown) and the address back */
+/** the learning platform a tab came from: its product's name ('' when unknown), the address back, grades sent back */
 export interface InstOrigin {
   readonly lms: string;
   readonly url: string;
+  readonly grades: boolean;
 }

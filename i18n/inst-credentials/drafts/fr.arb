@@ -263,5 +263,20 @@
   "inst.creds.check.go": "Vérifier",
   "inst.creds.check.checking": "Vérification…",
   "inst.creds.check.needSomething": "Saisis le code ou choisis un fichier.",
-  "inst.creds.check.tooBig": "Le fichier est trop volumineux (2 Mo au plus)."
+  "inst.creds.check.tooBig": "Le fichier est trop volumineux (2 Mo au plus).",
+  "inst.creds.find.found": "{n, plural, one {# apprenant trouvé} many {# apprenants trouvés} other {# apprenants trouvés}}",
+  "inst.creds.find.none": "Aucun apprenant à ce nom.",
+  "inst.creds.find.more": "Plus",
+  "inst.creds.cert.findFirst": "Cherche d’abord l’apprenant par son nom.",
+  "inst.creds.cert.addLearner": "Ajouter un apprenant",
+  "inst.creds.cert.addReady": "{n, plural, one {Ajouter le # qui y répond} many {Ajouter les # qui y répondent} other {Ajouter les # qui y répondent}}",
+  "inst.creds.cert.inBatch": "{n, plural, one {Dans le lot · #} many {Dans le lot · #} other {Dans le lot · #}}",
+  "inst.creds.cert.batchEmpty": "Personne pour l’instant : cherche des apprenants plus haut et ajoute-les.",
+  "inst.creds.cert.dropOf": "Retirer {name} du lot",
+  "inst.creds.award.checkedSoFar": "{n, plural, one {# apprenant vérifié jusqu’ici.} many {# apprenants vérifiés jusqu’ici.} other {# apprenants vérifiés jusqu’ici.}}",
+  "inst.creds.award.checkMore": "En vérifier d’autres",
+  "inst.creds.award.sweeping": "Vérification… {n, plural, one {# apprenant jusqu’ici} many {# apprenants jusqu’ici} other {# apprenants jusqu’ici}}",
+  "inst.creds.award.swept": "Tout le monde est vérifié : {issued} attribués, {held} t’attendent.",
+  "inst.creds.check.replacedSub": "Remplacé par un relevé plus récent.",
+  "inst.creds.check.replacement": "Vérifier le relevé qui le remplace"
 }

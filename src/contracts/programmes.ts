@@ -42,7 +42,26 @@ export const PROGRAMME_LIMITS = Object.freeze({
   /** a programme's semesters (a doctorate's twelve years at most) and elective groups */
   maxSemester: 24,
   maxGroups: 40,
+  /** the learners in one page of the office's registrations (enrol.list_registrations; review 2 S2-R2-18) */
+  registrationsPage: 100,
 });
+
+/** What the office looks at in a learner's registrations (enrol.list_registrations): over the term's ECTS limit, waiting
+ * for a place, in a programme with no course this term, two sections at the same time. */
+export const REGISTRATION_PROBLEMS = ['over', 'waiting', 'none', 'clash'] as const;
+export type RegistrationProblem = (typeof REGISTRATION_PROBLEMS)[number];
+
+/** two weekly timetables meet at the same time (weekday 1–7, "HH:MM" times) */
+export function slotsClash(
+  a: readonly { readonly weekday: number; readonly starts: string; readonly ends: string }[],
+  b: readonly { readonly weekday: number; readonly starts: string; readonly ends: string }[],
+): boolean {
+  const m = (t: string): number => {
+    const [h, mm] = t.split(':').map(Number);
+    return (h ?? 0) * 60 + (mm ?? 0);
+  };
+  return a.some(x => b.some(y => x.weekday === y.weekday && m(x.starts) < m(y.ends) && m(y.starts) < m(x.ends)));
+}
 
 /** ECTS in halves: 0.5, 1, 1.5 … (a whole number of half credits) */
 export const isEcts = (n: unknown, min: number, max: number): n is number =>

@@ -323,6 +323,7 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
         sent: Num;
         oldest_pending_at: Num | null;
         last_sent_at: Num | null;
+        grade_classes: unknown;
       }>(
         `select
            (select count(*) from inst.lti_users u where u.tenant_id = $1 and u.platform_id = $2 and u.last_launch_at >= $3) as people,
@@ -339,8 +340,14 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
            (select count(*) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'failed') as failed,
            (select count(*) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'sent') as sent,
            (select min(s.created_at) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status in ('pending', 'sending')) as oldest_pending_at,
-           (select max(s.updated_at) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'sent') as last_sent_at`,
-        [tenantId, platformId, since, picksSince],
+           (select max(s.updated_at) from inst.lti_scores s where s.tenant_id = $1 and s.platform_id = $2 and s.status = 'sent') as last_sent_at,
+           (select coalesce(jsonb_agg(jsonb_build_object('classId', x.class_id, 'failed', x.failed, 'pending', x.pending)), '[]'::jsonb)
+              from (select s.class_id, count(*) filter (where s.status = 'failed') as failed,
+                           count(*) filter (where s.status in ('pending', 'sending')) as pending
+                      from inst.lti_scores s
+                     where s.tenant_id = $1 and s.platform_id = $2 and s.status in ('pending', 'sending', 'failed')
+                     group by s.class_id order by 2 desc, 3 desc, s.class_id limit $5) x) as grade_classes`,
+        [tenantId, platformId, since, picksSince, LTI_LIMITS.healthClasses],
       );
       const r = rows[0];
       const last = r?.last_roster ? (json(r.last_roster) as LogRow) : null;
@@ -360,6 +367,11 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
         sent: n(r?.sent ?? 0),
         oldestPendingAt: nn(r?.oldest_pending_at ?? null),
         lastSentAt: nn(r?.last_sent_at ?? null),
+        gradeClasses: ((json(r?.grade_classes ?? []) ?? []) as { classId: string; failed: Num; pending: Num }[]).map(x => ({
+          classId: x.classId,
+          failed: n(x.failed),
+          pending: n(x.pending),
+        })),
       };
     },
 

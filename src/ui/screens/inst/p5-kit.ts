@@ -479,6 +479,34 @@ export const P5_CSS = css`
     color: var(--ia-ink2);
     font-size: 0.85rem;
   }
+  .ia-p5 .p5-found {
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+  .ia-p5 .p5-found-one {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 44px;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .ia-p5 .p5-found-one > span:first-child {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ia-p5 .p5-found-one[aria-pressed='true'] {
+    border-color: var(--ia-acc);
+    background: var(--ia-soft);
+  }
+  .ia-p5 .p5-found-one > svg {
+    width: 18px;
+    height: 18px;
+  }
   .ia-p5 .p5-chk {
     display: flex;
     align-items: center;
