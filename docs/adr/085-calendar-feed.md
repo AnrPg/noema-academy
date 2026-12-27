@@ -97,6 +97,16 @@ From 35 days back to 400 ahead, at most 5000 events:
 - Erasure removes a person's feeds (006's erase step); a feed is not part of the export (a hash, a version and the kinds:
   nothing about the person, who reads it with integ.get_feed_url).
 
+### Review round 1 (S2-16)
+
+- **An independent check of the feed.** The gate validated the feed only with `icsProblems`, which lives beside the
+  writer, so a misunderstanding both shared would pass. `tests/lib_rfc5545.js` is a strict checker written from RFC 5545's
+  grammar alone (no iCalendar library is in the dependencies, and the app adds none for a test): CRLF and 75-octet lines,
+  folds that never cut a UTF-8 character, content-line and parameter syntax, BEGIN/END pairs, PRODID and VERSION:2.0,
+  each VEVENT's required and at-most-once properties, DATE and DATE-TIME values (VALUE=DATE, real days, TZID with its
+  VTIMEZONE), DTEND after DTSTART, TEXT escapes, the enumerated values and unique UIDs. `tests/ics_feed.js` runs every
+  feed through both, and shows the checker catching seven broken variants of a real feed.
+
 ## Consequences
 
 - A person's calendar app follows their school day without the app knowing which calendar app it is.
