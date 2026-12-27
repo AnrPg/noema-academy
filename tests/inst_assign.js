@@ -192,16 +192,28 @@ const look = async (page, what, name) => {
     }
     return out;
   }, sel);
+  // the app waits 4 s for a language's catalog, then draws in English and redraws once the catalog is in (src/composition/
+  // ui-root.ts): on a slow runner the words are read only once the screen's button says something other than English
+  // (CI, run 52030437272: the learner's page of el was read in English while its catalog was still on its way)
+  const inLang = async (page, sel, lang) => {
+    if (lang !== 'en') await page.waitForFunction(([s, en]) => {
+      const bs = [...(document.querySelector(s)?.querySelectorAll('button, h1') ?? [])].map(b => b.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      return bs.length && bs.every(b => !en.includes(b) || /^(Online|Version|Points|Status)$/.test(b) || /\d/.test(b));
+    }, [sel, [...(english.all ?? [])]], { timeout: 20000 }).catch(() => null);
+    await wait(300);
+  };
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     const t = await openInst(ctx, url, { fake, person: DEMO.teacher, hash: base, lang });
     await t.waitForSelector('noema-inst-assign-item .ia-card', { timeout: 20000 }).catch(() => null);
-    await wait(300);
+    await inLang(t, 'noema-inst-assign-item', lang);
     const item = await words(t, 'noema-inst-assign-item');
     const nav = await t.$$eval('noema-inst-area nav a', as => as.map(a => a.textContent.trim()));
+    // the teacher's page closes first: two pages of one context share the device's storage (each boot clears it)
+    await t.close();
     const l = await openInst(ctx, url, { fake, person: DEMO.learners[4], hash: `#/inst/assign/mine/${A}`, lang });
     await l.waitForSelector('#asg-text', { timeout: 20000 }).catch(() => null);
-    await wait(300);
+    await inLang(l, 'noema-inst-assign-do', lang);
     const mine = await words(l, 'noema-inst-assign-do');
     // the data (titles, criteria, ids, dates) is the same in every language: only the interface's words are compared
     const data = /^(Fractions|Method|Result|Weak|Strong|Wrong|Right|My answers)$|\d/;
