@@ -269,5 +269,6 @@
   "inst.prog.window.forTermTip": "Das erste Semester, das nach Beginn der Anmeldung anfängt.",
   "inst.prog.regs.offerLead": "{name} den freien Platz anbieten? Schreib zuerst, warum.",
   "inst.prog.regs.offerGo": "Platz anbieten",
-  "inst.prog.termOpen": "{term} · Anmeldung offen"
+  "inst.prog.termOpen": "{term} · Anmeldung offen",
+  "inst.prog.regs.more": "{n, plural, one {Mehr zeigen (# gezeigt)} other {Mehr zeigen (# gezeigt)}}"
 }

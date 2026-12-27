@@ -269,5 +269,6 @@
   "inst.prog.window.forTermTip": "Первый семестр, который начинается после открытия записи.",
   "inst.prog.regs.offerLead": "Предложить свободное место: {name}? Сначала напиши почему.",
   "inst.prog.regs.offerGo": "Предложить место",
-  "inst.prog.termOpen": "{term} · запись открыта"
+  "inst.prog.termOpen": "{term} · запись открыта",
+  "inst.prog.regs.more": "{n, plural, one {Показать ещё (показан #)} few {Показать ещё (показаны #)} many {Показать ещё (показано #)} other {Показать ещё (показано #)}}"
 }

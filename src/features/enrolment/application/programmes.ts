@@ -40,6 +40,7 @@ import {
   DROP_REASON,
   PROGRAMME_LIMITS as PL,
   REGISTRATION_LEVELS,
+  slotsClash,
   type CapacityPolicy,
   type CatalogueRule,
   type Course,
@@ -48,6 +49,7 @@ import {
   type Programme,
   type ProgrammeCourse,
   type ProgrammeProgress,
+  type RegistrationProblem,
   type RegistrationSetting,
   type RegistrationSettingKey,
   type RegistrationWindow,
@@ -1110,65 +1112,99 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
     }),
   );
 
-  bus.handle('enrol.list_registrations', async (input: { tenantId: string; termId?: string }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const op = 'enrol.list_registrations';
-      const g = await gate(tx, ctx, op, input.tenantId);
-      if (!g.ok) return g;
-      if (!(await mayIn(tx, ctx.principal.id, 'enrolment.manage', input.tenantId, []))) {
-        await denied(tx, ctx, input.tenantId, op, null, 'not_allowed');
-        return err(forbidden(op));
-      }
-      const sections = (await tx.programmes.sections(input.tenantId)).filter(s => input.termId === undefined || s.termId === input.termId);
-      const byClass = new Map(sections.map(s => [s.classId, s]));
-      const courseIds = [...new Set(sections.map(s => s.courseId))];
-      const courses = new Map((courseIds.length ? await tx.programmes.courses(input.tenantId, courseIds) : []).map(c => [c.id, c]));
-      const enrolments = (await tx.programmes.registrations(input.tenantId, [...byClass.keys()])).filter(e => isRunning(e.state));
-      const programmes = new Map((await tx.programmes.programmes(input.tenantId)).map(p => [p.id, p]));
-      type Row = {
-        personId: string;
-        sections: { classId: string; courseId: string; enrolmentId: string }[];
-        waiting: { classId: string; courseId: string; applicationId: string; position: number; since: string }[];
-      };
-      const people = new Map<string, Row>();
-      const row = (id: string): Row => {
-        let r = people.get(id);
-        if (!r) people.set(id, (r = { personId: id, sections: [], waiting: [] }));
-        return r;
-      };
-      for (const e of enrolments) {
-        const s = e.classId ? byClass.get(e.classId) : undefined;
-        if (s) row(e.personId).sections.push({ classId: s.classId, courseId: s.courseId, enrolmentId: e.id });
-      }
-      const lines = await waitingLines(
-        tx,
-        input.tenantId,
-        sections.map(s => s.intakeId),
-      );
-      for (const s of sections)
-        (lines.get(s.intakeId) ?? []).forEach((a, i) =>
-          row(a.applicantId).waiting.push({
-            classId: s.classId,
-            courseId: s.courseId,
-            applicationId: a.id,
-            position: i + 1,
-            since: iso(a.waitlistedAt ?? a.submittedAt),
-          }),
+  bus.handle(
+    'enrol.list_registrations',
+    async (input: { tenantId: string; termId?: string; classId?: string; problems?: boolean; after?: string }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'enrol.list_registrations';
+        const g = await gate(tx, ctx, op, input.tenantId);
+        if (!g.ok) return g;
+        if (!(await mayIn(tx, ctx.principal.id, 'enrolment.manage', input.tenantId, []))) {
+          await denied(tx, ctx, input.tenantId, op, null, 'not_allowed');
+          return err(forbidden(op));
+        }
+        const sections = (await tx.programmes.sections(input.tenantId)).filter(
+          s => input.termId === undefined || s.termId === input.termId,
         );
-      const ids = [...people.keys()].sort();
-      const memberships = new Map<string, string[]>();
-      for (let i = 0; i < ids.length; i += 500)
-        for (const m of await tx.programmes.membersOf(input.tenantId, ids.slice(i, i + 500)))
-          if (m.until === null) memberships.set(m.personId, [...(memberships.get(m.personId) ?? []), m.programmeId]);
-      const learners = [];
-      for (const r of ids.map(id => people.get(id)).filter((x): x is Row => x !== undefined)) {
-        const mine = memberships.get(r.personId) ?? [];
-        const limit = Math.min(...mine.map(id => programmes.get(id)?.maxTermEcts ?? PL.defaultTermEcts), PL.maxTermEcts);
-        const ects = [...new Set(r.sections.map(x => x.courseId))].reduce((n, id) => n + (courses.get(id)?.ects ?? 0), 0);
-        learners.push({ ...r, programmeIds: mine, ects, limit: mine.length ? limit : PL.defaultTermEcts });
-      }
-      return ok({ data: { learners } });
-    }),
+        const byClass = new Map(sections.map(s => [s.classId, s]));
+        const courseIds = [...new Set(sections.map(s => s.courseId))];
+        const courses = new Map((courseIds.length ? await tx.programmes.courses(input.tenantId, courseIds) : []).map(c => [c.id, c]));
+        const enrolments = (await tx.programmes.registrations(input.tenantId, [...byClass.keys()])).filter(e => isRunning(e.state));
+        const programmes = new Map((await tx.programmes.programmes(input.tenantId)).map(p => [p.id, p]));
+        type Row = {
+          personId: string;
+          sections: { classId: string; courseId: string; enrolmentId: string }[];
+          waiting: { classId: string; courseId: string; applicationId: string; position: number; since: string }[];
+        };
+        const people = new Map<string, Row>();
+        const row = (id: string): Row => {
+          let r = people.get(id);
+          if (!r) people.set(id, (r = { personId: id, sections: [], waiting: [] }));
+          return r;
+        };
+        for (const e of enrolments) {
+          const s = e.classId ? byClass.get(e.classId) : undefined;
+          if (s) row(e.personId).sections.push({ classId: s.classId, courseId: s.courseId, enrolmentId: e.id });
+        }
+        const lines = await waitingLines(
+          tx,
+          input.tenantId,
+          sections.map(s => s.intakeId),
+        );
+        for (const s of sections)
+          (lines.get(s.intakeId) ?? []).forEach((a, i) =>
+            row(a.applicantId).waiting.push({
+              classId: s.classId,
+              courseId: s.courseId,
+              applicationId: a.id,
+              position: i + 1,
+              since: iso(a.waitlistedAt ?? a.submittedAt),
+            }),
+          );
+        // a term's learners of a programme who registered for nothing and wait for nothing: "no course this term"
+        if (input.termId !== undefined && input.classId === undefined)
+          for (const p of programmes.values())
+            for (const m of await tx.programmes.cohort(input.tenantId, p.id)) if (m.until === null) row(m.personId);
+        // one section's people (registered or waiting) when asked; then each learner's problems, the counts, and one page
+        // after the cursor (review 2 S2-R2-18: the office's page no longer takes the whole term in one answer)
+        const ids = [...people.keys()]
+          .filter(id => {
+            const r = people.get(id);
+            return (
+              input.classId === undefined ||
+              !!r?.sections.some(x => x.classId === input.classId) ||
+              !!r?.waiting.some(x => x.classId === input.classId)
+            );
+          })
+          .sort();
+        const memberships = new Map<string, string[]>();
+        for (let i = 0; i < ids.length; i += 500)
+          for (const m of await tx.programmes.membersOf(input.tenantId, ids.slice(i, i + 500)))
+            if (m.until === null) memberships.set(m.personId, [...(memberships.get(m.personId) ?? []), m.programmeId]);
+        const slots = new Map((await tx.programmes.offerings(input.tenantId, [...byClass.keys()])).map(o => [o.classId, o.slots]));
+        const all = [];
+        for (const r of ids.map(id => people.get(id)).filter((x): x is Row => x !== undefined)) {
+          const mine = memberships.get(r.personId) ?? [];
+          const limit = mine.length
+            ? Math.min(...mine.map(id => programmes.get(id)?.maxTermEcts ?? PL.defaultTermEcts), PL.maxTermEcts)
+            : PL.defaultTermEcts;
+          const ects = [...new Set(r.sections.map(x => x.courseId))].reduce((n, id) => n + (courses.get(id)?.ects ?? 0), 0);
+          const problems: RegistrationProblem[] = [];
+          if (limit && ects > limit) problems.push('over');
+          if (r.waiting.length) problems.push('waiting');
+          if (!r.sections.length && !r.waiting.length) problems.push('none');
+          const times = r.sections.map(x => slots.get(x.classId) ?? []);
+          if (times.some((a, i) => times.some((b, j) => i < j && slotsClash(a, b)))) problems.push('clash');
+          all.push({ ...r, programmeIds: mine, ects, limit, problems });
+        }
+        const withProblems = all.filter(l => l.problems.length).length;
+        const asked = (input.problems === true ? all.filter(l => l.problems.length) : all).filter(
+          l => input.after === undefined || l.personId > input.after,
+        );
+        const learners = asked.slice(0, PL.registrationsPage);
+        const next = asked.length > learners.length ? learners.at(-1)?.personId : undefined;
+        return ok({ data: { learners, total: all.length, withProblems, ...(next !== undefined ? { next } : {}) } });
+      }),
   );
 
   bus.handle('enrol.get_programme_progress', async (input: { tenantId: string; personId?: string }, ctx) =>

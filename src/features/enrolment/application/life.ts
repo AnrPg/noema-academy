@@ -34,6 +34,7 @@ import {
   type Application,
   type ApplicationDecision,
   type ApplicationDetails,
+  type ApplicationKind,
   type ApplicationStatus,
   type Enrolment,
   type EnrolmentChange,
@@ -617,7 +618,10 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
 
   bus.handle(
     'enrol.list_applications',
-    async (input: { tenantId: string; intakeId?: string; status?: ApplicationStatus; mine?: boolean }, ctx) =>
+    async (
+      input: { tenantId: string; intakeId?: string; status?: ApplicationStatus; mine?: boolean; kind?: ApplicationKind; termId?: string },
+      ctx,
+    ) =>
       d.transact(ctx.principal.id, async tx => {
         const op = 'enrol.list_applications';
         if (!d.cipher) return err(noKey());
@@ -633,11 +637,21 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         )
           return err(notFound('tenant', input.tenantId));
         const mine = input.mine === true || member?.status !== 'active';
-        const list = await tx.enrolment.applications(input.tenantId, {
-          ...(input.intakeId !== undefined ? { intakeId: input.intakeId } : {}),
-          ...(input.status !== undefined ? { status: input.status } : {}),
-          ...(mine ? { mine: true } : {}),
-        });
+        // a term: the intakes of its sections only, read in one go (review 2 S2-R2-18: not every application of the tenant)
+        const termIntakes =
+          input.termId !== undefined && member?.status === 'active'
+            ? [...new Set((await tx.programmes.sections(input.tenantId)).filter(x => x.termId === input.termId).map(x => x.intakeId))]
+            : null;
+        const list = (
+          termIntakes !== null && !termIntakes.length
+            ? []
+            : await tx.enrolment.applications(input.tenantId, {
+                ...(input.intakeId !== undefined ? { intakeId: input.intakeId } : {}),
+                ...(termIntakes !== null ? { intakeIds: termIntakes } : {}),
+                ...(input.status !== undefined ? { status: input.status } : {}),
+                ...(mine ? { mine: true } : {}),
+              })
+        ).filter(a => input.kind === undefined || a.kind === input.kind);
         // a role in a unit sees the applications of its units (row-level security); the office also the line's places
         const unitOffice = !mine && (office || list.length > 0);
         const positions = new Map<string, number>();

@@ -548,6 +548,63 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
     await ctx.close();
   }
 
+  // review 2 S2-R2-18: the office's registrations a page at a time — more learners with a problem than one page (115 of
+  // the programme with no course this term), the term's registration requests only
+  console.log('— 4 · registrations a page at a time');
+  {
+    g.width = 1280;
+    const fake = F.fakeInstitutions();
+    const uni = await U.seedDemoUniversity(fake);
+    const t0 = fake.now();
+    const extra = Array.from({ length: 115 }, (_, i) => `3f2c9e1a-0b7d-4c55-8e21-${String(710000000000 + i)}`);
+    await fake.store.transact(F.DEMO.owner, async tx => {
+      for (const [i, personId] of extra.entries())
+        await tx.tenancy.addMembership({
+          tenantId: uni.tenantId,
+          personId,
+          roles: ['learner'],
+          status: 'active',
+          createdAt: t0 + i,
+          updatedAt: t0 + i,
+        });
+    });
+    const office = fake.client(U.DEMO_UNI.registrar);
+    for (const personId of extra) await office.enrolAdmitToProgramme({ tenantId: uni.tenantId, programmeId: uni.programmeId, personId });
+    const ctx = await sized(1280);
+    const page = await openInst(ctx, url, { fake, person: U.DEMO_UNI.registrar, hash: '#/inst' });
+    const calls = [];
+    page.on('request', r => {
+      const m = /\/v1\/enrol\/(list-registrations|list-applications)/.exec(r.url());
+      if (m) calls.push(m[1] + ' ' + decodeURIComponent(r.url()) + ' ' + (r.postData() || ''));
+    });
+    const re = 'noema-inst-prog-registrations';
+    ok(await go(page, '#/inst/prog/registrations', `${re} [data-fill]`), 'registrations');
+    ok(
+      calls.some(c => c.startsWith('list-applications') && /"termId":"/.test(c) && /"kind":"registration"/.test(c)),
+      'the requests read: this term’s registrations only',
+    );
+    ok(
+      calls.some(c => c.startsWith('list-registrations') && /"problems":true/.test(c)),
+      'the learners read: those with a problem, a page',
+    );
+    ok(await view(page, re, 'problems', '[data-learner]'), 'students with problems');
+    ok((await count(page, `${re} [data-learner]`)) === 100, 'one page: 100');
+    ok(!!(await page.$(`${re} [data-problem="none"]`)), 'a learner of the programme with no course this term');
+    ok(
+      /\(11[5-9]\)|\(12\d\)/.test(await page.$eval(`${re} .ia-views [data-view="problems"]`, e => e.textContent || '')),
+      'the tab counts them all',
+    );
+    await page.click(`${re} .pg-more`);
+    ok(await until(page, s => document.querySelectorAll(s).length > 100, `${re} [data-learner]`), 'Show more: the next page');
+    ok(
+      calls.some(c => c.startsWith('list-registrations') && /"after":"/.test(c)),
+      'read after the cursor',
+    );
+    ok(!(await page.$(`${re} .pg-more`)), 'no more to show');
+    await fits(page, 'registrations, more than a page', 'prog-regs-paged');
+    await ctx.close();
+  }
+
   await browser.close();
   g.end();
 })().catch(e => {

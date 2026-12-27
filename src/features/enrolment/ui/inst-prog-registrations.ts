@@ -10,11 +10,10 @@ import type { EnrolListApplicationsOutput, EnrolListRegistrationsOutput } from '
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad, instEmpty, instTip, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { clash, loadCatalogue, ProgScreen, type Catalogue, type Section } from './inst-prog-kit.ts';
+import { loadCatalogue, ProgScreen, type Catalogue, type Section } from './inst-prog-kit.ts';
 
 type Learner = EnrolListRegistrationsOutput['learners'][number];
 type Application = EnrolListApplicationsOutput['applications'][number];
-type Problem = 'over' | 'waiting' | 'none' | 'clash';
 
 export class ProgRegistrations extends ProgScreen {
   #cmd = new InstCommand(this);
@@ -23,21 +22,36 @@ export class ProgRegistrations extends ProgScreen {
    * review 2 S2-R2-15: no sentence of the app's own is kept as the reason)
    */
   #deciding: { id: string; decision: 'offer' | 'decline' } | null = null;
+  /** the learners with a problem read so far, a page at a time, and the cursor of the next page */
+  #more: { learners: Learner[]; next: string | undefined } | null = null;
   #data = new InstLoad(this, async ctx => {
     const tenantId = ctx.tenant.id;
-    // the term's sections first: its registrations and its waiting requests only (review 1 S2-02)
+    // the term's sections first: its registrations and its waiting requests only (review 1 S2-02); the server pages the
+    // learners with a problem and reads the term's registration requests alone (review 2 S2-R2-18)
     const cat = await loadCatalogue(ctx);
+    const term = cat.term ? { termId: cat.term.id } : {};
     const [regs, apps] = await Promise.all([
-      ctx.ops.enrolListRegistrations({ tenantId, ...(cat.term ? { termId: cat.term.id } : {}) }),
-      ctx.ops.enrolListApplications({ tenantId }),
+      ctx.ops.enrolListRegistrations({ tenantId, ...term, problems: true }),
+      ctx.ops.enrolListApplications({ tenantId, ...term, kind: 'registration' }),
     ]);
     const inTerm = new Set(cat.sections.map(s => s.classId));
     const queue = apps.applications.filter(
-      a => a.kind === 'registration' && (a.status === 'waitlisted' || a.status === 'submitted') && !!a.classId && inTerm.has(a.classId),
+      a => (a.status === 'waitlisted' || a.status === 'submitted') && !!a.classId && inTerm.has(a.classId),
     );
     await ctx.people.load([...regs.learners.map(l => l.personId), ...queue.map(a => a.applicantId)]);
-    return { cat, learners: regs.learners, queue };
+    this.#more = null;
+    return { cat, learners: regs.learners, next: regs.next, withProblems: regs.withProblems, queue };
   });
+
+  /** the next page of learners with a problem */
+  async #readMore(c: InstContext, cat: Catalogue, after: string): Promise<void> {
+    const input = { tenantId: c.tenant.id, ...(cat.term ? { termId: cat.term.id } : {}), problems: true, after };
+    const r = await this.#cmd.run('more', input, () => c.ops.enrolListRegistrations(input), this.explain);
+    if (!r) return;
+    await c.people.load(r.learners.map(l => l.personId));
+    this.#more = { learners: [...(this.#more?.learners ?? []), ...r.learners], next: r.next };
+    this.requestUpdate();
+  }
 
   #who(c: InstContext, id: string): string {
     return personName(c, (k, p) => this.t(k, p), id);
@@ -73,53 +87,61 @@ export class ProgRegistrations extends ProgScreen {
     </ul>`;
   }
 
-  #problems(cat: Catalogue, l: Learner): Problem[] {
-    const out: Problem[] = [];
-    if (l.limit && l.ects > l.limit) out.push('over');
-    if (l.waiting.length) out.push('waiting');
-    if (!l.sections.length && !l.waiting.length) out.push('none');
-    const mine = l.sections.map(x => cat.sections.find(s => s.classId === x.classId)).filter((s): s is Section => !!s);
-    if (mine.some(a => mine.some(b => clash(a, b)))) out.push('clash');
-    return out;
-  }
-
-  #students(c: InstContext, cat: Catalogue, learners: readonly Learner[]): TemplateResult {
-    const rows = learners.map(l => ({ l, problems: this.#problems(cat, l) })).filter(x => x.problems.length);
+  #students(c: InstContext, cat: Catalogue, first: readonly Learner[], next: string | undefined): TemplateResult {
+    const rows = [...first, ...(this.#more?.learners ?? [])];
+    const after = this.#more ? this.#more.next : next;
     return rows.length
       ? html`<ul class="ia-list">
-          ${rows.map(
-            ({ l, problems }) =>
-              html`<li class="ia-item" data-learner=${l.personId}>
-                <span class="ia-row"
-                  ><b>${this.#who(c, l.personId)}</b
-                  ><span class="ia-muted"
-                    >${this.p('regs.ects', { n: this.i18n.format.number(l.ects), of: this.i18n.format.number(l.limit) })}</span
-                  ></span
-                >
-                <span class="ia-row">
-                  ${problems.map(p => html`<span class="ia-pill ${p === 'waiting' ? 'pg-waiting' : 'pg-bad'}" data-problem=${p}>${this.p('regs.problem.' + p)}</span>`)}
-                </span>
-                ${
-                  l.waiting.length
-                    ? html`<span class="pg-meta"
-                        >${l.waiting.map(
-                          w =>
-                            html`<span
-                              >${this.p('regs.waitsFor', {
-                                course: this.#course(
-                                  cat,
-                                  cat.sections.find(s => s.classId === w.classId),
-                                ),
-                                n: w.position,
-                              })}</span
-                            >`,
-                        )}</span
-                      >`
-                    : nothing
-                }
-              </li>`,
-          )}
-        </ul>`
+            ${rows.map(
+              l =>
+                html`<li class="ia-item" data-learner=${l.personId}>
+                  <span class="ia-row"
+                    ><b>${this.#who(c, l.personId)}</b
+                    ><span class="ia-muted"
+                      >${this.p('regs.ects', { n: this.i18n.format.number(l.ects), of: this.i18n.format.number(l.limit) })}</span
+                    ></span
+                  >
+                  <span class="ia-row">
+                    ${l.problems.map(p => html`<span class="ia-pill ${p === 'waiting' ? 'pg-waiting' : 'pg-bad'}" data-problem=${p}>${this.p('regs.problem.' + p)}</span>`)}
+                  </span>
+                  ${
+                    l.waiting.length
+                      ? html`<span class="pg-meta"
+                          >${l.waiting.map(
+                            w =>
+                              html`<span
+                                >${this.p('regs.waitsFor', {
+                                  course: this.#course(
+                                    cat,
+                                    cat.sections.find(s => s.classId === w.classId),
+                                  ),
+                                  n: w.position,
+                                })}</span
+                              >`,
+                          )}</span
+                        >`
+                      : nothing
+                  }
+                </li>`,
+            )}
+          </ul>
+          ${this.#cmd.failure('more')}
+          ${
+            after
+              ? html`<div class="ia-actions">
+                  <button
+                    type="button"
+                    class="ia-btn pg-more"
+                    ?disabled=${!!this.#cmd.busy}
+                    @click=${() => {
+                      void this.#readMore(c, cat, after);
+                    }}
+                  >
+                    ${icon('down')}<span>${this.p('regs.more', { n: rows.length })}</span>
+                  </button>
+                </div>`
+              : nothing
+          }`
       : instEmpty(this.p('regs.noProblems'));
   }
 
@@ -294,15 +316,14 @@ export class ProgRegistrations extends ProgScreen {
     if (!c) return html``;
     return html`<section class="ia-page ia-prog pg-registrations">
       ${this.termHead(this.p('regs.title'), 'prog.registrations', this.#data.value?.cat)}
-      ${this.#data.render(this.i18n, ({ cat, learners, queue }) => {
-        const problems = learners.filter(l => this.#problems(cat, l).length).length;
+      ${this.#data.render(this.i18n, ({ cat, learners, next, withProblems, queue }) => {
         return html`${this.views('prog.registrations', [
             { key: 'fill', label: this.p('view.fill'), icon: 'progress' },
-            { key: 'problems', label: this.p('view.problems', { n: problems }), icon: 'alert' },
+            { key: 'problems', label: this.p('view.problems', { n: withProblems }), icon: 'alert' },
             { key: 'queue', label: this.p('view.queue', { n: queue.length }), icon: 'list' },
           ])}
           <div class="pg-view" data-view=${this.view}>
-            ${this.view === 'problems' ? this.#students(c, cat, learners) : this.view === 'queue' ? this.#queue(c, cat, queue) : this.#fill(cat, queue)}
+            ${this.view === 'problems' ? this.#students(c, cat, learners, next) : this.view === 'queue' ? this.#queue(c, cat, queue) : this.#fill(cat, queue)}
           </div>`;
       })}
     </section>`;

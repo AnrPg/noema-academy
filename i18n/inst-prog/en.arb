@@ -1079,5 +1079,9 @@
   "inst.prog.termOpen": "{term} · registration open",
   "@inst.prog.termOpen": {
     "description": "An option of the term picker: the term the open registration window registers for; {term} is the term's name"
+  },
+  "inst.prog.regs.more": "{n, plural, one {Show more (# shown)} other {Show more (# shown)}}",
+  "@inst.prog.regs.more": {
+    "description": "Button under the students with problems: read the next page of them; {n} is how many are shown so far"
   }
 }

@@ -472,9 +472,20 @@ function LIFE_OPERATIONS(): OperationDescriptor[] {
       name: 'enrol.list_applications',
       context: 'C3',
       summary:
-        'Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered.',
+        'Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered.' +
+        ' Also by kind (admission or registration) and by term (termId: the requests for that term’s sections only).',
       audiences: ['admin', 'guardian'],
-      input: obj({ tenantId: TENANT_ID, intakeId: INTAKE_ID, status: oneOf([...APPLICATION_STATUSES]), mine: bool() }, ['tenantId']),
+      input: obj(
+        {
+          tenantId: TENANT_ID,
+          intakeId: INTAKE_ID,
+          status: oneOf([...APPLICATION_STATUSES]),
+          mine: bool(),
+          kind: oneOf([...APPLICATION_KINDS]),
+          termId: str({ minLength: 1, maxLength: 80 }),
+        },
+        ['tenantId'],
+      ),
       output: obj({ tenantId: TENANT_ID, applications: arr(application) }, ['tenantId', 'applications']),
       errors: ['state.not_found', 'dependency.unavailable'],
       examples: [
