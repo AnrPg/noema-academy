@@ -177,6 +177,38 @@ export function credentialsContract(name: string, make: TenancyFactory, dueOf?: 
         run('p', tx => tx.credentials.takePlace(TN)),
         'only a member asks',
       );
+      // the classes of a page of learners in one read (review 2 S1-R2-11): running and ended learner enrolments, ids only,
+      // for any member; none for someone outside
+      for (const id of ['cl_credc01', 'cl_credc02'])
+        await run('o', tx => tx.classroom.createSpace({ id, tenantId: TN, title: id, unitId: null, createdBy: 'o', createdAt: T0 }));
+      const enrol = (id: string, personId: string, classId: string, role: 'learner' | 'teacher', until: number | null) =>
+        run('o', tx =>
+          tx.roster.enrol({
+            id,
+            tenantId: TN,
+            personId,
+            invitationId: null,
+            role,
+            classId,
+            from: T0,
+            until,
+            state: until === null ? 'active' : 'dropped',
+            unitId: null,
+            applicationId: null,
+            previousId: null,
+            suspendedUntil: null,
+            revision: 1,
+            updatedAt: T0,
+          }),
+        );
+      await enrol('en_credl0001', 'l', 'cl_credc01', 'learner', null);
+      await enrol('en_credl0002', 'l', 'cl_credc02', 'learner', T0 + 5);
+      await enrol('en_credt0001', 't', 'cl_credc01', 'teacher', null);
+      const classes = await run('t', tx => tx.credentials.learnerClasses(TN, ['l', 'm', 't']));
+      assert.deepEqual([...(classes.get('l') ?? [])].sort(), ['cl_credc01', 'cl_credc02'], 'running and ended, a learner’s');
+      assert.equal(classes.has('m'), false, 'none: absent');
+      assert.equal(classes.has('t'), false, 'a teacher’s enrolment is no learner’s class');
+      assert.equal((await run('p', tx => tx.credentials.learnerClasses(TN, ['l']))).size, 0, 'nothing for someone outside');
       assert.deepEqual(
         (await run('l', tx => tx.credentials.credentials(TN, { personId: 'l' }))).map(c => c.id),
         ['cr_0000000000000002', 'cr_0000000000000001'],

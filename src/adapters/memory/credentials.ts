@@ -18,6 +18,7 @@ import type { Transcript } from '../../contracts/graduation.ts';
 import type { Course, Programme } from '../../contracts/programmes.ts';
 import type { OrgSettings } from '../../contracts/org.ts';
 import type { Tenant } from '../../contracts/tenancy.ts';
+import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { CredentialStore, DueSweep, MicroSweepDue } from '../../ports/credentials.ts';
 
 export interface CredentialTables {
@@ -48,6 +49,7 @@ interface Db {
     programmes: Map<string, Programme>;
     transcripts: Map<string, Transcript>;
     orgSettings: Map<string, OrgSettings>;
+    enrolments: readonly Enrolment[];
   };
 }
 
@@ -286,6 +288,17 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
     },
     takePlace(tenantId) {
       return Promise.resolve(takePlace(db, f, tenantId));
+    },
+    learnerClasses(tenantId, personIds) {
+      const out = new Map<string, string[]>();
+      if (!f.holds(tenantId)) return Promise.resolve(out);
+      const wanted = new Set(personIds);
+      for (const e of db.t.enrolments)
+        if (e.tenantId === tenantId && wanted.has(e.personId) && e.role === 'learner' && e.classId) {
+          const had = out.get(e.personId) ?? [];
+          if (!had.includes(e.classId)) out.set(e.personId, [...had, e.classId]);
+        }
+      return Promise.resolve(out);
     },
     credentials(tenantId, filter) {
       return Promise.resolve(

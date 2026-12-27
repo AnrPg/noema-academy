@@ -85,7 +85,10 @@ portable to the learner's digital wallet as a standard verifiable credential tha
   does not read the learner's grades (neither the learner, their guardian, a manager, nor a teacher of each of the
   learner's classes) is not given a verdict computed from an empty gradebook: the learner is `grades_unreadable` (a
   candidate not weighed, an award or a certificate skipped), never "not met"; a programme's degree audit the officer may
-  not run is the same (phase-5 review S1-11). Criteria of a course completed without a minimum grade read no grade. The
+  not run is the same (phase-5 review S1-11). "The learner's classes" are every class they are or were enrolled in as a
+  learner (their grades there still count), read for a whole page of learners at once
+  (`inst.cred_learner_classes`, ids only, for any member; review 2 S1-R2-11: no longer two reads per learner, one of
+  them the whole programme progress). Criteria of a course completed without a minimum grade read no grade. The
   degree audit itself (ADR 101) is run only by the learner, their guardian or a manager, who all read the grades.
 - How it is awarded (`awardMode`): manual (a person awards learners who meet the criteria), review (a sweep holds who
   meets them for a person to confirm or decline), auto (the sweep issues). cred.award_micro awards, sweeps, confirms and

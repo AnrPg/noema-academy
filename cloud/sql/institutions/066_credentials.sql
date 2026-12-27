@@ -225,6 +225,20 @@ begin
 end $$;
 revoke all on function inst.cred_take_place(text, integer) from public;
 
+-- the classes each of these learners is or was enrolled in as a learner, for any member of the institution (ids only, as
+-- inst.learner_places): whether a caller teaches every class a learner's grades come from is one read for a page of
+-- learners, not two per learner (phase-5 review 2 S1-R2-11)
+create or replace function inst.cred_learner_classes(p_tenant text, p_people text[]) returns jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select case when not inst.person_holds(p_tenant) then '{}'::jsonb else
+    coalesce((select jsonb_object_agg(x.person_id, x.classes) from (
+      select e.person_id, jsonb_agg(distinct e.class_id) as classes from inst.enrolments e
+       where e.tenant_id = p_tenant and e.person_id = any (p_people) and e.role = 'learner' and e.class_id is not null
+       group by e.person_id) x), '{}'::jsonb)
+  end
+$$;
+revoke all on function inst.cred_learner_classes(text, text[]) from public;
+
 -- the transcripts issued before they had places (a database that ran the first 064, phase-5 review 2 S1-R2-01): each is
 -- given one, oldest first, and the two columns become not null. Runs once in effect: afterwards no row lacks a place.
 do $$
@@ -454,7 +468,8 @@ do $$ begin
     execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note) on inst.credentials to noema_app';
     execute 'revoke delete, truncate on inst.credentials, inst.credential_offers from noema_app';
     execute 'grant execute on function inst.cred_public(text), inst.cred_issuer(text), inst.cred_revoked(text, integer), '
-         || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, text, bigint, integer), inst.cred_take_place(text, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
+         || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, text, bigint, integer), inst.cred_take_place(text, integer), inst.cred_offer_redeem(text, text, bigint, bigint), '
+         || 'inst.cred_learner_classes(text, text[]) to noema_app';
   end if;
 end $$;
 

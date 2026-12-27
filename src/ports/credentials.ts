@@ -68,10 +68,15 @@ export interface CredentialStore {
   /**
    * A free place in the tenant's status lists for one credential or transcript (inst.cred_take_place): counted over all
    * of the tenant's credentials and transcripts whoever asks, the first list under three quarters full or a new one, the
-   * index at random; the tenant is held to the end of the unit of work, so no two issues take one place (phase-5 review
-   * S1-09, S1-14). Only a member of the tenant asks.
+   * index at random; the place is held to the end of the unit of work, so no two issues take one place (phase-5 review
+   * S1-09, S1-14), and no issue waits for another (review 2 S1-R2-12). Only a member of the tenant asks.
    */
   takePlace(tenantId: string): Promise<{ readonly list: number; readonly index: number }>;
+  /**
+   * The classes each learner named is or was enrolled in as a learner (inst.cred_learner_classes): ids only, for any
+   * member of the tenant, whoever else may read those enrolments; a learner with none is absent (review 2 S1-R2-11).
+   */
+  learnerClasses(tenantId: string, personIds: readonly string[]): Promise<ReadonlyMap<string, readonly string[]>>;
   /** The credentials the person may read in a tenant (of a holder, those named, of a micro-credential), newest first. */
   credentials(
     tenantId: string,
