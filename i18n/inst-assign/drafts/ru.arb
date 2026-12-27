@@ -264,7 +264,7 @@
   "inst.assign.load.heat.key2": "часть сверх",
   "inst.assign.load.heat.key3": "многие сверх",
   "inst.assign.load.heat.tip": "Только числа, имена не показываются. Если учеников меньше {n, plural, one {# ученика} few {# учеников} many {# учеников} other {# ученика}}, строка ({classWord}) скрыта.",
-  "inst.assign.load.heat.noUnits": "В школе пока нет {unitWord}.",
+  "inst.assign.load.heat.noUnits": "В школе пока нет подразделений ({unitWord}).",
   "inst.assign.load.heat.noClasses": "Под ним нет {classWord}.",
   "inst.assign.load.heat.noOverrides": "Ничего не опубликовано сверх лимита.",
   "inst.assign.load.mine.nav": "Моя нагрузка",

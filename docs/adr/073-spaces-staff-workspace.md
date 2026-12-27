@@ -102,6 +102,11 @@ very differently. The owner chose model Γ: a workspace for the staff, the learn
   An institution's word wins over its kind's in every space of that institution. The frame and the space's pages use the
   terms; the screens built before this ADR keep their own words until they are next changed (phase 4's screens use terms
   from the start).
+  Each term's row has an ⓘ (owner's ask 2026-12-27): what the term is, then two worked examples a private tutor knows — maths
+  support for a school pupil, and a language for an adult as a hobby (`inst.admin.terms.about.<term>`, `.maths`, `.hobby`;
+  the many share the one's words). A unit is a part of the institution's structure (ADR 075), so its general word is
+  "Μονάδα" in Greek and "Подразделение" in Russian, never a word for a chapter of a subject; `{programmeWord}` is the
+  programme's word.
 - **The mascot** (choice B) is the same everywhere, with its name, the button to ask it and its moments. Its work
   functions in a workspace (drafts, reminders, what may be missed) are the plan's agent work (L2-AGT), not this change.
   On a phone it never covers what the person types: on a space's pages it shows its face alone, smaller (its name stays

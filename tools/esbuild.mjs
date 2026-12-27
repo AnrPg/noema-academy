@@ -228,8 +228,8 @@ export const ENTRIES = [
     // steps of the pedagogy, outcomes and coverage, Claude's draft beside the plan, predictions, the policy and "Why this?"),
     // opened together when a teacher plans (UI-3); 86.5 KB built since the phase-3 review round 1 (S3-01 the publish
     // question and the review first, S3-02 unsaved phases kept, S3-03 exercises by name and their picker, S3-07 Take all,
-    // S3-10 the template's preview, S3-15 minutes checked; 76.9 before, budget 80); admin, 72: Edit Ontology terms, the
-    // institution's own words (docs/adr/073); school, 92: 88.9 KB built with phase 4's review round 2 (S3-R2-01 the
+    // S3-10 the template's preview, S3-15 minutes checked; 76.9 before, budget 80); admin, 76: each term's ⓘ on Edit Ontology terms
+    // with its two worked examples (72.8 KB built; 72 before: Edit Ontology terms, the institution's own words, docs/adr/073); school, 92: 88.9 KB built with phase 4's review round 2 (S3-R2-01 the
     // calendar's table that stacks, S3-R2-04 a failed shared read not kept, S3-R2-07 the team's address); 88 before: phase 4's six setup screens (UI-4: structure with its tree and
     // roles, the calendar's table and month/week preview, branding's three steps, rooms with the week, the free-room search
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; every
@@ -263,7 +263,7 @@ export const ENTRIES = [
           : area === 'course'
             ? 96
             : area === 'admin'
-              ? 72
+              ? 76
               : area === 'school'
                 ? 92
                 : area === 'exam'
