@@ -17,6 +17,7 @@ import type { Role } from '../../../contracts/tenancy.ts';
 import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
 
 const OFFICE: readonly Role[] = ['owner', 'admin', 'staff'];
+/** a transcript shows grades: the managers preview and issue it, the office's staff do not (docs/adr/102, 101 §Grades) */
 const MANAGERS: readonly Role[] = ['owner', 'admin'];
 const LEARNER: readonly Role[] = ['learner'];
 

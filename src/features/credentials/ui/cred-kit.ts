@@ -15,7 +15,7 @@ import type {
 import { qrEncode } from '../domain/vc/qr.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { P5Screen } from './p5-kit.ts';
+import { P5Screen } from '../../../ui/screens/inst/p5-kit.ts';
 
 export type Micro = CredListMicroOutput['micros'][number];
 export type Candidate = NonNullable<CredListMicroOutput['candidates']>[number];

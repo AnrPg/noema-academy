@@ -10,83 +10,17 @@
          violation (WCAG 2.2 AA);
      2 · the words of the platforms page, the steps, the class list and the pick in en, el, ru, de, fr: no key shown.
    Usage: node tests/inst_phase5_lms.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
-const path = require('path'),
-  fs = require('fs');
+const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
-const { AxeBuilder } = require('@axe-core/playwright');
 const { appUrl } = require('./serve');
 const { openInst, wait } = require('./inst_harness');
+const { gate } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const g = gate();
+const { ok, axe, fits, go, until, text, noKeys, view, shot } = g;
 const SHOTS = process.env.SHOTS || '';
-let fails = 0,
-  n = 0;
-const ok = (c, m) => {
-  n++;
-  console.log((c ? '  ✅ ' : '  ❌ ') + m);
-  if (!c) fails++;
-};
-
-async function axe(page, what) {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await wait(600);
-  const res = await new AxeBuilder({ page }).include('main').withTags(TAGS).analyze();
-  const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
-  for (const v of bad)
-    console.log(
-      `     ${v.id} (${v.impact}): ${v.nodes
-        .slice(0, 3)
-        .map(x => x.target.join(' '))
-        .join(' | ')} — ${v.help}`,
-    );
-  ok(!bad.length, `${what}: axe finds no serious or critical violation`);
-}
-const noSideways = page =>
-  page.evaluate(() => {
-    const w = document.documentElement.clientWidth;
-    if (document.documentElement.scrollWidth > w + 1) return false;
-    return [
-      ...document.querySelectorAll(
-        'noema-inst-area .ia-outlet select, noema-inst-area .ia-outlet input, noema-inst-area .ia-outlet button, noema-inst-area .ia-outlet code',
-      ),
-    ].every(e => e.getBoundingClientRect().right <= w + 1);
-  });
-let width = 320;
-const shot = async (page, name) => {
-  if (SHOTS) {
-    fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, `${width}-${name}.png`), fullPage: true });
-  }
-};
-const go = async (page, hash, sel) => {
-  await page.evaluate(h => {
-    location.hash = h;
-  }, hash);
-  return page.waitForSelector(sel, { timeout: 20000 }).then(
-    () => true,
-    () => false,
-  );
-};
-const until = (page, f, arg) =>
-  page.waitForFunction(f, arg, { timeout: 15000 }).then(
-    () => true,
-    () => false,
-  );
-const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(/\s+/g, ' '));
-/** the screen fits at this width and passes axe; its picture */
-async function fits(page, what, name) {
-  ok(await noSideways(page), `${what}: nothing scrolls sideways`);
-  await axe(page, what);
-  await shot(page, name);
-}
-const noKeys = async (page, what) => {
-  const t = await text(page);
-  const keys = t.match(/inst\.(lms|lti)\.[a-zA-Z.]+/g);
-  ok(!keys, `${what}: no key shown${keys ? ' — ' + keys.slice(0, 3).join(', ') : ''}`);
-};
-
 (async () => {
   const url = await appUrl(ROOT);
   const F = await import(pathToFileURL(path.join(SRC, 'composition/inst-fake.ts')).href);
@@ -95,7 +29,7 @@ const noKeys = async (page, what) => {
   const sized = w => browser.newContext({ viewport: { width: w, height: w > 600 ? 900 : 720 }, deviceScaleFactor: SHOTS ? 2 : 1 });
 
   for (const w of [320, 1280]) {
-    width = w;
+    g.width = w;
     const fake = F.fakeInstitutions();
     const demo = await F.seedDemoSchool(fake);
     const lms = await L.seedDemoLms(fake, demo);
@@ -118,6 +52,7 @@ const noKeys = async (page, what) => {
       await fits(page, 'the platforms', 'lms-home');
 
       ok(await go(page, '#/inst/lms/connect', 'noema-inst-lms-connect .lm-steps'), 'connect: the steps');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation while connecting (review 1 S2-04)');
       await fits(page, 'connect, step 1', 'lms-connect-1');
       await page.click('noema-inst-lms-connect [data-kind="moodle"]');
       ok(
@@ -151,9 +86,16 @@ const noKeys = async (page, what) => {
         await until(page, () => /is connected/.test(document.querySelector('noema-inst-lms-connect')?.textContent || '')),
         'saved: Moodle is connected, with what comes next',
       );
+      // back to "Paste back", a field fixed: Save again, and the server keeps the change (review 1 S2-14)
+      await page.click('noema-inst-lms-connect .lm-steps [data-step="paste"]');
+      await page.fill('noema-inst-lms-connect #lm-f-deploymentIds', '7, 8, 9');
+      await page.click('noema-inst-lms-connect .lm-steps [data-step="save"]');
+      ok(await until(page, () => !!document.querySelector('noema-inst-lms-connect .lm-save')), 'a change after saving: Save again');
+      await page.click('noema-inst-lms-connect .lm-save');
+      ok(await until(page, () => /is connected/.test(document.querySelector('noema-inst-lms-connect')?.textContent || '')), 'saved again');
       const list = await fake.client(P.owner).integListLtiPlatforms({ tenantId: T });
       const made = list.platforms.find(p => p.issuer === 'https://moodle.uni.test');
-      ok(!!made && made.deploymentIds.join() === '7,8' && made.clientId === 'abc123', 'the server keeps it, with its two deployments');
+      ok(!!made && made.deploymentIds.join() === '7,8,9' && made.clientId === 'abc123', 'the server keeps it, with its three deployments');
       ok(
         (await go(page, '#/inst/lms', 'noema-inst-lms-home [data-platform]')) &&
           (await until(page, () => document.querySelectorAll('noema-inst-lms-home [data-platform]').length === 2)),
@@ -174,9 +116,25 @@ const noKeys = async (page, what) => {
       const cl = 'noema-inst-lms-classlist';
       await page.evaluate(() => localStorage.removeItem('noema-inst:view:lms.classlist'));
       ok(await go(page, `#/inst/lms/class/${demo.classId}`, `${cl} .lm-apply`), 'the class list: compare first');
+      ok(await g.railIs(page, 'inst:classes'), 'the rail shows Classes on the class list (review 1 S2-04)');
       ok(/2 join/.test(await text(page, cl)) && /1 leaves/.test(await text(page, cl)), 'two join, one leaves (gone from the course)');
       ok(/Dan Kostas/.test(await text(page, cl)), 'each by the name the teacher may see');
       await fits(page, 'the class list, compare', 'lms-classlist-compare');
+      // review 1 S2-13: people (C) tells those added here (they stay) from those who left the platform (they leave)
+      await page.click(`${cl} [data-view="people"]`);
+      ok(await until(page, s => !!document.querySelector(s), `${cl} .lm-src-left`), 'people: a group of those who left Moodle');
+      ok(
+        (await page.$$(`${cl} .lm-src-left li`)).length === 1 && (await page.$$(`${cl} .lm-src-here li`)).length === 2,
+        'one left Moodle (leaves at the next sync), two added here (stay)',
+      );
+      ok(
+        /1 left Moodle/.test(await text(page, `${cl} .lm-src-left h2`)) && /2 added here/.test(await text(page, `${cl} .lm-src-here h2`)),
+        'each group says so',
+      );
+      ok(!!(await page.$(`${cl} .lm-sync-now`)), 'Sync now at the top of people');
+      await fits(page, 'the class list, people before a sync', 'lms-classlist-people-before');
+      await page.click(`${cl} [data-view="compare"]`);
+      await page.waitForSelector(`${cl} .lm-apply`, { timeout: 10000 });
       await page.click(`${cl} .lm-apply`);
       ok(await until(page, s => /Everyone matches/.test(document.querySelector(s)?.textContent || ''), cl), 'Apply: everyone matches now');
       const space = await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId });
@@ -186,7 +144,12 @@ const noKeys = async (page, what) => {
       );
       await page.click(`${cl} [data-view="auto"]`);
       await page.waitForSelector(`${cl} #lm-auto`, { timeout: 5000 });
-      ok((await page.$$(`${cl} .lm-log li`)).length === 3, 'automatic: the log, the sync just applied first');
+      const at = await page.$$eval(`${cl} .lm-log li`, l => l.map(e => Date.parse(e.dataset.at)));
+      ok(at.length === 3, 'automatic: the log of three syncs');
+      ok(
+        at.every(Number.isFinite) && at.every((x, i) => i === 0 || at[i - 1] >= x),
+        'newest first: the sync just applied at the top (review 1 S2-09)',
+      );
       await page.click(`${cl} #lm-auto`);
       ok(
         await until(page, s => document.querySelector(s)?.checked === true, `${cl} #lm-auto`),
@@ -200,9 +163,11 @@ const noKeys = async (page, what) => {
       await page.click(`${cl} [data-view="people"]`);
       ok(await until(page, s => !!document.querySelector(s), `${cl} .lm-src-both`), 'people: grouped by where they come from');
       ok(
-        !!(await page.$(`${cl} .lm-src-noema`)) && !!(await page.$(`${cl} .lm-src-lms`)),
-        'in Noema only, and on the platform not yet in Noema',
+        !!(await page.$(`${cl} .lm-src-here`)) && !(await page.$(`${cl} .lm-src-left`)) && !!(await page.$(`${cl} .lm-src-lms`)),
+        'after the sync: added here stay, no one left; on the platform not yet in Noema',
       );
+      await page.click(`${cl} .lm-sync-now`);
+      ok(await until(page, () => /0 joined, 0 left/.test(document.body.textContent || '')), 'Sync now: the list applied (nothing new)');
       await fits(page, 'the class list, people', 'lms-classlist-people');
       ok(
         (await go(page, '#/inst', 'noema-inst-home')) && (await go(page, `#/inst/lms/class/${demo.classId}`, `${cl} .lm-src-both`)),
@@ -211,17 +176,42 @@ const noKeys = async (page, what) => {
 
       ok(
         await go(page, `#/inst/grades/class/${demo.classId}`, '.lm-marks .lm-resend'),
-        'the gradebook: grades back to Moodle, Send again for the refused one',
+        'the gradebook: grades back to Moodle, Send again for the refused ones of a column',
       );
+      // each cell its own mark, in the column of the work the platform keeps (review 1 S2-05)
       ok(
-        !!(await page.$('[data-learner] [data-mark="sent"]')) &&
-          !!(await page.$('[data-learner] [data-mark="failed"]')) &&
-          !!(await page.$('[data-learner] [data-mark="waiting"]')),
-        'marks beside the learners: sent, waiting, refused',
+        !!(await page.$('[data-learner] td[data-lti] [data-mark="sent"]')) &&
+          !!(await page.$('[data-learner] td[data-lti] [data-mark="failed"]')) &&
+          !!(await page.$('[data-learner] td[data-lti] [data-mark="waiting"]')),
+        'marks in the cells of the work’s column: sent, waiting, refused',
       );
+      ok(/Fractions → Moodle/.test(await text(page, 'thead')), 'the column named: the work → Moodle');
+      ok(!(await page.$('td:not([data-lti]) [data-mark]')), 'no mark beside the final grade');
       await fits(page, 'the gradebook with its marks', 'lms-gradebook-marks');
-      await page.click('.lm-marks .lm-resend');
-      ok(await until(page, () => !document.querySelector('.lm-marks .lm-resend')), 'Send again: the refused grade waits again');
+      const failedRow = await page.$eval(
+        '[data-learner] td[data-lti] [data-mark="failed"]',
+        e => e.closest('[data-learner]').dataset.learner,
+      );
+      await page.click(`[data-learner="${failedRow}"] .lm-failed summary`);
+      ok(
+        await until(
+          page,
+          s => /Moodle answered 422/.test(document.querySelector(s)?.textContent || ''),
+          `[data-learner="${failedRow}"] .lm-answer`,
+        ),
+        'a refused one opens to the platform’s answer',
+      );
+      await fits(page, 'a refused grade opened', 'lms-gradebook-refused');
+      await page.click(`[data-learner="${failedRow}"] .lm-resend-one`);
+      ok(
+        await until(page, s => !!document.querySelector(s), `[data-learner="${failedRow}"] td[data-lti] [data-mark="waiting"]`),
+        'Send again for that learner: their grade waits again',
+      );
+      const st = await fake.client(P.teacher).integLtiClassStatus({ tenantId: T, classId: demo.classId });
+      ok(
+        st.scores.filter(x => x.status === 'failed').every(x => x.learnerId !== failedRow),
+        'the server: that learner’s grade queued',
+      );
       await ctx.close();
     }
 
@@ -251,7 +241,22 @@ const noKeys = async (page, what) => {
       ok((await page.evaluate(() => window.__adopted)) === 'RT-secret', 'the handed-over session is adopted');
       ok(!(await page.evaluate(() => location.href)).includes('RT-secret'), 'the tokens left the address');
       ok(/Back to the course/.test(await text(page, 'noema-inst-lms-launch')), 'Back to the course');
+      // review 1 S2-12: the learner's own title, and what the platform shared (name, e-mail, role)
+      const welcome = await text(page, 'noema-inst-lms-launch .lm-welcome');
+      ok(/Welcome to your course in Noema/.test(welcome), 'the learner’s welcome title: ' + welcome.slice(0, 60));
+      ok(
+        /What Moodle shared with Noema/.test(welcome) &&
+          welcome.includes(L.DEMO_LMS.newcomerName) &&
+          /gia\.nikolaou@/.test(welcome) &&
+          /Learner/.test(welcome),
+        'the welcome says what Moodle shared: name, e-mail, role',
+      );
       await fits(page, 'the welcome', 'lms-launch-welcome');
+      // the platform opened Noema in a window of its own (not in its frame): Start carries where it came from
+      ok(
+        /[?&]from=https%3A%2F%2Fmoodle\./.test((await page.getAttribute('noema-inst-lms-launch .lm-start', 'href')) || ''),
+        'Start carries the platform’s return address',
+      );
       await page.click('noema-inst-lms-launch .lm-start');
       ok(
         await page.waitForSelector('noema-inst-class-space', { timeout: 20000 }).then(
@@ -260,6 +265,34 @@ const noKeys = async (page, what) => {
         ),
         'Start opens the class',
       );
+      ok(
+        await until(
+          page,
+          s => /From Moodle · grades go back there/.test(document.querySelector(s)?.textContent || ''),
+          'noema-inst-area .ia-origin',
+        ),
+        'the class says where the tab came from (the owner’s C)',
+      );
+      const ico = await page.$eval('noema-inst-area .ia-origin svg', e => e.getBoundingClientRect().height).catch(() => 999);
+      ok(ico <= 24, `the line's icon is a small line icon (${Math.round(ico)} px high)`);
+      const back = await page.$('noema-inst-area .ia-origin a');
+      ok(
+        back &&
+          /Back to Moodle/.test(await back.textContent()) &&
+          (await back.getAttribute('href')) === L.DEMO_LMS.issuer + '/course/view.php?id=101',
+        'Back to Moodle leads to the course',
+      );
+      // for the session: another screen of the tab keeps the line; an address that is not https is never taken
+      await go(page, '#/inst', 'noema-inst-area .ia-outlet');
+      ok(!!(await page.$('noema-inst-area .ia-origin')), 'the line stays on the tab’s other screens');
+      await fits(page, 'the origin line', 'lms-origin');
+      await ctx.close();
+    }
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+      await go(page, '#/inst?from=' + encodeURIComponent('javascript:alert(1)'), 'noema-inst-area .ia-outlet');
+      ok(!(await page.$('noema-inst-area .ia-origin')), 'an address that is not https is never shown');
       await ctx.close();
     }
 
@@ -290,7 +323,7 @@ const noKeys = async (page, what) => {
 
   console.log('— 2 · five languages');
   {
-    width = 320;
+    g.width = 320;
     const fake = F.fakeInstitutions();
     const demo = await F.seedDemoSchool(fake);
     await L.seedDemoLms(fake, demo);
@@ -306,6 +339,14 @@ const noKeys = async (page, what) => {
       await page.click('noema-inst-lms-connect .lm-steps [data-step="paste"]');
       await wait(300);
       await noKeys(page, `${lang}: connect, paste`);
+      // review 1 S2-18: a field is named in the interface's language; in another than English, Canvas's own English name beside it
+      const label = await text(page, 'noema-inst-lms-connect label[for="lm-f-issuer"]');
+      const own = await page.$('noema-inst-lms-connect .lm-own [lang="en"]');
+      ok(
+        lang === 'en' ? /canvas\.instructure\.com/.test(label) && !own : !/instructure/.test(label) && !!own,
+        `${lang}: the issuer's field named “${label}”${own ? ' with Canvas’s own name' : ''}`,
+      );
+      await fits(page, `${lang}: connect, paste`, `lms-connect-paste-${lang}`);
       ok(await go(page, `#/inst/lms/class/${demo.classId}`, 'noema-inst-lms-classlist .ia-views'), `${lang}: the class list`);
       await wait(600);
       await noKeys(page, `${lang}: the class list`);
@@ -315,8 +356,7 @@ const noKeys = async (page, what) => {
   }
 
   await browser.close();
-  console.log(`\n${n - fails}/${n} passed`);
-  process.exit(fails ? 1 : 0);
+  g.end();
 })().catch(e => {
   console.error(e);
   process.exit(1);

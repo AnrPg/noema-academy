@@ -138,9 +138,10 @@ export async function seedDemoLms(fake: FakeInstitutions, demo: DemoSchool): Pro
         lineItemsUrl: course + '/lineitems',
         agsScopes: [LTI.scope.lineItem, LTI.scope.score],
         rosterSync: false,
+        // newest first, as the store keeps it (roster.ts, docs/adr/103)
         rosterLog: [
-          { at: now - 26 * H, trigger: 'manual', joined: 5, left: 0, same: 1, waiting: 3, error: null },
           { at: now - 3 * H, trigger: 'launch', joined: 0, left: 0, same: 6, waiting: 2, error: null },
+          { at: now - 26 * H, trigger: 'manual', joined: 5, left: 0, same: 1, waiting: 3, error: null },
         ],
         createdAt: now - 48 * H,
         updatedAt: now - 3 * H,
@@ -200,6 +201,7 @@ export async function seedDemoLms(fake: FakeInstitutions, demo: DemoSchool): Pro
     { user_id: 'u-new-2', roles: [LEARNER], status: 'Active' },
   ];
   const facts = (person: string, role: 'teacher' | 'learner', pick: boolean): LaunchFacts => ({
+    // what the platform shares about the newcomer (name and e-mail claims); the teacher's platform shares nothing
     issuer: base,
     clientId: DEMO_LMS.clientId,
     messageType: pick ? 'LtiDeepLinkingRequest' : 'LtiResourceLinkRequest',
@@ -207,8 +209,8 @@ export async function seedDemoLms(fake: FakeInstitutions, demo: DemoSchool): Pro
     sub: subOf(person),
     role,
     roles: [role === 'teacher' ? INSTRUCTOR : LEARNER],
-    name: null,
-    email: null,
+    name: person === DEMO_LMS.newcomer ? DEMO_LMS.newcomerName : null,
+    email: person === DEMO_LMS.newcomer ? 'gia.nikolaou@students.uni.example' : null,
     locale: null,
     context: { id: DEMO_LMS.contextId, title: 'Maths B (Moodle)' },
     resourceLinkId: pick ? null : 'rl-1',

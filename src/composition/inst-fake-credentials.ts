@@ -188,18 +188,7 @@ export async function seedDemoCredentials(fake: FakeInstitutions, uni: DemoUnive
   });
   const revoked = wrong.credentials[0]?.id ?? '';
   await owner.credRevoke({ tenantId, credentialId: revoked, reason: 'issued_in_error', note: 'Wrong course' });
-  // the year's two terms, for a quality-assurance pack (on the root of the university's tree)
-  const tree = await owner.orgGetTree({ tenantId });
-  const cal = await owner.orgDefineCalendar({
-    tenantId,
-    unitId: tree.rootId ?? '',
-    revision: 0,
-    schoolDays: [1, 2, 3, 4, 5],
-    periods: [
-      { kind: 'term', name: 'Autumn 2026', startsOn: '2026-09-01', endsOn: '2027-01-31' },
-      { kind: 'term', name: 'Spring 2027', startsOn: '2027-02-15', endsOn: '2027-06-30' },
-    ],
-  });
-  const terms = cal.periods.filter(x => x.kind === 'term').map(x => x.id);
+  // the year's two terms (the university's calendar), for a quality-assurance pack
+  const terms = [uni.terms.autumn, uni.terms.spring];
   return { bscRule: bsc.id, certProgramme: cert.id, micro: micro.id, credential: issued.credentials[0]?.id ?? '', revoked, terms };
 }

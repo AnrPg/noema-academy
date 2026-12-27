@@ -512,13 +512,13 @@
   "@inst.lms.launch.openTab": {
     "description": "Button: open in a new tab"
   },
-  "inst.lms.launch.welcomeLearner": "Welcome to Noema",
+  "inst.lms.launch.welcomeLearner": "Welcome to your course in Noema",
   "@inst.lms.launch.welcomeLearner": {
-    "description": "Welcome heading for a learner"
+    "description": "The title of the welcome a learner sees the first time they open Noema from a course of their learning platform (LTI)."
   },
-  "inst.lms.launch.welcomeTeacher": "Welcome to Noema",
+  "inst.lms.launch.welcomeTeacher": "Your class is ready in Noema",
   "@inst.lms.launch.welcomeTeacher": {
-    "description": "Welcome heading for a teacher"
+    "description": "The title of the welcome a teacher sees the first time they open Noema from a course of their learning platform (LTI)."
   },
   "inst.lms.launch.point.work": "Your work for this course is here.",
   "@inst.lms.launch.point.work": {
@@ -631,10 +631,6 @@
   "inst.lms.role.learner": "Learner",
   "@inst.lms.role.learner": {
     "description": "Role pill"
-  },
-  "inst.lms.views.label": "View",
-  "@inst.lms.views.label": {
-    "description": "Label of the view switch"
   },
   "inst.lms.roster.title": "Class list from the LMS",
   "@inst.lms.roster.title": {
@@ -752,10 +748,6 @@
   "@inst.lms.roster.source.both": {
     "description": "Group: on both lists"
   },
-  "inst.lms.roster.source.noema": "{n, plural, one {# in Noema only} other {# in Noema only}}",
-  "@inst.lms.roster.source.noema": {
-    "description": "Group: only in the Noema class"
-  },
   "inst.lms.roster.source.lms": "{n, plural, one {# in {lms}, not in Noema yet} other {# in {lms}, not in Noema yet}}",
   "@inst.lms.roster.source.lms": {
     "description": "Group: on the platform, not yet in Noema"
@@ -763,10 +755,6 @@
   "inst.lms.roster.sourceTip.both": "On the course’s list in {lms} and in this class.",
   "@inst.lms.roster.sourceTip.both": {
     "description": "ⓘ both"
-  },
-  "inst.lms.roster.sourceTip.noema": "In this class but not on the course’s list in {lms}. People added in Noema stay; people who came from {lms} leave when the list is applied.",
-  "@inst.lms.roster.sourceTip.noema": {
-    "description": "ⓘ Noema only"
   },
   "inst.lms.roster.sourceTip.lms": "Their names stay in {lms}: they join the class the first time they open Noema from the course.",
   "@inst.lms.roster.sourceTip.lms": {
@@ -808,9 +796,9 @@
   "@inst.lms.marks.tip.waiting": {
     "description": "Title of a waiting mark"
   },
-  "inst.lms.marks.tip.failed": "{lms} refused them: send them again below.",
+  "inst.lms.marks.tip.failed": "{lms} refused it: tap to see why and send it again.",
   "@inst.lms.marks.tip.failed": {
-    "description": "Title of a refused mark"
+    "description": "Tooltip of a refused mark"
   },
   "inst.lms.marks.none": "No grade sent yet",
   "@inst.lms.marks.none": {
@@ -827,5 +815,89 @@
   "inst.lms.marks.noColumns": "No piece of work sends grades to {lms} yet. A teacher picks “Send the grade” when adding work from {lms}.",
   "@inst.lms.marks.noColumns": {
     "description": "No line items in this class"
+  },
+  "inst.lms.marks.column": "{work} → {lms}",
+  "@inst.lms.marks.column": {
+    "description": "Gradebook column header (and its label on a phone card): a piece of work whose grades go to the learning platform. {work} its name, {lms} the platform (Moodle…)"
+  },
+  "inst.lms.marks.score": "{grade} / {max}",
+  "@inst.lms.marks.score": {
+    "description": "A learner's grade sent to the platform, in its column: {grade} out of {max}"
+  },
+  "inst.lms.marks.cell.sent": "Sent",
+  "@inst.lms.marks.cell.sent": {
+    "description": "Mark in a gradebook cell: the grade is in the platform's gradebook"
+  },
+  "inst.lms.marks.cell.waiting": "Waiting",
+  "@inst.lms.marks.cell.waiting": {
+    "description": "Mark in a gradebook cell: the grade will be sent soon"
+  },
+  "inst.lms.marks.cell.failed": "Refused",
+  "@inst.lms.marks.cell.failed": {
+    "description": "Mark in a gradebook cell: the platform refused the grade (a button: opens why)"
+  },
+  "inst.lms.marks.answer": "{lms} answered {status}: {said}",
+  "@inst.lms.marks.answer": {
+    "description": "Under a refused grade: what the platform answered. {lms} the platform, {status} the HTTP status number, {said} its message"
+  },
+  "inst.lms.marks.answerNone": "{lms} could not be reached: {said}",
+  "@inst.lms.marks.answerNone": {
+    "description": "Under a refused grade, when the platform could not be reached: {said} what went wrong"
+  },
+  "inst.lms.marks.error.refused": "it refused the grade",
+  "@inst.lms.marks.error.refused": {
+    "description": "The platform refused the grade (its own reason not given)"
+  },
+  "inst.lms.marks.error.none": "no reason given",
+  "@inst.lms.marks.error.none": {
+    "description": "The platform gave no reason"
+  },
+  "inst.lms.marks.unread": "Couldn’t read the grades sent to the learning platform.",
+  "@inst.lms.marks.unread": {
+    "description": "In the gradebook, when the grades sent to the learning platform could not be read (an outage)"
+  },
+  "inst.lms.launch.shared": "What {lms} shared with Noema",
+  "@inst.lms.launch.shared": {
+    "description": "Above what the learning platform shared about the person at sign-in (name, e-mail, role), on the first-launch welcome. {lms} is the platform, e.g. Moodle."
+  },
+  "inst.lms.launch.sharedTip": "Only what {lms} sent when you signed in. Noema keeps it with your account.",
+  "@inst.lms.launch.sharedTip": {
+    "description": "Tooltip next to 'What {lms} shared with Noema' on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.name": "Name",
+  "@inst.lms.launch.fact.name": {
+    "description": "Label: the name the learning platform shared, on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.email": "E-mail",
+  "@inst.lms.launch.fact.email": {
+    "description": "Label: the e-mail the learning platform shared, on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.role": "Role",
+  "@inst.lms.launch.fact.role": {
+    "description": "Label: the role the learning platform gave the person in the course, on the first-launch welcome."
+  },
+  "inst.lms.roster.source.here": "{n, plural, one {# added here} other {# added here}}",
+  "@inst.lms.roster.source.here": {
+    "description": "Class list, view 'People with their source': heading of the group of people added in Noema itself (not from the learning platform). {n} people."
+  },
+  "inst.lms.roster.source.left": "{n, plural, one {# left {lms}} other {# left {lms}}}",
+  "@inst.lms.roster.source.left": {
+    "description": "Class list, view 'People with their source': heading of the group of people who came from the learning platform and have left its course. {n} people, {lms} the platform."
+  },
+  "inst.lms.roster.sourceTip.here": "Added in Noema, not on the course’s list in {lms}. They stay when the list syncs.",
+  "@inst.lms.roster.sourceTip.here": {
+    "description": "Tooltip of the 'added here' group of the class list."
+  },
+  "inst.lms.roster.sourceTip.left": "They came from {lms} and are no longer on its course. They leave the class at the next sync.",
+  "@inst.lms.roster.sourceTip.left": {
+    "description": "Tooltip of the 'left {lms}' group of the class list."
+  },
+  "inst.lms.roster.syncNow": "Sync now",
+  "@inst.lms.roster.syncNow": {
+    "description": "Button at the top of the class list's 'People with their source' view: apply the learning platform's list now."
+  },
+  "inst.lms.roster.syncNowTip": "Takes the course’s list from {lms} now: new people join, people who left {lms} leave.",
+  "@inst.lms.roster.syncNowTip": {
+    "description": "Tooltip of 'Sync now' on the class list."
   }
 }

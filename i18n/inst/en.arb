@@ -672,10 +672,6 @@
   "@inst.space.group.label": {
     "description": "The name of the menu that chooses a group of Organisation's pages (Setup, People, Academic): heard by a screen reader."
   },
-  "inst.space.group.academic": "Academic",
-  "@inst.space.group.academic": {
-    "description": "A group of Organisation's pages: programmes, the course catalogue, registration and learning outcomes."
-  },
   "inst.area.prog": "Programmes and registration",
   "@inst.area.prog": {
     "description": "Name of the area of degree programmes, the course catalogue and course registration (a university)."
@@ -695,5 +691,29 @@
   "inst.area.qa": "Quality assurance",
   "@inst.area.qa": {
     "description": "Name of the area of quality-assurance exports and their templates (a university)."
+  },
+  "inst.space.group.programmes": "Programmes & registration",
+  "@inst.space.group.programmes": {
+    "description": "A group of the Organisation section's sub-tabs: programmes, the course catalogue, the registration window and registrations."
+  },
+  "inst.space.group.graduation": "Graduation & credentials",
+  "@inst.space.group.graduation": {
+    "description": "A group of the Organisation section's sub-tabs: graduation rules, transcripts, credentials and quality assurance."
+  },
+  "inst.space.group.marks": "Grades",
+  "@inst.space.group.marks": {
+    "description": "A group of a learner's Grades sub-tabs: their grades and what is due."
+  },
+  "inst.space.group.registration": "Registration",
+  "@inst.space.group.registration": {
+    "description": "A group of a learner's Grades sub-tabs: the course catalogue and registering for courses."
+  },
+  "inst.space.group.degree": "My degree",
+  "@inst.space.group.degree": {
+    "description": "A group of a learner's Grades sub-tabs: their programme, degree audit, what-if, transcript and credentials."
+  },
+  "inst.views": "Views",
+  "@inst.views": {
+    "description": "The accessible name of the row of buttons that switch a page between its views (list, week, board…)."
   }
 }

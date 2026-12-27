@@ -9,7 +9,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { CredPublicVerifyInput, CredPublicVerifyOutput, NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instTip } from '../../../ui/screens/inst/kit.ts';
-import { fileBase64 } from './p5-kit.ts';
+import { fileBase64 } from '../../../ui/screens/inst/p5-kit.ts';
 import { CredScreen } from './cred-kit.ts';
 
 type Answer = CredPublicVerifyOutput;

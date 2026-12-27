@@ -92,7 +92,7 @@ export class ProgProgramme extends ProgScreen {
     return html`${groups.map(
       g =>
         html`<section class="pg-group" data-group=${g.key}>
-          <h3 class="ia-row">${g.title}${g.note ? html`<span class="ia-muted">${g.note}</span>` : nothing}</h3>
+          <h2 class="ia-row">${g.title}${g.note ? html`<span class="ia-muted">${g.note}</span>` : nothing}</h2>
           <ul class="ia-list">
             ${g.items
               .sort((a, b) => (a.semester ?? 99) - (b.semester ?? 99) || a.course.code.localeCompare(b.course.code))
@@ -115,9 +115,9 @@ export class ProgProgramme extends ProgScreen {
         const items = list.filter(e => (e.semester ?? 0) === s);
         const sum = items.reduce((n, e) => n + e.course.ects, 0);
         return html`<section class="pg-col" data-semester=${s}>
-          <h3 class="ia-row">
+          <h2 class="ia-row">
             <span>${s ? this.p('semester', { n: s }) : this.p('semester.any')}</span><span class="ia-muted">${this.ects(sum)}</span>
-          </h3>
+          </h2>
           ${items.map(e => this.courseButton(cat, e.course, html`<span>${this.p('kind.' + e.kind)}</span>`))}
         </section>`;
       })}

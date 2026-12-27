@@ -206,6 +206,10 @@ export function createHost(core: HostCore) {
   const PAGES: Record<string, PageFn> = {};
   /** the pages of the open subject an area registers (the study area's: src/composition/study-area.ts) */
   const SUBJECT_PAGES = new Set<string>();
+  /** the pages for anyone (registerPage's `open`) */
+  const OPEN_PAGES = new Set<string>();
+  /** the pages that do not ask the first-time questions (open ones, and those registered with firstRun false) */
+  const QUIET_PAGES = new Set<string>();
   /** a page of the open subject: drawn once its engine is there, in the subject's language, under its top bar */
   const isSubjectPage = (k: string): boolean => ENGINE_ROUTES.has(k) || SUBJECT_PAGES.has(k);
   let mounted = false;
@@ -232,11 +236,23 @@ export function createHost(core: HostCore) {
     }
   }
   /** an area's page: drawn for the addresses #/<key>/… (subject: a page of the open subject) */
-  function registerPage(key: string, fn: PageFn, o: { subject?: boolean } = {}): void {
+  /**
+   * an area's page: drawn for the addresses #/<key>/… (subject: a page of the open subject; open: a page for anyone, such
+   * as the public check of a credential a QR code leads to — no tabs, no buttons of the top bar, no tutor and no
+   * first-time questions, only the app's name above the page: docs/adr/103, review 1 S2-01; firstRun false: a page outside
+   * My learning, such as a space of an institution, where the first-time questions about My learning wait)
+   */
+  function registerPage(key: string, fn: PageFn, o: { subject?: boolean; open?: boolean; firstRun?: boolean } = {}): void {
     PAGES[key] = fn;
     if (o.subject) SUBJECT_PAGES.add(key);
     else SUBJECT_PAGES.delete(key);
+    if (o.open) OPEN_PAGES.add(key);
+    else OPEN_PAGES.delete(key);
+    if (o.open || o.firstRun === false) QUIET_PAGES.add(key);
+    else QUIET_PAGES.delete(key);
   }
+  /** does the page of this address ask a new person the first-time questions (not a page for anyone, nor outside My learning)? */
+  const asksFirstRun = (hash: string): boolean => !QUIET_PAGES.has(placeOf(hash).page);
 
   /* ---------- the frame ---------- */
   let peopleWaiting = 0;
@@ -341,7 +357,7 @@ export function createHost(core: HostCore) {
     // on phones every page's ⋮ starts with "Report a problem" (from 760 px wide it is the side bar's button; src/features/reports/ui/report.css):
     // only drawn on a phone, so a wide screen has no hidden ⋮; crossing 760 px draws the bar again (phoneMq below)
     const own = !!c.menu && (typeof c.menu === 'function' || c.menu.length > 0);
-    const report = !!community() && phoneMq().matches;
+    const report = !!community() && phoneMq().matches && !model.open;
     const items = (): readonly MenuEntry[] => {
       const base = typeof c.menu === 'function' ? c.menu() : (c.menu ?? []);
       if (!report) return base;
@@ -535,6 +551,7 @@ export function createHost(core: HostCore) {
       drawTabs();
     }
     const { page: k, args } = placeOf(location.hash);
+    if (model.open !== OPEN_PAGES.has(k)) setModel({ open: OPEN_PAGES.has(k) });
     // <html lang>: the subject's language on its own pages (its text), the menus' language everywhere else
     const docLang = (l: string): void => {
       if (document.documentElement.lang !== l) document.documentElement.lang = l;
@@ -900,6 +917,7 @@ export function createHost(core: HostCore) {
     page,
     screen,
     registerPage,
+    asksFirstRun,
     registerTab,
     registerSpaces,
     /** does the person have a space of an institution (docs/adr/073)? */

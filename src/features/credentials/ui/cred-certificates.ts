@@ -11,7 +11,7 @@ import { TRANSCRIPT_LANGUAGES, type TranscriptLanguage } from '../../../contract
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { saveFile } from './p5-kit.ts';
+import { saveFile } from '../../../ui/screens/inst/p5-kit.ts';
 import {
   CredScreen,
   loadCredCatalogue,

@@ -2,7 +2,7 @@
    browser over noema-api in memory (tests/inst_harness.js; src/composition/inst-fake-university.ts: the BSc in Physics,
    eleven courses with their prerequisites and parts, the term's sections with timetables and seats, the window open,
    four learners — one with courses passed, one waiting for a full section).
-     1 · at 320 and at 1280 px: the programmes (Organisation › Academic) and one programme as an outline, a semester board
+     1 · at 320 and at 1280 px: the programmes (Organisation › Programmes & registration) and one programme as an outline, a semester board
          and a table, a course over the page with what it needs upstream and what it opens downstream; the catalogue as a
          searchable list with filters, groups and sorting, a week of sections and by year and kind; the registration
          window as one form (saved) and as sentences; the CASE 1.1 import side by side (what changes) and in three steps
@@ -12,90 +12,17 @@
          (WCAG 2.2 AA);
      2 · the words of the catalogue, the window, the registrations and registering in en, el, ru, de, fr: no key shown.
    Usage: node tests/inst_phase5_prog.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
-const path = require('path'),
-  fs = require('fs');
+const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
-const { AxeBuilder } = require('@axe-core/playwright');
 const { appUrl } = require('./serve');
-const { openInst, wait } = require('./inst_harness');
+const { openInst, pickTenant, wait } = require('./inst_harness');
+const { gate } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const g = gate();
+const { ok, axe, fits, go, until, text, noKeys, view, shot } = g;
 const SHOTS = process.env.SHOTS || '';
-let fails = 0,
-  n = 0;
-const ok = (c, m) => {
-  n++;
-  console.log((c ? '  ✅ ' : '  ❌ ') + m);
-  if (!c) fails++;
-};
-
-async function axe(page, what, include = 'main') {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await wait(600);
-  const res = await new AxeBuilder({ page }).include(include).withTags(TAGS).analyze();
-  const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
-  for (const v of bad)
-    console.log(
-      `     ${v.id} (${v.impact}): ${v.nodes
-        .slice(0, 3)
-        .map(x => x.target.join(' '))
-        .join(' | ')} — ${v.help}`,
-    );
-  ok(!bad.length, `${what}: axe finds no serious or critical violation`);
-}
-const noSideways = page =>
-  page.evaluate(() => {
-    const w = document.documentElement.clientWidth;
-    if (document.documentElement.scrollWidth > w + 1) return false;
-    return [
-      ...document.querySelectorAll(
-        'noema-inst-area .ia-outlet select, noema-inst-area .ia-outlet input, noema-inst-area .ia-outlet button, noema-inst-area .ia-outlet textarea',
-      ),
-    ]
-      .filter(e => e.getClientRects().length)
-      .every(e => e.getBoundingClientRect().right <= w + 1);
-  });
-let width = 320;
-const shot = async (page, name) => {
-  if (SHOTS) {
-    fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, `${width}-${name}.png`), fullPage: true });
-  }
-};
-const go = async (page, hash, sel) => {
-  await page.evaluate(h => {
-    location.hash = h;
-  }, hash);
-  return page.waitForSelector(sel, { timeout: 20000 }).then(
-    () => true,
-    () => false,
-  );
-};
-const until = (page, f, arg) =>
-  page.waitForFunction(f, arg, { timeout: 15000 }).then(
-    () => true,
-    () => false,
-  );
-const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(/\s+/g, ' '));
-async function fits(page, what, name) {
-  ok(await noSideways(page), `${what}: nothing scrolls sideways`);
-  await axe(page, what);
-  await shot(page, name);
-}
-const noKeys = async (page, what) => {
-  const t = await text(page);
-  const keys = t.match(/inst\.(prog|enrol)\.[a-zA-Z.]+/g);
-  ok(!keys, `${what}: no key shown${keys ? ' — ' + keys.slice(0, 3).join(', ') : ''}`);
-};
-const view = async (page, el, key, sel) => {
-  await page.click(`${el} .ia-views [data-view="${key}"]`);
-  return page.waitForSelector(`${el} ${sel}`, { timeout: 8000 }).then(
-    () => true,
-    () => false,
-  );
-};
 const count = (page, sel) => page.$$eval(sel, l => l.length);
 
 (async () => {
@@ -110,7 +37,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
     });
 
   for (const w of [320, 1280]) {
-    width = w;
+    g.width = w;
     const fake = F.fakeInstitutions();
     const uni = await U.seedDemoUniversity(fake);
     const T = uni.tenantId;
@@ -124,8 +51,9 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fresh(page);
       ok(await go(page, '#/inst/prog', 'noema-inst-prog-programmes [data-programme="BSC-PHY"]'), 'the programmes: the BSc in Physics');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds it',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Programmes & registration',
+        'Organisation › Programmes & registration holds it',
       );
       await fits(page, 'the programmes', 'prog-programmes');
 
@@ -138,9 +66,13 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
         ),
         'the programme: an outline by default',
       );
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a programme (review 1 S2-04)');
       ok(/At least 10 ECTS from this group/.test(await text(page, pe)), 'the electives’ group with the credits it asks for');
       await fits(page, 'the programme, outline', 'prog-programme-outline');
+      const levels = async () => page.$$eval(`${pe} .pg-view :is(h2, h3, h4)`, l => [...new Set(l.map(h => h.tagName))].join());
+      ok((await levels()) === 'H2', 'the outline’s groups are h2 under the h1 (review 1 S2-18)');
       ok(await view(page, pe, 'board', '.pg-board [data-semester]'), 'the semester board');
+      ok((await levels()) === 'H2', 'the board’s columns are h2');
       await fits(page, 'the programme, semester board', 'prog-programme-board');
       ok(await view(page, pe, 'table', '.pg-table tr[data-course]'), 'the table');
       await fits(page, 'the programme, table', 'prog-programme-table');
@@ -174,7 +106,10 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const ce = 'noema-inst-prog-catalogue';
       ok(await go(page, '#/inst/prog/catalogue', `${ce} [data-course]`), 'the catalogue: a searchable list');
       const all = await count(page, `${ce} [data-course]`);
-      ok(all === 11, `every course listed (${all})`);
+      ok(
+        all === 10 && !(await page.$(`${ce} [data-course="CHEM100"]`)),
+        `every course listed but the retired one (${all}; review 1 S2-18)`,
+      );
       await page.fill(`${ce} #pg-q`, 'mat');
       ok(
         await until(page, s => document.querySelectorAll(s).length === 3, `${ce} [data-course]`),
@@ -194,7 +129,13 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(noProject > 0 && noProject < all, `courses without a project (${noProject})`);
       await page.selectOption(`${ce} #pg-comp`, '');
       await page.selectOption(`${ce} #pg-group`, 'dept');
-      ok((await count(page, `${ce} .pg-group`)) >= 3, 'grouped by department');
+      const depts = await page.$$eval(`${ce} .pg-group > h2`, l =>
+        l
+          .map(h => h.textContent.trim())
+          .sort()
+          .join(),
+      );
+      ok(depts === 'Mathematics,Physics', `grouped by department, by name (${depts}; Chemistry's one course is retired)`);
       await page.selectOption(`${ce} #pg-sort`, 'ects');
       await fits(page, 'the catalogue, list', 'prog-catalogue-list');
       ok(await view(page, ce, 'week', '.pg-week [data-day]'), 'a week of sections');
@@ -209,26 +150,48 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await page.waitForSelector(`${we} #pg-pct`, { timeout: 5000 });
       await page.fill(`${we} #pg-pct`, '50');
       await fits(page, 'the window, form', 'prog-window-form');
-      await page.click(`${we} .ia-actions button`);
-      ok(
-        await until(page, () => /saved/.test(document.querySelector('noema-toast, .toast, [role="status"]')?.textContent || '') || true),
-        'saved',
-      );
+      await page.click(`${we} .pg-save`);
+      ok(await until(page, () => /Registration window saved/.test(document.body.textContent || '')), 'saved: the message says so');
       const eff = async () => (await fake.client(F.DEMO.owner).enrolGetRegistrationSettings({ tenantId: T })).effective;
+      ok((await eff()).policy === 'overbook_percent' && (await eff()).overbookPercent === 50, 'the server keeps “take more”, 50 %');
       ok(
-        await until(page, () => new Promise(r => setTimeout(() => r(true), 400))).then(async () => {
-          const e = await eff();
-          return JSON.stringify(e).includes('overbook_percent');
-        }),
-        'the server keeps the policy “take more”',
+        await until(page, s => /for Spring 2027/.test(document.querySelector(s)?.textContent || ''), we),
+        'the term the window registers for, named',
       );
+      // the days out of order: refused before anything is sent (review 1 S2-15)
+      const before = JSON.stringify((await eff()).window);
+      await page.fill(`${we} #pg-closes`, '2027-01-01');
+      await page.dispatchEvent(`${we} #pg-closes`, 'change');
+      await page.click(`${we} .pg-save`);
+      ok(await until(page, s => /in order/.test(document.querySelector(s)?.textContent || ''), `${we} .ia-err`), 'days out of order: said');
+      ok(JSON.stringify((await eff()).window) === before, 'and nothing sent');
+      await page.fill(`${we} #pg-closes`, '2027-02-11');
+      await page.dispatchEvent(`${we} #pg-closes`, 'change');
       ok(await view(page, we, 'sentences', '.pg-sentence #pg-s-opens'), 'rules as sentences, the fields inside');
+      // an exception for a section, added and taken away there (review 1 S2-15)
+      await page.click(`${we} .pg-ex-add`);
+      await page.waitForSelector(`${we} #pg-ex-for`, { timeout: 5000 });
+      await page.selectOption(`${we} #pg-ex-for`, uni.sections.PHY390);
+      await page.selectOption(`${we} #pg-ex-key`, 'enrolment.capacity_policy');
+      await page.selectOption(`${we} #pg-ex-policy`, 'hard');
+      await page.click(`${we} .pg-ex-save`);
+      ok(
+        await until(page, s => !!document.querySelector(s), `${we} [data-exception="${uni.sections.PHY390}"]`),
+        'an exception added for a section',
+      );
+      ok(/PHY390 · A \(Spring 2027\): when a section is full, no one else gets in\./.test(await text(page, we)), 'as one sentence');
       await fits(page, 'the window, sentences', 'prog-window-sentences');
+      await page.click(`${we} [data-exception="${uni.sections.PHY390}"] .pg-ex-clear`);
+      ok(
+        await until(page, s => !document.querySelector(s), `${we} [data-exception="${uni.sections.PHY390}"]`),
+        'Use the general rule: the exception goes',
+      );
 
       // CASE 1.1: a first version kept, the next one read and compared
       await fake.client(F.DEMO.owner).planImportCaseFramework({ tenantId: T, package: U.caseDemoPackage('2026') });
       const oe = 'noema-inst-prog-outcomes';
       ok(await go(page, '#/inst/prog/outcomes', `${oe} #pg-case-text`), 'the CASE import');
+      await fits(page, 'the CASE import, before anything is read (the file field)', 'prog-case-start');
       await page.fill(`${oe} #pg-case-text`, JSON.stringify(U.caseDemoPackage('2027')));
       await page.click(`${oe} button:has-text("Show what changes")`);
       ok(
@@ -268,8 +231,66 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fits(page, 'registrations, problems', 'prog-regs-problems');
       ok(await view(page, re, 'queue', '[data-request]'), 'the requests queue');
       await fits(page, 'registrations, queue', 'prog-regs-queue');
-      await page.click(`${re} [data-request] button:has-text("Decline")`);
+      // Decline asks why first, in the office's own words (review 1 S2-10)
+      await page.click(`${re} [data-request] .pg-decline`);
+      ok(await until(page, s => !!document.querySelector(s), `${re} .pg-decline-form textarea`), 'Decline asks why first');
+      ok(!!(await page.$(`${re} [data-request]`)), 'nothing declined yet');
+      await page.fill(`${re} .pg-decline-form textarea`, 'Linear Algebra is full this term; try the autumn.');
+      await page.click(`${re} .pg-decline-go`);
       ok(await until(page, s => !document.querySelector(s), `${re} [data-request]`), 'declined: the queue is empty');
+      const declined = (await fake.client(U.DEMO_UNI.registrar).enrolListApplications({ tenantId: T })).applications.find(
+        a => a.applicantId === dan && a.status === 'declined',
+      );
+      ok(declined?.reason === 'Linear Algebra is full this term; try the autumn.', 'the server keeps the office’s own reason');
+      // two terms: the one registered for by default, the one that ended a click away (review 1 S2-02)
+      await page.click(`${re} [data-view="fill"]`);
+      ok(/Registrations · Spring 2027/.test(await text(page, `${re} h1`)), 'the heading names the term registered for');
+      await page.selectOption(`${re} #pg-term`, uni.terms.autumn);
+      ok(await until(page, s => /Autumn 2026/.test(document.querySelector(s)?.textContent || ''), `${re} h1`), 'another term: Autumn 2026');
+      ok(await until(page, s => document.querySelectorAll(s).length === 3, `${re} [data-fill]`), 'only its three sections');
+      ok((await page.evaluate(() => location.hash)).includes(`term=${uni.terms.autumn}`), 'the address keeps the term');
+      const ce = 'noema-inst-prog-catalogue';
+      ok(await go(page, '#/inst/prog/catalogue', `${ce} [data-course]`), 'the catalogue');
+      ok(/Spring 2027/.test(await text(page, `${ce} h1`)), 'the catalogue’s term: Spring 2027');
+      await page.click(`${ce} .pg-filters summary`);
+      await page.click(`${ce} [data-chip="offered"]`);
+      ok(await until(page, s => document.querySelectorAll(s).length === 7, `${ce} [data-course]`), 'offered in Spring 2027: seven courses');
+      await page.selectOption(`${ce} #pg-term`, uni.terms.autumn);
+      ok(
+        await until(
+          page,
+          s =>
+            [...document.querySelectorAll(s)]
+              .map(e => e.dataset.course)
+              .sort()
+              .join() === 'MAT101,PHY101,PHY390',
+          `${ce} [data-course]`,
+        ),
+        'offered in Autumn 2026: its three courses only',
+      );
+      await ctx.close();
+    }
+
+    // review 1 S2-16: a teacher's course catalogue under Teaching, no Organisation that would hold it alone
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: F.DEMO.teacher, hash: '#/inst' });
+      await pickTenant(page, 'Demo University');
+      ok(await go(page, '#/inst/prog/catalogue', 'noema-inst-prog-catalogue h1'), 'the teacher opens the catalogue');
+      ok(await g.railIs(page, 'inst:teaching'), 'the catalogue sits under Teaching');
+      ok(!(await page.$('.ns-tabs .ns-tab[data-tab="inst:org"]')), 'no Organisation for the teacher');
+      ok(!!(await page.$('noema-inst-area .ia-sub a[data-screen="prog.catalogue"]')), 'a sub-tab of Teaching');
+      await ctx.close();
+    }
+
+    // review 1 S2-20: with the unit tree refused, the catalogue offers no grouping by department it could not name
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: ana, hash: '#/inst' });
+      await ctx.route(/\/org\/get-tree/, r => r.abort());
+      ok(await go(page, '#/inst/prog/catalogue', 'noema-inst-prog-catalogue [data-course]'), 'the catalogue without the unit tree');
+      const options = await page.$$eval('noema-inst-prog-catalogue #pg-group option', l => l.map(o => o.value));
+      ok(!options.includes('dept') && options.includes('kind'), 'no “Group by department”: ' + options.join());
       await ctx.close();
     }
 
@@ -278,15 +299,40 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: ana, hash: '#/inst' });
       await fresh(page);
+      // review 1 S2-17: the Grades overview holds the classes Ana learns in now, by their titles, and reads nothing refused
+      const refused = [];
+      page.on('response', r => {
+        if (r.status() >= 400 && /api\.inst\.test/.test(r.url())) refused.push(r.status() + ' ' + r.url().split('?')[0]);
+      });
+      ok(await go(page, '#/inst/grades', 'noema-inst-grades-dashboard .gr-own'), 'the Grades overview: my classes');
+      const own = await text(page, 'noema-inst-grades-dashboard .gr-own');
+      ok(/PHY201/.test(own) && !/A class/.test(own), 'each class by its title, none as “A class”');
+      ok(refused.length === 0, 'no read refused: ' + refused.join(', '));
       const pe = 'noema-inst-prog-mine';
       ok(await go(page, '#/inst/prog/mine', `${pe} .pg-meter`), 'my programme: what I earned');
       ok(/ECTS earned/.test(await text(page, pe)), 'the credits so far');
       ok((await count(page, `${pe} [data-standing="passed"]`)) >= 2, 'the courses passed marked');
       await fits(page, 'my programme', 'prog-mine');
+      // review 1 S2-16: a learner's Grades in three groups, a few sub-tabs each (eight wrapped to four rows on a phone)
+      ok(await g.railIs(page, 'inst:grades'), 'my programme sits under Grades');
+      ok((await page.$eval('noema-inst-area #ia-subgroup', x => x.value).catch(() => '')) === 'degree', 'in the group My degree');
+      const groups = await page.$$eval('noema-inst-area #ia-subgroup option', l => l.map(o => o.value));
+      ok(groups.join() === 'marks,registration,degree', 'Grades · Registration · My degree: ' + groups.join());
+      ok((await count(page, 'noema-inst-area .ia-sub li')) <= 4, 'four sub-tabs at most in a group');
 
       const ge = 'noema-inst-prog-register';
       ok(await go(page, '#/inst/prog/register', `${ge} [data-add]`), 'registering: the sections open');
+      ok(
+        (await page.$eval('noema-inst-area #ia-subgroup', x => x.value).catch(() => '')) === 'registration' &&
+          (await count(page, 'noema-inst-area .ia-sub li')) === 2,
+        'registering: the group Registration, with the catalogue',
+      );
       ok(!!(await page.$(`${ge} [data-registered="PHY201"]`)), 'my course this term listed (PHY201)');
+      ok(/Spring 2027/.test(await text(page, `${ge} h1`)), 'the term registered for, named');
+      ok(
+        !(await page.$$eval(`${ge} [data-add]`, (l, a) => l.some(e => a.includes(e.dataset.add)), Object.values(uni.autumn))),
+        'no section of the term that ended can be added',
+      );
       await page.click(`${ge} [data-add="${uni.sections.MAT201}"]`);
       await page.click(`${ge} [data-add="${uni.sections.MAT310}"]`);
       ok(
@@ -307,6 +353,45 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const regs = await fake.client(U.DEMO_UNI.registrar).enrolListRegistrations({ tenantId: T });
       const mine = regs.learners.find(l => l.personId === ana);
       ok(!!mine && mine.sections.some(x => x.classId === uni.sections.MAT201), 'the server: Ana is in Linear Algebra');
+      // two sections fine alone but too many together (the term's limit lowered to 20 ECTS): the basket says so, and
+      // Register sends the first and keeps the second with its reason (review 1 S2-11)
+      const office = fake.client(U.DEMO_UNI.registrar);
+      const bsc = (await office.enrolListProgrammes({ tenantId: T })).programmes.find(x => x.code === 'BSC-PHY');
+      await office.enrolDefineProgramme({
+        tenantId: T,
+        programmeId: bsc.id,
+        revision: bsc.revision,
+        code: bsc.code,
+        name: bsc.name,
+        ects: bsc.ects,
+        maxTermEcts: 20,
+        courses: bsc.courses,
+        groups: bsc.groups,
+        ...(bsc.unitId ? { unitId: bsc.unitId } : {}),
+      });
+      await page.click(`${ge} [data-add="${uni.sections.PHY102}"]`);
+      await page.click(`${ge} [data-add="${uni.sections.PHY390}"]`);
+      ok(
+        await until(
+          page,
+          ([a, b]) => !!document.querySelector(a + ' [data-outcome="enrol"]') && !!document.querySelector(b + ' [data-outcome="enrol"]'),
+          [`${ge} [data-basket="${uni.sections.PHY102}"]`, `${ge} [data-basket="${uni.sections.PHY390}"]`],
+        ),
+        'each alone may be taken',
+      );
+      ok(!!(await page.$(`${ge} .pg-basket [data-over="true"]`)), 'together over the limit: the basket says how much');
+      await page.click(`${ge} .pg-basket .ia-actions button.pg-register`);
+      ok(await until(page, s => !!document.querySelector(s), `${ge} [data-registered="PHY102"]`), 'the first registered');
+      ok(
+        await until(page, s => !!document.querySelector(s), `${ge} [data-basket="${uni.sections.PHY390}"] [data-outcome="refuse"]`),
+        'the second checked again and kept in the basket, refused',
+      );
+      // Drop asks first, and says whether the place is lost (review 1 S2-10)
+      await page.click(`${ge} [data-registered="PHY102"] .pg-drop`);
+      ok(await until(page, s => !!document.querySelector(s), `${ge} .pg-drop-confirm`), 'Drop asks first');
+      ok(/Drop PHY102 · Waves and Optics\?/.test(await text(page, `${ge} .pg-drop-confirm`)), 'naming the course');
+      await page.click(`${ge} .pg-drop-go`);
+      ok(await until(page, s => !document.querySelector(s), `${ge} [data-registered="PHY102"]`), 'dropped');
       ok(await view(page, ge, 'week', '.pg-week [data-day]'), 'build your week');
       await fits(page, 'registering, week', 'prog-register-week');
       ok(await view(page, ge, 'guided', '.pg-steps'), 'guided steps');
@@ -336,7 +421,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
 
   console.log('— 2 · five languages');
   {
-    width = 320;
+    g.width = 320;
     const fake = F.fakeInstitutions();
     await U.seedDemoUniversity(fake);
     for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
@@ -347,22 +432,47 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await noKeys(page, `${lang}: the catalogue`);
       ok(await go(page, '#/inst/prog/window', 'noema-inst-prog-window #pg-opens'), `${lang}: the window`);
       await noKeys(page, `${lang}: the window`);
+      if (lang === 'de') {
+        await page.click('noema-inst-prog-window .ia-views [data-view="sentences"]');
+        await page.waitForSelector('noema-inst-prog-window #pg-s-drop', { timeout: 8000 });
+        const tail = await page.$eval('noema-inst-prog-window #pg-s-drop', e => {
+          let t = '';
+          for (let n = e.nextSibling; n; n = n.nextSibling) t += n.textContent;
+          return t.replace(/\s+/g, ' ');
+        });
+        ok(/abmelden\./.test(tail), 'de: the verb after the date field (“… bis zum [date] von einem Kurs abmelden.”)');
+        await noKeys(page, `${lang}: the window as sentences`);
+        await page.click('noema-inst-prog-window .ia-views [data-view="form"]');
+      }
       ok(await go(page, '#/inst/prog/registrations', 'noema-inst-prog-registrations [data-fill]'), `${lang}: registrations`);
       await noKeys(page, `${lang}: registrations`);
+      for (const v of ['problems', 'queue']) {
+        await page.click(`noema-inst-prog-registrations .ia-views [data-view="${v}"]`);
+        await wait(400);
+        await noKeys(page, `${lang}: registrations, ${v}`);
+      }
+      ok(await go(page, '#/inst/prog', 'noema-inst-prog-programmes [data-programme]'), `${lang}: the programmes`);
+      await noKeys(page, `${lang}: the programmes`);
+      await page.click('noema-inst-prog-programmes [data-programme="BSC-PHY"]');
+      ok(await g.seen(page, 'noema-inst-prog-programme [data-group]'), `${lang}: a programme`);
+      await noKeys(page, `${lang}: a programme`);
+      ok((await g.overflow(page)).ok, `${lang}: a programme fits at 320 px`);
       if (lang !== 'en') await wait(800).then(() => shot(page, `prog-regs-${lang}`));
       await ctx.close();
       const ctx2 = await sized(320);
       const learner = await openInst(ctx2, url, { fake, person: F.DEMO.learners[0], hash: '#/inst', lang });
       ok(await go(learner, '#/inst/prog/register', 'noema-inst-prog-register [data-add]'), `${lang}: registering`);
       await noKeys(learner, `${lang}: registering`);
+      ok((await g.overflow(learner)).ok, `${lang}: registering fits at 320 px`);
+      ok(await go(learner, '#/inst/prog/mine', 'noema-inst-prog-mine .pg-meter'), `${lang}: my programme`);
+      await noKeys(learner, `${lang}: my programme`);
       if (lang !== 'en') await wait(800).then(() => shot(learner, `prog-register-${lang}`));
       await ctx2.close();
     }
   }
 
   await browser.close();
-  console.log(`\n${n - fails}/${n} passed`);
-  process.exit(fails ? 1 : 0);
+  g.end();
 })().catch(e => {
   console.error(e);
   process.exit(1);

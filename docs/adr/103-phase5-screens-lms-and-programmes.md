@@ -65,6 +65,8 @@
   - **A launch says** `firstTime` (the person's first time in the course's class: the welcome) and `presentation`
     (window or iframe). A deep-linked item may ask to open in a new tab (`newTab`): the content item carries the Deep
     Linking `window` property and `custom.noema_open=window`; otherwise the platform's `document_target` decides.
+    It also says what the platform shared at sign-in (`shared`: its name and e-mail claims, when sent), which the
+    welcome lists with the role (review 1 S2-12).
 - Migration `065_phase5_screens.sql` (provisional number, before 090): `inst.courses.components`,
   `inst.programmes.groups`, `inst.section_offerings`, `inst.lti_contexts.roster_sync` and `roster_log`,
   `inst.lti_roster_due` (a worker function, WORKER_FUNCTIONS).
@@ -73,15 +75,20 @@
 
 - **Where they sit** (the owner's "Where it sits"): the staff's new pages are inside Organisation, whose sub-tabs come in
   groups — phase 4's picker of Setup and People (src/ui/screens/inst/spaces.ts, `SectionDef.groups`, `groupOf`), to
-  which phase 5 adds the learning platforms (in Setup, by their area) and a third group, Academic (the programmes and
-  registration pages, by their area): a group names its screens by id and may name whole areas, a screen joins the
-  first group naming its id, else its area, else the first group. Existing sub-tabs keep their order inside their
-  group. A learner finds their degree, registering and the catalogue under
-  Grades (Grades · To do · Course catalogue · Register for courses · My programme). A class linked to a platform has
-  "Class list from the LMS" in its menu (teachers and managers).
+  which phase 5 adds the learning platforms (in Setup, by their area) and two groups for the academic pages (review 1
+  S2-16: one Academic group held 12 sub-tabs): Programmes & registration (the area `prog`) and Graduation & credentials
+  (`grad`, `cred`, `qa`). A group names its screens by id and may name whole areas, a screen joins the first group
+  naming its id, else its area, else the first group. Existing sub-tabs keep their order inside their group. A section
+  may lend a screen to people without some roles (`SectionDef.lent`, `sectionOf` with the person's roles): a teacher
+  who is not owner, admin or staff finds the course catalogue under Teaching, so no Organisation holds it alone. A
+  learner finds their degree, registering and the catalogue under Grades, in three groups of sub-tabs (review 1 S2-16:
+  eight sub-tabs wrapped to four rows on a phone): Grades (Grades · To do), Registration (Course catalogue · Register
+  for courses) and My degree (My programme, the degree audit, what if, the transcript). A class linked to a platform
+  has "Class list from the LMS" in its menu (teachers and managers).
 - **Views**: a page with several of the owner's options shows them as toggles (`instViews`); the chosen letter is the
   default, the last view picked is kept on the device per page (`keptView` / `keepView`, localStorage
-  `noema-inst:view:<screen>`).
+  `noema-inst:view:<screen>`). The screens of `prog`, `lms`, `grad`, `cred` and `qa` extend one base for it,
+  `InstViewsScreen` in src/ui/screens/inst/kit.ts (review 1 S2-19), its switch named by `inst.views`.
 - **Two areas, two lazy pieces**: `lms` (build/inst-lms.js, src/features/integrations/ui) and `prog`
   (build/inst-prog.js, src/features/enrolment/ui: its entries in prog-inst.ts, its elements in prog-elements.ts,
   beside phase 4's `enrol` in inst.ts and inst-elements.ts), each 64 KB of budget in tools/esbuild.mjs; their entries (paths,
@@ -90,24 +97,38 @@
   red when one needs a look; connecting one is four steps in the platform's own words (Moodle, Canvas, Blackboard,
   Brightspace or another LTI 1.3), any step at any time, the usual addresses filled from the issuer, the missing fields
   named at Save; a class's list compares then applies, follows the platform by itself with its log, or lists the
-  people with where each comes from; the gradebook marks each grade sent, waiting or refused beside the final grade,
-  with Send again.
+  people with where each comes from, with Sync now — in both, added here (they stay), left the platform (they leave at
+  the next sync: the dry run names them), on the platform not yet in Noema (review 1 S2-13); the gradebook marks each
+  grade in the cells of the work's column for the platform — sent, waiting, or refused with the platform's answer and
+  Send again for that learner (review 1 S2-05).
 - **`#/lti`** (src/composition/inst-door.ts): the launch hands over a session in the address; the page adopts it
   (`CloudServer.adoptSession`, a refresh-token grant), takes the tokens out of the address at once
   (`history.replaceState`), remembers the tenant and opens `#/inst/lms/launch`: the welcome the first time, a card to
   open Noema in a new tab when the teacher asked for a window and Noema runs in a frame, and a teacher's pick with a
-  preview before Add, which posts the signed answer to the platform's form.
+  preview before Add, which posts the signed answer to the platform's form. When Noema stands in its own tab (that
+  new tab, or a window the platform opened), the address it goes to carries the platform's return address (`?from=`,
+  https only; a new tab shares no storage with the platform's frame), and the tab keeps it for its session: one line
+  above each screen, "From Moodle · grades go back there · Back to Moodle" (the owner's C, review 1 S2-12).
 - **Programmes**: outline (the default), semester board and table; a course opens over the page (`noema-dialog`) with
   its facts, its sections and what it needs upstream and opens downstream, each node opening that course. The
   catalogue: a searchable list (default), a week of sections and by year and kind, with grouping (semester, kind,
   department, the learner's standing), sorting (code, title, ECTS, semester, free places) and filters (the learner's
   standing: passed, taking now, on the waitlist, not passed, not taken; compulsory, elective, outside the programme;
   offered, free places, can take it, retired, other departments; has or hasn't a part such as a project or an exam).
-  The window: one form (default) and the rules as sentences with the fields inside; exceptions per programme or
-  section as sentences. Registering: a basket whose every section is checked by `enrol.check_eligibility` (the rule's
-  words from i18n/inst-enrol, the course's code and the section's title as `{courseWord}` / `{classWord}`), only what
-  the checks allow is sent; build your week; guided steps. The office: fill per section (default), students with
-  problems (over the limit, waiting, no course, a clash), the requests queue (offer, decline, offer the free places).
+  A retired course shows with its filter, or when it is part of the learner's record; with the unit tree unread, no
+  grouping by department (review 1 S2-18, S2-20). The catalogue, registering and the office's registrations are of
+  one term (review 1 S2-02): the term in the address (`?term=`), else the one the open window registers for, else the
+  current one, else the next; the heading names it and a picker changes it; a section of another term is never
+  offered. The window: one form (default) and the rules as whole sentences with the fields inside (review 1 S2-06),
+  naming the term it registers for; the days are checked in order before anything is sent, each part saved is one
+  command with its own key and a part that failed is named (review 1 S2-15); exceptions per programme or section as
+  sentences, added and cleared there. Registering: a basket whose every section is checked by
+  `enrol.check_eligibility` (the rule's words from i18n/inst-enrol, the course's code and the section's title as
+  `{courseWord}` / `{classWord}`), only what the checks allow is sent, and the rest checked again after each one
+  registered; the credits over the programme's limit are flagged; Drop asks first (review 1 S2-10, S2-11); build your
+  week; guided steps. The office: fill per section (default), students with
+  problems (over the limit, waiting, no course, a clash), the requests queue (offer, decline with the office's reason,
+  written there and sent to the learner; offer the free places).
   The CASE 1.1 import: side by side (default) and three steps.
 - **Demo data for the gates**: src/composition/inst-fake-lms.ts (a fake Moodle: token, memberships, a line item, scores,
   launches) and src/composition/inst-fake-university.ts (the BSc in Physics); tests/inst_phase5_lms.js and
@@ -116,16 +137,17 @@
 ### The second part (2026-12-27): graduation and transcripts, certificates and credentials, quality assurance
 
 UI-5's second part follows the first's patterns (views as toggles with the chosen letter as default, kept per page;
-Organisation's Academic group for the office; a learner's pages under Grades), with the owner's choices in the sections
+Organisation's academic groups for the office; a learner's pages under Grades), with the owner's choices in the sections
 "Graduation & transcripts", "Certificates & credentials" and "Quality assurance" of the same CHOICES.md, every note.
 
 - **Three areas, three lazy pieces**: `grad` (build/inst-grad.js), `cred` (build/inst-cred.js), both in
   src/features/credentials/ui, and `qa` (build/inst-qa.js, src/features/analytics/ui); their entries in grad-inst.ts,
   cred-inst.ts and qa-inst.ts, their elements in grad-elements.ts, cred-elements.ts and qa-elements.ts. Organisation ›
-  Academic names the areas `prog`, `grad`, `cred` and `qa`. `grad` and `qa` are 64 KB of budget each; `cred` is 80 KB
+  Graduation & credentials names the areas `grad`, `cred` and `qa` (Programmes & registration names `prog`). `grad` and `qa` are 64 KB of budget each; `cred` is 80 KB
   (it carries the QR encoder the PDF prints with, the certificate's likeness and the public check), measured at 70.3 KB.
-  What the three share is src/features/credentials/ui/p5-kit.ts (`P5Screen`: the area's words by prefix, words per
-  tenant kind, a refusal's own words, numbers and dates, the views; one sheet under `.ia-p5`).
+  What the three share is src/ui/screens/inst/p5-kit.ts (`P5Screen`, on `InstViewsScreen`: the area's words by
+  prefix, words per tenant kind, a refusal's own words, numbers and dates; one sheet under `.ia-p5`), beside the inst
+  kit so that no feature's screens import another feature's (review 1 S2-19).
 - **Graduation and transcripts** (a university): the rules as nested blocks (default) and as a table with their
   versions; the degree audit as progress per requirement (default) and as a map; what if as change and compare
   (default) and as scenarios; the office's transcripts as preview and sign (default) and as a batch whose rows open the
@@ -138,7 +160,9 @@ Organisation's Academic group for the office; a learner's pages under Grades), w
   PDF and digital together (the wallet's offer at once); the credentials issued, read by learner or by
   micro-credential; one credential's page, where it is revoked with a reason (the holder is always told).
 - **Outside an institution, drawn by the root** (src/composition/inst-root.ts `page`, src/composition/inst-door.ts):
-  the public check `#/check/<code>` (signed out: the answer first, and check any credential by its code or file) and
+  the public check `#/check/<code>` (signed out: the answer first, and check any credential by its code or file; a page
+  for anyone, review 1 S2-01: the frame shows the app's name alone — no tabs, buttons, report or tutor — and the
+  first-time questions wait until the person leaves it, `registerPage(…, { open })`, `asksFirstRun`) and
   the learner's credentials for life `#/credentials`, reached from My learning (Progress shows a link when the
   institutions switch is on and the person is signed in). Inside an institution a learner's credential is
   `grades/credentials/<id>`, the address a notification links to. The check page exists only with the institutions

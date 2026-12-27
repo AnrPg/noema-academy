@@ -15,13 +15,12 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
 const { appUrl } = require('./serve');
-const { openInst } = require('./inst_harness');
+const { openInst, routeInst } = require('./inst_harness');
 const { gate, wait } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const g = gate();
 const { ok } = g;
-const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -48,8 +47,9 @@ const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
       const le = 'noema-inst-cred-micros';
       ok(await g.go(page, '#/inst/cred', `${le} .cr-micro[data-micro="${demo.micro}"]`), 'the micro-credentials');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds them',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Graduation & credentials',
+        'Organisation › Graduation & credentials holds them',
       );
       ok(/1 waiting/.test(await g.text(page, le)), 'Electromagnetism essentials: one waits for review');
       await g.fits(page, 'the micro-credentials', 'cred-micros');
@@ -83,6 +83,7 @@ const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
       // awarding: automatic with review
       const ae = 'noema-inst-cred-award';
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}/award`, `${ae} .cr-held [data-award]`), 'awarding: Ana waits for review');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a nested page (review 1 S2-04)');
       ok((await page.$eval(`${ae} .cr-auto-switch`, b => b.getAttribute('aria-checked'))) === 'true', 'award automatically: on');
       await g.fits(page, 'awarding, automatic with review', 'cred-award-review');
       await page.click(`${ae} .cr-held .cr-confirm-one`);
@@ -180,6 +181,37 @@ const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
       await g.fits(page, 'the check, any credential', 'cred-check-any');
       await ctx.close();
     }
+
+    // a first-time visitor who scans the QR code: a fresh browser, no account set up, no first-time questions answered —
+    // the answer first, with the app's name alone above it (review 1 S2-01)
+    {
+      const ctx = await sized(w);
+      await routeInst(ctx, { fake });
+      const page = await ctx.newPage();
+      await page.goto(`${url}#/check/${demo.revoked}`);
+      ok(await g.seen(page, 'noema-cred-check .ck-verdict[data-status="revoked"]', 30000), 'a fresh visitor: the verdict');
+      await wait(1500); // the first-time questions would come by now
+      const seen = await page.evaluate(() => {
+        const shown = sel => [...document.querySelectorAll(sel)].some(e => e.getClientRects().length > 0);
+        return {
+          dialog: shown('noema-onboarding, [role="dialog"], dialog[open], noema-dialog[open]'),
+          tabs: shown('.ns-tabs .ns-tab'),
+          tutor: shown('#ns-fab, .ns-brand'),
+          buttons: shown('#ns-find, #bellbtn, #ns-topme, .ns-railme'),
+          name: shown('.ns-openname'),
+        };
+      });
+      ok(!seen.dialog, 'no dialog over the answer');
+      ok(!seen.tabs && !seen.tutor && !seen.buttons, 'no tabs, no tutor, no buttons of the app');
+      ok(seen.name, 'the app’s name above it');
+      await g.fits(page, 'the check, a fresh visitor', 'cred-check-fresh');
+      // going into the app afterwards asks the first-time questions there
+      await page.evaluate(() => {
+        location.hash = '#/';
+      });
+      ok(await g.seen(page, 'noema-onboarding .ns-onb', 15000), 'the first-time questions wait for the app itself');
+      await ctx.close();
+    }
   }
 
   console.log('— 2 · five languages');
@@ -192,17 +224,17 @@ const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
       const ctx = await sized(320);
       const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst', lang });
       ok(await g.go(page, '#/inst/cred', 'noema-inst-cred-micros .cr-micro'), `${lang}: the micro-credentials`);
-      await g.noKeys(page, `${lang}: the micro-credentials`, KEYS);
+      await g.noKeys(page, `${lang}: the micro-credentials`);
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}`, 'noema-inst-cred-micro .cm-outcomes'), `${lang}: a definition`);
-      await g.noKeys(page, `${lang}: a definition`, KEYS);
+      await g.noKeys(page, `${lang}: a definition`);
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}/award`, 'noema-inst-cred-award .cr-held'), `${lang}: awarding`);
-      await g.noKeys(page, `${lang}: awarding`, KEYS);
+      await g.noKeys(page, `${lang}: awarding`);
       ok(await g.go(page, '#/inst/cred/certificates', 'noema-inst-cred-certificates .p5-cert'), `${lang}: certificates`);
-      await g.noKeys(page, `${lang}: certificates`, KEYS);
+      await g.noKeys(page, `${lang}: certificates`);
       ok(await g.go(page, `#/inst/cred/credential/${demo.revoked}`, 'noema-inst-cred-credential .p5-facts'), `${lang}: a credential`);
-      await g.noKeys(page, `${lang}: a credential`, KEYS);
+      await g.noKeys(page, `${lang}: a credential`);
       ok(await g.go(page, `#/check/${demo.revoked}`, 'noema-cred-check .ck-verdict'), `${lang}: the public check`);
-      await g.noKeys(page, `${lang}: the public check`, KEYS);
+      await g.noKeys(page, `${lang}: the public check`);
       if (lang !== 'en') await wait(600).then(() => g.shot(page, `cred-check-${lang}`));
       await ctx.close();
     }

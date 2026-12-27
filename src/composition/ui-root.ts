@@ -1046,17 +1046,32 @@ export function createApp(win: Window = window): App {
       // the first time: what do you want to learn, and who comes with you
       const cfg = W().NOEMA_CONFIG ?? {};
       if (cfg['onboarding'] === false || settings()['onboarded'] || !acc()) return;
-      const onb = document.createElement('noema-onboarding');
-      onb.ctx = shell.ctx();
-      onb.data = settingsData();
-      onb.addEventListener('noema-onboarded', () => {
-        shell.layer.replaceChildren();
-        shell.route();
-        setTimeout(() => react.big('hello'), 400);
-      });
-      shell.layer.replaceChildren(onb);
+      // a page for anyone (the public check a QR code leads to) shows its answer, and a space of an institution (a launch
+      // from a learning platform) its own page: the questions about My learning wait until the person goes there (review 1 S2-01)
+      if (!shell.asksFirstRun(location.hash)) {
+        const later = (): void => {
+          if (!shell.asksFirstRun(location.hash)) return;
+          removeEventListener('hashchange', later);
+          if (!settings()['onboarded']) firstRun();
+        };
+        addEventListener('hashchange', later);
+        return;
+      }
+      firstRun();
     },
   });
+  /** the first time: what do you want to learn, and who comes with you */
+  function firstRun(): void {
+    const onb = document.createElement('noema-onboarding');
+    onb.ctx = shell.ctx();
+    onb.data = settingsData();
+    onb.addEventListener('noema-onboarded', () => {
+      shell.layer.replaceChildren();
+      shell.route();
+      setTimeout(() => react.big('hello'), 400);
+    });
+    shell.layer.replaceChildren(onb);
+  }
 
   /* ---------------- the start ---------------- */
   const uiServices = (): UiServices => ({

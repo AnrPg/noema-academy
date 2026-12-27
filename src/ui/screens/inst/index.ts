@@ -6,7 +6,7 @@ import { NoemaInstArea } from './area.ts';
 import { NoemaInstHome } from './home.ts';
 import type { InstElements, InstScreenDef } from './registry.ts';
 
-export { NoemaInstArea, type InstAreaDeps } from './area.ts';
+export { NoemaInstArea, type InstAreaDeps, type InstOrigin } from './area.ts';
 export { NoemaInstHome } from './home.ts';
 export * from './kit.ts';
 export * from './registry.ts';

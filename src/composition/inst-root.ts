@@ -10,14 +10,22 @@ import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
-import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
+import {
+  defineInst,
+  type InstArea,
+  type InstAreaDeps,
+  type InstElements,
+  type InstOrigin,
+  type NoemaInstArea,
+} from '../ui/screens/inst/index.ts';
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
-import { spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
+import { sectionOf, spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
 import { CRED_CHECK_TAG, CRED_WALLET_TAG } from '../features/credentials/ui/cred-inst.ts';
+import { kindOfIssuer, lmsBrand } from '../features/integrations/ui/lms-kind.ts';
 
 export interface InstRootOptions {
   readonly win?: Window;
@@ -156,6 +164,7 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       // the space chosen in the frame's switcher (docs/adr/073) is the tenant this device remembers
       const want = deps.recall();
       if (want && area.tenant && area.tenant.id !== want) void area.switchTo(want);
+      area.origin = originOf(win, hash);
       area.hash = hash;
       host.replaceChildren(area);
       const T = (k: string): string => services.i18n.t(k);
@@ -171,10 +180,47 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       });
       if (crumbs.length > 1) crumbs.shift();
       else crumbs[0] = { label: T('inst.space.sec.today') };
+      // the frame's tab is the section the area resolves for this screen (docs/adr/073: its own, else its parent's), never
+      // a guess from the addresses of the sections' first screens (review 1 S2-04); unknown until the memberships are read
+      const tenant = area.tenant;
+      const kind = tenant ? spaceKindOf(tenant) : null;
+      const tab = tenant && kind ? 'inst:' + sectionOf(registry, kind, m?.screen, tenant.roles).key : undefined;
       return {
         crumbs,
+        ...(tab ? { tab } : {}),
         ...(m && m.screen.area !== 'home' ? { back: m.screen.parent ? registry.href(m.screen.parent, m.params) : '#/inst' } : {}),
       };
     },
   };
+}
+
+const ORIGIN_KEY = 'noema-lti:from';
+
+/**
+ * The learning platform this tab came from (review 1 S2-12): a launch that opens Noema in its own tab carries the
+ * platform's return address as ?from= (a new tab shares no storage with the platform's frame), kept for this tab's
+ * session; only an https address is taken. Null: the tab came from none.
+ */
+function originOf(win: Window, hash: string): InstOrigin | null {
+  const q = hash.indexOf('?');
+  const from = httpsUrl(q < 0 ? null : new URLSearchParams(hash.slice(q + 1)).get('from'));
+  let url = from;
+  try {
+    const store = win.sessionStorage;
+    if (from) store.setItem(ORIGIN_KEY, from.href);
+    else url = httpsUrl(store.getItem(ORIGIN_KEY));
+  } catch (e) {
+    if (!(e instanceof DOMException)) throw e; // no storage, or full: the line shows while the address carries it
+  }
+  return url ? { lms: lmsBrand(kindOfIssuer(url.href)), url: url.href } : null;
+}
+
+/** an https address, else null */
+function httpsUrl(s: string | null): URL | null {
+  try {
+    const u = new URL(s ?? '');
+    return u.protocol === 'https:' ? u : null;
+  } catch {
+    return null;
+  }
 }

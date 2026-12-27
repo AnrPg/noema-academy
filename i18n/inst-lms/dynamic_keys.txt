@@ -12,3 +12,4 @@ inst.lms.roster.sourceTip.*
 inst.lms.roster.joined
 inst.lms.roster.left
 inst.lms.marks.*
+inst.lms.launch.fact.*

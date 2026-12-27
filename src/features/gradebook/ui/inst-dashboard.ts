@@ -13,8 +13,11 @@ import { IN_SCALE, type Tile } from './inst-view.ts';
 
 type Scales = ReadonlyMap<string, ScaleDef>;
 
-/** each class's scale, for the tiles that are a grade (the gradebook the tile opens says it); a class it fails for keeps percent */
-async function scalesOf(ctx: InstContext, dash: ReportGetDashboardOutput): Promise<Scales> {
+/**
+ * each class's scale, for the tiles that are a grade (the gradebook the tile opens says it), and its title as the book
+ * names it (a class the person left is not listed, review 1 S2-17); a class it fails for keeps percent
+ */
+async function scalesOf(ctx: InstContext, dash: ReportGetDashboardOutput, titles: Map<string, string>): Promise<Scales> {
   const all = [...dash.own, ...dash.teaching, ...dash.wards.flatMap(w => w.classes)].flatMap(k => k.tiles);
   const inputs = new Map<string, Tile['source']['input']>();
   for (const t of all) {
@@ -28,6 +31,7 @@ async function scalesOf(ctx: InstContext, dash: ReportGetDashboardOutput): Promi
       // no scale (the read fails): the tile shows its share of the whole
       const book = await ctx.ops.gradeGetGradebook({ ...input, tenantId: ctx.tenant.id, classId }).catch(() => null);
       if (book?.scale) out.set(classId, book.scale.def as ScaleDef);
+      if (book?.classTitle && !titles.has(classId)) titles.set(classId, book.classTitle);
     }),
   );
   return out;
@@ -35,9 +39,10 @@ async function scalesOf(ctx: InstContext, dash: ReportGetDashboardOutput): Promi
 
 export class GradesDashboard extends GradesScreen {
   #data = new InstLoad(this, async ctx => {
-    const [dash, titles] = await Promise.all([ctx.ops.reportGetDashboard({ tenantId: ctx.tenant.id }), classTitles(ctx)]);
+    const [dash, listed] = await Promise.all([ctx.ops.reportGetDashboard({ tenantId: ctx.tenant.id }), classTitles(ctx)]);
     await ctx.people.load(dash.wards.map(w => w.learnerId));
-    return { dash, titles, scales: await scalesOf(ctx, dash) };
+    const titles = new Map(listed);
+    return { dash, titles, scales: await scalesOf(ctx, dash, titles) };
   });
 
   /** a set of tiles; `mine`: a learner's or a guardian's (their words for the work); a grade in its class's scale (S3-11) */

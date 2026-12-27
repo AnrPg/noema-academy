@@ -74,6 +74,8 @@ export interface InstPageDeps {
   space?(s: InstSpaceReport): void;
 }
 export interface InstChrome {
+  /** the frame's tab of the screen: its section as the area resolves it (docs/adr/073); absent until the area knows the tenant */
+  readonly tab?: string;
   readonly crumbs: readonly { readonly label: string; readonly href?: string }[];
   readonly back?: string;
 }
@@ -90,7 +92,7 @@ export interface InstPiece {
 
 /** The part of the frame the door uses (src/composition/shell/host.ts). */
 export interface InstShell {
-  registerPage(key: string, fn: (args: readonly string[]) => unknown): void;
+  registerPage(key: string, fn: (args: readonly string[]) => unknown, o?: { open?: boolean; firstRun?: boolean }): void;
   registerSpaces(p: {
     here(hash: string): { readonly name: string; readonly role: string; readonly tabs: readonly InstTab[] } | null;
     key(hash: string): string | null;
@@ -204,13 +206,19 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     if (!same) void refresh();
   };
   let tabNow: string | null = null;
-  /** the section of an address, from the kept tabs, until the area says (the longest address that leads it) */
+  /**
+   * the section of an address before the piece is loaded, from the kept tabs (the longest address that leads it); none
+   * when no section's address leads it: the piece's own resolution (InstChrome.tab) follows at once, and a wrong guess
+   * would light another section meanwhile (review 1 S2-04)
+   */
   const tabOf = (hash: string): string | null => {
     const tabs = current()?.tabs ?? [];
     const path = hash.split('?')[0] ?? hash;
     let best: InstTab | null = null;
-    for (const t of tabs) if ((path === t.href || path.startsWith(t.href + '/')) && (!best || t.href.length > best.href.length)) best = t;
-    return best?.key ?? tabs[0]?.key ?? null;
+    // the area's own address (Today's) leads only itself: every address of the area starts with it
+    const leads = (t: InstTab): boolean => path === t.href || (t.href !== '#/inst' && path.startsWith(t.href + '/'));
+    for (const t of tabs) if (leads(t) && (!best || t.href.length > best.href.length)) best = t;
+    return best?.key ?? null;
   };
   let refreshing: Promise<void> | null = null;
   const refresh = (): Promise<void> =>
@@ -278,102 +286,121 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
       ];
     },
   });
-  shell.registerPage('spaces', () => {
-    const host = shell.page({ crumbs: [[T('inst.space.where.title')]] });
-    const hash = location.hash;
-    const list: InstWhereSpace[] = [
-      { key: 'learn', name: T('inst.space.learn'), sub: T('inst.space.learnSub'), icon: 'user' },
-      ...kept().spaces.map(x => ({
-        key: x.tenantId,
-        name: x.name,
-        sub: kindWord(x) + (x.role ? ' · ' + x.role : ''),
-        icon: x.kind === 'family' ? ('people' as const) : ('school' as const),
-      })),
-    ];
-    load().then(
-      p => {
-        if (location.hash !== hash) return;
-        p.where(host, list, (key, remember) => {
-          if (remember) start.set(key);
-          open(key);
-        });
-      },
-      (e: unknown) => {
-        console.error('[inst]', e);
-        host.textContent = T('inst.err.other');
-      },
-    );
-  });
+  shell.registerPage(
+    'spaces',
+    () => {
+      const host = shell.page({ crumbs: [[T('inst.space.where.title')]] });
+      const hash = location.hash;
+      const list: InstWhereSpace[] = [
+        { key: 'learn', name: T('inst.space.learn'), sub: T('inst.space.learnSub'), icon: 'user' },
+        ...kept().spaces.map(x => ({
+          key: x.tenantId,
+          name: x.name,
+          sub: kindWord(x) + (x.role ? ' · ' + x.role : ''),
+          icon: x.kind === 'family' ? ('people' as const) : ('school' as const),
+        })),
+      ];
+      load().then(
+        p => {
+          if (location.hash !== hash) return;
+          p.where(host, list, (key, remember) => {
+            if (remember) start.set(key);
+            open(key);
+          });
+        },
+        (e: unknown) => {
+          console.error('[inst]', e);
+          host.textContent = T('inst.err.other');
+        },
+      );
+    },
+    { firstRun: false },
+  );
   // #/lti?tenant&launch&access_token&refresh_token… — noema-api's answer to a launch from a learning platform
   // (src/features/integrations/application/lti/endpoints.ts, docs/adr/103): the tokens leave the address at once (the
   // history keeps only tenant and launch), the session becomes this device's, then the launch's page opens
-  shell.registerPage('lti', () => {
-    const q = new URLSearchParams(location.hash.replace(/^#\/lti\/?\??/, ''));
-    const tenant = q.get('tenant') ?? '';
-    const launch = q.get('launch') ?? '';
-    const refresh = q.get('refresh_token') ?? '';
-    const host = shell.page({ crumbs: [[T('inst.lti.door.title')]] });
-    const say = (key: string): void => {
-      const p = host.ownerDocument.createElement('p');
-      p.className = 'ns-muted';
-      p.setAttribute('role', 'status');
-      p.textContent = T(key);
-      host.replaceChildren(p);
-    };
-    const onward = (): void => {
-      if (tenant) deps.remember(tenant);
-      location.replace('#/inst/lms/launch?launch=' + encodeURIComponent(launch));
-    };
-    if (refresh) history.replaceState(history.state, '', `#/lti?tenant=${encodeURIComponent(tenant)}&launch=${encodeURIComponent(launch)}`);
-    const adopt = win.NoemaCore?.cloud?.adoptSession;
-    if (!refresh && launch && person()) {
-      onward(); // a reload: the session was adopted already
-      return;
-    }
-    if (!launch || !refresh || !adopt) {
-      say('inst.lti.door.failed');
-      return;
-    }
-    say('inst.lti.door.signing');
-    adopt(refresh).then(onward, (e: unknown) => {
-      console.error('[inst] lti', e);
-      say('inst.lti.door.failed');
-    });
-  });
+  shell.registerPage(
+    'lti',
+    () => {
+      const q = new URLSearchParams(location.hash.replace(/^#\/lti\/?\??/, ''));
+      const tenant = q.get('tenant') ?? '';
+      const launch = q.get('launch') ?? '';
+      const refresh = q.get('refresh_token') ?? '';
+      const host = shell.page({ crumbs: [[T('inst.lti.door.title')]] });
+      const say = (key: string): void => {
+        const p = host.ownerDocument.createElement('p');
+        p.className = 'ns-muted';
+        p.setAttribute('role', 'status');
+        p.textContent = T(key);
+        host.replaceChildren(p);
+      };
+      const onward = (): void => {
+        if (tenant) deps.remember(tenant);
+        location.replace('#/inst/lms/launch?launch=' + encodeURIComponent(launch));
+      };
+      if (refresh)
+        history.replaceState(history.state, '', `#/lti?tenant=${encodeURIComponent(tenant)}&launch=${encodeURIComponent(launch)}`);
+      const adopt = win.NoemaCore?.cloud?.adoptSession;
+      if (!refresh && launch && person()) {
+        onward(); // a reload: the session was adopted already
+        return;
+      }
+      if (!launch || !refresh || !adopt) {
+        say('inst.lti.door.failed');
+        return;
+      }
+      say('inst.lti.door.signing');
+      adopt(refresh).then(onward, (e: unknown) => {
+        console.error('[inst] lti', e);
+        say('inst.lti.door.failed');
+      });
+    },
+    { open: true },
+  );
   // the public check of a credential (#/check/<code>, signed in or not) and the person's credentials for life in My
   // learning (#/credentials, from Progress): elements of the area "cred", outside any institution (docs/adr/103)
   for (const [key, title, back] of [
     ['check', 'inst.creds.check.title', null],
     ['credentials', 'inst.creds.wallet.pageTitle', '#/progress'],
   ] as const)
-    shell.registerPage(key, args => {
-      const host = shell.page({
-        ...(back ? { tab: 'progress', back } : {}),
-        crumbs: back ? [[T('sh.progress'), back], [T(title)]] : [[T(title)]],
-      });
-      load()
-        .then(p => p.page(key, args, host, deps))
-        .catch((e: unknown) => {
+    shell.registerPage(
+      key,
+      args => {
+        const host = shell.page({
+          ...(back ? { tab: 'progress', back } : {}),
+          crumbs: back ? [[T('sh.progress'), back], [T(title)]] : [[T(title)]],
+        });
+        load()
+          .then(p => p.page(key, args, host, deps))
+          .catch((e: unknown) => {
+            console.error('[inst]', e);
+            host.textContent = T('inst.err.other');
+          });
+      },
+      // the check is a page for anyone (a QR code's reader): the answer, with the app's name alone above it (review 1 S2-01)
+      { open: key === 'check' },
+    );
+  shell.registerPage(
+    'inst',
+    () => {
+      const hash = location.hash;
+      tabNow = tabOf(hash);
+      const host = shell.page({ tab: tabNow ?? 'inst', crumbs: [[T('inst.space.sec.today')]] });
+      load().then(
+        p => {
+          if (location.hash !== hash) return; // the learner went elsewhere meanwhile
+          const c = p.mount(hash, host, deps);
+          if (c.tab) tabNow = c.tab;
+          shell.chrome({ tab: tabNow ?? 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+        },
+        (e: unknown) => {
           console.error('[inst]', e);
           host.textContent = T('inst.err.other');
-        });
-    });
-  shell.registerPage('inst', () => {
-    const hash = location.hash;
-    tabNow = tabOf(hash);
-    const host = shell.page({ tab: tabNow ?? 'inst', crumbs: [[T('inst.space.sec.today')]] });
-    load().then(
-      p => {
-        if (location.hash !== hash) return; // the learner went elsewhere meanwhile
-        const c = p.mount(hash, host, deps);
-        shell.chrome({ tab: tabNow ?? 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
-      },
-      (e: unknown) => {
-        console.error('[inst]', e);
-        host.textContent = T('inst.err.other');
-      },
-    );
-  });
+        },
+      );
+    },
+    { firstRun: false },
+  );
   // at a start (on #/ and once in this tab): the remembered space, or "Where to?" when the person has two spaces or more
   const at = location.hash;
   let asked = false;

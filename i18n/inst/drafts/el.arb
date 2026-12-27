@@ -168,10 +168,15 @@
   "inst.space.group.people": "Άνθρωποι",
   "inst.space.group.pick": "Ομάδα σελίδων",
   "inst.space.group.label": "Ομάδα",
-  "inst.space.group.academic": "Ακαδημαϊκά",
   "inst.area.prog": "Προγράμματα και εγγραφές",
   "inst.area.lms": "Πλατφόρμες μάθησης",
   "inst.area.grad": "Αποφοίτηση και αναλυτικές βαθμολογίες",
   "inst.area.cred": "Πιστοποιητικά και διαπιστευτήρια",
-  "inst.area.qa": "Διασφάλιση ποιότητας"
+  "inst.area.qa": "Διασφάλιση ποιότητας",
+  "inst.space.group.programmes": "Προγράμματα & εγγραφές",
+  "inst.space.group.graduation": "Αποφοίτηση & πιστοποιητικά",
+  "inst.space.group.marks": "Βαθμοί",
+  "inst.space.group.registration": "Εγγραφή",
+  "inst.space.group.degree": "Το πτυχίο μου",
+  "inst.views": "Προβολές"
 }

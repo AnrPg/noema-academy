@@ -58,5 +58,9 @@
   "inst.lti.problem.plan_changed": "Die Klassenliste im LMS hat sich nach deiner Vorschau geändert, daher wurde nichts übernommen. Sieh dir die neue Vorschau an und übernimm sie erneut.",
   "inst.lti.door.title": "Öffnen aus deiner Lernplattform",
   "inst.lti.door.signing": "Du wirst angemeldet …",
-  "inst.lti.door.failed": "Dieser Link aus deiner Lernplattform hat nicht funktioniert. Geh zurück zum Kurs und öffne ihn erneut."
+  "inst.lti.door.failed": "Dieser Link aus deiner Lernplattform hat nicht funktioniert. Geh zurück zum Kurs und öffne ihn erneut.",
+  "inst.lti.from.line": "Aus {lms} · Noten gehen dorthin zurück",
+  "inst.lti.from.back": "Zurück zu {lms}",
+  "inst.lti.from.lineAny": "Aus deiner Lernplattform · Noten gehen dorthin zurück",
+  "inst.lti.from.backAny": "Zurück zur Lernplattform"
 }

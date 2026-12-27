@@ -9,7 +9,7 @@ import type { CredPreviewTranscriptOutput } from '../../../contracts/generated/o
 import { TRANSCRIPT_LANGUAGES, type TranscriptLanguage } from '../../../contracts/graduation.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
-import { saveFile } from './p5-kit.ts';
+import { saveFile } from '../../../ui/screens/inst/p5-kit.ts';
 import { GradScreen, loadGradCatalogue, type Transcript } from './grad-kit.ts';
 
 type Row = NonNullable<CredPreviewTranscriptOutput['batch']>[number];

@@ -17,7 +17,6 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const g = gate();
 const { ok } = g;
-const KEYS = /inst\.(quality|qa|p5)\.[a-zA-Z_.]+/g;
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -68,8 +67,9 @@ const KEYS = /inst\.(quality|qa|p5)\.[a-zA-Z_.]+/g;
       const el = 'noema-inst-qa-run';
       ok(await g.go(page, '#/inst/qa', `${el} .qa-form #qa-template`), 'the export: steps with a gap check by default');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds it',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Graduation & credentials',
+        'Organisation › Graduation & credentials holds it',
       );
       ok((await page.$$eval(`${el} .qa-terms input:checked`, l => l.length)) === 1, 'the terms begun so far ticked (Autumn 2026)');
       ok((await page.$eval(`${el} [data-step="1"]`, b => b.getAttribute('aria-current'))) === 'step', 'step 1 · Choose');
@@ -116,6 +116,7 @@ const KEYS = /inst\.(quality|qa|p5)\.[a-zA-Z_.]+/g;
       // the templates
       const te = 'noema-inst-qa-templates';
       ok(await g.go(page, '#/inst/qa/templates', `${te} .qa-tile`), 'the templates: a plugin catalogue');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation (review 1 S2-04)');
       ok((await page.$$eval(`${te} .qa-tile`, l => l.length)) === 2, 'ESG and HAHE');
       await g.fits(page, 'the templates', 'qa-templates');
       await page.fill(`${te} #qa-find`, 'hahe');
@@ -152,11 +153,11 @@ const KEYS = /inst\.(quality|qa|p5)\.[a-zA-Z_.]+/g;
       ok(await g.go(page, '#/inst/qa', 'noema-inst-qa-run .qa-check'), `${lang}: the export`);
       await page.click('noema-inst-qa-run .qa-check');
       ok(await g.seen(page, 'noema-inst-qa-run .qa-gap', 15000), `${lang}: the gap check`);
-      await g.noKeys(page, `${lang}: the gap check`, KEYS);
+      await g.noKeys(page, `${lang}: the gap check`);
       ok(await g.go(page, '#/inst/qa/templates', 'noema-inst-qa-templates .qa-tile'), `${lang}: the templates`);
       await page.click('noema-inst-qa-templates .qa-tile >> nth=0');
       ok(await g.seen(page, 'noema-inst-qa-templates .qa-tfield'), `${lang}: a template`);
-      await g.noKeys(page, `${lang}: a template`, KEYS);
+      await g.noKeys(page, `${lang}: a template`);
       if (lang !== 'en') await wait(400).then(() => g.shot(page, `qa-template-${lang}`));
       await ctx.close();
     }

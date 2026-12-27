@@ -19,7 +19,6 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const g = gate();
 const { ok } = g;
-const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -46,8 +45,9 @@ const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
       const re = 'noema-inst-grad-rules';
       ok(await g.go(page, '#/inst/grad', `${re} .gr-tree [data-node="options"]`), 'the rules: nested blocks by default');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds them',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Graduation & credentials',
+        'Organisation › Graduation & credentials holds them',
       );
       ok(/At least 15 ECTS/.test(await g.text(page, re)), 'the draft: Options at 15 ECTS');
       await g.fits(page, 'the rules, nested blocks', 'grad-rules-blocks');
@@ -81,9 +81,28 @@ const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
         '2028 compared with 2026: Options changed',
       );
       await g.fits(page, 'the rules, table and versions', 'grad-rules-table');
+      await ctx.close();
+    }
 
+    // the office's registrar (staff) keeps the rules but issues no transcript: it shows grades (docs/adr/102); the rail
+    // still shows Organisation on a nested page (review 1 S2-03, S2-04)
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: U.DEMO_UNI.registrar, hash: '#/inst' });
+      ok(await g.go(page, '#/inst/grad', 'noema-inst-grad-rules .gr-tree'), 'the rules, as the registrar');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation');
+      ok(!(await page.$('noema-inst-area nav.ia-sub a[href="#/inst/grad/transcripts"]')), 'no Transcripts among the registrar’s pages');
+      await ctx.close();
+    }
+
+    // a manager previews and issues the transcripts
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst' });
+      await g.forget(page);
       const te = 'noema-inst-grad-transcripts';
       ok(await g.go(page, '#/inst/grad/transcripts', `${te} #gt-prog`), 'the transcripts');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a nested page');
       await page.selectOption(`${te} #gt-prog`, demo.certProgramme);
       ok(await g.seen(page, `${te} .p5-doc tbody tr`, 15000), 'preview and sign: the transcript as it prints');
       ok(/Ana Pappa/.test(await g.text(page, `${te} .p5-doc`)), 'the ready graduate first: Ana');
@@ -151,16 +170,16 @@ const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
       const ctx = await sized(320);
       const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst', lang });
       ok(await g.go(page, '#/inst/grad', 'noema-inst-grad-rules .gr-tree [data-node]'), `${lang}: the rules`);
-      await g.noKeys(page, `${lang}: the rules`, KEYS);
+      await g.noKeys(page, `${lang}: the rules`);
       ok(await g.go(page, '#/inst/grad/transcripts', 'noema-inst-grad-transcripts .p5-doc'), `${lang}: the transcripts`);
-      await g.noKeys(page, `${lang}: the transcripts`, KEYS);
+      await g.noKeys(page, `${lang}: the transcripts`);
       await ctx.close();
       const ctx2 = await sized(320);
       const learner = await openInst(ctx2, url, { fake, person: F.DEMO.learners[0], hash: '#/inst', lang });
       ok(await g.go(learner, '#/inst/grad/audit', 'noema-inst-grad-audit .p5-bar'), `${lang}: the audit`);
-      await g.noKeys(learner, `${lang}: the audit`, KEYS);
+      await g.noKeys(learner, `${lang}: the audit`);
       ok(await g.go(learner, '#/inst/grad/whatif', 'noema-inst-grad-whatif .gw-result'), `${lang}: what-if`);
-      await g.noKeys(learner, `${lang}: what-if`, KEYS);
+      await g.noKeys(learner, `${lang}: what-if`);
       if (lang !== 'en') await wait(600).then(() => g.shot(learner, `grad-whatif-${lang}`));
       await ctx2.close();
     }

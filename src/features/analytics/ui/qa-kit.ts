@@ -12,7 +12,7 @@ import type {
 } from '../../../contracts/generated/ops-sdk.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { adoptInstCss } from '../../../ui/screens/inst/kit.ts';
-import { P5Screen } from '../../credentials/ui/p5-kit.ts';
+import { P5Screen } from '../../../ui/screens/inst/p5-kit.ts';
 
 export type Template = ReportListQaTemplatesOutput['templates'][number];
 export type TemplateField = Template['fields'][number];

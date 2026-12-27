@@ -13,3 +13,5 @@ inst.prog.regs.problem.*
 inst.prog.case.outcome.*
 inst.prog.case.change.*
 inst.prog.case.step.*
+inst.prog.window.part.*
+inst.prog.window.ex.key.*

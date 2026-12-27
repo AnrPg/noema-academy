@@ -9,7 +9,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad } from '../../../ui/screens/inst/kit.ts';
-import { checkAddress, copyText, saveFile } from './p5-kit.ts';
+import { checkAddress, copyText, saveFile } from '../../../ui/screens/inst/p5-kit.ts';
 import { CredScreen, type Credential, type Offer } from './cred-kit.ts';
 
 /** a holder's screen: the wallet's offer per credential, the PDF, the shared link */

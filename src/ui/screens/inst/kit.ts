@@ -438,8 +438,14 @@ export const INST_CSS = css`
   }
   .ia-field {
     display: grid;
+    /* one column no wider than the field: a control's own least width (a file field's) never widens the page (review 1 S2-07) */
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     min-width: 0;
+  }
+  .ia-field input[type='file'] {
+    min-width: 0;
+    width: 100%;
   }
   .ia-field input,
   .ia-field select {
@@ -751,6 +757,35 @@ export function keepView(page: string, key: string): void {
     store.setItem(VIEW_KEY + page, key);
   } catch (e) {
     if (!(e instanceof DOMException)) throw e; // full: the choice lasts while the page is open
+  }
+}
+
+/**
+ * A screen of a page shown in views (docs/adr/103: the owner's chosen letter first, the others one press away): the view
+ * kept per page on this device and the switch. One base for the screens of prog, lms, grad, cred and qa (review 1 S2-19).
+ */
+export class InstViewsScreen extends InstScreen {
+  static override properties = { ...InstScreen.properties, view: { state: true } };
+  declare view: string;
+
+  constructor() {
+    super();
+    this.view = '';
+  }
+
+  /** the page's views: the one kept on this device (else the first), a switch to the others; `picked` hears a press */
+  views(page: string, views: readonly InstView[], picked?: (key: string) => void): TemplateResult {
+    if (!this.view || !views.some(v => v.key === this.view))
+      this.view = keptView(
+        page,
+        views.map(v => v.key),
+        views[0]?.key ?? '',
+      );
+    return instViews(this.t('inst.views'), views, this.view, k => {
+      this.view = k;
+      keepView(page, k);
+      picked?.(k);
+    });
   }
 }
 

@@ -5,7 +5,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { InstCommand, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
-import { checkAddress, copyText, saveFile } from './p5-kit.ts';
+import { checkAddress, copyText, saveFile } from '../../../ui/screens/inst/p5-kit.ts';
 import { GradScreen } from './grad-kit.ts';
 
 export class GradTranscript extends GradScreen {

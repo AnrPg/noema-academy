@@ -3,8 +3,9 @@
  * session: integ.lti_launch answers once (its answer is kept for this tab, so a reload shows the same page).
  *
  *   a launch of a link    the first time in this class, a welcome (the owner's choice B) with Start; later, straight on.
- *                         When the teacher asked for a new tab and the page sits in the platform's frame, a card opens
- *                         Noema in its own tab (C).
+ *                         The welcome says what the platform shared (name, e-mail, role). When the teacher asked for a
+ *                         new tab and the page sits in the platform's frame, a card opens Noema in its own tab (C), whose
+ *                         address carries the platform's return address: a line above each screen leads back to it.
  *   a teacher's pick      what to add to the course, each with its preview (C · Preview before adding): the class or a
  *                         published assignment, its points, whether its grade goes back, whether it opens in a new tab;
  *                         Add sends the choice back to the platform (integ.lti_deep_link, then the platform's form).
@@ -70,7 +71,7 @@ export class LmsLaunch extends LmsScreen {
     const launch = await launchOnce(ctx, ctx.query['launch'] ?? '');
     if (launch.messageType !== 'LtiDeepLinkingRequest' || launch.role !== 'teacher' || !launch.classId) {
       if (launch.messageType === 'LtiResourceLinkRequest' && !launch.firstTime && !(launch.presentation === 'window' && inFrame()))
-        ctx.go(this.#target(ctx, launch)); // straight on, as before
+        ctx.go(this.#onward(ctx, launch)); // straight on, as before
       return { launch };
     }
     const [space, list] = await Promise.all([
@@ -97,6 +98,16 @@ export class LmsLaunch extends LmsScreen {
     return ctx.href('home.overview');
   }
 
+  /**
+   * where the launch goes, marked with the platform it came from when Noema stands in its own tab (the teacher's new
+   * tab, or a window the platform opened): the tab's line leads back to the platform (review 1 S2-12, the owner's C)
+   */
+  #onward(ctx: InstContext, l: Launch, tab = false): string {
+    const to = this.#target(ctx, l);
+    if (!l.returnUrl || !(tab || !inFrame())) return to;
+    return to + (to.includes('?') ? '&' : '?') + 'from=' + encodeURIComponent(l.returnUrl);
+  }
+
   #lms(l: Launch): string {
     return l.returnUrl ? this.platformKind(l.returnUrl) : this.w('launch.theLms');
   }
@@ -109,8 +120,8 @@ export class LmsLaunch extends LmsScreen {
 
   /* ── a launch of a link ─────────────────────────────────────────────────────────────────────────────────────── */
   #link(c: InstContext, l: Launch): TemplateResult {
-    const to = this.#target(c, l);
     const tab = l.presentation === 'window' && inFrame();
+    const to = this.#onward(c, l, tab);
     if (tab)
       return html`<div class="ia-card lm-card lm-newtab">
         <h2>${this.w('launch.tabTitle')}</h2>
@@ -122,8 +133,10 @@ export class LmsLaunch extends LmsScreen {
       </div>`;
     if (!l.firstTime) return html`${instEmpty(this.w('launch.going'))}`;
     const learner = l.role === 'learner';
+    const lms = this.#lms(l);
     return html`<div class="ia-card lm-card lm-welcome">
       <h2>${this.w(learner ? 'launch.welcomeLearner' : 'launch.welcomeTeacher')}</h2>
+      ${this.#shared(l, lms)}
       <ul class="ia-list">
         ${(learner ? ['work', 'grades', 'same'] : ['class', 'grades', 'list']).map(
           k =>
@@ -136,6 +149,26 @@ export class LmsLaunch extends LmsScreen {
         <a class="ia-btn lm-start" href=${to}>${icon('forward')}<span>${this.w('launch.start')}</span></a>
         ${this.#back(l)}
       </div>
+    </div>`;
+  }
+
+  /** what the platform shared with Noema at sign-in: the name, the e-mail and the role it gave (the mockup's B) */
+  #shared(l: Launch, lms: string): TemplateResult {
+    const facts: [string, string][] = [];
+    if (l.shared?.name) facts.push(['name', l.shared.name]);
+    if (l.shared?.email) facts.push(['email', l.shared.email]);
+    facts.push(['role', this.w('role.' + l.role)]);
+    return html`<div class="lm-shared">
+      <p class="ia-muted">${this.w('launch.shared', { lms })} ${instTip(k => this.t(k), this.w('launch.sharedTip', { lms }))}</p>
+      <dl class="lm-facts">
+        ${facts.map(
+          ([k, v]) =>
+            html`<div>
+              <dt>${this.w('launch.fact.' + k)}</dt>
+              <dd>${v}</dd>
+            </div>`,
+        )}
+      </dl>
     </div>`;
   }
 
