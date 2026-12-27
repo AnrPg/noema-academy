@@ -157,8 +157,9 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     try {
       const subs = (h: Element): string[] => [...h.querySelectorAll('nav a')].map(a => a.textContent.trim());
       const a = shell(DEMO.owner, d.school.id);
-      a.move('#/inst/admin/settings');
-      await until(() => subs(a.host()).some(x => /Settings/.test(x)));
+      // (phase-4 review S3-15: Settings has a group of its own; Get started sits in Setup, with the structure)
+      a.move('#/inst/school/structure');
+      await until(() => subs(a.host()).some(x => /Structure/.test(x)));
       await new Promise(r => setTimeout(r, 50));
       assert.ok(
         subs(a.host()).some(x => /Get started/.test(x)),
@@ -167,8 +168,8 @@ describe('the frame (phase-2 review S3, round 2)', () => {
       const now = await f.client(DEMO.owner).orgGetSettings({ tenantId: d.school.id });
       await f.client(DEMO.owner).orgUpdateSettings({ tenantId: d.school.id, revision: now.revision, lessonMinutes: 45 });
       const b = shell(DEMO.owner, d.school.id);
-      b.move('#/inst/admin/settings');
-      await until(() => subs(b.host()).some(x => /Settings/.test(x)) && !subs(b.host()).some(x => /Get started/.test(x)));
+      b.move('#/inst/school/structure');
+      await until(() => subs(b.host()).some(x => /Structure/.test(x)) && !subs(b.host()).some(x => /Get started/.test(x)));
       b.move('#/inst/admin');
       await until(() => subs(b.host()).some(x => /Get started/.test(x)));
     } finally {

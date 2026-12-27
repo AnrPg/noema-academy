@@ -180,7 +180,14 @@ export class ReportsSchool extends ReportsScreen {
           </div>
           ${this.failure('refresh', 'export')}
           <div id="rp-panel" role="tabpanel" aria-labelledby=${'rp-tab-' + tab} class="p4-sec">
-            ${!base.terms.length && tab !== 'programme_learning' ? html`<p class="ia-muted">${this.r('school.noTerm')}</p>` : this.#tab.render(this.i18n, d => this.#panel(tab, d))}
+            ${
+              !base.terms.length && tab !== 'programme_learning'
+                ? html`<p class="ia-muted rp-noterm">
+                    ${this.r('school.noTerm')}
+                    ${this.ctx?.can('owner', 'admin') ? html`<a href=${this.ctx.href('school.calendar')}>${this.r('school.openCalendar')}</a>` : nothing}
+                  </p>`
+                : this.#tab.render(this.i18n, d => this.#panel(tab, d))
+            }
           </div>`;
       })}
     </section>`;

@@ -967,5 +967,9 @@
   "inst.reports.wb.sendInvite": "Send the invitation",
   "@inst.reports.wb.sendInvite": {
     "description": "Sends the invitation to talk (with the note the counsellor wrote)."
+  },
+  "inst.reports.school.openCalendar": "Open the calendar",
+  "@inst.reports.school.openCalendar": {
+    "description": "A link from the reports with no term to the school calendar, where terms are added."
   }
 }

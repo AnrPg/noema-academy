@@ -241,5 +241,6 @@
   "inst.reports.wb.done.contact": "Η πρόσκληση στάλθηκε: μόνο ότι θες να μιλήσετε.",
   "inst.reports.wb.more": "Περισσότερα για {name}",
   "inst.reports.wb.keepNote": "Κράτα τη σημείωση",
-  "inst.reports.wb.sendInvite": "Στείλε την πρόσκληση"
+  "inst.reports.wb.sendInvite": "Στείλε την πρόσκληση",
+  "inst.reports.school.openCalendar": "Άνοιξε το ημερολόγιο"
 }

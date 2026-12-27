@@ -241,5 +241,6 @@
   "inst.reports.wb.done.contact": "Приглашение отправлено: только о желании поговорить.",
   "inst.reports.wb.more": "Ещё по {name}",
   "inst.reports.wb.keepNote": "Сохранить заметку",
-  "inst.reports.wb.sendInvite": "Отправить приглашение"
+  "inst.reports.wb.sendInvite": "Отправить приглашение",
+  "inst.reports.school.openCalendar": "Открыть календарь"
 }

@@ -241,5 +241,6 @@
   "inst.reports.wb.done.contact": "Einladung gesendet: nur, dass du reden möchtest.",
   "inst.reports.wb.more": "Mehr zu {name}",
   "inst.reports.wb.keepNote": "Notiz behalten",
-  "inst.reports.wb.sendInvite": "Einladung senden"
+  "inst.reports.wb.sendInvite": "Einladung senden",
+  "inst.reports.school.openCalendar": "Kalender öffnen"
 }
