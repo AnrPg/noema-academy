@@ -39,7 +39,7 @@ export class GradTranscript extends GradScreen {
     const c = this.ctx;
     if (!c) return html``;
     return html`<section class="ia-page ia-p5 gr-transcript">
-      <div class="ia-head"><h1>${this.w('mine.title')}</h1></div>
+      <div class="ia-head"><h1>${this.w('transcript.title')}</h1></div>
       ${this.#data.render(this.i18n, r => {
         const last = [...(r.issued ?? [])].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))[0];
         return html`${r.transcript ? this.transcriptDoc(r.transcript) : html`<p class="ia-muted">${this.w('mine.none')}</p>`}

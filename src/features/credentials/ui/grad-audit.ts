@@ -34,7 +34,7 @@ export class GradAudit extends GradScreen {
       <div class="p5-bar-wrap gr-reqs">
         ${requirements(tree).map(r =>
           bar(
-            this.reqName(cat, r),
+            this.auditName(cat, r),
             r.progress,
             r.met ? this.w('audit.done') : this.measureWords(r),
             r.met,

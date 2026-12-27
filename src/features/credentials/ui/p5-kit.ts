@@ -159,6 +159,29 @@ export class P5Screen extends InstScreen {
 }
 
 export const P5_CSS = css`
+  .ia-page.ia-p5,
+  .ia-p5 .ia-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ia-p5 select,
+  .ia-p5 input:not([type='checkbox']):not([type='radio']) {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .ia-p5 select,
+  .ia-p5 input:is([type='text'], [type='number'], [type='search'], [type='url'], :not([type])),
+  .ia-p5 textarea {
+    min-block-size: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
+  .ia-p5 .ia-list > li .ia-btn {
+    flex: none;
+  }
   .ia-p5 .p5-main {
     border-color: var(--ia-acc);
     background: var(--ia-soft);
@@ -297,6 +320,21 @@ export const P5_CSS = css`
     border-block-end: 1px solid #ebe7dd;
     text-align: start;
     font-size: 0.85rem;
+  }
+  .ia-p5 .p5-doc th,
+  .ia-p5 .p5-doc td:first-child,
+  .ia-p5 .p5-doc td.p5-n {
+    white-space: nowrap;
+  }
+  @media (max-width: 480px) {
+    .ia-p5 .p5-doc {
+      padding: 12px 10px;
+    }
+    .ia-p5 .p5-doc th,
+    .ia-p5 .p5-doc td {
+      padding: 4px 3px;
+      font-size: 0.78rem;
+    }
   }
   .ia-p5 .p5-doc td.p5-n,
   .ia-p5 .p5-doc th.p5-n {

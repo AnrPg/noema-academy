@@ -128,9 +128,21 @@ export class GradScreen extends P5Screen {
     }
   }
 
-  /** a requirement's name: its label, else its sentence */
-  reqName(cat: GradCatalogue, n: EditNode | Explained): string {
-    return n.label?.trim() || this.sentence(cat, n as EditNode);
+  /** a rule's node by name: its label, else its sentence */
+  reqName(cat: GradCatalogue, n: EditNode): string {
+    return n.label?.trim() || this.sentence(cat, n);
+  }
+
+  /** an audited requirement by name: its label, else its one course, else what kind of requirement it is (an audit
+   * carries no course sets, so no sentence) */
+  auditName(cat: GradCatalogue, e: Explained): string {
+    if (e.label?.trim()) return e.label.trim();
+    if (e.kind === 'course_passed' || e.kind === 'course_grade') {
+      const m = e.missing.find(x => x.kind === 'course' || x.kind === 'grade');
+      const id = m && 'courseId' in m ? m.courseId : e.counted[0];
+      if (id) return this.course(cat, id);
+    }
+    return this.w('req.' + e.kind);
   }
 
   /** what a requirement has of what it needs, in words */

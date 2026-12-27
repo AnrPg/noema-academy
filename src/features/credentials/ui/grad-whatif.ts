@@ -193,7 +193,7 @@ export class GradWhatIf extends GradScreen {
                         const e = after.get(x.id);
                         return e
                           ? html`<li class="ia-item">
-                              <b>${this.reqName(cat, e)}</b
+                              <b>${this.auditName(cat, e)}</b
                               ><span class="ia-muted">${e.met ? this.w('audit.done') : this.measureWords(e)}</span>
                             </li>`
                           : nothing;

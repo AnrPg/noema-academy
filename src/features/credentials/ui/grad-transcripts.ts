@@ -232,7 +232,7 @@ export class GradTranscripts extends GradScreen {
   override render(): TemplateResult {
     if (!this.ctx) return html``;
     return html`<section class="ia-page ia-p5 gr-transcripts">
-      <div class="ia-head"><h1>${this.w('tr.title')}</h1></div>
+      <div class="ia-head"><h1>${this.w('transcripts.title')}</h1></div>
       ${this.#data.render(
         this.i18n,
         ({ cat, p, batch }) =>
