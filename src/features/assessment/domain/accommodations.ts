@@ -26,12 +26,16 @@ export interface Effective {
   readonly separateRoom: boolean;
 }
 
-/** The minutes a learner has: the exam's, with the largest extra time applied, and rest breaks for every hour begun. */
+/**
+ * The minutes a learner has: the exam's, with the largest extra time applied, and rest breaks for every hour begun of the
+ * extended time (the hours the learner actually sits, S2-18).
+ */
 export function minutesWith(base: number, applied: readonly AppliedAccommodation[]): number {
   const on = applied.filter(a => a.decision === 'applied');
   const extra = Math.max(0, ...on.map(a => (a.kind === 'extra_time' ? (a.extraTimePercent ?? 0) : 0)));
   const breaks = Math.max(0, ...on.map(a => (a.kind === 'rest_breaks' ? (a.breakMinutesPerHour ?? 0) : 0)));
-  return Math.ceil((base * (100 + extra)) / 100) + breaks * Math.ceil(base / 60);
+  const extended = Math.ceil((base * (100 + extra)) / 100);
+  return extended + breaks * Math.ceil(extended / 60);
 }
 
 /**

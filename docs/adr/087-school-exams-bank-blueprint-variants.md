@@ -126,6 +126,26 @@ oral check of some learners stand in for it.
   values, the comparability flag, and `released` in the application (results reach learners only when a person releases
   them). Teachers are never ranked by their learners' results: no operation here compares teachers.
 
+### Review round 1 (S2-01, S2-08, S2-09, S2-18)
+
+- **A draw is a matching, not a greedy fill (S2-01).** Two cells can share isomorph families, and a greedy fill can spend a
+  shared family on the cell that did not need it. Each draw is now a maximum bipartite matching of the cells' places to the
+  bank's families, by augmenting paths (`matchCells`, src/features/assessment/domain/blueprint.ts), in the order the seed
+  shuffles, so the same seed gives the same paper and each seed its own. A maximum matching fills the grid whenever any
+  filling exists, so a variant is drawn for every learner whenever the bank can fill the blueprint. `assess.check_blueprint`
+  runs the same matching: `complete` is true exactly when generation can succeed, and each cell's `unfilled` counts the
+  places no matching can fill; `bank_short` names those cells with that count.
+- **Equal total marks (S2-09).** Items of one cell may carry different points. Of the seeded draws the one with the bank's
+  usual total (per cell its count × the points most of its candidates carry) wins first, then the one nearest the bank's
+  difficulty; the comparability report adds `pointsSpread`, and generation is refused (`points_unequal`) when the variants
+  would carry different totals, since raw scores are then not comparable.
+- **Blind markers read no learner–variant link (S2-08).** Per-learner variants make each paper close to unique, so while a
+  blind marking is open and the identities are not revealed, the exam's markers get no preview by learner
+  (`blind_marking`), no learners of a variant in the report or the preview, and no variant on the sittings of
+  `assess.get`. The staff who do not mark the exam keep these views.
+- **Rest breaks follow the hours sat (S2-18).** A rest break is given for every hour begun of the extended time: 50 % extra
+  on a 120-minute exam is 180 minutes, three hours begun, three breaks.
+
 ## Consequences
 
 - Migration `051_exams.sql` (seven tables under row-level security, erasure in `006_retention.sql`, export of sittings and

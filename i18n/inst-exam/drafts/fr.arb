@@ -18,6 +18,8 @@
   "inst.exam.problem.blueprint_missing": "Cet examen n’a pas encore de tableau de spécification : définis-en un d’abord.",
   "inst.exam.problem.bank_short": "La banque ne remplit pas encore toutes les cases du tableau : ajoute des items dans les cases indiquées.",
   "inst.exam.problem.not_comparable": "Les variantes seraient trop différentes en difficulté : ajoute des items de difficulté proche ou élargis la tolérance.",
+  "inst.exam.problem.points_unequal": "Les variantes n’auraient pas le même total de points : prends dans chaque case des items qui valent les mêmes points.",
+  "inst.exam.problem.blind_marking": "Tu corriges cet examen à l’aveugle : la copie d’un élève s’affiche une fois les noms révélés.",
   "inst.exam.problem.delivery_invalid": "Ces réglages de passation ne vont pas ensemble : vérifie le champ indiqué.",
   "inst.exam.problem.no_learners": "Personne ne passe cet examen : personne n’est encore inscrit dans la {classWord}.",
   "inst.exam.problem.too_many_variants": "C’est plus de variantes qu’un examen ne peut en avoir.",

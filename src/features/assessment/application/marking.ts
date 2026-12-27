@@ -816,10 +816,11 @@ export function handleMarkingOperations(bus: OperationBus, d: MarkingDeps): void
                 x.r,
                 contents.get(`${x.r.itemId}@${String(x.r.version)}`),
                 setup,
-                // a second marker never sees the first mark while theirs is due
-                staff ? x.st : { ...x.st, points: null },
+                // a marker never sees another's mark while theirs is due — the exam's staff included (S2-03): the
+                // first mark, the points that stand and every score stay hidden until the caller's own mark is in
+                staff && !x.due ? x.st : { ...x.st, points: null },
                 x.mine,
-                staff ? x.own : null,
+                staff && !x.due ? x.own : null,
                 names.get(x.r.code) ?? null,
               ),
             ),

@@ -8,10 +8,10 @@ import assert from 'node:assert/strict';
 import type { Accommodation } from '../../../contracts/enrolment.ts';
 import { DEFAULT_DELIVERY, type BankItem, type Blueprint, type ItemContent } from '../../../contracts/exams.ts';
 import { applyTo, minutesWith } from './accommodations.ts';
-import { checkBlueprint, cleanBlueprint } from './blueprint.ts';
+import { checkBlueprint, cleanBlueprint, matchCells } from './blueprint.ts';
 import { cleanContent, placeholdersOf, withValues } from './items.ts';
 import { rngOf, shuffled } from './seed.ts';
-import { comparability, drawVariant, oralCheckFor, totalsOf, variantSeed } from './variants.ts';
+import { bankPoints, comparability, drawVariant, oralCheckFor, totalsOf, variantSeed } from './variants.ts';
 
 const LO = 'lo_frac00001';
 const LO2 = 'lo_frac00002';
@@ -181,4 +181,84 @@ test('accommodations: extra time and breaks lengthen the minutes; one that chang
     ]),
     100,
   );
+});
+
+test('accommodations: rest breaks count the hours begun of the extended time (S2-18)', () => {
+  const on = (kind: 'extra_time' | 'rest_breaks', n: number) => ({
+    accommodationId: kind,
+    kind,
+    ...(kind === 'extra_time' ? { extraTimePercent: n } : { breakMinutesPerHour: n }),
+    constructs: [],
+    decision: 'applied' as const,
+    decidedBy: null,
+    decidedAt: null,
+  });
+  // 120 minutes + 50 % = 180 minutes sat: three hours begun, three breaks of 10
+  assert.equal(minutesWith(120, [on('extra_time', 50), on('rest_breaks', 10)]), 210);
+});
+
+/** two cells that share isomorph families: A has f1, f2, f3; B has f1, f2, f4 (S2-01) */
+const SHARED_LO = 'lo_share0001';
+const sharedItem = (id: string, family: string, level: string, points = 2): BankItem =>
+  bankItem(id, family, { outcomes: [SHARED_LO], levels: [{ dimension: 'cognitive-process', value: level }], points });
+const SHARED_BANK: BankItem[] = [
+  sharedItem('xi_a_f1', 'f1', 'apply'),
+  sharedItem('xi_a_f2', 'f2', 'apply'),
+  sharedItem('xi_a_f3', 'f3', 'apply'),
+  sharedItem('xi_b_f1', 'f1', 'understand'),
+  sharedItem('xi_b_f2', 'f2', 'understand'),
+  sharedItem('xi_b_f4', 'f4', 'understand'),
+];
+const SHARED_BP: Blueprint = {
+  dimension: 'cognitive-process',
+  levels: ['understand', 'apply'],
+  cells: [
+    { outcomeId: SHARED_LO, level: 'apply', count: 2 },
+    { outcomeId: SHARED_LO, level: 'understand', count: 2 },
+  ],
+  unitId: null,
+};
+
+test('variants: cells that share families are filled whenever the bank can fill them, for every seed (S2-01)', () => {
+  assert.equal(checkBlueprint(SHARED_BP, SHARED_BANK, 30).complete, true);
+  const learners = Array.from({ length: 200 }, (_, k) => `learner${String(k)}`);
+  for (const l of learners) {
+    const v = drawVariant(variantSeed('exam-seed', { learnerId: l }), SHARED_BP, SHARED_BANK, DEFAULT_DELIVERY);
+    assert.ok(v, `a variant for ${l}`);
+    assert.equal(v.length, 4);
+    assert.equal(new Set(v.map(i => i.family)).size, 4, 'never two items of one family');
+    assert.equal(v.filter(i => i.level === 'apply').length, 2);
+  }
+  // deterministic per seed, and the seeds do not all find the same filling
+  const one = (l: string) => drawVariant(variantSeed('s', { learnerId: l }), SHARED_BP, SHARED_BANK, DEFAULT_DELIVERY);
+  assert.deepEqual(one('x'), one('x'));
+  assert.ok(new Set(learners.map(l => JSON.stringify(one(l)?.map(i => i.itemId).sort()))).size > 1);
+  // a bank that truly cannot: three cells of 2 over four families — the check and the draw agree, naming what is unfilled
+  const three: Blueprint = { ...SHARED_BP, levels: ['understand', 'apply', 'create'], cells: [...SHARED_BP.cells, { outcomeId: SHARED_LO, level: 'create', count: 1 }] };
+  const bank3 = [...SHARED_BANK, sharedItem('xi_c_f1', 'f1', 'create')];
+  const check = checkBlueprint(three, bank3, 1);
+  assert.equal(check.complete, false, 'four families for five places');
+  assert.equal(check.cells.reduce((s, c) => s + c.unfilled, 0), 1);
+  assert.ok(check.cells.every(c => c.families >= c.count), 'each cell alone has enough families: only the matching sees it');
+  assert.equal(drawVariant('x', three, bank3, DEFAULT_DELIVERY), null);
+  assert.deepEqual(matchCells(three, bank3, rngOf('a')).unfilled.reduce((s, n) => s + n, 0), 1);
+});
+
+test('variants: the draw prefers the bank\'s usual total points, and comparability refuses unequal totals (S2-09)', () => {
+  // cell A: two families worth 2 and one worth 5 — every variant takes two of the 2-point ones
+  const bank = [sharedItem('xi_p1', 'p1', 'apply', 2), sharedItem('xi_p2', 'p2', 'apply', 2), sharedItem('xi_p3', 'p3', 'apply', 5), sharedItem('xi_p4', 'p4', 'apply', 2)];
+  const bp: Blueprint = { ...SHARED_BP, cells: [{ outcomeId: SHARED_LO, level: 'apply', count: 2 }] };
+  assert.equal(bankPoints(bp, bank), 4);
+  const vs = Array.from({ length: 40 }, (_, k) => {
+    const items = drawVariant(variantSeed('e', { learnerId: `l${String(k)}` }), bp, bank, DEFAULT_DELIVERY) ?? [];
+    return { items, ...totalsOf(items) };
+  });
+  assert.ok(vs.every(v => v.points === 4));
+  assert.equal(comparability(vs, bp, 50).comparable, true);
+  // two variants that fill the grid alike but carry 4 and 7 marks are not comparable
+  const first = vs[0] as (typeof vs)[number];
+  const unequal = [first, { ...first, points: 7 }];
+  const c = comparability(unequal, bp, 50);
+  assert.equal(c.pointsSpread, 3);
+  assert.equal(c.comparable, false);
 });

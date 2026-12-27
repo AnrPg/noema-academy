@@ -18,6 +18,8 @@
   "inst.exam.problem.blueprint_missing": "Diese Prüfung hat noch keinen Prüfungsplan: leg zuerst einen an.",
   "inst.exam.problem.bank_short": "Die Aufgabenbank füllt noch nicht jede Zelle des Prüfungsplans: ergänz Aufgaben in den markierten Zellen.",
   "inst.exam.problem.not_comparable": "Die Varianten wären zu unterschiedlich schwer: ergänz Aufgaben ähnlicher Schwierigkeit oder erhöh die Toleranz.",
+  "inst.exam.problem.points_unequal": "Die Varianten hätten unterschiedlich viele Punkte: nimm in jeder Zelle Aufgaben mit gleicher Punktzahl.",
+  "inst.exam.problem.blind_marking": "Du korrigierst diese Prüfung blind: die Arbeit eines Lernenden wird gezeigt, sobald die Namen aufgedeckt sind.",
   "inst.exam.problem.delivery_invalid": "Diese Einstellungen zur Durchführung passen nicht zusammen: prüf das markierte Feld.",
   "inst.exam.problem.no_learners": "Niemand schreibt diese Prüfung: in der {classWord} ist noch niemand eingeschrieben.",
   "inst.exam.problem.too_many_variants": "Das sind mehr Varianten, als eine Prüfung haben kann.",

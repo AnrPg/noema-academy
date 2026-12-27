@@ -388,6 +388,8 @@ export const EXAM_RULES = [
   'blueprint_missing',
   'bank_short',
   'not_comparable',
+  'points_unequal',
+  'blind_marking',
   'delivery_invalid',
   'no_learners',
   'too_many_variants',

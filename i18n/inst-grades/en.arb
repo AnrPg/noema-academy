@@ -856,6 +856,14 @@
   "@inst.grades.problem.run_reverted": {
     "description": "Refusal (S1-GRD, docs/adr/091): the normalisation run was reverted already."
   },
+  "inst.grades.problem.irt_exam_scope": "These grades are not that exam’s results: IRT adjusts only the grades the exam’s own results wrote.",
+  "@inst.grades.problem.irt_exam_scope": {
+    "description": "Refusal (S1-GRD, docs/adr/091): an IRT run named grades that the exam’s released results did not write."
+  },
+  "inst.grades.problem.reason_missing": "Say why this adjustment is undone.",
+  "@inst.grades.problem.reason_missing": {
+    "description": "Refusal (S1-GRD, docs/adr/091): a normalisation run is undone only with a reason."
+  },
   "inst.grades.problem.piece_ref": "A piece of work points at an assignment you were set, an exam piece at an exam you sat.",
   "@inst.grades.problem.piece_ref": {
     "description": "Refusal (S1-GRD, docs/adr/091): a portfolio piece’s reference is not the learner’s."

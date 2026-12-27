@@ -140,6 +140,17 @@ final, released only by a person, open to appeal, and the items that misbehave m
 - **The same switch `exams`** (default on; codes ΣΤ1–ΣΤ8): marking is part of a school's exams, so one switch hides the
   whole of it; off, every one of these operations is refused with `switched_off` and the data stays.
 
+### Review round 1 (S2-03, S2-12)
+
+- **The second mark is blind for the staff too (S2-03).** A second marker who is also on the exam's staff (a colleague of the
+  department double-marking) is the usual case in a school. While a response is due for the caller — unmarked and given to
+  them, or a sampled answer waiting for their second mark — the queue hides the points that stand and every score from them,
+  staff or not. Once their own mark is in, the staff see all marks again; a member of staff who does not mark that answer
+  sees them throughout.
+- **IRT reads an item's kind from its version (S2-12).** `markedResponses` decides right-or-wrong from the item version's
+  kind (or another learner's response to the item), not from whether this learner's response row exists, so an unanswered
+  choice item scores 0 on the same 0/1 scale and no longer turns the item polytomous or refuses 2PL.
+
 ## Consequences
 
 - Migration `053_marking.sql` (seven tables under row-level security, erasure in `006_retention.sql` before the sittings,
