@@ -30,6 +30,7 @@ curl localhost:8787/healthz
 | `NOEMA_OPERATION_BODY_BYTES` | `name=bytes,…`: a service-only operation's own limit (`pedagogy.import_release` declares 536870888, the most one JSON text can be) |
 | `NOEMA_MAX_SMALL_BODY_BYTES` | the most bytes a signed-in caller may send to an operation that carries no bulk data (default 1048576, 1 MiB); `NOEMA_MAX_BODY_BYTES` and `NOEMA_MAX_SERVICE_BODY_BYTES` apply only to the bulk operations (docs/adr/029, "Body limits by operation") |
 | `NOEMA_BODY_BUDGET_BYTES` | the bytes of request bodies the process holds at once, HTTP and MCP together (default 1073741824, 1 GiB); past it a request is answered 503 with `Retry-After`; keep it above 512 MiB |
+| `NOEMA_TRUSTED_PROXY_HOPS` | how many proxies in front of noema-api add themselves to `X-Forwarded-For` (default 0, at most 5): the client of the public LTI and credential endpoints' rate limit (60 calls a minute) is the entry that many from the right, else the socket's peer (phase-5 review S1-01) |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
 | `NOEMA_DATABASE_POOL_MAX` | how many connections the API keeps to the database at most (default 5); a call holds one connection at a time, so the pool is never waited on by a call that holds one already (phase-3 review S1-01) |
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
@@ -442,3 +443,6 @@ seen within five minutes) and, for wallets (OID4VCI 1.0, pre-authorized code),
 `/.well-known/oauth-authorization-server/cred/v1/issuers/<tenant>`. These addresses are part of every credential issued:
 `NOEMA_API_PUBLIC_URL` must not change once credentials are issued. The certificate's QR code opens the app's check page
 `<NOEMA_SITE_URL>/#/check/<code>`, which asks cred.public_verify. Signing needs `NOEMA_SIGNING_KEYS`; no other secret.
+The automatic micro-credentials are swept by noema-worker (docs/adr/104), which therefore needs the same
+`NOEMA_SIGNING_KEYS`, `NOEMA_PDF_FONT`, `NOEMA_API_PUBLIC_URL` and `NOEMA_SITE_URL` as noema-api; without the keys it
+sweeps nothing (`signing_keys_unset` in its log).

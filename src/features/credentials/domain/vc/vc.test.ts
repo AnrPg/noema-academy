@@ -196,6 +196,16 @@ test('the certificate: one page, a QR code, the same document twice; the code re
   assert.equal(credentialIdInPdf(utf8('nothing')), null);
 });
 
+test('review S1-17: a PDF whose code is a huge hex string is unreadable, not a crash', () => {
+  // about 600 KB: the byte-order mark, then 'A' (0041) over and over
+  const huge = `<< /NoemaCredential <FEFF${'0041'.repeat(150_000)}> >>`;
+  assert.equal(credentialIdInPdf(new Uint8Array(Buffer.from(huge))), null);
+  // the longest code (cr_ and 64 characters) is still read
+  const id = `cr_${'a'.repeat(64)}`;
+  const utf16 = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(id, 'utf16le').swap16()]);
+  assert.equal(credentialIdInPdf(new Uint8Array(Buffer.from(`/NoemaCredential <${utf16.toString('hex')}>`))), id);
+});
+
 test('the public page: initials only; a name given is compared, accents and case aside', () => {
   assert.equal(initials('Anna  Papadopoulou'), 'A. P.');
   assert.equal(initials('Ελένη Νικολάου'), 'Ε. Ν.');

@@ -130,11 +130,33 @@ describe('the id_token’s claims', () => {
     assert.equal(roleOfLti(['http://example.test/x#Wizard']), 'learner');
     assert.equal(roleOfLti([]), 'learner');
   });
+  test('S1-02: a mentor (Canvas’s observer, a parent), a content developer or an administrator of the context is no one in the class', () => {
+    const M = 'http://purl.imsglobal.org/vocab/lis/v2/membership';
+    assert.equal(roleOfLti([`${M}#Mentor`]), null);
+    assert.equal(roleOfLti([`${M}/Mentor#Auditor`]), null);
+    assert.equal(roleOfLti(['Mentor']), null);
+    assert.equal(roleOfLti([`${M}#ContentDeveloper`]), null);
+    assert.equal(roleOfLti([`${M}#Administrator`]), null);
+    // the least privileged reading when the roles conflict
+    assert.equal(roleOfLti([`${M}#Learner`, `${M}#Mentor`]), 'learner');
+    assert.equal(roleOfLti([`${M}#Instructor`, `${M}#Learner`]), 'learner');
+    assert.equal(roleOfLti([`${M}#Instructor`, `${M}#Mentor`]), 'teacher');
+    assert.equal(roleOfLti(['TeachingAssistant']), 'teacher');
+  });
 });
 
 describe('the login’s state', () => {
   test('back as it was, until it expires', () => {
-    const s = { platformId: P.id, issuer: P.issuer, clientId: P.clientId, nonce: 'n', binding: 'b', cookie: 'c', expiresAt: NOW + 600_000 };
+    const s = {
+      platformId: P.id,
+      issuer: P.issuer,
+      clientId: P.clientId,
+      nonce: 'n',
+      binding: 'b',
+      cookie: 'c',
+      storage: null,
+      expiresAt: NOW + 600_000,
+    };
     const c = stateClaims(s, NOW);
     assert.deepEqual(readState(c, NOW), { ok: true, value: s });
     assert.deepEqual(readState(c, NOW + 601_000), { ok: false, rule: 'state_expired' });

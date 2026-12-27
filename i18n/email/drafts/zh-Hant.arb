@@ -68,5 +68,7 @@
   "email.notify.cred.issued.subject": "你有一份新的證書",
   "email.notify.cred.issued.body": "你的學校為你頒發了一份證書。打開應用程式即可查看、下載或加入你的數位錢包。",
   "email.notify.cred.revoked.subject": "你的一份證書已被撤銷",
-  "email.notify.cred.revoked.body": "你的學校撤銷了你的一份證書。打開應用程式查看是哪一份及原因，如有疑問請聯絡教務處。"
+  "email.notify.cred.revoked.body": "你的學校撤銷了你的一份證書。打開應用程式查看是哪一份及原因，如有疑問請聯絡教務處。",
+  "email.notify.integ.lti_platform.subject": "一個學習平台已連接到你的學校",
+  "email.notify.integ.lti_platform.body": "你學校的另一位擁有者註冊或變更了一個學習平台（LMS）。從該平台開啟 Noema 的人會直接登入，因此請在應用程式中確認你了解這個平台；如果不了解，請停用它。"
 }

@@ -154,6 +154,9 @@ const issuedProps = {
   kid: str(),
   issuedAt: WHEN,
   issuedBy: PERSON,
+  revokedAt: WHEN,
+  revokeReason: oneOf([...REVOKE_REASONS]),
+  supersededBy: TRANSCRIPT_ID,
 };
 const issuedView = obj(issuedProps, ['id', 'personId', 'programmeId', 'language', 'digest', 'pdfDigest', 'kid', 'issuedAt']);
 
@@ -465,6 +468,38 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
     ],
     runs: 'server',
   }),
+  command({
+    name: 'cred.revoke_transcript',
+    context: 'C9',
+    summary: `Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within ${String(CL.revocationVisibleMs / 60_000)} minutes; the learner is told. The office.`,
+    audiences: ['admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        transcriptId: TRANSCRIPT_ID,
+        reason: oneOf([...REVOKE_REASONS]),
+        note: str({ maxLength: CL.maxNote }),
+        supersededBy: TRANSCRIPT_ID,
+      },
+      ['tenantId', 'transcriptId', 'reason'],
+    ),
+    output: obj(
+      { transcriptId: TRANSCRIPT_ID, revokedAt: WHEN, reason: oneOf([...REVOKE_REASONS]), supersededBy: TRANSCRIPT_ID, visibleBy: WHEN },
+      ['transcriptId', 'revokedAt', 'reason', 'visibleBy'],
+    ),
+    errors: [...errors, 'auth.forbidden'],
+    emits: ['TranscriptRevoked'],
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    nextActions: ['cred.preview_transcript'],
+    examples: [
+      {
+        title: 'Replace Anna’s transcript after a grade was corrected',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', transcriptId: 'tr_abcdefgh', reason: 'replaced', supersededBy: 'tr_ijklmnop' },
+      },
+    ],
+    runs: 'server',
+  }),
 ];
 
 /* ── C1-CRED: certificates, verifiable credentials, micro-credentials, wallets (docs/adr/104, 105) ─────────────────── */
@@ -474,6 +509,8 @@ const CREDENTIAL_ID = str({ pattern: CRED_ID.credential });
 const AWARD_ID = str({ pattern: CRED_ID.award });
 const OFFER_ID = str({ pattern: CRED_ID.offer });
 const OUTCOME_ID = str({ minLength: 1, maxLength: 80 });
+/** a page's cursor over the tenant's learners (S1-10) */
+const AFTER = str({ pattern: '^\\d{1,16}~.{1,200}$' });
 const FORMATS = arr(oneOf([...CREDENTIAL_FORMATS]), { minItems: 1, maxItems: 3 });
 const credErrors = ['state.not_found', 'state.stale_revision', 'input.constraint', 'auth.forbidden'] as const;
 const APPROVE = { aiActHighRisk: false, humanOversight: 'approve' } as const;
@@ -566,6 +603,8 @@ const candidate = obj(
     results: arr(result),
     /** the award they have (held, issued, declined), if any */
     award: awardView,
+    /** not weighed: the caller does not read the learner's grades (a teacher of each of their classes, a manager) */
+    rule: oneOf(['grades_unreadable']),
   },
   ['personId', 'met', 'nearly', 'metCount', 'results'],
 );
@@ -656,6 +695,8 @@ const publicAnswer = obj(
     validUntil: str(),
     revokedOn: str(),
     revokeReason: oneOf([...REVOKE_REASONS]),
+    /** a revoked transcript: the code of the transcript that replaces it */
+    supersededBy: TRANSCRIPT_ID,
     /** the signature checked again by the institution's published key */
     signatureValid: bool(),
     /** a file given: it is the credential the institution issued (not changed) */
@@ -731,6 +772,7 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
         candidates: bool(),
         personId: PERSON,
         suggest: source,
+        after: AFTER,
       },
       ['tenantId'],
     ),
@@ -738,6 +780,8 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
       {
         micros: arr(microView),
         candidates: arr(candidate),
+        /** more learners after this page: ask again with after */
+        next: AFTER,
         awards: arr(awardView),
         evidence: candidate,
         suggestion: obj({ criteria: arr(criterion), outcomes: arr(outcomeView) }, ['criteria', 'outcomes']),
@@ -759,7 +803,7 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'cred.award_micro',
     context: 'C10',
-    summary: `Award a micro-credential: to learners named (who meet every criterion, weighed now; up to ${String(CL.maxBatch)}), or by a sweep over its candidates — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.`,
+    summary: `Award a micro-credential: to learners named (who meet every criterion, weighed now; up to ${String(CL.maxBatch)}), or by a sweep over its candidates (${String(CL.pageSize)} learners a call, then \`next\`; the worker also sweeps every automatic one daily and for a learner whose grades change) — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.`,
     audiences: ['admin'],
     input: obj(
       {
@@ -769,6 +813,7 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
         personIds: arr(PERSON, { minItems: 1, maxItems: CL.maxBatch }),
         awardIds: arr(AWARD_ID, { minItems: 1, maxItems: CL.maxBatch }),
         note: str({ maxLength: CL.maxNote }),
+        after: AFTER,
       },
       ['tenantId', 'microId', 'action'],
     ),
@@ -777,6 +822,8 @@ export const CREDENTIAL_OPERATIONS: readonly OperationDescriptor[] = [
         awards: arr(awardView),
         credentials: arr(credentialView),
         skipped: arr(obj({ personId: PERSON, awardId: AWARD_ID, rule: str(), results: arr(result) }, ['rule'])),
+        /** a sweep with more learners after this page: sweep again with after */
+        next: AFTER,
       },
       ['awards', 'credentials', 'skipped'],
     ),

@@ -14,7 +14,8 @@
   issued (`TranscriptSnapshot`, format 1): the institution, the learner's name, the programme, the intake year, the
   language, one line per completed course (code, title, term, ECTS, the final grade as its class's scale writes it, the
   day completed), the totals (ECTS, the ECTS-weighted average on a scale: the one the rule's average names, or the one
-  asked, else percent), whether the rule's version is met, the day issued and the printed words in the language chosen.
+  asked, else percent), whether the rule's version is met, the day issued, the printed words in the language chosen and
+  its status entry (`status`: `statusListCredential` and `statusListIndex`, ADR 105; null in a preview).
 - Its digest is the sha-256 of its canonical JSON. The Signer signs `noema-transcript-v1:<digest>`; the transcript keeps
   the snapshot, its digest, the signature (alg, kid, value) and the sha-256 of the PDF printed.
 
@@ -55,8 +56,24 @@
 - The printed words are the reviewed catalogue's (i18n/inst-cred, `inst.cred.transcript.<word>`); a language whose
   catalogue is still a draft prints English until it is reviewed. The snapshot keeps the words it printed, so a later
   change of words does not change an issued transcript.
-- Erasure: the transcripts issued to a person go with their data (export: part of their export); the name of whoever
-  issued stays, anonymised.
+- Erasure: a transcript issued to a person keeps its place in the status list, revoked (`withdrawn`, unless it was
+  revoked before) and emptied of everything about them (its snapshot; the learner's id anonymised), so a copy they handed
+  on is answered revoked and the place is never given again (export: part of their export); the name of whoever issued
+  or revoked it stays, anonymised. A transcript emptied so is no one's to read.
+
+### Revocation (phase-5 review S1-09, 2026-12-27)
+
+- A transcript is revocable as a credential is (ADR 105). When it is issued it takes a place in the institution's status
+  lists, the same lists as the credentials (`inst.cred_take_place`: the first list under three quarters full or a new
+  one, the index at random, the institution locked to the end of the transaction so no two issues take one place,
+  counted over credentials and transcripts whoever asks); the place is signed in its snapshot.
+- cred.revoke_transcript (a manager, as for issuing; human oversight `approve` for agents): for good, with a reason
+  (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the
+  same learner and programme in force that replaces it (`supersede_unknown` otherwise). Only the revocation's columns
+  (and `superseded_by`) are granted to the app, and a trigger refuses a change once revoked; row-level security: the
+  office or the programme unit's managers, in their own name. The learner is told (`cred.revoked`, with the transcript's
+  id); event TranscriptRevoked (ids only). The public check answers `revoked`, when, why, and the replacement's code;
+  the status list's bit is set.
 
 ## Consequences
 

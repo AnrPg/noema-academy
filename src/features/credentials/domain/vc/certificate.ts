@@ -137,6 +137,9 @@ export function certificateDocument(c: CertificateFacts): PrintDocument {
   };
 }
 
+/** the longest hex string a credential's code can be in a PDF: (2 + 67 × 2) bytes */
+const MAX_CODE_HEX = (2 + 67 * 2) * 2;
+
 /** The credential's code read from a certificate's PDF (its information dictionary), or null. */
 export function credentialIdInPdf(pdf: Uint8Array): string | null {
   const text = new TextDecoder('latin1').decode(pdf);
@@ -144,13 +147,14 @@ export function credentialIdInPdf(pdf: Uint8Array): string | null {
   if (!m) return null;
   if (m[1]) return m[1];
   const hex = (m[2] ?? '').replace(/\s+/g, '');
+  // a code is at most 67 characters: as UTF-16BE with its byte-order mark, 272 hex digits; a longer string is not one
+  // (and is never decoded: phase-5 review S1-17)
+  if (hex.length > MAX_CODE_HEX || hex.length % 2) return null;
   const bytes = Uint8Array.from(hex.match(/../g) ?? [], h => Number.parseInt(h, 16));
   // a text string written as UTF-16BE with its byte-order mark
   const s =
     bytes[0] === 0xfe && bytes[1] === 0xff
-      ? String.fromCharCode(
-          ...Array.from({ length: (bytes.length - 2) / 2 }, (_, i) => ((bytes[2 + 2 * i] ?? 0) << 8) | (bytes[3 + 2 * i] ?? 0)),
-        )
+      ? new TextDecoder('utf-16be').decode(bytes.subarray(2))
       : new TextDecoder('latin1').decode(bytes);
   return /^cr_[A-Za-z0-9_-]{16,64}$/.test(s) ? s : null;
 }

@@ -231,6 +231,14 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
           .sort((a, b) => a.from - b.from || a.programmeId.localeCompare(b.programmeId)),
       );
     },
+    membersOf(tenantId, personIds) {
+      const want = new Set(personIds);
+      return Promise.resolve(
+        db.t.programmeMembers
+          .filter(m => m.tenantId === tenantId && want.has(m.personId) && rowAllowed(P.member.select, memberRow(m), f))
+          .sort((a, b) => a.personId.localeCompare(b.personId) || a.from - b.from || a.programmeId.localeCompare(b.programmeId)),
+      );
+    },
     cohort(tenantId, programmeId) {
       return Promise.resolve(
         db.t.programmeMembers
@@ -318,6 +326,10 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
         ),
       );
     },
+    lockRegistrations() {
+      // the units of work of the memory store run one at a time already
+      return Promise.resolve();
+    },
     enrolInSection(e, capacity) {
       const s = db.t.courseSections.get(k(e.tenantId, e.classId ?? ''));
       if (!s || !sectionWriter(s, e.personId)) return Promise.resolve({ status: 'refused', taken: 0 });
@@ -331,6 +343,15 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
             a.intakeId === s.intakeId &&
             a.status === 'offered' &&
             (a.offerExpiresAt === null || a.offerExpiresAt > e.from),
+        ).length +
+        // a seat someone else waits for is theirs (S1-08)
+        [...db.t.applications.values()].filter(
+          a =>
+            a.tenantId === e.tenantId &&
+            a.intakeId === s.intakeId &&
+            a.kind === 'registration' &&
+            (a.status === 'waitlisted' || a.status === 'submitted') &&
+            a.applicantId !== e.personId,
         ).length;
       if (taken >= capacity) return Promise.resolve({ status: 'full', taken });
       db.t.enrolments.push({

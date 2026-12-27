@@ -37,7 +37,10 @@ export const CRED_LIMITS = Object.freeze({
   /** credentials issued (or awards decided) in one call */
   maxBatch: 100,
   /** learners weighed in one look at a micro-credential's candidates */
-  maxCandidates: 500,
+  /** the learners one call weighs (candidates) or sweeps, then `next` (phase-5 review S1-10) */
+  pageSize: 100,
+  /** the automatic sweep of a micro-credential (auto, review): once a day, and for a learner an event names (S1-05) */
+  sweepEveryMs: 86_400_000,
   maxNote: 500,
   maxEcts: 720,
   /** a credential checked by its file (the PDF, the JSON or the JWT): base64 in a body a stranger sends, under 1 MiB */
@@ -51,6 +54,9 @@ export const CRED_LIMITS = Object.freeze({
   txCodeLength: 6,
   /** wrong transaction codes before the offer stops answering */
   maxTxAttempts: 5,
+  /** the bodies a wallet posts: a token request (a code and a transaction code), a credential request (a key proof) */
+  maxTokenBodyBytes: 8 * 1024,
+  maxCredentialBodyBytes: 64 * 1024,
   /** the entries of one status list (the Bitstring Status List's minimum, 16 KiB) */
   statusListSize: 131_072,
   /** the status list's ttl and its HTTP max-age: a revocation is seen within revocationVisibleMs */
@@ -270,6 +276,8 @@ export interface PublicFacts {
   readonly validUntil: number | null;
   readonly revokedAt: number | null;
   readonly revokeReason: RevokeReason | null;
+  /** a revoked transcript: the transcript that replaces it (null: none named, or a credential) */
+  readonly supersededBy: string | null;
   /** a credential's signed OpenBadgeCredential, checked again; a transcript's digest and signature */
   readonly vc: Readonly<Record<string, unknown>> | null;
   readonly transcript: { readonly digest: string; readonly kid: string; readonly value: string } | null;
@@ -306,6 +314,7 @@ export const CRED_RULES = [
   'credential_unknown',
   'file_unreadable',
   'achievement_needed',
+  'grades_unreadable',
 ] as const;
 export type CredRefusal = (typeof CRED_RULES)[number];
 

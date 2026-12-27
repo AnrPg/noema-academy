@@ -168,6 +168,13 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     return err(forbidden(op));
   };
   const randomId = (prefix: string, bytes = 16): string => `${prefix}${base64url(d.random(bytes))}`;
+  /** the wallet's transaction code: each digit uniform (a byte of 250 or more is drawn again; phase-5 review S1-24) */
+  const txDigits = (): string => {
+    let out = '';
+    while (out.length < CL.txCodeLength)
+      for (const b of d.random(CL.txCodeLength)) if (b < 250 && out.length < CL.txCodeLength) out += String(b % 10);
+    return out;
+  };
 
   /** the gate: a member (else not found), the switch `credentials` on, a writer not being erased */
   const gate = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, write = false): Promise<Result<Tenant>> => {
@@ -223,18 +230,41 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   /* ── evidence ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
   /** what the criteria read about a learner, with the caller's rights */
+  /**
+   * What every learner's evidence shares, read once per unit of work: the scales and each class's gradebook (phase-5
+   * review S1-10: a page of candidates read them once, not once per learner).
+   */
+  const shared = new WeakMap<
+    TenancyTx,
+    { scales?: Promise<Record<string, ScaleDef>>; books: Map<string, ReturnType<TenancyTx['gradebook']['book']>> }
+  >();
+  const sharedOf = (tx: TenancyTx) => {
+    let m = shared.get(tx);
+    if (!m) shared.set(tx, (m = { books: new Map() }));
+    return m;
+  };
+  const scalesIn = (tx: TenancyTx, tenantId: string): Promise<Record<string, ScaleDef>> => {
+    const m = sharedOf(tx);
+    return (m.scales ??= scalesOf(tx, tenantId));
+  };
+  const bookIn = (tx: TenancyTx, tenantId: string, classId: string): ReturnType<TenancyTx['gradebook']['book']> => {
+    const m = sharedOf(tx);
+    let b = m.books.get(classId);
+    if (!b) m.books.set(classId, (b = tx.gradebook.book(tenantId, classId)));
+    return b;
+  };
   const learnerFacts = async (tx: TenancyTx, tenantId: string, personId: string, criteria: readonly Criterion[]): Promise<LearnerFacts> => {
     const outcomeIds = new Set(criteria.flatMap(c => (c.kind === 'outcome' ? [c.outcomeId] : [])));
     const courseIds = new Set(criteria.flatMap(c => (c.kind === 'course' ? [c.courseId] : [])));
     const outcomes: Record<string, { gradebook: OutcomeFacts['gradebook'][number][]; exams: OutcomeFacts['exams'][number][] }> = {};
     for (const o of outcomeIds) outcomes[o] = { gradebook: [], exams: [] };
-    const scales = await scalesOf(tx, tenantId);
+    const scales = await scalesIn(tx, tenantId);
     if (outcomeIds.size) {
       const entries = await tx.gradebook.entriesOf(tenantId, personId);
       const byClass = new Map<string, typeof entries>();
       for (const e of entries) byClass.set(e.classId, [...(byClass.get(e.classId) ?? []), e]);
       for (const [classId, es] of byClass) {
-        const book = await tx.gradebook.book(tenantId, classId);
+        const book = await bookIn(tx, tenantId, classId);
         if (!book) continue;
         for (const p of outcomeProgress(es, book.mastery))
           outcomes[p.outcome]?.gradebook.push({ classId, entries: p.entries, mean: Math.round(p.mean), mastery: book.mastery });
@@ -251,13 +281,39 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           courses[id] = { completed: false, score: null, grade: null, scale: null };
           continue;
         }
-        const book = await tx.gradebook.book(tenantId, rec.classId);
+        const book = await bookIn(tx, tenantId, rec.classId);
         const score = book ? finalGrade(book.categories, await tx.gradebook.entries(rec.classId, personId)).final : null;
         const def = book ? scales[book.scale] : undefined;
         courses[id] = { completed: true, score, grade: def && score !== null ? toLabel(def, score) : null, scale: book?.scale ?? null };
       }
     }
     return { outcomes, courses };
+  };
+  /**
+   * Whether the caller reads every grade a learner's evidence rests on (phase-5 review S1-11): the learner, their
+   * guardian, a manager, or a teacher of each of the learner's classes (running, and those of the courses completed) — the
+   * gradebook's readers (ADR 045). Anyone else would read an empty gradebook and find criteria unmet that are met, so
+   * they get `grades_unreadable` instead. Criteria of courses completed without a minimum grade read no grade.
+   */
+  const gradeReaders = (tx: TenancyTx, ctx: CallContext, tenantId: string) => {
+    let manager: Promise<boolean> | undefined;
+    let wards: Promise<Set<string>> | undefined;
+    let teaches: Promise<ReadonlyMap<string, { teacher: boolean }>> | undefined;
+    return async (personId: string, criteria: readonly Criterion[]): Promise<boolean> => {
+      if (personId === ctx.principal.id) return true;
+      if (!criteria.some(c => c.kind === 'outcome' || c.minGrade !== undefined)) return true;
+      if (await (manager ??= isManager(tx, tenantId))) return true;
+      wards ??= tx.access
+        .relations(tenantId)
+        .then(rs => new Set(rs.filter(r => r.subjectId === ctx.principal.id && r.relation === 'guardian_of').map(r => r.objectId)));
+      if ((await wards).has(personId)) return true;
+      teaches ??= tx.classroom.standings(tenantId);
+      const st = await teaches;
+      const places = await tx.enrolment.learnerPlaces(tenantId, personId);
+      const { progress } = await readProgrammeProgress(tx, tenantId, personId);
+      const classes = new Set([...places.classIds, ...progress.courses.map(c => c.classId)]);
+      return [...classes].every(c => st.get(c)?.teacher === true);
+    };
   };
   const weighFor = async (
     tx: TenancyTx,
@@ -266,7 +322,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     criteria: readonly Criterion[],
   ): Promise<CriterionResult[]> => {
     const facts = await learnerFacts(tx, tenantId, personId, criteria);
-    const scales = await scalesOf(tx, tenantId);
+    const scales = await scalesIn(tx, tenantId);
     return weigh(criteria, facts, c => {
       const def = c.scale ? scales[c.scale] : undefined;
       return def && c.minGrade !== undefined ? threshold(def, c.minGrade) : null;
@@ -341,19 +397,6 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
 
   /* ── issuing ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-  /** a free place in the tenant's status lists, at random (the Bitstring Status List's advice against correlation) */
-  const placeFor = async (tx: TenancyTx, tenantId: string, avoid: ReadonlySet<string>): Promise<{ list: number; index: number }> => {
-    const usage = await tx.credentials.statusUsage(tenantId);
-    const open = usage.find(u => u.used < CL.statusListSize * 0.75);
-    const list = open?.list ?? (usage.length ? Math.max(...usage.map(u => u.list)) + 1 : 1);
-    for (;;) {
-      const r = d.random(4);
-      const index = (((r[0] ?? 0) << 24) | ((r[1] ?? 0) << 16) | ((r[2] ?? 0) << 8) | (r[3] ?? 0)) >>> 0;
-      const at = index % CL.statusListSize;
-      if (!avoid.has(`${String(list)}:${String(at)}`)) return { list, index: at };
-    }
-  };
-
   interface Issuing {
     readonly tenant: Tenant;
     readonly personId: string;
@@ -377,9 +420,9 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     const tz = await timeZone(tx, s.tenant);
     const issuer = issuerOf(s.tenant);
     const id = randomId('cr_');
-    const taken = new Set<string>();
-    for (let attempt = 0; attempt < 32; attempt++) {
-      const place = await placeFor(tx, s.tenant.id, taken);
+    // one place, held for this unit of work (phase-5 review S1-14)
+    const place = await tx.credentials.takePlace(s.tenant.id);
+    {
       const a = s.achievement;
       const facts = {
         id,
@@ -440,10 +483,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         issuedAt: now,
         revoked: null,
       };
-      if ((await tx.credentials.issue(c)) === 'index_taken') {
-        taken.add(`${String(place.list)}:${String(place.index)}`);
-        continue;
-      }
+      await tx.credentials.issue(c);
       await tell(tx, {
         tenantId: s.tenant.id,
         kind: 'cred.issued',
@@ -462,7 +502,6 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       });
       return { c, pdf, ev };
     }
-    throw new Error('no free place in the status list after 32 tries');
   };
 
   /** what a credential's view shows (with the PDF when asked and kept) */
@@ -526,8 +565,10 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   /** the day in the institution's time (the PDF prints it so), read in the caller's unit of work */
   const dayIn = async (tx: TenancyTx, tenantId: string, at: number): Promise<string> => {
     const tenant = await tx.tenancy.getTenant(tenantId);
-    const tz = tenant ? await timeZone(tx, tenant) : ((await tx.org.settings(tenantId))?.timeZone ?? 'UTC');
-    return localDay(at, tz);
+    if (tenant) return localDay(at, await timeZone(tx, tenant));
+    // a holder who has left, or a stranger: the institution's time as its public facts give it (phase-5 review S1-06)
+    const pub = await tx.credentials.issuer(tenantId);
+    return localDay(at, pub?.timeZone ?? defaultOrgSettings(tenantId, pub?.country ?? '').timeZone);
   };
 
   const microView = (
@@ -604,7 +645,11 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         const was = input.microId ? (await tx.credentials.micros(input.tenantId, { ids: [input.microId] }))[0] : undefined;
         if (input.microId && !was && (input.revision ?? 0) > 0) return err(notFound('micro-credential', input.microId));
         const unitId = input.unitId ?? was?.unitId ?? null;
-        if (!(await office(tx, ctx.principal.id, input.tenantId, unitId)))
+        // the office of the unit it belongs to now, and of the unit it moves to (phase-5 review S1-15)
+        if (
+          !(await office(tx, ctx.principal.id, input.tenantId, unitId)) ||
+          (was && was.unitId !== unitId && !(await office(tx, ctx.principal.id, input.tenantId, was.unitId)))
+        )
           return notAllowed(tx, ctx, input.tenantId, op, input.microId ?? null);
         if (input.source.kind === 'roadmap' && !(input.source.roadmapId && input.source.subjects.length))
           return refuse(tx, ctx, input.tenantId, op, input.microId ?? null, 'roadmap_subjects', 'Pick the Roadmap and its subjects.');
@@ -665,6 +710,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         candidates?: boolean;
         personId?: string;
         suggest?: MicroSource;
+        after?: string;
       },
       ctx,
     ) =>
@@ -678,31 +724,43 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         if (input.microId && !micros.length) return err(notFound('micro-credential', input.microId));
         const one = input.microId ? micros[0] : undefined;
         const mayOffice = await office(tx, ctx.principal.id, input.tenantId, one?.unitId ?? null);
+        // counted by the store, not loaded (phase-5 review S1-10)
         const counts = new Map<string, { issued: number; held: number }>();
-        if (mayOffice)
-          for (const m of micros) {
-            const aw = await tx.credentials.awards(input.tenantId, { microId: m.id });
-            const issued = (await tx.credentials.credentials(input.tenantId, { microId: m.id, limit: 100_000 })).length;
-            counts.set(m.id, { issued, held: aw.filter(a => a.state === 'held').length });
-          }
+        if (mayOffice && micros.length)
+          for (const c of await tx.credentials.microCounts(
+            input.tenantId,
+            micros.map(m => m.id),
+          ))
+            counts.set(c.microId, { issued: c.issued, held: c.held });
         const out: Record<string, unknown> = {
           micros: await Promise.all(micros.map(async m => microView(m, await outcomesOf(tx, m.tenantId, m.criteria), counts.get(m.id)))),
         };
         if (one && (input.candidates || input.personId)) {
-          const people = input.personId
-            ? [input.personId]
-            : mayOffice
-              ? (await tx.tenancy.members(input.tenantId, { role: 'learner', limit: CL.maxCandidates }))
-                  .filter(x => x.status === 'active')
-                  .map(x => x.personId)
-              : [];
+          const page = input.personId || !mayOffice ? null : await learnersPage(tx, input.tenantId, input.after);
+          const people = input.personId ? [input.personId] : (page?.people ?? []);
+          if (page?.next) out['next'] = page.next;
           if (input.candidates && !mayOffice) return notAllowed(tx, ctx, input.tenantId, op, one.id);
           if (input.personId && !(await mayRead(tx, ctx, input.tenantId, input.personId, one.unitId)))
             return notAllowed(tx, ctx, input.tenantId, op, input.personId);
           const awards = await tx.credentials.awards(input.tenantId, { microId: one.id });
           const names = new Map((await tx.tenancy.people(input.tenantId, people)).map(p => [p.personId, p.displayName]));
+          const reads = gradeReaders(tx, ctx, input.tenantId);
           const rows = [];
           for (const p of people) {
+            if (!(await reads(p, one.criteria))) {
+              const award = awards.find(a => a.personId === p && a.state !== 'declined') ?? awards.find(a => a.personId === p);
+              rows.push({
+                personId: p,
+                ...(names.get(p) ? { name: names.get(p) } : {}),
+                met: false,
+                nearly: false,
+                metCount: 0,
+                results: [],
+                rule: 'grades_unreadable' as const,
+                ...(award ? { award: awardView(award, names.get(p)) } : {}),
+              });
+              continue;
+            }
             const results = await weighFor(tx, input.tenantId, p, one.criteria);
             const v = verdict(results);
             const award = awards.find(a => a.personId === p && a.state !== 'declined') ?? awards.find(a => a.personId === p);
@@ -756,6 +814,24 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       }),
   );
 
+  /** one page of the tenant's active learners after a cursor (`<joined at>~<person>`), and the cursor of the next */
+  const learnersPage = async (
+    tx: TenancyTx,
+    tenantId: string,
+    after: string | undefined,
+  ): Promise<{ people: string[]; next: string | null }> => {
+    const m = after ? /^(\d{1,16})~(.+)$/.exec(after) : null;
+    const rows = await tx.tenancy.members(tenantId, {
+      role: 'learner',
+      limit: CL.pageSize,
+      ...(m ? { after: { at: Number(m[1]), personId: m[2] ?? '' } } : {}),
+    });
+    const last = rows[rows.length - 1];
+    return {
+      people: rows.filter(x => x.status === 'active').map(x => x.personId),
+      next: rows.length === CL.pageSize && last ? `${String(last.createdAt)}~${last.personId}` : null,
+    };
+  };
   /** the people the office may award: learners of the tenant, by name */
   const learnerNames = async (tx: TenancyTx, tenantId: string, ids: readonly string[]): Promise<Map<string, string>> =>
     new Map((await tx.tenancy.people(tenantId, ids)).map(p => [p.personId, p.displayName]));
@@ -770,6 +846,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         personIds?: string[];
         awardIds?: string[];
         note?: string;
+        after?: string;
       },
       ctx,
     ) =>
@@ -830,18 +907,19 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           );
         };
 
+        let next: string | null = null;
         if (input.action === 'award' || input.action === 'sweep') {
-          const people =
-            input.action === 'award'
-              ? [...new Set(input.personIds ?? [])]
-              : (await tx.tenancy.members(input.tenantId, { role: 'learner', limit: CL.maxCandidates }))
-                  .filter(x => x.status === 'active')
-                  .map(x => x.personId);
+          // a sweep: the learners named (the worker, for those an event names), else one page of the tenant's learners
+          // after `after`, then `next` (phase-5 review S1-05, S1-10)
+          const page = input.action === 'sweep' && !input.personIds ? await learnersPage(tx, input.tenantId, input.after) : null;
+          next = page?.next ?? null;
+          const people = page ? page.people : [...new Set(input.personIds ?? [])];
           if (input.action === 'award' && !people.length)
             return refuse(tx, ctx, input.tenantId, op, m.id, 'not_a_learner', 'Name the learners.');
           if (input.action === 'sweep' && m.awardMode === 'manual')
             return ok({ data: { awards: [], credentials: [], skipped: [] }, noop: true });
           const names = await learnerNames(tx, input.tenantId, people);
+          const reads = gradeReaders(tx, ctx, input.tenantId);
           for (const p of people) {
             const name = names.get(p);
             if (!name) {
@@ -850,6 +928,10 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
             }
             if (open(p)) {
               if (input.action === 'award') skipped.push({ personId: p, rule: 'already_awarded' });
+              continue;
+            }
+            if (!(await reads(p, m.criteria))) {
+              skipped.push({ personId: p, rule: 'grades_unreadable' });
               continue;
             }
             const results = await weighFor(tx, input.tenantId, p, m.criteria);
@@ -876,10 +958,16 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
               decidedAt: hold ? null : now,
               revision: 1,
             };
-            if (!hold) a = { ...a, credentialId: (await issueTo(p, name, awardId)).id };
+            // the award is claimed first (one open award per learner and micro-credential, the database's arbiter), then
+            // its credential issued: a lost race issues nothing (phase-5 review S1-07)
             if (!(await tx.credentials.saveAward(a, 0))) {
               skipped.push({ personId: p, rule: 'already_awarded' });
               continue;
+            }
+            if (!hold) {
+              const issued: Award = { ...a, credentialId: (await issueTo(p, name, awardId)).id, revision: 2 };
+              if (!(await tx.credentials.saveAward(issued, 1))) throw new Error('an award claimed in this unit of work moved');
+              a = issued;
             }
             changed(a);
           }
@@ -909,13 +997,25 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
               decidedAt: now,
               revision: a.revision + 1,
             };
-            if (input.action === 'confirm')
-              next = { ...next, credentialId: (await issueTo(a.personId, names.get(a.personId) ?? a.personId, a.id)).id };
-            if (!(await tx.credentials.saveAward(next, a.revision))) return err(stale('award'));
+            // decided first (the revision read): another officer's decision in between is a skip, and nothing is issued
+            // (phase-5 review S1-07)
+            if (!(await tx.credentials.saveAward(next, a.revision))) {
+              skipped.push({ awardId: id, personId: a.personId, rule: 'award_decided' });
+              continue;
+            }
+            if (input.action === 'confirm') {
+              const issued: Award = {
+                ...next,
+                credentialId: (await issueTo(a.personId, names.get(a.personId) ?? a.personId, a.id)).id,
+                revision: next.revision + 1,
+              };
+              if (!(await tx.credentials.saveAward(issued, next.revision))) throw new Error('an award decided in this unit of work moved');
+              next = issued;
+            }
             changed(next);
           }
         }
-        if (!events.length) return ok({ data: { awards: [], credentials: [], skipped }, noop: true });
+        if (!events.length) return ok({ data: { awards: [], credentials: [], skipped, ...(next ? { next } : {}) }, noop: true });
         const ids = await emit(tx, events);
         await audited(tx, ctx, now, m.tenantId, op, m.id);
         const names = await learnerNames(
@@ -924,7 +1024,12 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           awardsOut.map(a => a.personId),
         );
         return ok({
-          data: { awards: awardsOut.map(a => awardView(a, names.get(a.personId))), credentials: credentialsOut, skipped },
+          data: {
+            awards: awardsOut.map(a => awardView(a, names.get(a.personId))),
+            credentials: credentialsOut,
+            skipped,
+            ...(next ? { next } : {}),
+          },
           events: ids,
         });
       }),
@@ -939,7 +1044,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     op: string,
     input: Omit<IssueInput, 'personIds'>,
     people: readonly string[],
-    met: ReadonlyMap<string, boolean>,
+    met: ReadonlyMap<string, boolean | 'unreadable'>,
   ): Promise<
     Result<{
       achievement: Achievement;
@@ -958,7 +1063,12 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       const m = (await tx.credentials.micros(t, { ids: [input.microId] }))[0];
       if (!m) return refuse(tx, ctx, t, op, input.microId, 'micro_unknown', 'There is no such micro-credential.');
       if (m.status === 'retired') return refuse(tx, ctx, t, op, m.id, 'micro_retired', 'This micro-credential is retired.');
+      const reads = gradeReaders(tx, ctx, t);
       for (const p of people) {
+        if (!(await reads(p, m.criteria))) {
+          fails.set(p, { rule: 'grades_unreadable' });
+          continue;
+        }
         const results = await weighFor(tx, t, p, m.criteria);
         if (!verdict(results).met) fails.set(p, { rule: 'criteria_not_met', results });
       }
@@ -998,7 +1108,11 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         return refuse(tx, ctx, t, op, input.programmeId, 'programme_unknown', 'There is no such programme.', {
           programmeId: input.programmeId,
         });
-      for (const p of people) if (!met.get(p)) fails.set(p, { rule: 'criteria_not_met' });
+      for (const p of people) {
+        const v = met.get(p);
+        if (v === 'unreadable') fails.set(p, { rule: 'grades_unreadable' });
+        else if (!v) fails.set(p, { rule: 'criteria_not_met' });
+      }
       return ok({
         achievement: {
           name: input.name ?? pg.name,
@@ -1051,8 +1165,8 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     tenantId: string,
     programmeId: string | undefined,
     people: readonly string[],
-  ): Promise<Map<string, boolean>> => {
-    const out = new Map<string, boolean>();
+  ): Promise<Map<string, boolean | 'unreadable'>> => {
+    const out = new Map<string, boolean | 'unreadable'>();
     if (!programmeId) return out;
     for (const p of people) {
       const r = await bus.call<{ audits: { programmeId: string; met: boolean }[] }>(
@@ -1060,7 +1174,15 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         { tenantId, personId: p, programmeId },
         { principal: ctx.principal, ...(ctx.correlationId ? { correlationId: ctx.correlationId } : {}) },
       );
-      out.set(p, r.ok && r.value.data.audits.some(a => a.programmeId === programmeId && a.met));
+      // an audit the caller may not read (it reads the learner's grades): unreadable, not unmet (phase-5 review S1-11)
+      out.set(
+        p,
+        r.ok
+          ? r.value.data.audits.some(a => a.programmeId === programmeId && a.met)
+          : r.error.code === 'auth.forbidden'
+            ? 'unreadable'
+            : false,
+      );
     }
     return out;
   };
@@ -1149,8 +1271,15 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       d.transact(ctx.principal.id, async tx => {
         const op = 'cred.verify_certificate';
         if (input.mine || !input.tenantId) {
-          // a learner's credentials for life: every institution's, also those left, read by row-level security only
+          // a learner's credentials for life: every institution's, also those left and whatever its switch, read by
+          // row-level security only; one of them in full, with its PDF (phase-5 review S1-06)
           const all = await tx.credentials.mine();
+          if (input.credentialId) {
+            const c = all.find(x => x.id === input.credentialId && (!input.tenantId || x.tenantId === input.tenantId));
+            if (!c) return err(notFound('credential', input.credentialId));
+            const name = (await tx.credentials.issuer(c.tenantId))?.name ?? '';
+            return ok({ data: { credential: await credentialView(tx, c, name, { full: true, pdf: input.pdf ?? false }) } });
+          }
           const names = new Map<string, string>();
           for (const c of all) if (!names.has(c.tenantId)) names.set(c.tenantId, (await tx.credentials.issuer(c.tenantId))?.name ?? '');
           return ok({ data: { credentials: await Promise.all(all.map(c => credentialView(tx, c, names.get(c.tenantId) ?? ''))) } });
@@ -1219,11 +1348,17 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     async (input: { tenantId: string; credentialId: string; configurations?: WalletConfiguration[]; txCode?: boolean }, ctx) =>
       d.transact(ctx.principal.id, async tx => {
         const op = 'cred.offer_to_wallet';
-        const g = await gate(tx, ctx, op, input.tenantId, true);
-        if (!g.ok) return g;
-        const c = (await tx.credentials.credentials(input.tenantId, { ids: [input.credentialId] }))[0];
+        // the holder offers their own for life: no membership and no switch asked, row-level security reads it (phase-5
+        // review S1-06); anyone else is the office, through the gate
+        const own = (await tx.credentials.credentials(input.tenantId, { ids: [input.credentialId] }))[0];
+        const holder = own?.personId === ctx.principal.id;
+        if (!holder) {
+          const g = await gate(tx, ctx, op, input.tenantId, true);
+          if (!g.ok) return g;
+        }
+        const c = own;
         if (!c) return err(notFound('credential', input.credentialId));
-        if (c.personId !== ctx.principal.id && !(await office(tx, ctx.principal.id, input.tenantId, c.unitId)))
+        if (!holder && !(await office(tx, ctx.principal.id, input.tenantId, c.unitId)))
           return notAllowed(tx, ctx, input.tenantId, op, c.id);
         const now = d.now();
         if (c.revoked) return refuse(tx, ctx, input.tenantId, op, c.id, 'revoked', 'This credential was revoked.');
@@ -1231,7 +1366,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           return refuse(tx, ctx, input.tenantId, op, c.id, 'expired', 'This credential has expired.');
         const code = base64url(d.random(32));
         const askTx = input.txCode !== false;
-        const digits = askTx ? Array.from(d.random(CL.txCodeLength), b => String(b % 10)).join('') : null;
+        const digits = askTx ? txDigits() : null;
         const configurations = [...new Set(input.configurations ?? [...WALLET_CONFIGURATIONS])];
         const o: WalletOffer = {
           id: randomId('of_'),
@@ -1286,12 +1421,15 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   bus.handle('cred.get_credential_offer', async (input: { tenantId: string; offerId?: string; credentialId?: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
       const op = 'cred.get_credential_offer';
-      const g = await gate(tx, ctx, op, input.tenantId);
-      if (!g.ok) return g;
       const offers = await tx.credentials.offers(input.tenantId, {
         ...(input.offerId ? { ids: [input.offerId] } : {}),
         ...(input.credentialId ? { credentialId: input.credentialId } : {}),
       });
+      // the holder reads their own offers for life (phase-5 review S1-06); anyone else through the gate
+      if (!offers.length || offers.some(o => o.personId !== ctx.principal.id)) {
+        const g = await gate(tx, ctx, op, input.tenantId);
+        if (!g.ok) return g;
+      }
       if (input.offerId && !offers.length) return err(notFound('offer', input.offerId));
       const now = d.now();
       return ok({
@@ -1458,6 +1596,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         ...(f.validUntil !== null ? { validUntil: await dayIn(tx, f.tenantId, f.validUntil) } : {}),
         ...(f.revokedAt !== null ? { revokedOn: await dayIn(tx, f.tenantId, f.revokedAt) } : {}),
         ...(f.revokeReason ? { revokeReason: f.revokeReason } : {}),
+        ...(f.supersededBy ? { supersededBy: f.supersededBy } : {}),
         signatureValid: genuine,
         ...(pdfDigest !== null ? { matchesIssued: pdfDigest === f.pdfDigest } : {}),
       });

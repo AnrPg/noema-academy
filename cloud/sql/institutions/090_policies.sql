@@ -363,7 +363,7 @@ drop policy if exists notifications_change on inst.notifications;
 drop policy if exists notifications_remove on inst.notifications;
 drop policy if exists notifications_own on inst.notifications;
 create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
-create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.issued' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.revoked' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.issued' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'cred.revoked' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'integ.lti_platform' and inst.person_holds(tenant_id, array['owner']))));
 create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
 
 -- notification_deliveries
@@ -1694,8 +1694,8 @@ drop policy if exists lti_platforms_change on inst.lti_platforms;
 drop policy if exists lti_platforms_remove on inst.lti_platforms;
 drop policy if exists lti_platforms_own on inst.lti_platforms;
 create policy lti_platforms_read on inst.lti_platforms for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
-create policy lti_platforms_create on inst.lti_platforms for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and registered_by = inst.current_person());
-create policy lti_platforms_change on inst.lti_platforms for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and registered_by = inst.current_person());
+create policy lti_platforms_create on inst.lti_platforms for insert with check (inst.person_holds(tenant_id, array['owner']) and registered_by = inst.current_person());
+create policy lti_platforms_change on inst.lti_platforms for update using (inst.person_holds(tenant_id, array['owner'])) with check (inst.person_holds(tenant_id, array['owner']) and registered_by = inst.current_person());
 
 -- lti_deployments
 alter table inst.lti_deployments enable row level security;
@@ -1705,8 +1705,8 @@ drop policy if exists lti_deployments_change on inst.lti_deployments;
 drop policy if exists lti_deployments_remove on inst.lti_deployments;
 drop policy if exists lti_deployments_own on inst.lti_deployments;
 create policy lti_deployments_read on inst.lti_deployments for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy lti_deployments_create on inst.lti_deployments for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy lti_deployments_remove on inst.lti_deployments for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lti_deployments_create on inst.lti_deployments for insert with check (inst.person_holds(tenant_id, array['owner']));
+create policy lti_deployments_remove on inst.lti_deployments for delete using (inst.person_holds(tenant_id, array['owner']));
 
 -- lti_users
 alter table inst.lti_users enable row level security;
@@ -1860,6 +1860,7 @@ drop policy if exists transcripts_remove on inst.transcripts;
 drop policy if exists transcripts_own on inst.transcripts;
 create policy transcripts_read on inst.transcripts for select using (person_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', person_id) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
 create policy transcripts_create on inst.transcripts for insert with check (issued_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy transcripts_change on inst.transcripts for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (revoked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
 
 -- micro_credentials
 alter table inst.micro_credentials enable row level security;
@@ -2057,7 +2058,7 @@ begin
     execute 'grant noema_app to noema_worker';
     for f in
       select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lti_score_claim', 'lti_score_finish', 'lti_roster_due', 'lrs_enqueue', 'lrs_claim', 'lrs_finish'])
+       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lti_score_claim', 'lti_score_finish', 'lti_score_release', 'lti_roster_due', 'cred_sweep_claim', 'cred_sweep_micros', 'lrs_enqueue', 'lrs_claim', 'lrs_finish'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);

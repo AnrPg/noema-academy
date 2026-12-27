@@ -290,6 +290,14 @@ const ok = (cond, what) => {
   await store.transact('o', tx =>
     tx.tenancy.addMembership({ tenantId, personId: 't', roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }),
   );
+  // S1-13: a second owner (told of a platform registered) and an admin who is no owner (registers none)
+  for (const [p, roles] of [
+    ['o2', ['owner']],
+    ['ad', ['admin']],
+  ])
+    await store.transact('o', tx =>
+      tx.tenancy.addMembership({ tenantId, personId: p, roles, status: 'active', createdAt: now, updatedAt: now }),
+    );
   await run('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
 
   /* 1 · the platform registered ─────────────────────────────────────────────────────────────────────────────────── */
@@ -303,6 +311,13 @@ const ok = (cond, what) => {
     deploymentIds: ['dep-1', 'dep-2'],
   };
   ok(code(await run('integ.register_lti_platform', reg, 't')) === 'auth.forbidden', 'a teacher registers no platform');
+  {
+    const byAdmin = await run('integ.register_lti_platform', reg, 'ad');
+    ok(
+      code(byAdmin) === 'auth.forbidden' && byAdmin.error.params.reason === 'not_owner',
+      'S1-13: an admin who is no owner registers no platform',
+    );
+  }
   ok(why(await run('integ.register_lti_platform', reg, 'o', 'agent')) === 'not_a_person', 'an agent registers none');
   ok(
     !(await run('integ.register_lti_platform', { ...reg, jwksUrl: 'http://lms.example.test/certs' }, 'o')).ok,
@@ -315,6 +330,13 @@ const ok = (cond, what) => {
     p1.ok && /^lp_/.test(platform.platformId) && platform.revision === 1 && platform.deploymentIds.join() === 'dep-1,dep-2',
     'the owner registers the platform (LtiPlatformRegistered)',
   );
+  {
+    const told = await store.transact('o2', tx => tx.notify.mine(null, 20, false));
+    ok(
+      told.some(n => n.kind === 'integ.lti_platform' && n.params.platformId === platform.platformId && n.params.change === 'registered'),
+      'S1-13: the other owners are told a platform was registered',
+    );
+  }
   ok(
     platform.tool &&
       platform.tool.loginUrl === API + LTI_PATHS.login &&
@@ -400,8 +422,8 @@ const ok = (cond, what) => {
     );
     const sc = g.res.headers.get('set-cookie') ?? '';
     ok(
-      /HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=None/.test(sc) && /Max-Age=600/.test(sc),
-      'the state’s cookie: HttpOnly, Secure, SameSite=None, 10 minutes',
+      /HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=None/.test(sc) && /Max-Age=600/.test(sc) && /Partitioned/.test(sc),
+      'the state’s cookie: HttpOnly, Secure, SameSite=None, Partitioned (CHIPS, review 1 S1-04), 10 minutes',
     );
     const p = await login({}, 'POST');
     ok(
@@ -671,6 +693,51 @@ const ok = (cond, what) => {
       .role === 'learner',
     'an institution’s administrator is no manager here',
   );
+  // review 1 S1-02: a mentor (Canvas's observer: a parent) is no one in the class, nor a content developer or administrator
+  for (const [roles, sub, what] of [
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor'], 'mentor-1', 'a mentor (a Canvas observer)'],
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership/Mentor#Auditor'], 'mentor-2', 'a mentor’s sub-role (Auditor)'],
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper'], 'dev-1', 'a content developer'],
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership#Administrator'], 'cadmin-1', 'an administrator of the course'],
+  ]) {
+    const { res } = await launch(c => ({ ...c, [C.roles]: roles }), { sub });
+    ok(res.status === 400 && rule(res) === 'role_not_in_class', `S1-02: ${what} is refused (role_not_in_class), never a teacher`);
+  }
+  ok(
+    (
+      await roleOf(
+        c => ({
+          ...c,
+          [C.roles]: [
+            'http://purl.imsglobal.org/vocab/lis/v2/membership#Learner',
+            'http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor',
+          ],
+        }),
+        'lm-1',
+      )
+    ).v.role === 'learner',
+    'S1-02: a learner who is also a mentor learns (the least privileged reading)',
+  );
+  {
+    // review 1 S1-23: a launch for a tenant that is full, and for a platform whose owner is gone
+    const t = store.db.t;
+    const tenant = t.tenants.get(tenantId);
+    const members = [...t.members.values()].filter(m => m.tenantId === tenantId && m.status !== 'ended').length;
+    t.tenants.set(tenantId, { ...tenant, maxMembers: members });
+    const full = (await launch(c => c, { sub: 'full-1' })).res;
+    ok(full.status === 403 && rule(full) === 'too_many_members', 'S1-23: a new person into a full tenant: too_many_members');
+    ok(
+      [...t.members.values()].filter(m => m.tenantId === tenantId && m.status !== 'ended').length === members,
+      'S1-23: and nobody is added',
+    );
+    t.tenants.set(tenantId, { ...t.tenants.get(tenantId), maxMembers: tenant.maxMembers });
+    const own = t.members.get(`${tenantId}|o`);
+    t.members.set(`${tenantId}|o`, { ...own, roles: ['admin'] });
+    const gone = (await launch(c => c, { sub: 'gone-1' })).res;
+    ok(gone.status === 403 && rule(gone) === 'registrar_gone', 'S1-23: the owner who registered the platform is no owner: registrar_gone');
+    t.members.set(`${tenantId}|o`, own);
+    ok((await accepted(c => c, { sub: 'gone-1' })).launchId, 'S1-23: the owner back: the launch is taken');
+  }
   ok(
     (await roleOf(c => (delete c.name, delete c.given_name, delete c.family_name, c), 'emailonly-1')).r.ok,
     'Valid Launch with Email Only',
@@ -699,6 +766,21 @@ const ok = (cond, what) => {
     ok(
       auth.accounts.get('maria@lyceum.example.org') === personOfToken(a.token),
       'an address on a proved domain links that address’s account',
+    );
+    // S1-13: an account someone made themself (a password) is never handed to a platform: the tenant's own account instead
+    const rector = auth.signUp('rector@lyceum.example.org');
+    const b = await accepted(c => ({ ...c, email: 'rector@lyceum.example.org' }), { sub: 'rector-1' });
+    const got = personOfToken(b.token);
+    ok(got && got !== rector, 'S1-13: an address whose account has a password signs in as the tenant’s own account, not that account');
+    // an account that signs in only through the tenant's own SSO on its proved domain is linked
+    const sso = auth.signUp('nikos@lyceum.example.org', ['google']);
+    const c2 = await accepted(c => ({ ...c, email: 'nikos@lyceum.example.org' }), { sub: 'nikos-1' });
+    ok(personOfToken(c2.token) === sso, 'S1-13: an account of the tenant’s own SSO alone is linked');
+    // one an LTI launch of this tenant made is linked again (another platform's subject, the same address)
+    const again = await accepted(c => ({ ...c, email: 'Maria@Lyceum.example.org' }), { sub: 'maria-2' });
+    ok(
+      personOfToken(again.token) === auth.accounts.get('maria@lyceum.example.org'),
+      'S1-13: an account a launch of this tenant made is linked',
     );
   }
 
@@ -1031,7 +1113,7 @@ const ok = (cond, what) => {
       mv.members.find(m => m.userId === 'nobody-1')?.enrolled === false &&
       mv.members.find(m => m.userId === 'nobody-2')?.status === 'Inactive' &&
       mv.members.find(m => m.userId === 'nobody-4')?.status === 'Active' &&
-      mv.members.find(m => m.userId === 'nobody-5')?.role === 'teacher',
+      mv.members.find(m => m.userId === 'nobody-5')?.role === 'none',
     'each member: linked and enrolled or not, the role mapped, the status',
   );
 
@@ -1056,7 +1138,19 @@ const ok = (cond, what) => {
     const pre2 = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
     ok(pre2.left.length === absent + 1 && pre2.left.some(x => x.personId === lenaId), 'inactive on the platform: Lena would leave');
     ok((await store.transact('o', tx => tx.lti.contextOfClass(tenantId, classId))).rosterLog.length === 0, 'a dry run is not logged');
-    const app = await run('integ.lti_apply_members', { tenantId, classId }, taniaId);
+    // phase-5 review S1-20: apply what was previewed, not what the platform says a moment later
+    ok(/^[0-9a-f]{64}$/.test(pre.planDigest) && pre2.planDigest !== pre.planDigest, 'each preview carries its plan’s digest');
+    const stale = await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: pre.planDigest }, taniaId);
+    ok(
+      why(stale) === 'plan_changed' && stale.error.params.planDigest === pre2.planDigest && stale.error.params.left === absent + 1,
+      'S1-20: the list moved since the preview — refused plan_changed with the new plan’s digest',
+    );
+    ok(
+      (await store.transact('o', tx => tx.classroom.members(classId))).some(e => e.personId === lenaId && e.until === null) &&
+        (await store.transact('o', tx => tx.lti.contextOfClass(tenantId, classId))).rosterLog.length === 0,
+      'S1-20: nothing changed, and the refusal is no failed sync in the log',
+    );
+    const app = await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: pre2.planDigest }, taniaId);
     ok(app.ok && data(app).status === 'applied' && data(app).left.length === absent + 1, 'applied (LtiRosterSynced)');
     const members = await store.transact('o', tx => tx.classroom.members(classId));
     ok(!members.some(e => e.personId === lenaId && e.until === null), 'Lena’s enrolment ended');
@@ -1162,6 +1256,183 @@ const ok = (cond, what) => {
       'the same words in all five languages',
     );
   }
+
+  /* 8b · the client-side OIDC login (lti_storage_target) when the iframe gets no cookie back (review 1 S1-04) ──────── */
+  {
+    const g = await login({ lti_storage_target: '_parent' });
+    const html = await g.res.text();
+    const go = JSON.parse(/var go=("[^"]*")/.exec(html)?.[1] ?? '""');
+    const value = JSON.parse(/value:("[^"]*")/.exec(html)?.[1] ?? '""');
+    const origin = JSON.parse(/var o=("[^"]*")/.exec(html)?.[1] ?? '""');
+    const u = go ? new URL(go) : null;
+    ok(
+      g.res.status === 200 &&
+        html.includes("subject:'lti.put_data'") &&
+        origin === new URL(AUTH_URL).origin &&
+        u?.origin + u?.pathname === AUTH_URL &&
+        value.length > 20 &&
+        /Partitioned/.test(g.res.headers.get('set-cookie') ?? '') &&
+        /script-src 'nonce-/.test(g.res.headers.get('content-security-policy') ?? ''),
+      'S1-04: with lti_storage_target the login keeps the binding in the platform’s frame (to its auth origin only), then goes on',
+    );
+    const state = u?.searchParams.get('state');
+    const token = sign(claimsFor(u?.searchParams.get('nonce'), { sub: 'store-1' }));
+    const first = await post(g, { id_token: token, state }, { cookie: null });
+    const page1 = await first.text();
+    ok(
+      first.status === 200 &&
+        page1.includes("subject:'lti.get_data'") &&
+        page1.includes('name="lti_storage_value"') &&
+        (first.headers.get('content-security-policy') ?? '').includes(`form-action ${new URL(LAUNCH).origin}`),
+      'S1-04: no cookie came back: a page reads the binding from the platform’s storage and posts the launch again',
+    );
+    const wrong = await post(g, { id_token: token, state, lti_storage_value: 'x'.repeat(32) }, { cookie: null });
+    ok(rule(wrong) === 'browser', 'S1-04: a binding that is not the login’s is refused (browser)');
+    const none = await post(g, { id_token: token, state, lti_storage_value: '' }, { cookie: null });
+    ok(rule(none) === 'browser', 'S1-04: the platform kept nothing: refused (browser), no loop');
+    const okRes = await post(g, { id_token: token, state, lti_storage_value: value }, { cookie: null });
+    ok(
+      okRes.status === 303 && (okRes.headers.get('location') ?? '').includes('#/lti?'),
+      'S1-04: the binding from the platform’s storage: launched',
+    );
+    const g2 = await login();
+    const t2 = sign(claimsFor(g2.nonce, { sub: 'store-2' }));
+    ok(
+      rule(await post(g2, { id_token: t2, state: g2.state }, { cookie: null })) === 'browser',
+      'without lti_storage_target and no cookie: refused (browser)',
+    );
+  }
+
+  /* 9 · postgres: a lecture hall's first launches into a new course at once (review 1 S1-03) ───────────────────────── */
+  const pgUrl = process.env.NOEMA_TEST_DATABASE_URL;
+  if (pgUrl) {
+    const { pgClient } = await src('adapters/postgres/client.ts');
+    const { pgTenancyTx } = await src('adapters/postgres/tenancy.ts');
+    const db = pgClient(pgUrl, { application: 'noema-gate' });
+    const admin = pgClient(process.env.NOEMA_TEST_ADMIN_URL ?? pgUrl, { application: 'noema-gate-admin' });
+    const pg = pgTenancyTx(db, outbox);
+    const TP = 'tn_ltirace1';
+    const T0 = Date.now();
+    try {
+      await admin.query(`delete from inst.tenants where id = '${TP}'`);
+      await pg('o', tx =>
+        tx.tenancy.createTenant(
+          {
+            id: TP,
+            kind: 'university',
+            name: 'Race',
+            country: 'GR',
+            status: 'active',
+            enabled: true,
+            maxMembers: 100,
+            structure: 'units',
+            createdBy: 'o',
+            createdAt: T0,
+            updatedAt: T0,
+            revision: 1,
+          },
+          { tenantId: TP, personId: 'o', roles: ['owner', 'admin'], status: 'active', createdAt: T0, updatedAt: T0 },
+        ),
+      );
+      const people = Array.from({ length: 8 }, (_, i) => `lr${i}`);
+      for (const p of people)
+        await pg('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TP, personId: p, roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      const plat = {
+        id: 'lp_ltirace1',
+        tenantId: TP,
+        issuer: 'https://race.example.test',
+        clientId: 'race',
+        authLoginUrl: 'https://race.example.test/a',
+        authTokenUrl: 'https://race.example.test/t',
+        jwksUrl: 'https://race.example.test/j',
+        tokenAudience: null,
+        registeredBy: 'o',
+        status: 'active',
+        revision: 1,
+        createdAt: T0,
+        updatedAt: T0,
+      };
+      await pg('o', tx => tx.lti.savePlatform(plat, 0));
+      const factsOf = p => ({
+        issuer: plat.issuer,
+        clientId: plat.clientId,
+        messageType: LTI.message.resourceLink,
+        deploymentId: 'dep-1',
+        sub: `sub-${p}`,
+        role: 'learner',
+        roles: [],
+        name: null,
+        email: null,
+        locale: null,
+        context: { id: 'course-new', title: 'New course' },
+        resourceLinkId: 'rl-1',
+        targetLinkUri: LAUNCH,
+        target: null,
+        ags: null,
+        nrps: null,
+        deepLinking: null,
+        returnUrl: null,
+      });
+      // every learner launches, and the first one twice (a double click: two nonces)
+      const launches = [...people.map((p, i) => [p, `ll_race${String(i).padStart(4, '0')}`]), [people[0], 'll_racedbl1']];
+      for (const [p, id] of launches)
+        await pg('o', tx =>
+          tx.lti.addLaunch({
+            id,
+            tenantId: TP,
+            platformId: plat.id,
+            nonce: `nonce-${id}-xxxxxxxxxxxx`,
+            personId: p,
+            facts: factsOf(p),
+            createdAt: T0,
+            expiresAt: T0 + 600_000,
+            usedAt: null,
+            classId: null,
+            answeredAt: null,
+          }),
+        );
+      const pgBus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 + 1000 }, newId: () => `op${++n}` });
+      handleLtiOperations(pgBus, { ...ltiDeps, transact: pg, now: () => T0 + 1000 });
+      const results = await Promise.all(launches.map(([p, id]) => pgBus.call('integ.lti_launch', { tenantId: TP, launchId: id }, who(p))));
+      const classes = new Set(results.filter(r => r.ok).map(r => r.value.data.classId));
+      const spaces = await admin.query(`select count(*)::int as n from inst.class_spaces where tenant_id = '${TP}'`);
+      const running = await admin.query(
+        `select person_id, count(*)::int as n from inst.enrolments where tenant_id = '${TP}' and until_ms is null group by person_id`,
+      );
+      ok(
+        results.every(r => r.ok) && classes.size === 1 && spaces[0]?.n === 1,
+        `S1-03 postgres: nine launches at once into a new course make one class (${classes.size} classes answered, ${spaces[0]?.n} made)`,
+      );
+      ok(
+        running.length === people.length && running.every(r => r.n === 1),
+        `S1-03 postgres: every learner is enrolled once, the double click too (${JSON.stringify(running)})`,
+      );
+      // a sync's log entry beside a launch's services: neither is lost
+      await Promise.all([
+        pg('o', tx =>
+          tx.lti.logRoster(
+            plat.id,
+            'course-new',
+            { at: T0 + 5, trigger: 'manual', joined: 0, left: 0, same: 8, waiting: 0, error: null },
+            T0 + 5,
+          ),
+        ),
+        pg('o', tx => tx.lti.updateContext(plat.id, 'course-new', { rosterSync: true, updatedAt: T0 + 5 })),
+        pg('o', tx => tx.lti.updateContext(plat.id, 'course-new', { membershipsUrl: 'https://race.example.test/nrps', updatedAt: T0 + 5 })),
+      ]);
+      const c = await pg('o', tx => tx.lti.context(plat.id, 'course-new'));
+      ok(
+        c?.rosterLog.length === 1 && c.rosterSync === true && c.membershipsUrl === 'https://race.example.test/nrps',
+        'S1-03 postgres: a toggle, a log entry and a launch’s services together all stay',
+      );
+    } finally {
+      await admin.query(`delete from inst.tenants where id = '${TP}'`).catch(() => undefined);
+      await db.end();
+      await admin.end();
+    }
+  } else console.log('  (postgres race skipped: no NOEMA_TEST_DATABASE_URL)');
 
   console.log(`lti_conformance: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

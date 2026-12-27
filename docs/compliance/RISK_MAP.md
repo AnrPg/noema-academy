@@ -577,9 +577,11 @@ tasks here in the same way before it closes.
 - **Risk:** medium. A forged or replayed launch signing someone in, or making them a manager; a platform naming someone
   else's address to take over their account; grades leaving to the wrong course or person. Every launch's signature,
   issuer, audience, deployment, nonce and time are checked, a nonce is used once, the state is bound to the browser; an
-  address is trusted only on a domain the school proved, otherwise the account is the platform's own; nobody becomes a
+  address is trusted only on a domain the school proved, otherwise the account is the platform's own; even there it
+  never stands for an account with a password or another sign-in (phase-5 review S1-13); nobody becomes a
   manager through LTI; scores leave only when a teacher asks, only for learners linked to that course's platform.
-- **Oversight:** a manager registers each platform and its deployments and can switch LTI off; teachers decide what is
+- **Oversight:** an owner registers each platform and its deployments (the other owners are notified) and a manager can
+  switch LTI off; teachers decide what is
   deep-linked and when grades are sent; every change and refusal is in the audit log.
 
 ### U1-PROG

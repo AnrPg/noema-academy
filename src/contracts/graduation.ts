@@ -17,6 +17,7 @@
  *    words of its language, signed by the institution's key (the Signer port) and printed as a PDF that the same
  *    snapshot always gives byte for byte.
  */
+import type { Revocation } from './credentials.ts';
 import type { ScaleDef } from './gradebook.ts';
 
 export const GRAD_ID = Object.freeze({
@@ -314,6 +315,11 @@ export interface TranscriptSnapshot {
   readonly audit: { readonly ruleId: string; readonly version: number; readonly met: boolean } | null;
   readonly issuedOn: string;
   readonly words: Readonly<Record<TranscriptWord, string>>;
+  /**
+   * its entry in the institution's Bitstring Status List (revocation), signed with the rest (phase-5 review S1-09);
+   * null in a preview, which has no place
+   */
+  readonly status: { readonly statusListCredential: string; readonly statusListIndex: number } | null;
 }
 
 export interface TranscriptSignature {
@@ -337,6 +343,12 @@ export interface Transcript {
   readonly pdfDigest: string;
   readonly issuedBy: string;
   readonly issuedAt: number;
+  /** its place in the institution's status lists, shared with the credentials (inst.cred_take_place) */
+  readonly status: { readonly list: number; readonly index: number };
+  /** its revocation, once (null: in force) */
+  readonly revoked: Revocation | null;
+  /** the transcript that replaces it (with the revocation's reason `replaced`), if one was named */
+  readonly supersededBy: string | null;
 }
 
 /** what a transcript's signature covers: this, then the snapshot's digest (hex) */
@@ -359,5 +371,7 @@ export const GRAD_RULES = [
   'evaluator_unknown',
   'too_many_scenarios',
   'no_signing_key',
+  'already_revoked',
+  'supersede_unknown',
 ] as const;
 export type GradRefusal = (typeof GRAD_RULES)[number];

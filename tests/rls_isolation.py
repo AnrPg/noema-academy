@@ -1207,6 +1207,9 @@ try:
     # U1-PROG (docs/adr/093): the gate over the bus, and eight learners at once for a section's last seat on PostgreSQL
     r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/enrol_window.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
     ok(r.returncode == 0 and 'postgres: eight learners at once for the last seat' not in r.stdout and 'skipped' not in r.stdout, 'U1-PROG: the last seat of a section goes to exactly one learner on PostgreSQL (tests/enrol_window.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # phase-5 review S1-03, S1-23: a lecture hall's first launches into a new course at once, on PostgreSQL (tests/lti_conformance.js)
+    r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/lti_conformance.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+    ok(r.returncode == 0 and 'lti_conformance: ' in r.stdout and 'postgres race skipped' not in r.stdout, 'U1-LTI: concurrent first launches make one class and enrol each learner once on PostgreSQL (tests/lti_conformance.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # phase-3 review S1-01: more calls that read the catalogue at a time than the pool has connections all finish
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/composition/pool.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
@@ -1237,7 +1240,7 @@ try:
     psql(sql('090_policies.sql'))
     ok(as_role('noema_app', "select inst.retention_sweep(1)", True) and as_role('noema_app', "select inst.retention_sweep_batch(1, 10, null)", True)
        and as_role('noema_worker', "select inst.retention_sweep_batch(1, 10, null) is not null") == ['t'], 'R2-S1-08: 090 always takes the worker’s functions back from the API’s role')
-    ok(as_role('noema_app', "select count(*) from inst.lti_score_claim(1, 1)", True) and as_role('noema_worker', "select count(*) from inst.lti_score_claim(1, 1)") == ['0'],
+    ok(as_role('noema_app', "select count(*) from inst.lti_score_claim(1, 1, 1)", True) and as_role('noema_worker', "select count(*) from inst.lti_score_claim(1, 1, 1)") == ['0'],
        'U1-LTI: the worker alone claims the scores due for learning platforms')
     # R2-S1-01: the platform's service founds a school for the person it names, and is never its member
     psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_svc001', 'school', 'S', 'GR', 3000, 'units', 'service:proj')", 'service:proj')

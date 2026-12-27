@@ -81,20 +81,48 @@ portable to the learner's digital wallet as a standard verifiable credential tha
 - The evidence is read with the caller's rights: the gradebook entries tagged with an outcome (their mean against the
   class's mastery threshold; developing from 50 %), the approved exam diagnoses (ADR 090), the courses completed and
   their final grade. Grades are read by the gradebook's readers (ADR 045: a manager reads every grade), so the candidates
-  and the awards are the office's managers' (or a unit role that reads them).
+  and the awards are the office's managers' (or a unit role that reads them). An officer who may manage the unit but
+  does not read the learner's grades (neither the learner, their guardian, a manager, nor a teacher of each of the
+  learner's classes) is not given a verdict computed from an empty gradebook: the learner is `grades_unreadable` (a
+  candidate not weighed, an award or a certificate skipped), never "not met"; a programme's degree audit the officer may
+  not run is the same (phase-5 review S1-11). Criteria of a course completed without a minimum grade read no grade. The
+  degree audit itself (ADR 101) is run only by the learner, their guardian or a manager, who all read the grades.
 - How it is awarded (`awardMode`): manual (a person awards learners who meet the criteria), review (a sweep holds who
   meets them for a person to confirm or decline), auto (the sweep issues). cred.award_micro awards, sweeps, confirms and
   declines; each award is kept (`inst.credential_awards`: held, issued, declined, with the criteria's results) and
   emits MicroCredentialAwarded; an issued one emits CredentialIssued. One open award per learner and micro-credential.
-  The sweep runs when the office asks (a scheduled sweep is an open question).
+  An award is claimed before its credential is made: the award is written first (the database's unique open award
+  decides between two officers at once; a confirmation or a decline is written at the revision read), and only the
+  winner issues the credential and records it on the award in the same transaction; the loser's learner is skipped
+  (`already_awarded`, `award_decided`) and nothing is issued for them (phase-5 review S1-07).
+  The sweep runs on its own (the owner's "Automatic, with review"; phase-5 review S1-05): the worker sweeps every active
+  micro-credential of an active tenant whose mode is review or auto once a day (`inst.micro_credentials.swept_at`,
+  claimed by one replica with `inst.cred_sweep_claim`, checked hourly), and at once for the learners an event names — a
+  grade recorded (GradeRecorded), an exam's diagnoses approved (ExamDiagnosisApproved), a course completed
+  (StudentGraduated) — over the tenant's automatic ones (`inst.cred_sweep_micros`). Each sweep is cred.award_micro
+  (action sweep) called as the person who defined the micro-credential last, so every rule of the operation holds (their
+  membership and office, the switch, the grades they read, one open award); someone who may no longer award it sweeps
+  nothing, and the refusal is in the audit log. The worker sweeps only with the API's signing keys
+  (NOEMA_SIGNING_KEYS); without them it sweeps nothing and says so. The office may still sweep by hand.
+- A school's learners are read a page at a time (phase-5 review S1-10): cred.list_micro's candidates and a sweep go
+  through 100 learners per call, in the order they joined, and answer `next`, the cursor of the following page
+  (`after`); the worker follows the pages. The counts of the list (issued, held for review) are counted by the store
+  (`CredentialStore.microCounts`), not by reading every credential.
 
 ### Who and where
 
-- The office (or a role that manages enrolments in the unit, as ADR 101) defines, awards, issues and revokes; every
+- The office (or a role that manages enrolments in the unit, as ADR 101) defines, awards, issues and revokes; a
+  micro-credential moved to another unit needs the office of both (phase-5 review S1-15); every
   member reads the definitions; a holder, their guardian and the office read a holder's credentials (row-level security,
   TABLE_POLICIES). Words: i18n/inst-cred (`inst.cred.problem.<rule>`, `inst.cred.certificate.<word>`).
 - The tenant's switch `credentials` (setting `credentials.enabled`) governs the nine signed-in operations; the public
   check and the public endpoints never read it.
+- For life (phase-5 review S1-06): a holder's own credentials need neither a membership nor the switch. Row-level
+  security alone (the holder's own rows) decides cred.verify_certificate `mine` (also one credential in full with
+  `credentialId`: its signed credential, VC-JWT, EDC and the PDF made again), cred.offer_to_wallet for their own
+  credential (the institution taken from the credential) and cred.get_credential_offer for their own offers; the day a
+  PDF prints is the institution's, read from its public facts (`inst.cred_issuer`: name, time zone, country) when the
+  holder can no longer read its settings. The office's actions stay behind the membership and the switch.
 - Notifications `cred.issued` and `cred.revoked` tell the holder (e-mail by default), linking to
   `#/inst/grades/credentials/<id>`.
 - Erasure: a holder's offers and awards go; a credential keeps its place in the status list, revoked (`withdrawn`) and

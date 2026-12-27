@@ -26,8 +26,11 @@ create table if not exists inst.micro_credentials (
   updated_by  text not null,
   updated_at  bigint not null,
   revision    integer not null default 1 check (revision >= 1),
+  -- when the worker last swept it (auto, review: phase-5 review S1-05), its own mark
+  swept_at    bigint,
   unique (tenant_id, id)
 );
+alter table inst.micro_credentials add column if not exists swept_at bigint;
 
 -- ── issued credentials: frozen but for their revocation ──────────────────────────────────────────────────────────────
 create table if not exists inst.credentials (
@@ -161,6 +164,99 @@ create table if not exists inst.credential_offers (
 );
 create index if not exists credential_offers_credential on inst.credential_offers (tenant_id, credential_id, created_at desc);
 
+-- an offer is for its credential's holder, whoever makes it (phase-5 review S1-18: row-level security does not tie the
+-- two columns; this does, for every role)
+create or replace function inst.credential_offer_holder() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  if not exists (select 1 from inst.credentials c where c.tenant_id = new.tenant_id and c.id = new.credential_id
+                                                     and c.person_id = new.person_id) then
+    raise exception 'credential_offers: an offer is for its credential''s holder' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.credential_offer_holder() from public;
+drop trigger if exists credential_offers_holder on inst.credential_offers;
+create trigger credential_offers_holder before insert on inst.credential_offers for each row execute function inst.credential_offer_holder();
+
+-- ── places in the status lists ───────────────────────────────────────────────────────────────────────────────────────
+
+-- a free place in the institution's status lists for a credential or a transcript (phase-5 review S1-09, S1-14): counted
+-- over every credential and transcript of the institution, whoever asks (row-level security would hide another unit's),
+-- under a lock of the institution held to the end of the transaction, so two issues never take one place; the first list
+-- under three quarters full, else a new one; the index at random (the Bitstring Status List's advice against
+-- correlation). Only a member of the institution asks; the answer names no credential.
+create or replace function inst.cred_take_place(p_tenant text, p_size integer) returns jsonb
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare
+  v_list integer;
+  v_index integer;
+begin
+  if not inst.person_holds(p_tenant) then raise exception 'cred_take_place: not a member' using errcode = 'insufficient_privilege'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('inst.status_places:' || p_tenant, 0));
+  select u.list into v_list from (
+      select status_list as list from inst.credentials where tenant_id = p_tenant
+      union all select status_list from inst.transcripts where tenant_id = p_tenant) u
+    group by u.list having count(*) < p_size * 3 / 4 order by u.list limit 1;
+  if v_list is null then
+    select coalesce(max(u.list), 0) + 1 into v_list from (
+      select status_list as list from inst.credentials where tenant_id = p_tenant
+      union all select status_list from inst.transcripts where tenant_id = p_tenant) u;
+  end if;
+  for i in 1..64 loop
+    v_index := (('x' || substr(md5(gen_random_uuid()::text), 1, 8))::bit(32)::bigint % p_size)::integer;
+    if not exists (select 1 from inst.credentials where tenant_id = p_tenant and status_list = v_list and status_index = v_index)
+       and not exists (select 1 from inst.transcripts where tenant_id = p_tenant and status_list = v_list and status_index = v_index) then
+      return jsonb_build_object('list', v_list, 'index', v_index);
+    end if;
+  end loop;
+  raise exception 'cred_take_place: no free place found' using errcode = 'check_violation';
+end $$;
+revoke all on function inst.cred_take_place(text, integer) from public;
+
+-- ── the automatic sweep (the worker's, phase-5 review S1-05) ─────────────────────────────────────────────────────────
+
+-- the micro-credentials awarded automatically (auto, review), active, of active tenants, whose daily sweep is due,
+-- claimed (marked swept now; another replica skips those locked), the oldest first; the worker then sweeps each as the
+-- person who defined it last (the operation checks that they still may)
+create or replace function inst.cred_sweep_claim(p_now bigint, p_every bigint, p_limit integer)
+  returns table (tenant_id text, micro_id text, updated_by text)
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+#variable_conflict use_column
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  return query
+    with due as (
+      select m.id from inst.micro_credentials m
+       where m.status = 'active' and m.award_mode in ('auto', 'review') and coalesce(m.swept_at, 0) <= p_now - p_every
+         and exists (select 1 from inst.tenants t where t.id = m.tenant_id and t.status = 'active' and t.enabled)
+       order by coalesce(m.swept_at, 0), m.id
+       limit greatest(0, least(p_limit, 200))
+       for update of m skip locked)
+    update inst.micro_credentials m set swept_at = p_now from due where m.id = due.id
+    returning m.tenant_id, m.id, m.updated_by;
+end $$;
+revoke all on function inst.cred_sweep_claim(bigint, bigint, integer) from public;
+
+-- a tenant's micro-credentials awarded automatically, to sweep for the learners an event names
+create or replace function inst.cred_sweep_micros(p_tenant text)
+  returns table (tenant_id text, micro_id text, updated_by text)
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+#variable_conflict use_column
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  return query
+    select m.tenant_id, m.id, m.updated_by from inst.micro_credentials m
+     where m.tenant_id = p_tenant and m.status = 'active' and m.award_mode in ('auto', 'review')
+       and exists (select 1 from inst.tenants t where t.id = m.tenant_id and t.status = 'active' and t.enabled)
+     order by m.id;
+end $$;
+revoke all on function inst.cred_sweep_micros(text) from public;
+
 -- ── what nobody may ask (wallets, verifiers, the public check page) ──────────────────────────────────────────────────
 
 -- the public check of a credential or a transcript by its code: what it is, who issued it, when, whether it was revoked
@@ -179,35 +275,47 @@ begin
     select name into n from inst.tenants where id = c.tenant_id;
     return jsonb_build_object('kind', 'credential', 'id', c.id, 'tenantId', c.tenant_id, 'issuer', n,
       'title', c.achievement ->> 'name', 'holderName', c.holder_name, 'issuedAt', c.issued_at, 'validFrom', c.valid_from,
-      'validUntil', c.valid_until, 'revokedAt', c.revoked_at, 'revokeReason', c.revoke_reason, 'vc', c.vc,
+      'validUntil', c.valid_until, 'revokedAt', c.revoked_at, 'revokeReason', c.revoke_reason, 'supersededBy', null, 'vc', c.vc,
       'transcript', null, 'pdfDigest', c.pdf_digest);
   elsif p_id ~ '^tr_[A-Za-z0-9_-]{6,64}$' and to_regclass('inst.transcripts') is not null then
     select * into t from inst.transcripts where id = p_id;
     if t.id is null then return null; end if;
-    return jsonb_build_object('kind', 'transcript', 'id', t.id, 'tenantId', t.tenant_id, 'issuer', t.snapshot ->> 'institution',
-      'title', (t.snapshot -> 'words' ->> 'title') || ' · ' || (t.snapshot -> 'programme' ->> 'name'),
-      'holderName', t.snapshot ->> 'learnerName', 'issuedAt', t.issued_at, 'validFrom', t.issued_at, 'validUntil', null,
-      'revokedAt', null, 'revokeReason', null, 'vc', null,
+    -- a transcript emptied by the erasure of its learner (006) answers only that it was revoked
+    select name into n from inst.tenants where id = t.tenant_id;
+    return jsonb_build_object('kind', 'transcript', 'id', t.id, 'tenantId', t.tenant_id,
+      'issuer', coalesce(t.snapshot ->> 'institution', n),
+      'title', coalesce((t.snapshot -> 'words' ->> 'title') || ' · ' || (t.snapshot -> 'programme' ->> 'name'), ''),
+      'holderName', coalesce(t.snapshot ->> 'learnerName', ''), 'issuedAt', t.issued_at, 'validFrom', t.issued_at, 'validUntil', null,
+      'revokedAt', t.revoked_at, 'revokeReason', t.revoke_reason, 'supersededBy', t.superseded_by, 'vc', null,
       'transcript', jsonb_build_object('digest', t.digest, 'kid', t.sig_kid, 'value', t.sig_value), 'pdfDigest', t.pdf_digest);
   end if;
   return null;
 end $$;
 revoke all on function inst.cred_public(text) from public;
 
--- the issuer's public name, for an institution that has issued a credential (else nothing: no list of institutions)
+-- the issuer's public name, for an institution that has issued a credential or a transcript (else nothing: no list of
+-- institutions), with its time zone and country: the day its documents print, also for a holder who has left (phase-5
+-- review S1-06)
 create or replace function inst.cred_issuer(p_tenant text) returns jsonb
   language sql stable security definer set search_path = inst, pg_temp as $$
-  select jsonb_build_object('name', t.name) from inst.tenants t
-   where t.id = p_tenant and exists (select 1 from inst.credentials c where c.tenant_id = t.id);
+  select jsonb_build_object('name', t.name, 'timeZone', (select s.time_zone from inst.org_settings s where s.tenant_id = t.id),
+                            'country', t.country) from inst.tenants t
+   where t.id = p_tenant and (exists (select 1 from inst.credentials c where c.tenant_id = t.id)
+                              or exists (select 1 from inst.transcripts r where r.tenant_id = t.id));
 $$;
 revoke all on function inst.cred_issuer(text) from public;
 
--- the revoked indexes of a status list (null: the institution has no such list); nothing about whose
+-- the revoked indexes of a status list, credentials' and transcripts' (null: the institution has no such list); nothing
+-- about whose
 create or replace function inst.cred_revoked(p_tenant text, p_list integer) returns integer[]
   language sql stable security definer set search_path = inst, pg_temp as $$
   select case when exists (select 1 from inst.credentials c where c.tenant_id = p_tenant and c.status_list = p_list)
-    then coalesce((select array_agg(c.status_index order by c.status_index) from inst.credentials c
-                    where c.tenant_id = p_tenant and c.status_list = p_list and c.revoked_at is not null), '{}'::integer[])
+                 or exists (select 1 from inst.transcripts r where r.tenant_id = p_tenant and r.status_list = p_list)
+    then coalesce((select array_agg(x.i order by x.i) from (
+                      select c.status_index as i from inst.credentials c
+                       where c.tenant_id = p_tenant and c.status_list = p_list and c.revoked_at is not null
+                      union all select r.status_index from inst.transcripts r
+                       where r.tenant_id = p_tenant and r.status_list = p_list and r.revoked_at is not null) x), '{}'::integer[])
     else null end;
 $$;
 revoke all on function inst.cred_revoked(text, integer) from public;
@@ -226,12 +334,14 @@ revoke all on function inst.cred_offer_peek(text, bigint) from public;
 
 -- the token endpoint: a pre-authorized code (its SHA-256) for an access token, once, in time, the credential not revoked;
 -- a wrong transaction code counts, and after five the offer stops answering
-create or replace function inst.cred_offer_take(p_code_hash text, p_tx_hash text, p_now bigint, p_max_attempts integer) returns jsonb
+-- (phase-5 review S1-16: only at the issuer the offer is for; a code sent to another issuer's endpoint is not touched)
+drop function if exists inst.cred_offer_take(text, text, bigint, integer);
+create or replace function inst.cred_offer_take(p_tenant text, p_code_hash text, p_tx_hash text, p_now bigint, p_max_attempts integer) returns jsonb
   language plpgsql security definer set search_path = inst, pg_temp as $$
 declare
   o inst.credential_offers%rowtype;
 begin
-  select * into o from inst.credential_offers where code_hash = p_code_hash for update;
+  select * into o from inst.credential_offers where code_hash = p_code_hash and tenant_id = p_tenant for update;
   if o.id is null or o.state <> 'offered' or o.expires_at <= p_now or o.attempts >= p_max_attempts
      or exists (select 1 from inst.credentials c where c.tenant_id = o.tenant_id and c.id = o.credential_id and c.revoked_at is not null) then
     return jsonb_build_object('ok', false, 'reason', 'invalid');
@@ -245,7 +355,7 @@ begin
   update inst.credential_offers set state = 'token', token_at = p_now where id = o.id;
   return jsonb_build_object('ok', true, 'offerId', o.id, 'tenantId', o.tenant_id, 'configurations', to_jsonb(o.configurations));
 end $$;
-revoke all on function inst.cred_offer_take(text, text, bigint, integer) from public;
+revoke all on function inst.cred_offer_take(text, text, text, bigint, integer) from public;
 
 -- the credential endpoint: an offer whose token was given (within p_token_ttl) issues its copy to the holder's key, once
 create or replace function inst.cred_offer_redeem(p_offer text, p_holder text, p_now bigint, p_token_ttl bigint) returns jsonb
@@ -275,13 +385,13 @@ begin
   execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
   v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check')
-    || array['cred.issued', 'cred.revoked']) x);
+    || array['cred.issued', 'cred.revoked', 'integ.lti_platform']) x);
   execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
   execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
 end $$;
 
--- a notification gets its deliveries from the person's own choices (010_notify.sql), now with this file's kinds: before a
+-- a notification gets its deliveries from the person's own choices (010_notify.sql), now with this file's kinds (and LTI's notice of a platform registered, S1-13): before a
 -- person chooses, e-mail for every kind DEFAULT_CHANNELS (src/contracts/notify.ts) sends by e-mail
 create or replace function inst.notification_plan() returns trigger
 language plpgsql security definer set search_path = pg_catalog, inst as $$
@@ -292,7 +402,7 @@ declare
 begin
   select * into p from inst.notify_prefs where person_id = new.person_id;
   chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'cred.issued', 'cred.revoked') then '["email"]'::jsonb else '[]'::jsonb end);
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'cred.issued', 'cred.revoked', 'integ.lti_platform') then '["email"]'::jsonb else '[]'::jsonb end);
   for c in select jsonb_array_elements_text(chans) loop
     if c in ('email', 'push') then
       insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
@@ -318,6 +428,15 @@ do $$ begin
     execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note) on inst.credentials to noema_app';
     execute 'revoke delete, truncate on inst.credentials, inst.credential_offers from noema_app';
     execute 'grant execute on function inst.cred_public(text), inst.cred_issuer(text), inst.cred_revoked(text, integer), '
-         || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, bigint, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
+         || 'inst.cred_offer_peek(text, bigint), inst.cred_offer_take(text, text, text, bigint, integer), inst.cred_take_place(text, integer), inst.cred_offer_redeem(text, text, bigint, bigint) to noema_app';
+  end if;
+end $$;
+
+-- the worker's functions belong to noema_worker when it exists (028's rule, WORKER_FUNCTIONS), else to the shared noema_app
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_worker') then
+    execute 'grant execute on function inst.cred_sweep_claim(bigint, bigint, integer), inst.cred_sweep_micros(text) to noema_worker';
+  elsif exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.cred_sweep_claim(bigint, bigint, integer), inst.cred_sweep_micros(text) to noema_app';
   end if;
 end $$;

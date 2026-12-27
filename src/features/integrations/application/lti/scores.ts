@@ -3,9 +3,13 @@
  * on the platform by its resource id or made there when the platform gave none, then the score is posted. A platform
  * that does not answer, or answers 5xx, 408 or 429, is tried again later (LTI_LIMITS.retryMs, up to maxAttempts); a
  * platform that refuses (any other 4xx) fails the score for good, with the status it answered.
+ *
+ * One slow platform holds up no other (phase-5 review S1-12): a run claims at most LTI_LIMITS.scoresPerPlatform of one
+ * platform, sends each platform's share apart (scoreConcurrency at a time, platformConcurrency platforms at a time), and
+ * a platform that does not answer stops its share: its scores not tried yet go back untried, due again a minute later.
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
-import type { ScoreWork } from '../../../../contracts/lti.ts';
+import { LTI_LIMITS as L, type ScoreWork } from '../../../../contracts/lti.ts';
 import type { LtiAdvantage, LtiScoreQueue, ScoreOutcome } from '../../../../ports/lti.ts';
 import { agsScore, retryAt } from '../../domain/lti/messages.ts';
 
@@ -66,32 +70,66 @@ async function sendOne(d: ScoreDeliveryDeps, w: ScoreWork): Promise<ScoreOutcome
   return { status: 'sent', at: d.now(), retryAt: null, httpStatus: posted.value, error: null, lineItemUrl: made };
 }
 
-/** Send up to `limit` due scores; what became of them. */
-export async function deliverLtiScores(d: ScoreDeliveryDeps, limit = 50): Promise<ScoreRun> {
-  const work = await d.queue.claim(d.now(), limit);
+/** What became of a run: sent, waiting for a later try, failed for good, and put back untried (S1-12). */
+export interface ScoreRunTotals extends ScoreRun {
+  readonly deferred: number;
+}
+
+/** One try of one score, never thrown. */
+async function tryOne(d: ScoreDeliveryDeps, w: ScoreWork): Promise<ScoreOutcome> {
+  try {
+    return await sendOne(d, w);
+  } catch (e) {
+    const n = NoemaError.from(e);
+    const again = retryAt(w.score.attempts, d.now());
+    return {
+      status: again !== null ? 'pending' : 'failed',
+      at: d.now(),
+      retryAt: again,
+      httpStatus: null,
+      error: n.code,
+      lineItemUrl: null,
+    };
+  }
+}
+
+/** `n` at a time over `items` */
+async function pool<T>(items: readonly T[], n: number, each: (x: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(n, items.length)) }, async () => {
+      while (next < items.length) {
+        const x = items[next++] as T;
+        await each(x);
+      }
+    }),
+  );
+}
+
+/** Send up to `limit` due scores, each platform's share apart; what became of them. */
+export async function deliverLtiScores(d: ScoreDeliveryDeps, limit = 50): Promise<ScoreRunTotals> {
+  const work = await d.queue.claim(d.now(), limit, L.scoresPerPlatform);
+  const byPlatform = new Map<string, ScoreWork[]>();
+  for (const w of work) byPlatform.set(w.platform.id, [...(byPlatform.get(w.platform.id) ?? []), w]);
   let sent = 0;
   let retried = 0;
   let failed = 0;
-  for (const w of work) {
-    let o: ScoreOutcome;
-    try {
-      o = await sendOne(d, w);
-    } catch (e) {
-      const n = NoemaError.from(e);
-      const again = retryAt(w.score.attempts, d.now());
-      o = {
-        status: again !== null ? 'pending' : 'failed',
-        at: d.now(),
-        retryAt: again,
-        httpStatus: null,
-        error: n.code,
-        lineItemUrl: null,
-      };
-    }
-    await d.queue.finish(w.score.id, w.score.attempts, o);
-    if (o.status === 'sent') sent++;
-    else if (o.status === 'pending') retried++;
-    else failed++;
-  }
-  return { sent, retried, failed };
+  let deferred = 0;
+  await pool([...byPlatform.values()], L.platformConcurrency, async share => {
+    // the platform's breaker: once it does not answer, the rest of its share waits (untried) for a later run
+    let open = false;
+    await pool(share, L.scoreConcurrency, async w => {
+      if (open) {
+        if (await d.queue.release(w.score.id, w.score.attempts, d.now(), d.now() + (L.retryMs[0] ?? 60_000))) deferred++;
+        return;
+      }
+      const o = await tryOne(d, w);
+      if (o.status === 'pending') open = true;
+      await d.queue.finish(w.score.id, w.score.attempts, o);
+      if (o.status === 'sent') sent++;
+      else if (o.status === 'pending') retried++;
+      else failed++;
+    });
+  });
+  return { sent, retried, failed, deferred };
 }

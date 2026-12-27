@@ -81,6 +81,17 @@
 - A drop does not promote the waitlist by itself: S1-ENR's promotion runs where the office acts (enrol.withdraw …, or
   enrol.promote_from_waitlist). A learner's drop in the drop period is frequent and the office promotes when it closes
   the period; making the drop promote is a decision left to the screens of UI-5.
+- A seat someone waits for is not free (phase-5 review S1-08): eligibility counts a section's free seats as its
+  capacity less the places taken and less the other learners in its registration line (waitlisted or submitted), and
+  `inst.enrol_in_section` counts them too under the section's lock; so a seat freed by a drop stays for the first in
+  line, whom the office offers it, and a learner who registers meanwhile joins the line behind them (or is told
+  `section_full`, with `waiting`, under the other policies). Any active member may know how many wait
+  (`EnrolmentStore.intakeSeats`, `inst.intake_waiting`, security definer), not who; enrol.list_sections shows those
+  seats as not free, and a learner's place in line counts everyone waiting.
+- A learner's registrations run one at a time (phase-5 review S1-21): enrol.enrol_in_section takes a lock on the
+  tenant and learner (`ProgrammeStore.lockRegistrations`, `inst.lock_registrations`: a transaction-scoped advisory
+  lock) before it reads their running courses, so two registrations at once (two tabs, a basket registering every
+  section) cannot both pass the term's ECTS limit or take two sections of one course.
 - Refusals are `input.constraint` with `params.rule` (and `rules`, every rule that failed), audited with their rule;
   their words are `inst.enrol.problem.<rule>` in i18n/inst-enrol in English, Greek, Russian, German and French
   (`REGISTRATION_RULES` and `CATALOGUE_RULES` in src/contracts/programmes.ts, part of `ENROL_RULES`). The nouns in them

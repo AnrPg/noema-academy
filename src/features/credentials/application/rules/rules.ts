@@ -22,6 +22,7 @@ import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import { sha256Hex, utf8Bytes } from '../../../../kernel/bytes.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
+import { CRED_LIMITS as CL, type RevokeReason } from '../../../../contracts/credentials.ts';
 import type { ScaleDef } from '../../../../contracts/gradebook.ts';
 import {
   EVALUATOR_VERSION,
@@ -54,6 +55,7 @@ import { featureOn, switchedOff } from '../../../org/application/features.ts';
 import { localDay } from '../../../org/domain/calendar.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { readProgrammeProgress } from '../../../enrolment/application/programmes.ts';
+import { tell } from '../../../communication/application/notify.ts';
 import { finalGrade } from '../../../gradebook/domain/book.ts';
 import { BUILTIN_SCALES } from '../../../gradebook/domain/scales.ts';
 import { compareTrees } from '../../domain/rules/compare.ts';
@@ -62,6 +64,7 @@ import { applyChanges, factsOf } from '../../domain/rules/facts.ts';
 import { digestOf, readTree, references } from '../../domain/rules/tree.ts';
 import { signingInput, transcriptDocument, transcriptLines, weightedMean, type ClassGrade } from '../../domain/rules/transcript.ts';
 import { toLabel } from '../../../gradebook/domain/scales.ts';
+import { statusListUrl } from '../../domain/vc/credential.ts';
 
 /** reviewed words by locale (i18n/inst-cred/<locale>.arb) */
 export type Words = Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -76,6 +79,8 @@ export interface GraduationDeps {
   readonly words: Words;
   /** where a transcript is checked: this, then its id */
   readonly checkBase: string;
+  /** the API's public address, where the institution's status lists are served (a transcript's status entry) */
+  readonly apiBase: string;
 }
 
 const MANAGERS = ['owner', 'admin'] as const;
@@ -174,6 +179,8 @@ const issuedView = (t: Transcript): Record<string, unknown> => ({
   kid: t.signature.kid,
   issuedAt: iso(t.issuedAt),
   issuedBy: t.issuedBy,
+  ...(t.revoked ? { revokedAt: iso(t.revoked.at), revokeReason: t.revoked.reason } : {}),
+  ...(t.supersededBy ? { supersededBy: t.supersededBy } : {}),
 });
 
 /* ── the operations ───────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -918,6 +925,7 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
       audit: 'audit' in a ? { ruleId: a.rule.id, version: a.version.version, met: a.audit.met } : null,
       issuedOn: localDay(d.now(), tz),
       words: wordsFor(language),
+      status: null,
     };
     return ok({
       snapshot,
@@ -1081,22 +1089,32 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
             continue;
           }
           const id = safeId('tr_', d.newId());
-          const digest = digestOf(s.value.snapshot);
+          // its place in the institution's status list, shared with the credentials, signed in its snapshot: a
+          // transcript is revoked as a credential is (phase-5 review S1-09)
+          const place = await tx.credentials.takePlace(input.tenantId);
+          const snapshot: TranscriptSnapshot = {
+            ...s.value.snapshot,
+            status: { statusListCredential: statusListUrl(d.apiBase, input.tenantId, place.list), statusListIndex: place.index },
+          };
+          const digest = digestOf(snapshot);
           const signed = await d.signer.sign(input.tenantId, utf8Bytes(signingInput(digest)));
           const signature: TranscriptSignature = { alg: 'EdDSA', kid: signed.kid, value: signed.value };
-          const pdf = await printOf(s.value.snapshot, digest, signature, id);
+          const pdf = await printOf(snapshot, digest, signature, id);
           const t: Transcript = {
             id,
             tenantId: input.tenantId,
             personId,
             programmeId: input.programmeId,
             unitId: s.value.programme.unitId,
-            snapshot: s.value.snapshot,
+            snapshot,
             digest,
             signature,
             pdfDigest: sha256Hex(pdf),
             issuedBy: ctx.principal.id,
             issuedAt: now,
+            status: place,
+            revoked: null,
+            supersededBy: null,
           };
           await tx.graduation.issue(t);
           await audited(tx, ctx, now, input.tenantId, op, id);
@@ -1113,6 +1131,73 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
         const ids = await emit(tx, events);
         // nobody ready: nothing issued, nothing to tell (noop)
         return ok({ data: { transcripts: out, skipped }, events: ids, ...(ids.length ? {} : { noop: true }) });
+      }),
+  );
+
+  // a transcript revoked, for good, with a reason (and the one that replaces it): its bit in the institution's status
+  // list is set, so its check page and every verifier show it revoked; its learner is told (phase-5 review S1-09)
+  bus.handle(
+    'cred.revoke_transcript',
+    async (input: { tenantId: string; transcriptId: string; reason: RevokeReason; note?: string; supersededBy?: string }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const op = 'cred.revoke_transcript';
+        const g = await gate(tx, ctx, op, input.tenantId, true);
+        if (!g.ok) return g;
+        if (!(await isManager(tx, input.tenantId))) return notAllowed(tx, ctx, input.tenantId, op, input.transcriptId);
+        const t = (await tx.graduation.transcripts(input.tenantId, { ids: [input.transcriptId] }))[0];
+        if (!t) return err(notFound('transcript', input.transcriptId));
+        if (t.revoked) return refuse(tx, ctx, input.tenantId, op, t.id, 'already_revoked', 'It is already revoked.');
+        // the replacement: another transcript of the same learner and programme, issued and in force
+        const next = input.supersededBy ? (await tx.graduation.transcripts(input.tenantId, { ids: [input.supersededBy] }))[0] : undefined;
+        if (
+          input.supersededBy &&
+          (!next || next.id === t.id || next.personId !== t.personId || next.programmeId !== t.programmeId || next.revoked)
+        )
+          return refuse(
+            tx,
+            ctx,
+            input.tenantId,
+            op,
+            t.id,
+            'supersede_unknown',
+            'The replacement is not a transcript of this learner in force.',
+            {
+              supersededBy: input.supersededBy,
+            },
+          );
+        const now = d.now();
+        const r = { at: now, by: ctx.principal.id, reason: input.reason, note: (input.note ?? '').slice(0, CL.maxNote) };
+        if (!(await tx.graduation.revokeTranscript(input.tenantId, t.id, r, next?.id ?? null)))
+          return refuse(tx, ctx, input.tenantId, op, t.id, 'already_revoked', 'It is already revoked.');
+        await tell(tx, {
+          tenantId: t.tenantId,
+          kind: 'cred.revoked',
+          params: { transcriptId: t.id },
+          source: `revoked:${t.id}`,
+          by: ctx.principal.id,
+          at: now,
+          to: [t.personId],
+          newId: d.newId,
+        });
+        const ids = await emit(tx, [
+          event(ctx, 'TranscriptRevoked', t.id, t.tenantId, {
+            tenantId: t.tenantId,
+            transcriptId: t.id,
+            reason: input.reason,
+            ...(next ? { supersededBy: next.id } : {}),
+          }),
+        ]);
+        await audited(tx, ctx, now, t.tenantId, op, t.id);
+        return ok({
+          data: {
+            transcriptId: t.id,
+            revokedAt: iso(now),
+            reason: input.reason,
+            ...(next ? { supersededBy: next.id } : {}),
+            visibleBy: iso(now + CL.revocationVisibleMs),
+          },
+          events: ids,
+        });
       }),
   );
 }

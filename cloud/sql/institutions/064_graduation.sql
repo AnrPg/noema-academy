@@ -2,7 +2,8 @@
 -- docs/adr/101, 102). A programme's rule is a tree kept as data (its draft is edited with a revision); publishing freezes
 -- the draft as a numbered version for the intakes from a year on, with the evaluator that reads it. A learner keeps a few
 -- what-if scenarios; a transcript is a signed snapshot of their record. Versions and transcripts are never changed or
--- deleted by the app (no update or delete is granted; only the erasure of a person, 006, removes a transcript). The audit
+-- deleted by the app (only its revocation's columns may be updated, once; the erasure of a person, 006, revokes it and
+-- empties it, keeping its place in the status list). The audit
 -- and what-if are computed, never stored. Row-level security is generated from src/contracts/authz.ts into 090. Runs
 -- after 060 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 060.
 
@@ -91,7 +92,18 @@ create table if not exists inst.transcripts (
   pdf_digest   text not null check (pdf_digest ~ '^[0-9a-f]{64}$'),
   issued_by    text not null,
   issued_at    bigint not null,
+  -- its place in the institution's Bitstring Status List, given with the credentials' (066: inst.cred_take_place), and
+  -- its revocation, once; a transcript replaced by a later one names it (phase-5 review S1-09)
+  status_list   integer not null check (status_list >= 1),
+  status_index  integer not null check (status_index between 0 and 131071),
+  revoked_at    bigint,
+  revoked_by    text,
+  revoke_reason text check (revoke_reason is null or revoke_reason in ('issued_in_error', 'misconduct', 'replaced', 'withdrawn', 'other')),
+  revoke_note   text not null default '' check (char_length(revoke_note) <= 500),
+  superseded_by text check (superseded_by is null or superseded_by ~ '^tr_[A-Za-z0-9_-]{6,64}$'),
   unique (tenant_id, id),
+  unique (tenant_id, status_list, status_index),
+  check ((revoked_at is null) = (revoke_reason is null)),
   foreign key (tenant_id, programme_id) references inst.programmes (tenant_id, id)
 );
 create index if not exists transcripts_person on inst.transcripts (tenant_id, person_id, issued_at desc);
@@ -106,6 +118,19 @@ end $$;
 revoke all on function inst.transcript_unit() from public;
 drop trigger if exists transcripts_unit on inst.transcripts;
 create trigger transcripts_unit before insert on inst.transcripts for each row execute function inst.transcript_unit();
+
+-- a transcript changes only by its revocation, once (the grants below: the revocation's columns only); the erasure of
+-- its learner (006, as the owner) is the one other change
+create or replace function inst.transcript_frozen() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if current_user::text = 'noema_app' and old.revoked_at is not null then
+    raise exception 'transcripts: revoked already' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+drop trigger if exists transcripts_frozen on inst.transcripts;
+create trigger transcripts_frozen before update on inst.transcripts for each row execute function inst.transcript_frozen();
 
 -- ── the switch `graduation` (039), added to what the switches accept now ─────────────────────────────────────────────
 do $$
@@ -129,5 +154,6 @@ do $$ begin
     execute 'grant select, insert, update on inst.grad_rules to noema_app';
     execute 'grant select, insert, update, delete on inst.what_if_scenarios to noema_app';
     execute 'grant select, insert on inst.grad_rule_versions, inst.transcripts to noema_app';
+    execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note, superseded_by) on inst.transcripts to noema_app';
   end if;
 end $$;

@@ -68,5 +68,7 @@
   "email.notify.cred.issued.subject": "Une nouvelle attestation pour toi",
   "email.notify.cred.issued.body": "Ton établissement t’a délivré une attestation. Ouvre l’application pour la voir, la télécharger ou l’ajouter à ton portefeuille numérique.",
   "email.notify.cred.revoked.subject": "Une de tes attestations a été révoquée",
-  "email.notify.cred.revoked.body": "Ton établissement a révoqué une de tes attestations. Ouvre l’application pour voir laquelle et pourquoi, et demande au secrétariat si tu as des questions."
+  "email.notify.cred.revoked.body": "Ton établissement a révoqué une de tes attestations. Ouvre l’application pour voir laquelle et pourquoi, et demande au secrétariat si tu as des questions.",
+  "email.notify.integ.lti_platform.subject": "Une plateforme d’apprentissage a été connectée à votre établissement",
+  "email.notify.integ.lti_platform.body": "Un autre propriétaire de votre établissement a enregistré ou modifié une plateforme d’apprentissage (LMS). Les personnes qui ouvrent Noema depuis celle-ci sont connectées : vérifiez dans l’application que vous connaissez cette plateforme ; sinon, désactivez-la."
 }

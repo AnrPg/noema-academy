@@ -401,12 +401,22 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       const rows = await tx.query<IntakeRow>(`select ${INTAKE_COLUMNS} from inst.intakes where tenant_id = $1 and id = $2`, [tenantId, id]);
       return rows[0] ? intakeOf(rows[0]) : null;
     },
-    async intakes(tenantId) {
+    async intakes(tenantId, ids) {
       const rows = await tx.query<IntakeRow>(
-        `select ${INTAKE_COLUMNS} from inst.intakes where tenant_id = $1 order by name, id limit 500`,
-        [tenantId],
+        `select ${INTAKE_COLUMNS} from inst.intakes where tenant_id = $1 and ($2::text[] is null or id = any ($2))
+          order by name, id limit ${ids ? 'all' : '500'}`,
+        [tenantId, ids ? [...ids] : null],
       );
       return rows.map(intakeOf);
+    },
+    async intakeSeats(tenantId, intakeIds, now) {
+      if (!intakeIds.length) return [];
+      const rows = await tx.query<{ id: string; n: number | string; w: number | string }>(
+        `select id, inst.intake_taken($1, id, $3) as n, inst.intake_waiting($1, id) as w
+           from (select distinct id from unnest($2::text[]) as u(id)) u order by id`,
+        [tenantId, [...intakeIds], now],
+      );
+      return rows.map(r => ({ intakeId: r.id, taken: Number(r.n), waiting: Number(r.w) }));
     },
     async intakeTaken(tenantId, intakeId, now) {
       const rows = await tx.query<{ n: number | string }>('select inst.intake_taken($1, $2, $3) as n', [tenantId, intakeId, now]);
@@ -433,9 +443,9 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       const rows = await tx.query<ApplicationRow>(
         `select ${APPLICATION_COLUMNS} from inst.applications
           where tenant_id = $1 and ($2::text is null or intake_id = $2) and ($3::text is null or status = $3)
-            and (not $4 or applicant_id = inst.current_person())
-          order by submitted_at, id limit 2000`,
-        [tenantId, filter.intakeId ?? null, filter.status ?? null, filter.mine === true],
+            and (not $4 or applicant_id = inst.current_person()) and ($5::text[] is null or intake_id = any ($5))
+          order by submitted_at, id limit ${filter.intakeIds ? 'all' : '2000'}`,
+        [tenantId, filter.intakeId ?? null, filter.status ?? null, filter.mine === true, filter.intakeIds ? [...filter.intakeIds] : null],
       );
       return rows.map(applicationOf);
     },

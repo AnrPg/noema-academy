@@ -14,18 +14,24 @@
 
 ## Decision
 
-### Noema Academy is an LTI 1.3 tool; a tenant's manager registers each platform
+### Noema Academy is an LTI 1.3 tool; a tenant's owner registers each platform
 
-- `integ.register_lti_platform` (a manager; a person, never an agent or a service): the platform's issuer, our client id
+- `integ.register_lti_platform` (an owner — changed by phase-5 review S1-13, 2026-12-27, from any manager; a person,
+  never an agent or a service): the platform's issuer, our client id
   there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint (and the token audience when the platform names
   one), its JWKS, the deployment ids the tenant answers for (`inst.lti_platforms`, `inst.lti_deployments`;
   056_lti.sql). Every address is https. **One platform per issuer and client id across all tenants**
   (`issuer_taken`): a launch must find exactly one tenant. The answer carries what the platform's administrator types in:
   the login URL, the launch (= redirect = deep-linking) URL and the tool's JWKS URL, and whether the keys are set.
+- **Only an owner, and the other owners are told** (phase-5 review S1-13). A platform's issuer and JWKS are whatever the
+  registering person typed, and its launches sign people in, so an admin who is not an owner registers none
+  (`auth.forbidden`, reason `not_owner`; the row rules of `lti_platforms` and `lti_deployments` say the same), and every
+  other active owner of the tenant gets a notification of the new kind `integ.lti_platform` (by e-mail by default:
+  params `platformId`, `change` registered or changed; it opens the institution's learning platforms).
 - **The registering manager is the one the launches act for.** The tool's work in the tenant — links of platform users to
   people, the course's class, enrolments — is done in their name, under the database's rules, as a roster sync acts for
   the manager who connected it (ADR 079). A platform whose manager no longer manages the tenant takes no launch
-  (`registrar_gone`) until a manager registers it again.
+  (`registrar_gone`) until an owner registers it again; a registrar who stops being an owner stops its launches.
 
 ### The tool's keys
 
@@ -51,6 +57,15 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   (the platform, its issuer and client id, the nonce, the SHA-256 of a cookie value, 10 minutes). The cookie
   `noema_lti_<id>` (HttpOnly, Secure, SameSite=None, Path=/lti/v1/launch, 10 minutes) carries the value: a launch posted
   from another browser is refused (`browser`), which defeats login CSRF.
+  **Third-party cookies blocked (phase-5 review S1-04, 2026-12-27):** the cookie is `Partitioned` (CHIPS): the login
+  and the launch both run under the platform's site, so it comes back in the platform's iframe in Chrome, Edge and
+  Firefox. Where it still does not (Safari), the tool speaks LTI's **client-side OIDC login** (1EdTech "LTI OIDC Login
+  with LTI Client Side postMessages" 1.0): a login with `lti_storage_target` answers a small page (CSP nonce) that puts
+  the cookie's value into the platform's storage frame (`lti.put_data`, addressed only to the origin of the platform's
+  OIDC authorisation endpoint, whose answers alone are read), then goes on to the platform; the state notes the frame.
+  A launch whose cookie did not come back answers a page that reads the value (`lti.get_data`) and posts the launch again
+  to our launch URL with it (`lti_storage_value`, CSP `form-action` our origin); its SHA-256 must equal the state's
+  binding as the cookie's would. An empty or wrong value is refused (`browser`), never asked for again.
 - **Launch** (`POST /lti/v1/launch`): the state checked (signature, time, cookie); the id_token's header (RS256 only, a
   `kid` required) and signature against the platform's JWKS (cached 10 minutes; read again on an unknown kid at most every
   30 s); then its claims (src/features/integrations/domain/lti/launch.ts): `iss` the platform's, `aud` holding our client
@@ -65,11 +80,26 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   time, an account is made through Supabase Auth's admin API: with the token's address **only when its domain is one the
   tenant proved** (`tx.sso.routeDomain`), so the account is the one the school's sign-in uses; otherwise with an address
   of its own, `lti-<sha256(platform|sub)>@no-mail.noema.invalid` — a platform can never take over an account elsewhere by
-  naming its address. The person becomes a member with the role the launch's roles map to (within the tenant's member
+  naming its address.
+- **Account linking trust (changed by phase-5 review S1-13, 2026-12-27).** A platform is whatever its owner typed, so a
+  token's address on the proved domain stands for an existing account only when that account is no one else's to
+  protect: one made by this launch, one an LTI launch of this tenant made before (Supabase's `app_metadata.noema_origin`
+  = `lti:<tenant>`, set when the account is made), or one whose every identity is the tenant's own SSO for that domain
+  (`sso:<provider id>` of its SAML connection, `google` or `azure` of its Google or Microsoft connection). An account with
+  a password or another sign-in (a person's own account on the institution's address) is never handed to a platform: the
+  person gets the tenant's own account for that platform and subject (the `no-mail` address above), and the two accounts
+  stay apart (linking them by the person's own sign-in is left to a later screen). `AuthAdmin.ensureAccount` takes the
+  origin and answers the account's origin and identities' providers. The person becomes a member with the role the launch's roles map to (within the tenant's member
   limit, `too_many_members`).
-- **Roles.** Instructor, TeachingAssistant, ContentDeveloper, Mentor and Administrator of the context (and their short
-  names) teach; everything else — Learner, an unknown role, no role, an institution role — learns. **Nobody becomes a
-  manager through LTI.**
+- **Roles** (changed by phase-5 review S1-02, 2026-12-27). Instructor of the context and its sub-roles
+  (TeachingAssistant among them; also their short names) teach; Learner of the context learns, and so do an unknown role,
+  no role and an institution role. **Mentor** (LIS v2's role for someone who follows a learner: a parent or guardian, an
+  advisor, an auditor; Canvas sends its *Observer* enrolment as `membership#Mentor`), **ContentDeveloper** and
+  **Administrator** of the context have **no place in the class**: the launch is refused (`role_not_in_class`, a page
+  that sends a parent to the family area) and the class-list sync never joins them (a listed mentor who was given a
+  role before leaves; `integ.lti_members` shows their role as `none`). A guardian follows a child only through the
+  tenant's own guardian relation (`guardian_of`), never as the class's staff. When the roles conflict the least
+  privileged reading wins: Learner over Instructor (Learner + Mentor learns). **Nobody becomes a manager through LTI.**
 - **Signed in.** The browser goes on (303) to `<NOEMA_SITE_URL>/#/lti?tenant=…&launch=…&access_token=…&refresh_token=…&
   expires_at=…&token_type=bearer`, a Supabase session of that person made by the admin API (as children's cards are,
   ADR 079). The tokens travel in the fragment, never sent to a server; the app (UI-5) stores them and calls
@@ -88,6 +118,14 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   endpoints are noted; a launch of our deep-linked assignment (`custom.noema_target = assignment:<id>`, a published
   assignment of that class) opens it and keeps the platform's line item for it. The answer says where to go (`class`,
   `assignment` or `home` when there is no context), the deep-linking settings and the platform's return URL.
+  **Concurrency (phase-5 review S1-03, 2026-12-27):** the launch is taken (compare-and-swap) before anything is written,
+  so a second take writes nothing; a course's launches and class-list syncs wait for each other on a transaction-scoped
+  advisory lock of the course (`lockContext`), and the course's link is the arbiter (`insert … on conflict do nothing`):
+  only the launch that links a new course makes its class, the others use that class, and one person is enrolled once
+  however many launches they fire. A launch changes only the course's services (`updateContext`, the fields it names),
+  never its class, its sync setting or its log; the sync setting has its own update and each sync's log entry is put
+  first in one statement (`logRoster`), so neither is lost beside a launch. Tested on PostgreSQL in
+  `tests/lti_conformance.js` (nine launches at once into a new course).
 - `integ.lti_deep_link` — a teacher answers an LtiDeepLinkingRequest (`not_deep_linking`, `not_instructor`,
   `already_answered`) within an hour with the class or published assignments of the launch's class (`not_in_class`),
   each an `ltiResourceLink` to our launch URL with `custom.noema_target`; an assignment may ask the platform for a
@@ -120,6 +158,14 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   (`inst.lti_score_finish`): sent; pending again after 1, 5, 15, 60 minutes, 3, 6, 12 hours when the platform does not
   answer (5xx, 408, 429, no answer), failed for good after 8 tries or at once when it refuses (another 4xx), with the
   HTTP status kept. A score is the grade's fraction × the line item's maximum.
+- A score sent or failed is kept a year (retention category `lti_scores`, a tenant sets 30 days to 5 years; phase-5
+  review S1-19), while a teacher may check it arrived; the grade itself stays in the gradebook.
+- One slow platform holds up no other (phase-5 review S1-12): a run claims at most 10 scores of one platform
+  (`LTI_LIMITS.scoresPerPlatform`; a score takes up to four calls of 15 s, so a platform's share ends well inside the
+  10 minutes after which a claim is taken again, and a platform's backlog does not fill the run), sends each platform's
+  share apart (2 at a time, 8 platforms at a time), and a platform that does not answer opens its breaker for the run:
+  its scores not tried yet go back untried (`inst.lti_score_release`: pending again a minute later, the try not
+  counted, so a stalled platform does not use up a score's 8 tries).
 
 ### Storage and rules
 
@@ -136,9 +182,9 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   assignments in the LMS through deep linking, grades go back to the LMS gradebook when the teacher says so, and the
   course roster can be compared — all through the 1EdTech wire formats, checked against a fake platform by
   tests/lti_conformance.js (the certification's bad payloads, valid launches, deep linking, AGS, NRPS).
-- Launches in an iframe need the platform's browser to accept a third-party cookie (SameSite=None) for the 10 minutes of
-  the login; a browser that blocks it is refused with a page that says to open the link in a new window. The LTI
-  client-side postMessage storage (`lti_storage_target`) is not implemented yet.
+- Launches in an iframe need the platform's browser to send back the partitioned cookie, or the platform to offer its
+  client-side storage (`lti_storage_target`: Moodle 4.x, Canvas); a browser that blocks both on a platform that offers
+  no storage is refused with a page that says to open the link in a new window (review S1-04).
 - The app's route `#/lti` (UI-5) takes the session and the launch from the fragment; until then a launch ends signed in
   on the app's home.
 - Scores carry no comment and no per-question results; a learner's grade goes to the platform only for a learner who

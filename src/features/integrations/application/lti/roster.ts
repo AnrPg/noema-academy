@@ -15,10 +15,11 @@
  * (rosterSync) once a day; a launch into such a course syncs it when its last sync is older than an hour.
  */
 import type { NoemaError } from '../../../../kernel/errors.ts';
+import { sha256Hex } from '../../../../kernel/bytes.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import { recordContext, ROSTER_END_REASON } from '../../../../contracts/enrolment.ts';
-import { LTI_LIMITS as L, roleOfLti, type LtiContext, type RosterSyncEntry, type RosterTrigger } from '../../../../contracts/lti.ts';
+import { LTI_LIMITS as L, roleOfLti, type RosterSyncEntry, type RosterTrigger } from '../../../../contracts/lti.ts';
 import type { FieldCipher } from '../../../../ports/field-cipher.ts';
 import type { LtiAdvantage, LtiRosterDue } from '../../../../ports/lti.ts';
 import type { TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
@@ -41,7 +42,13 @@ export interface RosterPlan {
   readonly waiting: number;
   /** the platform gave its whole list (an absent member counts as gone only then) */
   readonly complete: boolean;
+  /** SHA-256 of the joins and leaves (sorted): apply with it refuses a plan that is not the one previewed (S1-20) */
+  readonly digest: string;
 }
+
+/** the plan's fingerprint: its joins and leaves, sorted (phase-5 review S1-20) */
+export const planDigest = (joined: RosterPlan['joined'], left: RosterPlan['left']): string =>
+  sha256Hex(JSON.stringify([joined.map(x => `${x.personId}|${x.role}`).sort(), left.map(x => `${x.personId}|${x.role}`).sort()]));
 
 export interface RosterSyncRun {
   readonly tenantId: string;
@@ -50,6 +57,8 @@ export interface RosterSyncRun {
   readonly registeredBy: string;
   readonly trigger: RosterTrigger;
   readonly dryRun: boolean;
+  /** the digest of the plan the person approved: anything else is not applied (`plan_changed`, S1-20) */
+  readonly expectedPlan?: string;
   readonly correlationId?: string | null;
 }
 
@@ -76,7 +85,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
       await d
         .transact(run.registeredBy, async tx => {
           const c = await tx.lti.contextOfClass(tenantId, classId);
-          if (c) await tx.lti.saveContext(withLog(c, entry(d.now(), run.trigger, null, errorOf(e))));
+          if (c) await tx.lti.logRoster(c.platformId, c.contextId, entry(d.now(), run.trigger, null, errorOf(e)), d.now());
         })
         .catch(() => undefined);
     return err(e);
@@ -89,6 +98,8 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
   const { members, complete } = read.value;
   // 3. as the platform's manager: the plan, then the changes
   const r = await d.transact(run.registeredBy, async tx => {
+    // one course's launches and syncs one at a time: nobody is enrolled twice (review S1-03)
+    await tx.lti.lockContext(context.platformId, context.contextId);
     const now = d.now();
     const users = await tx.lti.usersOf(tenantId, platform.id, null);
     const personOf = new Map(users.map(u => [u.sub, u.personId]));
@@ -99,6 +110,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
     let same = 0;
     let waiting = 0;
     const keep = new Set<string>();
+    const noRole = new Set<string>();
     for (const m of members) {
       if (m.status !== 'Active') continue;
       const personId = personOf.get(m.userId);
@@ -107,6 +119,11 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         continue;
       }
       const role = m.roles.length ? roleOfLti(m.roles) : 'learner';
+      // a mentor (a parent) is no one in the class: never joined, and leaves if a role was given before (review S1-02)
+      if (role === null) {
+        noRole.add(personId);
+        continue;
+      }
       keep.add(`${personId}|${role}`);
       if (running.some(e => e.personId === personId && e.role === role)) same++;
       else joined.push({ personId, role });
@@ -124,11 +141,13 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         linkedPeople.has(e.personId) &&
         (e.role === 'teacher' || e.role === 'learner') &&
         !keep.has(`${e.personId}|${e.role}`) &&
-        goneSubs.has(e.personId),
+        (goneSubs.has(e.personId) || noRole.has(e.personId)),
     );
     const left = leaving.map(e => ({ personId: e.personId, role: e.role as 'teacher' | 'learner' }));
-    const plan: RosterPlan = { joined, left, same, waiting, complete };
+    const plan: RosterPlan = { joined, left, same, waiting, complete, digest: planDigest(joined, left) };
     if (run.dryRun) return ok({ plan, events: [] as string[] });
+    // not the plan the person saw: nothing changes, and they are shown the new one (S1-20)
+    if (run.expectedPlan !== undefined && run.expectedPlan !== plan.digest) return ok({ plan, events: [] as string[], changed: true });
     if (leaving.length && !d.cipher) return err(ltiRule('no_key'));
     for (const j of joined) {
       await ensureMember(tx, tenantId, j.personId, j.role, now);
@@ -158,8 +177,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
       );
       await tx.roster.endEnrolment(tenantId, e.id, now, { changeId, reasonSealed, changedBy: run.registeredBy });
     }
-    const c = (await tx.lti.contextOfClass(tenantId, classId)) ?? context;
-    await tx.lti.saveContext(withLog(c, entry(now, run.trigger, plan, null)));
+    await tx.lti.logRoster(context.platformId, context.contextId, entry(now, run.trigger, plan, null), now);
     const ev: CloudEvent = {
       specversion: '1.0',
       id: d.newId(),
@@ -185,7 +203,15 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
     return ok({ plan, events: [ev.id] });
   });
   if (!r.ok) return failed(r.error);
-  return r;
+  if ('changed' in r.value)
+    return err(
+      ltiRule('plan_changed', {
+        planDigest: r.value.plan.digest,
+        joined: r.value.plan.joined.length,
+        left: r.value.plan.left.length,
+      }),
+    );
+  return ok({ plan: r.value.plan, events: r.value.events });
 }
 
 const entry = (at: number, trigger: RosterTrigger, plan: RosterPlan | null, error: string | null): RosterSyncEntry => ({
@@ -196,12 +222,6 @@ const entry = (at: number, trigger: RosterTrigger, plan: RosterPlan | null, erro
   same: plan?.same ?? 0,
   waiting: plan?.waiting ?? 0,
   error,
-});
-
-const withLog = (c: LtiContext, e: RosterSyncEntry): LtiContext => ({
-  ...c,
-  rosterLog: [e, ...c.rosterLog].slice(0, L.maxRosterLog),
-  updatedAt: e.at,
 });
 
 /** The worker's pass: every course due a sync of its class list, as its platform's manager; how many synced. */

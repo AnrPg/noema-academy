@@ -223,6 +223,15 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
       );
       return rows.map(memberOf);
     },
+    async membersOf(tenantId, personIds) {
+      if (!personIds.length) return [];
+      const rows = await tx.query<MemberRow>(
+        `select tenant_id, programme_id, person_id, from_ms, until_ms, admitted_by from inst.programme_members
+          where tenant_id = $1 and person_id = any ($2) order by person_id, from_ms, programme_id`,
+        [tenantId, [...personIds]],
+      );
+      return rows.map(memberOf);
+    },
     async cohort(tenantId, programmeId) {
       const rows = await tx.query<MemberRow>(
         `select tenant_id, programme_id, person_id, from_ms, until_ms, admitted_by from inst.programme_members
@@ -287,6 +296,9 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
            set_at = excluded.set_at`,
         [s.tenantId, s.key, s.level, s.target, s.value === null ? null : JSON.stringify(s.value), s.lock, s.setBy, s.setAt],
       );
+    },
+    async lockRegistrations(tenantId, personId) {
+      await tx.query('select inst.lock_registrations($1, $2)', [tenantId, personId]);
     },
     async enrolInSection(e, capacity): Promise<RegisterResult> {
       const rows = await tx.query<{ r: RegisterResult }>('select inst.enrol_in_section($1, $2, $3, $4, $5, $6) as r', [

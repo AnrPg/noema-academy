@@ -32,15 +32,46 @@ export interface PeekedOffer {
   readonly expiresAt: number;
 }
 
+/** What anyone may know of an institution that has issued: its name, and its time zone and country (the day a PDF prints). */
+export interface IssuerFacts {
+  readonly name: string;
+  /** its own setting (null: none set, the country's default applies) */
+  readonly timeZone: string | null;
+  readonly country: string;
+}
+
+/** A micro-credential the worker sweeps, as the person who defined it last (phase-5 review S1-05). */
+export interface DueSweep {
+  readonly tenantId: string;
+  readonly microId: string;
+  readonly updatedBy: string;
+}
+
+/** The worker's (no person's) micro-credentials awarded automatically (auto, review). */
+export interface MicroSweepDue {
+  /**
+   * The active ones of active tenants whose daily sweep is due (never swept, or longer ago than `every`), claimed: marked
+   * swept now, so another replica does not take them (inst.cred_sweep_claim); the oldest first, at most `limit` (≤ 200).
+   */
+  claim(now: number, every: number, limit: number): Promise<readonly DueSweep[]>;
+  /** A tenant's active ones, to sweep for the learners an event names (inst.cred_sweep_micros). */
+  micros(tenantId: string): Promise<readonly DueSweep[]>;
+}
+
 export interface CredentialStore {
   /** Keep a micro-credential: new (`expected` 0) or at revision `expected` (false: stale, or not allowed). */
   saveMicro(m: MicroCredential, expected: number): Promise<boolean>;
   /** The tenant's micro-credentials (those named, or all), by name. */
   micros(tenantId: string, filter?: { readonly ids?: readonly string[] }): Promise<readonly MicroCredential[]>;
-  /** Keep an issued credential; index_taken: its place in the status list is another's (pick another). */
-  issue(c: Credential): Promise<'ok' | 'index_taken'>;
-  /** How many places each of the tenant's status lists has given (counted by the store), by list. */
-  statusUsage(tenantId: string): Promise<readonly { readonly list: number; readonly used: number }[]>;
+  /** Keep an issued credential, at the place in the status list `takePlace` gave it in this unit of work. */
+  issue(c: Credential): Promise<void>;
+  /**
+   * A free place in the tenant's status lists for one credential or transcript (inst.cred_take_place): counted over all
+   * of the tenant's credentials and transcripts whoever asks, the first list under three quarters full or a new one, the
+   * index at random; the tenant is held to the end of the unit of work, so no two issues take one place (phase-5 review
+   * S1-09, S1-14). Only a member of the tenant asks.
+   */
+  takePlace(tenantId: string): Promise<{ readonly list: number; readonly index: number }>;
   /** The credentials the person may read in a tenant (of a holder, those named, of a micro-credential), newest first. */
   credentials(
     tenantId: string,
@@ -50,6 +81,14 @@ export interface CredentialStore {
   mine(): Promise<readonly Credential[]>;
   /** Revoke a credential not yet revoked (false: none, revoked already, or not allowed). */
   revoke(tenantId: string, id: string, r: Revocation): Promise<boolean>;
+  /**
+   * For each micro-credential named: how many credentials were issued for it and how many awards wait for review, of
+   * those the person may read, counted by the store (phase-5 review S1-10); only the micro-credentials they may read, by id.
+   */
+  microCounts(
+    tenantId: string,
+    microIds: readonly string[],
+  ): Promise<readonly { readonly microId: string; readonly issued: number; readonly held: number }[]>;
   /** Keep an award: new (`expected` 0) or at revision `expected` (false: stale, an open award exists, or not allowed). */
   saveAward(a: Award, expected: number): Promise<boolean>;
   /** The awards the person may read (of a micro-credential, of a learner, those named), newest first. */
@@ -66,13 +105,16 @@ export interface CredentialStore {
   /** A credential (cr_…) or transcript (tr_…) for the public check page, or null. */
   publicFacts(id: string): Promise<PublicFacts | null>;
   /** The issuer's public name, once it has issued a credential (null: no such issuer). */
-  issuer(tenantId: string): Promise<{ readonly name: string } | null>;
+  issuer(tenantId: string): Promise<IssuerFacts | null>;
   /** The revoked indexes of a status list (null: the issuer has no such list). */
   revokedIndexes(tenantId: string, list: number): Promise<readonly number[] | null>;
   /** A wallet fetching an offer: the offer of a pre-authorized code (its SHA-256) while it waits (null: none). */
   peekOffer(codeHash: string, now: number): Promise<PeekedOffer | null>;
-  /** The token endpoint: a pre-authorized code's SHA-256 (and a transaction code's) for its offer, once. */
-  takeOffer(codeHash: string, txCodeHash: string | null, now: number, maxAttempts: number): Promise<OfferTaken>;
+  /**
+   * The token endpoint of a tenant: a pre-authorized code's SHA-256 (and a transaction code's) for its offer, once; an
+   * offer of another tenant is not touched (phase-5 review S1-16).
+   */
+  takeOffer(tenantId: string, codeHash: string, txCodeHash: string | null, now: number, maxAttempts: number): Promise<OfferTaken>;
   /** The credential endpoint: an offer whose token is fresh issues its copy to the holder, once (null: not so). */
   redeemOffer(offerId: string, holder: string, now: number, tokenTtlMs: number): Promise<RedeemedOffer | null>;
 }

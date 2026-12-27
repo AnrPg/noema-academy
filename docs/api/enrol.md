@@ -2115,7 +2115,7 @@ Example (learner): Drop a course
 
 ## `enrol.enrol_in_section`
 
-Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it. A full section under the policy waitlist puts the learner on its waitlist (they are offered a seat that frees up). A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.
+Register in a section of a course: within the registration window, with every prerequisite completed, within the term’s ECTS limit, while a seat is free — the seats are counted under the section’s lock, so two learners for the last seat never both get it, and a seat others wait for is theirs, not a newcomer’s. A full section under the policy waitlist puts the learner on its waitlist, behind everyone waiting (they are offered a seat that frees up). One registration of a learner at a time. A refusal says why (input.constraint, params.rule and params.rules). For oneself; the office registers any learner.
 
 | | |
 |---|---|
@@ -5376,7 +5376,7 @@ Example (admin): Registrations this term
 
 ## `enrol.list_sections`
 
-The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free, and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.
+The sections offered (of a term, or of a course, or all): each with its course, term, the class’s title, its weekly slots and who teaches it, its places and the seats taken and free (a seat someone waits for is not free), and its capacity policy; the office also reads how many wait. What a member reads to choose a section (docs/adr/103). Any member.
 
 | | |
 |---|---|

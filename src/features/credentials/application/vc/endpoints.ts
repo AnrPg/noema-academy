@@ -60,6 +60,20 @@ const notFound = (): Response => json({ error: 'not_found' }, 404, { 'cache-cont
 /** the path prefixes the API server routes here */
 export const CRED_ROUTES = [`${CRED_PREFIX}/`, `${WELL_KNOWN.issuer}/`, `${WELL_KNOWN.authorizationServer}/`] as const;
 
+/**
+ * The body cap and rate limit of a credential path (phase-5 review S1-01): a wallet's token and credential requests are
+ * small; the token, the credential, the nonce and an offer by reference take one from the per-client limit.
+ */
+export function credRoute(path: string, method: string): { maxBodyBytes: number; limited: boolean } | null {
+  const m = /\/(token|nonce|credential|offers\/[^/]+)$/.exec(path);
+  const what = m?.[1]?.startsWith('offers/') ? 'offers' : m?.[1];
+  const get = method === 'GET' || method === 'HEAD';
+  if (what === 'token') return { maxBodyBytes: CL.maxTokenBodyBytes, limited: true };
+  if (what === 'credential') return { maxBodyBytes: CL.maxCredentialBodyBytes, limited: true };
+  if (what === 'nonce' || what === 'offers') return { maxBodyBytes: 0, limited: true };
+  return get ? null : { maxBodyBytes: 0, limited: false };
+}
+
 export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) => Promise<Response> {
   const base = d.apiBase.replace(/\/+$/, '');
   /** a signed status list per tenant, list and minute: the same bytes for every verifier in that minute */
@@ -193,7 +207,7 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
     const tx = form.get('tx_code');
     const now = d.now();
     const taken = await d.transact(NOBODY, t =>
-      t.credentials.takeOffer(sha256Hex(code), tx === null ? null : sha256Hex(tx), now, CL.maxTxAttempts),
+      t.credentials.takeOffer(tenantId, sha256Hex(code), tx === null ? null : sha256Hex(tx), now, CL.maxTxAttempts),
     );
     if (!taken.ok) {
       if (taken.reason === 'tx_needed' || taken.reason === 'tx_unexpected') return oauthError('invalid_request', taken.reason);
@@ -214,7 +228,9 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
   const nonce = async (tenantId: string): Promise<Response> => {
     const signer = d.signer;
     if (!signer || !(await known(tenantId))) return notFound();
+    // the nonce names its issuer: one tenant's is no good at another's, even under a shared key (phase-5 review S1-25)
     const c = await selfToken(signer, tenantId, NONCE_TYP, {
+      aud: issuerUrl(base, tenantId),
       n: base64url(d.random(16)),
       exp: Math.floor((d.now() + CL.nonceTtlMs) / 1000),
     });
@@ -252,8 +268,8 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
     if (p['aud'] !== issuer || typeof iat !== 'number' || Math.abs(iat * 1000 - now) > CL.proofSkewMs)
       return oauthError('invalid_proof', 'aud or iat is wrong');
     const n = p['nonce'];
-    if (typeof n !== 'string' || !(await readSelfToken(signer, tenantId, NONCE_TYP, n, now)))
-      return oauthError('invalid_nonce', 'a fresh c_nonce is needed');
+    const nc = typeof n === 'string' ? await readSelfToken(signer, tenantId, NONCE_TYP, n, now) : null;
+    if (!nc || nc['aud'] !== issuer) return oauthError('invalid_nonce', 'a fresh c_nonce is needed');
     const got = await d.transact(NOBODY, t => t.credentials.redeemOffer(String(claims['sub']), held.did, now, CL.tokenTtlMs));
     if (!got || got.tenantId !== tenantId) return json({ error: 'invalid_token' }, 401, NO_STORE);
     if (!got.configurations.includes(config as WalletConfiguration)) return oauthError('unknown_credential_configuration', 'not offered');
@@ -268,6 +284,12 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
   };
 
   return async (req: Request): Promise<Response> => {
+    const res = await answer(req);
+    // HEAD: the headers of the GET, no body (phase-5 review S1-26)
+    return req.method === 'HEAD' ? new Response(null, { status: res.status, headers: res.headers }) : res;
+  };
+
+  async function answer(req: Request): Promise<Response> {
     const url = new URL(req.url);
     let path = url.pathname;
     if (req.method === 'OPTIONS')
@@ -300,5 +322,5 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
     } catch {
       return json({ error: 'server_error' }, 500, NO_STORE);
     }
-  };
+  }
 }

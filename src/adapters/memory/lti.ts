@@ -221,17 +221,52 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
         .sort((a, b) => b.updatedAt - a.updatedAt)[0];
       return Promise.resolve(c ?? null);
     },
-    saveContext(c) {
+    lockContext() {
+      // one unit of work at a time already (memoryTenancy): nothing to wait for
+      return Promise.resolve();
+    },
+    linkContext(c) {
       const key = k2(c.platformId, c.contextId);
       const was = db.t.ltiContexts.get(key);
-      const rule = was ? P.context.update : P.context.insert;
-      if (!rule || !rowAllowed(rule, classRow(c), f) || (was && was.tenantId !== c.tenantId)) return refused('this course link');
+      if (was) return was.tenantId === c.tenantId ? Promise.resolve(was) : refused('this course link');
+      if (!rowAllowed(P.context.insert, classRow(c), f)) return refused('this course link');
+      const kept: LtiContext = Object.freeze({
+        ...c,
+        agsScopes: Object.freeze([...c.agsScopes]),
+        rosterLog: Object.freeze(c.rosterLog.slice(0, LTI_LIMITS.maxRosterLog).map(e => Object.freeze({ ...e }))),
+      });
+      db.t.ltiContexts.set(key, kept);
+      return Promise.resolve(kept);
+    },
+    updateContext(platformId, contextId, p) {
+      const key = k2(platformId, contextId);
+      const was = db.t.ltiContexts.get(key);
+      const rule = P.context.update;
+      if (!was || !rule || !rowAllowed(rule, classRow(was), f)) return Promise.resolve(false);
+      const next: LtiContext = Object.freeze({
+        ...was,
+        classId: p.classId ?? was.classId,
+        membershipsUrl: p.membershipsUrl ?? was.membershipsUrl,
+        lineItemsUrl: p.lineItemsUrl ?? was.lineItemsUrl,
+        agsScopes: Object.freeze([...(p.agsScopes ?? was.agsScopes)]),
+        rosterSync: p.rosterSync ?? was.rosterSync,
+        updatedAt: p.updatedAt,
+      });
+      if (!rowAllowed(P.context.updateCheck ?? rule, classRow(next), f)) return refused('this course link');
+      db.t.ltiContexts.set(key, next);
+      return Promise.resolve(true);
+    },
+    logRoster(platformId, contextId, entry, at) {
+      const key = k2(platformId, contextId);
+      const was = db.t.ltiContexts.get(key);
+      const rule = P.context.update;
+      if (!was || !rule || !rowAllowed(rule, classRow(was), f)) return Promise.resolve();
       db.t.ltiContexts.set(
         key,
         Object.freeze({
-          ...c,
-          agsScopes: Object.freeze([...c.agsScopes]),
-          rosterLog: Object.freeze(c.rosterLog.slice(0, LTI_LIMITS.maxRosterLog).map(e => Object.freeze({ ...e }))),
+          ...was,
+          updatedAt: Math.max(was.updatedAt, at),
+          rosterLog: Object.freeze([Object.freeze({ ...entry }), ...was.rosterLog].slice(0, LTI_LIMITS.maxRosterLog)),
         }),
       );
       return Promise.resolve();
@@ -281,8 +316,11 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       if (!cur || cur.tenantId !== l.tenantId || cur.usedAt !== was.usedAt || cur.answeredAt !== was.answeredAt)
         return Promise.resolve(false);
       if (!P.launch.update || !rowAllowed(P.launch.update, personRow(cur), f)) return Promise.resolve(false);
-      if (!rowAllowed(P.launch.updateCheck ?? P.launch.update, personRow(l), f)) return refused('this launch');
-      db.t.ltiLaunches.set(l.id, Object.freeze({ ...l }));
+      if (!rowAllowed(P.launch.updateCheck ?? P.launch.update, personRow(cur), f)) return refused('this launch');
+      // 056's grants and trigger: only used_at, class_id and answered_at change; only a manager takes a launch (S1-18)
+      const manages = rowAllowed({ member: { tenant: 'tenant_id', roles: ['owner', 'admin'] } }, personRow(cur), f);
+      if (!manages && (l.usedAt !== cur.usedAt || l.classId !== cur.classId)) return refused('taking this launch');
+      db.t.ltiLaunches.set(l.id, Object.freeze({ ...cur, usedAt: l.usedAt, classId: l.classId, answeredAt: l.answeredAt }));
       return Promise.resolve(true);
     },
 
@@ -336,7 +374,8 @@ export function memoryLtiRosterDue(db: Db): LtiRosterDue {
 /** The worker's queue of scores over the memory tenancy's tables (inst.lti_score_claim, inst.lti_score_finish). */
 export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
   return {
-    claim(now, limit) {
+    claim(now, limit, perPlatform) {
+      const per = new Map<string, number>();
       const due = [...db.t.ltiScores.values()]
         .filter(s => {
           const p = db.t.ltiPlatforms.get(s.platformId);
@@ -347,6 +386,11 @@ export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
           );
         })
         .sort((a, b) => a.nextAt - b.nextAt || a.id.localeCompare(b.id))
+        .filter(s => {
+          const n = (per.get(s.platformId) ?? 0) + 1;
+          per.set(s.platformId, n);
+          return n <= Math.max(0, perPlatform);
+        })
         .slice(0, Math.max(0, Math.min(limit, 500)));
       const out: ScoreWork[] = [];
       for (const s of due) {
@@ -378,6 +422,12 @@ export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
       const l = db.t.ltiLineItems.get(s.lineItemId);
       if (o.lineItemUrl && /^https:\/\//.test(o.lineItemUrl) && l && l.lineItemUrl === null)
         db.t.ltiLineItems.set(l.id, Object.freeze({ ...l, lineItemUrl: o.lineItemUrl, updatedAt: o.at }));
+      return Promise.resolve(true);
+    },
+    release(id, attempt, at, retryAt) {
+      const s = db.t.ltiScores.get(id);
+      if (!s || s.status !== 'sending' || s.attempts !== attempt) return Promise.resolve(false);
+      db.t.ltiScores.set(id, Object.freeze({ ...s, status: 'pending', attempts: s.attempts - 1, nextAt: retryAt, updatedAt: at }));
       return Promise.resolve(true);
     },
   };

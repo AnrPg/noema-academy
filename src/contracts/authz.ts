@@ -835,6 +835,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // credentials (docs/adr/104, 105): the office tells a holder of a credential issued to them, or revoked
             { all: [{ is: { column: 'kind', value: 'cred.issued' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'cred.revoked' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // a learning platform registered or changed (phase-5 review S1-13): an owner tells the other owners
+            { all: [{ is: { column: 'kind', value: 'integ.lti_platform' } }, { member: { tenant: 'tenant_id', roles: ['owner'] } }] },
           ],
         },
       ],
@@ -2514,11 +2516,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'lti_platforms',
     // the staff read a platform (its addresses, never a secret): a class's teachers read its course's roster through it
     select: { member: { tenant: 'tenant_id', roles: STAFF } },
-    insert: { all: [manager('tenant_id'), { self: 'registered_by' }] },
-    update: manager('tenant_id'),
-    updateCheck: { all: [manager('tenant_id'), { self: 'registered_by' }] },
+    // an owner alone registers or changes one: its launches sign people in (phase-5 review S1-13)
+    insert: { all: [{ member: { tenant: 'tenant_id', roles: ['owner'] } }, { self: 'registered_by' }] },
+    update: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+    updateCheck: { all: [{ member: { tenant: 'tenant_id', roles: ['owner'] } }, { self: 'registered_by' }] },
   },
-  { table: 'lti_deployments', select: manager('tenant_id'), insert: manager('tenant_id'), delete: manager('tenant_id') },
+  {
+    table: 'lti_deployments',
+    select: manager('tenant_id'),
+    insert: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+    delete: { member: { tenant: 'tenant_id', roles: ['owner'] } },
+  },
   {
     table: 'lti_users',
     // a person their own; a teacher of a class the learner is in now (their grades go to the platform under it)
@@ -2544,6 +2552,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { any: [manager('tenant_id'), classTeacher] },
     update: { any: [manager('tenant_id'), classTeacher] },
   },
+  // a launch: its person reads it and marks it answered; only a manager (the platform's registrar) takes it — its facts
+  // never change and the person sets only answered_at (056's column grants and trigger, phase-5 review S1-18)
   {
     table: 'lti_launches',
     select: { any: [manager('tenant_id'), { self: 'person_id' }] },
@@ -2673,13 +2683,16 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
   },
   // an issued transcript: the learner, their guardians, the office or whoever may manage enrolments in the programme's
-  // unit read it; the same staff issue it; never changed or deleted
+  // unit read it; the same staff issue it and revoke it (only the revocation's columns are granted, once: 064's
+  // trigger); never deleted (phase-5 review S1-09)
   {
     table: 'transcripts',
     select: {
       any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
     },
     insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'revoked_by' }, registrarOrUnit] },
   },
   // ── certificates, verifiable credentials and micro-credentials (C1-CRED, docs/adr/104, 105) ─────────────────────────
   // a micro-credential's definition: every member reads it (what can be earned); the office, or whoever may manage
@@ -2931,8 +2944,12 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'office_remind',
   'lti_score_claim',
   'lti_score_finish',
+  'lti_score_release',
   // a linked course's class list that follows the platform (docs/adr/103)
   'lti_roster_due',
+  // the automatic sweep of micro-credentials (docs/adr/104, phase-5 review S1-05)
+  'cred_sweep_claim',
+  'cred_sweep_micros',
   // a school's learning record store: the send queue (docs/adr/097)
   'lrs_enqueue',
   'lrs_claim',

@@ -3,8 +3,9 @@
  * Supabase). noema-api alone holds the service key (NOEMA_AUTH_SERVICE_KEY) and the address (NOEMA_AUTH_URL, e.g.
  * http://supabase-auth:9999 in the cluster, or https://auth.noema-academy.com/auth/v1).
  *
- *  · ensureAccount: POST /admin/users with the address confirmed (no mail); an address that has an account already
- *    answers 422, and POST /admin/generate_link (magiclink) names that account.
+ *  · ensureAccount: POST /admin/users with the address confirmed (no mail) and its origin in app_metadata; an address
+ *    that has an account already answers 422, POST /admin/generate_link (magiclink) names that account and GET
+ *    /admin/users/{id} tells its origin and identities.
  *  · session: GET /admin/users/{id} for the address, POST /admin/generate_link for a one-time token, and POST /verify
  *    redeems it at once: the session GoTrue itself issues, refreshed like any other.
  *  · providers: GET /settings (external providers switched on; saml_enabled).
@@ -67,6 +68,17 @@ export function gotrueAdmin(o: {
     const id = j['id'] ?? (j['user'] as Record<string, unknown> | undefined)?.['id'];
     return typeof id === 'string' && id ? id : null;
   };
+  /** the providers of a user's identities (GoTrue's `identities[].provider`, else app_metadata.providers) */
+  const providersOf = (j: Record<string, unknown>): string[] => {
+    const ids = Array.isArray(j['identities']) ? (j['identities'] as unknown[]) : [];
+    const meta = (j['app_metadata'] ?? {}) as Record<string, unknown>;
+    const from = ids.length
+      ? ids.map(i => (i && typeof i === 'object' ? (i as Record<string, unknown>)['provider'] : null))
+      : Array.isArray(meta['providers'])
+        ? (meta['providers'] as unknown[])
+        : [];
+    return [...new Set(from.filter((p): p is string => typeof p === 'string' && p !== ''))].sort();
+  };
   const link = async (email: string): Promise<Record<string, unknown>> => {
     const r = await call('POST', '/admin/generate_link', { type: 'magiclink', email });
     if (r.status !== 200) throw unavailable('generate_link', r.status);
@@ -74,16 +86,26 @@ export function gotrueAdmin(o: {
   };
   return {
     async ensureAccount(a) {
-      const made = await call('POST', '/admin/users', { email: a.email, email_confirm: true, user_metadata: { name: a.name } });
+      const made = await call('POST', '/admin/users', {
+        email: a.email,
+        email_confirm: true,
+        user_metadata: { name: a.name },
+        ...(a.origin ? { app_metadata: { noema_origin: a.origin } } : {}),
+      });
       const id = idOf(made.json);
       if (made.status === 200 || made.status === 201) {
         if (!id) throw unavailable('a user without an id');
-        return { personId: id, created: true };
+        return { personId: id, created: true, origin: a.origin ?? null, providers: providersOf(made.json) };
       }
       if (made.status !== 422) throw unavailable('create user', made.status);
       const found = idOf(await link(a.email));
       if (!found) throw unavailable('generate_link without a user');
-      return { personId: found, created: false };
+      // the account as it is (its origin and identities decide whether a platform's address may stand for it, S1-13)
+      const u = await call('GET', `/admin/users/${encodeURIComponent(found)}`);
+      if (u.status !== 200) throw unavailable('read user', u.status);
+      const meta = (u.json['app_metadata'] ?? {}) as Record<string, unknown>;
+      const origin = typeof meta['noema_origin'] === 'string' ? meta['noema_origin'] : null;
+      return { personId: found, created: false, origin, providers: providersOf(u.json) };
     },
     async session(personId) {
       const u = await call('GET', `/admin/users/${encodeURIComponent(personId)}`);

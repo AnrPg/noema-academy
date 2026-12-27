@@ -2071,7 +2071,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           Object.assign(erased, progs.erased);
           Object.assign(anonymised, progs.anonymised);
           // graduation: scenarios and transcripts (064_graduation.sql)
-          const grad = eraseGraduation(db, t, who, anon);
+          const grad = eraseGraduation(db, t, who, anon, at);
           Object.assign(erased, grad.erased);
           Object.assign(anonymised, grad.anonymised);
           // credentials: offers and awards go; a credential keeps its place, revoked and emptied (066_credentials.sql)
@@ -2346,6 +2346,15 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
       out['wellbeing_alerts'] = sweepWellbeing(db.t, (tenantId, at) => old(tenantId, 'wellbeing_alerts', at));
       out['lrs_statements'] = sweepLrs(db.t, (tenantId, at) => old(tenantId, 'lrs_statements', at));
+      // wallet offers, from their redemption else their end; the grades sent to platforms, sent or failed (S1-19)
+      const offers = [...db.t.credentialOffers.values()].filter(o => old(o.tenantId, 'wallet_offers', o.issuedAt ?? o.expiresAt));
+      for (const o of offers) db.t.credentialOffers.delete(o.id);
+      out['wallet_offers'] = offers.length;
+      const scores = [...db.t.ltiScores.values()].filter(
+        x => (x.status === 'sent' || x.status === 'failed') && old(x.tenantId, 'lti_scores', x.updatedAt),
+      );
+      for (const x of scores) db.t.ltiScores.delete(x.id);
+      out['lti_scores'] = scores.length;
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]

@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `cred.award_micro`
 
-Award a micro-credential: to learners named (who meet every criterion, weighed now; up to 100), or by a sweep over its candidates — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.
+Award a micro-credential: to learners named (who meet every criterion, weighed now; up to 100), or by a sweep over its candidates (100 learners a call, then `next`; the worker also sweeps every automatic one daily and for a learner whose grades change) — in review mode each who meets them waits for a person, in auto mode each is issued — or confirm or decline awards waiting for review (with a note). An award issues the credential in the micro-credential's formats, signed with the institution's key, and tells the learner. The office, or a role that manages enrolments in its unit.
 
 | | |
 |---|---|
@@ -62,6 +62,10 @@ Input:
     "note": {
       "type": "string",
       "maxLength": 500
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     }
   },
   "required": [
@@ -548,6 +552,10 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     }
   },
   "required": [
@@ -2252,6 +2260,23 @@ Output:
             "minLength": 1,
             "maxLength": 200
           },
+          "revokedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revokeReason": {
+            "enum": [
+              "issued_in_error",
+              "misconduct",
+              "replaced",
+              "withdrawn",
+              "other"
+            ]
+          },
+          "supersededBy": {
+            "type": "string",
+            "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+          },
           "pdf": {
             "type": "string",
             "description": "the signed PDF, base64 (one learner only)"
@@ -2815,6 +2840,10 @@ Input:
         "kind"
       ],
       "additionalProperties": false
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     }
   },
   "required": [
@@ -3277,6 +3306,11 @@ Output:
               "revision"
             ],
             "additionalProperties": false
+          },
+          "rule": {
+            "enum": [
+              "grades_unreadable"
+            ]
           }
         },
         "required": [
@@ -3288,6 +3322,10 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "pattern": "^\\d{1,16}~.{1,200}$"
     },
     "awards": {
       "type": "array",
@@ -3684,6 +3722,11 @@ Output:
             "revision"
           ],
           "additionalProperties": false
+        },
+        "rule": {
+          "enum": [
+            "grades_unreadable"
+          ]
         }
       },
       "required": [
@@ -4253,6 +4296,23 @@ Output:
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "revokedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "revokeReason": {
+            "enum": [
+              "issued_in_error",
+              "misconduct",
+              "replaced",
+              "withdrawn",
+              "other"
+            ]
+          },
+          "supersededBy": {
+            "type": "string",
+            "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
           }
         },
         "required": [
@@ -4426,6 +4486,10 @@ Output:
         "withdrawn",
         "other"
       ]
+    },
+    "supersededBy": {
+      "type": "string",
+      "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
     },
     "signatureValid": {
       "type": "boolean"
@@ -4665,6 +4729,111 @@ Example (admin): Issued to the wrong learner
 
 ```json
 {"tenantId":"tn_abc123","credentialId":"cr_abcdefghijklmnop","reason":"issued_in_error","note":"Wrong person"}
+```
+
+## `cred.revoke_transcript`
+
+Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within 5 minutes; the learner is told. The office.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C9 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/cred/revoke-transcript` |
+| MCP | — |
+| Scopes | `cred:write` |
+| Emits | `TranscriptRevoked` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "transcriptId": {
+      "type": "string",
+      "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reason": {
+      "enum": [
+        "issued_in_error",
+        "misconduct",
+        "replaced",
+        "withdrawn",
+        "other"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "supersededBy": {
+      "type": "string",
+      "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "transcriptId",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "transcriptId": {
+      "type": "string",
+      "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revokedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "reason": {
+      "enum": [
+        "issued_in_error",
+        "misconduct",
+        "replaced",
+        "withdrawn",
+        "other"
+      ]
+    },
+    "supersededBy": {
+      "type": "string",
+      "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "visibleBy": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "transcriptId",
+    "revokedAt",
+    "reason",
+    "visibleBy"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Replace Anna’s transcript after a grade was corrected
+
+```json
+{"tenantId":"tn_abc123","transcriptId":"tr_abcdefgh","reason":"replaced","supersededBy":"tr_ijklmnop"}
 ```
 
 ## `cred.save_scenario`

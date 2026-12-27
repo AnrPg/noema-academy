@@ -575,8 +575,12 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   **Measures:** the id_token's RS256 signature is checked against the platform's JWKS and every claim the 1EdTech
   certification checks (issuer, audience, azp, deployment, nonce, times, message type, version, roles, user, resource
   link); a nonce is used once; the login's state is signed by the tool's key and bound to the browser by a cookie; an
-  address is trusted only on a domain the school proved, otherwise the account gets an address of its own; launch roles
-  map to teacher or learner only; launches act for the manager who registered the platform, under row-level security;
+  address is trusted only on a domain the school proved, otherwise the account gets an address of its own; even on that
+  domain, an address stands only for an account made by a launch of this tenant or one that signs in only through the
+  tenant's own SSO — never for an account with a password or another sign-in, whose person gets the tenant's own account
+  instead (phase-5 review S1-13: a platform's issuer and keys are whatever its registrar typed); only an owner registers
+  a platform and the other owners are notified; launch roles
+  map to teacher or learner only; launches act for the owner who registered the platform, under row-level security;
   scores leave only on a teacher's request, only for learners linked to that platform, through an outbox that retries;
   the tool's keys are a secret of the deployment, the session travels in the URL fragment, the launch page sends
   no-store and no-referrer; events carry ids and counts only, the audit codes only; erasure deletes a person's links,
