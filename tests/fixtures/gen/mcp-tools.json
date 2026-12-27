@@ -13209,7 +13209,7 @@
   {
     "name": "noema_enrol_get_programme_progress",
     "title": "enrol.get_programme_progress",
-    "description": "A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.",
+    "description": "A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too. With the institution’s registration window in force (registrationWindow), so a learner’s pages open on the term it registers for.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -13365,6 +13365,28 @@
             },
             "ectsEarned": {
               "type": "number"
+            },
+            "registrationWindow": {
+              "type": "object",
+              "properties": {
+                "opens": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "closes": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "dropUntil": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "opens",
+                "closes"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
