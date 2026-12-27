@@ -34,6 +34,8 @@
   "inst.lti.launch.too_many_members": "Hier ist kein Platz für weitere Mitglieder.",
   "inst.lti.launch.role_not_in_class": "Deine Rolle in diesem Kurs (Elternteil, Beobachter, Inhaltsentwickler oder Administrator) hat hier keinen Platz in der Klasse. Eltern oder Erziehungsberechtigte begleiten ihr Kind im Familienbereich.",
   "inst.lti.launch.unavailable": "Noema Academy kann gerade keine Starts annehmen. Versuch es gleich noch einmal.",
+  "inst.lti.launch.busy": "Gerade öffnen sehr viele Noema Academy von dieser Lernplattform aus. Warte eine Minute und öffne den Link dann noch einmal.",
+  "inst.lti.launch.too_large": "Die Lernplattform hat mehr geschickt, als ein Start enthalten kann.",
   "inst.lti.problem.erasing": "Dieser Ort wird gerade gelöscht: Jetzt kann sich nichts mehr ändern.",
   "inst.lti.problem.not_a_person": "Das kann nur eine Person, kein Agent und kein Dienst.",
   "inst.lti.problem.url": "Die Adressen der Lernplattform müssen mit https:// beginnen.",

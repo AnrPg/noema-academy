@@ -44,7 +44,7 @@ const ok = (cond, what) => {
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { ringSigner, ephemeralSigningKeys } = await src('adapters/signer/ed25519.ts');
   const { pdfPrinter } = await src('adapters/pdf/pdf.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { GRAD_RULES, TRANSCRIPT_WORDS } = await src('contracts/graduation.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 
@@ -510,8 +510,22 @@ const ok = (cond, what) => {
     'a learner issues none',
   );
   ok(
-    code(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 's')) === 'auth.forbidden',
-    'nor the staff',
+    code(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 't')) === 'auth.forbidden',
+    'nor a teacher',
+  );
+  // the office's staff (the owner's pending decision; ADR 102 "The office's staff issue")
+  const spv = data(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, personId: 'l' }, 's'))?.transcript;
+  ok(
+    spv?.preview === true && JSON.stringify(spv.snapshot) === JSON.stringify(pv.transcript.snapshot),
+    'the office’s staff preview l’s transcript: the same record, its grades read (inst.record_grades)',
+  );
+  ok(
+    code(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, personId: 'l' }, 't')) === 'auth.forbidden',
+    'a teacher previews no learner’s',
+  );
+  ok(
+    data(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, batch: true }, 's'))?.batch?.length === 3,
+    'the staff get the office’s batch list',
   );
   const onlyMet = data(
     await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l', 'm'], language: 'en', onlyMet: true }, 'o'),
@@ -626,6 +640,14 @@ const ok = (cond, what) => {
     'S1-09: the learner is told',
   );
 
+  const st = data(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 's'))
+    ?.transcripts?.[0];
+  const stkept = (await store.transact('s', tx => tx.graduation.transcripts(tenantId, { ids: [st?.id ?? ''] })))[0];
+  ok(
+    st?.pdf && stkept?.issuedBy === 's' && stkept.snapshot.totals.average === '7.6',
+    'the office’s staff issue l’s transcript, signed, with its grades',
+  );
+
   /* 9 · events, words */
   const ops = FEATURE_OPERATIONS.graduation.filter(op => commands.has(op));
   ok(
@@ -638,6 +660,20 @@ const ok = (cond, what) => {
       k => typeof cat[k] !== 'string',
     );
     ok(!absent.length, `${loc}: every refusal and every word of a transcript has its words (${absent.join(', ')})`);
+  }
+
+  // every event the gate's commands wrote is a catalogue type in a valid CloudEvents envelope, so its consumers and
+  // webhooks match it (phase-5 review 2 S1-R2-07)
+  {
+    const { EVENT_CATALOG, checkEnvelope } = await src('contracts/events/cloudevents.ts');
+    const known = new Set(EVENT_CATALOG.map(e => e.type));
+    const events = outbox.rows().map(r => r.event);
+    const bad = events.filter(e => !known.has(e.type) || checkEnvelope(e).length);
+    ok(
+      events.length > 0 && !bad.length,
+      `S1-R2-07: every event in the outbox (${events.length}) is a catalogue type in a valid envelope` +
+        (bad.length ? `: ${[...new Set(bad.map(e => `${e.type} ${e.source} [${checkEnvelope(e).join(',')}]`))].join('; ')}` : ''),
+    );
   }
 
   console.log(`graduation_rules: ${passes} passed, ${fails} failed`);

@@ -62,7 +62,7 @@ export const CRED_ROUTES = [`${CRED_PREFIX}/`, `${WELL_KNOWN.issuer}/`, `${WELL_
 
 /**
  * The body cap and rate limit of a credential path (phase-5 review S1-01): a wallet's token and credential requests are
- * small; the token, the credential, the nonce and an offer by reference take one from the per-client limit.
+ * small; the token, the credential, the nonce and an offer by reference take one from the wallets' per-client limit.
  */
 export function credRoute(path: string, method: string): { maxBodyBytes: number; limited: boolean } | null {
   const m = /\/(token|nonce|credential|offers\/[^/]+)$/.exec(path);

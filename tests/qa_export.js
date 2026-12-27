@@ -53,7 +53,7 @@ const ok = (cond, what) => {
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { ringSigner, ephemeralSigningKeys } = await src('adapters/signer/ed25519.ts');
   const { pdfPrinter } = await src('adapters/pdf/pdf.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const Q = await src('contracts/qa-exports.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
 
@@ -559,6 +559,20 @@ const ok = (cond, what) => {
     ok(missing.length === 0, `${loc}: every word is there (${missing.slice(0, 5).join(', ')})`);
   }
   ok(refusals.size >= 5, 'five refusals by rule were seen');
+
+  // every event the gate's commands wrote is a catalogue type in a valid CloudEvents envelope, so its consumers and
+  // webhooks match it (phase-5 review 2 S1-R2-07)
+  {
+    const { EVENT_CATALOG, checkEnvelope } = await src('contracts/events/cloudevents.ts');
+    const known = new Set(EVENT_CATALOG.map(e => e.type));
+    const events = outbox.rows().map(r => r.event);
+    const bad = events.filter(e => !known.has(e.type) || checkEnvelope(e).length);
+    ok(
+      events.length > 0 && !bad.length,
+      `S1-R2-07: every event in the outbox (${events.length}) is a catalogue type in a valid envelope` +
+        (bad.length ? `: ${[...new Set(bad.map(e => `${e.type} ${e.source} [${checkEnvelope(e).join(',')}]`))].join('; ')}` : ''),
+    );
+  }
 
   console.log(`qa_export: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

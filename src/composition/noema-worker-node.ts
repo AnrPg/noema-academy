@@ -6,7 +6,7 @@ import { NoemaError } from '../kernel/errors.ts';
 import { errorAttributes } from '../interfaces/invoke.ts';
 import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
 import { otlpSink } from '../adapters/otel/otlp.ts';
-import { filesFrom, otlpHeaders } from './api.ts';
+import { filesFrom, otlpHeaders } from './settings.ts';
 import { pgFileGarbage } from '../adapters/postgres/submissions.ts';
 import { pgLessonReminders } from '../adapters/postgres/tutoring.ts';
 import { pgOfficeReminders } from '../adapters/postgres/office.ts';
@@ -65,7 +65,7 @@ import { pgMicroSweepDue } from '../adapters/postgres/credentials.ts';
 import { nodeVcCrypto } from '../adapters/vc/node-vc.ts';
 import { lazySigner, parseSigningKeys } from '../adapters/signer/ed25519.ts';
 import { pdfPrinter, readTrueType, type TrueType } from '../adapters/pdf/pdf.ts';
-import { PERSON_SCOPES } from './api.ts';
+import { PERSON_SCOPES } from '../contracts/scopes.ts';
 
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));

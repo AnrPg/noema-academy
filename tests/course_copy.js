@@ -49,7 +49,7 @@ const ok = (cond, what) => {
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { LIBRARY_RULES, NEVER_COPIED, LIBRARY_KINDS, VERSION_STATUSES, DUE_ADJUSTMENTS } = await src('contracts/school-library.ts');
 
   // the tenant's clock: Monday 25 January 2027, Athens (UTC+2 in winter, +3 in summer)

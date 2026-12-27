@@ -36,7 +36,8 @@ test('a platform that does not answer holds up no other; the rest of its share g
   const released: string[] = [];
   let perPlatform = 0;
   const queue: LtiScoreQueue = {
-    claim: (_now, _limit, per) => {
+    claim: (_now, _limit, per, only) => {
+      if (only) return Promise.resolve([]);
       perPlatform = per;
       return Promise.resolve(claimed);
     },
@@ -68,4 +69,63 @@ test('a platform that does not answer holds up no other; the rest of its share g
   assert.deepEqual(run, { sent: 2, retried: 2, failed: 0, deferred: 2 });
   assert.deepEqual([finished.get('s1')?.status, finished.get('s2')?.status], ['pending', 'pending'], 'tried at once (two at a time)');
   assert.deepEqual(released.sort(), ['s3', 's4'], 'the rest of the slow platform’s share waits, untried');
+});
+
+test('S1-R2-08: a platform that answers is claimed again within the run, share after share, until the run’s time is up', async () => {
+  const lms = platform('lp_univ0001');
+  let backlog = 1500;
+  let t = T0;
+  let n = 0;
+  const claims: (string | null)[] = [];
+  const take = (k: number): ScoreWork[] => {
+    const out: ScoreWork[] = [];
+    while (out.length < k && backlog > 0) {
+      backlog--;
+      out.push(work(`g${String(++n)}`, lms));
+    }
+    return out;
+  };
+  const queue: LtiScoreQueue = {
+    claim: (_now, limit, per, only) => {
+      claims.push(only ?? null);
+      return Promise.resolve(take(Math.min(limit, per)));
+    },
+    finish: () => Promise.resolve(true),
+    release: () => Promise.resolve(true),
+  };
+  // each score takes 50 ms of the platform's time
+  const advantage: LtiAdvantage = {
+    forPlatform: () =>
+      ({
+        postScore: () => {
+          t += 50;
+          return Promise.resolve(ok(200));
+        },
+      }) as unknown as LtiServices,
+  };
+  const run = await deliverLtiScores({ queue, advantage, now: () => t }, 100);
+  assert.ok(run.sent > LTI_LIMITS.scoresPerPlatform * 50, `far more than one share a run (${String(run.sent)})`);
+  assert.equal(run.sent, 1500 - backlog);
+  assert.ok(t - T0 < LTI_LIMITS.scoreRunMs + 60_000, 'the run stops soon after its time');
+  assert.ok(backlog > 0, 'and leaves the rest for the next run');
+  assert.ok(
+    claims.slice(1).every(c => c === lms.id),
+    'later claims are of that platform only',
+  );
+});
+
+test('S1-R2-08: a platform drained before the time is up ends the run', async () => {
+  const lms = platform('lp_small001');
+  let left = 25;
+  const queue: LtiScoreQueue = {
+    claim: (_now, limit, per) => {
+      const k = Math.min(limit, per, left);
+      left -= k;
+      return Promise.resolve(Array.from({ length: k }, (_, i) => work(`h${String(left)}_${String(i)}`, lms)));
+    },
+    finish: () => Promise.resolve(true),
+    release: () => Promise.resolve(true),
+  };
+  const advantage: LtiAdvantage = { forPlatform: () => ({ postScore: () => Promise.resolve(ok(200)) }) as unknown as LtiServices };
+  assert.deepEqual(await deliverLtiScores({ queue, advantage, now: () => T0 }, 100), { sent: 25, retried: 0, failed: 0, deferred: 0 });
 });

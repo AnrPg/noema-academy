@@ -4,9 +4,11 @@
  * the HTTP API reads its own (src/interfaces/body.ts, docs/adr/029 "Body limits"), counted as they arrive against a small
  * cap of the route and the process's shared budget, and a body over its cap is refused (413) before it is read, never
  * buffered (phase-5 review S1-01). The routes that a stranger could flood (a wallet's token and credential exchange, an
- * offer by reference, the LTI login) also take one call from a per-client rate limit; the client is the address the
+ * offer by reference) also take one call from a per-client rate limit of their own guard; the client is the address the
  * request came from (`x-noema-peer`, set by the Node server from the socket), or the address a trusted proxy names in
- * X-Forwarded-For (NOEMA_TRUSTED_PROXY_HOPS proxies in front of the API).
+ * X-Forwarded-For (NOEMA_TRUSTED_PROXY_HOPS proxies in front of the API; behind the cluster's ingress, 1). Each guard has
+ * its own limiter, so one kind of caller never uses up another's (phase-5 review 2 S1-R2-02), and may answer a refusal
+ * its own way (the LTI paths with the localized launch page an LMS's frame shows).
  */
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import { readBody, type BodyBudget } from './body.ts';
@@ -30,7 +32,11 @@ export interface PublicGuard {
   readonly limiter?: RateLimiter | null;
   /** proxies in front of the API whose X-Forwarded-For entries are trusted (0: the socket's peer) */
   readonly trustedHops?: number;
+  /** the answer to a refused call (default: a JSON problem); code is rate.limited, input.too_large or rate.busy */
+  readonly refuse?: (req: Request, status: number, code: RefusalCode, headers: Record<string, string>) => Response;
 }
+
+export type RefusalCode = 'rate.limited' | 'input.too_large' | 'rate.busy';
 
 /** the client's address: the socket's peer, or the entry `hops` proxies from the right of X-Forwarded-For */
 export function clientOf(req: Request, hops = 0): string {
@@ -43,7 +49,7 @@ export function clientOf(req: Request, hops = 0): string {
   return chain[chain.length - hops] ?? peer;
 }
 
-const problem = (status: number, code: string, headers: Record<string, string> = {}): Response =>
+const problem = (_req: Request, status: number, code: RefusalCode, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify({ type: 'about:blank', status, code }), {
     status,
     headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers },
@@ -59,14 +65,15 @@ export function guardPublic(handler: (req: Request) => Promise<Response>, g: Pub
   return async req => {
     const r = g.route(new URL(req.url).pathname.replace(/\/+$/, ''), req.method);
     if (!r) return handler(req);
+    const refuse = g.refuse ?? problem;
     if (r.limited && g.limiter) {
       const d = await g.limiter.take(clientOf(req, g.trustedHops ?? 0));
-      if (!d.allowed) return problem(429, 'rate.limited', { 'retry-after': String(Math.max(1, d.resetSec)) });
+      if (!d.allowed) return refuse(req, 429, 'rate.limited', { 'retry-after': String(Math.max(1, d.resetSec)) });
     }
     if (!HAS_BODY.has(req.method)) return handler(req);
     const read = await readBody(req, r.maxBodyBytes, g.budget, ANONYMOUS_KEY);
     if (!read.ok)
-      return problem(read.status, read.status === 413 ? 'input.too_large' : 'rate.busy', read.status === 503 ? { 'retry-after': '5' } : {});
+      return read.status === 413 ? refuse(req, 413, 'input.too_large', {}) : refuse(req, read.status, 'rate.busy', { 'retry-after': '5' });
     try {
       const headers = new Headers(req.headers);
       headers.delete('content-length');

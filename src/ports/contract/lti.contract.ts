@@ -207,6 +207,20 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       );
       assert.equal(patched?.rosterLog.length, LTI_LIMITS.maxRosterLog);
       assert.equal(patched.rosterLog[0]?.at, T0 + 10 + LTI_LIMITS.maxRosterLog + 1, 'newest first');
+      // a service given as null is cleared, one left out stays (review 2 S1-R2-14)
+      await run('o', tx => tx.lti.updateContext('lp_moodle01', 'ctx-1', { membershipsUrl: null, agsScopes: [], updatedAt: T0 + 40 }));
+      const cleared = await run('o', tx => tx.lti.context('lp_moodle01', 'ctx-1'));
+      assert.deepEqual(
+        [cleared?.membershipsUrl, cleared?.lineItemsUrl, cleared?.agsScopes, cleared?.rosterSync],
+        [null, 'https://lms.example/lineitems', [], true],
+      );
+      await run('o', tx =>
+        tx.lti.updateContext('lp_moodle01', 'ctx-1', {
+          membershipsUrl: 'https://lms.example/nrps2',
+          agsScopes: patched.agsScopes,
+          updatedAt: T0 + 41,
+        }),
+      );
 
       // line items: a class's teachers make and change them
       await assert.rejects(run('u', tx => tx.lti.saveLineItem(line())));
@@ -311,8 +325,10 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         (await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl,
         'https://lms.example/lineitems/9',
       );
-      // at most one of a platform per run (S1-12): the oldest due first
-      const one = await q.claim(T0 + 60_000, 10, 1);
+      // only the platform named (S1-R2-08: a platform that answers is claimed again within the run)
+      assert.deepEqual(await q.claim(T0 + 60_000, 10, 10, 'lp_other0001'), [], 'only the platform named');
+      // at most one of a platform per claim (S1-12): the oldest due first
+      const one = await q.claim(T0 + 60_000, 10, 1, 'lp_moodle01');
       assert.deepEqual(
         one.map(w => [w.score.id, w.score.attempts]),
         [['lsc_score002', 1]],

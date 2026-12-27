@@ -21,7 +21,7 @@
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import { sha256Hex } from '../../../../kernel/bytes.ts';
-import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
+import { catalogEvent, type CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import {
   CERTIFICATE_WORDS,
   CRED_LIMITS as CL,
@@ -123,11 +123,11 @@ interface IssueInput {
 }
 
 export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps): void {
-  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
+  // the type and source from the catalogue by the event's name (phase-5 review 2 S1-R2-07)
+  const event = (ctx: CallContext, name: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
     specversion: '1.0',
     id: d.newId(),
-    source: 'noema-api/cred',
-    type,
+    ...catalogEvent(name),
     subject,
     time: iso(d.now()),
     datacontenttype: 'application/json',
@@ -274,7 +274,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     }
     const courses: Record<string, LearnerFacts['courses'][string]> = {};
     if (courseIds.size) {
-      const { progress } = await readProgrammeProgress(tx, tenantId, personId);
+      const progress = await tx.programmes.progress(tenantId, personId);
       for (const id of courseIds) {
         const rec = progress.courses.filter(r => r.courseId === id && r.completed).pop();
         if (!rec) {
@@ -291,14 +291,16 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
   };
   /**
    * Whether the caller reads every grade a learner's evidence rests on (phase-5 review S1-11): the learner, their
-   * guardian, a manager, or a teacher of each of the learner's classes (running, and those of the courses completed) — the
-   * gradebook's readers (ADR 045). Anyone else would read an empty gradebook and find criteria unmet that are met, so
-   * they get `grades_unreadable` instead. Criteria of courses completed without a minimum grade read no grade.
+   * guardian, a manager, or a teacher of each class the learner is or was enrolled in (running, and those of the courses
+   * completed) — the gradebook's readers (ADR 045). Anyone else would read an empty gradebook and find criteria unmet that
+   * are met, so they get `grades_unreadable` instead. Criteria of courses completed without a minimum grade read no grade.
+   * The learners' classes are read once for all of `people` (review 2 S1-R2-11: not two reads per learner).
    */
-  const gradeReaders = (tx: TenancyTx, ctx: CallContext, tenantId: string) => {
+  const gradeReaders = (tx: TenancyTx, ctx: CallContext, tenantId: string, people: readonly string[]) => {
     let manager: Promise<boolean> | undefined;
     let wards: Promise<Set<string>> | undefined;
     let teaches: Promise<ReadonlyMap<string, { teacher: boolean }>> | undefined;
+    let classes: Promise<ReadonlyMap<string, readonly string[]>> | undefined;
     return async (personId: string, criteria: readonly Criterion[]): Promise<boolean> => {
       if (personId === ctx.principal.id) return true;
       if (!criteria.some(c => c.kind === 'outcome' || c.minGrade !== undefined)) return true;
@@ -308,11 +310,10 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         .then(rs => new Set(rs.filter(r => r.subjectId === ctx.principal.id && r.relation === 'guardian_of').map(r => r.objectId)));
       if ((await wards).has(personId)) return true;
       teaches ??= tx.classroom.standings(tenantId);
+      classes ??= tx.credentials.learnerClasses(tenantId, people.includes(personId) ? people : [...people, personId]);
       const st = await teaches;
-      const places = await tx.enrolment.learnerPlaces(tenantId, personId);
-      const { progress } = await readProgrammeProgress(tx, tenantId, personId);
-      const classes = new Set([...places.classIds, ...progress.courses.map(c => c.classId)]);
-      return [...classes].every(c => st.get(c)?.teacher === true);
+      const mine = (await classes).get(personId) ?? [];
+      return mine.every(c => st.get(c)?.teacher === true);
     };
   };
   const weighFor = async (
@@ -494,7 +495,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         to: [s.personId],
         newId: d.newId,
       });
-      const ev = event(ctx, 'noema.cred.CredentialIssued.v1', id, s.tenant.id, {
+      const ev = event(ctx, 'CredentialIssued', id, s.tenant.id, {
         tenantId: s.tenant.id,
         credentialId: id,
         kind: s.kind,
@@ -689,7 +690,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         };
         if (!(await tx.credentials.saveMicro(m, expected))) return err(stale('micro-credential'));
         const events = await emit(tx, [
-          event(ctx, 'noema.cred.MicroCredentialDefined.v1', m.id, m.tenantId, {
+          event(ctx, 'MicroCredentialDefined', m.id, m.tenantId, {
             tenantId: m.tenantId,
             microId: m.id,
             revision: m.revision,
@@ -744,7 +745,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
             return notAllowed(tx, ctx, input.tenantId, op, input.personId);
           const awards = await tx.credentials.awards(input.tenantId, { microId: one.id });
           const names = new Map((await tx.tenancy.people(input.tenantId, people)).map(p => [p.personId, p.displayName]));
-          const reads = gradeReaders(tx, ctx, input.tenantId);
+          const reads = gradeReaders(tx, ctx, input.tenantId, people);
           const rows = [];
           for (const p of people) {
             if (!(await reads(p, one.criteria))) {
@@ -897,7 +898,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         const changed = (a: Award): void => {
           awardsOut.push(a);
           events.push(
-            event(ctx, 'noema.cred.MicroCredentialAwarded.v1', a.id, a.tenantId, {
+            event(ctx, 'MicroCredentialAwarded', a.id, a.tenantId, {
               tenantId: a.tenantId,
               microId: a.microId,
               awardId: a.id,
@@ -919,7 +920,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           if (input.action === 'sweep' && m.awardMode === 'manual')
             return ok({ data: { awards: [], credentials: [], skipped: [] }, noop: true });
           const names = await learnerNames(tx, input.tenantId, people);
-          const reads = gradeReaders(tx, ctx, input.tenantId);
+          const reads = gradeReaders(tx, ctx, input.tenantId, people);
           for (const p of people) {
             const name = names.get(p);
             if (!name) {
@@ -1063,7 +1064,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       const m = (await tx.credentials.micros(t, { ids: [input.microId] }))[0];
       if (!m) return refuse(tx, ctx, t, op, input.microId, 'micro_unknown', 'There is no such micro-credential.');
       if (m.status === 'retired') return refuse(tx, ctx, t, op, m.id, 'micro_retired', 'This micro-credential is retired.');
-      const reads = gradeReaders(tx, ctx, t);
+      const reads = gradeReaders(tx, ctx, t, people);
       for (const p of people) {
         if (!(await reads(p, m.criteria))) {
           fails.set(p, { rule: 'grades_unreadable' });
@@ -1398,7 +1399,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           },
         };
         const events = await emit(tx, [
-          event(ctx, 'noema.cred.CredentialOfferedToWallet.v1', o.id, o.tenantId, {
+          event(ctx, 'CredentialOfferedToWallet', o.id, o.tenantId, {
             tenantId: o.tenantId,
             credentialId: c.id,
             offerId: o.id,
@@ -1476,7 +1477,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         newId: d.newId,
       });
       const events = await emit(tx, [
-        event(ctx, 'noema.cred.CredentialRevoked.v1', c.id, c.tenantId, { tenantId: c.tenantId, credentialId: c.id, reason: input.reason }),
+        event(ctx, 'CredentialRevoked', c.id, c.tenantId, { tenantId: c.tenantId, credentialId: c.id, reason: input.reason }),
       ]);
       await audited(tx, ctx, now, c.tenantId, op, c.id);
       return ok({

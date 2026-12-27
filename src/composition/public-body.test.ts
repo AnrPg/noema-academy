@@ -1,10 +1,12 @@
 /**
  * Phase-5 review S1-01: the public LTI and credential endpoints read a stranger's body under a small cap and the
- * process's budget, refusing a large one (413) without reading it, and limit how often one client calls them.
+ * process's budget, refusing a large one (413) without reading it, and limit how often one client calls the wallets'
+ * exchange. Review 2 S1-R2-02: the LTI login counts per platform (tests/lti_conformance.js), never per address, and an LTI
+ * refusal is the launch page, not JSON.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createApi, PUBLIC_CALLS_PER_MINUTE } from './api.ts';
+import { createApi, WALLET_CALLS_PER_MINUTE } from './api.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
 import { clientOf, PEER_HEADER } from '../interfaces/public-body.ts';
 
@@ -54,6 +56,11 @@ test('S1-01: a 10 MiB body to every public POST endpoint is refused (413) after 
     );
     assert.equal(res.status, 413, path);
     assert.ok(read() <= 200 * 1024, `${path} read ${String(read())} bytes`);
+    // inside an LMS's frame, a page in the person's language, never a JSON problem (review 2 S1-R2-02)
+    if (path.startsWith('/lti/')) {
+      assert.match(res.headers.get('content-type') ?? '', /^text\/html/, path);
+      assert.equal(res.headers.get('x-noema-lti-rule'), 'too_large', path);
+    } else assert.match(res.headers.get('content-type') ?? '', /^application\/problem\+json/, path);
   }
   // a declared length over the cap: nothing is read
   const { body, read } = counted(10 * MiB);
@@ -69,7 +76,7 @@ test('S1-01: a 10 MiB body to every public POST endpoint is refused (413) after 
   assert.equal(read(), 0);
 });
 
-test('S1-01: one client calls the token endpoint and the LTI login at most PUBLIC_CALLS_PER_MINUTE times a minute', async () => {
+test('S1-01: one client calls the token endpoint at most WALLET_CALLS_PER_MINUTE times a minute', async () => {
   const a = createApi({}, { verifier, now: () => NOW });
   const call = (peer: string) =>
     a.fetch(
@@ -79,7 +86,7 @@ test('S1-01: one client calls the token endpoint and the LTI login at most PUBLI
         headers: { 'content-type': 'application/x-www-form-urlencoded', [PEER_HEADER]: peer },
       }),
     );
-  for (let i = 0; i < PUBLIC_CALLS_PER_MINUTE; i++) assert.notEqual((await call('192.0.2.1')).status, 429);
+  for (let i = 0; i < WALLET_CALLS_PER_MINUTE; i++) assert.notEqual((await call('192.0.2.1')).status, 429);
   const over = await call('192.0.2.1');
   assert.equal(over.status, 429);
   assert.ok(Number(over.headers.get('retry-after')) >= 1);
@@ -89,6 +96,26 @@ test('S1-01: one client calls the token endpoint and the LTI login at most PUBLI
     (await a.fetch(new Request('https://api.test/cred/v1/issuers/tn_abcdefgh', { headers: { [PEER_HEADER]: '192.0.2.1' } }))).status,
     429,
   );
+});
+
+test('S1-R2-02: a lecture hall behind one address logs in through the LMS: the LTI login takes nothing from a per-address limit', async () => {
+  const a = createApi({}, { verifier, now: () => NOW });
+  const login = (i: number) =>
+    a.fetch(
+      new Request(`https://api.test/lti/v1/login?iss=https%3A%2F%2Flms.example.test&login_hint=h${String(i)}&target_link_uri=x`, {
+        headers: { [PEER_HEADER]: '198.51.100.7' },
+      }),
+    );
+  for (let i = 0; i < 200; i++) assert.notEqual((await login(i)).status, 429, `login ${String(i)}`);
+  // and the wallets' exchange from the same address keeps its own count
+  const token = await a.fetch(
+    new Request('https://api.test/cred/v1/issuers/tn_abcdefgh/token', {
+      method: 'POST',
+      body: 'grant_type=x',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', [PEER_HEADER]: '198.51.100.7' },
+    }),
+  );
+  assert.notEqual(token.status, 429);
 });
 
 test('S1-01: the client is the socket peer unless proxies are trusted', () => {

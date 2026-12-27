@@ -37,7 +37,7 @@ const ok = (cond, what) => {
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { LESSON_RULES, MAX_LIVE_DEVICES, GROUP_REASONS } = await src('contracts/lessons.ts');
 
   const D = (m, d, h = 10, min = 0) => Date.UTC(2027, m - 1, d, h, min);

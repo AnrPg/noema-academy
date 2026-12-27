@@ -45,7 +45,7 @@ const ok = (cond, what) => {
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { REGISTRATION_RULES, CATALOGUE_RULES } = await src('contracts/programmes.ts');
   const { FEATURE_OPERATIONS } = await src('contracts/features.ts');
   const { BULK_BODY_OPERATIONS } = await src('interfaces/body.ts');
@@ -645,6 +645,20 @@ const ok = (cond, what) => {
     );
   }
 
+  // every event the gate's commands wrote is a catalogue type in a valid CloudEvents envelope, so its consumers and
+  // webhooks match it (phase-5 review 2 S1-R2-07)
+  {
+    const { EVENT_CATALOG, checkEnvelope } = await src('contracts/events/cloudevents.ts');
+    const known = new Set(EVENT_CATALOG.map(e => e.type));
+    const events = outbox.rows().map(r => r.event);
+    const bad = events.filter(e => !known.has(e.type) || checkEnvelope(e).length);
+    ok(
+      events.length > 0 && !bad.length,
+      `S1-R2-07: every event in the outbox (${events.length}) is a catalogue type in a valid envelope` +
+        (bad.length ? `: ${[...new Set(bad.map(e => `${e.type} ${e.source} [${checkEnvelope(e).join(',')}]`))].join('; ')}` : ''),
+    );
+  }
+
   /* 13 · postgres: the race for the last seat under the section's row lock */
   const url = process.env.NOEMA_TEST_DATABASE_URL;
   if (url) {
@@ -760,6 +774,8 @@ const ok = (cond, what) => {
         'postgres: eight learners at once for the last seat, exactly one gets it',
       );
       ok((await pg('s', tx => tx.enrolment.intakeTaken(TP, 'in_pgrace01', T0 + 1))) === 1, 'postgres: one seat taken');
+      // tests/rls_isolation.py runs this gate on its PostgreSQL and asks for this line (phase-5 review 2 S1-R2-13)
+      console.log('  postgres race: ran');
     } finally {
       await admin.query("delete from inst.tenants where id = 'tn_pgrace01'").catch(() => undefined);
       await db.end();

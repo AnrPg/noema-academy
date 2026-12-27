@@ -123,6 +123,10 @@ export const LAUNCH_RULES = [
   'too_many_members',
   'role_not_in_class',
   'unavailable',
+  // a refusal before the launch is read (phase-5 review 2 S1-R2-02): too many logins of one platform this minute, a
+  // body larger than a launch can be
+  'busy',
+  'too_large',
 ] as const;
 export type LaunchRule = (typeof LAUNCH_RULES)[number];
 
@@ -172,6 +176,12 @@ export const LTI_LIMITS = Object.freeze({
   maxIdTokenBytes: 64 * 1024,
   /** the body of a form a stranger posts (the login, the launch, the deep-linking return): an id_token and its state */
   maxFormBytes: 80 * 1024,
+  /**
+   * The logins of one platform a minute, per API process (phase-5 review 2 S1-R2-02): counted per registered platform,
+   * never per address (a campus is one address behind its NAT, and a lecture hall clicks the link at once), high enough
+   * for a hall of 1,500 within the minute; a login past it gets the localized launch page `busy` (429).
+   */
+  loginsPerPlatformMinute: 3000,
   maxUrl: 2000,
   maxDeployments: 50,
   maxPlatforms: 20,
@@ -184,14 +194,17 @@ export const LTI_LIMITS = Object.freeze({
   maxAttempts: 8,
   retryMs: [60_000, 300_000, 900_000, 3_600_000, 3_600_000 * 3, 3_600_000 * 6, 3_600_000 * 12],
   /**
-   * The worker's sending (phase-5 review S1-12): at most this many scores of one platform per run (a score takes up to
-   * four calls of 15 s, so a platform's share ends well inside the 10 minutes after which a claim is taken again), sent
-   * this many at a time per platform, this many platforms at a time; a platform that does not answer stops its run
-   * (its other scores go back untried, due again in a minute).
+   * The worker's sending (phase-5 review S1-12): a platform's scores are claimed this many at a time (a score takes up to
+   * four calls of 15 s, so a share ends well inside the 10 minutes after which a claim is taken again), sent this many
+   * at a time per platform, this many platforms at a time; a platform that does not answer stops its run (its other
+   * scores go back untried, due again in a minute). A platform that answers is claimed again, share after share, until
+   * the run has gone on scoreRunMs (phase-5 review 2 S1-R2-08: one share a minute held a university's one LMS to 600
+   * grades an hour); a share claimed by then still ends long before the next run's claim could take it again.
    */
   scoresPerPlatform: 10,
   scoreConcurrency: 2,
   platformConcurrency: 8,
+  scoreRunMs: 45_000,
   /** a token of the platform is used until this long before it ends */
   tokenMarginMs: 60_000,
   /** what a score is worth by default when the assignment has no points */
@@ -286,10 +299,11 @@ export interface LtiContext {
 }
 
 /** What a launch or an office changes of a course's link; each field left out stays as it is (review S1-03). */
+/** What changes of a course's link: a field left out stays; a service given as null (or no scopes) is cleared (S1-R2-14). */
 export interface LtiContextPatch {
   readonly classId?: string;
-  readonly membershipsUrl?: string;
-  readonly lineItemsUrl?: string;
+  readonly membershipsUrl?: string | null;
+  readonly lineItemsUrl?: string | null;
   readonly agsScopes?: readonly string[];
   readonly rosterSync?: boolean;
   readonly updatedAt: number;

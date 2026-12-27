@@ -280,6 +280,19 @@ const registrarOrUnit: RowRule = {
 /** S1-LRS: a counsellor or a wellbeing alert reviewer whose role reaches the learner in `learner_id` (docs/adr/097) */
 const wellbeingReviewer: RowRule = { wellbeingFor: { tenant: 'tenant_id', person: 'learner_id', action: 'wellbeing.review' } };
 
+/**
+ * Who reads a learner's grades for their record (a transcript, a degree audit: inst.record_grades, GradebookStore
+ * .recordEntries): the learner, their guardian and the office, its staff included (TRANSCRIPT_OFFICE, ADR 102): the
+ * office issues transcripts though its staff read no gradebook (grade_entries' own rule).
+ */
+export const RECORD_GRADE_READERS: RowRule = {
+  any: [
+    { self: 'learner_id' },
+    { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+    { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'staff'] } },
+  ],
+};
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {

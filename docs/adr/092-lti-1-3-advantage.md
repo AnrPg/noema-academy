@@ -52,7 +52,9 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   `client_id` optional (then the issuer's only active platform); a named `lti_deployment_id` must be one of the tenant's;
   `target_link_uri` must be our launch URL. The browser goes on (302) to the platform's authorisation endpoint with
   `scope=openid`, `response_type=id_token`, `response_mode=form_post`, `prompt=none`, `client_id`, `redirect_uri`,
-  `login_hint`, `lti_message_hint`, `state` and a fresh `nonce`.
+  `login_hint`, `lti_message_hint`, `state` and a fresh `nonce`. The logins are counted per registered platform, never
+  per address (3,000 a minute per process; past it the launch page `busy`, 429), so a lecture hall behind one campus
+  address gets in (phase-5 review 2 S1-R2-02, docs/adr/029 "Public endpoints").
 - **Stateless state, bound to the browser.** Nothing is stored at login: the state is a JWT signed by the tool's key
   (the platform, its issuer and client id, the nonce, the SHA-256 of a cookie value, 10 minutes). The cookie
   `noema_lti_<id>` (HttpOnly, Secure, SameSite=None, Path=/lti/v1/launch, 10 minutes) carries the value: a launch posted
@@ -89,7 +91,13 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   a password or another sign-in (a person's own account on the institution's address) is never handed to a platform: the
   person gets the tenant's own account for that platform and subject (the `no-mail` address above), and the two accounts
   stay apart (linking them by the person's own sign-in is left to a later screen). `AuthAdmin.ensureAccount` takes the
-  origin and answers the account's origin and identities' providers. The person becomes a member with the role the launch's roles map to (within the tenant's member
+  origin and answers the account's origin and identities' providers. **An account a launch made stays linkable only
+  while it signs in no other way** (phase-5 review 2 S1-R2-10): its origin `lti:<tenant>` and every identity either the
+  address it was made with (`email`) or the tenant's own SSO; once its person adds a sign-in of their own (Supabase links
+  a Google or Microsoft identity of that verified address to it), it is theirs, and a platform's later subject with that
+  address gets the tenant's own `no-mail` account instead. A password set on the `email` identity cannot be told apart
+  through GoTrue's admin API; the address is on a domain the tenant proved (it receives that address's mail), so this
+  gives a platform no more than the tenant's mail already does. The person becomes a member with the role the launch's roles map to (within the tenant's member
   limit, `too_many_members`).
 - **Roles** (changed by phase-5 review S1-02, 2026-12-27). Instructor of the context and its sub-roles
   (TeachingAssistant among them; also their short names) teach; Learner of the context learns, and so do an unknown role,
@@ -100,6 +108,12 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   role before leaves; `integ.lti_members` shows their role as `none`). A guardian follows a child only through the
   tenant's own guardian relation (`guardian_of`), never as the class's staff. When the roles conflict the least
   privileged reading wins: Learner over Instructor (Learner + Mentor learns). **Nobody becomes a manager through LTI.**
+- **A role lowered on the platform is lowered here** (phase-5 review 2 S1-R2-09). The class-list sync ends an
+  enrolment of a person the platform lists as Active with another role (a teaching assistant made a learner leaves as a
+  teacher and joins as a learner; the plan shows both, and its digest covers them), and a learner's launch ends that
+  person's running teacher enrolment in the class (their signed launch is the platform's word); both with the line of
+  history `roster_sync` sealed with the records' key (no key: `no_key`). The tenant membership's roles are not
+  narrowed (they are the tenant's, not the course's); what a teacher reads and grades follows the class enrolment.
 - **Signed in.** The browser goes on (303) to `<NOEMA_SITE_URL>/#/lti?tenant=…&launch=…&access_token=…&refresh_token=…&
   expires_at=…&token_type=bearer`, a Supabase session of that person made by the admin API (as children's cards are,
   ADR 079). The tokens travel in the fragment, never sent to a server; the app (UI-5) stores them and calls
@@ -126,6 +140,11 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   never its class, its sync setting or its log; the sync setting has its own update and each sync's log entry is put
   first in one statement (`logRoster`), so neither is lost beside a launch. Tested on PostgreSQL in
   `tests/lti_conformance.js` (nine launches at once into a new course).
+- **A service the platform no longer offers goes** (phase-5 review 2 S1-R2-14). A teacher's launch carries every
+  service the platform offers the course, so it sets the course's class-list URL, line-items URL and AGS scopes to what
+  it carries, clearing one that is absent (`updateContext` with `null` / no scopes; a field left out stays); the
+  class-list sync and the score passback then stop calling a service that is gone. A learner's launch only adds or
+  updates (a platform may give learners fewer services).
 - `integ.lti_deep_link` — a teacher answers an LtiDeepLinkingRequest (`not_deep_linking`, `not_instructor`,
   `already_answered`) within an hour with the class or published assignments of the launch's class (`not_in_class`),
   each an `ltiResourceLink` to our launch URL with `custom.noema_target`; an assignment may ask the platform for a
@@ -166,6 +185,12 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   share apart (2 at a time, 8 platforms at a time), and a platform that does not answer opens its breaker for the run:
   its scores not tried yet go back untried (`inst.lti_score_release`: pending again a minute later, the try not
   counted, so a stalled platform does not use up a score's 8 tries).
+- A platform that answers is not held to one share a run (phase-5 review 2 S1-R2-08: one share of 10 a minute held a
+  university's one LMS to 600 grades an hour, and a release to 1,500 students took 2.5 hours to reach its gradebook):
+  after each share it is claimed again (`inst.lti_score_claim(…, p_platform)`, that platform's only), share after
+  share, until none is due or the run has gone on 45 s (`LTI_LIMITS.scoreRunMs`); a share claimed by then ends long
+  before the 10 minutes after which a claim is taken again. The breaker, the per-platform concurrency and the bounded
+  first claim stay.
 
 ### Storage and rules
 

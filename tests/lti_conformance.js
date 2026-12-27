@@ -68,7 +68,7 @@ const ok = (cond, what) => {
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { LTI, LTI_PATHS, LAUNCH_RULES, LTI_RULES, NO_MAIL_DOMAIN } = await src('contracts/lti.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
 
   let now = Date.UTC(2027, 0, 4, 9);
   let n = 0;
@@ -244,7 +244,7 @@ const ok = (cond, what) => {
   handleSsoOperations(bus, { ...deps, random, dns, auth, secrets, metadata: metadataReader(fetch), scimUrl: API + '/scim/v2' });
   handleAssignmentOperations(bus, deps);
   handleLtiOperations(bus, ltiDeps);
-  lti = ltiEndpoints({ ...ltiDeps, random, words });
+  lti = ltiEndpoints({ ...ltiDeps, random, words, loginLimiter: null });
 
   const who = (id, kind = 'learner') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const commands = new Set(
@@ -442,6 +442,43 @@ const ok = (cond, what) => {
     rule((await login({ target_link_uri: 'https://evil.example.test/launch' })).res) === 'target_link_uri',
     'the launch must come back to the tool',
   );
+
+  // review 2 S1-R2-02: the logins of one platform are counted per platform, never per address (a campus behind one NAT, a
+  // hall that clicks at once); past the platform's limit the LMS's frame shows the launch page in the person's language
+  {
+    const { memoryRateLimiter } = await src('adapters/memory/rate-limiter.ts');
+    const limited = ltiEndpoints({
+      ...ltiDeps,
+      random,
+      words,
+      loginLimiter: memoryRateLimiter({ name: 'lti_logins', limit: 3, windowSec: 60 }, clock),
+    });
+    const hall = n =>
+      limited(
+        new Request(`${API}${LTI_PATHS.login}?${loginParams({})}`, {
+          headers: { 'x-noema-peer': '198.51.100.7', 'x-forwarded-for': `10.9.0.${n}`, 'accept-language': 'el-GR,el;q=0.9' },
+        }),
+      );
+    const answers = [];
+    for (let i = 0; i < 4; i++) answers.push(await hall(i));
+    ok(
+      answers.slice(0, 3).every(r => r.status === 302),
+      'S1-R2-02: logins of one platform from one address go through up to the platform’s limit',
+    );
+    const over = answers[3];
+    const html = await over.text();
+    ok(
+      over.status === 429 &&
+        rule(over) === 'busy' &&
+        Number(over.headers.get('retry-after')) >= 1 &&
+        /^text\/html/.test(over.headers.get('content-type') ?? '') &&
+        html.includes('lang="el"') &&
+        html.includes(words.el['inst.lti.launch.busy']),
+      'S1-R2-02: past it, a launch page in the person’s language (429, busy), never a JSON problem',
+    );
+    const unknown = await limited(new Request(`${API}${LTI_PATHS.login}?${loginParams({ iss: 'https://evil.example.test' })}`));
+    ok(rule(unknown) === 'no_platform', 'S1-R2-02: an unknown platform is refused as before, and uses no platform’s count');
+  }
 
   /* 3 · the launch: the certification's bad payloads ───────────────────────────────────────────────────────────── */
   const C = LTI.claim;
@@ -683,6 +720,19 @@ const ok = (cond, what) => {
       .role === 'teacher',
     'a teaching assistant teaches',
   );
+  {
+    // review 2 S1-R2-09: the platform made the teaching assistant a learner; their next (signed) launch says so, and they
+    // stop teaching the class: the teacher enrolment ends (with its line of history), a learner one begins
+    const ta = await roleOf(c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner'] }), 'ta-1');
+    const mine = (await store.transact('o', tx => tx.classroom.members(classId))).filter(e => e.personId === ta.p);
+    ok(
+      ta.r.ok &&
+        ta.v.role === 'learner' &&
+        !mine.some(e => e.role === 'teacher' && e.until === null) &&
+        mine.some(e => e.role === 'learner' && e.until === null),
+      'S1-R2-09: an instructor made a learner on the platform: their launch ends the teacher enrolment, a learner one begins',
+    );
+  }
   ok(
     (await roleOf(c => ({ ...c, [C.roles]: ['http://example.test/roles#Wizard'] }), 'unknown-1')).v.role === 'learner',
     'Valid Learner Launch with Unknown Role',
@@ -781,6 +831,16 @@ const ok = (cond, what) => {
     ok(
       personOfToken(again.token) === auth.accounts.get('maria@lyceum.example.org'),
       'S1-13: an account a launch of this tenant made is linked',
+    );
+    // review 2 S1-R2-10: once its person signs in with a provider of their own (not the tenant's SSO), it is theirs
+    const eleni = await accepted(c => ({ ...c, email: 'eleni@lyceum.example.org' }), { sub: 'eleni-1' });
+    const eleniId = personOfToken(eleni.token);
+    ok(eleniId === auth.accounts.get('eleni@lyceum.example.org'), 'S1-R2-10: a launch makes the address’s account');
+    auth.addIdentity('eleni@lyceum.example.org', 'azure');
+    const later = await accepted(c => ({ ...c, email: 'eleni@lyceum.example.org' }), { sub: 'eleni-2' });
+    ok(
+      personOfToken(later.token) !== eleniId,
+      'S1-R2-10: after its person adds a Microsoft sign-in, another platform subject with that address gets the tenant’s own account, not theirs',
     );
   }
 
@@ -1197,6 +1257,40 @@ const ok = (cond, what) => {
       'the platform’s health: courses, class lists, columns, grades',
     );
     ok(code(await run('integ.list_lti_platforms', { tenantId }, taniaId)) === 'auth.forbidden', 'a teacher reads no platform list');
+    // review 2 S1-R2-09: an instructor the platform lists as a learner now stops teaching the class at the next sync
+    const shortId = (await store.transact('o', tx => tx.lti.user(platform.platformId, 'short-1')))?.personId;
+    const listed = role => [
+      ...lms.members.filter(m => m.user_id !== 'short-1'),
+      { user_id: 'short-1', status: 'Active', roles: [`http://purl.imsglobal.org/vocab/lis/v2/membership#${role}`] },
+    ];
+    lms.members = listed('Instructor');
+    await run('integ.lti_apply_members', { tenantId, classId }, taniaId);
+    const teaching = async () =>
+      (await store.transact('o', tx => tx.classroom.members(classId))).filter(e => e.personId === shortId && e.until === null).map(e => e.role);
+    ok(shortId && (await teaching()).join() === 'teacher', 'S1-R2-09: listed as an instructor: a teacher of the class');
+    lms.members = listed('Learner');
+    const demote = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
+    ok(
+      demote.left.some(x => x.personId === shortId && x.role === 'teacher') &&
+        demote.joined.some(x => x.personId === shortId && x.role === 'learner'),
+      'S1-R2-09: listed as a learner: the plan ends the teacher enrolment and enrols a learner',
+    );
+    await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: demote.planDigest }, taniaId);
+    ok((await teaching()).join() === 'learner', 'S1-R2-09: applied: they learn in the class, and teach it no more');
+    // review 2 S1-R2-14: a service the platform no longer offers the course goes with a teacher's launch that lacks it; a
+    // learner's launch that lacks it changes nothing (a platform may give learners fewer)
+    const instructor = c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'] });
+    const noNrps = edit => c => (delete c[C.nrpsService], edit(c));
+    const services = async () => {
+      const st = data(await run('integ.lti_class_status', { tenantId, classId }, taniaId));
+      return [st.roster, st.grades];
+    };
+    await roleOf(noNrps(c => c), 'lena-1');
+    ok((await services()).join() === 'true,true', 'S1-R2-14: a learner’s launch without the class-list service changes nothing');
+    await roleOf(noNrps(instructor), 'tania-1');
+    ok((await services()).join() === 'false,true', 'S1-R2-14: a teacher’s launch without it: the course’s class-list service is gone');
+    await roleOf(instructor, 'tania-1');
+    ok((await services()).join() === 'true,true', 'S1-R2-14: offered again, it is back');
   }
 
   /* 8 · the switch ───────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1300,6 +1394,20 @@ const ok = (cond, what) => {
     ok(
       rule(await post(g2, { id_token: t2, state: g2.state }, { cookie: null })) === 'browser',
       'without lti_storage_target and no cookie: refused (browser)',
+    );
+  }
+
+  // every event the gate's commands wrote is a catalogue type in a valid CloudEvents envelope, so its consumers and
+  // webhooks match it (phase-5 review 2 S1-R2-07)
+  {
+    const { EVENT_CATALOG, checkEnvelope } = await src('contracts/events/cloudevents.ts');
+    const known = new Set(EVENT_CATALOG.map(e => e.type));
+    const events = outbox.rows().map(r => r.event);
+    const bad = events.filter(e => !known.has(e.type) || checkEnvelope(e).length);
+    ok(
+      events.length > 0 && !bad.length,
+      `S1-R2-07: every event in the outbox (${events.length}) is a catalogue type in a valid envelope` +
+        (bad.length ? `: ${[...new Set(bad.map(e => `${e.type} ${e.source} [${checkEnvelope(e).join(',')}]`))].join('; ')}` : ''),
     );
   }
 
@@ -1427,6 +1535,8 @@ const ok = (cond, what) => {
         c?.rosterLog.length === 1 && c.rosterSync === true && c.membershipsUrl === 'https://race.example.test/nrps',
         'S1-03 postgres: a toggle, a log entry and a launch’s services together all stay',
       );
+      // tests/rls_isolation.py runs this gate on its PostgreSQL and asks for this line (phase-5 review 2 S1-R2-13)
+      console.log('  postgres race: ran');
     } finally {
       await admin.query(`delete from inst.tenants where id = '${TP}'`).catch(() => undefined);
       await db.end();

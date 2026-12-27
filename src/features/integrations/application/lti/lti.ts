@@ -45,7 +45,7 @@ import { featureOn, switchedOff } from '../../../org/application/features.ts';
 import { mayRunAssignments } from '../../../assignments/domain/assignment.ts';
 import { deepLinkResponse, type DeepLinkItem } from '../../domain/lti/messages.ts';
 import { tell } from '../../../communication/application/notify.ts';
-import { ensureMember, ltiRule, REGISTRARS, registrarHolds, safeId } from './shared.ts';
+import { endForPlatform, ensureMember, ltiRule, REGISTRARS, registrarHolds, safeId } from './shared.ts';
 import { syncLtiRoster } from './roster.ts';
 
 /** what a platform shared about the person (its name and e-mail claims), as the launch's answer gives it to the welcome */
@@ -297,11 +297,17 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         // one course's first launches make one class, and a person is enrolled once (review S1-03): the course's launches
         // and syncs wait for each other, and the link is the arbiter — a class is made only by the launch that links it
         await tx.lti.lockContext(platform.id, f.context.id);
-        const services = {
-          ...(f.nrps?.membershipsUrl ? { membershipsUrl: f.nrps.membershipsUrl } : {}),
-          ...(f.ags?.lineItemsUrl ? { lineItemsUrl: f.ags.lineItemsUrl } : {}),
-          ...(f.ags ? { agsScopes: f.ags.scopes } : {}),
-        };
+        // the course's services as the launch gives them; a teacher's launch, which carries every service the platform
+        // offers the course, also clears one it no longer offers (review 2 S1-R2-14: no sync or grade sent to a service
+        // that is gone); a learner's adds and updates only (a platform may give learners fewer)
+        const services =
+          f.role === 'teacher'
+            ? { membershipsUrl: f.nrps?.membershipsUrl ?? null, lineItemsUrl: f.ags?.lineItemsUrl ?? null, agsScopes: f.ags?.scopes ?? [] }
+            : {
+                ...(f.nrps?.membershipsUrl ? { membershipsUrl: f.nrps.membershipsUrl } : {}),
+                ...(f.ags?.lineItemsUrl ? { lineItemsUrl: f.ags.lineItemsUrl } : {}),
+                ...(f.ags ? { agsScopes: f.ags.scopes } : {}),
+              };
         const fresh = safeId('cl_', d.newId());
         const had = await tx.lti.context(platform.id, f.context.id);
         const linked =
@@ -340,6 +346,19 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         const lastSync = had?.rosterLog[0]?.at ?? 0;
         syncRoster = !!had?.rosterSync && f.nrps !== null && lastSync < now - L.rosterAtLaunchMs;
         const enrolled = mine.some(e => e.until === null && e.role === f.role);
+        // a learner's launch ends a teacher enrolment of theirs in the class: the platform made them a learner, and their
+        // signed launch says so (review 2 S1-R2-09: a teaching assistant made a learner stops reading and grading the class)
+        if (f.role === 'learner') {
+          const teaching = mine.filter(e => e.until === null && e.role === 'teacher');
+          if (teaching.length && !d.cipher) return err(ltiRule('no_key'));
+          for (const e of teaching)
+            await endForPlatform(tx, d.cipher as FieldCipher, d.newId, {
+              tenantId: l.tenantId,
+              enrolmentId: e.id,
+              by: platform.registeredBy,
+              now,
+            });
+        }
         if (!enrolled)
           await tx.roster.enrol({
             id: safeId('en_', d.newId()),

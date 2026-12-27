@@ -261,6 +261,13 @@ export interface Scenario {
 
 /* ── the transcript ───────────────────────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * Who previews, lists and issues a learner's transcript besides the learner: the office, its staff included (the
+ * owner's pending decision on the registrar, 2026-12-27; the recommended option is built until they answer: ADR 102
+ * "The office's staff issue"). To revert: ['owner', 'admin'], and drop inst.record_grades' staff.
+ */
+export const TRANSCRIPT_OFFICE = ['owner', 'admin', 'staff'] as const;
+
 export const TRANSCRIPT_LANGUAGES = ['en', 'el', 'ru', 'de', 'fr'] as const;
 export type TranscriptLanguage = (typeof TRANSCRIPT_LANGUAGES)[number];
 

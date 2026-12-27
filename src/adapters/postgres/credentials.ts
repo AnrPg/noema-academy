@@ -308,6 +308,14 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
       if (!p) throw new Error('cred_take_place: no answer');
       return { list: p.list, index: p.index };
     },
+    async learnerClasses(tenantId, personIds) {
+      if (!personIds.length) return new Map();
+      const rows = await tx.query<{ c: Record<string, string[]> }>('select inst.cred_learner_classes($1, $2) as c', [
+        tenantId,
+        [...new Set(personIds)],
+      ]);
+      return new Map(Object.entries(rows[0]?.c ?? {}));
+    },
     async credentials(tenantId, filter) {
       const rows = await tx.query<CredentialRow>(
         `select ${CREDENTIAL} from inst.credentials
