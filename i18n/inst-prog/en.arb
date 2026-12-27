@@ -1075,5 +1075,9 @@
   "inst.prog.regs.offerGo": "Offer the place",
   "@inst.prog.regs.offerGo": {
     "description": "Button: offer the place, with the reason given"
+  },
+  "inst.prog.termOpen": "{term} · registration open",
+  "@inst.prog.termOpen": {
+    "description": "An option of the term picker: the term the open registration window registers for; {term} is the term's name"
   }
 }

@@ -398,7 +398,7 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'enrol.get_programme_progress',
     context: 'C3',
     summary:
-      'A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.',
+      'A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too. With the institution’s registration window in force (registrationWindow), so a learner’s pages open on the term it registers for.',
     audiences: ['learner', 'guardian', 'admin', 'agent'],
     input: obj({ tenantId: TENANT_ID, personId: PERSON }, ['tenantId']),
     output: obj(
@@ -430,6 +430,7 @@ export const PROGRAMME_OPERATIONS: readonly OperationDescriptor[] = [
         ),
         completed: arr(COURSE_ID),
         ectsEarned: num(),
+        registrationWindow: window,
       },
       ['tenantId', 'personId', 'programmes', 'courses', 'completed', 'ectsEarned'],
     ),

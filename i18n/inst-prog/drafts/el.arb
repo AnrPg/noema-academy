@@ -268,5 +268,6 @@
   "inst.prog.window.forTerm": "για το {term}",
   "inst.prog.window.forTermTip": "Το πρώτο εξάμηνο που αρχίζει αφού ανοίξουν οι εγγραφές.",
   "inst.prog.regs.offerLead": "Να προσφερθεί η ελεύθερη θέση: {name}; Γράψε πρώτα γιατί.",
-  "inst.prog.regs.offerGo": "Πρόσφερε τη θέση"
+  "inst.prog.regs.offerGo": "Πρόσφερε τη θέση",
+  "inst.prog.termOpen": "{term} · οι εγγραφές είναι ανοιχτές"
 }

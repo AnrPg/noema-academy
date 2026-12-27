@@ -1190,7 +1190,12 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         }
       }
       const r = await readProgrammeProgress(tx, input.tenantId, who);
-      return ok({ data: progressView(r.progress, r.programmes) });
+      // the institution's window in force, readable by whoever reads the progress: a learner's pages open on the term
+      // it registers for (review 2 S2-R2-08); its sections' exceptions stay the office's
+      const w = cleanWindow(
+        registrationSetting('enrolment.window', await tx.programmes.settings(input.tenantId), { tenant: input.tenantId }),
+      );
+      return ok({ data: { ...progressView(r.progress, r.programmes), ...(w && w !== 'invalid' ? { registrationWindow: w } : {}) } });
     }),
   );
 }

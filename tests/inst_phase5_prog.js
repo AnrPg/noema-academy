@@ -523,6 +523,31 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
     }
   }
 
+  // review 2 S2-R2-08: registration for the next term opens while a term runs; a learner's pages open on the term it
+  // registers for (as the office's do), marked in the picker, not on the term running now
+  console.log('— 3 · registering while a term runs');
+  {
+    g.width = 1280;
+    const fake = F.fakeInstitutions({ now: Date.UTC(2027, 0, 20, 9) });
+    await U.seedDemoUniversity(fake);
+    const ctx = await sized(1280);
+    const page = await openInst(ctx, url, { fake, person: F.DEMO.learners[0], hash: '#/inst' });
+    const ge = 'noema-inst-prog-register';
+    ok(await go(page, '#/inst/prog/register', `${ge} [data-add]`), 'on 20 January, Autumn 2026 running: registering');
+    ok(
+      /Spring 2027/.test(await page.$eval(`${ge} h1`, e => e.textContent || '')),
+      'the learner lands on Spring 2027, the term registered for',
+    );
+    ok(
+      /Spring 2027 · registration open/.test(await page.$eval(`${ge} #pg-term option:checked`, e => e.textContent || '')),
+      'marked in the picker: “Spring 2027 · registration open”',
+    );
+    ok(await go(page, '#/inst/prog/catalogue', 'noema-inst-prog-catalogue [data-course]'), 'the catalogue');
+    ok(/Spring 2027/.test(await page.$eval('noema-inst-prog-catalogue h1', e => e.textContent || '')), 'the catalogue too');
+    await fits(page, 'registering while a term runs', 'prog-register-running');
+    await ctx.close();
+  }
+
   await browser.close();
   g.end();
 })().catch(e => {

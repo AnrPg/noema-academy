@@ -268,5 +268,6 @@
   "inst.prog.window.forTerm": "pour {term}",
   "inst.prog.window.forTermTip": "Le premier semestre qui commence une fois les inscriptions ouvertes.",
   "inst.prog.regs.offerLead": "Proposer la place libre à {name} ? Dis d’abord pourquoi.",
-  "inst.prog.regs.offerGo": "Proposer la place"
+  "inst.prog.regs.offerGo": "Proposer la place",
+  "inst.prog.termOpen": "{term} · inscriptions ouvertes"
 }
