@@ -539,9 +539,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         );
         // the counts in two reads, not two per intake (phase-5 review S1-10)
         const ids = intakes.map(i => i.id);
-        const taken = office
-          ? new Map((await tx.enrolment.intakeTakenMany(input.tenantId, ids, now)).map(t => [t.intakeId, t.taken]))
-          : null;
+        const taken = office ? new Map((await tx.enrolment.intakeSeats(input.tenantId, ids, now)).map(t => [t.intakeId, t.taken])) : null;
         const waiting = new Map<string, number>();
         if (office && ids.length)
           for (const a of await tx.enrolment.applications(input.tenantId, { intakeIds: ids, status: 'waitlisted' }))

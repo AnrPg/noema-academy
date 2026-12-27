@@ -89,12 +89,16 @@ export interface EnrolmentStore {
   intakes(tenantId: string, ids?: readonly string[]): Promise<readonly Intake[]>;
   /** The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`. */
   intakeTaken(tenantId: string, intakeId: string, now: number): Promise<number>;
-  /** The places each of these intakes has taken, as intakeTaken, in one read (phase-5 review S1-10); an unknown one is 0. */
-  intakeTakenMany(
+  /**
+   * The seats of each of these intakes in one read (phase-5 review S1-10): the places taken, as intakeTaken, and how many
+   * learners wait in its registration line (applications of kind registration waitlisted or submitted; S1-08), which any
+   * active member may know (a learner reads none of the others' applications); by intake id, an unknown one 0 and 0.
+   */
+  intakeSeats(
     tenantId: string,
     intakeIds: readonly string[],
     now: number,
-  ): Promise<readonly { readonly intakeId: string; readonly taken: number }[]>;
+  ): Promise<readonly { readonly intakeId: string; readonly taken: number; readonly waiting: number }[]>;
   /** Apply as the person (who need not be a member): 'closed' when the intake does not take applications. */
   submitApplication(a: Application): Promise<'ok' | 'closed'>;
   application(tenantId: string, id: string): Promise<Application | null>;

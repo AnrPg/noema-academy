@@ -39,6 +39,11 @@ export interface Seats {
   readonly places: number;
   /** running learner enrolments in it and offers still open */
   readonly taken: number;
+  /**
+   * the other learners on its waitlist (waitlisted or submitted): a freed seat is theirs, in line, before anyone who
+   * registers now (phase-5 review S1-08)
+   */
+  readonly waiting: number;
 }
 
 export interface RegistrationFacts {
@@ -165,14 +170,19 @@ const SPECS: readonly Spec[] = [offered, notRetired, inWindow, notTwice, notDone
 export function eligibility(f: RegistrationFacts): Eligibility {
   const reasons = SPECS.map(s => s(f)).filter((r): r is Reason => r !== null);
   const capacity = capacityOf(f.seats.places, f.policy, f.overbookPercent);
-  const free = Math.max(0, capacity - f.seats.taken);
+  // a seat someone waits for is not free for a newcomer (S1-08): the office offers it to the first in line
+  const free = Math.max(0, capacity - f.seats.taken - f.seats.waiting);
   const term = f.section ? termEcts(f.running, f.section.termId) : 0;
   let outcome: Outcome = reasons.length ? 'refuse' : 'enrol';
   if (!reasons.length && free <= 0) {
     if (f.policy === 'waitlist') outcome = 'waitlist';
     else {
       reasons.push(
-        reason('section_full', 'This section is full: choose another section, or ask the office.', { capacity, taken: f.seats.taken }),
+        reason('section_full', 'This section is full: choose another section, or ask the office.', {
+          capacity,
+          taken: f.seats.taken,
+          ...(f.seats.waiting ? { waiting: f.seats.waiting } : {}),
+        }),
       );
       outcome = 'refuse';
     }

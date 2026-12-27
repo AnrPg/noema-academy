@@ -297,6 +297,9 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
         [s.tenantId, s.key, s.level, s.target, s.value === null ? null : JSON.stringify(s.value), s.lock, s.setBy, s.setAt],
       );
     },
+    async lockRegistrations(tenantId, personId) {
+      await tx.query('select inst.lock_registrations($1, $2)', [tenantId, personId]);
+    },
     async enrolInSection(e, capacity): Promise<RegisterResult> {
       const rows = await tx.query<{ r: RegisterResult }>('select inst.enrol_in_section($1, $2, $3, $4, $5, $6) as r', [
         e.id,

@@ -28,7 +28,10 @@ import type {
 export type CatalogueWrite = 'ok' | 'stale' | 'code_taken';
 
 export interface RegisterResult {
-  /** enrolled; full (no seat under the lock); already (a running enrolment in this class); refused (not the asker's) */
+  /**
+   * enrolled; full (no seat under the lock: the places taken, and those others wait for, S1-08); already (a running
+   * enrolment in this class); refused (not the asker's)
+   */
   readonly status: 'enrolled' | 'full' | 'already' | 'refused';
   /** the seats taken, counted under the lock (before this enrolment) */
   readonly taken: number;
@@ -69,6 +72,12 @@ export interface ProgrammeStore {
    * where the class counts.
    */
   enrolInSection(e: Enrolment, capacity: number): Promise<RegisterResult>;
+  /**
+   * Take the learner's registrations one at a time until the unit of work ends (phase-5 review S1-21): called before
+   * their running courses are read, so two registrations at once cannot both pass the term's ECTS limit or take two
+   * sections of one course (inst.lock_registrations).
+   */
+  lockRegistrations(tenantId: string, personId: string): Promise<void>;
   /** Join the section's waitlist: the registration application `a` (the asker is its learner). */
   joinWaitlist(a: Application): Promise<'waitlisted' | 'already' | 'refused'>;
   /** Drop a section: the enrolment ends `dropped` at revision `expected`, with its line of history (false: stale, or not allowed). */

@@ -383,6 +383,46 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       );
     });
 
+    test('a seat someone waits for is theirs: a newcomer finds the section full; every member counts who waits (S1-08)', async () => {
+      const run = await offered();
+      assert.equal(await run('l', tx => tx.programmes.joinWaitlist(waiting('ap_prog001', 'cl_prog001', T0 + 5))), 'waitlisted');
+      assert.deepEqual(await run('m', tx => tx.enrolment.intakeSeats(TN, ['in_prog001'], T0 + 6)), [
+        { intakeId: 'in_prog001', taken: 0, waiting: 1 },
+      ]);
+      assert.deepEqual(await run('p', tx => tx.enrolment.intakeSeats(TN, ['in_prog001'], T0 + 6)), [
+        { intakeId: 'in_prog001', taken: 0, waiting: 0 },
+      ]);
+      assert.equal((await run('m', tx => tx.programmes.enrolInSection(enrolment('en_wait002', 'm', 'cl_prog001'), 1))).status, 'full');
+      assert.equal(
+        (await run('l', tx => tx.programmes.enrolInSection(enrolment('en_wait001', 'l', 'cl_prog001'), 1))).status,
+        'enrolled',
+        'the one who waits is not behind themself',
+      );
+    });
+
+    test('a learner’s registrations one at a time: a second waits for the first to end (S1-21)', async () => {
+      const run = await offered();
+      const order: string[] = [];
+      let release = (): void => undefined;
+      const held = new Promise<void>(r => (release = r));
+      const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+      const first = run('l', async tx => {
+        await tx.programmes.lockRegistrations(TN, 'l');
+        order.push('first');
+        await held;
+        order.push('first ends');
+      });
+      await sleep(50);
+      const second = run('s', async tx => {
+        await tx.programmes.lockRegistrations(TN, 'l');
+        order.push('second');
+      });
+      await sleep(50);
+      release();
+      await Promise.all([first, second]);
+      assert.deepEqual(order, ['first', 'first ends', 'second']);
+    });
+
     test('dropping: the learner or the office, at the revision read; it ends dropped with a history line', async () => {
       const run = await offered();
       await run('l', tx => tx.programmes.enrolInSection(enrolment('en_drop001', 'l', 'cl_prog002'), 5));

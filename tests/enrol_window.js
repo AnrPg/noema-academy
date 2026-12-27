@@ -344,9 +344,19 @@ const ok = (cond, what) => {
     { tenantId, key: 'enrolment.overbook_percent', level: 'section', target: cls.phy101a, value: 100 },
     's',
   );
+  // S1-08: the overbooked seat is the waiting learner's, in line, before y's
+  const behind = await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'y' }, 's');
+  ok(
+    why(behind) === 'section_full' && behind.error.params.waiting === 1,
+    'S1-08: a seat someone waits for is not free to a newcomer (section_full, waiting 1)',
+  );
+  const in101 = await store.transact('s', tx => tx.enrolment.intake(tenantId, sec.phy101a.intakeId));
+  await store.transact('s', tx =>
+    tx.enrolment.saveIntake({ ...in101, places: 2, updatedBy: 's', revision: in101.revision + 1 }, in101.revision),
+  );
   ok(
     code(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'y' }, 's')) === 'ok',
-    'overbooking by 100 %: the office registers y into a second seat',
+    'two places, overbooking by 100 %: the office registers y into a seat nobody waits for',
   );
   ok(
     why(await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a, personId: 'l' }, 'm')) === 'auth.forbidden' ||
@@ -402,8 +412,8 @@ const ok = (cond, what) => {
   ok(
     (await spyCall('enrol.list_sections', { tenantId }, 's')).ok &&
       count('enrolment.intake') + count('enrolment.intakeTaken') === 0 &&
-      count('enrolment.applications') === 1 &&
-      count('enrolment.intakeTakenMany') === 1,
+      count('enrolment.applications') === 0 &&
+      count('enrolment.intakeSeats') === 1,
     'S1-10: the sections, their seats and waiting lines in a fixed number of reads',
   );
   reads.length = 0;
@@ -433,6 +443,21 @@ const ok = (cond, what) => {
   const dropped = await run('enrol.drop_section', { tenantId, enrolmentId: reg.enrolmentId, revision: 1 }, winner);
   ok(data(dropped)?.enrolment?.state === 'dropped', 'in the drop period the learner drops (EnrolmentDropped)');
   ok(why(await run('enrol.drop_section', { tenantId, enrolmentId: reg.enrolmentId, revision: 2 }, winner)) === 'not_registered', 'once');
+  // S1-08: A waits, B drops, C registers → C waits behind A (the freed seat is A's, offered by the office)
+  await run(
+    'enrol.set_registration_setting',
+    { tenantId, key: 'enrolment.capacity_policy', level: 'section', target: cls.phy101a, value: 'waitlist' },
+    's',
+  );
+  const after = await run('enrol.enrol_in_section', { tenantId, classId: cls.phy101a }, winner);
+  ok(
+    data(after)?.status === 'waitlisted' && data(after).waitlistPosition === 2,
+    'S1-08: a seat freed by a drop is not taken by whoever registers next: they wait behind the first in line',
+  );
+  ok(
+    data(await run('enrol.list_sections', { tenantId }, 'l'))?.sections?.find(x => x.classId === cls.phy101a)?.free === 0,
+    'S1-08: the catalogue shows no free seat while learners wait',
+  );
   const hist = data(await run('enrol.get_history', { tenantId, personId: winner }, 's'));
   ok(
     hist?.changes?.some(c => c.action === 'drop' && c.reason === 'section_dropped'),

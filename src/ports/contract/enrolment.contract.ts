@@ -216,11 +216,11 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('p', tx => tx.enrolment.intakes(TN)), [], '… not a closed one');
       assert.equal(await run('s', tx => tx.enrolment.intakeTaken(TN, 'in_000001', T0)), 1, 'the running enrolment in its class');
       // many at once (phase-5 review S1-10): the same counts, an unknown intake 0; the intakes named
-      assert.deepEqual(await run('s', tx => tx.enrolment.intakeTakenMany(TN, ['in_000001', 'in_zzzzzz'], T0)), [
-        { intakeId: 'in_000001', taken: 1 },
-        { intakeId: 'in_zzzzzz', taken: 0 },
+      assert.deepEqual(await run('s', tx => tx.enrolment.intakeSeats(TN, ['in_000001', 'in_zzzzzz'], T0)), [
+        { intakeId: 'in_000001', taken: 1, waiting: 0 },
+        { intakeId: 'in_zzzzzz', taken: 0, waiting: 0 },
       ]);
-      assert.deepEqual(await run('s', tx => tx.enrolment.intakeTakenMany(TN, [], T0)), []);
+      assert.deepEqual(await run('s', tx => tx.enrolment.intakeSeats(TN, [], T0)), []);
       assert.deepEqual(
         (await run('s', tx => tx.enrolment.intakes(TN, ['in_000001', 'in_zzzzzz']))).map(i => i.id),
         ['in_000001'],

@@ -319,6 +319,11 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       return refuse(tx, ctx, tenantId, op, who, enrolRule('not_learner', 'Only a learner of the institution registers for a course.'));
     return ok(who);
   };
+  /** a section's waiting line, first in line first: its registration applications waitlisted or submitted */
+  const waitingIn = (apps: readonly Application[]): Application[] =>
+    apps
+      .filter(a => a.kind === 'registration' && (a.status === 'waitlisted' || a.status === 'submitted'))
+      .sort((a, b) => (a.waitlistedAt ?? a.submittedAt) - (b.waitlistedAt ?? b.submittedAt) || a.id.localeCompare(b.id));
   const catalogue = async (tx: TenancyTx, tenantId: string): Promise<Map<string, Course>> =>
     new Map((await tx.programmes.courses(tenantId)).map(c => [c.id, c]));
 
@@ -363,15 +368,17 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       : 'waitlist';
     const pct = registrationSetting('enrolment.overbook_percent', rows, scope);
     const intake = section ? await tx.enrolment.intake(tenantId, section.intakeId) : null;
-    const taken = section ? await tx.enrolment.intakeTaken(tenantId, section.intakeId, now) : 0;
-    const waiting = section
-      ? (await tx.enrolment.applications(tenantId, { intakeId: section.intakeId })).some(
-          a =>
-            a.kind === 'registration' &&
-            a.applicantId === personId &&
-            (a.status === 'waitlisted' || a.status === 'offered' || a.status === 'submitted'),
+    const [seats] = section ? await tx.enrolment.intakeSeats(tenantId, [section.intakeId], now) : [];
+    const taken = seats?.taken ?? 0;
+    // the learner's own registration applications of this section (a learner reads their own, the office every one)
+    const mine = section
+      ? (await tx.enrolment.applications(tenantId, { intakeId: section.intakeId })).filter(
+          a => a.kind === 'registration' && a.applicantId === personId,
         )
-      : false;
+      : [];
+    const waiting = mine.some(a => a.status === 'waitlisted' || a.status === 'offered' || a.status === 'submitted');
+    // the others in line (S1-08): the seats they wait for are not this learner's
+    const othersWaiting = Math.max(0, (seats?.waiting ?? 0) - waitingIn(mine).length);
     const [settings, tenant] = await Promise.all([tx.org.settings(tenantId), tx.tenancy.getTenant(tenantId)]);
     const tz = (settings ?? defaultOrgSettings(tenantId, tenant?.country ?? '')).timeZone;
     const window = w === 'invalid' ? null : w;
@@ -390,7 +397,7 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         completed: new Set(progress.completed),
         running,
         termLimit: programme?.maxTermEcts ?? PL.defaultTermEcts,
-        seats: { places: intake?.places ?? 0, taken },
+        seats: { places: intake?.places ?? 0, taken, waiting: othersWaiting },
         policy,
         overbookPercent: typeof pct === 'number' ? pct : 0,
         waiting,
@@ -776,6 +783,8 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       const unit = (await tx.school.unitOfClass(input.tenantId, input.classId))?.id ?? null;
       const who = await forWhom(tx, ctx, op, input.tenantId, input.personId, unit);
       if (!who.ok) return who;
+      // one registration of this learner at a time, before their courses are read (S1-21)
+      await tx.programmes.lockRegistrations(input.tenantId, who.value);
       const f = await facts(tx, input.tenantId, input.classId, who.value);
       const e = eligibility(f.facts);
       if (e.outcome === 'refuse') return refuse(tx, ctx, input.tenantId, op, input.classId, registrationRefused(e.reasons));
@@ -915,9 +924,9 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
             },
           ]),
         );
-      const line = (await tx.enrolment.applications(input.tenantId, { intakeId: section.intakeId, status: 'waitlisted' })).filter(
-        x => x.waitlistedAt !== null && x.waitlistedAt <= now,
-      ).length;
+      // the place in line: everyone waiting now, this learner last (a learner reads no one else's application: the count
+      // comes from the seats, S1-08)
+      const line = (await tx.enrolment.intakeSeats(input.tenantId, [section.intakeId], now))[0]?.waiting ?? 0;
       await audited(tx, ctx, now, input.tenantId, op, appId);
       const events = await emit(tx, [
         event(ctx, 'RegistrationWaitlisted', appId, input.tenantId, {
@@ -1015,10 +1024,6 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       pct: typeof pct === 'number' ? pct : 0,
     };
   };
-  const waitingIn = (apps: readonly Application[]): Application[] =>
-    apps
-      .filter(a => a.kind === 'registration' && (a.status === 'waitlisted' || a.status === 'submitted'))
-      .sort((a, b) => (a.waitlistedAt ?? a.submittedAt) - (b.waitlistedAt ?? b.submittedAt) || a.id.localeCompare(b.id));
 
   /** each intake's waiting line, in order, read in one query per hundred intakes */
   const waitingLines = async (tx: TenancyTx, tenantId: string, intakeIds: readonly string[]): Promise<Map<string, Application[]>> => {
@@ -1053,16 +1058,16 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       // the intakes, their seats and their waiting lines in a few reads, not three per section (phase-5 review S1-10)
       const intakeIds = [...new Set(all.map(s => s.intakeId))];
       const intakes = new Map((await tx.enrolment.intakes(input.tenantId, intakeIds)).map(i => [i.id, i]));
-      const takenBy = new Map((await tx.enrolment.intakeTakenMany(input.tenantId, intakeIds, now)).map(t => [t.intakeId, t.taken]));
-      const lines = office ? await waitingLines(tx, input.tenantId, intakeIds) : null;
+      const seatsBy = new Map((await tx.enrolment.intakeSeats(input.tenantId, intakeIds, now)).map(t => [t.intakeId, t]));
       const sections = [];
       for (const s of all) {
         const intake = intakes.get(s.intakeId);
-        const taken = takenBy.get(s.intakeId) ?? 0;
+        const seats = seatsBy.get(s.intakeId);
+        const taken = seats?.taken ?? 0;
         const places = intake?.places ?? 0;
         const o = offers.get(s.classId);
         const { policy } = policyOf(rows, input.tenantId, s.classId);
-        const waiting = lines ? (lines.get(s.intakeId)?.length ?? 0) : null;
+        const waiting = office ? (seats?.waiting ?? 0) : null;
         sections.push({
           classId: s.classId,
           courseId: s.courseId,
@@ -1072,7 +1077,8 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
           teacherIds: [...(o?.teacherIds ?? [])],
           places,
           taken,
-          free: Math.max(0, places - taken),
+          // a seat someone waits for is not free (S1-08)
+          free: Math.max(0, places - taken - (seats?.waiting ?? 0)),
           ...(waiting !== null ? { waiting } : {}),
           policy,
         });

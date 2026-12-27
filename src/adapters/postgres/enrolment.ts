@@ -409,13 +409,14 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       );
       return rows.map(intakeOf);
     },
-    async intakeTakenMany(tenantId, intakeIds, now) {
+    async intakeSeats(tenantId, intakeIds, now) {
       if (!intakeIds.length) return [];
-      const rows = await tx.query<{ id: string; n: number | string }>(
-        'select id, inst.intake_taken($1, id, $3) as n from unnest($2::text[]) as u(id) group by id order by id',
+      const rows = await tx.query<{ id: string; n: number | string; w: number | string }>(
+        `select id, inst.intake_taken($1, id, $3) as n, inst.intake_waiting($1, id) as w
+           from (select distinct id from unnest($2::text[]) as u(id)) u order by id`,
         [tenantId, [...intakeIds], now],
       );
-      return rows.map(r => ({ intakeId: r.id, taken: Number(r.n) }));
+      return rows.map(r => ({ intakeId: r.id, taken: Number(r.n), waiting: Number(r.w) }));
     },
     async intakeTaken(tenantId, intakeId, now) {
       const rows = await tx.query<{ n: number | string }>('select inst.intake_taken($1, $2, $3) as n', [tenantId, intakeId, now]);

@@ -188,7 +188,7 @@ type Life = Pick<
   | 'intake'
   | 'intakes'
   | 'intakeTaken'
-  | 'intakeTakenMany'
+  | 'intakeSeats'
   | 'submitApplication'
   | 'application'
   | 'applications'
@@ -363,8 +363,22 @@ export function enrolmentLifeFor(db: Db, f: RowFacts): Life {
           .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
       );
     },
-    intakeTakenMany(tenantId, intakeIds, now) {
-      return Promise.resolve([...new Set(intakeIds)].sort().map(intakeId => ({ intakeId, taken: takenOf(tenantId, intakeId, now) })));
+    intakeSeats(tenantId, intakeIds, now) {
+      return Promise.resolve(
+        [...new Set(intakeIds)].sort().map(intakeId => ({
+          intakeId,
+          taken: takenOf(tenantId, intakeId, now),
+          waiting: holds(tenantId)
+            ? [...db.t.applications.values()].filter(
+                a =>
+                  a.tenantId === tenantId &&
+                  a.intakeId === intakeId &&
+                  a.kind === 'registration' &&
+                  (a.status === 'waitlisted' || a.status === 'submitted'),
+              ).length
+            : 0,
+        })),
+      );
     },
     intakeTaken(tenantId, intakeId, now) {
       return Promise.resolve(takenOf(tenantId, intakeId, now));
