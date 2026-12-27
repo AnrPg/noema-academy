@@ -9,7 +9,15 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LTI, type LaunchFacts, type LtiLaunch, type LtiLineItem, type LtiPlatform, type LtiScore } from '../../contracts/lti.ts';
+import {
+  LTI,
+  LTI_LIMITS,
+  type LaunchFacts,
+  type LtiLaunch,
+  type LtiLineItem,
+  type LtiPlatform,
+  type LtiScore,
+} from '../../contracts/lti.ts';
 import type { LtiRosterDue, LtiScoreQueue } from '../lti.ts';
 import type { TenancyFactory } from './tenancy.contract.ts';
 import { assignmentSchool, T0, TN } from './assignments.contract.ts';
@@ -171,11 +179,34 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         createdAt: T0,
         updatedAt: T0,
       };
-      await assert.rejects(run('t', tx => tx.lti.saveContext(c)));
-      await run('o', tx => tx.lti.saveContext(c));
+      await assert.rejects(run('t', tx => tx.lti.linkContext(c)));
+      await run('o', tx => tx.lti.linkContext(c));
       assert.deepEqual(await run('t', tx => tx.lti.contextOfClass(TN, 'cl_tclass1')), c);
       assert.equal(await run('u', tx => tx.lti.contextOfClass(TN, 'cl_tclass1')), null, 'another class’s teacher');
       assert.equal(await run('l', tx => tx.lti.context('lp_moodle01', 'ctx-1')), null, 'a learner');
+
+      // review S1-03: the link is the arbiter; a patch changes only what it names; the log grows at its head
+      const again = await run('o', tx => tx.lti.linkContext({ ...c, classId: 'cl_other01', rosterSync: true }));
+      assert.equal(again.classId, 'cl_tclass1', 'a second link keeps the first one’s class');
+      assert.equal(again.rosterSync, false);
+      assert.equal(await run('u', tx => tx.lti.updateContext('lp_moodle01', 'ctx-1', { rosterSync: true, updatedAt: T0 + 1 })), false);
+      assert.equal(
+        await run('o', tx =>
+          tx.lti.updateContext('lp_moodle01', 'ctx-1', { membershipsUrl: 'https://lms.example/nrps2', updatedAt: T0 + 1 }),
+        ),
+        true,
+      );
+      await run('o', tx => tx.lti.updateContext('lp_moodle01', 'ctx-1', { rosterSync: true, updatedAt: T0 + 2 }));
+      const e = (at: number) => ({ at, trigger: 'manual' as const, joined: 1, left: 0, same: 0, waiting: 0, error: null });
+      for (let i = 0; i < LTI_LIMITS.maxRosterLog + 2; i++)
+        await run('o', tx => tx.lti.logRoster('lp_moodle01', 'ctx-1', e(T0 + 10 + i), T0 + 10 + i));
+      const patched = await run('o', tx => tx.lti.context('lp_moodle01', 'ctx-1'));
+      assert.deepEqual(
+        [patched?.classId, patched?.membershipsUrl, patched?.lineItemsUrl, patched?.rosterSync],
+        ['cl_tclass1', 'https://lms.example/nrps2', 'https://lms.example/lineitems', true],
+      );
+      assert.equal(patched?.rosterLog.length, LTI_LIMITS.maxRosterLog);
+      assert.equal(patched?.rosterLog[0]?.at, T0 + 10 + LTI_LIMITS.maxRosterLog + 1, 'newest first');
 
       // line items: a class's teachers make and change them
       await assert.rejects(run('u', tx => tx.lti.saveLineItem(line())));
@@ -214,7 +245,7 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       const run = await assignmentSchool(make);
       await run('o', tx => tx.lti.savePlatform(platform(), 0));
       await run('o', tx =>
-        tx.lti.saveContext({
+        tx.lti.linkContext({
           tenantId: TN,
           platformId: 'lp_moodle01',
           contextId: 'ctx-1',
@@ -295,7 +326,7 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         tx.lti.saveUser({ tenantId: TN, platformId: 'lp_moodle01', sub: 'u-1', personId: 'l', createdAt: T0, lastLaunchAt: T0 + 50 }),
       );
       await run('o', tx =>
-        tx.lti.saveContext({
+        tx.lti.linkContext({
           tenantId: TN,
           platformId: 'lp_moodle01',
           contextId: 'ctx-1',
@@ -342,7 +373,7 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       assert.deepEqual(await due.due(T0 + 1000, 500, 10), [{ tenantId: TN, classId: 'cl_tclass1', registeredBy: 'o' }]);
       assert.deepEqual(await due.due(T0 + 100, 500, 10), [], 'synced lately');
       const c = await run('o', tx => tx.lti.contextOfClass(TN, 'cl_tclass1'));
-      if (c) await run('o', tx => tx.lti.saveContext({ ...c, rosterSync: false }));
+      if (c) await run('o', tx => tx.lti.updateContext(c.platformId, c.contextId, { rosterSync: false, updatedAt: T0 + 2 }));
       assert.deepEqual(await due.due(T0 + 1000, 500, 10), [], 'not following the platform');
     });
   });

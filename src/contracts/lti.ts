@@ -274,6 +274,16 @@ export interface LtiContext {
   readonly updatedAt: number;
 }
 
+/** What a launch or an office changes of a course's link; each field left out stays as it is (review S1-03). */
+export interface LtiContextPatch {
+  readonly classId?: string;
+  readonly membershipsUrl?: string;
+  readonly lineItemsUrl?: string;
+  readonly agsScopes?: readonly string[];
+  readonly rosterSync?: boolean;
+  readonly updatedAt: number;
+}
+
 /** How a platform is doing, from what Noema keeps (integ.list_lti_platforms). */
 export interface LtiPlatformHealth {
   /** people who launched since the window's start, and the last launch */

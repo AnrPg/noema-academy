@@ -21,6 +21,7 @@ import type {
   DueRoster,
   LaunchRule,
   LtiContext,
+  LtiContextPatch,
   LtiDeployment,
   LtiLaunch,
   LtiLineItem,
@@ -28,6 +29,7 @@ import type {
   LtiPlatformHealth,
   LtiScore,
   LtiUser,
+  RosterSyncEntry,
   ScoreStatus,
   ScoreWork,
 } from '../contracts/lti.ts';
@@ -70,8 +72,20 @@ export interface LtiStore {
   context(platformId: string, contextId: string): Promise<LtiContext | null>;
   /** The course a class is linked to (null: none the person may read). */
   contextOfClass(tenantId: string, classId: string): Promise<LtiContext | null>;
-  /** Keep a course's link (a new one, or its services as the last launch gave them, its class list's setting and log). */
-  saveContext(c: LtiContext): Promise<void>;
+  /**
+   * Serialise the launches and class-list syncs of one course until the unit of work ends (phase-5 review S1-03): the
+   * first launches into a new course make one class, and one person is enrolled once.
+   */
+  lockContext(platformId: string, contextId: string): Promise<void>;
+  /**
+   * Link a course to a class when nobody has linked it yet; the course's link as it is kept (another launch's when it won:
+   * then its class, not `c.classId`).
+   */
+  linkContext(c: LtiContext): Promise<LtiContext>;
+  /** Change only what the patch names of a course's link (never its roster log); false: no such link the caller may change. */
+  updateContext(platformId: string, contextId: string, patch: LtiContextPatch): Promise<boolean>;
+  /** Put a sync's entry first in the course's class-list log, the oldest beyond LTI_LIMITS.maxRosterLog dropped. */
+  logRoster(platformId: string, contextId: string, entry: RosterSyncEntry, at: number): Promise<void>;
 
   /* ── line items ────────────────────────────────────────────────────────────────────────────────────────────────── */
   lineItem(tenantId: string, classId: string, assignmentId: string): Promise<LtiLineItem | null>;

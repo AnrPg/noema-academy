@@ -396,13 +396,13 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
       );
       return rows[0] ? contextOf(rows[0]) : null;
     },
-    async saveContext(c) {
-      await tx.query(
+    async lockContext(platformId, contextId) {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('inst.lti_contexts:' || $1 || ':' || $2, 0))", [platformId, contextId]);
+    },
+    async linkContext(c) {
+      const made = await tx.query<ContextRow>(
         `insert into inst.lti_contexts (${CONTEXT}) values ($1, $2, $3, $4, $5, $6, $7, $8, ($9::text)::jsonb, $10, $11)
-         on conflict (platform_id, context_id) do update set memberships_url = excluded.memberships_url,
-           line_items_url = excluded.line_items_url, ags_scopes = excluded.ags_scopes, class_id = excluded.class_id,
-           roster_sync = excluded.roster_sync, roster_log = excluded.roster_log, updated_at = excluded.updated_at
-          where inst.lti_contexts.tenant_id = excluded.tenant_id`,
+         on conflict (platform_id, context_id) do nothing returning ${CONTEXT}`,
         [
           c.tenantId,
           c.platformId,
@@ -416,6 +416,43 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
           c.createdAt,
           c.updatedAt,
         ],
+      );
+      if (made[0]) return contextOf(made[0]);
+      const had = await tx.query<ContextRow>(`select ${CONTEXT} from inst.lti_contexts where platform_id = $1 and context_id = $2`, [
+        c.platformId,
+        c.contextId,
+      ]);
+      if (!had[0] || had[0].tenant_id !== c.tenantId) throw new Error('lti_contexts: the course is linked elsewhere');
+      return contextOf(had[0]);
+    },
+    async updateContext(platformId, contextId, p) {
+      const rows = await tx.query<{ context_id: string }>(
+        `update inst.lti_contexts set class_id = coalesce($3, class_id), memberships_url = coalesce($4, memberships_url),
+           line_items_url = coalesce($5, line_items_url), ags_scopes = coalesce($6::text[], ags_scopes),
+           roster_sync = coalesce($7, roster_sync), updated_at = $8
+          where platform_id = $1 and context_id = $2 returning context_id`,
+        [
+          platformId,
+          contextId,
+          p.classId ?? null,
+          p.membershipsUrl ?? null,
+          p.lineItemsUrl ?? null,
+          p.agsScopes ? [...p.agsScopes] : null,
+          p.rosterSync ?? null,
+          p.updatedAt,
+        ],
+      );
+      return rows.length > 0;
+    },
+    async logRoster(platformId, contextId, entry, at) {
+      // the entry first, the oldest beyond the limit dropped, in one statement: a launch beside it loses nothing
+      await tx.query(
+        `update inst.lti_contexts set updated_at = greatest(updated_at, $4),
+           roster_log = (select coalesce(jsonb_agg(e.value order by e.n), '[]'::jsonb)
+                           from jsonb_array_elements(($3::text)::jsonb || roster_log) with ordinality as e(value, n)
+                          where e.n <= $5)
+          where platform_id = $1 and context_id = $2`,
+        [platformId, contextId, JSON.stringify([entry]), at, LTI_LIMITS.maxRosterLog],
       );
     },
 

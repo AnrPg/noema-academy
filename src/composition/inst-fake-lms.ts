@@ -129,7 +129,7 @@ export async function seedDemoLms(fake: FakeInstitutions, demo: DemoSchool): Pro
           createdAt: now - 48 * H,
           lastLaunchAt: now - 2 * H,
         });
-      await tx.lti.saveContext({
+      await tx.lti.linkContext({
         tenantId,
         platformId: platform.platformId,
         contextId: DEMO_LMS.contextId,

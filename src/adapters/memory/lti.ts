@@ -221,17 +221,52 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
         .sort((a, b) => b.updatedAt - a.updatedAt)[0];
       return Promise.resolve(c ?? null);
     },
-    saveContext(c) {
+    lockContext() {
+      // one unit of work at a time already (memoryTenancy): nothing to wait for
+      return Promise.resolve();
+    },
+    linkContext(c) {
       const key = k2(c.platformId, c.contextId);
       const was = db.t.ltiContexts.get(key);
-      const rule = was ? P.context.update : P.context.insert;
-      if (!rule || !rowAllowed(rule, classRow(c), f) || (was && was.tenantId !== c.tenantId)) return refused('this course link');
+      if (was) return was.tenantId === c.tenantId ? Promise.resolve(was) : refused('this course link');
+      if (!P.context.insert || !rowAllowed(P.context.insert, classRow(c), f)) return refused('this course link');
+      const kept: LtiContext = Object.freeze({
+        ...c,
+        agsScopes: Object.freeze([...c.agsScopes]),
+        rosterLog: Object.freeze(c.rosterLog.slice(0, LTI_LIMITS.maxRosterLog).map(e => Object.freeze({ ...e }))),
+      });
+      db.t.ltiContexts.set(key, kept);
+      return Promise.resolve(kept);
+    },
+    updateContext(platformId, contextId, p) {
+      const key = k2(platformId, contextId);
+      const was = db.t.ltiContexts.get(key);
+      const rule = P.context.update;
+      if (!was || !rule || !rowAllowed(rule, classRow(was), f)) return Promise.resolve(false);
+      const next: LtiContext = Object.freeze({
+        ...was,
+        classId: p.classId ?? was.classId,
+        membershipsUrl: p.membershipsUrl ?? was.membershipsUrl,
+        lineItemsUrl: p.lineItemsUrl ?? was.lineItemsUrl,
+        agsScopes: Object.freeze([...(p.agsScopes ?? was.agsScopes)]),
+        rosterSync: p.rosterSync ?? was.rosterSync,
+        updatedAt: p.updatedAt,
+      });
+      if (!rowAllowed(P.context.updateCheck ?? rule, classRow(next), f)) return refused('this course link');
+      db.t.ltiContexts.set(key, next);
+      return Promise.resolve(true);
+    },
+    logRoster(platformId, contextId, entry, at) {
+      const key = k2(platformId, contextId);
+      const was = db.t.ltiContexts.get(key);
+      const rule = P.context.update;
+      if (!was || !rule || !rowAllowed(rule, classRow(was), f)) return Promise.resolve();
       db.t.ltiContexts.set(
         key,
         Object.freeze({
-          ...c,
-          agsScopes: Object.freeze([...c.agsScopes]),
-          rosterLog: Object.freeze(c.rosterLog.slice(0, LTI_LIMITS.maxRosterLog).map(e => Object.freeze({ ...e }))),
+          ...was,
+          updatedAt: Math.max(was.updatedAt, at),
+          rosterLog: Object.freeze([Object.freeze({ ...entry }), ...was.rosterLog].slice(0, LTI_LIMITS.maxRosterLog)),
         }),
       );
       return Promise.resolve();

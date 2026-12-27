@@ -94,6 +94,14 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   endpoints are noted; a launch of our deep-linked assignment (`custom.noema_target = assignment:<id>`, a published
   assignment of that class) opens it and keeps the platform's line item for it. The answer says where to go (`class`,
   `assignment` or `home` when there is no context), the deep-linking settings and the platform's return URL.
+  **Concurrency (phase-5 review S1-03, 2026-12-27):** the launch is taken (compare-and-swap) before anything is written,
+  so a second take writes nothing; a course's launches and class-list syncs wait for each other on a transaction-scoped
+  advisory lock of the course (`lockContext`), and the course's link is the arbiter (`insert … on conflict do nothing`):
+  only the launch that links a new course makes its class, the others use that class, and one person is enrolled once
+  however many launches they fire. A launch changes only the course's services (`updateContext`, the fields it names),
+  never its class, its sync setting or its log; the sync setting has its own update and each sync's log entry is put
+  first in one statement (`logRoster`), so neither is lost beside a launch. Tested on PostgreSQL in
+  `tests/lti_conformance.js` (nine launches at once into a new course).
 - `integ.lti_deep_link` — a teacher answers an LtiDeepLinkingRequest (`not_deep_linking`, `not_instructor`,
   `already_answered`) within an hour with the class or published assignments of the launch's class (`not_in_class`),
   each an `ltiResourceLink` to our launch URL with `custom.noema_target`; an assignment may ask the platform for a

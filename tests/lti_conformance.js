@@ -1185,6 +1185,63 @@ const ok = (cond, what) => {
     );
   }
 
+  /* 9 · postgres: a lecture hall's first launches into a new course at once (review 1 S1-03) ───────────────────────── */
+  const pgUrl = process.env.NOEMA_TEST_DATABASE_URL;
+  if (pgUrl) {
+    const { pgClient } = await src('adapters/postgres/client.ts');
+    const { pgTenancyTx } = await src('adapters/postgres/tenancy.ts');
+    const db = pgClient(pgUrl, { application: 'noema-gate' });
+    const admin = pgClient(process.env.NOEMA_TEST_ADMIN_URL ?? pgUrl, { application: 'noema-gate-admin' });
+    const pg = pgTenancyTx(db, outbox);
+    const TP = 'tn_ltirace1';
+    const T0 = Date.now();
+    try {
+      await admin.query(`delete from inst.tenants where id = '${TP}'`);
+      await pg('o', tx =>
+        tx.tenancy.createTenant(
+          { id: TP, kind: 'university', name: 'Race', country: 'GR', status: 'active', enabled: true, maxMembers: 100, structure: 'units', createdBy: 'o', createdAt: T0, updatedAt: T0, revision: 1 },
+          { tenantId: TP, personId: 'o', roles: ['owner', 'admin'], status: 'active', createdAt: T0, updatedAt: T0 },
+        ),
+      );
+      const people = Array.from({ length: 8 }, (_, i) => `lr${i}`);
+      for (const p of people)
+        await pg('o', tx => tx.tenancy.addMembership({ tenantId: TP, personId: p, roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }));
+      const plat = { id: 'lp_ltirace1', tenantId: TP, issuer: 'https://race.example.test', clientId: 'race', authLoginUrl: 'https://race.example.test/a', authTokenUrl: 'https://race.example.test/t', jwksUrl: 'https://race.example.test/j', tokenAudience: null, registeredBy: 'o', status: 'active', revision: 1, createdAt: T0, updatedAt: T0 };
+      await pg('o', tx => tx.lti.savePlatform(plat, 0));
+      const factsOf = p => ({ issuer: plat.issuer, clientId: plat.clientId, messageType: LTI.message.resourceLink, deploymentId: 'dep-1', sub: `sub-${p}`, role: 'learner', roles: [], name: null, email: null, locale: null, context: { id: 'course-new', title: 'New course' }, resourceLinkId: 'rl-1', targetLinkUri: LAUNCH, target: null, ags: null, nrps: null, deepLinking: null, returnUrl: null });
+      // every learner launches, and the first one twice (a double click: two nonces)
+      const launches = [...people.map((p, i) => [p, `ll_race${String(i).padStart(4, '0')}`]), [people[0], 'll_racedbl1']];
+      for (const [p, id] of launches)
+        await pg('o', tx => tx.lti.addLaunch({ id, tenantId: TP, platformId: plat.id, nonce: `nonce-${id}-xxxxxxxxxxxx`, personId: p, facts: factsOf(p), createdAt: T0, expiresAt: T0 + 600_000, usedAt: null, classId: null, answeredAt: null }));
+      const pgBus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 + 1000 }, newId: () => `op${++n}` });
+      handleLtiOperations(pgBus, { ...ltiDeps, transact: pg, now: () => T0 + 1000 });
+      const results = await Promise.all(launches.map(([p, id]) => pgBus.call('integ.lti_launch', { tenantId: TP, launchId: id }, who(p))));
+      const classes = new Set(results.filter(r => r.ok).map(r => r.value.data.classId));
+      const spaces = await admin.query(`select count(*)::int as n from inst.class_spaces where tenant_id = '${TP}'`);
+      const running = await admin.query(`select person_id, count(*)::int as n from inst.enrolments where tenant_id = '${TP}' and until_ms is null group by person_id`);
+      ok(
+        results.every(r => r.ok) && classes.size === 1 && spaces[0]?.n === 1,
+        `S1-03 postgres: nine launches at once into a new course make one class (${classes.size} classes answered, ${spaces[0]?.n} made)`,
+      );
+      ok(
+        running.length === people.length && running.every(r => r.n === 1),
+        `S1-03 postgres: every learner is enrolled once, the double click too (${JSON.stringify(running)})`,
+      );
+      // a sync's log entry beside a launch's services: neither is lost
+      await Promise.all([
+        pg('o', tx => tx.lti.logRoster(plat.id, 'course-new', { at: T0 + 5, trigger: 'manual', joined: 0, left: 0, same: 8, waiting: 0, error: null }, T0 + 5)),
+        pg('o', tx => tx.lti.updateContext(plat.id, 'course-new', { rosterSync: true, updatedAt: T0 + 5 })),
+        pg('o', tx => tx.lti.updateContext(plat.id, 'course-new', { membershipsUrl: 'https://race.example.test/nrps', updatedAt: T0 + 5 })),
+      ]);
+      const c = await pg('o', tx => tx.lti.context(plat.id, 'course-new'));
+      ok(c?.rosterLog.length === 1 && c.rosterSync === true && c.membershipsUrl === 'https://race.example.test/nrps', 'S1-03 postgres: a toggle, a log entry and a launch’s services together all stay');
+    } finally {
+      await admin.query(`delete from inst.tenants where id = '${TP}'`).catch(() => undefined);
+      await db.end();
+      await admin.end();
+    }
+  } else console.log('  (postgres race skipped: no NOEMA_TEST_DATABASE_URL)');
+
   console.log(`lti_conformance: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

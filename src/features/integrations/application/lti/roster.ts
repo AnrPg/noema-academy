@@ -76,7 +76,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
       await d
         .transact(run.registeredBy, async tx => {
           const c = await tx.lti.contextOfClass(tenantId, classId);
-          if (c) await tx.lti.saveContext(withLog(c, entry(d.now(), run.trigger, null, errorOf(e))));
+          if (c) await tx.lti.logRoster(c.platformId, c.contextId, entry(d.now(), run.trigger, null, errorOf(e)), d.now());
         })
         .catch(() => undefined);
     return err(e);
@@ -89,6 +89,8 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
   const { members, complete } = read.value;
   // 3. as the platform's manager: the plan, then the changes
   const r = await d.transact(run.registeredBy, async tx => {
+    // one course's launches and syncs one at a time: nobody is enrolled twice (review S1-03)
+    await tx.lti.lockContext(context.platformId, context.contextId);
     const now = d.now();
     const users = await tx.lti.usersOf(tenantId, platform.id, null);
     const personOf = new Map(users.map(u => [u.sub, u.personId]));
@@ -164,8 +166,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
       );
       await tx.roster.endEnrolment(tenantId, e.id, now, { changeId, reasonSealed, changedBy: run.registeredBy });
     }
-    const c = (await tx.lti.contextOfClass(tenantId, classId)) ?? context;
-    await tx.lti.saveContext(withLog(c, entry(now, run.trigger, plan, null)));
+    await tx.lti.logRoster(context.platformId, context.contextId, entry(now, run.trigger, plan, null), now);
     const ev: CloudEvent = {
       specversion: '1.0',
       id: d.newId(),
@@ -202,12 +203,6 @@ const entry = (at: number, trigger: RosterTrigger, plan: RosterPlan | null, erro
   same: plan?.same ?? 0,
   waiting: plan?.waiting ?? 0,
   error,
-});
-
-const withLog = (c: LtiContext, e: RosterSyncEntry): LtiContext => ({
-  ...c,
-  rosterLog: [e, ...c.rosterLog].slice(0, L.maxRosterLog),
-  updatedAt: e.at,
 });
 
 /** The worker's pass: every course due a sync of its class list, as its platform's manager; how many synced. */
