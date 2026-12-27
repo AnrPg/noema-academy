@@ -548,6 +548,9 @@ export function handleExamDiagnosisOperations(bus: OperationBus, d: ExamDiagnosi
           if (!(await ownOrWard(tx, person, e.tenantId, learnerId))) return err(notFound('diagnosis', learnerId));
           const dg = await tx.examDiagnosis.diagnosis(e.tenantId, e.id, learnerId);
           if (dg?.status !== 'approved') return err(notFound('diagnosis', learnerId));
+          // an upheld appeal regraded their marks after this report was made: it no longer matches the released results
+          // (review S2-11), so the family reads it again once a person approves the new one
+          if (await d.results.regradedAfter(tx, e.tenantId, e.id, learnerId, dg.finalisedAt)) return err(notFound('diagnosis', learnerId));
           const words = await wordsOf(
             tx,
             e.tenantId,

@@ -56,6 +56,12 @@ export const markingExtension: MarkingExtension = {
       round: 1 + upheld.length,
     };
   },
+  async regradedAfter(tx, tenantId, examId, learnerId, since) {
+    // the learner's own upheld appeals (row-level security: theirs, their ward's, or the exam's staff's)
+    return (await tx.marking.appeals(tenantId, { examId, status: 'upheld' })).some(
+      a => a.learnerId === learnerId && a.decidedAt !== null && a.decidedAt > since,
+    );
+  },
   async written(tx, tenantId, examId): Promise<readonly WrittenResponse[]> {
     const { scripts, responses } = await released(tx, tenantId, examId);
     const out: WrittenResponse[] = [];

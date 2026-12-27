@@ -261,6 +261,7 @@ export function examDiagnosisContract(name: string, make: ExamDiagnosisFactory, 
   describe(`FinalResultsSource over S1-ASM: ${name}`, () => {
     const ext = (round: number | null): MarkingExtension => ({
       finalisation: () => Promise.resolve(round === null ? null : { finalisedAt: T0 + 100, finalisedBy: 't', round }),
+      regradedAfter: (_tx, _tenant, _exam, learnerId, since) => Promise.resolve(learnerId === 'l' && since < T0 + 100),
       written: () =>
         Promise.resolve([
           { learnerId: 'l', itemId: 'xi_diagit01', version: 1, points: 0, choice: 1, supported: false },
@@ -348,6 +349,10 @@ export function examDiagnosisContract(name: string, make: ExamDiagnosisFactory, 
       );
       const src = examFinalResults(ext(2));
       assert.deepEqual(await run('t', tx => src.finalisation(tx, TN, EX)), { finalisedAt: T0 + 100, finalisedBy: 't', round: 2 });
+      // a regrade after a report was made reaches the family's view through the extension (S2-11); none without one
+      assert.equal(await run('l', tx => src.regradedAfter(tx, TN, EX, 'l', T0)), true);
+      assert.equal(await run('l', tx => src.regradedAfter(tx, TN, EX, 'l', T0 + 100)), false);
+      assert.equal(await run('l', tx => examFinalResults(null).regradedAfter(tx, TN, EX, 'l', T0)), false);
       const [l] = await run('t', tx => src.results(tx, TN, EX));
       assert.equal(l?.learnerId, 'l');
       assert.deepEqual(
