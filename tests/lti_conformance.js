@@ -1277,6 +1277,20 @@ const ok = (cond, what) => {
     );
     await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: demote.planDigest }, taniaId);
     ok((await teaching()).join() === 'learner', 'S1-R2-09: applied: they learn in the class, and teach it no more');
+    // review 2 S1-R2-14: a service the platform no longer offers the course goes with a teacher's launch that lacks it; a
+    // learner's launch that lacks it changes nothing (a platform may give learners fewer)
+    const instructor = c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'] });
+    const noNrps = edit => c => (delete c[C.nrpsService], edit(c));
+    const services = async () => {
+      const st = data(await run('integ.lti_class_status', { tenantId, classId }, taniaId));
+      return [st.roster, st.grades];
+    };
+    await roleOf(noNrps(c => c), 'lena-1');
+    ok((await services()).join() === 'true,true', 'S1-R2-14: a learner’s launch without the class-list service changes nothing');
+    await roleOf(noNrps(instructor), 'tania-1');
+    ok((await services()).join() === 'false,true', 'S1-R2-14: a teacher’s launch without it: the course’s class-list service is gone');
+    await roleOf(instructor, 'tania-1');
+    ok((await services()).join() === 'true,true', 'S1-R2-14: offered again, it is back');
   }
 
   /* 8 · the switch ───────────────────────────────────────────────────────────────────────────────────────────────── */

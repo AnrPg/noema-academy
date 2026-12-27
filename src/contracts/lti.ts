@@ -299,10 +299,11 @@ export interface LtiContext {
 }
 
 /** What a launch or an office changes of a course's link; each field left out stays as it is (review S1-03). */
+/** What changes of a course's link: a field left out stays; a service given as null (or no scopes) is cleared (S1-R2-14). */
 export interface LtiContextPatch {
   readonly classId?: string;
-  readonly membershipsUrl?: string;
-  readonly lineItemsUrl?: string;
+  readonly membershipsUrl?: string | null;
+  readonly lineItemsUrl?: string | null;
   readonly agsScopes?: readonly string[];
   readonly rosterSync?: boolean;
   readonly updatedAt: number;

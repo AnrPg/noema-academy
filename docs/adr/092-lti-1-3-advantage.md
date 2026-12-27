@@ -140,6 +140,11 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   never its class, its sync setting or its log; the sync setting has its own update and each sync's log entry is put
   first in one statement (`logRoster`), so neither is lost beside a launch. Tested on PostgreSQL in
   `tests/lti_conformance.js` (nine launches at once into a new course).
+- **A service the platform no longer offers goes** (phase-5 review 2 S1-R2-14). A teacher's launch carries every
+  service the platform offers the course, so it sets the course's class-list URL, line-items URL and AGS scopes to what
+  it carries, clearing one that is absent (`updateContext` with `null` / no scopes; a field left out stays); the
+  class-list sync and the score passback then stop calling a service that is gone. A learner's launch only adds or
+  updates (a platform may give learners fewer services).
 - `integ.lti_deep_link` — a teacher answers an LtiDeepLinkingRequest (`not_deep_linking`, `not_instructor`,
   `already_answered`) within an hour with the class or published assignments of the launch's class (`not_in_class`),
   each an `ltiResourceLink` to our launch URL with `custom.noema_target`; an assignment may ask the platform for a

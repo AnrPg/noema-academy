@@ -427,8 +427,9 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
     },
     async updateContext(platformId, contextId, p) {
       const rows = await tx.query<{ context_id: string }>(
-        `update inst.lti_contexts set class_id = coalesce($3, class_id), memberships_url = coalesce($4, memberships_url),
-           line_items_url = coalesce($5, line_items_url), ags_scopes = coalesce($6::text[], ags_scopes),
+        `update inst.lti_contexts set class_id = coalesce($3, class_id),
+           memberships_url = case when $9 then $4 else memberships_url end,
+           line_items_url = case when $10 then $5 else line_items_url end, ags_scopes = coalesce($6::text[], ags_scopes),
            roster_sync = coalesce($7, roster_sync), updated_at = $8
           where platform_id = $1 and context_id = $2 returning context_id`,
         [
@@ -440,6 +441,8 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
           p.agsScopes ? [...p.agsScopes] : null,
           p.rosterSync ?? null,
           p.updatedAt,
+          p.membershipsUrl !== undefined,
+          p.lineItemsUrl !== undefined,
         ],
       );
       return rows.length > 0;

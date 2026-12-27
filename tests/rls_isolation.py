@@ -1192,6 +1192,19 @@ try:
     ok(psql("select inst.cred_public('cr_rlscred000000001') ->> 'revokeReason'", 'zz') == ['other'] and psql("select count(*) from inst.credentials", 'zz') == ['0'], 'a stranger checks a code but reads no credential')
     ok(psql("insert into inst.credentials (id, tenant_id, person_id, holder_name, kind, achievement, language, formats, status_list, status_index, valid_from, vc, jwt, kid, issued_by, issued_at) values ('cr_rlscred000000002', 'tn_b', 'tl', 'L', 'certificate', '{}', 'en', '{ob3}', 1, 4, 1, '{}', 'x', 'k1', 'b', 1)", 'b', expect_error=True), 'a place in a status list is never given twice')
     psql("delete from inst.credentials")
+    # review 2 S1-R2-12: an issue that holds a place to the end of its transaction (a sweep signing and printing a page)
+    # keeps no other issue of the institution waiting: another takes a place at once, never the same one
+    pre = "set role noema_app; select set_config('noema.person', 'b', false) \\g /dev/null\n"
+    held = subprocess.Popen(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    held.stdin.write(pre + "begin; select inst.cred_take_place('tn_b', 8); select pg_sleep(4); commit;\n"); held.stdin.flush()
+    import time; time.sleep(1)
+    t0 = time.time()
+    other = psql("set statement_timeout = 2000; select inst.cred_take_place('tn_b', 8)", 'b')
+    waited = time.time() - t0
+    first = held.communicate(timeout=30)[0].strip().splitlines()
+    ok(waited < 2 and other and first and json.loads(other[0]) != json.loads(first[0]), f'S1-R2-12: a second issue takes its place without waiting for the first ({waited:.2f} s), and another place')
+    ok(psql("select inst.cred_take_place('tn_b', 8)", 'zz', expect_error=True), 'only a member takes a place')
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

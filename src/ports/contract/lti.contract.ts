@@ -207,6 +207,20 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       );
       assert.equal(patched?.rosterLog.length, LTI_LIMITS.maxRosterLog);
       assert.equal(patched.rosterLog[0]?.at, T0 + 10 + LTI_LIMITS.maxRosterLog + 1, 'newest first');
+      // a service given as null is cleared, one left out stays (review 2 S1-R2-14)
+      await run('o', tx => tx.lti.updateContext('lp_moodle01', 'ctx-1', { membershipsUrl: null, agsScopes: [], updatedAt: T0 + 40 }));
+      const cleared = await run('o', tx => tx.lti.context('lp_moodle01', 'ctx-1'));
+      assert.deepEqual(
+        [cleared?.membershipsUrl, cleared?.lineItemsUrl, cleared?.agsScopes, cleared?.rosterSync],
+        [null, 'https://lms.example/lineitems', [], true],
+      );
+      await run('o', tx =>
+        tx.lti.updateContext('lp_moodle01', 'ctx-1', {
+          membershipsUrl: 'https://lms.example/nrps2',
+          agsScopes: patched.agsScopes,
+          updatedAt: T0 + 41,
+        }),
+      );
 
       // line items: a class's teachers make and change them
       await assert.rejects(run('u', tx => tx.lti.saveLineItem(line())));

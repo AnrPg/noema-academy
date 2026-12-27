@@ -246,8 +246,8 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       const next: LtiContext = Object.freeze({
         ...was,
         classId: p.classId ?? was.classId,
-        membershipsUrl: p.membershipsUrl ?? was.membershipsUrl,
-        lineItemsUrl: p.lineItemsUrl ?? was.lineItemsUrl,
+        membershipsUrl: p.membershipsUrl !== undefined ? p.membershipsUrl : was.membershipsUrl,
+        lineItemsUrl: p.lineItemsUrl !== undefined ? p.lineItemsUrl : was.lineItemsUrl,
         agsScopes: Object.freeze([...(p.agsScopes ?? was.agsScopes)]),
         rosterSync: p.rosterSync ?? was.rosterSync,
         updatedAt: p.updatedAt,

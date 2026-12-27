@@ -297,11 +297,17 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         // one course's first launches make one class, and a person is enrolled once (review S1-03): the course's launches
         // and syncs wait for each other, and the link is the arbiter — a class is made only by the launch that links it
         await tx.lti.lockContext(platform.id, f.context.id);
-        const services = {
-          ...(f.nrps?.membershipsUrl ? { membershipsUrl: f.nrps.membershipsUrl } : {}),
-          ...(f.ags?.lineItemsUrl ? { lineItemsUrl: f.ags.lineItemsUrl } : {}),
-          ...(f.ags ? { agsScopes: f.ags.scopes } : {}),
-        };
+        // the course's services as the launch gives them; a teacher's launch, which carries every service the platform
+        // offers the course, also clears one it no longer offers (review 2 S1-R2-14: no sync or grade sent to a service
+        // that is gone); a learner's adds and updates only (a platform may give learners fewer)
+        const services =
+          f.role === 'teacher'
+            ? { membershipsUrl: f.nrps?.membershipsUrl ?? null, lineItemsUrl: f.ags?.lineItemsUrl ?? null, agsScopes: f.ags?.scopes ?? [] }
+            : {
+                ...(f.nrps?.membershipsUrl ? { membershipsUrl: f.nrps.membershipsUrl } : {}),
+                ...(f.ags?.lineItemsUrl ? { lineItemsUrl: f.ags.lineItemsUrl } : {}),
+                ...(f.ags ? { agsScopes: f.ags.scopes } : {}),
+              };
         const fresh = safeId('cl_', d.newId());
         const had = await tx.lti.context(platform.id, f.context.id);
         const linked =
