@@ -1,6 +1,7 @@
 {
   "inst.lti.page.refused_title": "Ce lancement n’a pas fonctionné",
   "inst.lti.page.try_again": "Retourne sur ta plateforme d’apprentissage et ouvre à nouveau le lien. Si cela se reproduit, préviens la personne qui y a configuré Noema Academy.",
+  "inst.lti.page.storage_title": "Ouverture de Noema Academy…",
   "inst.lti.deeplink.title": "Envoi de ton choix",
   "inst.lti.deeplink.sending": "Ton choix est renvoyé à ta plateforme d’apprentissage…",
   "inst.lti.deeplink.continue": "Continuer",

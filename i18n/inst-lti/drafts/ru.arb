@@ -1,6 +1,7 @@
 {
   "inst.lti.page.refused_title": "Этот запуск не удался",
   "inst.lti.page.try_again": "Вернись на свою учебную платформу и открой ссылку ещё раз. Если это повторится, сообщи человеку, который настроил там Noema Academy.",
+  "inst.lti.page.storage_title": "Открываем Noema Academy…",
   "inst.lti.deeplink.title": "Отправляем твой выбор",
   "inst.lti.deeplink.sending": "Отправляем твой выбор обратно на учебную платформу…",
   "inst.lti.deeplink.continue": "Продолжить",

@@ -147,7 +147,16 @@ describe('the id_token’s claims', () => {
 
 describe('the login’s state', () => {
   test('back as it was, until it expires', () => {
-    const s = { platformId: P.id, issuer: P.issuer, clientId: P.clientId, nonce: 'n', binding: 'b', cookie: 'c', expiresAt: NOW + 600_000 };
+    const s = {
+      platformId: P.id,
+      issuer: P.issuer,
+      clientId: P.clientId,
+      nonce: 'n',
+      binding: 'b',
+      cookie: 'c',
+      storage: null,
+      expiresAt: NOW + 600_000,
+    };
     const c = stateClaims(s, NOW);
     assert.deepEqual(readState(c, NOW), { ok: true, value: s });
     assert.deepEqual(readState(c, NOW + 601_000), { ok: false, rule: 'state_expired' });

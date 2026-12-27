@@ -51,6 +51,15 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   (the platform, its issuer and client id, the nonce, the SHA-256 of a cookie value, 10 minutes). The cookie
   `noema_lti_<id>` (HttpOnly, Secure, SameSite=None, Path=/lti/v1/launch, 10 minutes) carries the value: a launch posted
   from another browser is refused (`browser`), which defeats login CSRF.
+  **Third-party cookies blocked (phase-5 review S1-04, 2026-12-27):** the cookie is `Partitioned` (CHIPS): the login
+  and the launch both run under the platform's site, so it comes back in the platform's iframe in Chrome, Edge and
+  Firefox. Where it still does not (Safari), the tool speaks LTI's **client-side OIDC login** (1EdTech "LTI OIDC Login
+  with LTI Client Side postMessages" 1.0): a login with `lti_storage_target` answers a small page (CSP nonce) that puts
+  the cookie's value into the platform's storage frame (`lti.put_data`, addressed only to the origin of the platform's
+  OIDC authorisation endpoint, whose answers alone are read), then goes on to the platform; the state notes the frame.
+  A launch whose cookie did not come back answers a page that reads the value (`lti.get_data`) and posts the launch again
+  to our launch URL with it (`lti_storage_value`, CSP `form-action` our origin); its SHA-256 must equal the state's
+  binding as the cookie's would. An empty or wrong value is refused (`browser`), never asked for again.
 - **Launch** (`POST /lti/v1/launch`): the state checked (signature, time, cookie); the id_token's header (RS256 only, a
   `kid` required) and signature against the platform's JWKS (cached 10 minutes; read again on an unknown kid at most every
   30 s); then its claims (src/features/integrations/domain/lti/launch.ts): `iss` the platform's, `aud` holding our client
@@ -150,9 +159,9 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   assignments in the LMS through deep linking, grades go back to the LMS gradebook when the teacher says so, and the
   course roster can be compared — all through the 1EdTech wire formats, checked against a fake platform by
   tests/lti_conformance.js (the certification's bad payloads, valid launches, deep linking, AGS, NRPS).
-- Launches in an iframe need the platform's browser to accept a third-party cookie (SameSite=None) for the 10 minutes of
-  the login; a browser that blocks it is refused with a page that says to open the link in a new window. The LTI
-  client-side postMessage storage (`lti_storage_target`) is not implemented yet.
+- Launches in an iframe need the platform's browser to send back the partitioned cookie, or the platform to offer its
+  client-side storage (`lti_storage_target`: Moodle 4.x, Canvas); a browser that blocks both on a platform that offers
+  no storage is refused with a page that says to open the link in a new window (review S1-04).
 - The app's route `#/lti` (UI-5) takes the session and the launch from the fragment; until then a launch ends signed in
   on the app's home.
 - Scores carry no comment and no per-question results; a learner's grade goes to the platform only for a learner who

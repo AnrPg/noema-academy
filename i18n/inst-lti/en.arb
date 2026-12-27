@@ -8,6 +8,10 @@
   "@inst.lti.page.try_again": {
     "description": "Under the reason on a refused LTI launch page."
   },
+  "inst.lti.page.storage_title": "Opening Noema Academy…",
+  "@inst.lti.page.storage_title": {
+    "description": "The short line on the page that briefly shows while an LTI launch from a learning platform (an LMS) passes its sign-in step through the platform's own storage (src/features/integrations/application/lti/endpoints.ts)."
+  },
   "inst.lti.deeplink.title": "Sending your choice",
   "@inst.lti.deeplink.title": {
     "description": "The title of the page that sends a teacher’s choice of content back to the learning platform (LTI Deep Linking)."

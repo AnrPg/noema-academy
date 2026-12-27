@@ -43,6 +43,11 @@ export interface LoginRequest {
   readonly messageHint: string | null;
   readonly clientId: string | null;
   readonly deploymentId: string | null;
+  /**
+   * LTI's client-side OIDC login (1EdTech "LTI OIDC Login with LTI Client Side postMessages"): the frame of the platform
+   * that keeps data for the tool when the browser blocks the tool's cookie in the platform's iframe (null: none offered)
+   */
+  readonly storageTarget: string | null;
 }
 
 /** The login's parameters (GET query or POST form): iss, login_hint and target_link_uri are required. */
@@ -62,6 +67,7 @@ export function loginRequest(p: URLSearchParams): LoginRequest | null {
     messageHint: opt('lti_message_hint', 4096),
     clientId: opt('client_id', 255),
     deploymentId: opt('lti_deployment_id', 255),
+    storageTarget: /^[A-Za-z0-9_-]{1,64}$/.test(p.get('lti_storage_target') ?? '') ? p.get('lti_storage_target') : null,
   };
 }
 
@@ -212,8 +218,10 @@ export interface StateClaims {
   readonly nonce: string;
   /** SHA-256 of the browser's cookie value */
   readonly binding: string;
-  /** the cookie's name suffix */
+  /** the cookie's name suffix (and the key in the platform's storage) */
   readonly cookie: string;
+  /** the platform's storage frame the binding was also put in (client-side login; null: the cookie only) */
+  readonly storage: string | null;
   readonly expiresAt: number;
 }
 
@@ -225,6 +233,7 @@ export const stateClaims = (s: StateClaims, now: number): Record<string, unknown
   n: s.nonce,
   b: s.binding,
   c: s.cookie,
+  ...(s.storage ? { st: s.storage } : {}),
   iat: Math.floor(now / 1000),
   exp: Math.floor(s.expiresAt / 1000),
 });
@@ -246,5 +255,5 @@ export function readState(claims: Claims | null, now: number): Checked<StateClai
   )
     return no('state');
   if (exp * 1000 < now) return no('state_expired');
-  return { ok: true, value: { platformId, issuer, clientId, nonce, binding, cookie, expiresAt: exp * 1000 } };
+  return { ok: true, value: { platformId, issuer, clientId, nonce, binding, cookie, storage: t('st'), expiresAt: exp * 1000 } };
 }

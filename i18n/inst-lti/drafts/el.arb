@@ -1,6 +1,7 @@
 {
   "inst.lti.page.refused_title": "Αυτή η εκκίνηση δεν πέτυχε",
   "inst.lti.page.try_again": "Γύρνα στην πλατφόρμα μάθησής σου και άνοιξε ξανά τον σύνδεσμο. Αν ξανασυμβεί, πες το στο άτομο που ρύθμισε εκεί το Noema Academy.",
+  "inst.lti.page.storage_title": "Άνοιγμα του Noema Academy…",
   "inst.lti.deeplink.title": "Αποστολή της επιλογής σου",
   "inst.lti.deeplink.sending": "Η επιλογή σου στέλνεται πίσω στην πλατφόρμα μάθησής σου…",
   "inst.lti.deeplink.continue": "Συνέχεια",

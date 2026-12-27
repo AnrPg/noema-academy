@@ -1,6 +1,7 @@
 {
   "inst.lti.page.refused_title": "Dieser Start hat nicht geklappt",
   "inst.lti.page.try_again": "Geh zurück zu deiner Lernplattform und öffne den Link noch einmal. Wenn es wieder passiert, sag es der Person, die Noema Academy dort eingerichtet hat.",
+  "inst.lti.page.storage_title": "Noema Academy wird geöffnet …",
   "inst.lti.deeplink.title": "Deine Auswahl wird gesendet",
   "inst.lti.deeplink.sending": "Deine Auswahl wird an deine Lernplattform zurückgesendet …",
   "inst.lti.deeplink.continue": "Weiter",

@@ -400,8 +400,8 @@ const ok = (cond, what) => {
     );
     const sc = g.res.headers.get('set-cookie') ?? '';
     ok(
-      /HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=None/.test(sc) && /Max-Age=600/.test(sc),
-      'the state’s cookie: HttpOnly, Secure, SameSite=None, 10 minutes',
+      /HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=None/.test(sc) && /Max-Age=600/.test(sc) && /Partitioned/.test(sc),
+      'the state’s cookie: HttpOnly, Secure, SameSite=None, Partitioned (CHIPS, review 1 S1-04), 10 minutes',
     );
     const p = await login({}, 'POST');
     ok(
@@ -1183,6 +1183,46 @@ const ok = (cond, what) => {
       ['el', 'ru', 'de', 'fr'].every(l => keysOf(words[l]) === keysOf(words.en)),
       'the same words in all five languages',
     );
+  }
+
+  /* 8b · the client-side OIDC login (lti_storage_target) when the iframe gets no cookie back (review 1 S1-04) ──────── */
+  {
+    const g = await login({ lti_storage_target: '_parent' });
+    const html = await g.res.text();
+    const go = JSON.parse(/var go=("[^"]*")/.exec(html)?.[1] ?? '""');
+    const value = JSON.parse(/value:("[^"]*")/.exec(html)?.[1] ?? '""');
+    const origin = JSON.parse(/var o=("[^"]*")/.exec(html)?.[1] ?? '""');
+    const u = go ? new URL(go) : null;
+    ok(
+      g.res.status === 200 &&
+        html.includes("subject:'lti.put_data'") &&
+        origin === new URL(AUTH_URL).origin &&
+        u?.origin + u?.pathname === AUTH_URL &&
+        value.length > 20 &&
+        /Partitioned/.test(g.res.headers.get('set-cookie') ?? '') &&
+        /script-src 'nonce-/.test(g.res.headers.get('content-security-policy') ?? ''),
+      'S1-04: with lti_storage_target the login keeps the binding in the platform’s frame (to its auth origin only), then goes on',
+    );
+    const state = u?.searchParams.get('state');
+    const token = sign(claimsFor(u?.searchParams.get('nonce'), { sub: 'store-1' }));
+    const first = await post(g, { id_token: token, state }, { cookie: null });
+    const page1 = await first.text();
+    ok(
+      first.status === 200 &&
+        page1.includes("subject:'lti.get_data'") &&
+        page1.includes('name="lti_storage_value"') &&
+        (first.headers.get('content-security-policy') ?? '').includes(`form-action ${new URL(LAUNCH).origin}`),
+      'S1-04: no cookie came back: a page reads the binding from the platform’s storage and posts the launch again',
+    );
+    const wrong = await post(g, { id_token: token, state, lti_storage_value: 'x'.repeat(32) }, { cookie: null });
+    ok(rule(wrong) === 'browser', 'S1-04: a binding that is not the login’s is refused (browser)');
+    const none = await post(g, { id_token: token, state, lti_storage_value: '' }, { cookie: null });
+    ok(rule(none) === 'browser', 'S1-04: the platform kept nothing: refused (browser), no loop');
+    const okRes = await post(g, { id_token: token, state, lti_storage_value: value }, { cookie: null });
+    ok(okRes.status === 303 && (okRes.headers.get('location') ?? '').includes('#/lti?'), 'S1-04: the binding from the platform’s storage: launched');
+    const g2 = await login();
+    const t2 = sign(claimsFor(g2.nonce, { sub: 'store-2' }));
+    ok(rule(await post(g2, { id_token: t2, state: g2.state }, { cookie: null })) === 'browser', 'without lti_storage_target and no cookie: refused (browser)');
   }
 
   /* 9 · postgres: a lecture hall's first launches into a new course at once (review 1 S1-03) ───────────────────────── */
