@@ -83,14 +83,25 @@ const { ok } = g;
       await ctx.close();
     }
 
-    // the office's registrar (staff) previews and issues the transcripts (review 1 S2-03)
+    // the office's registrar (staff) keeps the rules but issues no transcript: it shows grades (docs/adr/102); the rail
+    // still shows Organisation on a nested page (review 1 S2-03, S2-04)
     {
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: U.DEMO_UNI.registrar, hash: '#/inst' });
+      ok(await g.go(page, '#/inst/grad', 'noema-inst-grad-rules .gr-tree'), 'the rules, as the registrar');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation');
+      ok(!(await page.$('noema-inst-area nav.ia-sub a[href="#/inst/grad/transcripts"]')), 'no Transcripts among the registrar’s pages');
+      await ctx.close();
+    }
+
+    // a manager previews and issues the transcripts
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst' });
       await g.forget(page);
       const te = 'noema-inst-grad-transcripts';
-      ok(await g.go(page, '#/inst/grad/transcripts', `${te} #gt-prog`), 'the transcripts, as the registrar');
-      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation');
+      ok(await g.go(page, '#/inst/grad/transcripts', `${te} #gt-prog`), 'the transcripts');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a nested page');
       await page.selectOption(`${te} #gt-prog`, demo.certProgramme);
       ok(await g.seen(page, `${te} .p5-doc tbody tr`, 15000), 'preview and sign: the transcript as it prints');
       ok(/Ana Pappa/.test(await g.text(page, `${te} .p5-doc`)), 'the ready graduate first: Ana');
