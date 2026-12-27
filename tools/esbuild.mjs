@@ -185,7 +185,7 @@ export const ENTRIES = [
     budgetKB: 96,
   }, // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
   { name: 'account', in: 'src/composition/account-piece.ts', kind: 'lazy', shared: 'ui', out: 'account.js', budgetKB: 64 }, // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account, from engine/src/70_account.js) on build/ui.js's Lit; loaded the first time one opens (NoemaCore.accountUi)
-  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 116 }, // (116: 112.4 KB built with phase 4's review round 2 (S3-R2-11 the phone's list of a section's pages, S3-R2-12 a screen the role can't open, S3-R2-09/10 the institution's words in every message, S3-R2-14 the head of a week's day); 112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 106: review 1 of phase 5's screens — the line of the learning platform a tab came from (S2-12), the learner's Grades and Organisation's academic pages in groups and a teacher's catalogue under Teaching (S2-16), the base of the screens shown in views (S2-19), 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 124 }, // (124: 121.4 KB built when phase 4's screens met phase 5's (UI-5: the areas prog, lms, grad, cred and qa, their lists of screens, the Organisation's academic groups and the learner's Grades in groups) in one merge; 116: 112.4 KB built with phase 4's review round 2 (S3-R2-11 the phone's list of a section's pages, S3-R2-12 a screen the role can't open, S3-R2-09/10 the institution's words in every message, S3-R2-14 the head of a week's day); 112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 106: review 1 of phase 5's screens — the line of the learning platform a tab came from (S2-12), the learner's Grades and Organisation's academic pages in groups and a teacher's catalogue under Teaching (S2-16), the base of the screens shown in views (S2-19), 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
@@ -245,7 +245,8 @@ export const ENTRIES = [
     // as a list and as days, the blueprint's grid, variants, accommodations, the rubric sheet, blind marking, appeals, item
     // analysis and the diagnosis after the score is final, with the learner's and family's pages), each screen in two or
     // three views; every other area 64
-    // grades, 84: phase 4's "Grades & reports" — the gradebook's early warnings and
+    // grades, 92: 88.3 KB built when phase 4's gradebook met phase 5's marks sent to a learning platform (docs/adr/103) in
+    // one merge; 84: phase 4's "Grades & reports" — the gradebook's early warnings and
     // their digest, progress reports (list, one by one, the family's view), normalisation with its undo and the portfolio,
     // 78 KB built; every other area 64
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; training,
@@ -258,7 +259,7 @@ export const ENTRIES = [
       area === 'teach'
         ? 104
         : area === 'grades'
-          ? 84
+          ? 92
           : area === 'course'
             ? 96
             : area === 'admin'
