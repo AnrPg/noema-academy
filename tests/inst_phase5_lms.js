@@ -45,8 +45,11 @@ const SHOTS = process.env.SHOTS || '';
       ok((await page.$$('noema-inst-lms-home [data-platform] [data-svc]')).length === 4, 'the card has its four services');
       ok(!!(await page.$('noema-inst-lms-home [data-svc="grades"][data-level="bad"]')), 'grades back: a refused grade shows red');
       ok(
-        (await page.$$eval('noema-inst-lms-home [data-svc="grades"] .lm-classes a', l => l.map(a => [a.textContent.trim(), a.getAttribute('href')])))
-          .join() === `Maths B,#/inst/grades/class/${demo.classId}`,
+        (
+          await page.$$eval('noema-inst-lms-home [data-svc="grades"] .lm-classes a', l =>
+            l.map(a => [a.textContent.trim(), a.getAttribute('href')]),
+          )
+        ).join() === `Maths B,#/inst/grades/class/${demo.classId}`,
         'grades back: the class whose grade was refused, a link to its gradebook (review 2 S2-R2-16)',
       );
       ok(/Moodle · moodle\.demo-school\.test/.test(await text(page)), 'the platform is named by its kind and host');
@@ -128,6 +131,10 @@ const SHOTS = process.env.SHOTS || '';
         'an admin: no Connect and no Edit, a line saying only an owner connects one',
       );
       ok(/Only an owner connects/.test(await text(page, 'noema-inst-lms-home .lm-owners')), 'the line says why');
+      ok(
+        (await page.$eval('noema-inst-lms-home .lm-owners svg', e => e.getBoundingClientRect().height)) <= 24,
+        'its lock is an icon’s size, not the page’s',
+      );
       await fits(page, 'an admin on the platforms', 'lms-home-admin');
       await go(page, '#/inst/lms/connect', 'noema-inst-area .ia-outlet');
       await wait(500);
@@ -179,7 +186,9 @@ const SHOTS = process.env.SHOTS || '';
         'the new comparison: nobody leaves now',
       );
       ok(
-        (await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId })).members.some(m => m.personId === P.learners[3]),
+        (await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId })).members.some(
+          m => m.personId === P.learners[3],
+        ),
         'the server applied nothing',
       );
       gone.status = 'Inactive';
@@ -347,7 +356,11 @@ const SHOTS = process.env.SHOTS || '';
       await go(page, '#/inst?from=' + encodeURIComponent('javascript:alert(1)'), 'noema-inst-area .ia-outlet');
       ok(!(await page.$('noema-inst-area .ia-origin')), 'an address that is not https is never shown');
       // review 2 S2-R2-06: a crafted link cannot plant a "Back to Moodle" that leads elsewhere
-      await go(page, `#/inst/class/${demo.classId}?from=` + encodeURIComponent('https://moodle.attacker.example/login'), 'noema-inst-area .ia-outlet');
+      await go(
+        page,
+        `#/inst/class/${demo.classId}?from=` + encodeURIComponent('https://moodle.attacker.example/login'),
+        'noema-inst-area .ia-outlet',
+      );
       await go(page, '#/inst', 'noema-inst-area .ia-outlet');
       ok(!(await page.$('noema-inst-area .ia-origin')), 'a forged ?from= https address plants no line');
       await go(page, `#/inst/class/${demo.classId}?lti=ll_never_taken`, 'noema-inst-area .ia-outlet');
@@ -366,7 +379,8 @@ const SHOTS = process.env.SHOTS || '';
       );
       await go(page, `#/inst/class/${demo.classId}?lti=ll_tab`, 'noema-inst-area .ia-origin');
       ok(
-        /From Moodle/.test(await text(page, 'noema-inst-area .ia-origin')) && !/grades/.test(await text(page, 'noema-inst-area .ia-origin')),
+        /From Moodle/.test(await text(page, 'noema-inst-area .ia-origin')) &&
+          !/grades/.test(await text(page, 'noema-inst-area .ia-origin')),
         'a hand-off from the launch page: “From Moodle”, without “grades go back” when the course takes none',
       );
       ok((await page.evaluate(() => localStorage.getItem('noema-lti:handoff:ll_tab'))) === null, 'the hand-off is taken once');

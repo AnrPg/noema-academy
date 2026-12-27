@@ -260,6 +260,8 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const re = 'noema-inst-prog-registrations';
       ok(await go(page, '#/inst/prog/registrations', `${re} [data-fill]`), 'registrations: fill per section');
       ok((await count(page, `${re} [data-fill]`)) === 7, 'the seven sections');
+      // the term picker's label stays on one line beside a long option ("… · registration open")
+      ok((await page.$eval(`${re} .pg-term label`, e => e.getBoundingClientRect().height)) < 30, 'the Term label on one line');
       ok(/2 of 2 places taken/.test(await text(page, re)), 'Linear Algebra full, one waiting');
       await fits(page, 'registrations, fill', 'prog-regs-fill');
       ok(await view(page, re, 'problems', `[data-learner="${dan}"]`), 'students with problems: Dan');

@@ -200,7 +200,8 @@ export const LMS_CSS = css`
     flex-wrap: nowrap;
     align-items: flex-start;
   }
-  .ia-lms .ia-row > svg {
+  .ia-lms .ia-row > svg,
+  .ia-lms .lm-note > svg {
     flex: none;
     width: 18px;
     height: 18px;
@@ -225,7 +226,7 @@ export const LMS_CSS = css`
   }
   .ia-lms .lm-note {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
     padding: 8px 12px;

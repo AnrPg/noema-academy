@@ -115,9 +115,7 @@ export class CredCheck extends CredScreen {
       </div>
       ${
         next
-          ? html`<p class="ia-row ck-replaced">
-              ${icon('forward')}<a href=${'#/check/' + encodeURIComponent(next)}>${this.w('check.replacement')}</a>
-            </p>`
+          ? html`<p class="ck-replaced"><a href=${'#/check/' + encodeURIComponent(next)}>${this.w('check.replacement')}</a></p>`
           : nothing
       }`;
   }

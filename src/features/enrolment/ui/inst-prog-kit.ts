@@ -204,6 +204,10 @@ export const PROG_CSS = css`
     gap: 6px;
     max-width: 100%;
   }
+  .ia-prog .pg-term label {
+    flex: none;
+    white-space: nowrap;
+  }
   .ia-prog .pg-term select {
     min-height: 44px;
     min-width: 0;
