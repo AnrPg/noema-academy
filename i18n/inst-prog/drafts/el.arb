@@ -242,7 +242,7 @@
   "inst.prog.register.keep": "Το κρατάω",
   "inst.prog.register.over": "{n} ECTS πάνω από το όριο: αφαίρεσε κάποια",
   "inst.prog.window.s.window": "Οι εγγραφές ανοίγουν στις {opens} και κλείνουν στις {closes}.",
-  "inst.prog.window.s.overbook": "Δέχεται το πολύ {n} περισσότερους από τις θέσεις του.",
+  "inst.prog.window.s.overbook": "Δέχεται το πολύ {pct} περισσότερους από τις θέσεις του.",
   "inst.prog.window.ex.clear": "Γενικός κανόνας",
   "inst.prog.window.ex.clearedToast": "{where}: ισχύει ξανά ο γενικός κανόνας.",
   "inst.prog.window.ex.add": "Προσθήκη εξαίρεσης",

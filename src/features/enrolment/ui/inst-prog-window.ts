@@ -423,7 +423,7 @@ export class ProgWindow extends ProgScreen {
         <p class="pg-sentence">${this.sentence('window.s.full', { policy: this.#policy('pg-s-policy', f, set, true) })}</p>
         ${
           f.policy === 'overbook_percent'
-            ? html`<p class="pg-sentence">${this.sentence('window.s.overbook', { n: this.#percent('pg-s-pct', f, set, true) })}</p>`
+            ? html`<p class="pg-sentence">${this.sentence('window.s.overbook', { pct: this.#percent('pg-s-pct', f, set, true) })}</p>`
             : nothing
         }
         ${this.#actions()}

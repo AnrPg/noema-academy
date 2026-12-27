@@ -242,7 +242,7 @@
   "inst.prog.register.keep": "Оставить",
   "inst.prog.register.over": "На {n} ECTS больше лимита: убери что-нибудь",
   "inst.prog.window.s.window": "Запись открывается {opens} и закрывается {closes}.",
-  "inst.prog.window.s.overbook": "Сверх мест — не больше {n}.",
+  "inst.prog.window.s.overbook": "Сверх мест — не больше {pct}.",
   "inst.prog.window.ex.clear": "Общее правило",
   "inst.prog.window.ex.clearedToast": "{where}: снова действует общее правило.",
   "inst.prog.window.ex.add": "Добавить исключение",

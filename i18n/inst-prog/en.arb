@@ -968,9 +968,9 @@
   "@inst.prog.window.s.window": {
     "description": "Rules as sentences: one sentence with two date fields in place of {opens} and {closes} (order the words as the language needs)"
   },
-  "inst.prog.window.s.overbook": "It takes at most {n} more than its places.",
+  "inst.prog.window.s.overbook": "It takes at most {pct} more than its places.",
   "@inst.prog.window.s.overbook": {
-    "description": "Sentence view of the window: the overbooking limit; {n} is the percentage field with its percent sign"
+    "description": "Sentence view of the window: the overbooking limit; {pct} is the percentage field with its percent sign"
   },
   "inst.prog.window.ex.clear": "Use the general rule",
   "@inst.prog.window.ex.clear": {

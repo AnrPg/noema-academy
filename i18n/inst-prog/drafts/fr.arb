@@ -242,7 +242,7 @@
   "inst.prog.register.keep": "Le garder",
   "inst.prog.register.over": "{n} ECTS de trop : retire-en",
   "inst.prog.window.s.window": "L’inscription ouvre le {opens} et ferme le {closes}.",
-  "inst.prog.window.s.overbook": "Elle prend au plus {n} de plus que ses places.",
+  "inst.prog.window.s.overbook": "Elle prend au plus {pct} de plus que ses places.",
   "inst.prog.window.ex.clear": "Règle générale",
   "inst.prog.window.ex.clearedToast": "{where} suit de nouveau la règle générale.",
   "inst.prog.window.ex.add": "Ajouter une exception",
