@@ -28,6 +28,7 @@ EXPLAINED = {
     ('platform_settings', 'set_by'): 'a platform operator (the database owner), never a member',
     ('pedagogy_corrections', 'decided_by'): 'the import that carries the decision, run by a platform operator (a service), never a member',
     ('lrs_statements', 'object_id'): 'the id of an assignment, a lesson or a grade entry, never a person; the row goes with its learner (docs/adr/097)',
+    ('child_sign_in_clients', 'person_id'): 'a client\'s count on a card: deleted with the card (the foreign key\'s cascade), which the erasure deletes (phase-4 review S1-19)',
 }
 fails = 0
 def ok(c, m):
@@ -112,6 +113,7 @@ NOT_EXPORTED = {
     'sso_connections': "configured as staff (a school's sign-in, docs/adr/079)",
     'scim_tokens': "issued as staff",
     'class_sign_ins': "a class's page, made as staff",
+    'child_sign_in_clients': "a client's count of wrong tries for ten minutes, under a hash of its address; it goes with the card (S1-19)",
     'roster_sources': "connected as staff",
     'roster_runs': "imports run as staff; what they say about the person is in the external_ids part",
     'roster_changes': "an import's plan, made as staff; what it says about the person is in the external_ids part",

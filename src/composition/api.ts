@@ -1057,7 +1057,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     .map(s => s.trim())
     .filter(Boolean);
   const bodyLimits = bodyLimitsOf(env);
-  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget });
+  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget, clientOf });
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits, bodyBudget });
   /**
    * a transport beside HTTP and MCP (S1-10): a server span continuing the caller's trace, the duration as a metric, a log

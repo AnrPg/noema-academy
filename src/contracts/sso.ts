@@ -176,6 +176,13 @@ export const CHILD_LIMITS = Object.freeze({
   classFailures: 30,
   classWindowMs: 10 * 60_000,
   classPauseMs: 10 * 60_000,
+  /**
+   * One client's own budget within classWindowMs (phase-4 review S1-19; the client: the address its tries come from):
+   * wrong codes on one card, and wrong tries on a class's page. Past it that client alone waits classPauseMs, so one
+   * client never reaches a card's lock (failuresBeforeLock) or the class's pause (classFailures).
+   */
+  clientCardFailures: 4,
+  clientFailures: 29,
   /** the children one call issues cards to */
   maxChildren: 60,
   maxCardName: 40,
@@ -243,6 +250,17 @@ export function afterClassFailure(c: Pick<ClassSignIn, 'failures' | 'windowStart
   };
 }
 
+/** A wrong try of one client (CHILD_LIMITS clientCardFailures, clientFailures): its window's count, and until when it waits. */
+export function afterClientFailure(
+  c: { readonly failures: number; readonly windowStart: number } | undefined,
+  budget: number,
+  now: number,
+): { failures: number; windowStart: number; pausedUntil: number | null } {
+  const fresh = !c || now - c.windowStart >= CHILD_LIMITS.classWindowMs;
+  const failures = (fresh ? 0 : c.failures) + 1;
+  return { failures, windowStart: fresh ? now : c.windowStart, pausedUntil: failures >= budget ? now + CHILD_LIMITS.classPauseMs : null };
+}
+
 /** The refusals by a rule of SSO or children's sign-in (error params.rule; words: i18n/inst-sso, inst.sso.problem.<rule>). */
 export const SSO_RULES = [
   'domain_public',
@@ -267,6 +285,8 @@ export type SsoRule = (typeof SSO_RULES)[number];
 
 /** A card's reference on its class's page (not the person's id): the first 16 hex digits of SHA-256("<person>:<version>"). */
 export const cardRef = (personId: string, version: number): string => sha256Hex(`${personId}:${String(version)}`).slice(0, 16);
+/** The key a child's sign-in counts one client's wrong tries by: a hash of its address, never the address (S1-19). */
+export const signInClientKey = (address: string): string => sha256Hex(`child-sign-in:${address}`).slice(0, 32);
 
 /** Where a QR card leads: the app's children's sign-in with the class's code and the card's secret. */
 export const childSignInPath = (code: string, qrSecret: string): string =>

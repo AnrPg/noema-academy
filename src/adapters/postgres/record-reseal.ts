@@ -77,9 +77,7 @@ export const SEALED_COLUMNS: readonly SealedColumn[] = Object.freeze([
 const where = (c: SealedColumn): string => `inst.${c.table}`;
 
 /** How many values each key id seals, by `table.column` and in all. */
-export async function sealedKeyCounts(
-  sql: SqlClient,
-): Promise<{
+export async function sealedKeyCounts(sql: SqlClient): Promise<{
   readonly total: Readonly<Record<string, number>>;
   readonly byColumn: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }> {

@@ -84,6 +84,24 @@ create table if not exists inst.child_credentials (
   foreign key (tenant_id, class_id) references inst.class_spaces (tenant_id, id) on delete cascade
 );
 
+-- one client's own wrong tries on a class's page (person_id null) and on one card (phase-4 review S1-19): `client` is a
+-- hash of the address the tries come from. Past its budget (CHILD_LIMITS clientFailures, clientCardFailures) that client
+-- alone waits, and its tries stop counting on the card and the page, so no single client locks a card or pauses a class.
+-- Only inst.child_sign_in and inst.child_sign_in_unlock touch it; the retention sweep drops a row once its window and
+-- its pause are over (sign_in_clients), the card's and the class's go with them
+create table if not exists inst.child_sign_in_clients (
+  tenant_id    text not null,
+  class_id     text not null,
+  client       text not null check (client ~ '^[0-9a-f]{32}$'),
+  person_id    text,
+  failures     integer not null default 0 check (failures >= 0),
+  window_start bigint not null,
+  paused_until bigint,
+  unique nulls not distinct (tenant_id, class_id, client, person_id),
+  foreign key (tenant_id, class_id) references inst.class_sign_ins (tenant_id, class_id) on delete cascade,
+  foreign key (tenant_id, class_id, person_id) references inst.child_credentials (tenant_id, class_id, person_id) on delete cascade
+);
+
 -- ── roster sources, runs, changes and the ExternalIdMap ─────────────────────────────────────────────────────────────
 create table if not exists inst.roster_sources (
   id             text primary key check (id ~ '^rsrc_[A-Za-z0-9_-]{6,64}$'),
@@ -349,37 +367,75 @@ $$;
 -- codes in a row, then 15 minutes doubling to a day) and the class's pause (30 wrong tries in 10 minutes pause the page
 -- for 10) in one statement; the numbers are CHILD_LIMITS of src/contracts/sso.ts. Answers {status, …}: ok | wrong |
 -- locked | paused | not_found.
-create or replace function inst.child_sign_in(p_code text, p_card text, p_pictures smallint[], p_qr text, p_now bigint)
+-- p_client is the hash of the address the try comes from (phase-4 review S1-19): within 10 minutes it may make 4 wrong
+-- codes on one card and 29 wrong tries on the page; then that client alone waits 10 minutes (the card answers locked to
+-- it, the page paused), so the tries of one client never reach a card's lock (5) or the class's pause (30)
+create or replace function inst.child_sign_in(p_code text, p_card text, p_pictures smallint[], p_qr text, p_client text,
+                                              p_now bigint)
   returns jsonb
   language plpgsql volatile security definer set search_path = inst, pg_temp as $$
 declare
   p inst.class_sign_ins;
   x inst.child_credentials;
+  c inst.child_sign_in_clients;
+  cc inst.child_sign_in_clients;
   n integer;
   v_lock bigint;
 begin
   select * into p from inst.class_sign_ins where code = p_code for update;
   if not found or not inst.sso_on(p.tenant_id) then return jsonb_build_object('status', 'not_found'); end if;
   if p.paused_until > p_now then return jsonb_build_object('status', 'paused', 'pausedUntil', p.paused_until); end if;
-  select c.* into x from inst.child_credentials c
-    join inst.memberships m on m.tenant_id = c.tenant_id and m.person_id = c.person_id and m.status = 'active'
-   where c.tenant_id = p.tenant_id and c.class_id = p.class_id and c.status = 'active'
-     and ((p_qr is not null and c.qr_secret = p_qr) or (p_qr is null and inst.card_ref(c.person_id, c.version) = p_card))
-   for update of c;
-  if found and p_qr is null and x.locked_until > p_now then
-    return jsonb_build_object('status', 'locked', 'lockedUntil', x.locked_until);
+  -- the class's row is locked: the client's rows of this class change one try at a time
+  select * into c from inst.child_sign_in_clients
+   where tenant_id = p.tenant_id and class_id = p.class_id and client = p_client and person_id is null;
+  if c.paused_until > p_now then return jsonb_build_object('status', 'paused', 'pausedUntil', c.paused_until); end if;
+  select k.* into x from inst.child_credentials k
+    join inst.memberships m on m.tenant_id = k.tenant_id and m.person_id = k.person_id and m.status = 'active'
+   where k.tenant_id = p.tenant_id and k.class_id = p.class_id and k.status = 'active'
+     and ((p_qr is not null and k.qr_secret = p_qr) or (p_qr is null and inst.card_ref(k.person_id, k.version) = p_card))
+   for update of k;
+  if found and p_qr is null then
+    if x.locked_until > p_now then return jsonb_build_object('status', 'locked', 'lockedUntil', x.locked_until); end if;
+    select * into cc from inst.child_sign_in_clients
+     where tenant_id = p.tenant_id and class_id = p.class_id and client = p_client and person_id = x.person_id;
+    if cc.paused_until > p_now then return jsonb_build_object('status', 'locked', 'lockedUntil', cc.paused_until); end if;
   end if;
-  if found and (p_qr is not null or x.pictures = p_pictures) then
+  if x.person_id is not null and (p_qr is not null or x.pictures = p_pictures) then
     update inst.child_credentials set failures = 0, locked_until = null, last_sign_in_at = p_now
      where tenant_id = x.tenant_id and class_id = x.class_id and person_id = x.person_id;
+    delete from inst.child_sign_in_clients
+     where tenant_id = x.tenant_id and class_id = x.class_id and client = p_client and person_id = x.person_id;
     return jsonb_build_object('status', 'ok', 'tenantId', x.tenant_id, 'classId', x.class_id, 'personId', x.person_id);
   end if;
   v_lock := null;
-  if found then
+  if x.person_id is not null then
     n := x.failures + 1;
     if n >= 5 then v_lock := p_now + least(86400000::bigint, (900000 * power(2, n - 5))::bigint); end if;
     update inst.child_credentials set failures = n, locked_until = v_lock
      where tenant_id = x.tenant_id and class_id = x.class_id and person_id = x.person_id;
+    -- the client's own count on this card
+    if cc.window_start is null then
+      insert into inst.child_sign_in_clients (tenant_id, class_id, client, person_id, failures, window_start)
+      values (p.tenant_id, p.class_id, p_client, x.person_id, 1, p_now);
+    else
+      n := case when p_now - cc.window_start >= 600000 then 1 else cc.failures + 1 end;
+      update inst.child_sign_in_clients
+         set failures = n, window_start = case when n = 1 then p_now else window_start end,
+             paused_until = case when n >= 4 then p_now + 600000 end
+       where tenant_id = p.tenant_id and class_id = p.class_id and client = p_client and person_id = x.person_id;
+      if n >= 4 then v_lock := greatest(coalesce(v_lock, 0), p_now + 600000); end if;
+    end if;
+  end if;
+  -- the client's own count on the page
+  if c.window_start is null then
+    insert into inst.child_sign_in_clients (tenant_id, class_id, client, person_id, failures, window_start)
+    values (p.tenant_id, p.class_id, p_client, null, 1, p_now);
+  else
+    n := case when p_now - c.window_start >= 600000 then 1 else c.failures + 1 end;
+    update inst.child_sign_in_clients
+       set failures = n, window_start = case when n = 1 then p_now else window_start end,
+           paused_until = case when n >= 29 then p_now + 600000 end
+     where tenant_id = p.tenant_id and class_id = p.class_id and client = p_client and person_id is null;
   end if;
   if p_now - p.window_start >= 600000 then
     update inst.class_sign_ins set failures = 1, window_start = p_now, paused_until = null
@@ -390,6 +446,25 @@ begin
      where tenant_id = p.tenant_id and class_id = p.class_id;
   end if;
   return jsonb_build_object('status', 'wrong', 'lockedUntil', v_lock);
+end $$;
+
+-- a teacher of the class or a manager lets the children in again in one action (phase-4 review S1-19): the card's
+-- wrong codes and lock are cleared, so is every client's count on that card, and the class's page resumes for every
+-- client. False: the class has no such active card
+create or replace function inst.child_sign_in_unlock(p_tenant text, p_class text, p_person text, p_now bigint) returns boolean
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+begin
+  if not (inst.person_in_class(p_tenant, p_class, true) or inst.person_holds(p_tenant, array['owner', 'admin'])) then
+    raise exception 'a teacher of the class or a manager' using errcode = '42501';
+  end if;
+  update inst.child_credentials set failures = 0, locked_until = null
+   where tenant_id = p_tenant and class_id = p_class and person_id = p_person and status = 'active';
+  if not found then return false; end if;
+  delete from inst.child_sign_in_clients
+   where tenant_id = p_tenant and class_id = p_class and (person_id = p_person or person_id is null);
+  update inst.class_sign_ins set failures = 0, window_start = p_now, paused_until = null
+   where tenant_id = p_tenant and class_id = p_class;
+  return true;
 end $$;
 
 -- the worker: the active sources whose next sync is due, and the manager whose rights it uses (never in a person's
@@ -444,14 +519,15 @@ create or replace function inst.roster_card_names(p_tenant text, p_class text)
 $$;
 
 revoke all on function inst.sso_on(text), inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
-  inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint),
-  inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer) from public;
+  inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, text, bigint),
+  inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_due(bigint, integer), inst.roster_failed(text, text, bigint, text, integer) from public;
 
 alter table inst.sso_connections enable row level security;
 alter table inst.sso_domains enable row level security;
 alter table inst.scim_tokens enable row level security;
 alter table inst.class_sign_ins enable row level security;
 alter table inst.child_credentials enable row level security;
+alter table inst.child_sign_in_clients enable row level security;
 alter table inst.roster_sources enable row level security;
 alter table inst.roster_runs enable row level security;
 alter table inst.roster_changes enable row level security;
@@ -464,7 +540,7 @@ do $$ begin
     execute 'grant select, insert on inst.class_sign_ins to noema_app';
     execute 'grant insert, update on inst.enrolments to noema_app';
     execute 'revoke delete, truncate on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.class_sign_ins, inst.roster_sources, inst.roster_runs, inst.external_ids from noema_app';
-    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint), inst.roster_suppress(text, text, bigint), inst.roster_readmit(text, text, text) to noema_app';
+    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, text, bigint), inst.child_sign_in_unlock(text, text, text, bigint), inst.roster_suppress(text, text, bigint), inst.roster_readmit(text, text, text) to noema_app';
   end if;
 end $$;
 

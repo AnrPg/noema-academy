@@ -118,8 +118,8 @@ const ok = (cond, what) => {
       : { principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` };
   const commands = new Set(defaultRegistry().list().filter(d => d.kind === 'command').map(d => d.name));
   const emitted = new Map();
-  const run = async (op, input, asker) => {
-    const r = await bus.call(op, input, who(asker));
+  const run = async (op, input, asker, client) => {
+    const r = await bus.call(op, input, client === undefined ? who(asker) : { ...who(asker), client });
     if (r.ok && commands.has(op) && r.value.receipt.events.length) emitted.set(op, (emitted.get(op) ?? 0) + r.value.receipt.events.length);
     return r;
   };
@@ -452,30 +452,48 @@ const ok = (cond, what) => {
   ok(page && page.classTitle === '2B maths' && page.cards.length === 2 && !JSON.stringify(page).includes(lena), 'the class’s page shows names on cards, never ids');
   const ref = page.cards.find(c => c.cardName === 'Lena K.').card;
   const wrong = PICTURES.filter(p => !lc.pictures.includes(p)).slice(0, 4);
-  for (let i = 0; i < 4; i++) await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: wrong }, 'anonymous');
-  const fifth = await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: wrong }, 'anonymous');
-  ok(why(fifth) === 'wrong_code' && fifth.error.params.lockedUntil, 'the fifth wrong code locks the card');
-  ok(why(await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: lc.pictures }, 'anonymous')) === 'locked', 'locked: even the right code waits');
-  now += 16 * 60_000;
-  const inn = await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: lc.pictures }, 'anonymous');
-  ok(code(inn) === 'ok' && data(inn).accessToken && auth.sessions.at(-1).personId === lena, 'after the lock, the right code signs Lena in (ChildSignedIn)');
+  // each client's tries are counted on their own too (S1-19): one address stops short of the card's lock
+  const kid = (input, client = '10.0.0.1') => run('iam.child_sign_in', { code: cards.code, ...input }, 'anonymous', client);
+  for (let i = 0; i < 3; i++) await kid({ card: ref, pictures: wrong }, '203.0.113.9');
+  const fourth = await kid({ card: ref, pictures: wrong }, '203.0.113.9');
+  ok(why(fourth) === 'wrong_code' && fourth.error.params.lockedUntil, 'S1-19: one address’s fourth wrong code makes that address wait');
+  ok(why(await kid({ card: ref, pictures: lc.pictures }, '203.0.113.9')) === 'locked', 'S1-19: … even with the right code');
+  ok(!data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).cards.find(c => c.card === ref).locked, 'S1-19: … while the card itself is not locked');
+  const fifth = await kid({ card: ref, pictures: wrong });
+  ok(why(fifth) === 'wrong_code' && fifth.error.params.lockedUntil, 'the fifth wrong code in a row, from another address, locks the card');
+  ok(why(await kid({ card: ref, pictures: lc.pictures })) === 'locked', 'locked: even the right code waits');
+  const unlocked = data(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'unlock' }, eleni));
+  ok(unlocked && unlocked.version === 1 && !unlocked.locked, 'S1-19: the teacher unlocks the card in one action, its codes kept (ChildCredentialReset)');
+  ok(why(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'unlock' }, 't')) !== 'ok', 'S1-19: a teacher of another class unlocks nothing');
+  const inn = await kid({ card: ref, pictures: lc.pictures }, '203.0.113.9');
+  ok(code(inn) === 'ok' && data(inn).accessToken && auth.sessions.at(-1).personId === lena, 'unlocked, the right code signs Lena in, from either address (ChildSignedIn)');
   const qr = new URL(lc.qrPath, 'https://x.test').hash.split('t=')[1];
-  ok(code(await run('iam.child_sign_in', { code: cards.code, qr }, 'anonymous')) === 'ok', 'her QR card signs her in');
+  ok(code(await kid({ qr })) === 'ok', 'her QR card signs her in');
   const reset = data(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'qr' }, eleni));
   ok(reset && reset.version === 2, 'a lost card is rotated (ChildCredentialReset)');
-  ok(why(await run('iam.child_sign_in', { code: cards.code, qr }, 'anonymous')) !== 'ok', 'the old QR card no longer signs in');
+  ok(why(await kid({ qr })) !== 'ok', 'the old QR card no longer signs in');
   const ref2 = data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).cards.find(c => c.cardName === 'Lena K.').card;
-  ok(ref2 !== ref && code(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'ok', 'the pictures kept still sign in on the new card');
+  ok(ref2 !== ref && code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'the pictures kept still sign in on the new card');
   const nikos = acct('nikos@school.example.org');
-  let paused = null;
-  for (let i = 0; i < 40 && !paused; i++) {
-    const r = await run('iam.child_sign_in', { code: cards.code, ...(i % 2 ? { qr: 'A'.repeat(22) } : { card: 'f'.repeat(16), pictures: wrong }) }, 'anonymous');
-    if (why(r) === 'paused') paused = r;
-  }
-  ok(paused && data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'many wrong tries pause the class’s page');
-  ok(why(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'paused', 'paused: even the right code waits');
+  const flood = async client => {
+    for (let i = 0; i < 40; i++) {
+      const r = await kid(i % 2 ? { qr: 'A'.repeat(22) } : { card: 'f'.repeat(16), pictures: wrong }, client);
+      if (why(r) === 'paused') return r;
+    }
+    return null;
+  };
+  now += 11 * 60_000; // a fresh window for the page
+  ok((await flood('198.51.100.7')) && !data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'S1-19: one address’s many wrong tries make that address wait, not the class');
+  ok(code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'S1-19: … the others still sign in');
+  ok((await flood('198.51.100.8')) && data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'many addresses’ wrong tries pause the class’s page');
+  ok(why(await kid({ card: ref2, pictures: lc.pictures })) === 'paused', 'paused: even the right code waits');
   now += 11 * 60_000;
-  ok(code(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'ok', 'ten minutes later the page is open again');
+  ok(code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'ten minutes later the page is open again');
+  await flood('198.51.100.9');
+  await flood('198.51.100.10');
+  ok(why(await kid({ card: ref2, pictures: lc.pictures })) === 'paused', 'S1-19: paused again');
+  ok(code(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'unlock' }, eleni)) === 'ok', 'S1-19: the teacher resumes the page');
+  ok(code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'S1-19: … and the children sign in at once');
   ok(nikos, 'Nikos has an account');
 
   /* 9 · the switch `sso` */

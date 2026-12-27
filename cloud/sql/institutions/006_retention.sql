@@ -1242,6 +1242,14 @@ begin
        limit $2)' using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('ended_cards', n);
   end if;
+  -- one client's count of wrong tries on a child's sign-in (045, phase-4 review S1-19), once its window and its pause are over
+  if to_regclass('inst.child_sign_in_clients') is not null then
+    execute 'delete from inst.child_sign_in_clients d where d.ctid in (
+      select x.ctid from inst.child_sign_in_clients x
+       where greatest(x.window_start + 600000, coalesce(x.paused_until, 0)) < $1
+       limit $2)' using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('sign_in_clients', n);
+  end if;
   return out;
 end $$;
 revoke all on function inst.retention_sweep(bigint, integer) from public;

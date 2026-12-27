@@ -75,6 +75,15 @@ again: a school exports its roster every night, and the same file must change no
 - **Rate limits:** five wrong codes in a row lock a card for 15 minutes, doubling each time up to a day; thirty wrong
   tries on a class's page within ten minutes pause the page for ten minutes. The check, the lock and the pause are one
   statement of the database (`inst.child_sign_in`), so no race lets a guess through.
+- **Per client (phase-4 review S1-19):** each client's wrong tries are counted on their own as well, by a hash of the
+  address they come from (`inst.child_sign_in_clients`, behind the trusted proxies of `NOEMA_PROXY_HOPS`). Within ten
+  minutes one client may make four wrong codes on one card and 29 wrong tries on the page; then that client alone waits
+  ten minutes, so one client never locks a card or pauses the class, and a classroom's other devices are not held by
+  another address's guesses. Many addresses together still reach the card's lock and the page's pause: a teacher of the
+  class or a manager lifts them in one action, `iam.reset_child_credential` with `what: unlock` (the same codes, the
+  version unchanged, every client's count on the card cleared, the class's page resumed; `inst.child_sign_in_unlock`).
+  A rotation does the same. A client's counts are swept once their window and wait are over (`sign_in_clients`). We do
+  not require the QR card from outside a school's network: the server does not know a school's addresses.
 - A sign-in that passes is answered with a **Supabase Auth session** for the child, made with the admin API (a one-time
   link redeemed at once): the session GoTrue itself issues and refreshes. A child without an address has an account
   under `<hash>@no-mail.noema.invalid` (a reserved name that receives no mail).

@@ -258,6 +258,9 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   ended.
   Since phase-4 review S1-06, a person whose data is erased or whose membership a manager ended leaves in each source only
   the SHA-256 of their external id, kept so that no import brings them back by itself, until a manager readmits them.
+  Since phase-4 review S1-19, a child's sign-in also keeps, per class and per card, a count of each client's wrong tries
+  under a hash of the client's address (never the address), deleted once its ten-minute window and wait are over, when a
+  teacher unlocks the card, or with the card.
 
 ### P23 · A class's schedule: the dated syllabus, releases and the timetable
 

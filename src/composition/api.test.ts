@@ -19,6 +19,7 @@ import { RECORDS_COLLECTION } from '../adapters/local/decision-records.ts';
 import { makeEvent, type EventDraft, type LearningEvent } from '../features/study/domain/events/index.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
 import { createApi, otlpHeaders, PERSON_SCOPES } from './api.ts';
+import { CLIENT_PEER_HEADER } from '../interfaces/client-address.ts';
 import { drainMs, nodeHandler, UNREAD_GRACE } from './api-node.ts';
 import { BULK_BODY_OPERATIONS, bodyLimit, bodyLimitsOf, carriesBulk, DEFAULT_BODY_LIMITS } from '../interfaces/body.ts';
 import type { OperationDescriptor } from '../contracts/operations/descriptor.ts';
@@ -303,6 +304,32 @@ test('HTTP: a deprecated operation carries Deprecation, Sunset and its successor
   assert.equal(r.headers.get('deprecation'), `@${String(Date.UTC(2026, 11, 1) / 1000)}`);
   assert.equal(r.headers.get('sunset'), 'Tue, 01 Jun 2027 00:00:00 GMT');
   assert.equal(r.headers.get('link'), '</v1/ops/search>; rel="successor-version"');
+});
+
+test('HTTP: a handler is told the address the call came from (phase-4 review S1-19), never through its input', async () => {
+  const base = defaultRegistry();
+  const probe = query({
+    name: 'ops.probe_client',
+    context: 'C22',
+    summary: 'The caller.',
+    audiences: ['learner'],
+    scope: 'ops:read',
+    input: { type: 'object', properties: {} },
+    output: { type: 'object', properties: {} },
+    examples: [{ title: 'x', audience: 'learner', input: {} }],
+    runs: 'server',
+  });
+  const registry = createOperationRegistry();
+  for (const d of [...base.list(), probe]) assert.ok(registry.register(d).ok, d.name);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  const seen: (string | undefined)[] = [];
+  bus.handle('ops.probe_client', (_input, ctx) => {
+    seen.push(ctx.client);
+    return Promise.resolve(ok({ data: {} }));
+  });
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer: memoryTracer(() => NOW) });
+  assert.equal((await a.fetch(get('/v1/ops/probe-client', {}, { [CLIENT_PEER_HEADER]: '203.0.113.5' }))).status, 200);
+  assert.deepEqual(seen, ['203.0.113.5']);
 });
 
 test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, calls, errors', async () => {

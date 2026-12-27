@@ -4837,7 +4837,7 @@
         ],
         "x-noema-risk": {
           "aiActHighRisk": true,
-          "humanOversight": "review"
+          "humanOversight": "none"
         },
         "security": [
           {
@@ -36021,7 +36021,13 @@
                                   "tutor_ledger",
                                   "oral_checks",
                                   "wellbeing_alerts",
-                                  "lrs_statements"
+                                  "lrs_statements",
+                                  "applications",
+                                  "roster_runs",
+                                  "messages",
+                                  "attendance",
+                                  "live_answers",
+                                  "office_bookings"
                                 ]
                               },
                               "days": {
@@ -37254,7 +37260,13 @@
                       "tutor_ledger",
                       "oral_checks",
                       "wellbeing_alerts",
-                      "lrs_statements"
+                      "lrs_statements",
+                      "applications",
+                      "roster_runs",
+                      "messages",
+                      "attendance",
+                      "live_answers",
+                      "office_bookings"
                     ]
                   },
                   "days": {
@@ -37308,7 +37320,13 @@
                             "tutor_ledger",
                             "oral_checks",
                             "wellbeing_alerts",
-                            "lrs_statements"
+                            "lrs_statements",
+                            "applications",
+                            "roster_runs",
+                            "messages",
+                            "attendance",
+                            "live_answers",
+                            "office_bookings"
                           ]
                         },
                         "days": {
@@ -86485,7 +86503,7 @@
     "/v1/iam/reset-child-credential": {
       "post": {
         "operationId": "iam.reset_child_credential",
-        "summary": "A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.",
+        "summary": "A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. Or `unlock`: the same codes, the card’s lock and every device’s count of wrong codes on it lifted, the version unchanged. Either way the class’s sign-in page resumes if it was paused. A teacher of the class or a manager.",
         "tags": [
           "iam"
         ],
@@ -86536,7 +86554,8 @@
                     "enum": [
                       "picture",
                       "qr",
-                      "both"
+                      "both",
+                      "unlock"
                     ]
                   }
                 },
@@ -88632,6 +88651,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -88646,6 +88669,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -88706,7 +88730,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -89749,6 +89774,10 @@
                                   "type": "integer",
                                   "minimum": 0
                                 },
+                                "held": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
                                 "unchanged": {
                                   "type": "integer",
                                   "minimum": 0
@@ -89763,6 +89792,7 @@
                                 "update",
                                 "remove",
                                 "restore",
+                                "held",
                                 "unchanged",
                                 "problems"
                               ],
@@ -89823,7 +89853,8 @@
                                       "add",
                                       "update",
                                       "remove",
-                                      "restore"
+                                      "restore",
+                                      "held"
                                     ]
                                   },
                                   "externalId": {
@@ -89941,6 +89972,10 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
+                                  "held": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
                                   "unchanged": {
                                     "type": "integer",
                                     "minimum": 0
@@ -89955,6 +89990,7 @@
                                   "update",
                                   "remove",
                                   "restore",
+                                  "held",
                                   "unchanged",
                                   "problems"
                                 ],
@@ -90015,7 +90051,8 @@
                                         "add",
                                         "update",
                                         "remove",
-                                        "restore"
+                                        "restore",
+                                        "held"
                                       ]
                                     },
                                     "externalId": {
@@ -91911,6 +91948,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -91925,6 +91966,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -91985,7 +92027,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -92621,6 +92664,10 @@
                                         "type": "integer",
                                         "minimum": 0
                                       },
+                                      "held": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
                                       "unchanged": {
                                         "type": "integer",
                                         "minimum": 0
@@ -92635,6 +92682,7 @@
                                       "update",
                                       "remove",
                                       "restore",
+                                      "held",
                                       "unchanged",
                                       "problems"
                                     ],
@@ -92695,7 +92743,8 @@
                                             "add",
                                             "update",
                                             "remove",
-                                            "restore"
+                                            "restore",
+                                            "held"
                                           ]
                                         },
                                         "externalId": {
@@ -92813,6 +92862,10 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
+                                        "held": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
                                         "unchanged": {
                                           "type": "integer",
                                           "minimum": 0
@@ -92827,6 +92880,7 @@
                                         "update",
                                         "remove",
                                         "restore",
+                                        "held",
                                         "unchanged",
                                         "problems"
                                       ],
@@ -92887,7 +92941,8 @@
                                               "add",
                                               "update",
                                               "remove",
-                                              "restore"
+                                              "restore",
+                                              "held"
                                             ]
                                           },
                                           "externalId": {
@@ -94663,6 +94718,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -94677,6 +94736,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -94737,7 +94797,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -94901,6 +94962,207 @@
           },
           "503": {
             "description": "dependency.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/integ/readmit-roster-person": {
+      "post": {
+        "operationId": "integ.readmit_roster_person",
+        "summary": "Readmit a person the school took out (their data erased, or their membership ended by hand), whom a source still lists: their add shows as held in the import report, never carried out by itself. Give the source and the external id the report shows; the next import, sync or SCIM push of that source adds them like anyone new. readmitted false: the source holds no one by that id. An owner or admin.",
+        "tags": [
+          "integ"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C20",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "RosterPersonReadmitted"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "integ:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "externalId": {
+                    "type": "string",
+                    "pattern": "^[^\\s\\u0000-\\u001f|]{1,200}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "sourceId",
+                  "externalId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "sourceId": {
+                          "type": "string",
+                          "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "readmitted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "sourceId",
+                        "readmitted"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -96021,6 +96283,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -96035,6 +96301,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -96095,7 +96362,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -96395,6 +96663,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -96409,6 +96681,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -96469,7 +96742,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {

@@ -133,6 +133,8 @@ export interface Invocation {
   readonly traceparent?: string;
   /** the learner's tool key (HTTP: Noema-Tool-Credential), only for the operations that take one (docs/adr/057) */
   readonly toolCredential?: ToolCredential;
+  /** the caller's address (HTTP: HttpOptions.clientOf), for the handlers that count a caller's failures (CallContext.client) */
+  readonly client?: string;
 }
 
 export interface Invoked {
@@ -181,6 +183,7 @@ export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
       correlationId,
       ...(c.idempotencyKey ? { idempotencyKey: c.idempotencyKey } : {}),
       ...(c.toolCredential ? { toolCredential: c.toolCredential } : {}),
+      ...(c.client !== undefined ? { client: c.client } : {}),
     };
     try {
       const call = () => d.bus.call(c.op.name, c.input, ctx);

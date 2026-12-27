@@ -73,6 +73,7 @@ import { calendarFor, copyCalendarTables, emptyCalendarTables, type CalendarTabl
 import { copyRosterTables, emptyRosterTables, memoryRosterDueOver, rosterFor, suppressPerson, type RosterTables } from './roster.ts';
 import type { RosterDue } from '../../ports/roster.ts';
 import { ROSTER_LIMITS } from '../../contracts/roster.ts';
+import { CHILD_LIMITS } from '../../contracts/sso.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
@@ -1633,6 +1634,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // sign-in and rosters (045_sso_roster.sql): the person's cards, the map's entries and the planned changes about them
         // go, open previews are discarded; what they made stays, anonymised (every count reported, zeros too, as 006)
         [db.t.childCredentials, erased['child_credentials']] = count(db.t.childCredentials, x => x.tenantId === t && x.personId === who);
+        // the clients' counts on their cards go with the cards (the foreign key's cascade of inst.child_sign_in_clients)
+        for (const [k, c] of db.t.signInClients) if (c.tenantId === t && c.personId === who) db.t.signInClients.delete(k);
         const theirIds = new Set(
           [...db.t.externalIds.values()].filter(x => x.tenantId === t && x.kind === 'person' && x.personId === who).map(x => x.externalId),
         );
@@ -2379,6 +2382,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         const m = db.t.members.get(key(x.tenantId, x.personId));
         return !m || (m.status === 'ended' && m.updatedAt < now - 30 * DAY_MS);
       });
+      // one client's count of wrong tries on a child's sign-in once its window and its pause are over (S1-19); a card's
+      // counts go with the card (the foreign key's cascade)
+      const cards = new Set(db.t.childCredentials.map(x => `${x.tenantId}|${x.classId}|${x.personId}`));
+      dropFrom(db.t.signInClients, c => c.personId !== null && !cards.has(`${c.tenantId}|${c.classId}|${c.personId}`));
+      out['sign_in_clients'] = dropFrom(
+        db.t.signInClients,
+        c => Math.max(c.windowStart + CHILD_LIMITS.classWindowMs, c.pausedUntil ?? 0) < now,
+      );
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]
