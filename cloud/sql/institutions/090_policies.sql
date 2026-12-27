@@ -2058,7 +2058,7 @@ begin
     execute 'grant noema_app to noema_worker';
     for f in
       select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lti_score_claim', 'lti_score_finish', 'lti_roster_due', 'cred_sweep_claim', 'cred_sweep_micros', 'lrs_enqueue', 'lrs_claim', 'lrs_finish'])
+       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lti_score_claim', 'lti_score_finish', 'lti_score_release', 'lti_roster_due', 'cred_sweep_claim', 'cred_sweep_micros', 'lrs_enqueue', 'lrs_claim', 'lrs_finish'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);

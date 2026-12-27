@@ -131,11 +131,17 @@ export interface ScoreOutcome {
 export interface LtiScoreQueue {
   /**
    * Claim up to `limit` scores that are due (pending and due, or claimed by a stopped worker 10 minutes ago), of active
-   * platforms of tenants whose switch `lti` is on, oldest first; each try's number goes up by one.
+   * platforms of tenants whose switch `lti` is on, oldest first, at most `perPlatform` of one platform (S1-12: one
+   * platform's backlog does not fill a run); each try's number goes up by one.
    */
-  claim(now: number, limit: number): Promise<readonly ScoreWork[]>;
+  claim(now: number, limit: number, perPlatform: number): Promise<readonly ScoreWork[]>;
   /** What became of a claimed try; false when the claim is no longer this try's. */
   finish(id: string, attempt: number, o: ScoreOutcome): Promise<boolean>;
+  /**
+   * Put a claimed score back untried (its platform stopped answering in this run, S1-12): pending, due at `retryAt`, the
+   * try not counted; false when the claim is no longer this try's.
+   */
+  release(id: string, attempt: number, at: number, retryAt: number): Promise<boolean>;
 }
 
 /** A public key of the tool, as a JWK (RFC 7517). */

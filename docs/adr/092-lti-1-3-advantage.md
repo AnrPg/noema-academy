@@ -143,6 +143,12 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   (`inst.lti_score_finish`): sent; pending again after 1, 5, 15, 60 minutes, 3, 6, 12 hours when the platform does not
   answer (5xx, 408, 429, no answer), failed for good after 8 tries or at once when it refuses (another 4xx), with the
   HTTP status kept. A score is the grade's fraction × the line item's maximum.
+- One slow platform holds up no other (phase-5 review S1-12): a run claims at most 10 scores of one platform
+  (`LTI_LIMITS.scoresPerPlatform`; a score takes up to four calls of 15 s, so a platform's share ends well inside the
+  10 minutes after which a claim is taken again, and a platform's backlog does not fill the run), sends each platform's
+  share apart (2 at a time, 8 platforms at a time), and a platform that does not answer opens its breaker for the run:
+  its scores not tried yet go back untried (`inst.lti_score_release`: pending again a minute later, the try not
+  counted, so a stalled platform does not use up a score's 8 tries).
 
 ### Storage and rules
 

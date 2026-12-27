@@ -588,10 +588,10 @@ export function pgLtiRosterDue(db: SqlClient): LtiRosterDue {
 /** The worker's queue of scores (inst.lti_score_claim, inst.lti_score_finish). */
 export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
   return {
-    async claim(now, limit) {
+    async claim(now, limit, perPlatform) {
       const rows = await db.query<{
         w: { score: ScoreRow; platform: PlatformRow; line_item: LineRow; line_items_url: string | null };
-      }>('select w from inst.lti_score_claim($1, $2) as w', [now, limit]);
+      }>('select w from inst.lti_score_claim($1, $2, $3) as w', [now, limit, perPlatform]);
       return rows
         .map(row => json(row.w) as typeof row.w)
         .map(w => ({
@@ -612,6 +612,10 @@ export function pgLtiScoreQueue(db: SqlClient): LtiScoreQueue {
         o.error,
         o.lineItemUrl,
       ]);
+      return rows[0]?.ok === true;
+    },
+    async release(id, attempt, at, retryAt) {
+      const rows = await db.query<{ ok: boolean }>('select inst.lti_score_release($1, $2, $3, $4) as ok', [id, attempt, at, retryAt]);
       return rows[0]?.ok === true;
     },
   };

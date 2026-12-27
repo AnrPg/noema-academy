@@ -2936,6 +2936,7 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'office_remind',
   'lti_score_claim',
   'lti_score_finish',
+  'lti_score_release',
   // a linked course's class list that follows the platform (docs/adr/103)
   'lti_roster_due',
   // the automatic sweep of micro-credentials (docs/adr/104, phase-5 review S1-05)

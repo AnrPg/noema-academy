@@ -206,7 +206,7 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         ['cl_tclass1', 'https://lms.example/nrps2', 'https://lms.example/lineitems', true],
       );
       assert.equal(patched?.rosterLog.length, LTI_LIMITS.maxRosterLog);
-      assert.equal(patched?.rosterLog[0]?.at, T0 + 10 + LTI_LIMITS.maxRosterLog + 1, 'newest first');
+      assert.equal(patched.rosterLog[0]?.at, T0 + 10 + LTI_LIMITS.maxRosterLog + 1, 'newest first');
 
       // line items: a class's teachers make and change them
       await assert.rejects(run('u', tx => tx.lti.saveLineItem(line())));
@@ -247,7 +247,7 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       );
       const kept = await run('o', tx => tx.lti.launch(TN, 'll_launch001'));
       assert.equal(kept?.facts.role, 'learner', 'the facts never change');
-      assert.equal(kept?.classId, 'cl_tclass1');
+      assert.equal(kept.classId, 'cl_tclass1');
       // a day later, old launches go when a new one comes
       assert.equal(await run('o', tx => tx.lti.addLaunch(launch('ll_launch003', 'm'.repeat(22), { createdAt: T0 + 90_000_000 }))), true);
       assert.equal(await run('o', tx => tx.lti.launch(TN, 'll_launch001')), null);
@@ -285,12 +285,12 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       assert.equal((await run('l', tx => tx.lti.scores(TN, 'lli_essay001'))).length, 0, 'a learner reads none');
       if (!queueOf) return;
       const q = queueOf();
-      const due = await q.claim(T0 + 1, 10);
+      const due = await q.claim(T0 + 1, 10, 10);
       assert.deepEqual(
         due.map(w => [w.score.id, w.score.attempts, w.lineItemsUrl, w.platform.id]),
         [['lsc_score001', 1, 'https://lms.example/lineitems', 'lp_moodle01']],
       );
-      assert.equal((await q.claim(T0 + 2, 10)).length, 0, 'claimed once');
+      assert.equal((await q.claim(T0 + 2, 10, 10)).length, 0, 'claimed once');
       assert.equal(
         await q.finish('lsc_score001', 2, { status: 'sent', at: T0 + 3, retryAt: null, httpStatus: 200, error: null, lineItemUrl: null }),
         false,
@@ -311,11 +311,27 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
         (await run('t', tx => tx.lti.lineItem(TN, 'cl_tclass1', 'as_essay001')))?.lineItemUrl,
         'https://lms.example/lineitems/9',
       );
-      const again = await q.claim(T0 + 60_000, 10);
-      assert.deepEqual(again.map(w => [w.score.id, w.score.attempts]).sort(), [
-        ['lsc_score001', 2],
-        ['lsc_score002', 1],
-      ]);
+      // at most one of a platform per run (S1-12): the oldest due first
+      const one = await q.claim(T0 + 60_000, 10, 1);
+      assert.deepEqual(
+        one.map(w => [w.score.id, w.score.attempts]),
+        [['lsc_score002', 1]],
+      );
+      // put back untried (its platform stopped answering): due later, the try not counted; once
+      assert.equal(await q.release('lsc_score002', 2, T0 + 60_000, T0 + 120_000), false, 'not this try');
+      assert.equal(await q.release('lsc_score002', 1, T0 + 60_000, T0 + 120_000), true);
+      assert.equal(await q.release('lsc_score002', 1, T0 + 60_000, T0 + 120_000), false, 'once');
+      const back = (await run('t', tx => tx.lti.scores(TN, 'lli_essay001'))).find(s => s.id === 'lsc_score002');
+      assert.deepEqual([back?.status, back?.attempts, back?.nextAt], ['pending', 0, T0 + 120_000]);
+      const again = await q.claim(T0 + 60_000, 10, 10);
+      assert.deepEqual(
+        again.map(w => [w.score.id, w.score.attempts]),
+        [['lsc_score001', 2]],
+      );
+      assert.deepEqual(
+        (await q.claim(T0 + 120_000, 10, 10)).map(w => [w.score.id, w.score.attempts]),
+        [['lsc_score002', 1]],
+      );
       assert.equal(
         await q.finish('lsc_score001', 2, {
           status: 'sent',

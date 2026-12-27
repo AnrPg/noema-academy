@@ -229,7 +229,7 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       const key = k2(c.platformId, c.contextId);
       const was = db.t.ltiContexts.get(key);
       if (was) return was.tenantId === c.tenantId ? Promise.resolve(was) : refused('this course link');
-      if (!P.context.insert || !rowAllowed(P.context.insert, classRow(c), f)) return refused('this course link');
+      if (!rowAllowed(P.context.insert, classRow(c), f)) return refused('this course link');
       const kept: LtiContext = Object.freeze({
         ...c,
         agsScopes: Object.freeze([...c.agsScopes]),
@@ -374,7 +374,8 @@ export function memoryLtiRosterDue(db: Db): LtiRosterDue {
 /** The worker's queue of scores over the memory tenancy's tables (inst.lti_score_claim, inst.lti_score_finish). */
 export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
   return {
-    claim(now, limit) {
+    claim(now, limit, perPlatform) {
+      const per = new Map<string, number>();
       const due = [...db.t.ltiScores.values()]
         .filter(s => {
           const p = db.t.ltiPlatforms.get(s.platformId);
@@ -385,6 +386,11 @@ export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
           );
         })
         .sort((a, b) => a.nextAt - b.nextAt || a.id.localeCompare(b.id))
+        .filter(s => {
+          const n = (per.get(s.platformId) ?? 0) + 1;
+          per.set(s.platformId, n);
+          return n <= Math.max(0, perPlatform);
+        })
         .slice(0, Math.max(0, Math.min(limit, 500)));
       const out: ScoreWork[] = [];
       for (const s of due) {
@@ -416,6 +422,12 @@ export function memoryLtiScoreQueue(db: Db): LtiScoreQueue {
       const l = db.t.ltiLineItems.get(s.lineItemId);
       if (o.lineItemUrl && /^https:\/\//.test(o.lineItemUrl) && l && l.lineItemUrl === null)
         db.t.ltiLineItems.set(l.id, Object.freeze({ ...l, lineItemUrl: o.lineItemUrl, updatedAt: o.at }));
+      return Promise.resolve(true);
+    },
+    release(id, attempt, at, retryAt) {
+      const s = db.t.ltiScores.get(id);
+      if (!s || s.status !== 'sending' || s.attempts !== attempt) return Promise.resolve(false);
+      db.t.ltiScores.set(id, Object.freeze({ ...s, status: 'pending', attempts: s.attempts - 1, nextAt: retryAt, updatedAt: at }));
       return Promise.resolve(true);
     },
   };
