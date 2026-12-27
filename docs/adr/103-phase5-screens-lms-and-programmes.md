@@ -56,6 +56,8 @@
   - **A launch says** `firstTime` (the person's first time in the course's class: the welcome) and `presentation`
     (window or iframe). A deep-linked item may ask to open in a new tab (`newTab`): the content item carries the Deep
     Linking `window` property and `custom.noema_open=window`; otherwise the platform's `document_target` decides.
+    It also says what the platform shared at sign-in (`shared`: its name and e-mail claims, when sent), which the
+    welcome lists with the role (review 1 S2-12).
 - Migration `065_phase5_screens.sql` (provisional number, before 090): `inst.courses.components`,
   `inst.programmes.groups`, `inst.section_offerings`, `inst.lti_contexts.roster_sync` and `roster_log`,
   `inst.lti_roster_due` (a worker function, WORKER_FUNCTIONS).
@@ -86,13 +88,18 @@
   red when one needs a look; connecting one is four steps in the platform's own words (Moodle, Canvas, Blackboard,
   Brightspace or another LTI 1.3), any step at any time, the usual addresses filled from the issuer, the missing fields
   named at Save; a class's list compares then applies, follows the platform by itself with its log, or lists the
-  people with where each comes from; the gradebook marks each grade sent, waiting or refused beside the final grade,
-  with Send again.
+  people with where each comes from, with Sync now — in both, added here (they stay), left the platform (they leave at
+  the next sync: the dry run names them), on the platform not yet in Noema (review 1 S2-13); the gradebook marks each
+  grade in the cells of the work's column for the platform — sent, waiting, or refused with the platform's answer and
+  Send again for that learner (review 1 S2-05).
 - **`#/lti`** (src/composition/inst-door.ts): the launch hands over a session in the address; the page adopts it
   (`CloudServer.adoptSession`, a refresh-token grant), takes the tokens out of the address at once
   (`history.replaceState`), remembers the tenant and opens `#/inst/lms/launch`: the welcome the first time, a card to
   open Noema in a new tab when the teacher asked for a window and Noema runs in a frame, and a teacher's pick with a
-  preview before Add, which posts the signed answer to the platform's form.
+  preview before Add, which posts the signed answer to the platform's form. When Noema stands in its own tab (that
+  new tab, or a window the platform opened), the address it goes to carries the platform's return address (`?from=`,
+  https only; a new tab shares no storage with the platform's frame), and the tab keeps it for its session: one line
+  above each screen, "From Moodle · grades go back there · Back to Moodle" (the owner's C, review 1 S2-12).
 - **Programmes**: outline (the default), semester board and table; a course opens over the page (`noema-dialog`) with
   its facts, its sections and what it needs upstream and opens downstream, each node opening that course. The
   catalogue: a searchable list (default), a week of sections and by year and kind, with grouping (semester, kind,
