@@ -155,7 +155,8 @@ export class ProgRegistrations extends ProgScreen {
       class="ia-card ia-list pg-decline-form"
       @submit=${(e: Event) => {
         e.preventDefault();
-        const reason = String(new FormData(e.target as HTMLFormElement).get('reason') ?? '').trim();
+        const said = new FormData(e.target as HTMLFormElement).get('reason');
+        const reason = typeof said === 'string' ? said.trim() : '';
         if (!reason) {
           this.#cmd.fail('decide', this.p('regs.reasonNeeded'));
           return;

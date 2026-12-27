@@ -106,7 +106,9 @@ export class ProgCatalogue extends ProgScreen {
       if (has('offered') && !r.sections.length) return false;
       if (has('freeSeats') && r.free <= 0) return false;
       if (has('ready') && missingFor(cat, c).length) return false;
-      if (has('retired') ? c.status !== 'retired' : false) return false;
+      // a retired course shows with its filter, or when it is part of the learner's own record (review 1 S2-18)
+      if (has('retired') ? c.status !== 'retired' : c.status === 'retired' && (r.standing === 'open' || r.standing === 'waiting'))
+        return false;
       if (has('otherDept') && (!c.unitId || c.unitId === prog?.unitId)) return false;
       if (this.component) {
         const with_ = c.components.includes(this.component as Course['components'][number]);
@@ -292,7 +294,7 @@ export class ProgCatalogue extends ProgScreen {
     return html`${keys.map(
       k =>
         html`<section class="pg-group" data-group=${k}>
-          <h3>${k}</h3>
+          <h2>${k}</h2>
           ${each(rows.filter(r => this.#groupOf(cat, r) === k))}
         </section>`,
     )}`;
@@ -319,7 +321,7 @@ export class ProgCatalogue extends ProgScreen {
           .flatMap(s => s.slots.filter(x => x.weekday === d).map(x => ({ s, x })))
           .sort((a, b) => a.x.starts.localeCompare(b.x.starts));
         return html`<section class="pg-day" data-day=${d}>
-          <h3>${this.p('weekday.' + String(d))}</h3>
+          <h2>${this.p('weekday.' + String(d))}</h2>
           ${
             slots.length
               ? slots.map(({ s, x }) => {
@@ -351,7 +353,7 @@ export class ProgCatalogue extends ProgScreen {
       ${years.map(y => {
         const inYear = rows.filter(r => yearOf(r) === y);
         return html`<section class="pg-col" data-year=${y}>
-          <h3>${y ? this.p('year', { n: y }) : this.p('year.none')}</h3>
+          <h2>${y ? this.p('year', { n: y }) : this.p('year.none')}</h2>
           ${(['compulsory', 'elective', 'outside'] as const).map(k => {
             const items = inYear.filter(r => r.kind === k);
             return items.length
@@ -376,7 +378,7 @@ export class ProgCatalogue extends ProgScreen {
         const rows = this.#sorted(this.#filter(cat, prog, this.#rows(cat, prog)));
         return html`${this.views('prog.catalogue', [
             { key: 'list', label: this.p('view.list'), icon: 'search' },
-            { key: 'week', label: this.p('view.week'), icon: 'today' },
+            { key: 'week', label: this.p('view.week'), icon: 'calendar' },
             { key: 'years', label: this.p('view.years'), icon: 'cards' },
           ])}
           ${this.#bar(cat, prog)}

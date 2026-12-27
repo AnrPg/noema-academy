@@ -68,7 +68,10 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       );
       ok(/At least 10 ECTS from this group/.test(await text(page, pe)), 'the electives’ group with the credits it asks for');
       await fits(page, 'the programme, outline', 'prog-programme-outline');
+      const levels = async () => page.$$eval(`${pe} .pg-view :is(h2, h3, h4)`, l => [...new Set(l.map(h => h.tagName))].join());
+      ok((await levels()) === 'H2', 'the outline’s groups are h2 under the h1 (review 1 S2-18)');
       ok(await view(page, pe, 'board', '.pg-board [data-semester]'), 'the semester board');
+      ok((await levels()) === 'H2', 'the board’s columns are h2');
       await fits(page, 'the programme, semester board', 'prog-programme-board');
       ok(await view(page, pe, 'table', '.pg-table tr[data-course]'), 'the table');
       await fits(page, 'the programme, table', 'prog-programme-table');
@@ -102,7 +105,10 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const ce = 'noema-inst-prog-catalogue';
       ok(await go(page, '#/inst/prog/catalogue', `${ce} [data-course]`), 'the catalogue: a searchable list');
       const all = await count(page, `${ce} [data-course]`);
-      ok(all === 11, `every course listed (${all})`);
+      ok(
+        all === 10 && !(await page.$(`${ce} [data-course="CHEM100"]`)),
+        `every course listed but the retired one (${all}; review 1 S2-18)`,
+      );
       await page.fill(`${ce} #pg-q`, 'mat');
       ok(
         await until(page, s => document.querySelectorAll(s).length === 3, `${ce} [data-course]`),
@@ -122,7 +128,13 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(noProject > 0 && noProject < all, `courses without a project (${noProject})`);
       await page.selectOption(`${ce} #pg-comp`, '');
       await page.selectOption(`${ce} #pg-group`, 'dept');
-      ok((await count(page, `${ce} .pg-group`)) >= 3, 'grouped by department');
+      const depts = await page.$$eval(`${ce} .pg-group > h2`, l =>
+        l
+          .map(h => h.textContent.trim())
+          .sort()
+          .join(),
+      );
+      ok(depts === 'Mathematics,Physics', `grouped by department, by name (${depts}; Chemistry's one course is retired)`);
       await page.selectOption(`${ce} #pg-sort`, 'ects');
       await fits(page, 'the catalogue, list', 'prog-catalogue-list');
       ok(await view(page, ce, 'week', '.pg-week [data-day]'), 'a week of sections');

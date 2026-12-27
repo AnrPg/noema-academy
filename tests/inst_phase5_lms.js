@@ -335,6 +335,14 @@ const SHOTS = process.env.SHOTS || '';
       await page.click('noema-inst-lms-connect .lm-steps [data-step="paste"]');
       await wait(300);
       await noKeys(page, `${lang}: connect, paste`);
+      // review 1 S2-18: a field is named in the interface's language; in another than English, Canvas's own English name beside it
+      const label = await text(page, 'noema-inst-lms-connect label[for="lm-f-issuer"]');
+      const own = await page.$('noema-inst-lms-connect .lm-own [lang="en"]');
+      ok(
+        lang === 'en' ? /canvas\.instructure\.com/.test(label) && !own : !/instructure/.test(label) && !!own,
+        `${lang}: the issuer's field named “${label}”${own ? ' with Canvas’s own name' : ''}`,
+      );
+      await fits(page, `${lang}: connect, paste`, `lms-connect-paste-${lang}`);
       ok(await go(page, `#/inst/lms/class/${demo.classId}`, 'noema-inst-lms-classlist .ia-views'), `${lang}: the class list`);
       await wait(600);
       await noKeys(page, `${lang}: the class list`);

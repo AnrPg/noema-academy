@@ -314,8 +314,8 @@ export const PROG_CSS = css`
     border: 1px solid var(--ia-line);
     border-radius: 12px;
   }
-  .ia-prog .pg-col h3,
-  .ia-prog .pg-group h3 {
+  .ia-prog .pg-col h2,
+  .ia-prog .pg-group h2 {
     margin: 0;
     font-size: 0.95rem;
   }
@@ -384,7 +384,7 @@ export const PROG_CSS = css`
     gap: 6px;
     min-width: 0;
   }
-  .ia-prog .pg-day h3 {
+  .ia-prog .pg-day h2 {
     margin: 0;
     font-size: 0.9rem;
     color: var(--ia-ink2);

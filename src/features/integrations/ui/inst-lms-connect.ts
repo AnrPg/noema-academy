@@ -56,9 +56,30 @@ export class LmsConnect extends LmsScreen {
     void this.updateComplete.then(() => this.querySelector<HTMLElement>('.lm-step h2')?.focus());
   }
 
+  /**
+   * a field's name: the platform's own (inst.lms.field.<kind>.<f>, the words of its English screens) in English, else
+   * ours in the person's language, since a platform's localised screens use words we cannot know (review 1 S2-18)
+   */
   #label(f: PlatformField): string {
-    const own = `inst.lms.field.${this.kind}.${f}`;
-    return this.i18n.has(own) ? this.t(own) : this.w('field.' + f);
+    const own = this.#own(f);
+    return own && this.#english() ? own : this.w('field.' + f);
+  }
+
+  /** the platform's own English name of a field, beside ours when the interface is in another language */
+  #ownHint(f: PlatformField): TemplateResult | typeof nothing {
+    const own = this.#own(f);
+    return own && !this.#english()
+      ? html`<span class="ia-muted lm-own">${this.w('kind.' + this.kind)} · <span lang="en">${own}</span></span>`
+      : nothing;
+  }
+
+  #own(f: PlatformField): string {
+    const key = `inst.lms.field.${this.kind}.${f}`;
+    return this.i18n.has(key) ? this.t(key) : '';
+  }
+
+  #english(): boolean {
+    return this.i18n.locale().split('-')[0] === 'en';
   }
 
   #missing(): PlatformField[] {
@@ -215,6 +236,7 @@ export class LmsConnect extends LmsScreen {
           f =>
             html`<div class="ia-field">
               <span class="ia-row"><label for=${'lm-f-' + f}>${this.#label(f)}</label>${instTip(k => this.t(k), this.w('tip.' + f))}</span>
+              ${this.#ownHint(f)}
               <input
                 id=${'lm-f-' + f}
                 name=${f}
