@@ -47,6 +47,8 @@ export interface FrameModel {
   readonly report: boolean;
   readonly fab: boolean;
   readonly reading: boolean;
+  /** a page for anyone (the public check of a credential): the app's name alone above it, no tabs, buttons or tutor */
+  readonly open: boolean;
   /** the space a page is in, when the person has two or more (docs/adr/073); null: no switcher */
   readonly space?: { readonly name: string; readonly role: string } | null;
 }
@@ -74,6 +76,7 @@ export const EMPTY_FRAME: FrameModel = {
   report: false,
   fab: true,
   reading: false,
+  open: false,
   space: null,
 };
 
@@ -204,6 +207,7 @@ export class NoemaShellFrame extends ShellElement {
     }
     this.#tuckSoon();
     document.body.classList.toggle('ns-reading', this.model.reading);
+    document.body.classList.toggle('ns-open', this.model.open);
     const tabs = this.querySelector<HTMLElement>('.ns-tabs');
     const n = this.model.tabs.length;
     tabs?.style.setProperty('--n', String(n > PHONE_TABS ? PHONE_TABS : n));
@@ -269,6 +273,7 @@ export class NoemaShellFrame extends ShellElement {
         ${unsafeHTML(art?.mascot(ch) ?? '')}
       </button>
       <header class="ns-top" id="ns-top" @click=${this.#guard}>
+        ${m.open ? html`<span class="ns-openname">Noema</span>` : nothing}
         <button class=${'ns-back' + (m.back ? ' on' : '')} aria-label=${this.L('back')} @click=${() => this.emit('shell-back')}>←</button>
         ${
           space

@@ -116,14 +116,22 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     p.move('#/inst/admin/settings');
     await until(() => p.space()?.tab === 'inst:org');
     // the same section again: the area tells the frame nothing new, so the tab must come with the chrome
-    for (const hash of ['#/inst/school/rooms', '#/inst/lms', '#/inst/lms/connect', '#/inst/grad/transcripts', '#/inst/cred/issued', '#/inst/prog/programme/X'])
+    for (const hash of [
+      '#/inst/school/rooms',
+      '#/inst/lms',
+      '#/inst/lms/connect',
+      '#/inst/grad/transcripts',
+      '#/inst/cred/issued',
+      '#/inst/prog/programme/X',
+    ])
       assert.equal(p.move(hash).tab, 'inst:org', hash);
     assert.equal(p.move(`#/inst/class/${demo.classId}`).tab, 'inst:classes');
     assert.equal(p.move('#/inst').tab, 'inst:today');
     const l = shell(DEMO.learners[0] ?? '', demo.school.id);
     l.move('#/inst');
     await until(() => l.space()?.kind === 'school');
-    for (const hash of ['#/inst/prog/register', '#/inst/prog/catalogue', '#/inst/grad/audit']) assert.equal(l.move(hash).tab, 'inst:grades', hash);
+    for (const hash of ['#/inst/prog/register', '#/inst/prog/catalogue', '#/inst/grad/audit'])
+      assert.equal(l.move(hash).tab, 'inst:grades', hash);
   });
 
   test('R2-S3-14: a one-tutor practice with no class shows no work or grades, and its admin section is "Admin"', async () => {

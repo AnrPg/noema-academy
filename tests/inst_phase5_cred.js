@@ -15,7 +15,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
 const { appUrl } = require('./serve');
-const { openInst } = require('./inst_harness');
+const { openInst, routeInst } = require('./inst_harness');
 const { gate, wait } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
@@ -178,6 +178,37 @@ const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
       ok(await g.seen(page, `${ke} .ck-verdict[data-status="revoked"]`, 15000), 'by its code: revoked');
       ok(/Matches/.test(await g.text(page, `${ke} .ck-facts`)), 'the name given matches');
       await g.fits(page, 'the check, any credential', 'cred-check-any');
+      await ctx.close();
+    }
+
+    // a first-time visitor who scans the QR code: a fresh browser, no account set up, no first-time questions answered —
+    // the answer first, with the app's name alone above it (review 1 S2-01)
+    {
+      const ctx = await sized(w);
+      await routeInst(ctx, { fake });
+      const page = await ctx.newPage();
+      await page.goto(`${url}#/check/${demo.revoked}`);
+      ok(await g.seen(page, 'noema-cred-check .ck-verdict[data-status="revoked"]', 30000), 'a fresh visitor: the verdict');
+      await wait(1500); // the first-time questions would come by now
+      const seen = await page.evaluate(() => {
+        const shown = sel => [...document.querySelectorAll(sel)].some(e => e.getClientRects().length > 0);
+        return {
+          dialog: shown('noema-onboarding, [role="dialog"], dialog[open], noema-dialog[open]'),
+          tabs: shown('.ns-tabs .ns-tab'),
+          tutor: shown('#ns-fab, .ns-brand'),
+          buttons: shown('#ns-find, #bellbtn, #ns-topme, .ns-railme'),
+          name: shown('.ns-openname'),
+        };
+      });
+      ok(!seen.dialog, 'no dialog over the answer');
+      ok(!seen.tabs && !seen.tutor && !seen.buttons, 'no tabs, no tutor, no buttons of the app');
+      ok(seen.name, 'the app’s name above it');
+      await g.fits(page, 'the check, a fresh visitor', 'cred-check-fresh');
+      // going into the app afterwards asks the first-time questions there
+      await page.evaluate(() => {
+        location.hash = '#/';
+      });
+      ok(await g.seen(page, 'noema-onboarding .ns-onb', 15000), 'the first-time questions wait for the app itself');
       await ctx.close();
     }
   }
