@@ -154,5 +154,7 @@
   "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {Η κάρτα σύνδεσης ενός παιδιού κλείδωσε μετά από λάθος κωδικούς} page_paused {Η σελίδα σύνδεσης της τάξης σας σταμάτησε προσωρινά μετά από πολλές λάθος προσπάθειες} other {Η σύνδεση των παιδιών σταμάτησε προσωρινά}}",
   "inst.notify.kind.sso.sign_in_held.name": "Σύνδεση παιδιών κλειδωμένη ή σε παύση",
   "inst.notify.kind.roster.attention.title": "{reason, select, failing {Οι συγχρονισμοί μιας πηγής μητρώου αποτυγχάνουν} paused {Μια πηγή μητρώου σταμάτησε μετά από αρκετές αποτυχίες} manager_left {Μια πηγή μητρώου σταμάτησε: ο διαχειριστής που τη σύνδεσε αποχώρησε} other {Μια πηγή μητρώου χρειάζεται έναν διαχειριστή}}",
-  "inst.notify.kind.roster.attention.name": "Πηγές μητρώου που χρειάζονται διαχειριστή"
+  "inst.notify.kind.roster.attention.name": "Πηγές μητρώου που χρειάζονται διαχειριστή",
+  "inst.notify.kind.comm.announcement_missed.title": "Η προγραμματισμένη ανακοίνωσή σας δεν στάλθηκε: η ώρα της είχε περάσει. Ελέγξτε την και προγραμματίστε την ξανά.",
+  "inst.notify.kind.comm.announcement_missed.name": "Προγραμματισμένες ανακοινώσεις που δεν στάλθηκαν εγκαίρως"
 }

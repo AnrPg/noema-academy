@@ -380,8 +380,9 @@ begin
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
   -- the kinds of notification (TH1-NOT): comm.announcement, comm.message; and 045's (this file defines check_values):
   -- sso.sign_in_held (a child's card locked or a class's page paused, phase-4 review S1-R2-03), roster.attention (a roster
-  -- source failing, paused by its failures, or left without its manager, S1-R2-04)
-  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check') || array['comm.announcement', 'comm.message', 'sso.sign_in_held', 'roster.attention']) x);
+  -- source failing, paused by its failures, or left without its manager, S1-R2-04), comm.announcement_missed (a scheduled
+  -- announcement not sent, as it came due too late, S1-R2-14)
+  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check') || array['comm.announcement', 'comm.message', 'sso.sign_in_held', 'roster.attention', 'comm.announcement_missed']) x);
   execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
   execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));

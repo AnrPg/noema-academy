@@ -619,5 +619,13 @@
   "inst.notify.kind.roster.attention.name": "Roster sources that need a manager",
   "@inst.notify.kind.roster.attention.name": {
     "description": "The kind roster.attention as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.comm.announcement_missed.title": "Your scheduled announcement was not sent: its time had passed. Check it and schedule it again.",
+  "@inst.notify.kind.comm.announcement_missed.title": {
+    "description": "Notification: a scheduled announcement of the reader's was not sent, as it came due too late (messaging was switched off meanwhile)"
+  },
+  "inst.notify.kind.comm.announcement_missed.name": "Scheduled announcements not sent in time",
+  "@inst.notify.kind.comm.announcement_missed.name": {
+    "description": "Name of the notification kind in the preferences: scheduled announcements not sent because they were too late"
   }
 }

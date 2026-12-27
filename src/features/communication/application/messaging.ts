@@ -19,6 +19,7 @@ import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import {
+  ANNOUNCE_LATE_MS,
   ANNOUNCE_MAX_ATTEMPTS,
   ANNOUNCE_RETRY_MS,
   COMM_LIMITS,
@@ -799,6 +800,9 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
   );
 }
 
+/** an announcement whose revision moved on while the worker sent it (S1-R2-11): its unit of work rolls back */
+class RevisionMoved extends Error {}
+
 /**
  * The worker's sweep (every minute): each scheduled announcement whose time has come goes, as its author, in their unit of
  * work (row-level security and their right to announce there hold as they are now). While the tenant's switch `comm` is
@@ -807,6 +811,11 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
  * (a dropped connection, a serialisation failure: anything thrown) leaves it scheduled and tries it again later
  * (ANNOUNCE_RETRY_MS), and only after ANNOUNCE_MAX_ATTEMPTS tries is it marked failed (S1-13). Returns how many went (counted
  * once committed), how many failed and how many wait for another try.
+ *
+ * Phase-4 review, round 2: an announcement changed by a person while the worker sent it (the revision moved on) is no
+ * failure: nothing of the send is kept and it is due again as it now is (S1-R2-11). One found due more than
+ * ANNOUNCE_LATE_MS after its time (the switch `comm` was off meanwhile) is not sent with its old words: it is marked failed
+ * and its author is told (comm.announcement_missed, S1-R2-14).
  */
 export async function publishDueAnnouncements(
   d: MessagingDeps & { readonly due: DueAnnouncements },
@@ -827,10 +836,39 @@ export async function publishDueAnnouncements(
         const a = await tx.messaging.announcement(x.tenantId, x.id);
         if (a?.status !== 'scheduled') return 'waits';
         const at = d.now();
+        // too late to go with its old words: its author is told, and it is marked failed (S1-R2-14)
+        if (at - a.sendAt > ANNOUNCE_LATE_MS) {
+          await tx.notify.tell([
+            {
+              id: safeId('nt_', d.newId()),
+              personId: x.createdBy,
+              tenantId: x.tenantId,
+              kind: 'comm.announcement_missed',
+              params: { announcementId: a.id, sendAt: iso(a.sendAt) },
+              source: `comm:missed:${a.id}`,
+              createdBy: x.createdBy,
+              createdAt: at,
+              readAt: null,
+            },
+          ]);
+          await tx.audit.append(
+            {
+              tenantId: x.tenantId,
+              action: 'comm.schedule_announcement',
+              target: a.id,
+              outcome: 'denied',
+              reasons: ['late'],
+              correlationId: null,
+            },
+            at,
+          );
+          return 'refused';
+        }
         const p = await publish(tx, a, x.createdBy, at, d.newId);
         if (!p.ok) return 'refused';
+        // a person changed it meanwhile: nothing of this send is kept, and it is due again as it now is (S1-R2-11)
         if (!(await tx.messaging.saveAnnouncement({ ...p.value.announcement, publishedAt: at, revision: a.revision + 1 }, a.revision)))
-          return 'refused';
+          throw new RevisionMoved();
         await tx.audit.append(
           {
             tenantId: x.tenantId,
@@ -857,7 +895,8 @@ export async function publishDueAnnouncements(
         ]);
         return 'sent';
       });
-    } catch {
+    } catch (e) {
+      if (e instanceof RevisionMoved) continue;
       // a passing error: tried again later, failed only after the last try
       if (x.attempts + 1 >= ANNOUNCE_MAX_ATTEMPTS) {
         await d.due.failed(x.tenantId, x.id, now);

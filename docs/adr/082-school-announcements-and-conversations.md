@@ -143,3 +143,11 @@
   conversations, attendance and excuses, live answers, office-hours bookings) finds its rows through an index on the
   column it compares, below the shortest period any tenant set (`inst.retention_floor`), and joins each row's tenant's
   period once (a join of `retention_policies`) instead of asking for it per row: a batch no longer scans the whole table.
+- **A change at the moment of sending is no failure (review S1-R2-11).** When a person changed or moved a scheduled
+  announcement while the worker sent it (the revision moved on), the worker marked it failed for good. Now its unit of
+  work rolls back (nothing of the send is kept), no try is counted, and it is due again as it now is; `failed` is kept
+  for an author who may no longer send it and for passing errors past the last try.
+- **An announcement held too long is not sent with its old words (review S1-R2-14).** While the switch `comm` is off a
+  scheduled announcement waits; switched on months later, all of them went at once. Now one the worker finds due more
+  than `ANNOUNCE_LATE_MS` (a day) after its time is marked failed (audited with the reason `late`) and its author is told
+  (notification `comm.announcement_missed`, by e-mail too by default), to check it and schedule it again.

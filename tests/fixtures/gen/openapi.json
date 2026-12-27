@@ -52009,7 +52009,8 @@
                                   "wellbeing.contact",
                                   "wellbeing.role",
                                   "sso.sign_in_held",
-                                  "roster.attention"
+                                  "roster.attention",
+                                  "comm.announcement_missed"
                                 ]
                               },
                               "params": {
@@ -52741,6 +52742,16 @@
                               "maxItems": 2
                             },
                             "roster.attention": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.announcement_missed": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -56766,6 +56777,16 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "comm.announcement_missed": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -57039,6 +57060,16 @@
                               "maxItems": 2
                             },
                             "roster.attention": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.announcement_missed": {
                               "type": "array",
                               "items": {
                                 "enum": [

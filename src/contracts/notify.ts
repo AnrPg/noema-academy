@@ -40,6 +40,9 @@ export const NOTIFY_KINDS = [
   // a roster source that needs a manager (phase-4 review S1-R2-04): its scheduled syncs started failing, failures in a row
   // paused it, or the manager it syncs as left; told to the tenant's managers; params { sourceId, reason: ROSTER_ATTENTION }
   'roster.attention',
+  // a scheduled announcement not sent because it came due too late (the switch `comm` was off meanwhile; phase-4 review
+  // S1-R2-14), told to its author; params { announcementId, sendAt }
+  'comm.announcement_missed',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** What happened to a peer observation, the `event` of a notification of kind tdev.observation (its words choose by it). */
@@ -81,6 +84,7 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'wellbeing.role': ['email'],
   'sso.sign_in_held': [],
   'roster.attention': ['email'],
+  'comm.announcement_missed': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

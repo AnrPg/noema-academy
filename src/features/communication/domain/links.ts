@@ -47,6 +47,11 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const a = id('announcementId');
       return a ? `#/inst/comm/announcements/${a}` : '#/inst/comm/announcements';
     }
+    // a scheduled announcement not sent, too late (phase-4 review S1-R2-14): the announcement, to schedule again
+    case 'comm.announcement_missed': {
+      const a = id('announcementId');
+      return a ? `#/inst/comm/announcements/${a}` : '#/inst/comm/announcements';
+    }
     case 'comm.message': {
       const c = id('conversationId');
       return c ? `#/inst/comm/messages/${c}` : '#/inst/comm/messages';

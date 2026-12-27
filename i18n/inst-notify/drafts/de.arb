@@ -154,5 +154,7 @@
   "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {Die Anmeldekarte eines Kindes wurde nach falschen Codes gesperrt} page_paused {Die Anmeldeseite Ihrer Klasse wurde nach vielen falschen Versuchen angehalten} other {Die Anmeldung der Kinder wurde angehalten}}",
   "inst.notify.kind.sso.sign_in_held.name": "Anmeldung der Kinder gesperrt oder angehalten",
   "inst.notify.kind.roster.attention.title": "{reason, select, failing {Die Abgleiche einer Listenquelle schlagen fehl} paused {Eine Listenquelle wurde nach mehreren Fehlschlägen angehalten} manager_left {Eine Listenquelle wurde gestoppt: Die verwaltende Person, die sie verbunden hat, ist nicht mehr da} other {Eine Listenquelle braucht eine verwaltende Person}}",
-  "inst.notify.kind.roster.attention.name": "Listenquellen, die eine verwaltende Person brauchen"
+  "inst.notify.kind.roster.attention.name": "Listenquellen, die eine verwaltende Person brauchen",
+  "inst.notify.kind.comm.announcement_missed.title": "Ihre geplante Mitteilung wurde nicht gesendet: Ihr Zeitpunkt war vorbei. Prüfen Sie sie und planen Sie sie erneut.",
+  "inst.notify.kind.comm.announcement_missed.name": "Geplante Mitteilungen, die nicht rechtzeitig gesendet wurden"
 }

@@ -369,6 +369,29 @@ const ok = (cond, what) => {
   }
   ok([...refusals].length >= 15, `the refusals met here (${[...refusals].sort().join(', ')})`);
 
+  /* phase-4 review, round 2: the worker and a scheduled announcement (last: it moves the clock a day on) */
+  // S1-R2-11: a person changed it while the worker sent it (the revision moved on): nothing of the send is kept, no failure
+  const sch8 = data(await run('comm.schedule_announcement', { tenantId, scope: 'class', classId: c2b, audience: ['learners'], title: 'Race', body: 'x', sendAt: new Date(now + H).toISOString() }, 't'));
+  now += 2 * H;
+  const racing = {
+    ...worker,
+    transact: (p, f) => worker.transact(p, tx => f(new Proxy(tx, { get: (t, k) => (k === 'messaging' ? { ...t.messaging, saveAnnouncement: () => Promise.resolve(false) } : t[k]) }))),
+  };
+  const raced = await publishDueAnnouncements(racing);
+  const after8 = data(await call('comm.get_announcement', { tenantId, announcementId: sch8.id }, 't'));
+  ok(raced.published === 0 && raced.failed === 0 && raced.retried === 0 && after8?.status === 'scheduled' && after8.recipients === 0,
+    `S1-R2-11: a revision lost to a person's change is no failure; nothing of the send is kept (${JSON.stringify(raced)})`);
+  ok((await publishDueAnnouncements(worker)).published === 1, 'S1-R2-11: … and it goes as it now is');
+  // S1-R2-14: switched off past its time by more than a day: not sent with its old words; failed, and its author told
+  const sch7 = data(await run('comm.schedule_announcement', { tenantId, scope: 'class', classId: c2b, audience: ['learners'], title: 'Old news', body: 'x', sendAt: new Date(now + H).toISOString() }, 't'));
+  await run('org.set_feature', { tenantId, feature: 'comm', enabled: false }, 'o');
+  now += 30 * H;
+  await run('org.set_feature', { tenantId, feature: 'comm', enabled: true }, 'o');
+  const tooLate = await publishDueAnnouncements(worker);
+  ok(tooLate.published === 0 && tooLate.failed === 1 && data(await call('comm.get_announcement', { tenantId, announcementId: sch7.id }, 't'))?.status === 'failed',
+    'S1-R2-14: switched on again past its time by a day: not sent, marked failed');
+  ok(await told('t', 'comm.announcement_missed', 'announcementId', sch7.id), 'S1-R2-14: … and its author is told');
+
   console.log(`messaging_rules: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

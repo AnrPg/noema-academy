@@ -1607,7 +1607,8 @@ Output:
               "wellbeing.contact",
               "wellbeing.role",
               "sso.sign_in_held",
-              "roster.attention"
+              "roster.attention",
+              "comm.announcement_missed"
             ]
           },
           "params": {
@@ -2137,6 +2138,16 @@ Output:
           "maxItems": 2
         },
         "roster.attention": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement_missed": {
           "type": "array",
           "items": {
             "enum": [
@@ -4555,6 +4566,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "comm.announcement_missed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -4814,6 +4835,16 @@ Output:
           "maxItems": 2
         },
         "roster.attention": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "comm.announcement_missed": {
           "type": "array",
           "items": {
             "enum": [
