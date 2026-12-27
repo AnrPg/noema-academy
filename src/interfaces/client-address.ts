@@ -45,7 +45,10 @@ export function clientAddress(headers: Headers, hops: number | null): string {
  * else as it is.
  */
 export function clientKey(address: string): string {
-  const a = address.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const a = address
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
   if (mapped?.[1]) return mapped[1];
   if (!a.includes(':') || !/^[0-9a-f:.]+$/.test(a)) return a;

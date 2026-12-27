@@ -117,7 +117,11 @@ export function ssoFor(
     ).length;
   const classFailure = (c: ClassSignIn, now: number): number | null => {
     const next = afterClassFailure(c, clientsIn(c.tenantId, c.classId, null, now), now);
-    db.t.classSignIns.set(k2(c.tenantId, c.classId), { ...c, ...next, pausedUntil: next.pausedUntil ?? (next.windowStart === c.windowStart ? c.pausedUntil : null) });
+    db.t.classSignIns.set(k2(c.tenantId, c.classId), {
+      ...c,
+      ...next,
+      pausedUntil: next.pausedUntil ?? (next.windowStart === c.windowStart ? c.pausedUntil : null),
+    });
     return next.pausedUntil;
   };
   /** a card locked or the page paused for everyone: the class's teachers (active members) are told (inst.child_sign_in) */
@@ -128,11 +132,16 @@ export function ssoFor(
       ...db.t.enrolments
         .filter(e => e.tenantId === page.tenantId && e.classId === page.classId && e.role === 'teacher' && e.until === null)
         .map(e => e.personId),
-      ...db.t.classStaff.filter(x => x.tenantId === page.tenantId && x.classId === page.classId && x.role === 'coteacher').map(x => x.personId),
+      ...db.t.classStaff
+        .filter(x => x.tenantId === page.tenantId && x.classId === page.classId && x.role === 'coteacher')
+        .map(x => x.personId),
     ]);
     const source = `signin:${page.classId}:${personId ?? ''}:${String(now)}`;
     for (const p of who) {
-      if (!active(page.tenantId, p) || db.t.notifications.some(n => n.personId === p && n.kind === 'sso.sign_in_held' && n.source === source))
+      if (
+        !active(page.tenantId, p) ||
+        db.t.notifications.some(n => n.personId === p && n.kind === 'sso.sign_in_held' && n.source === source)
+      )
         continue;
       db.t.notifications.push({
         id: `nt_sh_${sha256Hex(`${page.classId}:${p}:${event}:${personId ?? ''}:${String(now)}`).slice(0, 32)}`,

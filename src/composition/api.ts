@@ -1031,7 +1031,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // once (the client is then taken one hop in, which is right only behind exactly one proxy)
   if (proxyHops === null && productionEnv(env))
     tracer.log('error', 'noema.api.proxy_hops', { 'error.type': env.NOEMA_PROXY_HOPS?.trim() ? 'proxy_hops_invalid' : 'proxy_hops_unset' });
-  undeclaredProxy.say = () => tracer.log('error', 'noema.api.proxy_hops', { 'error.type': 'proxy_hops_unset_behind_proxy' });
+  undeclaredProxy.say = () => {
+    tracer.log('error', 'noema.api.proxy_hops', { 'error.type': 'proxy_hops_unset_behind_proxy' });
+  };
   sideFailures.log = (transport, e) => {
     tracer.log(isInternal(e) ? 'error' : 'warn', `noema.${transport}.failed`, { 'noema.transport': transport, ...errorAttributes(e) });
   };
