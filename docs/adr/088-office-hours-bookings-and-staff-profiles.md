@@ -33,6 +33,8 @@
 - **Telling and reminding are TH1-NOT's.** New kinds `office.booked`, `office.cancelled` and `office.reminder` (by default
   e-mail too); the worker reminds a day before each confirmed booking, once, the attendee, whoever booked and the staff
   member. Notifications and events carry ids, never a note or a link.
+- A reminder goes only to those of them still active members of the tenant and with no erasure under way
+  (`inst.office_remind`; phase-4 review S1-23).
 
 ### Office hours and bookings
 

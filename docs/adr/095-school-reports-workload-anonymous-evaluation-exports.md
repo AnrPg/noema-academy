@@ -118,6 +118,11 @@
   above); the ledger by the learner alone; comments by whoever runs evaluations there; triggers keep answers and comments
   no more than the ledger's lines and only while the evaluation is open, and an evaluation's questions and course from
   changing.
+- What those triggers count (phase-4 review S1-07): the learners who answered, kept on the evaluation (`answered`, one more
+  with each line of the ledger) and never taken back, not the ledger's lines, which an erasure deletes while the erased
+  learner's anonymous answer stays; counting the ledger, such an answer refused every later learner of the class.
+- The ledger's lines, the answers and the texts are written only by a learner of the class (the rule `learnsIn`,
+  inst.person_learns_in; phase-4 review S1-16), as the API asks: never by its teachers.
 - Every refusal has its rule (`REPORTS_RULES`; words `inst.reports.problem.<rule>` in i18n/inst-reports, with the tabs,
   columns, levels, question kinds, Likert points, states and export kinds, in the school's words `{classWord}` and
   `{unitWord}`).

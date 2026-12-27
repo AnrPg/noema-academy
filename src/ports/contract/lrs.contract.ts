@@ -192,6 +192,8 @@ export function lrsContract(name: string, make: LrsFactory): void {
       assert.equal(got.facts.find(f => f.objectId === 'ge_lrsx00001')?.id, queued.id);
       await run('o', tx => tx.lrs.saveConfig(config('o', { basis: 'consent', revision: 3 }), { credentials: null, pseudonymKey: null }, 2));
       assert.deepEqual((await window('o'))?.facts, [], 'on the basis of consent: only learners who gave it');
+      await run('o', tx => tx.features.setSwitch({ tenantId: TN, feature: 'lrs', enabled: false, setBy: 'o', setAt: T0 }));
+      assert.equal(await window('o'), null, 'the switch lrs off: nothing (phase-4 review S1-17)');
     });
 
     test('paused: nothing is added or sent; removed: what waits is cancelled, the record stays', async () => {

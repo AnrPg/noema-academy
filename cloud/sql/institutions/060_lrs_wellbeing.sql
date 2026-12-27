@@ -451,6 +451,11 @@ begin
   if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return; end if;
   select * into c from inst.lrs_configs l where l.tenant_id = p_tenant;
   if c.tenant_id is null then return; end if;
+  -- the switch lrs off: nothing (ADR 016, as inst.lrs_enqueue; phase-4 review S1-17). A paused LRS still exports: pausing
+  -- stops the sending, not the school's own file
+  if exists (select 1 from inst.feature_switches f where f.tenant_id = p_tenant and f.feature = 'lrs' and not f.enabled) then
+    return;
+  end if;
   return query
   select c.actor, c.home_page, c.pseudonym_key, coalesce((
     select jsonb_agg(jsonb_build_object(

@@ -171,6 +171,11 @@ export type RowRule =
    */
   | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
   /**
+   * the person learns in the class in column `class` of that tenant: an active member enrolled in it as a learner, whose
+   * enrolment has not ended (inst.person_learns_in, 047_lessons.sql; phase-4 review S1-16: what only a learner writes)
+   */
+  | { readonly learnsIn: { readonly tenant: string; readonly class: string } }
+  /**
    * the person holds a wellbeing role (counsellor or wellbeing_reviewer, nothing else: no manager) that allows `action`,
    * given in a unit at or above one of the running enrolments of the learner in column `person` of that tenant
    * (inst.person_wellbeing_for_learner, docs/adr/097); a null column: never
@@ -1694,7 +1699,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { self: 'marked_by' },
             { self: 'learner_id' },
             { is: { column: 'source', value: 'qr' } },
-            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+            { learnsIn: { tenant: 'tenant_id', class: 'class_id' } },
           ],
         },
       ],
@@ -1702,7 +1707,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: {
       any: [
         { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
-        { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+        { all: [{ self: 'learner_id' }, { learnsIn: { tenant: 'tenant_id', class: 'class_id' } }] },
       ],
     },
     updateCheck: {
@@ -1719,7 +1724,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { self: 'marked_by' },
             { self: 'learner_id' },
             { is: { column: 'source', value: 'qr' } },
-            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+            { learnsIn: { tenant: 'tenant_id', class: 'class_id' } },
           ],
         },
       ],
@@ -2719,21 +2724,22 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     table: 'evaluation_ledger',
     select: { self: 'person_id' },
-    insert: { all: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { learnsIn: { tenant: 'tenant_id', class: 'class_id' } }] },
   },
-  // the answers: written by a member of the class (the trigger: one per learner who answered, while open); read by no one
+  // the answers: written by a learner of the class (phase-4 review S1-16; the trigger: one per learner who answered, while
+  // open); read by no one
   // from the table — inst.evaluation_answer_rows gives them once shown (closed, five answers or more, a reader)
   {
     table: 'evaluation_answers',
     select: { any: [] },
-    insert: { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+    insert: { learnsIn: { tenant: 'tenant_id', class: 'class_id' } },
   },
   // free text: written by a member of the class; read and reviewed by a manager or whoever may manage the class's unit; the
   // course's teachers read the approved ones through inst.evaluation_comment_rows once shown
   {
     table: 'evaluation_comments',
     select: evaluationRunner,
-    insert: { all: [{ is: { column: 'status', value: 'pending' } }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ is: { column: 'status', value: 'pending' } }, { learnsIn: { tenant: 'tenant_id', class: 'class_id' } }] },
     update: { all: [{ is: { column: 'status', value: 'pending' } }, evaluationRunner] },
     updateCheck: { all: [{ self: 'reviewed_by' }, evaluationRunner] },
   },
@@ -2846,6 +2852,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('sendsAnnouncement' in r)
     return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
   if ('guardianSees' in r) return `inst.person_guardian_sees(${ident(r.guardianSees.tenant)}, ${ident(r.guardianSees.ward)})`;
+  if ('learnsIn' in r) return `inst.person_learns_in(${ident(r.learnsIn.tenant)}, ${ident(r.learnsIn.class)})`;
   if ('wellbeingFor' in r)
     return `inst.person_wellbeing_for_learner(${ident(r.wellbeingFor.tenant)}, ${ident(r.wellbeingFor.person)}, ${literal(r.wellbeingFor.action)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
@@ -3036,6 +3043,8 @@ export interface RowFacts {
   sendsAnnouncement?(tenant: string, announcement: string): boolean;
   /** the person is a guardian of the learner who reads their conversations (inst.person_guardian_sees); absent: never */
   guardianSees?(tenant: string, ward: string): boolean;
+  /** the person learns in the class (inst.person_learns_in); absent: never */
+  learnsIn?(tenant: string, classId: string): boolean;
   /** the person holds a wellbeing role allowing the action towards the learner (inst.person_wellbeing_for_learner); absent: never */
   wellbeingFor?(tenant: string, learner: string, action: string): boolean;
 }
@@ -3099,6 +3108,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.sendsAnnouncement.tenant);
     const a = text(r.sendsAnnouncement.announcement);
     return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
+  }
+  if ('learnsIn' in r) {
+    const t = text(r.learnsIn.tenant);
+    const c = text(r.learnsIn.class);
+    return t !== null && c !== null && (f.learnsIn?.(t, c) ?? false);
   }
   if ('guardianSees' in r) {
     const t = text(r.guardianSees.tenant);

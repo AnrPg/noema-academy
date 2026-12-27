@@ -249,7 +249,13 @@ begin
               and not exists (select 1 from inst.feature_switches f where f.tenant_id = k.tenant_id and f.feature = 'office' and not f.enabled)
             order by k.starts_at limit greatest(1, p_limit)
               for update of k skip locked loop
-    foreach who in array array(select distinct x from unnest(array[b.attendee_id, b.booked_by, b.staff_id]) as x) loop
+    -- only people still active members of the tenant and not being erased (phase-4 review S1-23)
+    foreach who in array array(select distinct x from unnest(array[b.attendee_id, b.booked_by, b.staff_id]) as x
+                                where exists (select 1 from inst.memberships m
+                                               where m.tenant_id = b.tenant_id and m.person_id = x and m.status = 'active')
+                                  and not exists (select 1 from inst.erasure_requests r
+                                                   where r.tenant_id = b.tenant_id and r.subject_id = x
+                                                     and r.status in ('requested', 'running'))) loop
       insert into inst.notifications (id, person_id, tenant_id, kind, params, source, created_by, created_at)
       values ('nt_or_' || md5(b.id || ':' || who), who, b.tenant_id, 'office.reminder',
               jsonb_build_object('bookingId', b.id), b.id, b.staff_id, p_now)

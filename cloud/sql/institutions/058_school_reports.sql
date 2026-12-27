@@ -70,6 +70,10 @@ create table if not exists inst.evaluations (
   closed_by     text,
   closed_at     bigint,
   revision      integer not null default 1 check (revision >= 1),
+  -- the learners who answered, counted as each answers (the ledger's insert) and never taken back: an erasure removes a
+  -- learner's line of the ledger but keeps their anonymous answer, so the guard below counts this, not the ledger
+  -- (phase-4 review S1-07)
+  answered      integer not null default 0 check (answered >= 0),
   check (closes_at > opens_at and closes_at - opens_at <= 60::bigint * 86400000),
   check ((status = 'closed') = (closed_at is not null))
 );
@@ -183,24 +187,31 @@ create or replace function inst.evaluation_comment_rows(p_tenant text, p_evaluat
 $$;
 revoke all on function inst.evaluation_comment_rows(text, text, bigint) from public;
 
--- an answer only while the evaluation is open, and never more answers (or texts per question) than learners who answered
+-- an answer only while the evaluation is open, and never more answers (or texts per question) than learners who answered:
+-- the evaluation's count of them (`answered`), one more with each line of the ledger, which an erasure does not take back
+-- (phase-4 review S1-07: counting the ledger, an erased learner's kept answer refused every later learner)
 create or replace function inst.evaluation_answer_guard() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 declare
   answered bigint;
 begin
-  perform 1 from inst.evaluations e where e.id = new.evaluation_id and e.tenant_id = new.tenant_id and e.class_id = new.class_id
-     and e.status = 'open' for share;
+  if tg_table_name = 'evaluation_ledger' then
+    update inst.evaluations e set answered = e.answered + 1
+     where e.id = new.evaluation_id and e.tenant_id = new.tenant_id and e.class_id = new.class_id and e.status = 'open';
+    if not found then
+      raise exception 'the evaluation is not open' using errcode = '23514', constraint = 'evaluation_not_open';
+    end if;
+    return new;
+  end if;
+  select e.answered into answered from inst.evaluations e
+   where e.id = new.evaluation_id and e.tenant_id = new.tenant_id and e.class_id = new.class_id and e.status = 'open' for share;
   if not found then
     raise exception 'the evaluation is not open' using errcode = '23514', constraint = 'evaluation_not_open';
   end if;
-  select count(*) into answered from inst.evaluation_ledger l where l.evaluation_id = new.evaluation_id;
   if tg_table_name = 'evaluation_answers' then
     if (select count(*) from inst.evaluation_answers a where a.evaluation_id = new.evaluation_id) >= answered then
       raise exception 'one answer per learner' using errcode = '23514', constraint = 'evaluation_one_answer';
     end if;
-  elsif tg_table_name = 'evaluation_ledger' then
-    null;
   elsif (select count(*) from inst.evaluation_comments c
           where c.evaluation_id = new.evaluation_id and c.question_id = new.question_id) >= answered then
     raise exception 'one text per learner and question' using errcode = '23514', constraint = 'evaluation_one_answer';
@@ -230,7 +241,8 @@ begin
       raise exception 'a text is reviewed once' using errcode = '23514', constraint = 'comment_reviewed';
     end if;
   elsif new.class_id <> old.class_id or new.form_id <> old.form_id or new.questions <> old.questions
-        or new.teacher_ids <> old.teacher_ids or new.opens_at <> old.opens_at or old.status = 'closed' then
+        or new.teacher_ids <> old.teacher_ids or new.opens_at <> old.opens_at or old.status = 'closed'
+        or new.answered <> old.answered then
     raise exception 'an evaluation keeps its class and questions; a closed one never changes'
       using errcode = '23514', constraint = 'evaluation_same';
   end if;

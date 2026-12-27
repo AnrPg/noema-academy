@@ -506,6 +506,12 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     marked: (tenant: string, who: string) => db.t.underAge.has(key(tenant, who)),
     related: (tenant: string, relation: Relation, object: string) => related(tenant, relation, object),
     inClass,
+    // inst.person_learns_in (047_lessons.sql): enrolled in it as a learner now
+    learnsIn: (tenant: string, classId: string) =>
+      !!active(tenant) &&
+      db.t.enrolments.some(
+        e => e.tenantId === tenant && e.classId === classId && e.personId === person && e.until === null && e.role === 'learner',
+      ),
     mayInUnit: mayInUnitFor(db, person),
     mayForLearner: mayForLearnerFor(db, person, inClass),
     // inst.person_oversees_class (047_lessons.sql): a manager, or a role in the class's unit or above that allows

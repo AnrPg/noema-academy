@@ -140,6 +140,8 @@ export function lrsFor(db: { t: LrsWorld }, f: RowFacts): LrsStore {
       const t = db.t;
       const c = t.lrsConfigs.get(tenantId);
       if (!c || !may(P.cfg.select, configRow(c))) return Promise.resolve(null);
+      // the switch lrs off: nothing to export (phase-4 review S1-17; a paused LRS still exports: pausing stops the sending)
+      if (t.featureSwitches.get(featureKey(tenantId, 'lrs'))?.enabled === false) return Promise.resolve(null);
       const facts = classFacts(t, tenantId, classId, from, to, c.kinds)
         .filter(([, x]) => sendable(t, tenantId, c, x.learnerId))
         .map(([kind, x]) => ({

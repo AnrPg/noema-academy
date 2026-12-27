@@ -1015,6 +1015,25 @@ try:
        and psql("select failures from inst.programme_failures where tenant_id = 'tn_b'") == ['2'] and psql("select count(*) from inst.programme_failures", 'b', expect_error=True),
        'S1-03: after a failure B waits the gap; the failures are counted, and no person reads them')
     psql("delete from inst.programme_failures")
+    # phase-4 review S1-07: an erasure takes a learner's line of the ledger but keeps their answer; later learners still answer
+    psql("insert into inst.evaluation_forms (id, tenant_id, scope, title, questions, status, created_by, created_at, updated_by, updated_at) values ('evf_rls0001', 'tn_b', 'school', 'F', '[{\"id\": \"q1\"}]', 'active', 'b', 1, 'b', 1)")
+    psql("insert into inst.evaluations (id, tenant_id, form_id, form_revision, title, questions, class_id, opens_at, closes_at, status, opened_by, opened_at) values ('ev_rls00001', 'tn_b', 'evf_rls0001', 1, 'E', '[{\"id\": \"q1\"}]', 'cl_bclass1', 1, 1000, 'open', 'b', 1)")
+    answer = lambda i: psql(f"insert into inst.evaluation_ledger (evaluation_id, tenant_id, class_id, person_id) values ('ev_rls00001', 'tn_b', 'cl_bclass1', 'p{i}'); insert into inst.evaluation_answers (id, evaluation_id, tenant_id, class_id, answer) values ('eva_rls{i:05d}', 'ev_rls00001', 'tn_b', 'cl_bclass1', '{{}}'); insert into inst.evaluation_comments (id, evaluation_id, tenant_id, class_id, question_id, body, status) values ('evc_rls{i:05d}', 'ev_rls00001', 'tn_b', 'cl_bclass1', 'q1', 'x', 'pending')", expect_error=True)
+    for i in range(1, 6): answer(i)
+    psql("delete from inst.evaluation_ledger where evaluation_id = 'ev_rls00001' and person_id = 'p1'")
+    ok(not answer(6) and not answer(7) and psql("select count(*) || ':' || (select answered from inst.evaluations where id = 'ev_rls00001') from inst.evaluation_answers where evaluation_id = 'ev_rls00001'") == ['7:7'],
+       'S1-07: an erased learner\u2019s kept answer refuses no later learner (answers and texts counted against those who answered, not the ledger)')
+    ok(psql("insert into inst.evaluation_answers (id, evaluation_id, tenant_id, class_id, answer) values ('eva_rls99999', 'ev_rls00001', 'tn_b', 'cl_bclass1', '{}')", expect_error=True),
+       'S1-07: … and still no more answers than learners who answered')
+    ok(psql("update inst.evaluations set answered = 99 where id = 'ev_rls00001' returning 1", 'b', expect_error=True)
+       or psql("update inst.evaluations set answered = 99 where id = 'ev_rls00001' returning 1", 'b') == [],
+       'S1-07: … a manager does not change the count')
+    # phase-4 review S1-16: an evaluation is answered by a learner of the class, never by its teacher
+    ok(psql("insert into inst.evaluation_ledger (evaluation_id, tenant_id, class_id, person_id) values ('ev_rls00001', 'tn_b', 'cl_bclass1', 't')", 't', expect_error=True)
+       and psql("insert into inst.evaluation_answers (id, evaluation_id, tenant_id, class_id, answer) values ('eva_rlst0001', 'ev_rls00001', 'tn_b', 'cl_bclass1', '{}')", 't', expect_error=True)
+       and psql("insert into inst.evaluation_comments (id, evaluation_id, tenant_id, class_id, question_id, body, status) values ('evc_rlst0001', 'ev_rls00001', 'tn_b', 'cl_bclass1', 'q1', 'x', 'pending')", 't', expect_error=True),
+       'S1-16: the class\u2019s teacher writes no line of the ledger, no answer and no text')
+    psql("delete from inst.evaluations where id = 'ev_rls00001'; delete from inst.evaluation_forms where id = 'evf_rls0001'")
     ok(psql("select inst.programme_request_refresh('tn_b', 7)", 'z') == ['f'] and psql("select inst.programme_request_refresh('tn_b', 7)", 'b') == ['t'], 'LX-INST: a manager asks for a refresh, a learner does not')
 
     # the institution's library (044_school_library.sql, docs/adr/078): its staff only; a version on its way is its maker's

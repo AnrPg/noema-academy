@@ -59,6 +59,9 @@
   school's actor (its pseudonym key opened by the API for this only, read through inst.lrs_export, never the credentials;
   a learner without a roster id is left out and counted), the kinds chosen, no learner under erasure and, on the basis of
   consent, only learners who gave it; S1-REP's `keepExport` keeps its receipt and `regenerate` makes it again.
+- `inst.lrs_export` answers nothing while the tenant's switch `lrs` is off, as the queue does, so the database backs the
+  handler's refusal (phase-4 review S1-17). A paused LRS still exports: pausing stops the sending, not the school's own
+  file.
 
 ### Wellbeing alerts (Μ5)
 

@@ -1066,8 +1066,8 @@ drop policy if exists attendance_records_change on inst.attendance_records;
 drop policy if exists attendance_records_remove on inst.attendance_records;
 drop policy if exists attendance_records_own on inst.attendance_records;
 create policy attendance_records_read on inst.attendance_records for select using ((learner_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id));
-create policy attendance_records_create on inst.attendance_records for insert with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_in_class(tenant_id, class_id, false)));
-create policy attendance_records_change on inst.attendance_records for update using ((inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) or (learner_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false))) with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_in_class(tenant_id, class_id, false)));
+create policy attendance_records_create on inst.attendance_records for insert with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_learns_in(tenant_id, class_id)));
+create policy attendance_records_change on inst.attendance_records for update using ((inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) or (learner_id = inst.current_person() and inst.person_learns_in(tenant_id, class_id))) with check ((marked_by = inst.current_person() and source = 'teacher' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) or (marked_by = inst.current_person() and learner_id = inst.current_person() and source = 'qr' and inst.person_learns_in(tenant_id, class_id)));
 
 -- absence_excuses
 alter table inst.absence_excuses enable row level security;
@@ -1936,7 +1936,7 @@ drop policy if exists evaluation_ledger_change on inst.evaluation_ledger;
 drop policy if exists evaluation_ledger_remove on inst.evaluation_ledger;
 drop policy if exists evaluation_ledger_own on inst.evaluation_ledger;
 create policy evaluation_ledger_read on inst.evaluation_ledger for select using (person_id = inst.current_person());
-create policy evaluation_ledger_create on inst.evaluation_ledger for insert with check (person_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_ledger_create on inst.evaluation_ledger for insert with check (person_id = inst.current_person() and inst.person_learns_in(tenant_id, class_id));
 
 -- evaluation_answers
 alter table inst.evaluation_answers enable row level security;
@@ -1946,7 +1946,7 @@ drop policy if exists evaluation_answers_change on inst.evaluation_answers;
 drop policy if exists evaluation_answers_remove on inst.evaluation_answers;
 drop policy if exists evaluation_answers_own on inst.evaluation_answers;
 create policy evaluation_answers_read on inst.evaluation_answers for select using (false);
-create policy evaluation_answers_create on inst.evaluation_answers for insert with check (inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_answers_create on inst.evaluation_answers for insert with check (inst.person_learns_in(tenant_id, class_id));
 
 -- evaluation_comments
 alter table inst.evaluation_comments enable row level security;
@@ -1956,7 +1956,7 @@ drop policy if exists evaluation_comments_change on inst.evaluation_comments;
 drop policy if exists evaluation_comments_remove on inst.evaluation_comments;
 drop policy if exists evaluation_comments_own on inst.evaluation_comments;
 create policy evaluation_comments_read on inst.evaluation_comments for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'));
-create policy evaluation_comments_create on inst.evaluation_comments for insert with check (status = 'pending' and inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_comments_create on inst.evaluation_comments for insert with check (status = 'pending' and inst.person_learns_in(tenant_id, class_id));
 create policy evaluation_comments_change on inst.evaluation_comments for update using (status = 'pending' and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (reviewed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
 
 -- report_exports
