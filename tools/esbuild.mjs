@@ -234,6 +234,18 @@ export const ENTRIES = [
     budgetKB:
       area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'training' ? 176 : area === 'cred' ? 80 : 64,
   })),
+  // a piece of screens that are not their area's everyday ones (InstScreenDef.piece, src/ui/screens/inst/registry.ts
+  // INST_PIECES): prog-setup, the registration window and the CASE 1.1 import, set up once a term — out of build/inst-prog.js,
+  // which was at 98 % of its budget (phase-5 review 2 S2-R2-13); 48, with room under it as every area's
+  {
+    name: 'inst-prog-setup',
+    in: 'src/composition/inst-prog-setup-piece.ts',
+    kind: 'lazy',
+    shared: 'inst',
+    templates: 'collapse',
+    out: 'inst-prog-setup.js',
+    budgetKB: 48,
+  },
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 744 }, // the runtimes' checks and code for the node suites (744: the screens of a program on the learner's computer, docs/adr/084 "The screens", 733.4 KB built; 704: blender@1 and wireshark@1 in the tool catalogue with their probes' shapes, docs/adr/072 "Phase 5", 693.6 KB built; 688: desktop@1's screen and Settings › Advanced, docs/TOOL_TASKS.md §20, 684.3 KB built; 672: terminal@1's screen, ADR 072 "Phase 4b", 660.2 KB built; 656: code@1's server languages, ADR 072 "The screens", 645.6 KB built; 636, review 2 U10 of tool tasks: 629.3 KB built with round 2's screens — the stale result, the kept menu, the masked field's fallback, the published refusal — plus about 6 KB of room; 640: tool-task@1's review round 1 — the kept last result, the parts not read, the key refused, LocalStack's help, the focus and the one live region; 624: tool-task@1's screens and its course and result modules, ADR 057 "The screens"; 600: code@1's sandbox, grading, Python harness with its tracer and the SQL info, ADR 052 / 056)

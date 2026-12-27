@@ -10,7 +10,7 @@ import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
-import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
+import { defineInst, type InstAreaDeps, type InstScreenPiece, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
@@ -25,8 +25,8 @@ export interface InstRootOptions {
   readonly services?: UiServices;
   /** another transport (a test's); default: HTTP to deps.apiUrl with the page's fetch */
   readonly transport?: (deps: InstPageDeps) => Transport;
-  /** the elements of an area's screens; default: its lazy piece (InstPageDeps.loadArea) */
-  readonly loadArea?: (area: InstArea) => Promise<InstElements>;
+  /** the elements of an area's screens, or of a piece of its own (InstScreenDef.piece); default: its lazy piece (InstPageDeps.loadArea) */
+  readonly loadArea?: (piece: InstScreenPiece) => Promise<InstElements>;
 }
 
 /** The HTTP transport of the page: one per address of the API. */

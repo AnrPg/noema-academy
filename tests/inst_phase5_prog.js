@@ -48,8 +48,15 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
     {
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst' });
+      // the window and the CASE import come with their own piece (review 2 S2-R2-13)
+      const pieces = new Set();
+      page.on('request', r => {
+        const m = /\/(inst-prog(?:-setup)?)\.js/.exec(r.url());
+        if (m) pieces.add(m[1]);
+      });
       await fresh(page);
       ok(await go(page, '#/inst/prog', 'noema-inst-prog-programmes [data-programme="BSC-PHY"]'), 'the programmes: the BSc in Physics');
+      ok(pieces.has('inst-prog') && !pieces.has('inst-prog-setup'), 'the programmes: build/inst-prog.js alone');
       ok(
         (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
           'Programmes & registration',
@@ -146,6 +153,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       // the window
       const we = 'noema-inst-prog-window';
       ok(await go(page, '#/inst/prog/window', `${we} #pg-opens`), 'the window: one form');
+      ok(pieces.has('inst-prog-setup'), 'the window: its own piece, build/inst-prog-setup.js');
       await page.selectOption(`${we} #pg-policy`, 'overbook_percent');
       await page.waitForSelector(`${we} #pg-pct`, { timeout: 5000 });
       await page.fill(`${we} #pg-pct`, '50');
