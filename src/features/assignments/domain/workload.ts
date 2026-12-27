@@ -5,7 +5,7 @@
  *  · Limits: a unit's own limits are never above those of a unit above it (any scope) nor, for the unit's own scope,
  *    above the school's on the same unit (`raises`); what holds is the lowest of each measure (`lowest`).
  *  · Load: each entry counts on the learner's due day in the tenant's zone (its minutes; a test also as one test); a
- *    week runs Monday to Sunday (`weekOf`).
+ *    week starts on the tenant's first day of the week, Monday or Sunday (`weekOf`; S2-21).
  *  · A check (`conflicts`): what a new piece of work adds to each learner's day and week, against their limits; only a
  *    measure the new work adds to can be a conflict.
  */
@@ -86,8 +86,14 @@ export function effectiveOf(
   return { limits, from };
 }
 
-/** The Monday of the week a day is in. */
-export const weekOf = (day: string): string => addDays(day, 1 - weekday(day));
+/** The tenant's calendar for the load: its time zone and the ISO weekday its week starts on (1 Monday, 7 Sunday). */
+export interface LoadCalendar {
+  readonly timeZone: string;
+  readonly weekStart: 1 | 7;
+}
+
+/** The first day of the week a day is in, the week starting on `weekStart` (the tenant's: 1 Monday, 7 Sunday). */
+export const weekOf = (day: string, weekStart: 1 | 7): string => addDays(day, -((weekday(day) - weekStart + 7) % 7));
 
 export interface DayLoad {
   minutes: number;
@@ -103,20 +109,20 @@ const add = (l: DayLoad, minutes: number | null, kind: WorkKind): void => {
   if (kind === 'test') l.tests += 1;
 };
 
-/** A learner's load per day and per week (each keyed by its day, the week by its Monday). */
+/** A learner's load per day and per week (each keyed by its day, the week by its first day). */
 export interface LearnerLoad {
   readonly days: Map<string, DayLoad>;
   readonly weeks: Map<string, DayLoad>;
 }
 
-/** The load of each learner, from the entries, in the tenant's time zone. */
-export function loadByLearner(entries: readonly LoadEntry[], timeZone: string): Map<string, LearnerLoad> {
+/** The load of each learner, from the entries, on the tenant's calendar (its time zone and its weeks). */
+export function loadByLearner(entries: readonly LoadEntry[], cal: LoadCalendar): Map<string, LearnerLoad> {
   const out = new Map<string, LearnerLoad>();
   for (const e of entries) {
     let l = out.get(e.learnerId);
     if (!l) out.set(e.learnerId, (l = { days: new Map(), weeks: new Map() }));
-    const day = localDay(e.dueAt, timeZone);
-    const week = weekOf(day);
+    const day = localDay(e.dueAt, cal.timeZone);
+    const week = weekOf(day, cal.weekStart);
     const d = l.days.get(day) ?? emptyLoad();
     const w = l.weeks.get(week) ?? emptyLoad();
     add(d, e.minutes, e.kind);
@@ -162,16 +168,16 @@ export function conflicts(
   work: { readonly minutes: number | null; readonly kind: WorkKind },
   learners: readonly { readonly learnerId: string; readonly dueAt: number; readonly limits: LoadLimits }[],
   load: ReadonlyMap<string, LearnerLoad>,
-  timeZone: string,
+  cal: LoadCalendar,
 ): Conflict[] {
   const out: Conflict[] = [];
   const addsMinutes = (work.minutes ?? 0) > 0;
   const addsTest = work.kind === 'test';
   for (const x of learners) {
-    const day = localDay(x.dueAt, timeZone);
+    const day = localDay(x.dueAt, cal.timeZone);
     const l = load.get(x.learnerId);
     const d = l?.days.get(day) ?? emptyLoad();
-    const w = l?.weeks.get(weekOf(day)) ?? emptyLoad();
+    const w = l?.weeks.get(weekOf(day, cal.weekStart)) ?? emptyLoad();
     const value: Record<LoadMeasure, number> = {
       minutesPerDay: d.minutes + (work.minutes ?? 0),
       minutesPerWeek: w.minutes + (work.minutes ?? 0),

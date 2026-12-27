@@ -72,6 +72,55 @@ end $$;
 drop trigger if exists assignment_state on inst.assignments;
 create trigger assignment_state before update on inst.assignments for each row execute function inst.assignment_state();
 
+-- ── a learner's own due time on the tenant's calendar (S2-21) ────────────────────────────────────────────────────────
+-- the tenant's time zone: its saved settings' (026_org.sql), else its country's default — the same list as
+-- src/contracts/org.ts (BY_COUNTRY; tests/homework_load.js checks they agree), UTC for any other country
+create or replace function inst.tenant_zone(p_tenant text) returns text
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+declare z text;
+begin
+  select s.time_zone into z from inst.org_settings s where s.tenant_id = p_tenant;
+  if z is not null then return z; end if;
+  select case t.country
+           when 'GR' then 'Europe/Athens'
+           when 'CY' then 'Asia/Nicosia'
+           when 'DE' then 'Europe/Berlin'
+           when 'AT' then 'Europe/Vienna'
+           when 'CH' then 'Europe/Zurich'
+           when 'FR' then 'Europe/Paris'
+           when 'BE' then 'Europe/Brussels'
+           when 'LU' then 'Europe/Luxembourg'
+           when 'GB' then 'Europe/London'
+           when 'IE' then 'Europe/Dublin'
+           when 'MT' then 'Europe/Malta'
+           when 'NL' then 'Europe/Amsterdam'
+           when 'IT' then 'Europe/Rome'
+           when 'ES' then 'Europe/Madrid'
+           when 'BG' then 'Europe/Sofia'
+           when 'RO' then 'Europe/Bucharest'
+           else 'UTC' end
+    into z from inst.tenants t where t.id = p_tenant;
+  return coalesce(z, 'UTC');
+end $$;
+revoke all on function inst.tenant_zone(text) from public;
+
+-- the instant p_days calendar days after p_at at the same wall-clock time in the zone: a variant's extra days keep the
+-- time of day across a daylight-saving change. A wall time the clock passes twice is its first passing; one it skips is
+-- read with the offset before the jump (as laterOnCalendar of src/contracts/assignments.ts)
+create or replace function inst.local_days(p_at bigint, p_days integer, p_zone text) returns bigint
+  language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
+declare
+  w timestamp;
+  t timestamptz;
+begin
+  if p_days = 0 then return p_at; end if;
+  w := (to_timestamp(p_at / 1000.0) at time zone p_zone) + make_interval(days => p_days);
+  t := w at time zone p_zone;
+  if ((t - interval '1 hour') at time zone p_zone) = w then t := t - interval '1 hour'; end if;
+  return round(extract(epoch from t) * 1000)::bigint;
+end $$;
+revoke all on function inst.local_days(bigint, integer, text) from public;
+
 alter table inst.assignments enable row level security;
 alter table inst.assignment_variants enable row level security;
 alter table inst.assignment_extensions enable row level security;
@@ -83,5 +132,6 @@ do $$ begin
     execute 'grant update (status, published_at, late_policy) on inst.assignments to noema_app';
     execute 'grant update (items, extra_days, excused, set_by, set_at) on inst.assignment_variants to noema_app';
     execute 'grant update (due_at, granted_by, granted_at) on inst.assignment_extensions to noema_app';
+    execute 'grant execute on function inst.tenant_zone(text), inst.local_days(bigint, integer, text) to noema_app';
   end if;
 end $$;

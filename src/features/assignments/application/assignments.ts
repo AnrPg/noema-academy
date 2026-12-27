@@ -27,7 +27,7 @@ import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import { tell } from '../../communication/application/notify.ts';
-import { overSummary, recordOverLimit, weighWork } from './workload.ts';
+import { overSummary, recordOverLimit, timeZoneOf, weighWork } from './workload.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import {
   addressedTo,
@@ -97,8 +97,14 @@ const teacherView = (a: Assignment): Record<string, unknown> => ({
 });
 
 /** What a learner sees: their own due time and items, the phase at `now`; never who else it went to. */
-const learnerView = (a: Assignment, v: AssignmentVariant | null, x: Extension | null, now: number): Record<string, unknown> => {
-  const due = effectiveDue(a, v, x);
+const learnerView = (
+  a: Assignment,
+  v: AssignmentVariant | null,
+  x: Extension | null,
+  now: number,
+  timeZone: string,
+): Record<string, unknown> => {
+  const due = effectiveDue(a, v, x, timeZone);
   // the others it went to are not the learner's to see
   const rest = teacherView({ ...a, learners: null, aiDraft: null });
   return {
@@ -407,7 +413,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         });
         await tx.outbox.append([e]);
         const x = (await tx.assign.extensions(a.id)).find(y => y.learnerId === input.learnerId) ?? null;
-        return ok({ data: { learnerId: input.learnerId, ...learnerView(a, v, x, now) }, events: [e.id] });
+        return ok({ data: { learnerId: input.learnerId, ...learnerView(a, v, x, now, await timeZoneOf(tx, a.tenantId)) }, events: [e.id] });
       });
     },
   );
@@ -423,7 +429,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       if (no) return err(no);
       const v = (await tx.assign.variants(a.id)).find(y => y.learnerId === input.learnerId) ?? null;
       const due = when(input.dueAt);
-      if (due <= effectiveDue(a, v, null)) return err(rule('not_later', 'an extension gives a later due time'));
+      const tz = await timeZoneOf(tx, a.tenantId);
+      if (due <= effectiveDue(a, v, null, tz)) return err(rule('not_later', 'an extension gives a later due time'));
       const x: Extension = {
         tenantId: a.tenantId,
         classId: a.classId,
@@ -441,7 +448,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         tenantId: a.tenantId,
       });
       await tx.outbox.append([e]);
-      return ok({ data: { learnerId: input.learnerId, ...learnerView(a, v, x, now) }, events: [e.id] });
+      return ok({ data: { learnerId: input.learnerId, ...learnerView(a, v, x, now, tz) }, events: [e.id] });
     });
   });
 
@@ -451,13 +458,14 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       const run = await runningAssignment(tx, ctx, now, 'assign.preview', input.tenantId, input.assignmentId);
       if ('error' in run) return err(run.error);
       const a = run.assignment;
-      if (input.learnerId === undefined) return ok({ data: learnerView({ ...a, status: 'published' }, null, null, now) });
+      const tz = await timeZoneOf(tx, a.tenantId);
+      if (input.learnerId === undefined) return ok({ data: learnerView({ ...a, status: 'published' }, null, null, now, tz) });
       const no = await forLearner(tx, a, input.learnerId);
       if (no) return err(no);
       const [vs, xs] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
       const v = vs.find(y => y.learnerId === input.learnerId) ?? null;
       const x = xs.find(y => y.learnerId === input.learnerId) ?? null;
-      return ok({ data: { learnerId: input.learnerId, ...learnerView({ ...a, status: 'published' }, v, x, now) } });
+      return ok({ data: { learnerId: input.learnerId, ...learnerView({ ...a, status: 'published' }, v, x, now, tz) } });
     });
   });
 
@@ -468,13 +476,14 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       if ('error' in run) return err(run.error);
       const a = run.assignment;
       const [learners, vs, xs] = await Promise.all([learnersOf(tx, a.classId), tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
+      const tz = await timeZoneOf(tx, a.tenantId);
       const assignees = learners
         .filter(l => addressedTo(a, l))
         .sort()
         .map(l => {
           const v = vs.find(y => y.learnerId === l) ?? null;
           const x = xs.find(y => y.learnerId === l) ?? null;
-          const due = effectiveDue(a, v, x);
+          const due = effectiveDue(a, v, x, tz);
           return {
             learnerId: l,
             dueAt: iso(due),
@@ -493,6 +502,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
     const manager = !!m && holds(m, MANAGERS);
     const teaches = new Map<string, boolean>();
     const out: Record<string, unknown>[] = [];
+    const tz = await timeZoneOf(tx, tenantId);
     for (const a of list) {
       if (!teaches.has(a.classId)) teaches.set(a.classId, manager || (await tx.classroom.standing(tenantId, a.classId)).teacher);
       if (teaches.get(a.classId)) {
@@ -501,7 +511,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       }
       if (a.status !== 'published' || !addressedTo(a, person)) continue;
       const [vs, xs] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
-      out.push(learnerView(a, vs.find(y => y.learnerId === person) ?? null, xs.find(y => y.learnerId === person) ?? null, now));
+      out.push(learnerView(a, vs.find(y => y.learnerId === person) ?? null, xs.find(y => y.learnerId === person) ?? null, now, tz));
     }
     return out;
   };
@@ -537,6 +547,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         tx.assign.termsOf(input.tenantId, learner),
       ]);
       const due: { at: number; view: Record<string, unknown> }[] = [];
+      const tz = await timeZoneOf(tx, input.tenantId);
       const classes = new Map<string, { teacher: boolean; learners: string[] }>();
       for (const a of all) {
         if (a.status !== 'published' || !addressedTo(a, learner)) continue;
@@ -551,9 +562,9 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         if (!c.learners.includes(learner)) continue;
         const v = terms.variants.find(y => y.assignmentId === a.id) ?? null;
         const x = terms.extensions.find(y => y.assignmentId === a.id) ?? null;
-        const view = learnerView(a, v, x, now);
+        const view = learnerView(a, v, x, now, tz);
         if (view['phase'] === 'closed' && !input.includeClosed) continue;
-        due.push({ at: effectiveDue(a, v, x), view });
+        due.push({ at: effectiveDue(a, v, x, tz), view });
       }
       due.sort((p, q) => p.at - q.at);
       return ok({ data: { learnerId: learner, assignments: due.map(x => x.view) } });

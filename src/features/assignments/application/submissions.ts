@@ -39,6 +39,7 @@ import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { addressedTo, effectiveDue, effectiveItems, lateness, mayReadAssignments, phaseOf, type Lateness } from '../domain/assignment.ts';
 import { countedTime, partProblem, resultsProblem, uploadMatches } from '../domain/submission.ts';
+import { timeZoneOf } from './workload.ts';
 
 export interface SubmissionDeps {
   readonly transact: TenancyUnitOfWork;
@@ -141,11 +142,11 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
 
   /** every learner's own due time and items of an assignment, its variants and extensions read once */
   const dues = async (tx: TenancyTx, a: Assignment) => {
-    const [vs, xs] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
+    const [vs, xs, tz] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id), timeZoneOf(tx, a.tenantId)]);
     return (learner: string) => {
       const v: AssignmentVariant | null = vs.find(y => y.learnerId === learner) ?? null;
       const x: Extension | null = xs.find(y => y.learnerId === learner) ?? null;
-      return { due: effectiveDue(a, v, x), items: effectiveItems(a, v), extension: x?.dueAt ?? null, excused: v?.excused === true };
+      return { due: effectiveDue(a, v, x, tz), items: effectiveItems(a, v), extension: x?.dueAt ?? null, excused: v?.excused === true };
     };
   };
   /** the learner's own: v, x, due time and items of an assignment published to them in a class they are in */

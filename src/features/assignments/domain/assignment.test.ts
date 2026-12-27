@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY_MS } from '../../../contracts/assignments.ts';
+import { DAY_MS, laterOnCalendar } from '../../../contracts/assignments.ts';
 import { assignmentFrom, draftProblem, effectiveDue, effectiveItems, lateness, latePolicyProblem, phaseOf } from './assignment.ts';
 
 const T0 = Date.UTC(2027, 0, 11, 9);
@@ -42,9 +42,9 @@ test('a learner’s due time: an extension, else extra days; their items: the va
     grantedBy: 't',
     grantedAt: T0,
   };
-  assert.equal(effectiveDue(a, null, null), a.dueAt);
-  assert.equal(effectiveDue(a, v, null), a.dueAt + 2 * DAY_MS);
-  assert.equal(effectiveDue(a, v, x), x.dueAt);
+  assert.equal(effectiveDue(a, null, null, 'Europe/Athens'), a.dueAt);
+  assert.equal(effectiveDue(a, v, null, 'UTC'), a.dueAt + 2 * DAY_MS);
+  assert.equal(effectiveDue(a, v, x, 'Europe/Athens'), x.dueAt);
   assert.deepEqual(effectiveItems(a, v), ['q9']);
   assert.deepEqual(effectiveItems(a, { ...v, items: null }), ['q1', 'q2']);
 });
@@ -73,4 +73,23 @@ test('phases (state machine): draft, open, late while taken, closed', () => {
   assert.equal(phaseOf(p, p.dueAt, p.dueAt), 'open');
   assert.equal(phaseOf(p, p.dueAt, p.dueAt + 1), 'late');
   assert.equal(phaseOf({ ...p, latePolicy: { kind: 'closed' } }, p.dueAt, p.dueAt + 1), 'closed');
+});
+
+test('extra days keep the time of day on the tenant’s calendar, across a daylight-saving change (S2-21)', () => {
+  // due Friday 26 March 2027 at 18:00 in Athens (EET, UTC+2); the clocks go forward on Sunday the 28th
+  const fri = Date.UTC(2027, 2, 26, 16);
+  const v = { tenantId: 't', classId: 'c', assignmentId: 'a', learnerId: 'l', items: null, extraDays: 3, setBy: 't', setAt: 0 };
+  const a = { dueAt: fri } as Parameters<typeof effectiveDue>[0];
+  const due = effectiveDue(a, v, null, 'Europe/Athens');
+  assert.equal(due, Date.UTC(2027, 2, 29, 15), 'Monday at 18:00 EEST (UTC+3), not 19:00');
+  assert.equal(due - fri, 3 * DAY_MS - 3_600_000);
+  // and back in October: Friday 29th 18:00 EEST + 3 days is Monday 1 November 18:00 EET
+  const oct = Date.UTC(2027, 9, 29, 15);
+  assert.equal(effectiveDue({ ...a, dueAt: oct }, v, null, 'Europe/Athens'), Date.UTC(2027, 10, 1, 16));
+  // a time the clock skips (03:30 on the 28th in Athens) is read with the offset before the jump: 04:30 EEST
+  assert.equal(laterOnCalendar(Date.UTC(2027, 2, 27, 1, 30), 1, 'Europe/Athens'), Date.UTC(2027, 2, 28, 1, 30));
+  // a time the clock passes twice (03:30 on 31 October) is its first passing, still in summer time
+  assert.equal(laterOnCalendar(Date.UTC(2027, 9, 30, 0, 30), 1, 'Europe/Athens'), Date.UTC(2027, 9, 31, 0, 30));
+  // seconds and milliseconds stay; New York's change (14 March 2027) too
+  assert.equal(laterOnCalendar(Date.UTC(2027, 2, 13, 22, 59, 7, 123), 2, 'America/New_York'), Date.UTC(2027, 2, 15, 21, 59, 7, 123));
 });

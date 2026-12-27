@@ -51,6 +51,7 @@ import {
   overOf,
   raises,
   weekOf,
+  type LoadCalendar,
   type Conflict,
   type DayLoad,
 } from '../domain/workload.ts';
@@ -68,10 +69,16 @@ const notFound = (entity: string): NoemaError => new NoemaError('state.not_found
 const forbidden = (action: string, reason: string): NoemaError =>
   new NoemaError('auth.forbidden', `${action} refused (${reason})`, { params: { action, reason } });
 
+/** The tenant's calendar: its time zone and the day its week starts on, its saved settings', else its country's default. */
+export async function calendarOf(tx: TenancyTx, tenantId: string): Promise<LoadCalendar> {
+  const [s, t] = await Promise.all([tx.org.settings(tenantId), tx.tenancy.getTenant(tenantId)]);
+  const o = s ?? defaultOrgSettings(tenantId, t?.country ?? 'GR');
+  return { timeZone: o.timeZone, weekStart: o.weekStart };
+}
+
 /** The tenant's time zone: its saved settings', else its country's default. */
 export async function timeZoneOf(tx: TenancyTx, tenantId: string): Promise<string> {
-  const [s, t] = await Promise.all([tx.org.settings(tenantId), tx.tenancy.getTenant(tenantId)]);
-  return (s ?? defaultOrgSettings(tenantId, t?.country ?? 'GR')).timeZone;
+  return (await calendarOf(tx, tenantId)).timeZone;
 }
 
 /**
@@ -123,13 +130,14 @@ export interface Weighing {
  */
 export async function weighWork(tx: TenancyTx, a: Assignment): Promise<Weighing | null> {
   if (!(await featureOn(tx, a.tenantId, 'workload'))) return null;
-  const timeZone = await timeZoneOf(tx, a.tenantId);
+  const cal = await calendarOf(tx, a.tenantId);
+  const timeZone = cal.timeZone;
   const [all, vs, xs] = await Promise.all([learnersOf(tx, a.classId), tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
   const to = all.filter(l => a.learners === null || a.learners.includes(l));
   const dues = to
     .map(l => {
       const v = vs.find(y => y.learnerId === l) ?? null;
-      return { learnerId: l, excused: v?.excused === true, dueAt: effectiveDue(a, v, xs.find(y => y.learnerId === l) ?? null) };
+      return { learnerId: l, excused: v?.excused === true, dueAt: effectiveDue(a, v, xs.find(y => y.learnerId === l) ?? null, timeZone) };
     })
     .filter(x => !x.excused)
     .slice(0, WORKLOAD_LIMITS.maxLearners);
@@ -153,7 +161,7 @@ export async function weighWork(tx: TenancyTx, a: Assignment): Promise<Weighing 
   return {
     timeZone,
     learners,
-    conflicts: conflicts({ minutes: a.estimatedMinutes, kind: a.workKind }, learners, loadByLearner(entries, timeZone), timeZone),
+    conflicts: conflicts({ minutes: a.estimatedMinutes, kind: a.workKind }, learners, loadByLearner(entries, cal), cal),
   };
 }
 
@@ -484,18 +492,26 @@ export function handleWorkloadOperations(bus: OperationBus, d: WorkloadDeps): vo
    * The rows of a view: each learner's days with work in the span, their weeks and their limits. Titles show only for
    * the work the person may read (tx.assign.get).
    */
-  const learnerRows = async (tx: TenancyTx, tenantId: string, learners: readonly string[], from: string, days: number, tz: string) => {
+  const learnerRows = async (
+    tx: TenancyTx,
+    tenantId: string,
+    learners: readonly string[],
+    from: string,
+    days: number,
+    cal: LoadCalendar,
+  ) => {
+    const tz = cal.timeZone;
     const s = span(from, days, tz);
     // the weeks the span touches, whole, so a week's total is right at the span's edges
-    const wFrom = instantOf(weekOf(from), '00:00', tz);
-    const wTo = instantOf(addDays(weekOf(addDays(from, days - 1)), 7), '00:00', tz);
+    const wFrom = instantOf(weekOf(from, cal.weekStart), '00:00', tz);
+    const wTo = instantOf(addDays(weekOf(addDays(from, days - 1), cal.weekStart), 7), '00:00', tz);
     const [entries, limits] = await Promise.all([
       tx.workload.loadOf(tenantId, learners, Math.min(s.from, wFrom), Math.max(s.to, wTo)),
       learnerLimits(tx, tenantId, learners),
     ]);
     const titles = new Map<string, string | null>();
     for (const id of new Set(entries.map(e => e.assignmentId))) titles.set(id, (await tx.assign.get(id))?.title ?? null);
-    const load = loadByLearner(entries, tz);
+    const load = loadByLearner(entries, cal);
     const inSpan = (day: string): boolean => daysBetween(from, day) >= 0 && daysBetween(from, day) < days;
     const empty: DayLoad = { minutes: 0, tests: 0, unestimated: 0, entries: [] };
     return learners.map(l => {
@@ -504,7 +520,7 @@ export function handleWorkloadOperations(bus: OperationBus, d: WorkloadDeps): vo
       const dayCells = [...(ll?.days.entries() ?? [])]
         .filter(([day]) => inSpan(day))
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([day, dl]) => dayCell(day, dl, ll?.weeks.get(weekOf(day)) ?? empty, lim, id => titles.get(id) ?? null));
+        .map(([day, dl]) => dayCell(day, dl, ll?.weeks.get(weekOf(day, cal.weekStart)) ?? empty, lim, id => titles.get(id) ?? null));
       const weeks = [...(ll?.weeks.entries() ?? [])]
         .filter(([w]) => daysBetween(w, from) < 7 && daysBetween(from, w) < days)
         .sort(([a], [b]) => a.localeCompare(b))
@@ -538,9 +554,10 @@ export function handleWorkloadOperations(bus: OperationBus, d: WorkloadDeps): vo
           return err(forbidden(op, 'not_allowed'));
         }
       }
-      const tz = await timeZoneOf(tx, input.tenantId);
+      const cal = await calendarOf(tx, input.tenantId);
+      const tz = cal.timeZone;
       const learners = (await learnersOf(tx, input.classId)).sort().slice(0, WORKLOAD_LIMITS.maxLearners);
-      const rows = await learnerRows(tx, input.tenantId, learners, input.from, input.days, tz);
+      const rows = await learnerRows(tx, input.tenantId, learners, input.from, input.days, cal);
       return ok({
         data: {
           classId: input.classId,
@@ -570,8 +587,9 @@ export function handleWorkloadOperations(bus: OperationBus, d: WorkloadDeps): vo
           return err(forbidden(op, 'not_allowed'));
         }
       }
-      const tz = await timeZoneOf(tx, input.tenantId);
-      const [row] = await learnerRows(tx, input.tenantId, [learner], input.from, input.days, tz);
+      const cal = await calendarOf(tx, input.tenantId);
+      const tz = cal.timeZone;
+      const [row] = await learnerRows(tx, input.tenantId, [learner], input.from, input.days, cal);
       const r = row ?? { learnerId: learner, limits: {}, days: [], weeks: [] };
       return ok({ data: { from: input.from, dayCount: input.days, timeZone: tz, ...r } });
     }),
@@ -591,7 +609,8 @@ export function handleWorkloadOperations(bus: OperationBus, d: WorkloadDeps): vo
           return err(forbidden(op, 'not_allowed'));
         }
       }
-      const tz = await timeZoneOf(tx, input.tenantId);
+      const cal = await calendarOf(tx, input.tenantId);
+      const tz = cal.timeZone;
       const below = new Set((await tx.school.descendants(input.tenantId, input.unitId)).map(s => s.unitId));
       const classUnits = (await tx.school.units(input.tenantId, { archived: false })).filter(
         u => below.has(u.id) && u.kind === 'class' && u.classId !== null,
@@ -601,7 +620,7 @@ export function handleWorkloadOperations(bus: OperationBus, d: WorkloadDeps): vo
       const everyone = [...new Set([...members.values()].flat())];
       if (everyone.length > WORKLOAD_LIMITS.maxLearners)
         return err(workloadRule('too_many_learners', 'choose a smaller unit', { max: WORKLOAD_LIMITS.maxLearners }));
-      const rows = new Map((await learnerRows(tx, input.tenantId, everyone, input.from, input.days, tz)).map(r => [r.learnerId, r]));
+      const rows = new Map((await learnerRows(tx, input.tenantId, everyone, input.from, input.days, cal)).map(r => [r.learnerId, r]));
       const median = (xs: number[]): number => {
         const s = [...xs].sort((p, q) => p - q);
         const k = Math.floor(s.length / 2);

@@ -6,7 +6,7 @@
  * (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
+import { laterOnCalendar, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import type { Submission } from '../../contracts/submissions.ts';
@@ -21,8 +21,9 @@ import {
 import { NoemaError } from '../../kernel/errors.ts';
 import type { WorkloadStore } from '../../ports/workload.ts';
 import { ancestorsOf } from './school.ts';
+import { tenantZone, type OrgTables } from './org.ts';
 
-export interface WorkloadTables {
+export interface WorkloadTables extends Pick<OrgTables, 'tenants' | 'orgSettings'> {
   orgUnits: Map<string, OrgUnit>;
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
@@ -48,7 +49,6 @@ export const copyWorkloadTables = (t: ReturnType<typeof emptyWorkloadTables>) =>
   oralChecks: new Map(t.oralChecks),
 });
 
-const DAY = 86_400_000;
 const refused = (what: string): Promise<never> =>
   Promise.reject(new NoemaError('auth.forbidden', `row-level security refuses ${what}`, { params: { action: 'db', reason: 'refused' } }));
 const ruleOf = (r: WorkloadRule): Promise<never> =>
@@ -128,7 +128,7 @@ export function workloadFor(db: { t: WorkloadTables }, f: RowFacts): WorkloadSto
           const v = db.t.variants.find(x => x.assignmentId === a.id && x.learnerId === learner);
           const x = db.t.extensions.find(y => y.assignmentId === a.id && y.learnerId === learner);
           if (v?.excused === true) continue;
-          const due = x ? x.dueAt : a.dueAt + (v?.extraDays ?? 0) * DAY;
+          const due = x ? x.dueAt : laterOnCalendar(a.dueAt, v?.extraDays ?? 0, tenantZone(db.t, a.tenantId));
           if (due < from || due >= to) continue;
           out.push({
             learnerId: learner,
