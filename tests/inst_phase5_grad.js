@@ -81,9 +81,17 @@ const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
         '2028 compared with 2026: Options changed',
       );
       await g.fits(page, 'the rules, table and versions', 'grad-rules-table');
+      await ctx.close();
+    }
 
+    // the office's registrar (staff) previews and issues the transcripts (review 1 S2-03)
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: U.DEMO_UNI.registrar, hash: '#/inst' });
+      await g.forget(page);
       const te = 'noema-inst-grad-transcripts';
-      ok(await g.go(page, '#/inst/grad/transcripts', `${te} #gt-prog`), 'the transcripts');
+      ok(await g.go(page, '#/inst/grad/transcripts', `${te} #gt-prog`), 'the transcripts, as the registrar');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation');
       await page.selectOption(`${te} #gt-prog`, demo.certProgramme);
       ok(await g.seen(page, `${te} .p5-doc tbody tr`, 15000), 'preview and sign: the transcript as it prints');
       ok(/Ana Pappa/.test(await g.text(page, `${te} .p5-doc`)), 'the ready graduate first: Ana');

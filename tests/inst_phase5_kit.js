@@ -75,6 +75,8 @@ function gate(shots = process.env.SHOTS || '') {
     const keys = t.match(re);
     g.ok(!keys, `${what}: no key shown${keys ? ' — ' + keys.slice(0, 3).join(', ') : ''}`);
   };
+  /** the frame's section shown as current (the rail on a computer, the bar at the foot on a phone) is `key` */
+  g.railIs = (page, key) => g.until(page, k => document.querySelector('.ns-tabs .ns-tab.on[data-tab^="inst:"]')?.dataset.tab === k, key, 8000);
   g.forget = page =>
     page.evaluate(() => {
       for (const k of Object.keys(localStorage)) if (k.startsWith('noema-inst:view:')) localStorage.removeItem(k);

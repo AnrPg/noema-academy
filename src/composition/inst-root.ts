@@ -14,7 +14,7 @@ import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type N
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
-import { spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
+import { sectionOf, spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
 import { CRED_CHECK_TAG, CRED_WALLET_TAG } from '../features/credentials/ui/cred-inst.ts';
@@ -171,8 +171,14 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       });
       if (crumbs.length > 1) crumbs.shift();
       else crumbs[0] = { label: T('inst.space.sec.today') };
+      // the frame's tab is the section the area resolves for this screen (docs/adr/073: its own, else its parent's), never
+      // a guess from the addresses of the sections' first screens (review 1 S2-04); unknown until the memberships are read
+      const tenant = area.tenant;
+      const kind = tenant ? spaceKindOf(tenant) : null;
+      const tab = tenant && kind ? 'inst:' + sectionOf(registry, kind, m?.screen).key : undefined;
       return {
         crumbs,
+        ...(tab ? { tab } : {}),
         ...(m && m.screen.area !== 'home' ? { back: m.screen.parent ? registry.href(m.screen.parent, m.params) : '#/inst' } : {}),
       };
     },

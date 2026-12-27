@@ -17,7 +17,6 @@ import type { Role } from '../../../contracts/tenancy.ts';
 import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
 
 const OFFICE: readonly Role[] = ['owner', 'admin', 'staff'];
-const MANAGERS: readonly Role[] = ['owner', 'admin'];
 const LEARNER: readonly Role[] = ['learner'];
 
 const screen = (name: string, path: string, roles: readonly Role[], more: Pick<InstScreenDef, 'nav' | 'parent'> = {}): InstScreenDef => ({
@@ -33,7 +32,7 @@ const screen = (name: string, path: string, roles: readonly Role[], more: Pick<I
 
 export const GRAD_SCREENS: readonly InstScreenDef[] = [
   screen('rules', 'grad', OFFICE, { nav: { label: 'inst.grad.nav.rules', icon: 'list', order: 77 } }),
-  screen('transcripts', 'grad/transcripts', MANAGERS, { nav: { label: 'inst.grad.nav.transcripts', icon: 'doc', order: 78 } }),
+  screen('transcripts', 'grad/transcripts', OFFICE, { nav: { label: 'inst.grad.nav.transcripts', icon: 'doc', order: 78 } }),
   screen('audit', 'grad/audit', LEARNER, { nav: { label: 'inst.grad.nav.audit', icon: 'progress', order: 84 } }),
   screen('whatif', 'grad/whatif', LEARNER, { nav: { label: 'inst.grad.nav.whatif', icon: 'regenerate', order: 85 } }),
   screen('transcript', 'grad/transcript', LEARNER, { nav: { label: 'inst.grad.nav.transcript', icon: 'doc', order: 86 } }),
