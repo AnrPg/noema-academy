@@ -27,6 +27,7 @@ import type { ScaleDef } from '../../../../contracts/gradebook.ts';
 import {
   EVALUATOR_VERSION,
   GRAD_LIMITS as GL,
+  TRANSCRIPT_OFFICE,
   TRANSCRIPT_WORDS,
   type Audit,
   type GradFacts,
@@ -263,7 +264,13 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
     return !!unit && authorize(me, 'enrolment.manage', { tenantId, unitId }, { ...own, unit }, { now }).allow;
   };
   const isManager = async (tx: TenancyTx, tenantId: string): Promise<boolean> => holds(await tx.tenancy.myMembership(tenantId), MANAGERS);
-  /** whose audit the caller reads: themselves; their ward (read only); any learner for a manager */
+  /** the office that previews, lists and issues transcripts, its staff included (TRANSCRIPT_OFFICE, ADR 102) */
+  const inOffice = async (tx: TenancyTx, tenantId: string): Promise<boolean> =>
+    holds(await tx.tenancy.myMembership(tenantId), TRANSCRIPT_OFFICE);
+  /**
+   * whose audit the caller reads: themselves; their ward (read only); any learner for a manager, and (`office`: a
+   * transcript's preview) for the office's staff
+   */
   const whose = async (
     tx: TenancyTx,
     ctx: CallContext,
@@ -271,10 +278,11 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
     tenantId: string,
     personId: string | undefined,
     write = false,
+    office = false,
   ): Promise<Result<string>> => {
     const who = personId ?? ctx.principal.id;
     if (who === ctx.principal.id) return ok(who);
-    if (await isManager(tx, tenantId)) return ok(who);
+    if (await (office ? inOffice : isManager)(tx, tenantId)) return ok(who);
     if (
       !write &&
       (await tx.access.relations(tenantId)).some(
@@ -340,15 +348,20 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
     const named = rules.flatMap(r => references(r.draft).programmes);
     const programmes = await tx.programmes.programmes(tenantId, [...new Set([...ids, ...named])]);
     const grades: Record<string, ClassGrade> = {};
-    for (const r of progress.courses) {
-      if (!r.completed || r.classId in grades) continue;
-      const book = await tx.gradebook.book(tenantId, r.classId);
-      if (!book) {
-        grades[r.classId] = { score: null, scale: null };
-        continue;
-      }
-      const entries = await tx.gradebook.entries(r.classId, personId);
-      grades[r.classId] = { score: finalGrade(book.categories, entries).final, scale: scales[book.scale] ?? null };
+    const done = [...new Set(progress.courses.filter(r => r.completed).map(r => r.classId))];
+    // the record's grades: the learner, their guardian and the office read them (RECORD_GRADE_READERS, ADR 102)
+    const entries = await tx.gradebook.recordEntries(tenantId, personId, done);
+    for (const classId of done) {
+      const book = await tx.gradebook.book(tenantId, classId);
+      grades[classId] = book
+        ? {
+            score: finalGrade(
+              book.categories,
+              entries.filter(e => e.classId === classId),
+            ).final,
+            scale: scales[book.scale] ?? null,
+          }
+        : { score: null, scale: null };
     }
     const facts = factsOf({
       progress,
@@ -964,7 +977,7 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
             return err(
               new NoemaError('input.invalid', 'a batch names its programme', { params: { path: '/programmeId', rule: 'required' } }),
             );
-          if (!(await isManager(tx, input.tenantId))) return notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
+          if (!(await inOffice(tx, input.tenantId))) return notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
           const programmeId = input.programmeId;
           const learners: string[] = [];
           let after: { at: number; personId: string } | undefined;
@@ -1020,11 +1033,11 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
             },
           });
         }
-        const w = await whose(tx, ctx, op, input.tenantId, input.personId);
+        const w = await whose(tx, ctx, op, input.tenantId, input.personId, false, true);
         if (!w.ok) return w;
-        // a guardian reads what was issued; the preview of a record now is the learner's and a manager's
+        // a guardian reads what was issued; the preview of a record now is the learner's and the office's
         const issued = await tx.graduation.transcripts(input.tenantId, { personId: w.value });
-        const mayPreview = w.value === ctx.principal.id || (await isManager(tx, input.tenantId));
+        const mayPreview = w.value === ctx.principal.id || (await inOffice(tx, input.tenantId));
         const programmeId =
           input.programmeId ??
           (await readProgrammeProgress(tx, input.tenantId, w.value)).progress.programmes.find(m => m.until === null)?.programmeId;
@@ -1069,7 +1082,7 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
         const now = d.now();
         const g = await gate(tx, ctx, op, input.tenantId, true);
         if (!g.ok) return g;
-        if (!(await isManager(tx, input.tenantId))) return notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
+        if (!(await inOffice(tx, input.tenantId))) return notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
         if (!d.signer) {
           await denied(tx, ctx, input.tenantId, op, input.programmeId, 'no_signing_key');
           return err(noSigner());

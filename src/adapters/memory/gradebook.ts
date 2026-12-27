@@ -4,7 +4,7 @@
  * before the lock needs a reason; a lock never moves back). Entries are never changed. Its tables live in the memory
  * tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
-import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import { policyOf, RECORD_GRADE_READERS, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import type { GradebookStore } from '../../ports/gradebook.ts';
 
@@ -86,6 +86,23 @@ export function gradebookFor(db: { t: GradebookTables }, f: RowFacts): Gradebook
       return Promise.resolve(
         db.t.gradeEntries
           .filter(e => e.tenantId === tenantId && e.learnerId === learnerId && rowAllowed(pe.select, erow(e), f))
+          .sort(
+            (a, b) =>
+              (a.classId < b.classId ? -1 : a.classId > b.classId ? 1 : 0) ||
+              a.takenAt - b.takenAt ||
+              a.recordedAt - b.recordedAt ||
+              (a.id < b.id ? -1 : 1),
+          ),
+      );
+    },
+    recordEntries(tenantId, learnerId, classIds) {
+      const wanted = new Set(classIds);
+      return Promise.resolve(
+        db.t.gradeEntries
+          .filter(
+            e =>
+              e.tenantId === tenantId && e.learnerId === learnerId && wanted.has(e.classId) && rowAllowed(RECORD_GRADE_READERS, erow(e), f),
+          )
           .sort(
             (a, b) =>
               (a.classId < b.classId ? -1 : a.classId > b.classId ? 1 : 0) ||

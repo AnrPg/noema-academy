@@ -23,4 +23,10 @@ export interface GradebookStore {
   /** A learner's entries in every class of the tenant that the person may read (the learner, their guardian, the
    *  classes' teachers, a manager), by class, oldest first. */
   entriesOf(tenantId: string, learnerId: string): Promise<readonly GradeEntry[]>;
+  /**
+   * A learner's entries in the classes named, for their record (a transcript, a degree audit; inst.record_grades): for
+   * the learner, their guardian and the office, its staff included (RECORD_GRADE_READERS); nobody else reads any. By
+   * class, oldest first.
+   */
+  recordEntries(tenantId: string, learnerId: string, classIds: readonly string[]): Promise<readonly GradeEntry[]>;
 }

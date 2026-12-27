@@ -510,8 +510,22 @@ const ok = (cond, what) => {
     'a learner issues none',
   );
   ok(
-    code(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 's')) === 'auth.forbidden',
-    'nor the staff',
+    code(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 't')) === 'auth.forbidden',
+    'nor a teacher',
+  );
+  // the office's staff (the owner's pending decision; ADR 102 "The office's staff issue")
+  const spv = data(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, personId: 'l' }, 's'))?.transcript;
+  ok(
+    spv?.preview === true && JSON.stringify(spv.snapshot) === JSON.stringify(pv.transcript.snapshot),
+    'the office’s staff preview l’s transcript: the same record, its grades read (inst.record_grades)',
+  );
+  ok(
+    code(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, personId: 'l' }, 't')) === 'auth.forbidden',
+    'a teacher previews no learner’s',
+  );
+  ok(
+    data(await run('cred.preview_transcript', { tenantId, programmeId: bsc.id, batch: true }, 's'))?.batch?.length === 3,
+    'the staff get the office’s batch list',
   );
   const onlyMet = data(
     await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l', 'm'], language: 'en', onlyMet: true }, 'o'),
@@ -624,6 +638,14 @@ const ok = (cond, what) => {
   ok(
     (told ?? []).some(x => x.kind === 'cred.revoked' && x.params?.transcriptId === t1.id),
     'S1-09: the learner is told',
+  );
+
+  const st = data(await run('cred.issue_transcript', { tenantId, programmeId: bsc.id, personIds: ['l'], language: 'en' }, 's'))
+    ?.transcripts?.[0];
+  const stkept = (await store.transact('s', tx => tx.graduation.transcripts(tenantId, { ids: [st?.id ?? ''] })))[0];
+  ok(
+    st?.pdf && stkept?.issuedBy === 's' && stkept.snapshot.totals.average === '7.6',
+    'the office’s staff issue l’s transcript, signed, with its grades',
   );
 
   /* 9 · events, words */

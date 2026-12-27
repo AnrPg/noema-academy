@@ -142,6 +142,24 @@ end $$;
 drop trigger if exists transcripts_frozen on inst.transcripts;
 create trigger transcripts_frozen before update on inst.transcripts for each row execute function inst.transcript_frozen();
 
+-- a learner's grade entries in the classes named, for their record (a transcript, a degree audit): the learner, their
+-- guardian and the office, its staff included (src/contracts/authz.ts RECORD_GRADE_READERS, TRANSCRIPT_OFFICE; ADR 102
+-- "The office's staff issue"): the office issues transcripts though its staff read no gradebook (grade_entries' rule)
+create or replace function inst.record_grades(p_tenant text, p_learner text, p_classes text[]) returns setof jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object('id', g.id, 'tenant_id', g.tenant_id, 'class_id', g.class_id, 'learner_id', g.learner_id,
+           'category', g.category, 'score', g.score, 'raw', g.raw, 'outcomes', g.outcomes, 'assignment_id', g.assignment_id,
+           'taken_at', g.taken_at, 'replaces', g.replaces, 'reason', g.reason, 'recorded_by', g.recorded_by,
+           'recorded_at', g.recorded_at)
+    from inst.grade_entries g
+   where g.tenant_id = p_tenant and g.learner_id = p_learner and g.class_id = any (p_classes)
+     and (p_learner = inst.current_person()
+          or inst.person_holds(p_tenant, array['owner', 'admin', 'staff'])
+          or inst.person_related(p_tenant, 'guardian_of', p_learner))
+   order by g.class_id, g.taken_at, g.recorded_at, g.id
+$$;
+revoke all on function inst.record_grades(text, text, text[]) from public;
+
 -- ── the switch `graduation` (039), added to what the switches accept now ─────────────────────────────────────────────
 do $$
 declare
@@ -165,5 +183,6 @@ do $$ begin
     execute 'grant select, insert, update, delete on inst.what_if_scenarios to noema_app';
     execute 'grant select, insert on inst.grad_rule_versions, inst.transcripts to noema_app';
     execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note, superseded_by) on inst.transcripts to noema_app';
+    execute 'grant execute on function inst.record_grades(text, text, text[]) to noema_app';
   end if;
 end $$;

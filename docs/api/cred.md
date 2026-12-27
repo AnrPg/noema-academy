@@ -2144,7 +2144,7 @@ Example (admin): Certificates for CS101, in Greek
 
 ## `cred.issue_transcript`
 
-Issue signed transcripts of records for one learner or a batch (up to 100): each a snapshot of the record now in a language, signed with the institution's key (Ed25519) and printed as a PDF the same snapshot always gives byte for byte; with onlyMet, a learner whose audit is not met is skipped with the reason. The office, or a role that manages enrolments in the programme's unit.
+Issue signed transcripts of records for one learner or a batch (up to 100): each a snapshot of the record now in a language, signed with the institution's key (Ed25519) and printed as a PDF the same snapshot always gives byte for byte; with onlyMet, a learner whose audit is not met is skipped with the reason. The office, its staff included (owner, admin, staff).
 
 | | |
 |---|---|
@@ -4144,7 +4144,7 @@ Example (learner): To my wallet
 
 ## `cred.preview_transcript`
 
-A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office.
+A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office, its staff included (a preview of any learner’s, the batch).
 
 | | |
 |---|---|
@@ -4733,7 +4733,7 @@ Example (admin): Issued to the wrong learner
 
 ## `cred.revoke_transcript`
 
-Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within 5 minutes; the learner is told. The office.
+Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within 5 minutes; the learner is told. The office's managers (owner, admin): its staff issue but do not revoke.
 
 | | |
 |---|---|
