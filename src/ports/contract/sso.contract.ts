@@ -443,6 +443,51 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
     });
 
+    test('roster: the part of a map one SCIM change touches, closed, and the map’s size (phase-4 reviews S1-09, S1-R2-12)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      const mail = (m: string) => ({ values: { role: 'learner', email: m } });
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 'a', 'pa', mail('a@x.org')),
+          entry('person', 'b', 'pb', mail('b@x.org')),
+          entry('person', 'g', 'pg', { values: { role: 'guardian', email: 'g@x.org' } }),
+          entry('person', 'z', 'pz', { ...mail('z@x.org'), state: 'removed' }),
+          entry('person', 'far', 'pf'),
+          entry('class', 'c1', 'cl_1'),
+          entry('class', 'c2', 'cl_2'),
+          entry('class', 'c3', 'cl_3'),
+          entry('enrolment', 'c1|a', 'en_1a'),
+          entry('enrolment', 'c2|a', 'en_2a'),
+          entry('enrolment', 'c2|b', 'en_2b'),
+          entry('enrolment', 'c3|far', 'en_3f'),
+          entry('guardian', 'g|a', 'pg|pa'),
+        ]),
+      );
+      const keys = (m: readonly ExternalIdEntry[]) => m.map(e => `${e.kind}:${e.externalId}`).sort();
+      const slice = (want: { people?: string[]; emails?: string[]; classes?: string[] }, as = 'o') =>
+        run_(as, tx => tx.roster.mapSlice(TN, 'rsrc_csv0001', { people: [], emails: [], classes: [], ...want }));
+      // a person: their enrolments and links, and the entries of the classes and people those name (not those classes’ others)
+      assert.deepEqual(keys(await slice({ people: ['a'] })), [
+        'class:c1',
+        'class:c2',
+        'enrolment:c1|a',
+        'enrolment:c2|a',
+        'guardian:g|a',
+        'person:a',
+        'person:g',
+      ]);
+      // by the address their entry keeps, removed ones too
+      assert.deepEqual(keys(await slice({ emails: ['b@x.org', 'z@x.org'] })), ['class:c2', 'enrolment:c2|b', 'person:b', 'person:z']);
+      // a class: every enrolment of it and its people (not their other enrolments)
+      assert.deepEqual(keys(await slice({ classes: ['c2'] })), ['class:c2', 'enrolment:c2|a', 'enrolment:c2|b', 'person:a', 'person:b']);
+      // ids nobody has: nothing
+      assert.deepEqual(await slice({ people: ['nobody'], classes: ['c9'] }), []);
+      assert.deepEqual(await slice({ people: ['a'] }, 't'), [], 'a teacher reads none');
+      assert.deepEqual(await run_('o', tx => tx.roster.mapSize(TN, 'rsrc_csv0001')), { people: 4, classes: 3, enrolments: 4 });
+      assert.deepEqual(await run_('t', tx => tx.roster.mapSize(TN, 'rsrc_csv0001')), { people: 0, classes: 0, enrolments: 0 });
+    });
+
     test('roster: a person ended by hand goes on the tenant’s suppression list; every source holds them; a manager readmits them (phase-4 reviews S1-06, S1-R2-06)', async () => {
       const run_ = await school();
       const D = 86_400_000;

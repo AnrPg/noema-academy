@@ -191,6 +191,13 @@ create table if not exists inst.external_ids (
 create index if not exists external_ids_person on inst.external_ids (tenant_id, person_id) where person_id is not null;
 -- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
 create index if not exists external_ids_removed on inst.external_ids (updated_at) where state = 'removed';
+-- a SCIM change reads only the part of the map it touches: a person by address, an enrolment or a guardian link by
+-- either of its two sides (phase-4 reviews S1-09, S1-R2-12)
+create index if not exists external_ids_email on inst.external_ids (tenant_id, source_id, ("values"->>'email')) where kind = 'person';
+create index if not exists external_ids_left on inst.external_ids (tenant_id, source_id, kind, split_part(external_id, '|', 1))
+  where kind in ('enrolment', 'guardian');
+create index if not exists external_ids_right on inst.external_ids (tenant_id, source_id, kind, split_part(external_id, '|', 2))
+  where kind in ('enrolment', 'guardian');
 
 -- ── enrolments a roster makes: no invitation (the managers' rows of src/contracts/authz.ts) ──────────────────────────
 alter table inst.enrolments alter column invitation_id drop not null;

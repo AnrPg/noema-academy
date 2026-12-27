@@ -206,6 +206,55 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         await tx.query<EntryRow>(`select ${ENTRY} from inst.external_ids where tenant_id = $1 and source_id = $2`, [tenantId, sourceId])
       ).map(entryOf);
     },
+    async mapSlice(tenantId, sourceId, want) {
+      // the part one SCIM change can touch (S1-R2-12), through the indexes on an enrolment's and a link's two sides
+      const cols = ENTRY.split(', ')
+        .map(c => `x.${c}`)
+        .join(', ');
+      return (
+        await tx.query<EntryRow>(
+          `with own as (
+             select x.external_id as id from inst.external_ids x
+              where x.tenant_id = $1 and x.source_id = $2 and x.kind = 'person' and x."values"->>'email' = any($4::text[])
+             union select unnest($3::text[])
+           ),
+           links as (
+             select ${cols} from inst.external_ids x
+              where x.tenant_id = $1 and x.source_id = $2 and x.kind = 'enrolment'
+                and (split_part(x.external_id, '|', 2) in (select id from own) or split_part(x.external_id, '|', 1) = any($5::text[]))
+             union all
+             select ${cols} from inst.external_ids x
+              where x.tenant_id = $1 and x.source_id = $2 and x.kind = 'guardian'
+                and (split_part(x.external_id, '|', 1) in (select id from own) or split_part(x.external_id, '|', 2) in (select id from own))
+           ),
+           people as (
+             select id from own
+             union select split_part(l.external_id, '|', 2) from links l
+             union select split_part(l.external_id, '|', 1) from links l where l.kind = 'guardian'
+           ),
+           classes as (
+             select unnest($5::text[]) as id
+             union select split_part(l.external_id, '|', 1) from links l where l.kind = 'enrolment'
+           )
+           select ${cols} from inst.external_ids x
+            where x.tenant_id = $1 and x.source_id = $2
+              and ((x.kind = 'person' and x.external_id in (select id from people))
+                or (x.kind = 'class' and x.external_id in (select id from classes)))
+           union all
+           select ${ENTRY} from links`,
+          [tenantId, sourceId, [...want.people], [...want.emails], [...want.classes]],
+        )
+      ).map(entryOf);
+    },
+    async mapSize(tenantId, sourceId) {
+      const rows = await tx.query<{ kind: string; n: number | string }>(
+        `select kind, count(*) as n from inst.external_ids
+          where tenant_id = $1 and source_id = $2 and state = 'active' and kind in ('person', 'class', 'enrolment') group by kind`,
+        [tenantId, sourceId],
+      );
+      const n = (k: string): number => Number(rows.find(r => r.kind === k)?.n ?? 0);
+      return { people: n('person'), classes: n('class'), enrolments: n('enrolment') };
+    },
     async lockSource(tenantId, sourceId) {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`roster_source:${tenantId}:${sourceId}`]);
     },

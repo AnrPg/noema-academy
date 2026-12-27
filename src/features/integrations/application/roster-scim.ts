@@ -15,6 +15,7 @@ import { sha256Hex } from '../../../kernel/bytes.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
 import type { ExternalIdEntry, RosterRole, RosterSource } from '../../../contracts/roster.ts';
 import type { ScimToken } from '../../../contracts/sso.ts';
+import type { MapWant } from '../../../ports/roster.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { rosterOfMap } from '../domain/roster-plan.ts';
 import {
@@ -25,6 +26,7 @@ import {
   filterOf,
   groupResource,
   listResponse,
+  namedBy,
   patchGroup,
   patchUser,
   replaceGroup,
@@ -112,6 +114,8 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
 
   const mapOf = (b: Bound): Promise<readonly ExternalIdEntry[]> =>
     d.transact(b.token.createdBy, tx => tx.roster.map(b.token.tenantId, b.source.id));
+  const sliceOf = (b: Bound, want: MapWant): Promise<readonly ExternalIdEntry[]> =>
+    d.transact(b.token.createdBy, tx => tx.roster.mapSlice(b.token.tenantId, b.source.id, want));
 
   /**
    * a change: `change` is worked out on the map in force while the source is held, then applied at once; the map after
@@ -120,6 +124,7 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
   const apply = async (
     b: Bound,
     change: (map: readonly ExternalIdEntry[]) => ScimResult,
+    want: MapWant,
   ): Promise<{ readonly map: readonly ExternalIdEntry[]; readonly id: string; readonly held: boolean } | Response> => {
     let id = '';
     const done = await d.service.applyNow<ScimFailure>(
@@ -133,6 +138,7 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
         return { roster: r.roster };
       },
       'noema.integ.RosterSynced.v1',
+      want,
     );
     if (!done.ok) return statusOfError(done.error);
     if ('refused' in done.value) return json(done.value.refused.status, scimError(done.value.refused));
@@ -189,11 +195,14 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
         users ? userResource(map, rid, base) : groupResource(rosterOfMap(map), map, rid, base);
 
       if (req.method === 'GET') {
-        const map = await mapOf(bound);
         if (id !== undefined) {
-          const r = resource(map, id);
+          const r = resource(
+            await sliceOf(bound, users ? { people: [id], emails: [], classes: [] } : { people: [], emails: [], classes: [id] }),
+            id,
+          );
           return r ? json(200, r) : failed(404, 'not found');
         }
+        const map = await mapOf(bound);
         const filter = filterOf(url.searchParams.get('filter'));
         if (filter === false) return failed(400, 'only "<attribute> eq \\"value\\"" filters', 'invalidFilter');
         const ids = users ? map.filter(e => e.kind === 'person').map(e => e.externalId) : rosterOfMap(map).classes.map(c => c.externalId);
@@ -218,24 +227,26 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
 
       // the change, as a function of the map in force (worked out again on it while the source is held)
       let change: (map: readonly ExternalIdEntry[]) => ScimResult;
+      let input: unknown = null;
+      const groupId = `g-${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`;
       if (req.method === 'POST' && id === undefined) {
-        const input = await body(req);
-        const groupId = `g-${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`;
+        input = await body(req);
         change = users
           ? map => createUser(rosterOfMap(map), map, input, bound.role)
           : map => createGroup(rosterOfMap(map), map, input, () => groupId);
       } else if (id !== undefined && req.method === 'PUT') {
-        const input = await body(req);
+        input = await body(req);
         change = users
           ? map => replaceUser(rosterOfMap(map), map, id, input, bound.role)
           : map => replaceGroup(rosterOfMap(map), id, input);
       } else if (id !== undefined && req.method === 'PATCH') {
-        const input = await body(req);
+        input = await body(req);
         change = users ? map => patchUser(rosterOfMap(map), map, id, input) : map => patchGroup(rosterOfMap(map), id, input);
       } else if (id !== undefined && req.method === 'DELETE')
         change = users ? map => deleteUser(rosterOfMap(map), map, id) : map => deleteGroup(rosterOfMap(map), id);
       else return failed(405, 'not supported');
-      const after = await apply(bound, change);
+      // the change plans on the part of the map it names, not on the whole roster (phase-4 review S1-R2-12)
+      const after = await apply(bound, change, namedBy(users, id, input, groupId));
       if (after instanceof Response) return after;
       if (req.method === 'DELETE') return new Response(null, { status: 204 });
       const out = resource(after.map, after.id);

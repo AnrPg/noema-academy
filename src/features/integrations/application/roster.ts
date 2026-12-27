@@ -41,13 +41,13 @@ import {
 import type { SsoRule } from '../../../contracts/sso.ts';
 import { recordContext, ROSTER_END_REASON } from '../../../contracts/enrolment.ts';
 import type { FieldCipher } from '../../../ports/field-cipher.ts';
-import type { ConnectorInput, DueSource, RosterConnector, RosterDue } from '../../../ports/roster.ts';
+import type { ConnectorInput, DueSource, MapWant, RosterConnector, RosterDue } from '../../../ports/roster.ts';
 import type { AuthAdmin, SecretBox } from '../../../ports/sso.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited, check } from '../../identity/application/access.ts';
 import { featureOn, switchedOff } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, type Record_ } from '../domain/roster-plan.ts';
+import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, tooMany, type Record_ } from '../domain/roster-plan.ts';
 
 export interface RosterDeps {
   readonly transact: TenancyUnitOfWork;
@@ -221,6 +221,8 @@ export interface RosterService {
     sourceId: string,
     make: (map: readonly ExternalIdEntry[]) => Pushed<F>,
     event: string,
+    /** the entries the change names: `make` gets only the part of the map they touch (RosterStore.mapSlice), not all of it */
+    want?: MapWant,
   ): Promise<Result<Applied<F>>>;
   /** Read a source, plan, and apply it when it may (a sync); `event` names what the sync emits. */
   syncSource(
@@ -420,7 +422,9 @@ export function rosterService(d: RosterDeps): RosterService {
    * of work), then in the unit of work that applies it, holding the source (RosterStore.lockSource) on the map the last
    * change left, so changes that arrive together go one after the other and none undoes another. The run keeps the
    * changes, not the roster (nobody applies it later), and only the entries a change touched are written. A change that
-   * changes nothing leaves no run.
+   * changes nothing leaves no run. With `want` (what the change names) `make` gets, and the plan covers, only the part of
+   * the map the change can touch (RosterStore.mapSlice), so a request's work grows with what it changes, not with the
+   * roster (phase-4 review S1-R2-12); the whole map's size still keeps ROSTER_LIMITS. `map` after it is that part.
    */
   async function applyNow<F>(
     c: Caller,
@@ -428,6 +432,7 @@ export function rosterService(d: RosterDeps): RosterService {
     sourceId: string,
     make: (map: readonly ExternalIdEntry[]) => Pushed<F>,
     eventType: string,
+    want?: MapWant,
   ): Promise<Result<Applied<F>>> {
     const op = 'integ.apply_roster_import';
     type Made =
@@ -439,11 +444,12 @@ export function rosterService(d: RosterDeps): RosterService {
         }
       | { readonly refused: F };
     const planOf = async (tx: TenancyTx, source: RosterSource): Promise<Result<Made>> => {
-      const map = await tx.roster.map(tenantId, source.id);
+      const map = want ? await tx.roster.mapSlice(tenantId, source.id, want) : await tx.roster.map(tenantId, source.id);
       const r = make(map);
       if ('refused' in r) return ok({ refused: r.refused });
       const roster = clean(r.roster);
-      if (tooLarge(roster)) return err(rosterRule('too_large', { max: ROSTER_LIMITS.maxPeople }));
+      if (want ? await tooLargeAfter(tx, source.id, map, roster) : tooLarge(roster))
+        return err(rosterRule('too_large', { max: ROSTER_LIMITS.maxPeople }));
       const byId = new Map(roster.people.map(x => [x.externalId, x]));
       const onList = await onListOf(tx, tenantId, source.id, roster, d.now());
       const people = plan(roster, map, onList)
@@ -457,6 +463,22 @@ export function rosterService(d: RosterDeps): RosterService {
           role: x.role,
         }));
       return ok({ roster, people, map, onList });
+    };
+    /** whether the whole map is past the limits after a change planned on a part of it: the map's size, less that part's, plus the change's */
+    const tooLargeAfter = async (tx: TenancyTx, id: string, part: readonly ExternalIdEntry[], roster: Roster): Promise<boolean> => {
+      const live = (k: ExternalIdEntry['kind']): number => part.filter(e => e.kind === k && e.state === 'active').length;
+      const grow = {
+        people: roster.people.length - live('person'),
+        classes: roster.classes.length - live('class'),
+        enrolments: roster.enrolments.length - live('enrolment'),
+      };
+      if (grow.people <= 0 && grow.classes <= 0 && grow.enrolments <= 0) return tooLarge(roster);
+      const size = await tx.roster.mapSize(tenantId, id);
+      return tooMany({
+        people: size.people + grow.people,
+        classes: size.classes + grow.classes,
+        enrolments: size.enrolments + grow.enrolments,
+      });
     };
     const sourceOk = async (tx: TenancyTx): Promise<Result<{ tenant: Tenant; source: RosterSource }>> => {
       const g = await gate(tx, c, op, tenantId, true);

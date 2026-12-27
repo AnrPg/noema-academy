@@ -17,6 +17,20 @@ import type { Role } from '../contracts/tenancy.ts';
 import type { ExternalIdEntry, PlannedChange, Roster, RosterRun, RosterSource } from '../contracts/roster.ts';
 import type { AsyncResult } from '../kernel/result.ts';
 
+/** What a SCIM change names: external ids of people, addresses (lower case), external ids of classes. */
+export interface MapWant {
+  readonly people: readonly string[];
+  readonly emails: readonly string[];
+  readonly classes: readonly string[];
+}
+
+/** The active people, classes and enrolments of a source's map. */
+export interface MapSize {
+  readonly people: number;
+  readonly classes: number;
+  readonly enrolments: number;
+}
+
 /** The line of history an enrolment a source ends keeps (inst.enrolment_changes, docs/adr/077). */
 export interface RosterEndHistory {
   /** the change's id (ec_…) */
@@ -35,6 +49,15 @@ export interface RosterStore {
 
   /** The ExternalIdMap of a source (every entry, removed ones too). */
   map(tenantId: string, sourceId: string): Promise<readonly ExternalIdEntry[]>;
+  /**
+   * The part of a source's map that one SCIM change can touch (phase-4 reviews S1-09, S1-R2-12), closed so that it plans
+   * like a whole roster: the people asked for (by external id, or by the address their entry keeps) with every
+   * enrolment and guardian link of theirs, and the classes asked for with every enrolment of theirs; then the classes
+   * and the people those enrolments and links name (their entries alone). Removed entries too.
+   */
+  mapSlice(tenantId: string, sourceId: string, want: MapWant): Promise<readonly ExternalIdEntry[]>;
+  /** How many active people, classes and enrolments a source's map holds (the limits of ROSTER_LIMITS). */
+  mapSize(tenantId: string, sourceId: string): Promise<MapSize>;
   /**
    * Hold the source until the unit of work ends: another unit of work that holds it waits (a SCIM client's requests that
    * arrive together are planned and applied one after the other, each on the map the last one left: phase-4 review S1-05).

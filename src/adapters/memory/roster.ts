@@ -29,7 +29,7 @@ import {
 import type { FeatureSwitch } from '../../contracts/features.ts';
 import type { ErasureRequest } from '../../contracts/retention.ts';
 import { featureKey } from './features.ts';
-import type { RosterDue, RosterStore } from '../../ports/roster.ts';
+import type { MapWant, RosterDue, RosterStore } from '../../ports/roster.ts';
 
 /** an entry of the tenant's suppression list (045's inst.roster_suppressions) */
 export interface Suppression {
@@ -170,6 +170,22 @@ export function rosterFor(
     map(tenantId, sourceId) {
       if (!may(P.map.select, tenantId)) return Promise.resolve([]);
       return Promise.resolve([...db.t.externalIds.values()].filter(e => e.tenantId === tenantId && e.sourceId === sourceId));
+    },
+    mapSlice(tenantId, sourceId, want) {
+      if (!may(P.map.select, tenantId)) return Promise.resolve([]);
+      const all = [...db.t.externalIds.values()].filter(e => e.tenantId === tenantId && e.sourceId === sourceId);
+      return Promise.resolve(sliceOf(all, want));
+    },
+    mapSize(tenantId, sourceId) {
+      const size = { people: 0, classes: 0, enrolments: 0 };
+      if (!may(P.map.select, tenantId)) return Promise.resolve(size);
+      for (const e of db.t.externalIds.values())
+        if (e.tenantId === tenantId && e.sourceId === sourceId && e.state === 'active') {
+          if (e.kind === 'person') size.people++;
+          else if (e.kind === 'class') size.classes++;
+          else if (e.kind === 'enrolment') size.enrolments++;
+        }
+      return Promise.resolve(size);
     },
     suppress(tenantId, personId, now) {
       const m = db.t.members.get(`${tenantId}|${personId}`);
@@ -390,4 +406,32 @@ export function memoryRosterDueOver(db: { t: RosterDueWorld }): RosterDue {
       return Promise.resolve();
     },
   };
+}
+
+/**
+ * The closed part of a map one SCIM change can touch, as RosterStore.mapSlice and inst.external_ids in the Postgres
+ * adapter: the people asked for (by id or address) with their enrolments and guardian links, the classes asked for with
+ * their enrolments, then the entries of the classes and people those name.
+ */
+export function sliceOf(all: readonly ExternalIdEntry[], want: MapWant): ExternalIdEntry[] {
+  const part = (e: ExternalIdEntry, i: 0 | 1): string => e.externalId.split('|')[i] ?? '';
+  const emails = new Set(want.emails);
+  const people = new Set(want.people);
+  for (const e of all) if (e.kind === 'person' && e.values['email'] && emails.has(e.values['email'])) people.add(e.externalId);
+  const classes = new Set(want.classes);
+  const links = all.filter(
+    e =>
+      (e.kind === 'enrolment' && (people.has(part(e, 1)) || classes.has(part(e, 0)))) ||
+      (e.kind === 'guardian' && (people.has(part(e, 0)) || people.has(part(e, 1)))),
+  );
+  const named = { people: new Set(people), classes: new Set(classes) };
+  for (const e of links) {
+    if (e.kind === 'enrolment') named.classes.add(part(e, 0));
+    named.people.add(part(e, 1));
+    if (e.kind === 'guardian') named.people.add(part(e, 0));
+  }
+  return [
+    ...all.filter(e => (e.kind === 'person' && named.people.has(e.externalId)) || (e.kind === 'class' && named.classes.has(e.externalId))),
+    ...links,
+  ];
 }

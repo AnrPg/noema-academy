@@ -96,9 +96,11 @@ export function clean(r: Roster): Roster {
 
 /** Whether a cleaned roster is within the limits a run may hold. */
 export const tooLarge = (r: Roster): boolean =>
-  r.people.length > ROSTER_LIMITS.maxPeople ||
-  r.classes.length > ROSTER_LIMITS.maxClasses ||
-  r.enrolments.length > ROSTER_LIMITS.maxEnrolments;
+  tooMany({ people: r.people.length, classes: r.classes.length, enrolments: r.enrolments.length });
+
+/** Whether so many people, classes and enrolments are past the limits a source may hold. */
+export const tooMany = (n: { readonly people: number; readonly classes: number; readonly enrolments: number }): boolean =>
+  n.people > ROSTER_LIMITS.maxPeople || n.classes > ROSTER_LIMITS.maxClasses || n.enrolments > ROSTER_LIMITS.maxEnrolments;
 
 /** A record as the map keeps it: its fields by name, and the label reports show. */
 export interface Record_ {

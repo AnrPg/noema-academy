@@ -206,3 +206,14 @@ again: a school exports its roster every night, and the same file must change no
   again, with the first key, roster sources' secrets, OIDC client secrets (`settings.secretSealed`), LRS credentials and
   pseudonym keys (their value unchanged), counting what each key id seals; a key leaves the ring once it seals nothing.
   `roster_sources.secret_sealed` takes `v1.` and `v2.` values.
+- **A SCIM change plans on what it touches (review S1-R2-12, S1-09).** Each request read the whole map, built the whole
+  roster from it and planned it, twice (once for the accounts, once holding the source): a request's work grew with the
+  school, not with the change. Now a request names what it can touch (`namedBy`: a User's ids, userName and addresses; a
+  Group's id and every member its body names), and `RosterStore.mapSlice` gives the part of the map they touch, closed:
+  those people with every enrolment and guardian link of theirs, those classes with every enrolment of theirs, and the
+  entries of the classes and people these name. The change, its plan and the map after it cover that part only, so an
+  entry outside it is never removed; an address or an id another user has is still found (409). The whole map's size
+  still keeps `ROSTER_LIMITS` (`RosterStore.mapSize`, read only when the change adds). Indexes on a person's address and
+  on an enrolment's and a link's two sides (045) serve the query. One resource read (GET by id) reads its part too;
+  a list still reads the whole map. A file or OneRoster source keeps the whole-roster plan: it sends the whole roster.
+  A run's `unchanged` count is then of that part.
