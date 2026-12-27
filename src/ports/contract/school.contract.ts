@@ -171,6 +171,35 @@ export function schoolContract(name: string, make: TenancyFactory): void {
       );
     });
 
+    test('two moves at once never make a cycle: the second waits for the first, then sees it (S2-10)', async () => {
+      const run = await school();
+      // maths and languages are siblings: "maths under languages" and "languages under maths" each pass alone
+      const maths = await run('o', tx => tx.school.unit(TN, 'ou_maths01'));
+      const lang = await run('o', tx => tx.school.unit(TN, 'ou_lang001'));
+      assert.ok(maths && lang);
+      let release = (): void => undefined;
+      const hold = new Promise<void>(r => {
+        release = r;
+      });
+      const first = run('o', async tx => {
+        const moved = await tx.school.saveUnit({ ...maths, parentId: 'ou_lang001', revision: maths.revision + 1 }, maths.revision);
+        await hold;
+        return moved;
+      });
+      await new Promise(r => setTimeout(r, 30));
+      const second = run('o', tx => tx.school.saveUnit({ ...lang, parentId: 'ou_maths01', revision: lang.revision + 1 }, lang.revision)).then(
+        moved => ({ moved }),
+        (e: unknown) => ({ refused: e }),
+      );
+      await new Promise(r => setTimeout(r, 60));
+      release();
+      assert.equal(await first, true);
+      const out = await second;
+      assert.ok('refused' in out || !out.moved, 'the second move is refused: languages would sit under its own child');
+      const up = (await run('o', tx => tx.school.ancestors(TN, 'ou_lang001'))).map(x => x.unitId);
+      assert.deepEqual(up, ['ou_lang001', 'ou_upper01', 'ou_root001'], 'the tree is still a tree');
+    });
+
     test('a role given in a unit holds there and below, never above or beside; ended, it holds nowhere', async () => {
       const run = await school();
       await run('o', tx =>

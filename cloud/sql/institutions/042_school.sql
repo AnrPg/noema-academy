@@ -47,7 +47,8 @@ create table if not exists inst.org_unit_paths (
 create index if not exists org_unit_paths_up on inst.org_unit_paths (descendant_id, depth);
 
 -- the tree's rules, whoever writes: units only in a tenant with units; the parent is active and no class; at most 12
--- below the root; an archived unit has no active units below it; a move never puts a unit under itself
+-- below the root; an archived unit has no active units below it; a move never puts a unit under itself (moves and
+-- inserts of a tenant's units take its tree's lock, so two concurrent moves cannot make a cycle between them)
 create or replace function inst.org_unit_check() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 declare
@@ -58,6 +59,9 @@ begin
     raise exception 'this tenant has one level' using errcode = '23514', constraint = 'no_units';
   end if;
   if new.parent_id is not null and (tg_op = 'INSERT' or new.parent_id is distinct from old.parent_id) then
+    -- one change of the tenant's tree at a time (review S2-10): "move A under B" and "move B under A" in two transactions
+    -- would each pass the cycle check before the other commits; the second now waits, then reads the first's paths
+    perform pg_advisory_xact_lock(hashtextextended('inst.org_tree:' || new.tenant_id, 0));
     select * into p from inst.org_units where tenant_id = new.tenant_id and id = new.parent_id;
     if not found or p.status <> 'active' then
       raise exception 'the parent unit is archived' using errcode = '23514', constraint = 'parent_archived';
