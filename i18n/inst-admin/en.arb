@@ -1736,6 +1736,18 @@
   "@inst.admin.oversight.op.assign.draft_from_lesson": {
     "description": "What an assistant asks, in words: draft an assignment from a lesson."
   },
+  "inst.admin.oversight.op.comm.announce": "Send an announcement",
+  "@inst.admin.oversight.op.comm.announce": {
+    "description": "What an assistant asks, in words: send an announcement now (it waits for a person's approval)."
+  },
+  "inst.admin.oversight.op.comm.schedule_announcement": "Schedule an announcement",
+  "@inst.admin.oversight.op.comm.schedule_announcement": {
+    "description": "What an assistant asks, in words: schedule an announcement for later (it waits for a person's approval)."
+  },
+  "inst.admin.oversight.op.comm.send_message": "Send a message",
+  "@inst.admin.oversight.op.comm.send_message": {
+    "description": "What an assistant asks, in words: send a message in a conversation (it waits for a person's approval)."
+  },
   "inst.admin.oversight.op.iam.add_relation": "Link two people",
   "@inst.admin.oversight.op.iam.add_relation": {
     "description": "What an assistant asks, in words: link two people (teacher of, guardian of)."

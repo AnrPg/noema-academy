@@ -382,7 +382,7 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
       assert.deepEqual(await work.due(T0 + 1000 + 3_600_000, DAY, 3_600_000, 10), [TN], 'after it, again');
       // a failure stamped late (the run at T0 + 1000 saved after it): left in place, it would hold the tenant back a day on
       await work.failed(TN, T0 + DAY);
-      await work.save(run0(), [], [], [], T0 + 1000);
+      await work.save(run0(), [], [], [], [], T0 + 1000);
       assert.deepEqual(await work.due(T0 + 2000 + DAY, DAY, 3_600_000, 10), [TN], 'the failure cleared: due a day after its run');
     });
 

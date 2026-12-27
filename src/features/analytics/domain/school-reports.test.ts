@@ -202,6 +202,35 @@ test('teachers are never ranked: in results a row of one teacher’s classes sho
   assert.equal(hw.rows.find(r => r.id === 'cl_7a')?.hidden, undefined);
 });
 
+test('a class of five or more with no lessons is not "fewer than five" (S3-08), and one teacher’s still shows nothing (S2-05)', () => {
+  const none = (p: string, n: number) => ({ learners: learners(p, n), lessons: 0, marks: [] });
+  const facts = new Map([
+    ['cl_7a', none('a', 6)],
+    ['cl_7b', none('b', 7)],
+    ['cl_8a', none('c', 5)],
+  ]);
+  // no teacher on record: nothing is hidden, the empty cells are only empty
+  const open = learnerReport('attendance', scope, span, facts, new Map());
+  for (const r of open.rows) {
+    assert.deepEqual(r.suppressed, [], `${r.id ?? 'school'} is not hidden`);
+    assert.equal(r.hidden, undefined);
+  }
+  // each class one teacher's: hidden, and why is the teacher, never the size of the group
+  const t = learnerReport(
+    'attendance',
+    scope,
+    span,
+    facts,
+    new Map([
+      ['cl_7a', new Set(['t1'])],
+      ['cl_7b', new Set(['t2'])],
+      ['cl_8a', new Set(['t3'])],
+    ]),
+  );
+  for (const r of t.rows) assert.notEqual(r.hidden, 'few_learners', `${r.id ?? 'school'}: ${String(r.hidden)}`);
+  assert.equal(t.rows.find(r => r.id === 'cl_7a')?.hidden, 'one_teacher');
+});
+
 test('the workload: a fact sheet by person, no learners’ results, never ordered by a number', () => {
   const staff = [
     { personId: 'u_b', classes: 1, taught: 900, scheduled: 100, marking: 3, officeWeekly: 60, bookings: 2 },

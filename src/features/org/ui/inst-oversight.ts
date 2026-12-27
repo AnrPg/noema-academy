@@ -15,6 +15,9 @@ import { AdminScreen, when } from './inst-admin-kit.ts';
 export const OVERSIGHT_OPS: readonly string[] = [
   'agents.plan_session',
   'assign.draft_from_lesson',
+  'comm.announce',
+  'comm.schedule_announcement',
+  'comm.send_message',
   'iam.add_relation',
   'iam.remove_member',
   'iam.remove_relation',

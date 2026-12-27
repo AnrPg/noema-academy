@@ -4837,7 +4837,7 @@
         ],
         "x-noema-risk": {
           "aiActHighRisk": true,
-          "humanOversight": "review"
+          "humanOversight": "none"
         },
         "security": [
           {
@@ -7575,6 +7575,11 @@
                               "short": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "unfilled": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "places no variant can fill: the families it could use are needed by other cells"
                               }
                             },
                             "required": [
@@ -7584,7 +7589,8 @@
                               "available",
                               "families",
                               "needed",
-                              "short"
+                              "short",
+                              "unfilled"
                             ],
                             "additionalProperties": false
                           }
@@ -10922,7 +10928,7 @@
     "/v1/assess/generate-variants": {
       "post": {
         "operationId": "assess.generate_variants",
-        "summary": "Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts.",
+        "summary": "Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal).",
         "tags": [
           "assess"
         ],
@@ -11067,6 +11073,11 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "pointsSpread": {
+                              "type": "number",
+                              "minimum": 0,
+                              "description": "how far apart the variants’ total points are (0: all carry the same marks)"
+                            },
                             "tolerance": {
                               "type": "integer",
                               "minimum": 0
@@ -11087,6 +11098,7 @@
                             "generation",
                             "variants",
                             "spread",
+                            "pointsSpread",
                             "tolerance",
                             "cellsMatch",
                             "comparable",
@@ -15482,6 +15494,11 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "pointsSpread": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "how far apart the variants’ total points are (0: all carry the same marks)"
+                        },
                         "tolerance": {
                           "type": "integer",
                           "minimum": 0
@@ -15502,6 +15519,7 @@
                         "generation",
                         "variants",
                         "spread",
+                        "pointsSpread",
                         "tolerance",
                         "cellsMatch",
                         "comparable",
@@ -17545,7 +17563,7 @@
     "/v1/assess/preview-variant": {
       "get": {
         "operationId": "assess.preview_variant",
-        "summary": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only.",
+        "summary": "One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only. While a blind marking of the exam is open, its markers read no link between a learner and a variant: no paper by learner (blind_marking), no learners of a variant.",
         "tags": [
           "assess"
         ],
@@ -36021,7 +36039,13 @@
                                   "tutor_ledger",
                                   "oral_checks",
                                   "wellbeing_alerts",
-                                  "lrs_statements"
+                                  "lrs_statements",
+                                  "applications",
+                                  "roster_runs",
+                                  "messages",
+                                  "attendance",
+                                  "live_answers",
+                                  "office_bookings"
                                 ]
                               },
                               "days": {
@@ -37254,7 +37278,13 @@
                       "tutor_ledger",
                       "oral_checks",
                       "wellbeing_alerts",
-                      "lrs_statements"
+                      "lrs_statements",
+                      "applications",
+                      "roster_runs",
+                      "messages",
+                      "attendance",
+                      "live_answers",
+                      "office_bookings"
                     ]
                   },
                   "days": {
@@ -37308,7 +37338,13 @@
                             "tutor_ledger",
                             "oral_checks",
                             "wellbeing_alerts",
-                            "lrs_statements"
+                            "lrs_statements",
+                            "applications",
+                            "roster_runs",
+                            "messages",
+                            "attendance",
+                            "live_answers",
+                            "office_bookings"
                           ]
                         },
                         "days": {
@@ -49416,7 +49452,7 @@
     "/v1/comm/announce": {
       "post": {
         "operationId": "comm.announce",
-        "summary": "Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours).",
+        "summary": "Send an announcement now: to the school, a unit (and every unit below it) or a class, and there to its staff, its learners and/or the guardians of those learners. A manager, whoever holds announcement.publish in that unit or above it, or a teacher of the class. Each recipient is told in the app (and by e-mail or push as they chose, after their quiet hours). An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.",
         "tags": [
           "comm"
         ],
@@ -49426,6 +49462,10 @@
         "x-noema-emits": [
           "AnnouncementPublished"
         ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
         "security": [
           {
             "oauth2": [
@@ -51966,7 +52006,8 @@
                                   "grades.report",
                                   "tdev.observation",
                                   "wellbeing.escalated",
-                                  "wellbeing.contact"
+                                  "wellbeing.contact",
+                                  "wellbeing.role"
                                 ]
                               },
                               "params": {
@@ -52668,6 +52709,16 @@
                               "maxItems": 2
                             },
                             "wellbeing.contact": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "wellbeing.role": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -55266,7 +55317,7 @@
     "/v1/comm/schedule-announcement": {
       "post": {
         "operationId": "comm.schedule_announcement",
-        "summary": "Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled.",
+        "summary": "Schedule an announcement for a time to come (at least a minute ahead, at most a year), or change one that is still scheduled (with its revision): its time, recipients, title or text. It goes by itself when its time comes; until then it can be changed or cancelled. An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.",
         "tags": [
           "comm"
         ],
@@ -55276,6 +55327,10 @@
         "x-noema-emits": [
           "AnnouncementScheduled"
         ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
         "security": [
           {
             "oauth2": [
@@ -55602,7 +55657,7 @@
     "/v1/comm/send-message": {
       "post": {
         "operationId": "comm.send_message",
-        "summary": "Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day.",
+        "summary": "Write to a person of the school: in a conversation of yours, or to someone (the conversation of the two of you is started the first time). The school’s rules and, for a learner under 18, their guardians’ decide who may write to whom; the rule in force comes back with the conversation, and a refusal names it. At most 4000 characters, 30 messages a minute; any hour of the day. An agent’s call waits until a person approves that very call (human oversight): nothing an AI writes reaches people without a person’s approval.",
         "tags": [
           "comm"
         ],
@@ -55612,6 +55667,10 @@
         "x-noema-emits": [
           "MessageSent"
         ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
         "security": [
           {
             "oauth2": [
@@ -56655,6 +56714,16 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "wellbeing.role": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -56898,6 +56967,16 @@
                               "maxItems": 2
                             },
                             "wellbeing.contact": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "wellbeing.role": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -77102,7 +77181,7 @@
     "/v1/grade/preview-normalisation": {
       "get": {
         "operationId": "grade.preview_normalisation",
-        "summary": "Preview a normalisation of one assessment (the standing grades of one category of up to 20 classes, of an assignment or dated in a span, one per learner, at least 5 learners): z or T score (a mean and spread), percentile rank, a curve (add points, scale the best to a top, the root curve) or IRT over an exam’s item responses (Rasch’s partial credit model by JML, or 2PL by marginal maximum likelihood) — each grade raw and adjusted, the group’s statistics before and after, IRT’s items and warnings. Nothing is kept. Who may: the school’s grade rules.",
+        "summary": "Preview a normalisation of one assessment (the standing grades of one category of up to 20 classes, of an assignment or dated in a span, one per learner, at least 5 learners): z or T score (a mean and spread), percentile rank, a curve (add points, scale the best to a top, the root curve) or IRT over an exam’s item responses (Rasch’s partial credit model by JML, or 2PL by marginal maximum likelihood) — each grade raw and adjusted, the group’s statistics before and after, IRT’s items and warnings. Nothing is kept. Who may: the school’s grade rules. IRT adjusts only the grades that exam’s own results wrote (irt_exam_scope); Rasch’s JML estimates carry Wright’s (L−1)/L correction for their bias.",
         "tags": [
           "grade"
         ],
@@ -77275,7 +77354,7 @@
                         },
                         "summary": {
                           "type": "object",
-                          "description": "The group’s statistics before and after (n, mean, sd, adjustedMean, adjustedSd), IRT’s estimation (model, iterations, converged, items, excluded, skipped) and warnings."
+                          "description": "The group’s statistics before and after (n, mean, sd, adjustedMean, adjustedSd), IRT’s estimation (model, iterations, converged, items, excluded, skipped) and warnings. adjustedN counts the grades adjusted (IRT leaves the learners it did not measure raw); clipped counts the adjusted grades held at 0 or full marks (warning clipped)."
                         },
                         "alreadyNormalised": {
                           "type": "array",
@@ -77960,12 +78039,15 @@
                   },
                   "reason": {
                     "type": "string",
-                    "maxLength": 1000
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "pattern": "\\S"
                   }
                 },
                 "required": [
                   "tenantId",
-                  "runId"
+                  "runId",
+                  "reason"
                 ],
                 "additionalProperties": false
               }
@@ -79428,15 +79510,9 @@
                     "type": "array",
                     "items": {
                       "enum": [
-                        "AbsenceExcused",
-                        "AccommodationApplied",
-                        "ActionApplied",
-                        "AgentDecisionOverridden",
-                        "AlternativeChosen",
                         "AnnouncementCancelled",
                         "AnnouncementPublished",
                         "AnnouncementScheduled",
-                        "AppealFiled",
                         "AppealResolved",
                         "AppealUnderReview",
                         "ApplicationDecided",
@@ -79462,9 +79538,6 @@
                         "CalendarDisconnected",
                         "ChargeRecorded",
                         "CheckInOpened",
-                        "ChildCredentialReset",
-                        "ChildCredentialsIssued",
-                        "ChildSignedIn",
                         "ClassPostCreated",
                         "ClassRoadmapAttached",
                         "ClassSpaceCreated",
@@ -79473,7 +79546,6 @@
                         "ContentReleaseScheduled",
                         "ContentReleased",
                         "ContentVisibleToStudents",
-                        "ConversationRead",
                         "CorrectionProposed",
                         "CoteacherAdded",
                         "CourseCopied",
@@ -79481,14 +79553,12 @@
                         "CredentialOfferedToWallet",
                         "CredentialRevoked",
                         "CredentialRuleDefined",
-                        "CriterionMarked",
                         "DeliveryConfigured",
                         "DiagnosisMapSet",
                         "DistractorFlagged",
                         "DistractorTagged",
                         "DomainVerified",
                         "DraftProduced",
-                        "EarlyWarningReviewed",
                         "EnrolmentActivated",
                         "EnrolmentArchived",
                         "EnrolmentChanged",
@@ -79501,13 +79571,10 @@
                         "EvaluationCommentModerated",
                         "EvaluationFormSaved",
                         "EvaluationOpened",
-                        "EvaluationSubmitted",
                         "ExamDiagnosed",
-                        "ExamDiagnosisApproved",
                         "ExportReady",
                         "ExtensionGranted",
                         "FeedbackReleased",
-                        "FeedbackShown",
                         "FlagChanged",
                         "FrameworkImported",
                         "GradeCategoriesDefined",
@@ -79525,7 +79592,6 @@
                         "IdentitiesRevealed",
                         "InlineCommentAdded",
                         "IntakeSet",
-                        "InterventionOutcomeMeasured",
                         "InvitationAccepted",
                         "InvitationCreated",
                         "InvitationRevoked",
@@ -79555,7 +79621,6 @@
                         "LibraryItemSubmitted",
                         "LibraryItemUsed",
                         "LibraryVersionSaved",
-                        "LiveAnswerSubmitted",
                         "LiveDeviceJoined",
                         "LiveQuestionClosed",
                         "LiveQuestionPushed",
@@ -79563,7 +79628,6 @@
                         "LiveSessionStarted",
                         "LoadLimitsCleared",
                         "LoadLimitsSet",
-                        "LogoUploadStarted",
                         "LrsConfigured",
                         "LrsRemoved",
                         "LrsSendingSet",
@@ -79585,14 +79649,12 @@
                         "OralCheckRecorded",
                         "OralCheckRequested",
                         "OralCheckScheduled",
-                        "OralStarted",
                         "OrgSettingsChanged",
                         "OrgUnitArchived",
                         "OrgUnitCreated",
                         "OrgUnitMoved",
                         "OutcomeDefined",
                         "OutcomeMapped",
-                        "OutcomeMeasured",
                         "PartUploaded",
                         "PaymentPending",
                         "PaymentRecorded",
@@ -79610,7 +79672,6 @@
                         "PortfolioExportRequested",
                         "PortfolioPieceAdded",
                         "PortfolioPieceChanged",
-                        "ProbeOffered",
                         "ProfilePublished",
                         "ProgrammeAdmitted",
                         "ProgrammeDefined",
@@ -79619,15 +79680,12 @@
                         "ProgressReportPublished",
                         "ProgressReportReviewed",
                         "ProgressReportUpdated",
-                        "ProposalDecided",
-                        "ProposalRaised",
                         "QaPackExportRequested",
                         "RefundRecorded",
                         "RegistrationSettingSet",
                         "RegistrationWaitlisted",
                         "RelationAdded",
                         "RelationRemoved",
-                        "RemediationStarted",
                         "ReportExportRequested",
                         "ReportPreviewed",
                         "ReportRefreshed",
@@ -79644,7 +79702,6 @@
                         "RoleAssigned",
                         "RoleDefined",
                         "RoleRevoked",
-                        "RolloutModeSet",
                         "RosterImported",
                         "RosterPreviewed",
                         "RosterSourceConnected",
@@ -79655,9 +79712,7 @@
                         "SectionOffered",
                         "ServicePrincipalCreated",
                         "ServicePrincipalDisabled",
-                        "SessionPlanned",
                         "SettingChanged",
-                        "SlotBooked",
                         "SlotCancelled",
                         "SlotRescheduled",
                         "SsoConfigured",
@@ -79665,7 +79720,6 @@
                         "StatementsDelivered",
                         "StepsScheduled",
                         "StudentGraduated",
-                        "StudentRecordUpdated",
                         "SubmissionGraded",
                         "SubmissionReceived",
                         "SubmissionStarted",
@@ -79684,18 +79738,12 @@
                         "WebhookReplayed",
                         "WebhookSubscribed",
                         "WebhookUnsubscribed",
-                        "WellbeingAlertReviewed",
-                        "WellbeingAlertRouted",
-                        "WellbeingRulesSet",
-                        "WellbeingScanned",
-                        "WellbeingSuggested",
-                        "WhatIfScenarioSaved",
                         "WorkloadWarningRaised",
                         "XapiExportRequested"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 264
+                    "maxItems": 230
                   },
                   "description": {
                     "type": "string",
@@ -86488,7 +86536,7 @@
     "/v1/iam/reset-child-credential": {
       "post": {
         "operationId": "iam.reset_child_credential",
-        "summary": "A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.",
+        "summary": "A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. Or `unlock`: the same codes, the card’s lock and every device’s count of wrong codes on it lifted, the version unchanged. Either way the class’s sign-in page resumes if it was paused. A teacher of the class or a manager.",
         "tags": [
           "iam"
         ],
@@ -86539,7 +86587,8 @@
                     "enum": [
                       "picture",
                       "qr",
-                      "both"
+                      "both",
+                      "unlock"
                     ]
                   }
                 },
@@ -88635,6 +88684,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -88649,6 +88702,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -88709,7 +88763,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -89752,6 +89807,10 @@
                                   "type": "integer",
                                   "minimum": 0
                                 },
+                                "held": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
                                 "unchanged": {
                                   "type": "integer",
                                   "minimum": 0
@@ -89766,6 +89825,7 @@
                                 "update",
                                 "remove",
                                 "restore",
+                                "held",
                                 "unchanged",
                                 "problems"
                               ],
@@ -89826,7 +89886,8 @@
                                       "add",
                                       "update",
                                       "remove",
-                                      "restore"
+                                      "restore",
+                                      "held"
                                     ]
                                   },
                                   "externalId": {
@@ -89944,6 +90005,10 @@
                                     "type": "integer",
                                     "minimum": 0
                                   },
+                                  "held": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
                                   "unchanged": {
                                     "type": "integer",
                                     "minimum": 0
@@ -89958,6 +90023,7 @@
                                   "update",
                                   "remove",
                                   "restore",
+                                  "held",
                                   "unchanged",
                                   "problems"
                                 ],
@@ -90018,7 +90084,8 @@
                                         "add",
                                         "update",
                                         "remove",
-                                        "restore"
+                                        "restore",
+                                        "held"
                                       ]
                                     },
                                     "externalId": {
@@ -91914,6 +91981,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -91928,6 +91999,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -91988,7 +92060,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -92624,6 +92697,10 @@
                                         "type": "integer",
                                         "minimum": 0
                                       },
+                                      "held": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
                                       "unchanged": {
                                         "type": "integer",
                                         "minimum": 0
@@ -92638,6 +92715,7 @@
                                       "update",
                                       "remove",
                                       "restore",
+                                      "held",
                                       "unchanged",
                                       "problems"
                                     ],
@@ -92698,7 +92776,8 @@
                                             "add",
                                             "update",
                                             "remove",
-                                            "restore"
+                                            "restore",
+                                            "held"
                                           ]
                                         },
                                         "externalId": {
@@ -92816,6 +92895,10 @@
                                           "type": "integer",
                                           "minimum": 0
                                         },
+                                        "held": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
                                         "unchanged": {
                                           "type": "integer",
                                           "minimum": 0
@@ -92830,6 +92913,7 @@
                                         "update",
                                         "remove",
                                         "restore",
+                                        "held",
                                         "unchanged",
                                         "problems"
                                       ],
@@ -92890,7 +92974,8 @@
                                               "add",
                                               "update",
                                               "remove",
-                                              "restore"
+                                              "restore",
+                                              "held"
                                             ]
                                           },
                                           "externalId": {
@@ -94666,6 +94751,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -94680,6 +94769,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -94740,7 +94830,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -94904,6 +94995,207 @@
           },
           "503": {
             "description": "dependency.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/integ/readmit-roster-person": {
+      "post": {
+        "operationId": "integ.readmit_roster_person",
+        "summary": "Readmit a person the school took out (their data erased, or their membership ended by hand), whom a source still lists: their add shows as held in the import report, never carried out by itself. Give the source and the external id the report shows; the next import, sync or SCIM push of that source adds them like anyone new. readmitted false: the source holds no one by that id. An owner or admin.",
+        "tags": [
+          "integ"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C20",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "RosterPersonReadmitted"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "integ:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "externalId": {
+                    "type": "string",
+                    "pattern": "^[^\\s\\u0000-\\u001f|]{1,200}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "sourceId",
+                  "externalId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "sourceId": {
+                          "type": "string",
+                          "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "readmitted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "sourceId",
+                        "readmitted"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -96024,6 +96316,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -96038,6 +96334,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -96098,7 +96395,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -96398,6 +96696,10 @@
                               "type": "integer",
                               "minimum": 0
                             },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
                             "unchanged": {
                               "type": "integer",
                               "minimum": 0
@@ -96412,6 +96714,7 @@
                             "update",
                             "remove",
                             "restore",
+                            "held",
                             "unchanged",
                             "problems"
                           ],
@@ -96472,7 +96775,8 @@
                                   "add",
                                   "update",
                                   "remove",
-                                  "restore"
+                                  "restore",
+                                  "held"
                                 ]
                               },
                               "externalId": {
@@ -142845,7 +143149,7 @@
     "/v1/report/get-institution-report": {
       "get": {
         "operationId": "report.get_institution_report",
-        "summary": "A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.",
+        "summary": "A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. Complements are suppressed at every level of the tree, so no hidden cell can be worked out by differencing; in results and attendance a row of one teacher’s classes alone (a class, as a rule) shows no learners’ numbers, so no teacher is compared by their learners’ results (hidden: few_learners, one_teacher, differencing). The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.",
         "tags": [
           "report"
         ],
@@ -143038,6 +143342,13 @@
                                       "type": "string",
                                       "maxLength": 40
                                     }
+                                  },
+                                  "hidden": {
+                                    "enum": [
+                                      "few_learners",
+                                      "one_teacher",
+                                      "differencing"
+                                    ]
                                   },
                                   "distribution": {
                                     "type": "array",
@@ -145407,6 +145718,13 @@
                                       "maxLength": 40
                                     }
                                   },
+                                  "hidden": {
+                                    "enum": [
+                                      "few_learners",
+                                      "one_teacher",
+                                      "differencing"
+                                    ]
+                                  },
                                   "distribution": {
                                     "type": "array",
                                     "items": {
@@ -147150,6 +147468,13 @@
                                       "type": "string",
                                       "maxLength": 40
                                     }
+                                  },
+                                  "hidden": {
+                                    "enum": [
+                                      "few_learners",
+                                      "one_teacher",
+                                      "differencing"
+                                    ]
                                   },
                                   "distribution": {
                                     "type": "array",
